@@ -31,7 +31,7 @@ flowchart LR
   isSupported -->|no| npmWithWarning(["npm, with a warning"])
 ```
 
-Checking the parent directories that are workspace roots (a workspace root has a `pnpm-workspace.yaml`, or a `package.json` with a `workspaces` field):
+Checking the parent directories that are workspace roots:
 
 ```mermaid
 flowchart TD
