@@ -19,7 +19,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - On the client, failed requests now throw an `HttpError`, whose `data` is the `data` the error was thrown with on the server. Before, they threw an undocumented error whose `data` held the whole response body. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
-- The `context` of Queries, Actions and API handlers now has a required `signal`. If you call an operation's implementation directly with a context you build yourself, call it through `wasp/server/operations` instead, or add a `signal` to the context. (FIXME PR LINK)
+- The client functions of Queries and Actions without a payload now take optional arguments, so they no longer type-check when passed directly as a callback that receives arguments (e.g. `onClick={myAction}`). Wrap them instead: `onClick={() => myAction()}`. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
+- The `context` of Queries, Actions and API handlers now has a required `signal`. If you call an operation's implementation directly with a context you build yourself, call it through `wasp/server/operations` instead, or add a `signal` to the context. ([#5525](https://github.com/wasp-lang/wasp/pull/5525))
 
 ### 🎉 New Features
 
@@ -35,9 +36,10 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
-- Queries and Actions accept a second argument with per-call options: `timeout` (in milliseconds) and an AbortSignal `signal` to cancel the call. `useQuery` also accepts `timeout` in its options. (FIXME PR LINK)
-- Queries, Actions and APIs get a `context.signal` on the server, which aborts when the client disconnects before getting the response, so long-running work can stop early. (FIXME PR LINK)
-- `useQuery` now cancels the in-flight request when React Query cancels the query (e.g. when the last component using it unmounts). (FIXME PR LINK)
+- Queries and Actions accept a second argument with per-call options. Its `timeout` (in milliseconds) makes the call fail with a `TimeoutError` when the server takes longer to answer. `useQuery` also accepts `timeout` in its options. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
+- The per-call options of Queries and Actions also take a `signal`, an AbortSignal that cancels the call. ([#5525](https://github.com/wasp-lang/wasp/pull/5525))
+- Queries, Actions and APIs get a `context.signal` on the server, which aborts when the client disconnects before getting the response, so long-running work can stop early. ([#5525](https://github.com/wasp-lang/wasp/pull/5525))
+- `useQuery` now cancels the in-flight request when React Query cancels the query (e.g. when the last component using it unmounts). ([#5525](https://github.com/wasp-lang/wasp/pull/5525))
 
 ### 🐞 Bug fixes
 
@@ -58,7 +60,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now shuts down cleanly when it receives SIGTERM or SIGHUP (for example, when you close its terminal), stopping its subprocesses instead of leaving them running. ([#4931](https://github.com/wasp-lang/wasp/pull/4931))
 - Wasp Studio no longer draws nodes on top of each other when their contents are wider than their name (e.g. an API with a long route). ([#5360](https://github.com/wasp-lang/wasp/pull/5360))
 - `Link`, `NavLink`, and `routes.<name>.build()` no longer drop path params that are `0` (by @pcbeingused333). ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
-- Queries, Actions and `api` calls no longer fail with a `TimeoutError` after 10 seconds while the server is still working on them. (FIXME PR LINK)
+- Queries, Actions and `api` calls no longer fail with a `TimeoutError` after 10 seconds while the server is still working on them. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
 
 ### 🔧 Small improvements
 
