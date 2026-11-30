@@ -111,7 +111,6 @@ waspDbMigrateDevTest =
     waspCliDbMigrateDevFails :: ShellCommand
     waspCliDbMigrateDevFails = "! $WASP_CLI_CMD db migrate-dev"
 
-    -- So it doesn't compete for the default port with parallel test cases.
     postgresTestPort :: Int
     postgresTestPort = 31070
 
