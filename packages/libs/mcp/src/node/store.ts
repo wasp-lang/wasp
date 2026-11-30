@@ -1,3 +1,5 @@
+import type { RateLimitStore } from "./rateLimit";
+
 // What the MCP server persists: only state that can't be stateless (§5.3).
 // Codes and tokens are sealed and never stored (crypto.ts), and client
 // metadata documents are cached in memory. A Wasp app backs this with the
@@ -125,4 +127,6 @@ export interface PendingActionStore {
 export type McpStore = {
   connections: ConnectionStore;
   pendingActions: PendingActionStore;
+  /** Shares rate-limit counts across server instances. Defaults to counting in memory. */
+  rateLimits?: RateLimitStore;
 };

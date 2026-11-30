@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { defineMcpTool } from "../src/node";
+import {
+  createMemoryRateLimitStore,
+  createMemoryStore,
+  defineMcpTool,
+} from "../src/node";
 import { createTestApp, SERVER_URL, type TestApp } from "./helpers";
 
 let open: { close: () => Promise<void> }[] = [];
@@ -283,5 +287,37 @@ describe("insufficient scope", () => {
     });
     const { toolNames } = await connected(app, { scopes: ["notes:read"] });
     expect(await toolNames()).toEqual(["create_note", "whoami"]);
+  });
+});
+
+describe("rate limiting", () => {
+  it("answers 429 with Retry-After per connection", async () => {
+    const app = createTestApp({ rateLimit: { windowMs: 60_000, max: 2 } });
+    const { access_token } = await app.authorize("u1");
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    const limited = await app.rawCall(access_token, "list_notes");
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+    // Another connection isn't affected.
+    const other = await app.authorize("u2");
+    expect((await app.rawCall(other.access_token, "list_notes")).status).toBe(
+      200,
+    );
+  });
+
+  it("shares the count across server instances through a shared store", async () => {
+    const store = {
+      ...createMemoryStore(),
+      rateLimits: createMemoryRateLimitStore(),
+    };
+    const limit = { windowMs: 60_000, max: 2 };
+    const a = createTestApp({ store, rateLimit: limit });
+    const b = createTestApp({ store, rateLimit: limit });
+    const { access_token } = await a.authorize("u1");
+    expect((await a.rawCall(access_token, "list_notes")).status).toBe(200);
+    expect((await b.rawCall(access_token, "list_notes")).status).toBe(200);
+    expect((await a.rawCall(access_token, "list_notes")).status).toBe(429);
   });
 });

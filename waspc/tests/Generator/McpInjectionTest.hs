@@ -15,7 +15,7 @@ spec_GeneratorMcpInjectionTest =
     it "adds the MCP entities and the user entity's relation to connections" $ do
       let entities = inject Psl.Model.Int []
       map AS.Entity.getName entities
-        `shouldBe` ["User", "Task", "McpConnection", "McpPendingAction"]
+        `shouldBe` ["User", "Task", "McpConnection", "McpPendingAction", "McpRateLimit"]
       fieldNames (entityNamed "User" entities) `shouldBe` ["id", "mcpConnections"]
       fieldNames (entityNamed "McpConnection" entities)
         `shouldBe` [ "id",

@@ -45,6 +45,7 @@ export {
   type McpPrismaDelegate,
   type McpPrismaStoreOptions,
 } from "./prismaStore";
+export { createMemoryRateLimitStore, type RateLimitStore } from "./rateLimit";
 export type {
   ConnectionRecord,
   ConnectionStore,

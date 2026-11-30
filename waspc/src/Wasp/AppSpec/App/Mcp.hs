@@ -7,11 +7,13 @@
 module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
     McpScope (..),
+    McpRateLimit (..),
     InsufficientScope (..),
     isWhoamiEnabled,
     getScopes,
     connectionEntityName,
     pendingActionEntityName,
+    rateLimitEntityName,
     mcpEntityNames,
     mcpConnectionsFieldOnUserEntityName,
   )
@@ -24,6 +26,7 @@ import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Route (Route)
+import Prelude hiding (max)
 
 data Mcp = Mcp
   { instructions :: String,
@@ -38,7 +41,16 @@ data Mcp = Mcp
     -- | The scopes clients ask for when they first connect. Defaults to every scope.
     initialScopes :: Maybe [String],
     -- | What clients see of tools whose scope they weren't granted. Defaults to 'StepUp'.
-    insufficientScope :: Maybe InsufficientScope
+    insufficientScope :: Maybe InsufficientScope,
+    rateLimit :: Maybe McpRateLimit
+  }
+  deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
+
+-- | @rateLimit: false@ in the spec is @enabled = False@.
+data McpRateLimit = McpRateLimit
+  { enabled :: Bool,
+    windowMs :: Maybe Integer,
+    max :: Maybe Integer
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
@@ -83,9 +95,12 @@ connectionEntityName = "McpConnection"
 pendingActionEntityName :: String
 pendingActionEntityName = "McpPendingAction"
 
+rateLimitEntityName :: String
+rateLimitEntityName = "McpRateLimit"
+
 -- | Names users can't give their own entities when MCP is on.
 mcpEntityNames :: [String]
-mcpEntityNames = [connectionEntityName, pendingActionEntityName]
+mcpEntityNames = [connectionEntityName, pendingActionEntityName, rateLimitEntityName]
 
 -- | The relation Wasp adds to the user entity.
 mcpConnectionsFieldOnUserEntityName :: String

@@ -57,7 +57,7 @@ export default app({
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`. When a logged-out user lands on it, Wasp brings them back to it after they log in or sign up.
 - `whoami` (optional, default `true`) adds a built-in `whoami` tool that tells the model whose account it's acting for.
 
-Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each client) and `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
+Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each client), `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)) and `McpRateLimit`. It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
 
 ### 2. Add the consent page
 
@@ -362,6 +362,19 @@ export function ConnectionsPage() {
 ```
 
 Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If your app has [destructive tools](#confirming-destructive-actions), users can also turn approvals on or off for each connection. If you build your own UI, `mcpServerUrl` from `wasp/client/mcp` is the URL users connect to.
+
+## Rate limiting
+
+Each connection can make 120 requests per minute by default, so one runaway agent can't overload your app. A client over the limit gets a `429` with `Retry-After`. Change it, or turn it off with `rateLimit: false`:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  rateLimit: { windowMs: 60_000, max: 60 },
+},
+```
+
+The counts are kept in the database (the `McpRateLimit` model), so they're shared across server instances.
 
 ## Connecting a client
 

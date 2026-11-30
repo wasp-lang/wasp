@@ -122,6 +122,10 @@ spec_McpValidation = do
     validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.Expose.scope = Just "tasks:read", AS.Expose.insufficientScope = Just AS.Mcp.Hide}]}
       `shouldBe` []
 
+  it "checks the rate limit" $ do
+    validate defaultSetup {setupMcpOverrides = \m -> m {AS.Mcp.rateLimit = Just (AS.Mcp.McpRateLimit True (Just 60000) (Just 0))}}
+      `shouldHaveErrorContaining` "app.mcp.rateLimit.max must be a positive whole number."
+
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
       `shouldHaveErrorContaining` "The entity name 'McpConnection' is reserved"
@@ -278,7 +282,8 @@ makeSpec setup =
                       AS.Mcp.whoami = setupWhoami setup,
                       AS.Mcp.scopes = setupScopes setup,
                       AS.Mcp.initialScopes = Nothing,
-                      AS.Mcp.insufficientScope = Nothing
+                      AS.Mcp.insufficientScope = Nothing,
+                      AS.Mcp.rateLimit = Nothing
                     }
               )
               <$> setupMcp setup
