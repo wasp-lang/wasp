@@ -1,11 +1,14 @@
 module Wasp.Cli.Console
   ( Console (..),
     initConsole,
+    isPromptInputEOF,
   )
 where
 
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
+import Wasp.Cli.Console.Internal.TerminalPrompter (getInteractiveTerminal, isPromptInputEOF, makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
+import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -13,14 +16,19 @@ import Wasp.Util.IO.Process (WriteOutput)
 -- at startup and handed down to the code that needs it.
 data Console = Console
   { reporter :: Reporter,
-    writeRawOutput :: WriteOutput
+    writeRawOutput :: WriteOutput,
+    -- | Missing when there is nobody to answer the questions. The code that
+    -- wants to ask one decides what to do then.
+    prompter :: Maybe Prompter
   }
 
 initConsole :: IO Console
 initConsole = do
   terminal <- Terminal.newTerminal
+  interactiveTerminal <- getInteractiveTerminal terminal
   return
     Console
       { reporter = makeTerminalReporter terminal,
-        writeRawOutput = Terminal.writeRawOutput terminal
+        writeRawOutput = Terminal.writeRawOutput terminal,
+        prompter = makeTerminalPrompter <$> interactiveTerminal
       }

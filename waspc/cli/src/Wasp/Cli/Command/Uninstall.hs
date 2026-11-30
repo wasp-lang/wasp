@@ -12,8 +12,7 @@ import System.Exit (die)
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import Wasp.Cli.Console.Internal.TerminalPrompter (InteractiveTerminal)
-import qualified Wasp.Cli.Console.Internal.TerminalPrompter as Interactive
+import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -21,7 +20,7 @@ import Wasp.Cli.FileSystem
     waspExecutableInHomeDir,
     waspInstallationDirInHomeDir,
   )
-import Wasp.Cli.Util.Parser (ArgsParser (..), requireInteractiveTerminal, withArguments)
+import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter, withArguments)
 import Wasp.Message (Message)
 import qualified Wasp.Message as Msg
 import Wasp.Project.Db.Dev.Postgres (waspDevDbDockerVolumePrefix)
@@ -42,12 +41,12 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
   if null $ toFilePaths waspPathsToRemove
     then cliSendMessageC $ Msg.Info "No Wasp data was found on this system."
     else do
-      confirmationTerminal <-
+      confirmationPrompter <-
         if skipConfirmation
           then return Nothing
-          else Just <$> requireInteractiveTerminal uninstallArgsParser
+          else Just <$> requirePrompter uninstallArgsParser
       cliSendMessageC $ Msg.Start "Removing Wasp data..."
-      liftIO $ removeWaspPaths confirmationTerminal waspPathsToRemove
+      liftIO $ removeWaspPaths confirmationPrompter waspPathsToRemove
       cliSendMessageC $ Msg.Success "Removed Wasp data."
 
   cliSendMessageC $ Msg.Info ""
@@ -98,18 +97,18 @@ findWaspPathsToRemove =
         [ homeDir </> waspExecutableInHomeDir
         ]
 
--- | Asks for confirmation on the given terminal before deleting anything.
+-- | Asks for confirmation on the given prompter before deleting anything.
 -- Without one (`--force`), deletes right away.
-removeWaspPaths :: Maybe InteractiveTerminal -> PathsToRemove -> IO ()
-removeWaspPaths confirmationTerminal pathsToRemove = do
+removeWaspPaths :: Maybe Prompter -> PathsToRemove -> IO ()
+removeWaspPaths confirmationPrompter pathsToRemove = do
   putStr $
     unlines
       [ "We will remove the following files and directories:",
         indent 2 $ unlines $ toFilePaths pathsToRemove
       ]
 
-  forM_ confirmationTerminal $ \terminal -> do
-    confirmed <- Interactive.askForConfirmation terminal "Are you sure you want to continue?"
+  forM_ confirmationPrompter $ \prompter -> do
+    confirmed <- prompter.askForConfirmation "Are you sure you want to continue?"
     unless confirmed $ die "Aborted."
 
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
