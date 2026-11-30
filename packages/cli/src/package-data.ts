@@ -2,7 +2,7 @@
 // run this file with Node's type stripping, so it's best to keep the
 // imports to types and Node.js built-ins.
 
-// TODO: See if we can eventaully move the runtime into `wasp-cli-package-data-types` too.
+// TODO: See if we can eventually move the runtime into `wasp-cli-package-data-types` too.
 //       We would need to either bundle `@wasp/cli` or publish `wasp-cli-package-data-types`.
 
 import { report as processReport } from "node:process";

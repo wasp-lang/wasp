@@ -41,13 +41,13 @@ export function makeCliPackage({
     outputDirPath,
   );
 
-  const pacakgeJson = generatePackageJson(
+  const packageJson = generatePackageJson(
     packageName,
     packageVersion,
     subPackages,
   );
   const outPackageJsonPath = path.join(outputDirPath, "package.json");
-  fs.writeJsonSync(outPackageJsonPath, pacakgeJson);
+  fs.writeJsonSync(outPackageJsonPath, packageJson);
   console.log(`Wrote package.json to: ${outPackageJsonPath}`);
 
   writeDataFile(subPackages, outputDirPath);
@@ -86,13 +86,13 @@ function generatePackageJson(
 
 export function readCliPackageJsonForPublishing(): PackageJson {
   const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
-  const cliPacakgeJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
+  const cliPackageJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
   console.log(`Read package.json source: ${cliPackageJsonPath}`);
 
-  delete cliPacakgeJson.scripts;
-  delete cliPacakgeJson.devDependencies;
+  delete cliPackageJson.scripts;
+  delete cliPackageJson.devDependencies;
 
-  return cliPacakgeJson;
+  return cliPackageJson;
 }
 
 function writeDataFile(
