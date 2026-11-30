@@ -150,7 +150,11 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
     recompile compileStartTime changedProjectFiles = do
       cliSendMessage $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO waspProjectDir outDir
-      (warnings, errors) <- collectWarningsAndErrors compileResult
+      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+      dbWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
+        Left _ -> return []
+      let warnings = compileWarnings ++ dbWarnings
 
       printCompilationResult (warnings, errors)
       compileOutcome <- case _compileOutcome compileResult of
@@ -171,15 +175,6 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
-
-    collectWarningsAndErrors :: CompileResult -> IO ([CompileWarning], [CompileError])
-    collectWarningsAndErrors compileResult = do
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
-        Left _ -> return []
-      return (compileWarnings ++ dbWarnings, errors)
-      where
-        (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,
