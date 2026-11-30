@@ -6,7 +6,7 @@ module Wasp.Node.PackageManager.Detection
 where
 
 import Control.Monad.Extra (firstJustM)
-import StrongPath (Abs, Dir, Path', fromAbsFile, castDir)
+import StrongPath (Abs, Dir, Path', castDir, fromAbsFile)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
 import Wasp.Node.PackageManager.Detection.UserAgent (detectFromUserAgent)

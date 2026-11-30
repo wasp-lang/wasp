@@ -10,8 +10,8 @@ import System.Directory (canonicalizePath)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
-import qualified Wasp.Node.PackageManager as PM
 import Wasp.Node.PackageManager
+import qualified Wasp.Node.PackageManager as PM
 
 spec_PackageManager_Detection :: Spec
 spec_PackageManager_Detection = do
