@@ -6,12 +6,10 @@ where
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Version (waspVersion)
 
--- | The URL of the docs of the latest Wasp version.
 waspDocsUrl :: String
 waspDocsUrl = "https://wasp.sh/docs"
 
--- | The URL of a page in the docs of this Wasp version, e.g.
--- @versionedWaspDocsUrl "advanced/dependencies#overriding"@.
+-- | The URL of a page in the docs of this Wasp version
 versionedWaspDocsUrl :: String -> String
 versionedWaspDocsUrl pagePath = waspDocsUrl ++ "/" ++ docsVersion ++ "/" ++ pagePath
   where
