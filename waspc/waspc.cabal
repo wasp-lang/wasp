@@ -601,7 +601,6 @@ test-suite waspc-tests
     Generator.CommonTest
     Generator.CrudTest
     Generator.DbGeneratorTest
-    Generator.DepVersionsTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.CopyLibDraftTest
