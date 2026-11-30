@@ -2,7 +2,7 @@ module Util.WebRouterPathTest where
 
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.Util.WebRouterPath
-  ( ParamSegment (OptionalParamSegment, RequiredParamSegment),
+  ( ParamSegment (OptionalParamSegment, OptionalParamValueSegment, RequiredParamSegment),
     Segment (ParamSegment, StaticSegment),
     StaticSegment (RequiredStaticSegment),
     doesConcretePathMatchRoutePattern,
@@ -31,6 +31,13 @@ spec_WebRouterPathTest = do
         `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
                      StaticSegment $ RequiredStaticSegment "feed",
                      ParamSegment $ OptionalParamSegment "name" ".xml"
+                   ]
+
+    it "parses the optional param marker immediately after the param name" $ do
+      getRouteSegments "/feed/:name?.xml"
+        `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
+                     StaticSegment $ RequiredStaticSegment "feed",
+                     ParamSegment $ OptionalParamValueSegment "name" ".xml"
                    ]
 
   describe "doesConcretePathMatchRoutePattern" $ do
@@ -73,6 +80,14 @@ spec_WebRouterPathTest = do
       doesNotMatch "/feed/:name.xml" "/feed/release"
       doesNotMatch "/feed/:name.xml" "/feed/release.json"
       doesNotMatch "/feed/:name.xml" "/feed/.xml"
+
+    it "matches an optional param value with a literal suffix even when the value is empty" $ do
+      matches "/feed/:name?.xml" "/feed/release.xml"
+      matches "/feed/:name?.xml" "/feed/.xml"
+
+    it "matches literal param suffixes case-insensitively" $ do
+      matches "/feed/:name.xml" "/feed/release.XML"
+      matches "/feed/:name.xml" "/feed/RELEASE.XML"
 
     it "matches an optional param segment with a literal suffix whether present or absent" $ do
       matches "/feed/:name.xml?" "/feed/release.xml"

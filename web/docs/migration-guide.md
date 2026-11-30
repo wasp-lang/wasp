@@ -695,6 +695,8 @@ Wasp now parses these param names the same way React Router does. The generated 
 
 This matches the key and value you read with `useParams()` on the page.
 
+If a route repeats the resulting param name (for example `/feed/:name/:name.xml`), the generated types now expose one `name` property. Pass a single value used in every occurrence, or rename one param if the values must differ.
+
 ### 17. Enjoy your updated Wasp app
 
 That's it!

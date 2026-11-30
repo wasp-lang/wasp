@@ -1,14 +1,14 @@
 module Wasp.Util.WebRouterPath
   ( Segment (StaticSegment, ParamSegment),
     StaticSegment (RequiredStaticSegment, OptionalStaticSegment),
-    ParamSegment (RequiredParamSegment, OptionalParamSegment),
+    ParamSegment (RequiredParamSegment, OptionalParamSegment, OptionalParamValueSegment),
     getRouteSegments,
     doesConcretePathMatchRoutePattern,
   )
 where
 
-import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
-import Data.List (isSuffixOf)
+import Data.Char (isAsciiLower, isAsciiUpper, isDigit, toLower)
+import Data.List (isSuffixOf, stripPrefix)
 import Data.List.Split (splitOn)
 
 data Segment
@@ -23,7 +23,11 @@ data StaticSegment
 
 data ParamSegment
   = RequiredParamSegment ParamName ParamSegmentSuffix
-  | OptionalParamSegment ParamName ParamSegmentSuffix
+  | -- A trailing '?' makes the whole segment optional, as in ':name.xml?'.
+    OptionalParamSegment ParamName ParamSegmentSuffix
+  | -- A '?' immediately after the param name makes only the value optional,
+    -- as in ':name?.xml'.
+    OptionalParamValueSegment ParamName ParamSegmentSuffix
   deriving (Show, Eq)
 
 type StaticSegmentValue = String
@@ -38,15 +42,17 @@ getRouteSegments = map parseSegment . splitOn "/"
     parseSegment :: String -> Segment
     parseSegment "*" = ParamSegment $ RequiredParamSegment "*" ""
     parseSegment segment@(':' : restOfSegment) =
-      case span isParamNameChar paramPart of
+      case span isParamNameChar restOfSegment of
         ("", _) -> parseStaticSegment segment
-        (paramName, suffix) ->
-          ParamSegment $
-            if isOptional
-              then OptionalParamSegment paramName suffix
-              else RequiredParamSegment paramName suffix
-      where
-        (paramPart, isOptional) = dropOptionalSegmentMarker restOfSegment
+        (paramName, remainder) ->
+          ParamSegment $ case stripPrefix "?" remainder of
+            Just suffix -> OptionalParamValueSegment paramName suffix
+            Nothing ->
+              if isOptionalSegment
+                then OptionalParamSegment paramName suffix
+                else RequiredParamSegment paramName suffix
+              where
+                (suffix, isOptionalSegment) = dropOptionalSegmentMarker remainder
     parseSegment segment = parseStaticSegment segment
 
     parseStaticSegment segmentValue =
@@ -84,21 +90,25 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
     matchSegments [] _ = False
     matchSegments (segment : segments) concreteSegments = case segment of
       ParamSegment (OptionalParamSegment _ suffix) ->
-        consume (matchesParamSegment suffix) segments concreteSegments
+        consume (matchesParamSegment False suffix) segments concreteSegments
           || matchSegments segments concreteSegments
+      ParamSegment (OptionalParamValueSegment _ suffix) ->
+        consume (matchesParamSegment True suffix) segments concreteSegments
+          || (null suffix && matchSegments segments concreteSegments)
       StaticSegment (OptionalStaticSegment value) ->
         consume (== dropOptionalMarker value) segments concreteSegments
           || matchSegments segments concreteSegments
       ParamSegment (RequiredParamSegment _ suffix) ->
-        consume (matchesParamSegment suffix) segments concreteSegments
+        consume (matchesParamSegment False suffix) segments concreteSegments
       StaticSegment (RequiredStaticSegment value) ->
         consume (== value) segments concreteSegments
 
-    matchesParamSegment :: ParamSegmentSuffix -> String -> Bool
-    matchesParamSegment suffix concreteSegment =
-      suffix `isSuffixOf` concreteSegment && not (null paramValue)
+    matchesParamSegment :: Bool -> ParamSegmentSuffix -> String -> Bool
+    matchesParamSegment allowEmptyParam suffix concreteSegment =
+      lowercase suffix `isSuffixOf` lowercase concreteSegment && (allowEmptyParam || not (null paramValue))
       where
         paramValue = take (length concreteSegment - length suffix) concreteSegment
+        lowercase = map toLower
 
     -- Consume one concrete segment if it satisfies the predicate, then match
     -- the remaining pattern segments against the rest.

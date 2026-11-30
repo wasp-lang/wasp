@@ -564,6 +564,12 @@ spec_AppSpecValid = do
         ASV.validateAppSpec (makeSpec "/blog/:slug" ["/blog/intro", "/blog/changelog"] Nothing)
           `shouldBe` []
 
+      it "returns no error when an omitted optional param leaves a literal suffix" $ do
+        ASV.validateAppSpec (makeSpec "/feed/:name?.xml" ["/feed/.xml"] Nothing) `shouldBe` []
+
+      it "returns no error when a prerender path varies the suffix case" $ do
+        ASV.validateAppSpec (makeSpec "/feed/:name.xml" ["/feed/release.XML"] Nothing) `shouldBe` []
+
       it "returns an error when a listed prerender path is itself dynamic" $ do
         let errors = ASV.validateAppSpec (makeSpec "/blog/:slug" ["/blog/:slug"] Nothing)
         length errors `shouldBe` 1

@@ -1,5 +1,6 @@
 module Wasp.Generator.SdkGenerator.Client.RouterGenerator
   ( genClientRouterApi,
+    getRouteUrlParams,
   )
 where
 
@@ -49,12 +50,34 @@ createRouteTemplateData route =
     path = AS.Route.path route
 
     routeSegments = WebRouterPath.getRouteSegments path
-    urlParams = [param | WebRouterPath.ParamSegment param <- routeSegments]
+    urlParams = getRouteUrlParams route
     optionalStaticSegments = [segment | (WebRouterPath.StaticSegment (WebRouterPath.OptionalStaticSegment segment)) <- routeSegments]
 
-    mapPathParamToJson :: WebRouterPath.ParamSegment -> Aeson.Value
-    mapPathParamToJson (WebRouterPath.RequiredParamSegment paramName _) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= False]
-    mapPathParamToJson (WebRouterPath.OptionalParamSegment paramName _) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= True]
+    mapPathParamToJson :: (String, Bool) -> Aeson.Value
+    mapPathParamToJson (paramName, isOptional) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= isOptional]
+
+getRouteUrlParams :: AS.Route.Route -> [(String, Bool)]
+getRouteUrlParams route =
+  mergeDuplicateParams
+    [ (paramName param, isOptional param)
+    | WebRouterPath.ParamSegment param <- WebRouterPath.getRouteSegments (AS.Route.path route)
+    ]
+  where
+    mergeDuplicateParams = foldl addParam []
+
+    addParam params (name, optional) =
+      case break ((== name) . fst) params of
+        (_, []) -> params ++ [(name, optional)]
+        (before, (_, existingOptional) : after) ->
+          before ++ (name, existingOptional && optional) : after
+
+    paramName (WebRouterPath.RequiredParamSegment name _) = name
+    paramName (WebRouterPath.OptionalParamSegment name _) = name
+    paramName (WebRouterPath.OptionalParamValueSegment name _) = name
+
+    isOptional (WebRouterPath.RequiredParamSegment _ _) = False
+    isOptional (WebRouterPath.OptionalParamSegment _ _) = True
+    isOptional (WebRouterPath.OptionalParamValueSegment _ _) = True
 
 clientRouterDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 clientRouterDirInSdkTemplatesDir = [reldir|client/router|]

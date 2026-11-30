@@ -432,13 +432,15 @@ function interpolatePathParams(path, params) {
 	function mapPathPart(part) {
 		if (part === "*") return encodeSplatParam(params["*"]);
 		if (part.startsWith(":")) {
-			const isOptional = part.endsWith("?");
-			const paramMatch = (isOptional ? part.slice(0, -1) : part).match(/^:([\w-]+)(.*)/);
+			const paramMatch = part.match(/^:([\w-]+)(\??)(.*)/);
 			if (paramMatch) {
 				const paramName = paramMatch[1];
-				const suffix = paramMatch[2];
+				const isOptionalParam = paramMatch[2] === "?";
+				let suffix = paramMatch[3];
+				if (!isOptionalParam && suffix.endsWith("?")) suffix = suffix.slice(0, -1);
 				const encodedParam = encodePathParam(params[paramName]);
-				return isOptional && encodedParam === "" ? "" : encodedParam + suffix;
+				if (encodedParam === "") return isOptionalParam ? suffix : "";
+				return encodedParam + suffix;
 			}
 		}
 		return part;
