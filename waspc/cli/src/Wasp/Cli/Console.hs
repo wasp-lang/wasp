@@ -17,9 +17,10 @@ data Console = Console
   }
 
 initConsole :: IO Console
-initConsole =
+initConsole = do
+  terminal <- Terminal.newTerminal
   return
     Console
-      { reporter = makeTerminalReporter,
-        writeRawOutput = Terminal.writeRawOutput
+      { reporter = makeTerminalReporter terminal,
+        writeRawOutput = Terminal.writeRawOutput terminal
       }
