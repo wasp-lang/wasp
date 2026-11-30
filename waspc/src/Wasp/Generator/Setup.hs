@@ -112,7 +112,6 @@ runSetupStep step spec generatedAppDir sendMessage = case step of
   WarnIfDbNeedsMigration -> when (AS.isDevelopment spec) $ warnIfDbNeedsMigration spec generatedAppDir
   GeneratePrismaClient -> generatePrismaClient spec generatedAppDir sendMessage
   -- todo(filip): Should we consider building SDK as part of code generation?
-  -- todo(filip): Avoid building on each setup if we don't need to.
   BuildSdk -> buildSdk generatedAppDir sendMessage
   TypeCheckUserCode -> typeCheckUserCode spec sendMessage
 

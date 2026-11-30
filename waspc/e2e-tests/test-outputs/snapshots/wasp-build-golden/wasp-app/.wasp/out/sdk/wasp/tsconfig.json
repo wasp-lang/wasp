@@ -53,6 +53,8 @@
     /*
        The `incremental` option enables faster SDK compilation, less Vite HMR
        messages and it prevent unnecessary full-page reloads when using Vite HMR.
+       Wasp builds the SDK with `tsc --build`, which uses the build info that
+       `incremental` saves to skip the build entirely when nothing changed.
        While this is great, we still want to dig deeper at some point to understand
        better why Vite HMR misbehaves when the SDK is recompiled:
        https://github.com/wasp-lang/wasp/issues/1934
