@@ -2,15 +2,15 @@ import * as path from "node:path";
 import { describe, expect, test } from "vitest";
 import {
   handOverTo,
-  type InstalledWaspCli,
   isSameWaspCli,
-} from "../src/installed-wasp-cli.js";
+  type WaspCliInstall,
+} from "../src/wasp-cli-install.js";
 import { makeWaspCliPackage, useTmpDir } from "./fixtures.js";
 
 const getTmpDir = useTmpDir();
 
 // A global Wasp CLI, installed somewhere else than the project.
-const globalWaspCli: InstalledWaspCli = {
+const globalWaspCli: WaspCliInstall = {
   runModulePath: "/global/node_modules/@wasp/cli/dist/run-wasp-cli.js",
   version: "0.27.0",
 };
@@ -23,7 +23,7 @@ describe("isSameWaspCli", () => {
   });
 
   test("is false for a CLI installed somewhere else, even at the same version", () => {
-    const otherWaspCli: InstalledWaspCli = {
+    const otherWaspCli: WaspCliInstall = {
       runModulePath: "/app/node_modules/@wasp/cli/dist/run-wasp-cli.js",
       version: globalWaspCli.version,
     };
