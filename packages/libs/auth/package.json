@@ -29,7 +29,7 @@
     "test:types": "tsc --noEmit"
   },
   "peerDependencies": {
-    "react": "catalog:generator"
+    "react": "catalog:waspc-generator"
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
@@ -37,11 +37,11 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",
-    "@types/node": "catalog:generator",
-    "@types/react": "catalog:generator",
+    "@types/node": "catalog:waspc-generator",
+    "@types/react": "catalog:waspc-generator",
     "@vitest/coverage-v8": "catalog:",
     "tsdown": "^0.21.5",
-    "typescript": "catalog:generator",
+    "typescript": "catalog:waspc-generator",
     "vitest": "catalog:"
   }
 }

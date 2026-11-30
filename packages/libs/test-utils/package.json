@@ -22,13 +22,13 @@
     "test:types": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "catalog:generator",
+    "@tanstack/react-query": "catalog:waspc-generator",
     "@testing-library/react": "^16.3.1",
     "@wasp/lib-sdk-core": "workspace:^",
     "jsdom": "*",
     "msw": "^3.0.0",
-    "react": "catalog:generator",
-    "react-router": "catalog:generator",
+    "react": "catalog:waspc-generator",
+    "react-router": "catalog:waspc-generator",
     "vitest": "^5.0.0"
   },
   "peerDependenciesMeta": {
@@ -47,18 +47,18 @@
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.2",
-    "@tanstack/react-query": "catalog:generator",
+    "@tanstack/react-query": "catalog:waspc-generator",
     "@testing-library/react": "^16.3.3",
-    "@types/node": "catalog:generator",
-    "@types/react": "catalog:generator",
-    "@types/react-dom": "catalog:generator",
+    "@types/node": "catalog:waspc-generator",
+    "@types/react": "catalog:waspc-generator",
+    "@types/react-dom": "catalog:waspc-generator",
     "@wasp/lib-sdk-core": "workspace:*",
     "msw": "^3.0.3",
-    "react": "catalog:generator",
-    "react-dom": "catalog:generator",
-    "react-router": "catalog:generator",
+    "react": "catalog:waspc-generator",
+    "react-dom": "catalog:waspc-generator",
+    "react-router": "catalog:waspc-generator",
     "tsdown": "^0.21.5",
-    "typescript": "catalog:generator",
+    "typescript": "catalog:waspc-generator",
     "vitest": "catalog:"
   },
   "sideEffects": false
