@@ -132,7 +132,7 @@ genJobExecutors spec = case getJobs spec of
         ]
 
 pgBossVersionRange :: SV.Range
-pgBossVersionRange = [catalogVersionRange|pg-boss|]
+pgBossVersionRange = $$(catalogVersionRange "pg-boss")
 
 pgBossDependency :: Npm.Dependency.Dependency
 pgBossDependency = Npm.Dependency.make ("pg-boss", show pgBossVersionRange)

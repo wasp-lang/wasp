@@ -21,46 +21,46 @@ import Wasp.Generator.DepVersions.Catalog (catalogVersionRange)
 import qualified Wasp.SemanticVersion as SV
 
 prismaVersionRange :: SV.Range
-prismaVersionRange = [catalogVersionRange|prisma|]
+prismaVersionRange = $$(catalogVersionRange "prisma")
 
 superjsonVersionRange :: SV.Range
-superjsonVersionRange = [catalogVersionRange|superjson|]
+superjsonVersionRange = $$(catalogVersionRange "superjson")
 
 typescriptVersionRange :: SV.Range
-typescriptVersionRange = [catalogVersionRange|typescript|]
+typescriptVersionRange = $$(catalogVersionRange "typescript")
 
 reactVersionRange :: SV.Range
-reactVersionRange = [catalogVersionRange|react|]
+reactVersionRange = $$(catalogVersionRange "react")
 
 reactDomVersionRange :: SV.Range
-reactDomVersionRange = [catalogVersionRange|react-dom|]
+reactDomVersionRange = $$(catalogVersionRange "react-dom")
 
 reactTypesVersionRange :: SV.Range
-reactTypesVersionRange = [catalogVersionRange|@types/react|]
+reactTypesVersionRange = $$(catalogVersionRange "@types/react")
 
 reactDomTypesVersionRange :: SV.Range
-reactDomTypesVersionRange = [catalogVersionRange|@types/react-dom|]
+reactDomTypesVersionRange = $$(catalogVersionRange "@types/react-dom")
 
 reactRouterVersionRange :: SV.Range
-reactRouterVersionRange = [catalogVersionRange|react-router|]
+reactRouterVersionRange = $$(catalogVersionRange "react-router")
 
 reactQueryVersionRange :: SV.Range
-reactQueryVersionRange = [catalogVersionRange|@tanstack/react-query|]
+reactQueryVersionRange = $$(catalogVersionRange "@tanstack/react-query")
 
 expressVersionRange :: SV.Range
-expressVersionRange = [catalogVersionRange|express|]
+expressVersionRange = $$(catalogVersionRange "express")
 
 expressTypesVersionRange :: SV.Range
-expressTypesVersionRange = [catalogVersionRange|@types/express|]
+expressTypesVersionRange = $$(catalogVersionRange "@types/express")
 
 viteVersionRange :: SV.Range
-viteVersionRange = [catalogVersionRange|vite|]
+viteVersionRange = $$(catalogVersionRange "vite")
 
 dotenvVersionRange :: SV.Range
-dotenvVersionRange = [catalogVersionRange|dotenv|]
+dotenvVersionRange = $$(catalogVersionRange "dotenv")
 
 kyVersionRange :: SV.Range
-kyVersionRange = [catalogVersionRange|ky|]
+kyVersionRange = $$(catalogVersionRange "ky")
 
 nodeTypesVersionRange :: SV.Range
-nodeTypesVersionRange = [catalogVersionRange|@types/node|]
+nodeTypesVersionRange = $$(catalogVersionRange "@types/node")

@@ -25,8 +25,9 @@ const DEPENDENCY_FIELDS = [
   "devDependencies",
   "optionalDependencies",
 ] as const;
-// Matches `[catalogVersionRange|react|]` and captures `react`.
-const HASKELL_CATALOG_LOOKUP = /\[catalogVersionRange\|([^|]*)\|\]/g;
+// Matches `catalogVersionRange "react"` and captures `react`. Lookups must
+// use a string literal for this to find them.
+const HASKELL_CATALOG_LOOKUP = /catalogVersionRange "([^"]*)"/g;
 
 type WorkspacePackage = {
   dir: string;
@@ -111,7 +112,7 @@ function checkGeneratorReadsEveryEntry(
     .map(
       (name) =>
         `${relative(getRepoRootPath(), CATALOG_PATH)}: ${name} is never read by the Generator ` +
-        `(no [catalogVersionRange|${name}|] in waspc/src). ` +
+        `(no $$(catalogVersionRange "${name}") in waspc/src). ` +
         `Read it where the Generator adds ${name} to the generated app, or remove it from the catalog.`,
     );
 }

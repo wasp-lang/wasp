@@ -16,9 +16,9 @@
 -- So we keep the versions in one list, next to the Generator, and everything
 -- that is part of the Generator's output reads them from it:
 --
--- * Generator code, at compile time, with @[catalogVersionRange|react|]@. The
---   package name is a literal, and a package missing from the list or an
---   invalid range fails the compilation of waspc.
+-- * Generator code, at compile time, with @$$(catalogVersionRange "react")@. A
+--   package missing from the list or an invalid range fails the compilation of
+--   waspc.
 -- * The libs and @packages/spec@, through their @package.json@.
 --
 -- Nothing else in the monorepo should depend on these versions. If some other
@@ -28,12 +28,14 @@
 --
 -- The list is @catalog.json@, next to this module. Each entry has a version
 -- @range@ and, if updating it needs care, a @note@ for whoever updates it. It is
--- JSON so that tools other than waspc can read it without dependencies. The monorepo's @.pnpmfile.cjs@
--- publishes it as the @generator@ pnpm catalog, so the libs and the spec
--- package depend on @catalog:generator@, and @pnpm pack@ replaces that with the
--- real range when packing them. @mise run check:generator-catalog@ checks that
--- only those packages use the catalog, that they don't bypass it, and that
--- every entry is read here.
+-- JSON so that tools other than waspc can read it without dependencies.
+--
+-- The monorepo's @.pnpmfile.cjs@ publishes it as the @generator@ pnpm catalog,
+-- so the libs and the spec package depend on @catalog:generator@, and
+-- @pnpm pack@ replaces that with the real range when packing them.
+--
+-- @mise run check:generator-catalog@ checks that only those packages use the
+-- catalog, that they don't bypass it, and that every entry is read here.
 module Wasp.Generator.DepVersions.Catalog
   ( catalogVersionRange,
   )
@@ -42,33 +44,13 @@ where
 import Data.Aeson ((.:))
 import qualified Data.Aeson as Aeson
 import qualified Data.Map as M
-import qualified Language.Haskell.TH.Quote as TH
 import qualified Language.Haskell.TH.Syntax as TH
 import qualified Wasp.SemanticVersion as SV
 
--- | The version range of an npm package in the catalog, e.g.
--- @[catalogVersionRange|react|]@.
---
--- It is a quasi-quoter, and not a function, on purpose. A quasi-quoter always
--- runs at compile time, so a missing package or an invalid range fails the
--- build instead of a running Wasp. And its argument is always a literal
--- string, so we (and tooling) can see which packages the Generator reads just
--- by looking at the source.
-catalogVersionRange :: TH.QuasiQuoter
-catalogVersionRange =
-  TH.QuasiQuoter
-    { TH.quoteExp = quoteVersionRange,
-      TH.quotePat = notAnExpression "pattern",
-      TH.quoteType = notAnExpression "type",
-      TH.quoteDec = notAnExpression "declaration"
-    }
-  where
-    notAnExpression what _ = fail $ "catalogVersionRange can't be used as a " ++ what ++ ", only as an expression"
-
-quoteVersionRange :: String -> TH.Q TH.Exp
-quoteVersionRange packageName = do
-  versionRange <- readVersionRange packageName
-  TH.lift versionRange
+-- | The version range of an npm package in the catalog, read at compile time:
+-- @$$(catalogVersionRange "react")@.
+catalogVersionRange :: String -> TH.Code TH.Q SV.Range
+catalogVersionRange packageName = TH.joinCode $ TH.liftTyped <$> readVersionRange packageName
 
 readVersionRange :: String -> TH.Q SV.Range
 readVersionRange packageName = do

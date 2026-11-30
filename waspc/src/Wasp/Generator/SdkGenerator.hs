@@ -200,9 +200,9 @@ npmDepsForSdk spec =
             ("react-dom", show reactDomVersionRange),
             ("@tanstack/react-query", show reactQueryVersionRange),
             ("react-router", show reactRouterVersionRange),
-            ("react-hook-form", show [catalogVersionRange|react-hook-form|]),
+            ("react-hook-form", show $$(catalogVersionRange "react-hook-form")),
             ("superjson", show superjsonVersionRange),
-            ("@vitejs/plugin-react", show [catalogVersionRange|@vitejs/plugin-react|])
+            ("@vitejs/plugin-react", show $$(catalogVersionRange "@vitejs/plugin-react"))
           ]
           ++ depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
