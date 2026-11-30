@@ -32,28 +32,28 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "3074a952f57ccad596b6a24ff9646ef2fbab39e22b313ae06b884324f47bcd92"
+        "f9bc6cc86840daf273e04e19927c4f5320fe97f5fe13c27f136a448141bb8233"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "caa7f0051a891ae4915534d69f2e8c3477dcae3e3e71cae25d0932ecce497d89"
+        "802a50d1f938befd315ec745741aae913019f304160dcd7805d428624410f835"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "f34e265ab908f4780e6290882eb0a47b8f5025fa2eaf09b33c56a2bdf425ccdc"
+        "dc2a400156456fd375447b1cb9e8660925a74cbe07e9e3bf70b9db5a9ce0f8ec"
     ],
     [
         [
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
+        "4a865515797edcaaa9a505f37eaa98134b8a27b174be82ceff7680edcea3cfb9"
     ],
     [
         [

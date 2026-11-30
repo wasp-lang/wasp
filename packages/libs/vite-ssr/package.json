@@ -23,15 +23,15 @@
     "test": "exit 0"
   },
   "peerDependencies": {
-    "vite": "^8"
+    "vite": "catalog:waspc-generator"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.2",
     "@tsconfig/node-ts": "^23.6.4",
     "@tsconfig/node26": "^26.0.1",
-    "@types/node": "catalog:",
+    "@types/node": "catalog:waspc-generator",
     "tsdown": "^0.21.5",
-    "typescript": "catalog:",
-    "vite": "^8.1.0"
+    "typescript": "catalog:waspc-generator",
+    "vite": "catalog:waspc-generator"
   }
 }

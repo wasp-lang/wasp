@@ -21,9 +21,12 @@ module Wasp.SemanticVersion.Range
 where
 
 import Control.Monad (guard, void)
+import qualified Data.Aeson as Aeson
+import Data.Aeson.Types (ToJSON (..))
 import Data.List (intercalate)
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (isJust)
+import qualified Data.Text as T
 import qualified Language.Haskell.TH.Quote as TH
 import qualified Language.Haskell.TH.Syntax as TH
 import qualified Text.Parsec as P
@@ -40,7 +43,7 @@ import Wasp.SemanticVersion.VersionBound
 import Wasp.Util.TH (quasiQuoterFromParser)
 
 -- | A range is composed of one or more range expressions.
-data Range = Range (NE.NonEmpty RangeExpression)
+newtype Range = Range (NE.NonEmpty RangeExpression)
   deriving (Eq, TH.Lift)
 
 -- | We rely on this 'show' implementation to produce a valid `node-semver` output.
@@ -53,6 +56,13 @@ instance Semigroup Range where
 
 instance HasVersionBounds Range where
   versionBounds (Range rangeExpressions) = foldr1 intervalUnion $ versionBounds <$> rangeExpressions
+
+instance Aeson.FromJSON Range where
+  parseJSON = Aeson.withText "Range" $ \t ->
+    either (fail . show) pure $ parseRange $ T.unpack t
+
+instance Aeson.ToJSON Range where
+  toJSON = Aeson.String . T.pack . show
 
 -- TODO: Unlike `node-semver`, we don't collapse a range with a `*` alternative into `*`,
 -- so `* || >=1.0.0-alpha` includes 1.0.0-alpha. Fix it if we ever need 100% parity.
