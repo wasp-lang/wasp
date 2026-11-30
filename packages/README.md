@@ -19,8 +19,9 @@ Wasp projects in this repo depend on the gitignored dev tarballs under `waspc/.d
 `mise run build:dev-packages` builds and packs `wasp` and every package it depends on into it.
 
 Then use `mise run wasp-cli` as normal, or `mise run install` and then `wasp-cli`. A globally
-installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` only for `wasp-cli new`,
-so that the new project depends on the dev packages. `mise run install` prints the exact command.
+installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` for `wasp-cli new`,
+so that the new project depends on the dev packages, and for `wasp-cli build`, so that the Docker
+build gets them. `mise run install` prints the exact value.
 
 After you change a package, a Wasp app in this repo has to install it again. Run
 `mise run build:dev-packages`, then from the root of the app:

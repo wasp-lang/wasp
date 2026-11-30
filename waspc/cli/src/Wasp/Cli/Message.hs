@@ -1,6 +1,6 @@
-module Wasp.Cli.Message (cliSendMessage, cliSendWarningToStderr) where
+module Wasp.Cli.Message (cliSendMessage) where
 
-import Wasp.Cli.Common (waspSays, waspScreams, waspWarns, waspWarnsOnStderr)
+import Wasp.Cli.Common (waspSays, waspScreams, waspWarns)
 import Wasp.Cli.Terminal
   ( asWaspFailureMessage,
     asWaspStartMessage,
@@ -21,9 +21,3 @@ cliSendMessage (Msg.Failure title msg) =
   waspScreams $ asWaspFailureMessage (title ++ ":") ++ msg
 cliSendMessage (Msg.Warning title msg) =
   waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
-
--- | Like 'cliSendMessage' for a warning, but to stderr, so it doesn't mix with
--- the data some commands print to stdout, e.g. `wasp show spec --json`.
-cliSendWarningToStderr :: String -> String -> IO ()
-cliSendWarningToStderr title msg =
-  waspWarnsOnStderr $ asWaspWarningMessage (title ++ ":") ++ msg
