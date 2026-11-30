@@ -31,9 +31,9 @@ instance Requirable InWaspProject where
     -- throw an error if it is never found. Keep in sync with
     -- `findWaspProjectDir` in @packages/cli/src/find-project-wasp-cli.ts@.
     currentDir <- fromJust . SP.parseAbsDir <$> liftIO getCurrentDirectory
-    findWaspProjectRoot currentDir
+    findWaspProjectDir currentDir
     where
-      findWaspProjectRoot currentDir = do
+      findWaspProjectDir currentDir = do
         let absCurrentDirFp = SP.fromAbsDir currentDir
         doesCurrentDirExist <- liftIO $ doesPathExist absCurrentDirFp
         unless doesCurrentDirExist (throwError notFoundError)
@@ -44,7 +44,7 @@ instance Requirable InWaspProject where
           else do
             let parentDir = SP.parent currentDir
             when (parentDir == currentDir) (throwError notFoundError)
-            findWaspProjectRoot parentDir
+            findWaspProjectDir parentDir
 
       notFoundError =
         CommandError

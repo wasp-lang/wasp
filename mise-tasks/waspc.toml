@@ -20,9 +20,10 @@ run = [
   { task = "build:dev-packages" },
   "cabal install --overwrite-policy=always",
   # `wasp-cli new` creates projects that depend on the dev Wasp npm packages,
-  # which it finds through this env var. `mise run wasp-cli` sets it for you.
-  "echo 'To create projects with the installed `wasp-cli`, point it at the dev Wasp npm packages:'",
-  "echo 'WASP_DEV_PACKAGES_DIR=\"{{vars.wasp_dev_packages_dir}}\" wasp-cli new'",
+  # and `wasp-cli build` copies them into the Docker build. Both find them
+  # through this env var. `mise run wasp-cli` sets it for you.
+  "echo 'To create or build projects with the installed `wasp-cli`, point it at the dev Wasp npm packages:'",
+  "echo 'export WASP_DEV_PACKAGES_DIR=\"{{vars.wasp_dev_packages_dir}}\"'",
 ]
 
 # Wasp CLI
@@ -77,14 +78,6 @@ run = "cabal test wasp-cli-tests --test-option=--hide-successes"
 [build-wasp-app-runner]
 hide = true
 run = "pnpm --filter @wasp/wasp-app-runner run build"
-
-["test:kitchen-sink"]
-description = "Executes only kitchen-sink e2e tests. Installs deps first if needed."
-depends = ["build-wasp-app-runner"]
-dir = "examples/kitchen-sink"
-env.WASP_CLI_CMD = "{{vars.wasp_cli_dev}}"
-env.WASP_APP_RUNNER_CLI_CMD = "{{vars.wasp_app_runner_cli}}"
-run = ["node {{vars.reinstall_dev_wasp_app_deps}}", "npm run test"]
 
 ["test:starters"]
 description = "Executes only starter templates e2e tests. Installs deps first if needed."

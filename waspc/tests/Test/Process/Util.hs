@@ -9,6 +9,7 @@ module Test.Process.Util
     makeTempPath,
     trim,
     waitUntil,
+    waitShortlyUntil,
   )
 where
 
@@ -94,11 +95,16 @@ isPortAvailable port = do
 trim :: String -> String
 trim = unwords . words
 
-waitUntil :: String -> IO Bool -> IO ()
-waitUntil label condition =
-  retry (constPause 100000) 49 (boolToEither <$> condition) >>= \case
+waitUntil :: String -> Double -> IO Bool -> IO ()
+waitUntil label timeoutSeconds condition =
+  retry (constPause pauseMicroseconds) maxNumRetries (boolToEither <$> condition) >>= \case
     Right () -> return ()
     Left () -> expectationFailure $ "Timed out waiting for " <> label
   where
+    pauseMicroseconds = 100000
+    maxNumRetries = ceiling $ timeoutSeconds * 1000000 / fromIntegral pauseMicroseconds
     boolToEither True = Right ()
     boolToEither False = Left ()
+
+waitShortlyUntil :: String -> IO Bool -> IO ()
+waitShortlyUntil label = waitUntil label 5
