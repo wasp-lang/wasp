@@ -131,8 +131,6 @@ genJobExecutors spec = case getJobs spec of
           genFileCopyInServerJob [relfile|core/pgBoss/index.ts|]
         ]
 
--- NOTE: Our pg-boss related documentation references this version in URLs.
--- Please update the docs when this changes (until we solve: https://github.com/wasp-lang/wasp/issues/596).
 pgBossVersionRange :: SV.Range
 pgBossVersionRange = [catalogVersionRange|pg-boss|]
 
