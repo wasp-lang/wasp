@@ -1,32 +1,27 @@
-// Finds the Wasp CLI of the project that a Wasp CLI runs in.
-
 import { existsSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import { CLIError } from "./cli-error.js";
 import { debug } from "./debug.js";
-import type { InstalledWaspCli } from "./installed-wasp-cli.js";
+import type { WaspCliInstall } from "./wasp-cli-install.js";
 
 const WASP_PACKAGE_NAME = "@wasp/wasp";
 const WASP_CLI_PACKAGE_NAME = "@wasp/cli";
 
 /**
- * Finds the CLI the project's `@wasp/wasp` pins with Node's resolution
- * algorithm. `undefined` when the dir is outside of a project, and in a
- * project without an installed `@wasp/wasp`.
- *
- * @param startDir A dir inside the project, e.g. the cwd.
+ * Finds the CLI that the Wasp project's `@wasp/wasp` pins
+ * with Node's resolution algorithm.
  */
 export async function findProjectWaspCli(
   startDir: string,
-): Promise<InstalledWaspCli | undefined> {
+): Promise<WaspCliInstall | undefined> {
   const waspProjectDir = findWaspProjectDir(startDir);
   if (waspProjectDir === undefined) {
     return undefined;
   }
 
-  const waspPackageJsonPath = resolveWaspPackageJsonPath(waspProjectDir);
+  const waspPackageJsonPath = resolveWaspPackageJson(waspProjectDir);
   if (waspPackageJsonPath === undefined) {
     debug(
       "No %s installed for the project in %s",
@@ -36,15 +31,14 @@ export async function findProjectWaspCli(
     return undefined;
   }
 
-  const waspCli = await readWaspCliOf(waspPackageJsonPath);
+  const waspCli = await findWaspCliFromWaspPackageJson(waspPackageJsonPath);
   debug("Found the project's Wasp CLI at %s", waspCli.runModulePath);
   return waspCli;
 }
 
 /**
- * Searches up from the dir for a `.wasproot` file, which marks the root dir of
- * a Wasp project. Keep in sync with `findWaspProjectRoot` in
- * `waspc/cli/src/Wasp/Cli/Command/Require/InWaspProject.hs`.
+ * Searches for a dir with a `.wasproot` file.
+ * Keep in sync with `findWaspProjectRoot` in `waspc/cli/src/Wasp/Cli/Command/Require/InWaspProject.hs`.
  */
 function findWaspProjectDir(startDir: string): string | undefined {
   let dir = startDir;
@@ -62,24 +56,18 @@ function findWaspProjectDir(startDir: string): string | undefined {
 }
 
 /**
- * Resolves from the project dir, like `readInstalledWaspNpmPackageJson`
- * in `waspc/src/Wasp/Project/WaspNpmPackage.hs`.
+ * Keep in sync with `readInstalledWaspNpmPackageJson` in `waspc/src/Wasp/Project/WaspNpmPackage.hs`.
  */
-function resolveWaspPackageJsonPath(
-  waspProjectDir: string,
-): string | undefined {
+function resolveWaspPackageJson(waspProjectDir: string): string | undefined {
   // Without the trailing separator, Node resolves from the parent dir.
   const requireFromProject = createRequire(waspProjectDir + path.sep);
   return tryResolving(requireFromProject, `${WASP_PACKAGE_NAME}/package.json`);
 }
 
-/** Reads the `@wasp/cli` that the `@wasp/wasp` with this `package.json` depends on. */
-async function readWaspCliOf(
+async function findWaspCliFromWaspPackageJson(
   waspPackageJsonPath: string,
-): Promise<InstalledWaspCli> {
-  // Resolve `@wasp/cli` from where `@wasp/wasp` really is. With pnpm,
-  // `node_modules/@wasp/wasp` is a symlink, and `@wasp/cli` is only next to
-  // the symlink's target.
+): Promise<WaspCliInstall> {
+  // Resolve `@wasp/cli` from where `@wasp/wasp` really is (due to symlinks).
   const requireFromWasp = createRequire(await fs.realpath(waspPackageJsonPath));
 
   const waspCliPackageJsonPath = tryResolving(
@@ -95,9 +83,9 @@ async function readWaspCliOf(
   const { version }: { version: string } = requireFromWasp(
     waspCliPackageJsonPath,
   );
+
   return {
     runModulePath: await fs.realpath(
-      // See the note in `package.json` about this export.
       requireFromWasp.resolve(`${WASP_CLI_PACKAGE_NAME}/internal/run-wasp-cli`),
     ),
     version,
