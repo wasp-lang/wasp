@@ -26,8 +26,9 @@
 --
 -- Implementation:
 --
--- The list is @catalog.json@, next to this module (JSON so that tools other
--- than waspc can read it without dependencies). The monorepo's @.pnpmfile.cjs@
+-- The list is @catalog.json@, next to this module. Each entry has a version
+-- @range@ and, if updating it needs care, a @note@ for whoever updates it. It is
+-- JSON so that tools other than waspc can read it without dependencies. The monorepo's @.pnpmfile.cjs@
 -- publishes it as the @generator@ pnpm catalog, so the libs and the spec
 -- package depend on @catalog:generator@, and @pnpm pack@ replaces that with the
 -- real range when packing them.
@@ -36,6 +37,7 @@ module Wasp.Generator.DepVersions.Catalog
   )
 where
 
+import Data.Aeson ((.:))
 import qualified Data.Aeson as Aeson
 import qualified Data.Map as M
 import qualified Language.Haskell.TH.Quote as TH
@@ -88,5 +90,14 @@ readCatalog :: TH.Q (M.Map String String)
 readCatalog = do
   catalogFile <- TH.makeRelativeToProject catalogPath
   TH.addDependentFile catalogFile
-  TH.runIO (Aeson.eitherDecodeFileStrict catalogFile)
-    >>= either (\err -> fail $ "Failed to read " ++ catalogPath ++ ": " ++ err) pure
+  catalog <-
+    TH.runIO (Aeson.eitherDecodeFileStrict catalogFile)
+      >>= either (\err -> fail $ "Failed to read " ++ catalogPath ++ ": " ++ err) pure
+  pure $ entryRange <$> catalog
+
+-- | The @note@ of an entry is only for humans, so we don't read it.
+newtype CatalogEntry = CatalogEntry {entryRange :: String}
+
+instance Aeson.FromJSON CatalogEntry where
+  parseJSON = Aeson.withObject "CatalogEntry" $ \entry ->
+    CatalogEntry <$> entry .: "range"

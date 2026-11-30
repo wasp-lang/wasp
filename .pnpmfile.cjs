@@ -18,9 +18,17 @@ module.exports = {
     updateConfig(config) {
       config.catalogs = {
         ...config.catalogs,
-        generator: JSON.parse(readFileSync(GENERATOR_CATALOG_PATH, "utf8")),
+        generator: readGeneratorCatalog(),
       };
       return config;
     },
   },
 };
+
+// Each entry is `{ range, note? }`, and pnpm only needs the range.
+function readGeneratorCatalog() {
+  const catalog = JSON.parse(readFileSync(GENERATOR_CATALOG_PATH, "utf8"));
+  return Object.fromEntries(
+    Object.entries(catalog).map(([name, { range }]) => [name, range]),
+  );
+}
