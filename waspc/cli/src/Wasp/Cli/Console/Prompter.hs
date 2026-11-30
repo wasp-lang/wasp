@@ -3,12 +3,18 @@
 
 module Wasp.Cli.Console.Prompter
   ( Prompter (..),
+    tryGettingConfirmation,
+    tryGettingConfirmationWithTimeout,
     IsOption (..),
+    ConfirmationError (..),
     Option (..),
   )
 where
 
+import Data.Functor ((<&>))
 import Data.List.NonEmpty (NonEmpty)
+import Data.Maybe (fromMaybe)
+import System.Timeout (timeout)
 
 {-
   Why are we doing this?
@@ -58,3 +64,19 @@ data Prompter = Prompter
     -- @askToChoose prompter@.
     askToChoose :: forall o. (IsOption o) => String -> NonEmpty o -> IO o
   }
+
+tryGettingConfirmation :: Prompter -> String -> String -> IO (Either ConfirmationError ())
+tryGettingConfirmation prompter message requiredAnswer =
+  prompter.askForInput message <&> \actualAnswer ->
+    if actualAnswer == requiredAnswer
+      then Right ()
+      else Left $ WrongAnswer actualAnswer
+
+tryGettingConfirmationWithTimeout :: Prompter -> String -> String -> Int -> IO (Either ConfirmationError ())
+tryGettingConfirmationWithTimeout prompter message requiredAnswer timeoutSeconds =
+  timeout timeoutMicroseconds (tryGettingConfirmation prompter message requiredAnswer)
+    <&> fromMaybe (Left Timeout)
+  where
+    timeoutMicroseconds = timeoutSeconds * 10 ^ (6 :: Int)
+
+data ConfirmationError = Timeout | WrongAnswer String

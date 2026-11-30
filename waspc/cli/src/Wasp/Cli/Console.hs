@@ -5,8 +5,9 @@ module Wasp.Cli.Console
   )
 where
 
+import Wasp.Cli.Console.Internal.Terminal (isPromptInputEOF)
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
-import Wasp.Cli.Console.Internal.TerminalPrompter (getInteractiveTerminal, isPromptInputEOF, makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -25,7 +26,7 @@ data Console = Console
 initConsole :: IO Console
 initConsole = do
   terminal <- Terminal.newTerminal
-  interactiveTerminal <- getInteractiveTerminal terminal
+  interactiveTerminal <- Terminal.getInteractiveTerminal terminal
   return
     Console
       { reporter = makeTerminalReporter terminal,
