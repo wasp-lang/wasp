@@ -1,15 +1,16 @@
 module Wasp.Util.WebRouterPath
   ( Segment (StaticSegment, ParamSegment),
     StaticSegment (RequiredStaticSegment, OptionalStaticSegment),
-    ParamSegment (RequiredParamSegment, OptionalParamSegment, OptionalParamValueSegment),
+    ParamSegment (RequiredParamSegment, OptionalParamSegment, OptionalParamValueSegment, OptionalParamValueAndSegment),
     getRouteSegments,
     doesConcretePathMatchRoutePattern,
   )
 where
 
-import Data.Char (isAsciiLower, isAsciiUpper, isDigit, toLower)
+import Data.Char (chr, isAsciiLower, isAsciiUpper, isDigit, ord)
 import Data.List (isSuffixOf, stripPrefix)
 import Data.List.Split (splitOn)
+import qualified Data.Text as T
 
 data Segment
   = StaticSegment StaticSegment
@@ -28,6 +29,9 @@ data ParamSegment
   | -- A '?' immediately after the param name makes only the value optional,
     -- as in ':name?.xml'.
     OptionalParamValueSegment ParamName ParamSegmentSuffix
+  | -- A '?' immediately after the param name and another after the suffix make
+    -- both the value and the whole segment optional, as in ':name?.xml?'.
+    OptionalParamValueAndSegment ParamName ParamSegmentSuffix
   deriving (Show, Eq)
 
 type StaticSegmentValue = String
@@ -46,7 +50,12 @@ getRouteSegments = map parseSegment . splitOn "/"
         ("", _) -> parseStaticSegment segment
         (paramName, remainder) ->
           ParamSegment $ case stripPrefix "?" remainder of
-            Just suffix -> OptionalParamValueSegment paramName suffix
+            Just remainderAfterValueMarker ->
+              if isOptionalSegment
+                then OptionalParamValueAndSegment paramName suffix
+                else OptionalParamValueSegment paramName suffix
+              where
+                (suffix, isOptionalSegment) = dropOptionalSegmentMarker remainderAfterValueMarker
             Nothing ->
               if isOptionalSegment
                 then OptionalParamSegment paramName suffix
@@ -95,6 +104,9 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
       ParamSegment (OptionalParamValueSegment _ suffix) ->
         consume (matchesParamSegment True suffix) segments concreteSegments
           || (null suffix && matchSegments segments concreteSegments)
+      ParamSegment (OptionalParamValueAndSegment _ suffix) ->
+        consume (matchesParamSegment True suffix) segments concreteSegments
+          || matchSegments segments concreteSegments
       StaticSegment (OptionalStaticSegment value) ->
         consume (== dropOptionalMarker value) segments concreteSegments
           || matchSegments segments concreteSegments
@@ -105,10 +117,41 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
 
     matchesParamSegment :: Bool -> ParamSegmentSuffix -> String -> Bool
     matchesParamSegment allowEmptyParam suffix concreteSegment =
-      lowercase suffix `isSuffixOf` lowercase concreteSegment && (allowEmptyParam || not (null paramValue))
+      not (null concreteSegment)
+        && canonicalizedSuffix `isSuffixOf` canonicalizedConcrete
+        && (allowEmptyParam || length concreteUnits > length suffixUnits)
       where
-        paramValue = take (length concreteSegment - length suffix) concreteSegment
-        lowercase = map toLower
+        concreteUnits = toUtf16CodeUnits concreteSegment
+        suffixUnits = toUtf16CodeUnits suffix
+        canonicalizedConcrete = map canonicalizeUtf16CodeUnit concreteUnits
+        canonicalizedSuffix = map canonicalizeUtf16CodeUnit suffixUnits
+
+    -- JavaScript regexps created without the Unicode flag, like React Router's,
+    -- match UTF-16 code units. They canonicalize a code unit to its uppercase
+    -- form when that form is a single code unit, except for non-ASCII code
+    -- units whose uppercase form is ASCII.
+    canonicalizeUtf16CodeUnit :: Int -> Int
+    canonicalizeUtf16CodeUnit unit
+      | 0xd800 <= unit && unit <= 0xdfff = unit
+      | otherwise =
+          case T.uncons (T.toUpper (T.singleton (chr unit))) of
+            Just (uppercase, rest)
+              | T.null rest
+                  && ord uppercase < 0x10000
+                  && not (unit >= 128 && ord uppercase < 128) ->
+                  ord uppercase
+            _ -> unit
+
+    toUtf16CodeUnits :: String -> [Int]
+    toUtf16CodeUnits = concatMap encodeChar
+      where
+        encodeChar c
+          | n < 0x10000 = [n]
+          | otherwise =
+              let n' = n - 0x10000
+               in [0xd800 + n' `div` 0x400, 0xdc00 + n' `mod` 0x400]
+          where
+            n = ord c
 
     -- Consume one concrete segment if it satisfies the predicate, then match
     -- the remaining pattern segments against the rest.

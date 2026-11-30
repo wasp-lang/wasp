@@ -570,6 +570,20 @@ spec_AppSpecValid = do
       it "returns no error when a prerender path varies the suffix case" $ do
         ASV.validateAppSpec (makeSpec "/feed/:name.xml" ["/feed/release.XML"] Nothing) `shouldBe` []
 
+      it "returns no error when an optional param and segment are omitted together" $ do
+        ASV.validateAppSpec (makeSpec "/feed/:name?.xml?/entries" ["/feed/entries", "/feed/.xml/entries"] Nothing) `shouldBe` []
+
+      it "returns an error when an omitted optional param leaves an empty segment" $ do
+        let errors = ASV.validateAppSpec (makeSpec "/feed/:name?/entries" ["/feed//entries"] Nothing)
+        length errors `shouldBe` 1
+        errors `shouldSatisfy` any (("does not match" `isInfixOf`) . show)
+
+      it "matches prerender suffix case with JavaScript regexp semantics" $ do
+        ASV.validateAppSpec (makeSpec "/feed/:name.Σ" ["/feed/release.ς"] Nothing) `shouldBe` []
+        let errors = ASV.validateAppSpec (makeSpec "/feed/:name.k" ["/feed/release.K"] Nothing)
+        length errors `shouldBe` 1
+        errors `shouldSatisfy` any (("does not match" `isInfixOf`) . show)
+
       it "returns an error when a listed prerender path is itself dynamic" $ do
         let errors = ASV.validateAppSpec (makeSpec "/blog/:slug" ["/blog/:slug"] Nothing)
         length errors `shouldBe` 1

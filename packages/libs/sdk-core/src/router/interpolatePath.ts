@@ -25,13 +25,16 @@ function interpolatePathParams(path: string, params: Params) {
         const paramName = paramMatch[1]!;
         const isOptionalParam = paramMatch[2] === "?";
         let suffix = paramMatch[3]!;
-        const isOptionalSegment = !isOptionalParam && suffix.endsWith("?");
+        const isOptionalSegment = suffix.endsWith("?");
         if (isOptionalSegment) {
           suffix = suffix.slice(0, -1);
         }
 
         const encodedParam = encodePathParam(params[paramName]);
         if (encodedParam === "") {
+          if (isOptionalSegment) {
+            return "";
+          }
           return isOptionalParam ? suffix : "";
         }
         return encodedParam + suffix;

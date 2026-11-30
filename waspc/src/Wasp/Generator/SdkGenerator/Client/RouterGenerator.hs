@@ -74,10 +74,12 @@ getRouteUrlParams route =
     paramName (WebRouterPath.RequiredParamSegment name _) = name
     paramName (WebRouterPath.OptionalParamSegment name _) = name
     paramName (WebRouterPath.OptionalParamValueSegment name _) = name
+    paramName (WebRouterPath.OptionalParamValueAndSegment name _) = name
 
     isOptional (WebRouterPath.RequiredParamSegment _ _) = False
     isOptional (WebRouterPath.OptionalParamSegment _ _) = True
     isOptional (WebRouterPath.OptionalParamValueSegment _ _) = True
+    isOptional (WebRouterPath.OptionalParamValueAndSegment _ _) = True
 
 clientRouterDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 clientRouterDirInSdkTemplatesDir = [reldir|client/router|]

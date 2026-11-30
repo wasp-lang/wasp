@@ -52,6 +52,24 @@ describe("interpolatePath", () => {
     },
   );
 
+  it.each([
+    [{}, "/feed/entries", {}],
+    [{ name: "release" }, "/feed/release.xml/entries", { name: "release" }],
+  ])(
+    "builds a matching path for an optional param and segment using %j",
+    (params, expectedPath, expectedParams) => {
+      const path = interpolatePath("/feed/:name?.xml?/entries", params);
+
+      expect(path).toBe(expectedPath);
+      const matches = matchRoutes(
+        [{ path: "/feed/:name?.xml?/entries" }],
+        path,
+      );
+      expect(matches).not.toBeNull();
+      expect(matches![0]!.params).toEqual(expectedParams);
+    },
+  );
+
   it("drops an optional param segment with a literal suffix when the param is missing", () => {
     const path = interpolatePath("/feed/:name.xml?", {});
 

@@ -2,7 +2,7 @@ module Util.WebRouterPathTest where
 
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.Util.WebRouterPath
-  ( ParamSegment (OptionalParamSegment, OptionalParamValueSegment, RequiredParamSegment),
+  ( ParamSegment (OptionalParamSegment, OptionalParamValueAndSegment, OptionalParamValueSegment, RequiredParamSegment),
     Segment (ParamSegment, StaticSegment),
     StaticSegment (RequiredStaticSegment),
     doesConcretePathMatchRoutePattern,
@@ -38,6 +38,13 @@ spec_WebRouterPathTest = do
         `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
                      StaticSegment $ RequiredStaticSegment "feed",
                      ParamSegment $ OptionalParamValueSegment "name" ".xml"
+                   ]
+
+    it "parses optional markers after both the param name and literal suffix" $ do
+      getRouteSegments "/feed/:name?.xml?"
+        `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
+                     StaticSegment $ RequiredStaticSegment "feed",
+                     ParamSegment $ OptionalParamValueAndSegment "name" ".xml"
                    ]
 
   describe "doesConcretePathMatchRoutePattern" $ do
@@ -88,6 +95,22 @@ spec_WebRouterPathTest = do
     it "matches literal param suffixes case-insensitively" $ do
       matches "/feed/:name.xml" "/feed/release.XML"
       matches "/feed/:name.xml" "/feed/RELEASE.XML"
+
+    it "matches an optional param value and segment whether the segment is present or absent" $ do
+      matches "/feed/:name?.xml?/entries" "/feed/entries"
+      matches "/feed/:name?.xml?/entries" "/feed/.xml/entries"
+      matches "/feed/:name?.xml?/entries" "/feed/release.xml/entries"
+
+    it "does not match an empty concrete segment as an omitted optional param value" $ do
+      doesNotMatch "/feed/:name?/entries" "/feed//entries"
+
+    it "matches param suffixes with JavaScript regexp case-insensitive semantics" $ do
+      matches "/feed/:name.k" "/feed/release.K"
+      doesNotMatch "/feed/:name.k" "/feed/release.K"
+      matches "/feed/:name.Σ" "/feed/release.ς"
+      matches "/feed/:name.ς" "/feed/release.Σ"
+      doesNotMatch "/feed/:name.ſ" "/feed/release.s"
+      doesNotMatch "/feed/:name.𐐀" "/feed/release.𐐨"
 
     it "matches an optional param segment with a literal suffix whether present or absent" $ do
       matches "/feed/:name.xml?" "/feed/release.xml"
