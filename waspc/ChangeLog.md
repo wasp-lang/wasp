@@ -116,6 +116,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 - The Wasp TS config (`main.wasp.ts`) is now called the Wasp Spec, and it should import from `@wasp.sh/spec` instead of `wasp-config`. ([#4153](https://github.com/wasp-lang/wasp/pull/4153))
 - Wasp now requires `vitest` to be listed in your project's `devDependencies`. ([#4182](https://github.com/wasp-lang/wasp/pull/4182))
 - Removed `wasp new:ai` and the `ai-generated` starter template. ([#4280](https://github.com/wasp-lang/wasp/pull/4280))
+- Requests from the client to the server, including Queries and Actions, now time out after 10 seconds. Before, they waited indefinitely. ([#3998](https://github.com/wasp-lang/wasp/pull/3998))
 
 ### 🎉 New Features
 
