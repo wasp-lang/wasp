@@ -1,4 +1,4 @@
-24.22.1
+26.13.1
 # This file sets the Node version for mise, and for Cloudflare Pages when it
 # builds the website (through the /web/.node-version symlink).
 #
@@ -8,7 +8,7 @@
 # - The docs: /docs/introduction/quick-start.md ("Requirements" section).
 # - The docs plugin: /web/src/remark/search-and-replace.ts
 # - The web package: /web/package.json
-# - The wasp-cli packages: /packages/cli/package.json, /scripts/make-npm-packages/templates/sub-package/package.json
+# - The wasp-cli packages: /packages/cli/package.json, /packages/cli/scripts/make-cli-npm-packages/templates/sub-package/package.json
 # - The embedded packages: /packages/*/package.json
 # - The major version of `@types/node` in the `generated-app` pnpm catalog: /pnpm-workspace.yaml
 # (Also just grep for the version in case we forgot somewhere.)

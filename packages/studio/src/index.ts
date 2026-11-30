@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import { fileURLToPath } from "url";
 
 import { Command } from "commander";
 import cors from "cors";
@@ -14,10 +15,12 @@ function getUrlFromRelativePathToCwd(path: string) {
 const program = new Command();
 program
   .requiredOption("-d, --data-file <path>", "Path to data file")
+  .requiredOption("-p, --port <port>", "Port to listen on", Number)
   .parse(process.argv);
 
 const options = program.opts<{
   dataFile: string;
+  port: number;
 }>();
 
 const app = express();
@@ -37,7 +40,7 @@ app.use(
   }),
 );
 
-const publicDirPath = new URL("./public", import.meta.url).pathname;
+const publicDirPath = fileURLToPath(new URL("./public", import.meta.url));
 app.use(express.static(publicDirPath));
 
 const pathToDataFile = getUrlFromRelativePathToCwd(options.dataFile);
@@ -60,6 +63,6 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(4000, () => {
-  console.log("Server listening on port 4000");
+server.listen(options.port, () => {
+  console.log(`Server listening on port ${options.port}`);
 });
