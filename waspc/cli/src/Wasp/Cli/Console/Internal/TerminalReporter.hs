@@ -5,13 +5,14 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
+import Wasp.Cli.Console.Internal.Terminal (Terminal)
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeTerminalReporter :: Reporter
-makeTerminalReporter = Reporter {send = Terminal.writeLine . renderMessage}
+makeTerminalReporter :: Terminal -> Reporter
+makeTerminalReporter terminal = Reporter {send = Terminal.writeLine terminal . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =

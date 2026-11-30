@@ -6,7 +6,9 @@
 -- making it the only one allowed to work with stdout, stdin and stderr. See
 -- https://github.com/wasp-lang/wasp/issues/5493 for details.
 module Wasp.Cli.Console.Internal.Terminal
-  ( writeLine,
+  ( Terminal,
+    newTerminal,
+    writeLine,
     writeRawOutput,
   )
 where
@@ -16,11 +18,17 @@ import qualified Data.Text.IO as T.IO
 import System.IO (Handle, hFlush, stderr, stdout)
 import Wasp.Util.IO.Process (OutputStream (..))
 
-writeLine :: String -> IO ()
-writeLine = putStrLn
+-- | The terminal that Wasp runs in. There is a single one, created at startup.
+data Terminal = Terminal
 
-writeRawOutput :: OutputStream -> T.Text -> IO ()
-writeRawOutput outputStream output = T.IO.hPutStr outputHandle output >> hFlush outputHandle
+newTerminal :: IO Terminal
+newTerminal = return Terminal
+
+writeLine :: Terminal -> String -> IO ()
+writeLine Terminal = putStrLn
+
+writeRawOutput :: Terminal -> OutputStream -> T.Text -> IO ()
+writeRawOutput Terminal outputStream output = T.IO.hPutStr outputHandle output >> hFlush outputHandle
   where
     outputHandle = getOutputStreamHandle outputStream
 
