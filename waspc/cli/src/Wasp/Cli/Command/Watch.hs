@@ -16,19 +16,18 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
+import Wasp.Cli.Command (CommandError (CommandError))
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
+import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (checkWaspNpmPackageIsAvailable)
 import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
 import qualified Wasp.Message as Msg
-import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Project.WaspNpmPackage (doesVersionMatchDeclaredVersion, getDeclaredVersion, getWaspNpmPackageDeclaration)
-import Wasp.Version (getWaspCliNpmPackageVersion)
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -153,8 +152,8 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
     recompile compileStartTime changedProjectFiles = do
       cliSendMessage $ Msg.Start "Recompiling on file change..."
       (warnings, errors, compileOutcome) <-
-        findWaspVersionChangeError >>= \case
-          Just waspVersionChangeError -> return ([], [waspVersionChangeError], FailedCompile)
+        findWaspNpmPackageError >>= \case
+          Just waspNpmPackageError -> return ([], [waspNpmPackageError], FailedCompile)
           Nothing -> compile compileStartTime changedProjectFiles
 
       printCompilationResult (warnings, errors)
@@ -184,24 +183,14 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
         Left _ -> return FailedCompile
       return (warnings, errors, compileOutcome)
 
-    -- Stops the compilation and asks for a reinstall if the user changes the
-    -- Wasp version while Wasp is watching.
-    findWaspVersionChangeError :: IO (Maybe CompileError)
-    findWaspVersionChangeError = do
-      runningVersion <- getWaspCliNpmPackageVersion
-      declaredVersion <- either (const Nothing) getDeclaredVersion <$> getWaspNpmPackageDeclaration waspProjectDir
-      return $ case declaredVersion of
-        Just version
-          | not (doesVersionMatchDeclaredVersion version runningVersion) ->
-              Just $
-                "package.json now asks for "
-                  ++ waspNpmPackageName
-                  ++ " "
-                  ++ version
-                  ++ ", but the running Wasp is "
-                  ++ show runningVersion
-                  ++ ". Stop Wasp, run `npm install`, and start it again."
-        _ -> Nothing
+    -- Stops the compilation if the project's \@wasp/wasp stops matching the
+    -- running Wasp while Wasp is watching, e.g. after an upgrade.
+    findWaspNpmPackageError :: IO (Maybe CompileError)
+    findWaspNpmPackageError =
+      either (Just . toCompileError) (const Nothing) <$> checkWaspNpmPackageIsAvailable waspProjectDir
+      where
+        toCompileError (CommandError title message) =
+          title ++ ": " ++ message ++ "\nRestart Wasp once that is fixed."
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

@@ -1,5 +1,6 @@
 module Wasp.Cli.Command.Require.WaspNpmPackageAvailable
   ( WaspNpmPackageAvailable (WaspNpmPackageAvailable),
+    checkWaspNpmPackageIsAvailable,
     notInstalledError,
     brokenInstallError,
   )
@@ -7,10 +8,11 @@ where
 
 import Control.Monad (unless, when)
 import Control.Monad.Error.Class (throwError)
+import Control.Monad.Except (ExceptT, runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
+import Wasp.Cli.Command (CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
@@ -26,71 +28,73 @@ import qualified Wasp.SemanticVersion as SV
 import Wasp.Util.TextStyle (styleCode)
 import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 
--- | Requires that:
--- * Wasp project's package.json has \@wasp/wasp in its `dependencies`.
--- * That Node resolves an installed \@wasp/wasp from the project.
--- * That the installed \@wasp/wasp satisfies the declared version.
--- * That the installed \@wasp/wasp and this CLI have the same version.
 data WaspNpmPackageAvailable = WaspNpmPackageAvailable deriving (Typeable)
 
 instance Requirable WaspNpmPackageAvailable where
   checkRequirement = do
     InWaspProject waspProjectDir <- require
     ValidNodeAndNpm <- require
-
-    cliVersion <- liftIO getWaspCliNpmPackageVersion
-    declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion
-    installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir
-
-    unless (doesVersionMatchDeclaredVersion declaredVersion installedVersion)
-      $ throwError
-      $ staleInstallError declaredVersion installedVersion
-
-    when (cliVersion /= installedVersion) $ do
-      isRunByNpmPackage <- liftIO isRunByWaspCliNpmPackage
-      throwError $
-        if isRunByNpmPackage
-          then waspNpmPackageVersionMismatchError installedVersion cliVersion
-          else directRunError cliVersion installedVersion
-
+    liftIO (checkWaspNpmPackageIsAvailable waspProjectDir) >>= either throwError return
     return WaspNpmPackageAvailable
-    where
-      staleInstallError :: String -> SV.Version -> CommandError
-      staleInstallError declaredVersion installedVersion =
-        outOfDateError $
-          "The package.json asks for "
-            ++ styleCode (waspNpmPackageName ++ " " ++ declaredVersion)
-            ++ ", but node_modules has "
-            ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
-            ++ "."
 
-      waspNpmPackageVersionMismatchError :: SV.Version -> SV.Version -> CommandError
-      waspNpmPackageVersionMismatchError installedVersion cliVersion =
-        outOfDateError $
-          "node_modules has "
-            ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
-            ++ ", but "
-            ++ styleCode (waspCliNpmPackageName ++ " " ++ show cliVersion)
-            ++ "."
+-- | Requires that:
+-- * Wasp project's package.json has \@wasp/wasp in its `dependencies`.
+-- * That Node resolves an installed \@wasp/wasp from the project.
+-- * That the installed \@wasp/wasp satisfies the declared version.
+-- * That the installed \@wasp/wasp and this CLI have the same version.
+checkWaspNpmPackageIsAvailable :: Path' Abs (Dir WaspProjectDir) -> IO (Either CommandError ())
+checkWaspNpmPackageIsAvailable waspProjectDir = runExceptT $ do
+  cliVersion <- liftIO getWaspCliNpmPackageVersion
+  declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion
+  installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir
 
-      outOfDateError :: String -> CommandError
-      outOfDateError reason =
-        CommandError "The installed Wasp is out of date" $
-          reason ++ " Run " ++ styleCode "npm install" ++ " to update it."
+  unless (doesVersionMatchDeclaredVersion declaredVersion installedVersion)
+    $ throwError
+    $ staleInstallError declaredVersion installedVersion
 
-      -- Only the \@wasp/cli npm package hands over to the project's Wasp.
-      directRunError :: SV.Version -> SV.Version -> CommandError
-      directRunError cliVersion installedVersion =
-        CommandError "Wasp version mismatch" $
-          "This project uses Wasp "
-            ++ show installedVersion
-            ++ ", but you ran the Wasp binary "
-            ++ show cliVersion
-            ++ " directly. Run "
-            ++ styleCode "npm run wasp -- <command>"
-            ++ " instead."
+  when (cliVersion /= installedVersion) $ do
+    isRunByNpmPackage <- liftIO isRunByWaspCliNpmPackage
+    throwError $
+      if isRunByNpmPackage
+        then waspNpmPackageVersionMismatchError installedVersion cliVersion
+        else directRunError cliVersion installedVersion
+  where
+    staleInstallError :: String -> SV.Version -> CommandError
+    staleInstallError declaredVersion installedVersion =
+      outOfDateError $
+        "The package.json asks for "
+          ++ styleCode (waspNpmPackageName ++ " " ++ declaredVersion)
+          ++ ", but node_modules has "
+          ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
+          ++ "."
 
-getDeclaredWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> SV.Version -> Command String
+    waspNpmPackageVersionMismatchError :: SV.Version -> SV.Version -> CommandError
+    waspNpmPackageVersionMismatchError installedVersion cliVersion =
+      outOfDateError $
+        "node_modules has "
+          ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
+          ++ ", but "
+          ++ styleCode (waspCliNpmPackageName ++ " " ++ show cliVersion)
+          ++ "."
+
+    outOfDateError :: String -> CommandError
+    outOfDateError reason =
+      CommandError "The installed Wasp is out of date" $
+        reason ++ " Run " ++ styleCode "npm install" ++ " to update it."
+
+    -- Only the \@wasp/cli npm package hands over to the project's Wasp.
+    directRunError :: SV.Version -> SV.Version -> CommandError
+    directRunError cliVersion installedVersion =
+      CommandError "Wasp version mismatch" $
+        "This project uses Wasp "
+          ++ show installedVersion
+          ++ ", but you ran the Wasp binary "
+          ++ show cliVersion
+          ++ " directly. Run "
+          ++ styleCode "npm run wasp -- <command>"
+          ++ " instead."
+
+getDeclaredWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> SV.Version -> ExceptT CommandError IO String
 getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
   liftIO (getWaspNpmPackageDeclaration waspProjectDir) >>= \case
     Left parseError -> throwError $ CommandError "Couldn't read package.json" parseError
@@ -126,7 +130,7 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
           ++ styleCode "package.json"
           ++ ". It brings your app's runtime dependencies."
 
-getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> Command SV.Version
+getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> ExceptT CommandError IO SV.Version
 getInstalledWaspNpmPackageVersion waspProjectDir =
   liftIO (tryGettingInstalledWaspNpmPackageVersion waspProjectDir) >>= \case
     Right version -> return version

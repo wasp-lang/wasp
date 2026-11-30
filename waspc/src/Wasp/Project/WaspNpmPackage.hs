@@ -6,7 +6,6 @@ module Wasp.Project.WaspNpmPackage
     doesVersionMatchDeclaredVersion,
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
-    getDeclaredVersion,
 
     -- * Scripts
     WaspNpmPackageScript (..),
@@ -109,12 +108,6 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Just version, _) -> DeclaredInDependencies version
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
-
-getDeclaredVersion :: WaspNpmPackageDeclaration -> Maybe String
-getDeclaredVersion = \case
-  DeclaredInDependencies version -> Just version
-  DeclaredInDevDependencies version -> Just version
-  NotDeclared -> Nothing
 
 -- | The scripts \@wasp/wasp exports for the CLI to run.
 data WaspNpmPackageScript
