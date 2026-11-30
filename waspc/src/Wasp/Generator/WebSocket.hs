@@ -17,10 +17,10 @@ areWebSocketsUsed :: AppSpec -> Bool
 areWebSocketsUsed spec = isJust $ AS.App.webSocket $ getApp spec
 
 socketIoVersionRange :: SV.Range
-socketIoVersionRange = [catalogVersionRange|socket.io|]
+socketIoVersionRange = $$(catalogVersionRange "socket.io")
 
 socketIoComponentEmitterVersionRange :: SV.Range
-socketIoComponentEmitterVersionRange = [catalogVersionRange|@socket.io/component-emitter|]
+socketIoComponentEmitterVersionRange = $$(catalogVersionRange "@socket.io/component-emitter")
 
 serverDepsRequiredForWebSockets :: [Npm.Dependency.Dependency]
 serverDepsRequiredForWebSockets =
