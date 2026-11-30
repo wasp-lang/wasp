@@ -397,7 +397,6 @@ library
     Wasp.Util.GitRev
     Wasp.Util.Glob
     Wasp.Util.InstallMethod
-    Wasp.Util.Interactive
     Wasp.Util.IO
     Wasp.Util.IO.Process
     Wasp.Util.IO.Retry
@@ -456,6 +455,7 @@ library cli-lib
   other-modules:
     Paths_waspc
     Wasp.Cli.Console.Internal.Terminal
+    Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:
     Wasp.Cli.Archive
