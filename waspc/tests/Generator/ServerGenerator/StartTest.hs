@@ -228,10 +228,10 @@ withServerFixture serverScript test = do
   writeServerStartScript fixture serverScript
   generatedAppDir <- SP.parseAbsDir $ generatedAppDirPath fixture
   let runController =
-        Job.run $
-          Job.captureOutput $
-            Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk)) $
-              startServer projectRunConfig generatedAppDir inbox
+        Job.run
+          $ Job.captureOutput
+          $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk))
+          $ startServer projectRunConfig generatedAppDir inbox
   withAsync
     runController
     (\controllerJob -> test fixture >> stopController fixture controllerJob)
