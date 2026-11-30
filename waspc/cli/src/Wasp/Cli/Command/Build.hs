@@ -15,7 +15,7 @@ import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
-import Wasp.Cli.DevWaspNpmPackages (prepareDevWaspNpmPackagesForDockerBuild)
+import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, prepareDevWaspNpmPackagesForDockerBuild)
 import Wasp.Cli.Message (cliSendMessage)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
@@ -117,7 +117,10 @@ build = ProjectLock.acquireExclusive $ do
           (waspProjectDir </> srcTsConfigPath)
           tsconfigJsonInBuildDir
 
-      ExceptT $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageLockJsonInBuildDir
+      isDev <- liftIO isDevWaspCli
+      when isDev
+        $ ExceptT
+        $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageLockJsonInBuildDir
 
 buildIO ::
   Path' Abs (Dir WaspProjectDir) ->
