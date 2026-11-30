@@ -188,7 +188,6 @@ waspCliStartWithPorts (clientPort, serverPort) = do
         show clientPort,
         "--server-port",
         show serverPort,
-        -- So it doesn't compete for the default port with parallel test cases.
         "--db-port",
         show (serverPort + 1)
       ]
