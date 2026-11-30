@@ -14,6 +14,9 @@ export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handle
  */
 export const api = ky.extend({
   prefix: config.apiUrl,
+  // Operations can legitimately take a long time, so we don't time out by
+  // default (ky's default is 10 seconds). Callers can still pass `timeout`.
+  timeout: false,
   hooks: {
     beforeRequest: [
       ({ request }) => {

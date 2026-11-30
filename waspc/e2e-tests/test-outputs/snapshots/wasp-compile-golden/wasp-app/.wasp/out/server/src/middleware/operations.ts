@@ -1,10 +1,11 @@
 import { deserialize, serialize } from 'wasp/core/serialization'
-import { defineHandler } from 'wasp/server/utils'
+import { createClientDisconnectSignal, defineHandler } from 'wasp/server/utils'
 
 export function createOperation (handlerFn) {
     return defineHandler(async (req, res) => {
         const args = (req.body && deserialize(req.body)) || {}
         const context = {
+            signal: createClientDisconnectSignal(res),
         }
         const result = await handlerFn(args, context)
         const serializedResult = serialize(result)

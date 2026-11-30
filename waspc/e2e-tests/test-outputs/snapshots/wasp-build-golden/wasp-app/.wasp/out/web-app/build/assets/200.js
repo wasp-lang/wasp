@@ -5,7 +5,7 @@ import { Outlet, createBrowserRouter, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { jsx, jsxs } from "react/jsx-runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import ky, { isHTTPError } from "ky";
+import ky, { isHTTPError, isTimeoutError } from "ky";
 import mitt from "mitt";
 import * as z from "zod";
 import "superjson";
@@ -186,13 +186,14 @@ var handledErrors = /* @__PURE__ */ new WeakSet();
 *
 * An {@link HttpError} or ky's `HTTPError` with a status below 500 is
 * expected, because it comes from an error response that the server sent on
+* purpose. So is an abort error, because someone cancelled the request on
 * purpose.
 *
 * @param error The thrown value.
 * @param context Where the error surfaced.
 */
 function reportClientError(error, context) {
-	if (isExpectedHttpError(error)) return;
+	if (isExpectedHttpError(error) || isAbortError(error)) return;
 	if (typeof error === "object" && error !== null) {
 		if (handledErrors.has(error)) return;
 		handledErrors.add(error);
@@ -202,6 +203,25 @@ function reportClientError(error, context) {
 function isExpectedHttpError(error) {
 	if (error instanceof HttpError) return error.status < 500;
 	return isHTTPError(error) && error.response.status < 500;
+}
+/**
+* Whether the error comes from aborting an `AbortSignal` without a custom
+* reason, e.g. one passed in a Query's or Action's `signal` option, or one
+* React Query aborts when it cancels a query. ky rethrows the signal's reason,
+* which by default is a `DOMException` named `"AbortError"`.
+*/
+function isAbortError(error) {
+	return hasErrorName(error, "AbortError");
+}
+/**
+* Whether the error comes from a request that timed out, either through ky's
+* `timeout` option or an `AbortSignal.timeout()` signal.
+*/
+function isTimeoutError$1(error) {
+	return isTimeoutError(error) || hasErrorName(error, "TimeoutError");
+}
+function hasErrorName(error, name) {
+	return typeof error === "object" && error !== null && error.name === name;
 }
 /**
 * Passes the errors that reach the window to {@link reportClientError}, e.g.
@@ -348,6 +368,7 @@ function withWaspQueryDefaults(config) {
 }
 function shouldRetryQuery(failureCount, error) {
 	if (failureCount >= MAX_QUERY_RETRIES) return false;
+	if (isTimeoutError$1(error) || isAbortError(error)) return false;
 	return !(error instanceof HttpError && error.status >= 400 && error.status < 500 && !RETRYABLE_CLIENT_ERROR_STATUS_CODES.has(error.status));
 }
 // node_modules/@wasp/lib-sdk-core/dist/browser/auth/session.mjs
@@ -469,6 +490,7 @@ var config = { apiUrl: stripTrailingSlash(ensureEnvSchema({
 }))["REACT_APP_API_URL"]) };
 ky.extend({
 	prefix: config.apiUrl,
+	timeout: false,
 	hooks: {
 		beforeRequest: [({ request }) => {
 			const sessionId = getSessionId();

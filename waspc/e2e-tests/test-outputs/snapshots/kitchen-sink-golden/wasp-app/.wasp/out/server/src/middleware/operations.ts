@@ -1,5 +1,5 @@
 import { deserialize, serialize } from 'wasp/core/serialization'
-import { defineHandler } from 'wasp/server/utils'
+import { createClientDisconnectSignal, defineHandler } from 'wasp/server/utils'
 import { makeAuthUserIfPossible } from 'wasp/auth/user'
 
 export function createOperation (handlerFn) {
@@ -7,6 +7,7 @@ export function createOperation (handlerFn) {
         const args = (req.body && deserialize(req.body)) || {}
         const context = {
             user: makeAuthUserIfPossible(req.user),
+            signal: createClientDisconnectSignal(res),
         }
         const result = await handlerFn(args, context)
         const serializedResult = serialize(result)

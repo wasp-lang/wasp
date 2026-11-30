@@ -32,7 +32,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "caa7f0051a891ae4915534d69f2e8c3477dcae3e3e71cae25d0932ecce497d89"
+        "896dc1833e0bfdc0af3fbc4d7fc44c7f0cc1dfd41d7936a8620de9a2f2a44348"
     ],
     [
         [
@@ -53,7 +53,7 @@
             "file",
             "sdk/wasp/api/index.ts"
         ],
-        "cee7e189c197b77391278e5fa20d9d1f0aa504e9a03a7e32b7ca1f17b7f19ea8"
+        "108665b58931da31987609705073a69daab1bd28cf50f718e1b65aa3ab193e83"
     ],
     [
         [
@@ -116,7 +116,7 @@
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "cbfa54fc151cb8357bc554dbb1c3b7bb50b1bd9cad5afa307373f3e6b1b600bf"
+        "c7b996a45d27d29ac36b91a615491b0ea41964e528f2a5415b581fc4c152f6ef"
     ],
     [
         [
@@ -130,21 +130,21 @@
             "file",
             "sdk/wasp/client/operations/index.ts"
         ],
-        "5f3a8475447ff24ffb2acbc74321658ce7fbad85be55689a7fb157e1673a2c01"
+        "3b8b5af947899f3e062068b4a00d412332bc9576d0de67cee0e5466390029661"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/internal/index.ts"
         ],
-        "8e200ad9429bd1fee633ea69539149a0705e2ab7e50241012fe241339750ab24"
+        "061f5773483070e1c05abef71d7a356f5a12976134e23b9b4f443f3881a4b6db"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/core.ts"
         ],
-        "7bee826afc1eb9ce793fb26fd67e684b7d0c375efae8db24e42f4bcbaab28fa8"
+        "6d58d69bc8870e2bd29e4f33d725e81bd4344068f1a9ae72cfb7c8f0337c17a4"
     ],
     [
         [
@@ -312,7 +312,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "c2ca46151d64bc1a36ee90fd0d52d3714537b7e04188ec47fa777089ecea0a9b"
+        "7c1a2a831fe071f4b3e58b1340c543f76dc1624cc151d12a6bcd355d1c9aada1"
     ],
     [
         [
@@ -403,7 +403,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "8a17a0ef42fa7cf77470c212b9ee78e5e69ea18851099bd162ab2c4126f1c930"
+        "5e5c87f2274b90bf72997a6e95be27d512f6a6c41a8828e32420dfaf2e927b9c"
     ],
     [
         [
@@ -417,7 +417,7 @@
             "file",
             "sdk/wasp/server/utils.ts"
         ],
-        "8e9169b321340c2c984b25b6a619b3be53eee746ffb0c2a9504ba320bf2203e8"
+        "a55790393a7c04bdd48bcd08be146c63d5c3c2711c00b10e21d1671c0f67a449"
     ],
     [
         [
@@ -550,7 +550,7 @@
             "file",
             "server/src/middleware/operations.ts"
         ],
-        "08c4c24a9eaee24af4237ff694be570231de9e8b3b90cc86bfca3b776aab6e34"
+        "f0f731ec916462acbe5e68be53b4b8dd393411187d90fd30aaca9c65262d5ddd"
     ],
     [
         [

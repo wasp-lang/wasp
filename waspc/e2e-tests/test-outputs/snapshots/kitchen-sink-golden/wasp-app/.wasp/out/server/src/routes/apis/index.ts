@@ -1,6 +1,6 @@
 import express from 'express'
 import { prisma } from 'wasp/server'
-import { defineHandler } from 'wasp/server/utils'
+import { createClientDisconnectSignal, defineHandler } from 'wasp/server/utils'
 import { type MiddlewareConfigFn, globalMiddlewareConfigForExpress } from '../../middleware/index.js'
 import auth from 'wasp/server/core/auth'
 import { type AuthUserData, makeAuthUserIfPossible } from 'wasp/auth/user'
@@ -8,6 +8,7 @@ import { type AuthUserData, makeAuthUserIfPossible } from 'wasp/auth/user'
 import { barNamespaceMiddlewareFn as _waspbarNamespaceMiddlewareFnnamespaceMiddlewareConfigFn } from "../../../../../../src/features/apis/apis"
 import { defaultMiddlewareForStreamingText as _waspdefaultMiddlewareForStreamingTextnamespaceMiddlewareConfigFn } from "../../../../../../src/features/streaming/api"
 
+import { getSlowCallState as _waspgetSlowCallStatefn } from "../../../../../../src/features/slow-calls/apis"
 import { fooBar as _waspfooBarfn } from "../../../../../../src/features/apis/apis"
 import { fooBarMiddlewareFn as _waspfooBarmiddlewareConfigFn } from "../../../../../../src/features/apis/apis"
 import { headBarBaz as _waspheadBarBazfn } from "../../../../../../src/features/apis/apis"
@@ -22,6 +23,7 @@ import { streamingText as _waspstreamingTextfn } from "../../../../../../src/fea
 
 const idFn: MiddlewareConfigFn = x => x
 
+const _waspgetSlowCallStatemiddlewareConfigFn = idFn
 const _waspheadBarBazmiddlewareConfigFn = idFn
 const _waspbarBazmiddlewareConfigFn = idFn
 const _wasppatchBarBazmiddlewareConfigFn = idFn
@@ -35,6 +37,24 @@ const router = express.Router()
 router.use("/bar", globalMiddlewareConfigForExpress(_waspbarNamespaceMiddlewareFnnamespaceMiddlewareConfigFn))
 router.use("/api/streaming-test", globalMiddlewareConfigForExpress(_waspdefaultMiddlewareForStreamingTextnamespaceMiddlewareConfigFn))
 
+const getSlowCallStateMiddleware = globalMiddlewareConfigForExpress(_waspgetSlowCallStatemiddlewareConfigFn)
+router.get(
+  "/slow-calls/:callId",
+  getSlowCallStateMiddleware,
+  defineHandler(
+    (
+      req: Parameters<typeof _waspgetSlowCallStatefn>[0],
+      res: Parameters<typeof _waspgetSlowCallStatefn>[1],
+    ) => {
+      const context = {
+        entities: {
+        },
+        signal: createClientDisconnectSignal(res),
+      }
+      return _waspgetSlowCallStatefn(req, res, context)
+    }
+  )
+)
 const fooBarMiddleware = globalMiddlewareConfigForExpress(_waspfooBarmiddlewareConfigFn)
 router.all(
   "/foo/bar",
@@ -49,6 +69,7 @@ router.all(
         entities: {
           Task: prisma.task,
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspfooBarfn(req, res, context)
     }
@@ -66,6 +87,7 @@ router.head(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspheadBarBazfn(req, res, context)
     }
@@ -84,6 +106,7 @@ router.get(
         entities: {
           Task: prisma.task,
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspbarBazfn(req, res, context)
     }
@@ -101,6 +124,7 @@ router.patch(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _wasppatchBarBazfn(req, res, context)
     }
@@ -118,6 +142,7 @@ router.post(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspwebhookCallbackfn(req, res, context)
     }
@@ -135,6 +160,7 @@ router.get(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspthrowUnexpectedErrorfn(req, res, context)
     }
@@ -152,6 +178,7 @@ router.get(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspthrowHttpErrorfn(req, res, context)
     }
@@ -169,6 +196,7 @@ router.get(
       const context = {
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspgetReportedServerErrorsfn(req, res, context)
     }
@@ -187,6 +215,7 @@ router.get(
         user: makeAuthUserIfPossible(req.user),
         entities: {
         },
+        signal: createClientDisconnectSignal(res),
       }
       return _waspstreamingTextfn(req, res, context)
     }

@@ -8,6 +8,7 @@ import {
 import {
   makeOperationRoute,
   type GenericBackendOperation,
+  type OperationCallOptions,
   type OperationRpcFor,
 } from '@wasp/lib-sdk-core'
 import { callOperation } from '../internal/index.js'
@@ -20,8 +21,11 @@ export function createQuery<BackendQuery extends GenericBackendOperation>(
   const queryRoute = makeOperationRoute(relativeQueryPath)
   const queryCacheKey = [relativeQueryPath]
 
-  const queryFn = (async (queryArgs: Parameters<BackendQuery>[0]) => {
-    const serverResult = await callOperation(queryRoute, queryArgs)
+  const queryFn = (async (
+    queryArgs: Parameters<BackendQuery>[0],
+    options?: OperationCallOptions,
+  ) => {
+    const serverResult = await callOperation(queryRoute, queryArgs, options)
     // todo: The full queryCacheKey is constructed in two places, both here and
     // inside the useQuery hook. See
     // https://github.com/wasp-lang/wasp/issues/2017

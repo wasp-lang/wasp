@@ -70,6 +70,7 @@ export function createUnauthenticatedOperation<
   async function operation(payload: Parameters<OperationDefinition>[0]) {
     return getUserOperation()(payload, {
       entities,
+      signal: createNeverAbortingSignal(),
     })
   }
   // This assertion is necessary because, when the Input is void, we want to present
@@ -112,6 +113,16 @@ type GenericUnauthenticatedOperationDefinition = UnauthenticatedOperationDefinit
   never,
   Payload
 >
+
+/**
+ * Creates the signal for operations called directly from server code. There's
+ * no client connection to watch, so it never aborts.
+ */
+function createNeverAbortingSignal(): AbortSignal {
+  // A fresh signal per call, so listeners that handlers forget to remove don't
+  // pile up on a shared one.
+  return new AbortController().signal
+}
 
 /**
  * Queries the entity map from the type of the operation's definition.
