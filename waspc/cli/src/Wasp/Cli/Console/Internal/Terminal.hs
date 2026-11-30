@@ -19,7 +19,7 @@ import System.IO (Handle, hFlush, stderr, stdout)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 -- | The terminal that Wasp runs in. There should only be a single one, created
--- at startup.
+-- at startup. It stands for the process's stdin, stdout and stderr.
 data Terminal = Terminal
 
 newTerminal :: IO Terminal
