@@ -53,8 +53,8 @@ createRouteTemplateData route =
     optionalStaticSegments = [segment | (WebRouterPath.StaticSegment (WebRouterPath.OptionalStaticSegment segment)) <- routeSegments]
 
     mapPathParamToJson :: WebRouterPath.ParamSegment -> Aeson.Value
-    mapPathParamToJson (WebRouterPath.RequiredParamSegment paramName) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= False]
-    mapPathParamToJson (WebRouterPath.OptionalParamSegment paramName) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= True]
+    mapPathParamToJson (WebRouterPath.RequiredParamSegment paramName _) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= False]
+    mapPathParamToJson (WebRouterPath.OptionalParamSegment paramName _) = object ["name" .= makeJsStringLiteral paramName, "isOptional" .= True]
 
 clientRouterDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 clientRouterDirInSdkTemplatesDir = [reldir|client/router|]

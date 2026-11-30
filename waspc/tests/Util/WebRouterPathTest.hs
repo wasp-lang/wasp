@@ -1,10 +1,38 @@
 module Util.WebRouterPathTest where
 
 import Test.Hspec (Spec, describe, it, shouldBe)
-import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern)
+import Wasp.Util.WebRouterPath
+  ( ParamSegment (OptionalParamSegment, RequiredParamSegment),
+    Segment (ParamSegment, StaticSegment),
+    StaticSegment (RequiredStaticSegment),
+    doesConcretePathMatchRoutePattern,
+    getRouteSegments,
+  )
 
 spec_WebRouterPathTest :: Spec
 spec_WebRouterPathTest = do
+  describe "getRouteSegments" $ do
+    it "parses a param name up to the first character outside React Router's param name characters" $ do
+      getRouteSegments "/feed/:name.xml"
+        `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
+                     StaticSegment $ RequiredStaticSegment "feed",
+                     ParamSegment $ RequiredParamSegment "name" ".xml"
+                   ]
+
+    it "allows hyphens, underscores, letters, and digits in param names" $ do
+      getRouteSegments "/feed/:user-name_2.xml"
+        `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
+                     StaticSegment $ RequiredStaticSegment "feed",
+                     ParamSegment $ RequiredParamSegment "user-name_2" ".xml"
+                   ]
+
+    it "parses the optional segment marker after the literal suffix" $ do
+      getRouteSegments "/feed/:name.xml?"
+        `shouldBe` [ StaticSegment $ RequiredStaticSegment "",
+                     StaticSegment $ RequiredStaticSegment "feed",
+                     ParamSegment $ OptionalParamSegment "name" ".xml"
+                   ]
+
   describe "doesConcretePathMatchRoutePattern" $ do
     it "matches identical static paths" $ do
       matches "/about" "/about"
@@ -39,6 +67,17 @@ spec_WebRouterPathTest = do
       matches "/photo/:id/edit?" "/photo/42"
       matches "/users/:id?" "/users/42"
       matches "/users/:id?" "/users"
+
+    it "matches a param with a literal suffix only when the concrete segment has that suffix" $ do
+      matches "/feed/:name.xml" "/feed/release.xml"
+      doesNotMatch "/feed/:name.xml" "/feed/release"
+      doesNotMatch "/feed/:name.xml" "/feed/release.json"
+      doesNotMatch "/feed/:name.xml" "/feed/.xml"
+
+    it "matches an optional param segment with a literal suffix whether present or absent" $ do
+      matches "/feed/:name.xml?" "/feed/release.xml"
+      matches "/feed/:name.xml?" "/feed"
+      doesNotMatch "/feed/:name.xml?" "/feed/.xml"
   where
     matches routePattern path = doesConcretePathMatchRoutePattern routePattern path `shouldBe` True
     doesNotMatch routePattern path = doesConcretePathMatchRoutePattern routePattern path `shouldBe` False

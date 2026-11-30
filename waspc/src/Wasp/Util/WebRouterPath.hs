@@ -7,6 +7,7 @@ module Wasp.Util.WebRouterPath
   )
 where
 
+import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.List (isSuffixOf)
 import Data.List.Split (splitOn)
 
@@ -21,31 +22,49 @@ data StaticSegment
   deriving (Show, Eq)
 
 data ParamSegment
-  = RequiredParamSegment ParamName
-  | OptionalParamSegment ParamName
+  = RequiredParamSegment ParamName ParamSegmentSuffix
+  | OptionalParamSegment ParamName ParamSegmentSuffix
   deriving (Show, Eq)
 
 type StaticSegmentValue = String
 
 type ParamName = String
 
+type ParamSegmentSuffix = String
+
 getRouteSegments :: String -> [Segment]
 getRouteSegments = map parseSegment . splitOn "/"
   where
     parseSegment :: String -> Segment
-    parseSegment "*" = ParamSegment $ RequiredParamSegment "*"
-    parseSegment (':' : paramName) =
-      ParamSegment $
-        if isSegmentOptional paramName
-          then OptionalParamSegment $ init paramName
-          else RequiredParamSegment paramName
-    parseSegment segmentValue =
+    parseSegment "*" = ParamSegment $ RequiredParamSegment "*" ""
+    parseSegment segment@(':' : restOfSegment) =
+      case span isParamNameChar paramPart of
+        ("", _) -> parseStaticSegment segment
+        (paramName, suffix) ->
+          ParamSegment $
+            if isOptional
+              then OptionalParamSegment paramName suffix
+              else RequiredParamSegment paramName suffix
+      where
+        (paramPart, isOptional) = dropOptionalSegmentMarker restOfSegment
+    parseSegment segment = parseStaticSegment segment
+
+    parseStaticSegment segmentValue =
       StaticSegment $
         if isSegmentOptional segmentValue
           then OptionalStaticSegment segmentValue
           else RequiredStaticSegment segmentValue
 
     isSegmentOptional = isSuffixOf "?"
+
+    dropOptionalSegmentMarker segmentValue =
+      if isSegmentOptional segmentValue
+        then (init segmentValue, True)
+        else (segmentValue, False)
+
+    -- React Router param names are made of ASCII letters, digits, underscores,
+    -- and hyphens. The rest of the segment is a literal suffix.
+    isParamNameChar c = isAsciiLower c || isAsciiUpper c || isDigit c || c == '_' || c == '-'
 
 -- | Returns whether a concrete path (e.g. @\/blog\/intro@) is matched by a
 -- route's path pattern (e.g. @\/blog\/:slug@).
@@ -61,19 +80,25 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
     matchSegments :: [Segment] -> [String] -> Bool
     matchSegments [] [] = True
     -- A trailing splat matches any number (including zero) of remaining segments.
-    matchSegments [ParamSegment (RequiredParamSegment "*")] _ = True
+    matchSegments [ParamSegment (RequiredParamSegment "*" "")] _ = True
     matchSegments [] _ = False
     matchSegments (segment : segments) concreteSegments = case segment of
-      ParamSegment (OptionalParamSegment _) ->
-        consume (not . null) segments concreteSegments
+      ParamSegment (OptionalParamSegment _ suffix) ->
+        consume (matchesParamSegment suffix) segments concreteSegments
           || matchSegments segments concreteSegments
       StaticSegment (OptionalStaticSegment value) ->
         consume (== dropOptionalMarker value) segments concreteSegments
           || matchSegments segments concreteSegments
-      ParamSegment (RequiredParamSegment _) ->
-        consume (not . null) segments concreteSegments
+      ParamSegment (RequiredParamSegment _ suffix) ->
+        consume (matchesParamSegment suffix) segments concreteSegments
       StaticSegment (RequiredStaticSegment value) ->
         consume (== value) segments concreteSegments
+
+    matchesParamSegment :: ParamSegmentSuffix -> String -> Bool
+    matchesParamSegment suffix concreteSegment =
+      suffix `isSuffixOf` concreteSegment && not (null paramValue)
+      where
+        paramValue = take (length concreteSegment - length suffix) concreteSegment
 
     -- Consume one concrete segment if it satisfies the predicate, then match
     -- the remaining pattern segments against the rest.
