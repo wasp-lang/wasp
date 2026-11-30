@@ -16076,6 +16076,8 @@ Wasp now expects `vitest` to be in your project's `devDependencies` because `was
 
 The `api` export from `wasp/client/api` is now a [ky](https://github.com/sindresorhus/ky) instance instead of Axios. Ky is a tiny HTTP client built on `fetch` that provides a cleaner API with method shortcuts, automatic JSON handling, and hooks.
 
+Ky gives up on requests after 10 seconds by default, while Axios waited indefinitely. Wasp uses this `api` for Queries, Actions, and auth requests too, so any of them that takes longer than 10 seconds now fails on the client. A timed out call doesn't cancel the operation in the server, which might continue running.
+
 ### How to migrate?
 
 #### Use an agent to do it for you
