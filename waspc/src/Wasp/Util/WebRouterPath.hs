@@ -8,7 +8,7 @@ module Wasp.Util.WebRouterPath
 where
 
 import Data.Char (chr, isAsciiLower, isAsciiUpper, isDigit, ord)
-import Data.List (isSuffixOf, stripPrefix)
+import Data.List (isPrefixOf, isSuffixOf, stripPrefix)
 import Data.List.Split (splitOn)
 import qualified Data.Text as T
 
@@ -90,7 +90,9 @@ getRouteSegments = map parseSegment . splitOn "/"
 -- to the route it is declared on.
 doesConcretePathMatchRoutePattern :: String -> String -> Bool
 doesConcretePathMatchRoutePattern routePattern concretePath =
-  matchSegments (getRouteSegments routePattern) (splitOn "/" concretePath)
+  -- A leading '//' is interpreted as a URL authority, not as path segments.
+  not ("//" `isPrefixOf` concretePath)
+    && matchSegments (getRouteSegments routePattern) (splitOn "/" concretePath)
   where
     matchSegments :: [Segment] -> [String] -> Bool
     -- A trailing slash leaves one empty segment after the route pattern has

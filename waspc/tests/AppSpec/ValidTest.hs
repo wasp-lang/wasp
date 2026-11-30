@@ -580,6 +580,9 @@ spec_AppSpecValid = do
         let errors = ASV.validateAppSpec (makeSpec "/:name?.xml?" ["//"] Nothing)
         length errors `shouldBe` 1
         errors `shouldSatisfy` any (("does not match" `isInfixOf`) . show)
+        let plainRootErrors = ASV.validateAppSpec (makeSpec "/" ["//"] Nothing)
+        length plainRootErrors `shouldBe` 1
+        plainRootErrors `shouldSatisfy` any (("does not match" `isInfixOf`) . show)
 
       it "returns an error when an omitted optional param leaves an empty segment" $ do
         let errors = ASV.validateAppSpec (makeSpec "/feed/:name?/entries" ["/feed//entries"] Nothing)
