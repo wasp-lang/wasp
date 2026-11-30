@@ -669,6 +669,32 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 16. Enjoy your updated Wasp app
+### 16. Use React Router param names for params with literal suffixes
+
+**If none of your routes have a literal suffix after a param (e.g. `/feed/:name.xml`), you can skip this step.**
+
+Wasp now parses these param names the same way React Router does. The generated types for `Link`, `NavLink`, and `routes.<name>.build()` use the param name without the suffix, and the value should not include the suffix:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/FeedLink.tsx"
+    <Link to="/feed/:name.xml" params={{ "name.xml": "release.xml" }}>
+      Release feed
+    </Link>
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/FeedLink.tsx"
+    // highlight-next-line
+    <Link to="/feed/:name.xml" params={{ name: "release" }}>
+      Release feed
+    </Link>
+    ```
+  </TabItem>
+</Tabs>
+
+This matches the key and value you read with `useParams()` on the page.
+
+### 17. Enjoy your updated Wasp app
 
 That's it!
