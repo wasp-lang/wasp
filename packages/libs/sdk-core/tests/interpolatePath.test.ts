@@ -70,6 +70,13 @@ describe("interpolatePath", () => {
     },
   );
 
+  it("builds the root path when the only optional param segment is omitted", () => {
+    const path = interpolatePath("/:name?.xml?", {});
+
+    expect(path).toBe("/");
+    expect(matchRoutes([{ path: "/:name?.xml?" }], path)).not.toBeNull();
+  });
+
   it("drops an optional param segment with a literal suffix when the param is missing", () => {
     const path = interpolatePath("/feed/:name.xml?", {});
 

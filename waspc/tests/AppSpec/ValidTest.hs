@@ -573,6 +573,9 @@ spec_AppSpecValid = do
       it "returns no error when an optional param and segment are omitted together" $ do
         ASV.validateAppSpec (makeSpec "/feed/:name?.xml?/entries" ["/feed/entries", "/feed/.xml/entries"] Nothing) `shouldBe` []
 
+      it "returns no error when the only optional param segment is omitted at the root" $ do
+        ASV.validateAppSpec (makeSpec "/:name?.xml?" ["/"] Nothing) `shouldBe` []
+
       it "returns an error when an omitted optional param leaves an empty segment" $ do
         let errors = ASV.validateAppSpec (makeSpec "/feed/:name?/entries" ["/feed//entries"] Nothing)
         length errors `shouldBe` 1
