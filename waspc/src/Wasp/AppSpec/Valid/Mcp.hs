@@ -5,7 +5,8 @@ module Wasp.AppSpec.Valid.Mcp
   )
 where
 
-import Data.Maybe (isJust)
+import Data.Maybe (fromMaybe, isJust, isNothing)
+import qualified Data.Set as Set
 import Text.Regex.TDFA ((=~))
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
@@ -42,8 +43,10 @@ validateMcp spec app = case App.mcp app of
       [ [GenericValidationError "app.mcp requires app.auth: every MCP tool runs as a logged-in user." | not hasAuth],
         validateInstructions mcp,
         validateConsentRoute spec mcp,
+        validateScopes mcp,
+        validateInitialScopes mcp,
         validateToolNames mcp exposedTools,
-        concatMap (uncurry validateTool) exposedTools,
+        concatMap (uncurry (validateTool mcp)) exposedTools,
         maybe [] (validateEntitiesForMcp spec) (App.auth app),
         [GenericValidationWarning "app.mcp is experimental: its API may change in any Wasp release."]
       ]
@@ -111,8 +114,57 @@ validateToolNames mcp tools =
   where
     toolNames = map (uncurry AS.Operation.getMcpToolName) tools
 
-validateTool :: AS.Operation.Operation -> McpTool -> [ValidationError]
-validateTool op tool =
+-- | Scope names are OAuth scope tokens (RFC 6749 §3.3): no spaces, quotes or backslashes.
+validateScopes :: Mcp -> [ValidationError]
+validateScopes mcp =
+  [ GenericValidationError $
+      "The MCP scope name " ++ show name ++ " (app.mcp.scopes) can't be empty or contain spaces, quotes or backslashes."
+  | name <- scopeNames,
+    null name || any (`elem` (" \"\\" :: String)) name || any (\c -> c < '!' || c > '~') name
+  ]
+    ++ [ GenericValidationError $
+           "The MCP scope '" ++ name ++ "' needs a label: it's what the consent screen shows."
+       | scope <- scopes,
+         let name = Mcp.name scope,
+         isBlank (Mcp.label scope)
+       ]
+    ++ [ GenericValidationError $
+           "The MCP scope '" ++ name ++ "' implies '" ++ implied ++ "', which isn't declared in app.mcp.scopes."
+       | scope <- scopes,
+         let name = Mcp.name scope,
+         implied <- fromMaybe [] (Mcp.implies scope),
+         implied `notElem` scopeNames
+       ]
+    ++ [ GenericValidationError $
+           "The MCP scope '" ++ name ++ "' implies itself through `implies`. Scopes can't imply each other in a cycle."
+       | name <- scopeNames,
+         name `Set.member` impliedBy name
+       ]
+  where
+    scopes = Mcp.getScopes mcp
+    scopeNames = map Mcp.name scopes
+    directlyImplied name = concat [fromMaybe [] (Mcp.implies s) | s <- scopes, Mcp.name s == name]
+    -- Every scope reachable from `name` through `implies`, not counting `name` itself unless it's on a cycle.
+    impliedBy name = go Set.empty (directlyImplied name)
+      where
+        go seen [] = seen
+        go seen (next : rest)
+          | next `Set.member` seen = go seen rest
+          | otherwise = go (Set.insert next seen) (directlyImplied next ++ rest)
+
+validateInitialScopes :: Mcp -> [ValidationError]
+validateInitialScopes mcp = case Mcp.initialScopes mcp of
+  Nothing -> []
+  Just [] -> [GenericValidationError "app.mcp.initialScopes can't be empty: clients need at least one scope to connect. Leave it out to ask for every scope."]
+  Just initial ->
+    [ GenericValidationError $
+        "app.mcp.initialScopes has '" ++ name ++ "', which isn't declared in app.mcp.scopes."
+    | name <- initial,
+      name `notElem` map Mcp.name (Mcp.getScopes mcp)
+    ]
+
+validateTool :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
+validateTool mcp op tool =
   [ GenericValidationError $
       describeOperation op
         ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
@@ -121,6 +173,22 @@ validateTool op tool =
     ++ [ GenericValidationError $
            "The MCP tool '" ++ toolName ++ "' needs a description, written for the model: what it does, what it returns, and which tool to use next."
        | isBlank (Expose.description tool)
+       ]
+    ++ [ GenericValidationError $
+           "The MCP tool '"
+             ++ toolName
+             ++ "' needs the scope '"
+             ++ scopeName
+             ++ "', which isn't declared in app.mcp.scopes."
+       | Just scopeName <- [Expose.scope tool],
+         scopeName `notElem` map Mcp.name (Mcp.getScopes mcp)
+       ]
+    ++ [ GenericValidationError $
+           "The MCP tool '"
+             ++ toolName
+             ++ "' sets insufficientScope, which only applies to a tool with a scope. Set expose.mcp.scope, or remove insufficientScope."
+       | isJust (Expose.insufficientScope tool),
+         isNothing (Expose.scope tool)
        ]
   where
     toolName = AS.Operation.getMcpToolName op tool

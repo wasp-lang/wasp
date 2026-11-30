@@ -128,15 +128,17 @@ That's it: the operations' code doesn't change. A tool runs the same function yo
 
 The `expose.mcp` options:
 
-| Option        | Required | What it does                                                                                                                                                                                                        |
-| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `description` | yes      | Written for the model: what the tool does, what it returns, and which tool to use next. This is the main thing the model reads when choosing a tool.                                                                |
-| `input`       | yes      | A `z.object()` the arguments are validated against. Its `.describe()` texts reach the model too.                                                                                                                    |
-| `output`      | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
-| `name`        | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
-| `title`       | no       | A human-readable name clients may show.                                                                                                                                                                             |
-| `idempotent`  | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
-| `openWorld`   | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
+| Option              | Required | What it does                                                                                                                                                                                                        |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`       | yes      | Written for the model: what the tool does, what it returns, and which tool to use next. This is the main thing the model reads when choosing a tool.                                                                |
+| `input`             | yes      | A `z.object()` the arguments are validated against. Its `.describe()` texts reach the model too.                                                                                                                    |
+| `output`            | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
+| `name`              | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
+| `title`             | no       | A human-readable name clients may show.                                                                                                                                                                             |
+| `scope`             | no       | The [scope](#scopes-what-users-allow) a client needs to call the tool. Without it, every connection can.                                                                                                            |
+| `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
+| `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
+| `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
 
 A query's tool is marked read-only and an action's isn't.
 
@@ -187,7 +189,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the client's `clientId` (its metadata URL) and `clientName`. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the client's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 ### Errors
 
@@ -200,6 +202,64 @@ throw new HttpError(404, `Task ${args.id} not found.`, {
 ```
 
 Any other error becomes a generic `internal` error. Its details are logged on the server and never sent to the model.
+
+## Scopes: what users allow
+
+By default, allowing a client is all or nothing. To let users choose, declare **scopes** in `app.mcp` and give each tool the one it needs:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  // highlight-start
+  scopes: {
+    "tasks:read": { label: "View your tasks" },
+    "tasks:write": {
+      label: "Create and edit your tasks",
+      implies: ["tasks:read"],
+    },
+  },
+  // highlight-end
+},
+```
+
+```ts title="main.wasp.ts"
+query(getTasks, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      // highlight-next-line
+      scope: "tasks:read",
+      description: "Lists the user's tasks, newest first.",
+      input: getTasksInput,
+    },
+  },
+}),
+```
+
+- The consent screen shows one checkbox per scope, with its `label` (and `description`, if you give one). The scopes the client asked for are ticked.
+- `implies` grants other scopes along with this one. Ticking "Create and edit your tasks" also ticks "View your tasks", since changing a task shows it too.
+- Tools without a `scope` are available to every connection.
+- When a client calls a tool whose scope it wasn't granted, it's asked to get that scope (MCP step-up authorization). The client gets a `403` with the scopes to ask for, sends the user to your consent screen again with those scopes ticked, and the connection keeps its other scopes. Set `insufficientScope: "hide"` in `app.mcp` (or on a tool) to instead leave such tools out of the client's list entirely.
+- `initialScopes` sets what clients ask for when they first connect; by default it's every scope. With step-up, you can start clients read-only and let them ask for more when they need it:
+
+  ```ts title="main.wasp.ts"
+  mcp: {
+    // ...
+    initialScopes: ["tasks:read"],
+  },
+  ```
+
+- Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
+
+Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
+
+```ts title="src/tasks/operations.ts"
+const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
+```
+
+Scopes only limit MCP clients. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
+
+If you add scopes to an app whose users already connected clients, those connections count as having every scope you declare, so nothing stops working.
 
 ## Connecting a client
 
@@ -242,5 +302,6 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
+- **Not every client supports step-up yet.** Clients that don't treat a `403` as a request for more scopes show it as an error. Set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.

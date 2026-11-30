@@ -23,6 +23,9 @@ import {
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+/** The scopes users can grant a client (`app.mcp.scopes`), in declaration order. */
+const mcpScopes = {=& scopesLiteral =}
+
 // An operation as a tool calls it. In the server build, `wasp/server/operations`
 // only knows operations as `Payload` in and out (their own types come from the
 // user's code), so the tool's schemas can't be checked against them here. The
@@ -41,6 +44,12 @@ const tools = [
     {=# titleLiteral =}
     title: {=& titleLiteral =},
     {=/ titleLiteral =}
+    {=# scopeLiteral =}
+    scope: {=& scopeLiteral =},
+    {=/ scopeLiteral =}
+    {=# insufficientScopeJson =}
+    insufficientScope: {=& insufficientScopeJson =},
+    {=/ insufficientScopeJson =}
     description: {=& descriptionLiteral =},
     input: {= input.importIdentifier =},
     {=# output.isDefined =}
@@ -79,6 +88,16 @@ export const mcp = createWaspMcp<AuthUser>({
   name: {=& appNameLiteral =},
   title: {=& appTitleLiteral =},
   instructions: {=& instructionsLiteral =},
+  scopes: mcpScopes,
+  {=# initialScopesLiteral =}
+  // What clients ask for when they first connect.
+  initialScopes: {=& initialScopesLiteral =},
+  {=/ initialScopesLiteral =}
+  {=# insufficientScopeJson =}
+  // 'stepUp' (the default): tools whose scope wasn't granted are listed, and
+  // calling one asks the user to allow it. 'hide': they aren't listed.
+  insufficientScope: {=& insufficientScopeJson =},
+  {=/ insufficientScopeJson =}
   whoami: {= whoami =},
   tools,
   urls: {

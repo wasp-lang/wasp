@@ -133,6 +133,65 @@ export interface Mcp {
    * @default true
    */
   whoami?: boolean;
+  /**
+   * Permissions users can grant a client, one checkbox each on the consent
+   * screen. A tool that names one with {@link McpTool.scope} can only be
+   * called by clients that were granted it (see {@link Mcp.insufficientScope}).
+   * Tools without a scope are available to every connection.
+   *
+   * Scopes only apply to MCP clients: your web app's calls keep the user's
+   * full access.
+   *
+   * @example
+   * ```ts
+   * scopes: {
+   *   "tasks:read": { label: "View your tasks" },
+   *   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+   * }
+   * ```
+   */
+  scopes?: Record<string, McpScope>;
+  /**
+   * The scopes clients ask for when they first connect. Defaults to every
+   * scope. Start with read scopes, and with `insufficientScope: "stepUp"`
+   * clients ask for more when they first need it.
+   */
+  initialScopes?: string[];
+  /**
+   * What clients see of tools whose scope they weren't granted.
+   * - `"stepUp"`: the tool is listed, and calling it sends the user back to
+   *   the consent screen to allow its scope (MCP step-up authorization).
+   * - `"hide"`: the tool isn't listed for that client at all.
+   *
+   * A tool can override it with {@link McpTool.insufficientScope}.
+   *
+   * @default "stepUp"
+   */
+  insufficientScope?: McpInsufficientScope;
+}
+
+/**
+ * What clients see of a tool whose scope they weren't granted. See
+ * {@link Mcp.insufficientScope}.
+ */
+export type McpInsufficientScope = "stepUp" | "hide";
+
+/**
+ * A permission users can grant an MCP client. The key it's declared under is
+ * its name, like `tasks:read`: no spaces, quotes or backslashes.
+ *
+ * Experimental.
+ */
+export interface McpScope {
+  /** What the consent screen shows, e.g. "View your tasks". */
+  label: string;
+  /** More detail for the consent screen. */
+  description?: string;
+  /**
+   * Scopes granted along with this one, e.g. a write scope implies its read
+   * scope, since changing something shows it too.
+   */
+  implies?: readonly string[];
 }
 
 /**
@@ -169,6 +228,14 @@ export interface McpTool {
   name?: string;
   /** A human-readable name clients may show. */
   title?: string;
+  /**
+   * The scope (declared in {@link Mcp.scopes}) a client needs to call this
+   * tool. What clients without it see depends on {@link Mcp.insufficientScope}.
+   * Omit it for tools every connection can call.
+   */
+  scope?: string;
+  /** Overrides {@link Mcp.insufficientScope} for this tool. */
+  insufficientScope?: McpInsufficientScope;
   /**
    * Written for the model: what the tool does, what it returns, and which
    * tool to use next.

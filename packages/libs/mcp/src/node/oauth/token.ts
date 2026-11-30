@@ -22,6 +22,8 @@ export type AuthCodePayload = {
   clientName: string;
   redirectUri: string;
   codeChallenge: string;
+  scopes: string[];
+  requestedScopes: string[];
   resource: string;
   exp: number;
 };
@@ -49,6 +51,7 @@ export type TokenResult =
         token_type: "Bearer";
         expires_in: number;
         refresh_token: string;
+        scope: string;
       };
     }
   | { status: 400 | 401; body: { error: string; error_description: string } };
@@ -122,6 +125,8 @@ async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
     userId: code.userId,
     clientId: code.clientId,
     clientName: code.clientName,
+    scopes: code.scopes,
+    requestedScopes: code.requestedScopes,
     createdAt: now,
   });
   if (!created) {
@@ -134,6 +139,7 @@ async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
   return issueTokens(rt, {
     connectionId: created.id,
     generation: created.refreshGeneration,
+    scopes: code.scopes,
     resource: code.resource,
     now,
   });
@@ -176,6 +182,7 @@ async function refresh(rt: Runtime, p: Params): Promise<TokenResult> {
   return issueTokens(rt, {
     connectionId: connection.id,
     generation: token.generation + 1,
+    scopes: connection.scopes,
     resource: token.resource,
     now,
   });
@@ -186,6 +193,7 @@ function issueTokens(
   g: {
     connectionId: string;
     generation: number;
+    scopes: string[];
     resource: string;
     now: Date;
   },
@@ -209,6 +217,7 @@ function issueTokens(
       token_type: "Bearer",
       expires_in: ACCESS_TOKEN_TTL_S,
       refresh_token: seal(rt.keys.refresh, "refresh", refresh),
+      scope: g.scopes.join(" "),
     },
   };
 }

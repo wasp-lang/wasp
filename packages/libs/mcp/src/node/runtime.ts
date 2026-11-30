@@ -1,8 +1,32 @@
 // The config, resolved once: defaults filled in, URLs built, tools indexed.
 // Every module takes a Runtime instead of the raw config.
 import { z } from "zod";
+import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpServerConfig } from "./config";
 import { deriveKey } from "./crypto";
+import type { ConnectionRecord, ConnectionStore } from "./store";
+
+/**
+ * Connections made before the app declared any scopes (one all-or-nothing
+ * consent) have no requested scopes. They count as granted every declared
+ * scope, so adding scopes to an app doesn't lock out connected clients.
+ * Every connection made with scopes has requested at least one.
+ */
+function withLegacyScopes(
+  store: ConnectionStore,
+  allScopes: string[],
+): ConnectionStore {
+  const normalize = <T extends ConnectionRecord | null>(c: T): T =>
+    c && c.requestedScopes.length === 0 && allScopes.length > 0
+      ? { ...c, scopes: allScopes, requestedScopes: allScopes }
+      : c;
+  return {
+    ...store,
+    getConnection: async (id) => normalize(await store.getConnection(id)),
+    findActiveConnection: async (userId, clientId) =>
+      normalize(await store.findActiveConnection(userId, clientId)),
+  };
+}
 
 export const OAUTH_PATHS = {
   token: "/mcp/oauth/token",
@@ -48,7 +72,7 @@ function assertJsonSchemas(tool: AnyMcpTool<any>) {
 
 /**
  * The config is generated from a Wasp app that `wasp compile` validated
- * (Valid/Mcp.hs: tool names; env.ts: the secret), so
+ * (Valid/Mcp.hs: tool names, scopes; env.ts: the secret), so
  * only what needs the runtime's zod is checked here.
  */
 export function createRuntime<User>(config: McpServerConfig<User>) {
@@ -64,7 +88,10 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
 
   return {
     config,
-    connections: config.store.connections,
+    connections: withLegacyScopes(
+      config.store.connections,
+      Object.keys(config.scopes),
+    ),
     keys: {
       access: deriveKey(config.secret, "access token"),
       refresh: deriveKey(config.secret, "refresh token"),
@@ -72,8 +99,14 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
     },
     /** CIMD documents by client ID. Only read at consent and token exchange, so memory is enough. */
     clientCache: new Map<string, { metadata: unknown; fetchedAt: Date }>(),
+    scopes: config.scopes,
     tools,
     now: config.now ?? (() => new Date()),
+    insufficientScope: config.insufficientScope ?? "stepUp",
+    initialScopes: expandScopes(
+      config.scopes,
+      config.initialScopes ?? Object.keys(config.scopes),
+    ),
     urls: {
       issuer: serverUrl,
       frontendUrl,

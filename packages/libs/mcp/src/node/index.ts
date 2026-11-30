@@ -21,6 +21,7 @@ export {
   defineMcpTool,
   defineMcpToolFor,
   type AnyMcpTool,
+  type InsufficientScopeBehavior,
   type McpCallContext,
   type McpLogEntry,
   type McpOperation,
@@ -71,11 +72,14 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
         return appEndpoints[endpoint](userId, body);
       },
 
-      describeAuthorizeRequest: (_userId: string, params: AuthorizeParams) =>
-        describeAuthorizeRequest(rt, params),
+      describeAuthorizeRequest: (userId: string, params: AuthorizeParams) =>
+        describeAuthorizeRequest(rt, userId, params),
       approveAuthorization: (
         userId: string,
-        input: { params: AuthorizeParams },
+        input: {
+          params: AuthorizeParams;
+          scopes: string[];
+        },
       ) => approveAuthorization(rt, userId, input),
       denyAuthorization: (
         _userId: string,

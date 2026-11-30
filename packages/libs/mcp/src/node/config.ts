@@ -1,5 +1,8 @@
 import type { z } from "zod";
+import type { ScopeDefinitions } from "../scopes";
 import type { McpStore } from "./store";
+
+export type InsufficientScopeBehavior = "stepUp" | "hide";
 
 /** Who is calling a tool: the user, through one connected app. */
 export type McpPrincipal = {
@@ -7,6 +10,7 @@ export type McpPrincipal = {
   connectionId: string;
   clientId: string;
   clientName: string;
+  scopes: string[];
 };
 
 /**
@@ -14,6 +18,8 @@ export type McpPrincipal = {
  * don't have it, so `context.mcp` being set means an agent is calling.
  */
 export type McpCallContext = {
+  /** Granted to this connection, with implied scopes included. */
+  scopes: string[];
   connection: {
     id: string;
     /** The client's CIMD URL: its verified identity. */
@@ -52,6 +58,10 @@ export type McpToolDefinition<
   description: string;
   input: Input;
   output?: Output;
+  /** The scope a connection needs to call it. Omit for tools any connection can call. */
+  scope?: string;
+  /** Overrides the server's `insufficientScope` for this tool. */
+  insufficientScope?: InsufficientScopeBehavior;
   readOnly?: boolean;
   idempotent?: boolean;
   openWorld?: boolean;
@@ -103,6 +113,11 @@ export type McpServerConfig<User = unknown> = {
   version?: string;
   /** Given to the model when it connects: what the app is and how the tools fit together. */
   instructions: string;
+  scopes: ScopeDefinitions;
+  /** What clients ask for when they first connect. Defaults to every scope. */
+  initialScopes?: string[];
+  /** What happens to tools whose scope wasn't granted. Defaults to "stepUp". */
+  insufficientScope?: InsufficientScopeBehavior;
   /** Adds the built-in whoami tool. Defaults to true. */
   whoami?: boolean;
   tools: AnyMcpTool<User>[];

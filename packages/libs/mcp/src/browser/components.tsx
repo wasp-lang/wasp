@@ -8,6 +8,8 @@ import {
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
+import { toggleScope } from "../scopes";
+import type { ScopeView } from "../views";
 import styles from "./McpComponents.module.css";
 
 /**
@@ -106,11 +108,13 @@ function DecisionButtons({
   classPrefix,
   approveLabel,
   disabled,
+  approveDisabled,
   onDecide,
 }: {
   classPrefix: string;
   approveLabel: string;
   disabled: boolean;
+  approveDisabled?: boolean;
   onDecide: (decision: "approve" | "deny") => void;
 }) {
   return (
@@ -126,12 +130,73 @@ function DecisionButtons({
       <SubmitButton
         type="button"
         className={`${classPrefix}-approve`}
-        disabled={disabled}
+        disabled={disabled || approveDisabled}
         onClick={() => onDecide("approve")}
       >
         {approveLabel}
       </SubmitButton>
     </div>
+  );
+}
+
+const toDefinitions = (scopes: ScopeView[]) =>
+  Object.fromEntries(
+    scopes.map((s) => [s.scope, { label: s.label, implies: s.implies }]),
+  );
+
+/**
+ * One checkbox per scope. Ticking a scope ticks what it implies; unticking one
+ * unticks the scopes that imply it.
+ */
+function ScopeChecklist({
+  scopes,
+  selected,
+  onChange,
+  disabled,
+  legend,
+}: {
+  scopes: ScopeView[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  disabled?: boolean;
+  legend: string;
+}) {
+  const definitions = React.useMemo(() => toDefinitions(scopes), [scopes]);
+  return (
+    <fieldset
+      className={clsx("wasp-mcp-scopes", styles.checkboxList)}
+      disabled={disabled}
+    >
+      <legend className={styles.legend}>{legend}</legend>
+      {scopes.map((scope) => (
+        <label
+          key={scope.scope}
+          className={clsx("wasp-mcp-scope", styles.checkboxOption)}
+        >
+          <input
+            type="checkbox"
+            className={styles.checkbox}
+            checked={selected.includes(scope.scope)}
+            onChange={(e) =>
+              onChange(
+                toggleScope(
+                  definitions,
+                  selected,
+                  scope.scope,
+                  e.target.checked,
+                ),
+              )
+            }
+          />
+          <span>
+            {scope.label}
+            {scope.description && (
+              <span className={styles.hint}>{scope.description}</span>
+            )}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -149,6 +214,7 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
   }: { appName?: string } & McpCustomizationOptions) {
     // The consent page is the OAuth authorization endpoint: the request is its query.
     const query = React.useMemo(() => window.location.search, []);
+    const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
@@ -160,6 +226,15 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
         window.location.assign(request.redirectTo);
         return new Promise<never>(() => {});
       }
+      // What the client asked for, plus what this user already granted it.
+      const existing = request.existingConnection?.scopes ?? [];
+      setSelectedScopes(
+        request.scopes
+          .map((s) => s.scope)
+          .filter(
+            (s) => request.requestedScopes.includes(s) || existing.includes(s),
+          ),
+      );
       return request;
     });
 
@@ -169,7 +244,10 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
       try {
         const { redirectTo } =
           decision === "approve"
-            ? await call("authorize/approve", { query })
+            ? await call("authorize/approve", {
+                query,
+                scopes: selectedScopes,
+              })
             : await call("authorize/deny", { query });
         window.location.assign(redirectTo);
       } catch (e) {
@@ -199,6 +277,15 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
               It will be able to use {appName ?? "your account"} as you, through
               the tools this app makes available to AI agents.
             </p>
+            {request.scopes.length > 0 && (
+              <ScopeChecklist
+                scopes={request.scopes}
+                selected={selectedScopes}
+                onChange={setSelectedScopes}
+                disabled={submitting}
+                legend="Allow it to:"
+              />
+            )}
             <p className={styles.muted}>Only allow apps you trust.</p>
             {submitError && (
               <FormMessageError role="alert">{submitError}</FormMessageError>
@@ -207,6 +294,10 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
               classPrefix="wasp-mcp-consent"
               approveLabel="Allow"
               disabled={submitting}
+              // With scopes, allowing nothing would connect a client that can't do anything.
+              approveDisabled={
+                request.scopes.length > 0 && selectedScopes.length === 0
+              }
               onDecide={decide}
             />
           </>

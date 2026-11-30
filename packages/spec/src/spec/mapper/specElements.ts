@@ -137,11 +137,22 @@ export function mapMcpTool(
   tool: WaspSpec.McpTool,
   ctx: AppMapperContext,
 ): AppSpec.McpTool {
-  const { name, title, description, input, output, idempotent, openWorld } =
-    tool;
+  const {
+    name,
+    title,
+    scope,
+    insufficientScope,
+    description,
+    input,
+    output,
+    idempotent,
+    openWorld,
+  } = tool;
   return {
     name,
     title,
+    scope,
+    insufficientScope,
     description,
     input: ctx.parseRefObject(input),
     output: output && ctx.parseRefObject(output),

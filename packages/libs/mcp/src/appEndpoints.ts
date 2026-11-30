@@ -10,7 +10,7 @@ export type McpAppEndpoints = {
     result: AuthorizeRequestView | RedirectableAuthorizeError;
   };
   "authorize/approve": {
-    body: { query: string };
+    body: { query: string; scopes: string[] };
     result: { redirectTo: string };
   };
   "authorize/deny": {

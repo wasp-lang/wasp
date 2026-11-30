@@ -15,6 +15,7 @@ export function principalFromConnection(
     connectionId: connection.id,
     clientId: connection.clientId,
     clientName: connection.clientName,
+    scopes: connection.scopes,
   };
 }
 
