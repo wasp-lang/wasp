@@ -13,7 +13,6 @@ import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
-import Wasp.Cli.Message (cliSendWarningToStderr)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.WaspNpmPackage
@@ -27,29 +26,33 @@ import qualified Wasp.SemanticVersion as SV
 import Wasp.Util.TextStyle (styleCode)
 import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 
--- | Requires that the project's \@wasp/wasp npm package is installed in
--- node_modules, that it satisfies the version the project asks for, and that
--- this CLI has the same version. Warns when it's a dev dependency.
+-- | Requires that:
+-- * Wasp project's package.json has \@wasp/wasp in its `dependencies`.
+-- * That Node resolves an installed \@wasp/wasp from the project.
+-- * That the installed \@wasp/wasp satisfies the declared version.
+-- * That the installed \@wasp/wasp and this CLI have the same version.
 data WaspNpmPackageAvailable = WaspNpmPackageAvailable deriving (Typeable)
 
 instance Requirable WaspNpmPackageAvailable where
   checkRequirement = do
     InWaspProject waspProjectDir <- require
-    -- Commands that require this read the Wasp Spec, which runs Node.js, so
-    -- they also need Node.js and npm.
     ValidNodeAndNpm <- require
+
     cliVersion <- liftIO getWaspCliNpmPackageVersion
     declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion
     installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir
+
     unless (doesVersionMatchDeclaredVersion declaredVersion installedVersion)
       $ throwError
       $ staleInstallError declaredVersion installedVersion
+
     when (cliVersion /= installedVersion) $ do
       isRunByNpmPackage <- liftIO isRunByWaspCliNpmPackage
       throwError $
         if isRunByNpmPackage
           then waspNpmPackageVersionMismatchError installedVersion cliVersion
           else directRunError cliVersion installedVersion
+
     return WaspNpmPackageAvailable
     where
       staleInstallError :: String -> SV.Version -> CommandError
@@ -92,9 +95,7 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
   liftIO (getWaspNpmPackageDeclaration waspProjectDir) >>= \case
     Left parseError -> throwError $ CommandError "Couldn't read package.json" parseError
     Right (DeclaredInDependencies version) -> return version
-    Right (DeclaredInDevDependencies version) -> do
-      liftIO $ cliSendWarningToStderr inDevDependenciesWarningTitle inDevDependenciesWarning
-      return version
+    Right (DeclaredInDevDependencies _) -> throwError inDevDependenciesError
     Right NotDeclared -> throwError notADependencyError
   where
     notADependencyError :: CommandError
@@ -112,20 +113,18 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
           ++ ". If you're upgrading from Wasp 0.26, follow the migration guide: "
           ++ "https://wasp.sh/docs/0.27/migration-guide#depend-on-wasp"
 
-    inDevDependenciesWarningTitle :: String
-    inDevDependenciesWarningTitle = "Wasp is a dev dependency of this project"
-
-    inDevDependenciesWarning :: String
-    inDevDependenciesWarning =
-      "Move "
-        ++ styleCode waspNpmPackageName
-        ++ " from "
-        ++ styleCode "devDependencies"
-        ++ " to "
-        ++ styleCode "dependencies"
-        ++ " in your "
-        ++ styleCode "package.json"
-        ++ ". It brings your app's runtime dependencies."
+    inDevDependenciesError :: CommandError
+    inDevDependenciesError =
+      CommandError "Wasp is a dev dependency of this project" $
+        "Move "
+          ++ styleCode waspNpmPackageName
+          ++ " from "
+          ++ styleCode "devDependencies"
+          ++ " to "
+          ++ styleCode "dependencies"
+          ++ " in your "
+          ++ styleCode "package.json"
+          ++ ". It brings your app's runtime dependencies."
 
 getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> Command SV.Version
 getInstalledWaspNpmPackageVersion waspProjectDir =
