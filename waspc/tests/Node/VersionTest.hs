@@ -1,7 +1,11 @@
 module Node.VersionTest where
 
 import Test.Hspec
-import Wasp.Node.Version (isRangeInWaspSupportedRange, oldestWaspSupportedNodeVersion)
+import Wasp.Node.Version
+  ( isRangeInWaspSupportedRange,
+    nodeTypesVersionRangeMatchingNodeMajor,
+    oldestWaspSupportedNodeVersion,
+  )
 import qualified Wasp.SemanticVersion as SV
 
 spec_NodeVersion :: Spec
@@ -29,3 +33,11 @@ spec_NodeVersion =
     intersect :: SV.Range -> SV.Range -> SV.Range
     intersect (SV.Range rangeExpressions1) (SV.Range rangeExpressions2) =
       SV.Range $ (<>) <$> rangeExpressions1 <*> rangeExpressions2
+
+spec_NodeTypesVersionRangeMatchingNodeMajor :: Spec
+spec_NodeTypesVersionRangeMatchingNodeMajor =
+  describe "nodeTypesVersionRangeMatchingNodeMajor" $ do
+    it "has the same major version as Wasp's lowest supported Node version" $ do
+      let nodeTypesVersionRange = nodeTypesVersionRangeMatchingNodeMajor oldestWaspSupportedNodeVersion
+          lowestNodeTypesVersion = SV.versionFromBound $ fst $ SV.versionBounds nodeTypesVersionRange
+      (.major) <$> lowestNodeTypesVersion `shouldBe` Just oldestWaspSupportedNodeVersion.major
