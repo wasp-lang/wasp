@@ -17,7 +17,7 @@ jobs:
       - uses: $/.github/actions/setup-tools
 
       - name: Check the Generator dependency catalog usage
-        run: mise run check:generator-catalog
+        run: mise run check:waspc-generator-catalog
 
       - name: Test all libs
         working-directory: waspc

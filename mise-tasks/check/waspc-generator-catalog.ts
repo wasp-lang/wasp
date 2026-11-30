@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//MISE description="Checks that the Generator's dependency catalog (catalog:generator) is used only as intended."
+//MISE description="Checks that the Generator's dependency catalog (catalog:waspc-generator) is used only as intended."
 /// <reference types="node" />
 
 // The Generator owns the npm dependency versions of the apps it produces (see
@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { getRepoRootPath, getWaspcDirPath } from "../../waspc/tools/utils.ts";
 
-const CATALOG_SPECIFIER = "catalog:generator";
+const CATALOG_SPECIFIER = "catalog:waspc-generator";
 const CATALOG_PATH = join(
   getWaspcDirPath(),
   "src/Wasp/Generator/DepVersions/catalog.json",

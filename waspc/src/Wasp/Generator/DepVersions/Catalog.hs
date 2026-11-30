@@ -30,12 +30,13 @@
 -- @range@ and, if updating it needs care, a @note@ for whoever updates it. It is
 -- JSON so that tools other than waspc can read it without dependencies.
 --
--- The monorepo's @.pnpmfile.cjs@ publishes it as the @generator@ pnpm catalog,
--- so the libs and the spec package depend on @catalog:generator@, and
--- @pnpm pack@ replaces that with the real range when packing them.
+-- The monorepo's @.pnpmfile.cjs@ publishes it as the @waspc-generator@ pnpm
+-- catalog, so the libs and the spec package depend on
+-- @catalog:waspc-generator@, and @pnpm pack@ replaces that with the real range
+-- when packing them.
 --
--- @mise run check:generator-catalog@ checks that only those packages use the
--- catalog, that they don't bypass it, and that every entry is read here.
+-- @mise run check:waspc-generator-catalog@ checks that only those packages use
+-- the catalog, that they don't bypass it, and that every entry is read here.
 module Wasp.Generator.DepVersions.Catalog
   ( catalogVersionRange,
   )
