@@ -10,12 +10,13 @@ import type { TarballData } from "../schema/input-data.ts";
 import {
   UNDEFINED_LIBC_NAME,
   type CliPackageData,
+  type PlatformTarget,
 } from "../schema/output-data.ts";
 
 /** A platform package and the platform it holds the Wasp binary for. */
 export interface CliSubPackage {
   packageName: string;
-  target: { os: string; cpu: string; libc?: string };
+  target: PlatformTarget;
 }
 
 export function makeCliPackage({
@@ -40,10 +41,14 @@ export function makeCliPackage({
     outputDirPath,
   );
 
-  const pkgJson = generatePackageJson(packageName, packageVersion, subPackages);
-  const outPkgFilePath = path.join(outputDirPath, "package.json");
-  fs.writeJsonSync(outPkgFilePath, pkgJson);
-  console.log(`Wrote package.json to: ${outPkgFilePath}`);
+  const pacakgeJson = generatePackageJson(
+    packageName,
+    packageVersion,
+    subPackages,
+  );
+  const outPackageJsonPath = path.join(outputDirPath, "package.json");
+  fs.writeJsonSync(outPackageJsonPath, pacakgeJson);
+  console.log(`Wrote package.json to: ${outPackageJsonPath}`);
 
   writeDataFile(subPackages, outputDirPath);
 
@@ -56,17 +61,18 @@ function generatePackageJson(
   packageName: string,
   packageVersion: string,
   subPackages: { packageName: string; data: TarballData }[],
-) {
+): PackageJson {
   console.group("Generating package.json...");
 
-  const pkg = readCliPackageJsonForPublishing();
+  const cliPackageJson = readCliPackageJsonForPublishing();
 
-  pkg.name = packageName;
-  pkg.version = packageVersion;
+  cliPackageJson.name = packageName;
+  cliPackageJson.version = packageVersion;
 
-  pkg.optionalDependencies = {};
+  cliPackageJson.optionalDependencies = {};
   for (const subPkgName of subPackages) {
-    pkg.optionalDependencies[subPkgName.packageName] = packageVersion;
+    cliPackageJson.optionalDependencies[subPkgName.packageName] =
+      packageVersion;
   }
 
   // `os` and `cpu` stay on the platform sub-packages, or npm would refuse to
@@ -75,19 +81,18 @@ function generatePackageJson(
   console.log("Filled out package.json fields");
   console.groupEnd();
 
-  return pkg;
+  return cliPackageJson;
 }
 
-/** The source `package.json`, without what only building from source needs. */
 export function readCliPackageJsonForPublishing(): PackageJson {
-  const pkgSourceFilePath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
-  const pkg = fs.readJsonSync(pkgSourceFilePath) as PackageJson;
-  console.log(`Read package.json source: ${pkgSourceFilePath}`);
+  const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
+  const cliPacakgeJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
+  console.log(`Read package.json source: ${cliPackageJsonPath}`);
 
-  delete pkg.scripts;
-  delete pkg.devDependencies;
+  delete cliPacakgeJson.scripts;
+  delete cliPacakgeJson.devDependencies;
 
-  return pkg;
+  return cliPacakgeJson;
 }
 
 function writeDataFile(
@@ -97,10 +102,10 @@ function writeDataFile(
   console.group("Writing data file for CLI package...");
 
   const cliPackageData = makeCliPackageData(
-    subPackages.map(({ packageName, data }) => ({
-      packageName,
-      target: data.target,
-    })),
+    subPackages.map(({ packageName, data }) => {
+      const { os, cpu, libc = UNDEFINED_LIBC_NAME } = data.target;
+      return { packageName, target: { os, cpu, libc } };
+    }),
   );
 
   fs.writeJsonSync(path.join(outputDirPath, "data.json"), cliPackageData);
@@ -109,13 +114,14 @@ function writeDataFile(
   console.groupEnd();
 }
 
-/** The `data.json` content, which tells the CLI the sub-package of each platform. */
 export function makeCliPackageData(
   subPackages: CliSubPackage[],
 ): CliPackageData {
   const cliPackageData: CliPackageData = { subPackages: {} };
-  for (const { packageName, target } of subPackages) {
-    const { os, cpu, libc = UNDEFINED_LIBC_NAME } = target;
+  for (const {
+    packageName,
+    target: { os, cpu, libc },
+  } of subPackages) {
     cliPackageData.subPackages[os] ??= {};
     cliPackageData.subPackages[os][cpu] ??= {};
     cliPackageData.subPackages[os][cpu][libc] = { packageName };

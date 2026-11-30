@@ -21,7 +21,7 @@ export async function findProjectWaspCli(
     return undefined;
   }
 
-  const waspPackageJsonPath = resolveWaspPackageJson(waspProjectDir);
+  const waspPackageJsonPath = resolveWaspNpmPackageJsonPath(waspProjectDir);
   if (waspPackageJsonPath === undefined) {
     debug(
       "No %s installed for the project in %s",
@@ -38,7 +38,7 @@ export async function findProjectWaspCli(
 
 /**
  * Searches for a dir with a `.wasproot` file.
- * Keep in sync with `findWaspProjectRoot` in `waspc/cli/src/Wasp/Cli/Command/Require/InWaspProject.hs`.
+ * Keep in sync with `findWaspProjectDir` in `waspc/cli/src/Wasp/Cli/Command/Require/InWaspProject.hs`.
  */
 function findWaspProjectDir(startDir: string): string | undefined {
   let dir = startDir;
@@ -56,9 +56,11 @@ function findWaspProjectDir(startDir: string): string | undefined {
 }
 
 /**
- * Keep in sync with `readInstalledWaspNpmPackageJson` in `waspc/src/Wasp/Project/WaspNpmPackage.hs`.
+ * Keep in sync with `resolveWaspNpmPackageJsonPath` in `waspc/src/Wasp/Project/WaspNpmPackage.hs`.
  */
-function resolveWaspPackageJson(waspProjectDir: string): string | undefined {
+function resolveWaspNpmPackageJsonPath(
+  waspProjectDir: string,
+): string | undefined {
   // Without the trailing separator, Node resolves from the parent dir.
   const requireFromProject = createRequire(waspProjectDir + path.sep);
   return tryResolving(requireFromProject, `${WASP_PACKAGE_NAME}/package.json`);

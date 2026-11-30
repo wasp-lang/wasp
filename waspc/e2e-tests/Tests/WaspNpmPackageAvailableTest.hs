@@ -6,7 +6,6 @@ import ShellCommands
     ShellCommandBuilder,
     WaspProjectContext (..),
     assertCommandFailsWith,
-    assertCommandOutputContains,
     createTestWaspProject,
     inTestWaspProjectDir,
     setWaspDbToPSQL,
@@ -103,12 +102,12 @@ waspNpmPackageAvailableTest =
             ]
         ),
       TestCase
-        "compile-warns-when-wasp-npm-package-is-a-dev-dependency"
+        "compile-fails-when-wasp-npm-package-is-a-dev-dependency"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ moveWaspNpmPackageToDevDependencies,
-                  assertCommandOutputContains waspCliCompile "Wasp is a dev dependency of this project"
+                  assertCommandFailsWith "Wasp is a dev dependency of this project" waspCliCompile
                 ]
             ]
         ),
