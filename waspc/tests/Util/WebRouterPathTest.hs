@@ -104,6 +104,9 @@ spec_WebRouterPathTest = do
     it "matches the root path when the only optional param segment is omitted" $ do
       matches "/:name?.xml?" "/"
 
+    it "does not match multiple trailing empty segments at the root" $ do
+      doesNotMatch "/:name?.xml?" "//"
+
     it "does not match an empty concrete segment as an omitted optional param value" $ do
       doesNotMatch "/feed/:name?/entries" "/feed//entries"
 

@@ -93,11 +93,13 @@ doesConcretePathMatchRoutePattern routePattern concretePath =
   matchSegments (getRouteSegments routePattern) (splitOn "/" concretePath)
   where
     matchSegments :: [Segment] -> [String] -> Bool
-    -- React Router ignores trailing slashes, whose empty segments are left
-    -- after the route pattern has been fully matched.
-    matchSegments [] concreteSegments = all null concreteSegments
+    -- A trailing slash leaves one empty segment after the route pattern has
+    -- been fully matched. Multiple empty segments are not valid prerender paths.
+    matchSegments [] [] = True
+    matchSegments [] [""] = True
     -- A trailing splat matches any number (including zero) of remaining segments.
     matchSegments [ParamSegment (RequiredParamSegment "*" "")] _ = True
+    matchSegments [] _ = False
     matchSegments (segment : segments) concreteSegments = case segment of
       ParamSegment (OptionalParamSegment _ suffix) ->
         consume (matchesParamSegment False suffix) segments concreteSegments

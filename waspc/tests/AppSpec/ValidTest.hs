@@ -576,6 +576,11 @@ spec_AppSpecValid = do
       it "returns no error when the only optional param segment is omitted at the root" $ do
         ASV.validateAppSpec (makeSpec "/:name?.xml?" ["/"] Nothing) `shouldBe` []
 
+      it "returns an error when a root prerender path has multiple empty segments" $ do
+        let errors = ASV.validateAppSpec (makeSpec "/:name?.xml?" ["//"] Nothing)
+        length errors `shouldBe` 1
+        errors `shouldSatisfy` any (("does not match" `isInfixOf`) . show)
+
       it "returns an error when an omitted optional param leaves an empty segment" $ do
         let errors = ASV.validateAppSpec (makeSpec "/feed/:name?/entries" ["/feed//entries"] Nothing)
         length errors `shouldBe` 1
