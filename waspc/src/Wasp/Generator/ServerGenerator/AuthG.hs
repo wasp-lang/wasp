@@ -138,7 +138,7 @@ depsRequiredByAuth spec = maybe [] (const authDeps) maybeAuth
     maybeAuth = AS.App.auth $ getApp spec
     authDeps =
       Npm.Dependency.fromList
-        [ ("lucia", show $$(catalogVersionRange "lucia"))
+        [ ("lucia", show [catalogVersionRange|lucia|])
         ]
 
 jwtSecretEnvVarName :: String

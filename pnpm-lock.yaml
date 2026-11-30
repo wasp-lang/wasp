@@ -198,7 +198,7 @@ catalogs:
     zx:
       specifier: ^8.8.5
       version: 8.8.5
-  generated-app:
+  generator:
     '@tanstack/react-query':
       specifier: ~4.42.0
       version: 4.42.2
@@ -206,8 +206,8 @@ catalogs:
       specifier: ^5.0.0
       version: 5.0.6
     '@types/node':
-      specifier: ^24.0.0
-      version: 24.19.2
+      specifier: ^26.0.0
+      version: 26.6.6
     '@types/react':
       specifier: ^19.2.7
       version: 19.3.0
@@ -252,6 +252,8 @@ catalogs:
       version: 4.6.7
 
 packageExtensionsChecksum: sha256-0m0XZ/y4wKq43u3ZKLgJQr+0hgPOGU6LlfqIF3ZrtBI=
+
+pnpmfileChecksum: sha256-S7n4NZQ5xC4AxnuZ1wdy9q5BDHpAAqFqTeT9yiNXls0=
 
 importers:
 
@@ -383,17 +385,17 @@ importers:
         specifier: ^1.1.2
         version: 1.2.1
       react:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.1
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.2
         version: 0.18.5
       '@types/node':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 26.6.6
       '@types/react':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.0
       '@vitest/coverage-v8':
         specifier: 'catalog:'
@@ -402,7 +404,7 @@ importers:
         specifier: ^0.21.5
         version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
       typescript:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.0.3
       vitest:
         specifier: 'catalog:'
@@ -411,7 +413,7 @@ importers:
   packages/libs/sdk-core:
     dependencies:
       dotenv:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 16.6.1
       dotenv-expand:
         specifier: ^12.0.3
@@ -424,64 +426,64 @@ importers:
         specifier: ^0.18.2
         version: 0.18.5
       '@tanstack/react-query':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@tsdown/css':
         specifier: ^0.21.10
         version: 0.21.10(jiti@1.21.7)(postcss@8.5.31)(tsdown@0.21.10)(yaml@2.9.1)
       '@types/express':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 5.0.6
       '@types/node':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 26.6.6
       '@types/react':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.0
       '@types/react-dom':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.1.2(vite@8.3.5)
       '@wasp/lib-auth':
         specifier: workspace:*
         version: link:../auth
       arctic:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 1.9.2
       ky:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 2.2.0
       react:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.1
       react-dom:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.1(react@19.3.1)
       react-hook-form:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       react-router:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 2.2.6
       tsdown:
         specifier: ^0.21.5
         version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
       typescript:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.0.3
       vite:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@2.15.0)(vite@8.3.5)
       zod:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 4.6.7
 
   packages/libs/test-utils:
@@ -494,19 +496,19 @@ importers:
         specifier: ^0.18.2
         version: 0.18.5
       '@tanstack/react-query':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@testing-library/react':
         specifier: ^16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       '@types/node':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 26.6.6
       '@types/react':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.0
       '@types/react-dom':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.0(@types/react@19.3.0)
       '@wasp/lib-sdk-core':
         specifier: workspace:*
@@ -515,19 +517,19 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@9.4.0)(typescript@6.0.3)(vite@8.3.5)
       react:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.1
       react-dom:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       tsdown:
         specifier: ^0.21.5
         version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
       typescript:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.0.3
       vitest:
         specifier: 'catalog:'
@@ -545,16 +547,16 @@ importers:
         specifier: ^26.0.1
         version: 26.0.1
       '@types/node':
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 26.6.6
       tsdown:
         specifier: ^0.21.5
         version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
       typescript:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.0.3
       vite:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.1)
 
   packages/spec:
@@ -578,7 +580,7 @@ importers:
         specifier: ^5.6.0
         version: 5.10.0
       typescript:
-        specifier: catalog:generated-app
+        specifier: catalog:generator
         version: 6.0.3
       unrun:
         specifier: ^0.3.0
@@ -591,7 +593,7 @@ importers:
         specifier: ^9.9.0
         version: 9.39.5
       '@types/node':
-        specifier: 'catalog:'
+        specifier: catalog:generator
         version: 26.6.6
       '@vitest/coverage-v8':
         specifier: 'catalog:'

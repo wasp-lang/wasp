@@ -102,7 +102,7 @@ genOAuthConfig provider =
 
 depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByOAuth spec =
-  [Npm.Dependency.make ("arctic", show $$(catalogVersionRange "arctic")) | (AS.App.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
+  [Npm.Dependency.make ("arctic", show [catalogVersionRange|arctic|]) | (AS.App.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
   where
     maybeAuth = AS.App.auth $ AS.Valid.getApp spec
 

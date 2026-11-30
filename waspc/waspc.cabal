@@ -15,8 +15,8 @@ license: MIT
 build-type: Simple
 extra-source-files:
   ChangeLog.md
-  pnpm-workspace.link.yaml
   README.md
+  src/Wasp/Generator/DepVersions/catalog.json
 
 data-files:
   -- NOTE: cabal has this weird rule that * doesn't capture file extension, nor can you provide just *,
@@ -156,7 +156,6 @@ library
     unordered-containers ^>=0.2.20,
     utf8-string ^>=1.0.2,
     validation-selective ^>=0.2.0,
-    yaml ^>=0.11.11,
 
   other-modules: Paths_waspc
   exposed-modules:
@@ -602,6 +601,7 @@ test-suite waspc-tests
     Generator.CommonTest
     Generator.CrudTest
     Generator.DbGeneratorTest
+    Generator.DepVersionsTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.CopyLibDraftTest

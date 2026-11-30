@@ -33,13 +33,13 @@ smtp =
     }
   where
     nodeMailerVersionRange :: SV.Range
-    nodeMailerVersionRange = $$(catalogVersionRange "nodemailer")
+    nodeMailerVersionRange = [catalogVersionRange|nodemailer|]
 
     nodeMailerDependency :: Npm.Dependency.Dependency
     nodeMailerDependency = Npm.Dependency.make ("nodemailer", show nodeMailerVersionRange)
 
     nodeMailerTypesVersionRange :: SV.Range
-    nodeMailerTypesVersionRange = $$(catalogVersionRange "@types/nodemailer")
+    nodeMailerTypesVersionRange = [catalogVersionRange|@types/nodemailer|]
 
     nodeMailerTypesDependency :: Npm.Dependency.Dependency
     nodeMailerTypesDependency = Npm.Dependency.make ("@types/nodemailer", show nodeMailerTypesVersionRange)
@@ -53,7 +53,7 @@ sendGrid =
     }
   where
     sendGridVersionRange :: SV.Range
-    sendGridVersionRange = $$(catalogVersionRange "@sendgrid/mail")
+    sendGridVersionRange = [catalogVersionRange|@sendgrid/mail|]
 
     sendGridDependency :: Npm.Dependency.Dependency
     sendGridDependency = Npm.Dependency.make ("@sendgrid/mail", show sendGridVersionRange)
@@ -67,7 +67,7 @@ mailgun =
     }
   where
     mailgunVersionRange :: SV.Range
-    mailgunVersionRange = $$(catalogVersionRange "mailgun.js")
+    mailgunVersionRange = [catalogVersionRange|mailgun.js|]
 
     mailgunDependency :: Npm.Dependency.Dependency
     mailgunDependency = Npm.Dependency.make ("mailgun.js", show mailgunVersionRange)
@@ -81,7 +81,7 @@ resend =
     }
   where
     resendVersionRange :: SV.Range
-    resendVersionRange = $$(catalogVersionRange "resend")
+    resendVersionRange = [catalogVersionRange|resend|]
 
     resendDependency :: Npm.Dependency.Dependency
     resendDependency = Npm.Dependency.make ("resend", show resendVersionRange)

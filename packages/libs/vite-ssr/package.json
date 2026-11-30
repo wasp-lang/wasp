@@ -23,15 +23,15 @@
     "test": "exit 0"
   },
   "peerDependencies": {
-    "vite": "catalog:generated-app"
+    "vite": "catalog:generator"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.2",
     "@tsconfig/node-ts": "^23.6.4",
     "@tsconfig/node26": "^26.0.1",
-    "@types/node": "catalog:generated-app",
+    "@types/node": "catalog:generator",
     "tsdown": "^0.21.5",
-    "typescript": "catalog:generated-app",
-    "vite": "catalog:generated-app"
+    "typescript": "catalog:generator",
+    "vite": "catalog:generator"
   }
 }

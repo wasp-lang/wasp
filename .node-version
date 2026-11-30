@@ -10,5 +10,5 @@
 # - The web package: /web/package.json
 # - The wasp-cli packages: /packages/cli/package.json, /packages/cli/scripts/make-cli-npm-packages/templates/sub-package/package.json
 # - The embedded packages: /packages/*/package.json
-# - The major version of `@types/node` in the `generated-app` pnpm catalog: /pnpm-workspace.yaml
+# - The major version of `@types/node` in the Generator's dependency catalog: /waspc/src/Wasp/Generator/DepVersions/catalog.json
 # (Also just grep for the version in case we forgot somewhere.)

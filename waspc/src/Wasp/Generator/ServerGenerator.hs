@@ -165,12 +165,12 @@ npmDepsFromWasp spec =
     N.NpmDepsForPackage
       { N.dependencies =
           Npm.Dependency.fromList
-            [ ("cookie-parser", show $$(catalogVersionRange "cookie-parser")),
-              ("cors", show $$(catalogVersionRange "cors")),
+            [ ("cookie-parser", show [catalogVersionRange|cookie-parser|]),
+              ("cors", show [catalogVersionRange|cors|]),
               ("express", show expressVersionRange),
-              ("morgan", show $$(catalogVersionRange "morgan")),
+              ("morgan", show [catalogVersionRange|morgan|]),
               ("dotenv", show dotenvVersionRange),
-              ("helmet", show $$(catalogVersionRange "helmet")),
+              ("helmet", show [catalogVersionRange|helmet|]),
               ("superjson", show superjsonVersionRange)
             ]
             ++ depsRequiredByWebSockets spec
@@ -184,12 +184,12 @@ npmDepsFromWasp spec =
               ("@types/express-serve-static-core", show expressTypesVersionRange),
               ("@types/node", show nodeTypesVersionRange),
               ("@tsconfig/node" <> majorNodeVersionStr, "latest"),
-              ("@types/cors", show $$(catalogVersionRange "@types/cors")),
-              ("rollup", show $$(catalogVersionRange "rollup")),
-              ("rollup-plugin-esbuild", show $$(catalogVersionRange "rollup-plugin-esbuild")),
-              ("@rollup/plugin-node-resolve", show $$(catalogVersionRange "@rollup/plugin-node-resolve")),
+              ("@types/cors", show [catalogVersionRange|@types/cors|]),
+              ("rollup", show [catalogVersionRange|rollup|]),
+              ("rollup-plugin-esbuild", show [catalogVersionRange|rollup-plugin-esbuild|]),
+              ("@rollup/plugin-node-resolve", show [catalogVersionRange|@rollup/plugin-node-resolve|]),
               -- Used by `prepareProduction.ts` when building the Docker image.
-              ("nf3", show $$(catalogVersionRange "nf3"))
+              ("nf3", show [catalogVersionRange|nf3|])
             ],
         peerDependencies = []
       }
