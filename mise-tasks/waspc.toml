@@ -21,9 +21,10 @@ run = [
   { task = "build:dev-packages" },
   "cabal install --overwrite-policy=always",
   # `wasp-cli new` creates projects that depend on the dev Wasp npm packages,
-  # which it finds through this env var. `mise run wasp-cli` sets it for you.
-  "echo 'To create projects with the installed `wasp-cli`, point it at the dev Wasp npm packages:'",
-  "echo 'WASP_DEV_PACKAGES_DIR=\"{{vars.wasp_dev_packages_dir}}\" wasp-cli new'",
+  # and `wasp-cli build` copies them into the Docker build. Both find them
+  # through this env var. `mise run wasp-cli` sets it for you.
+  "echo 'To create or build projects with the installed `wasp-cli`, point it at the dev Wasp npm packages:'",
+  "echo 'export WASP_DEV_PACKAGES_DIR=\"{{vars.wasp_dev_packages_dir}}\"'",
 ]
 
 # Wasp CLI
