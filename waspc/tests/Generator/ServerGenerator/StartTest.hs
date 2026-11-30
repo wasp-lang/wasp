@@ -144,7 +144,9 @@ spec_startServer =
 
     it "starts the server again after it crashes, on the next successful compile" $
       withServerFixture crashingServerScript $ \fixture -> do
-        waitUntil "crashed server pid file" $ doesFileExist $ serverPidFilePath fixture
+        -- This still waits for the initial bundle and Node startup, even
+        -- though the fixture exits instead of opening a port.
+        waitUntilServerStartup "crashed server pid file" $ doesFileExist $ serverPidFilePath fixture
         crashedPid <- readServerPid fixture
         waitForServerExit crashedPid
 
@@ -334,7 +336,7 @@ serverPortFilePath fixture = _waspProjectDirPath fixture </> serverPortFileName
 
 waitForServerStart :: ServerFixture -> IO ProcessId
 waitForServerStart fixture = do
-  waitUntilWithin "server start" 30 $ do
+  waitUntilServerStartup "server start" $ do
     pidFileExists <- doesFileExist $ serverPidFilePath fixture
     if pidFileExists
       then do
@@ -427,10 +429,11 @@ waitUntilCompilesHandledOrFail fixture =
   timeout (secondsToMicroSeconds 60) (waitUntilCompilesHandled $ _inbox fixture)
     >>= maybe (expectationFailure "The controller didn't handle the compiles in time") return
 
-waitUntilWithin :: String -> Double -> IO Bool -> IO ()
-waitUntilWithin label seconds condition = go attempts
+waitUntilServerStartup :: String -> IO Bool -> IO ()
+waitUntilServerStartup label condition = go attempts
   where
-    attempts = ceiling $ seconds / 0.25 :: Int
+    pollInterval = secondsToMicroSeconds 1 `div` 4
+    attempts = secondsToMicroSeconds 30 `div` pollInterval
     go remainingAttempts
       | remainingAttempts <= 0 = expectationFailure $ "Timed out waiting for " <> label
       | otherwise = do
@@ -438,5 +441,5 @@ waitUntilWithin label seconds condition = go attempts
           if result
             then return ()
             else do
-              threadDelay (secondsToMicroSeconds 1 `div` 4)
+              threadDelay pollInterval
               go $ remainingAttempts - 1
