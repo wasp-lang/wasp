@@ -158,16 +158,23 @@ type VoidClientOperation<Output> = (
 
 // Never called, it only needs to type-check.
 export function testOperationCallOptions(task: Task) {
+  const controller = new AbortController();
+
   voidToStringNoAuth();
   voidToStringNoAuth(undefined, { timeout: 1000 });
-  boolToStringAuth(true, { timeout: false });
+  voidToStringNoAuth(undefined, { signal: controller.signal });
+  boolToStringAuth(true, { timeout: false, signal: controller.signal });
   taskToTaskSpecified(task, { timeout: 1000 });
   unspecifiedToNumber(undefined, { timeout: 1000 });
+  unspecifiedToNumber({ anything: true }, { signal: controller.signal });
   getAnyAuth({ anything: true }, { timeout: 1000 });
+  getAnythingNoAuth(undefined, { signal: controller.signal });
   getMe(undefined, { timeout: 1000 });
 
   // @ts-expect-error The timeout must be a number or `false`.
   voidToStringNoAuth(undefined, { timeout: "1s" });
+  // @ts-expect-error The options are an object, not the signal itself.
+  boolToStringAuth(true, controller.signal);
   // @ts-expect-error Operations with input still need the input first.
   taskToTaskSpecified({ timeout: 1000 });
 }
@@ -202,5 +209,6 @@ export function useActionCallOptionsTypeTests(task: Task) {
   ];
 
   voidAction(undefined, { timeout: 1000 });
+  boolAction(true, { signal: new AbortController().signal });
   taskAction(task, { timeout: 1000 });
 }

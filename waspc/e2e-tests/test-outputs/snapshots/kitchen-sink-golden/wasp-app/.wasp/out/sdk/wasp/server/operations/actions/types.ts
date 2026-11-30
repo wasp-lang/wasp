@@ -56,15 +56,6 @@ export type ToggleAllTasks<Input extends Payload = never, Output extends Payload
   >
 
 // PUBLIC API
-export type SlowCall<Input extends Payload = never, Output extends Payload = Payload> = 
-  UnauthenticatedActionDefinition<
-    [
-    ],
-    Input,
-    Output
-  >
-
-// PUBLIC API
 export type RequestUppercaseText<Input extends Payload = never, Output extends Payload = Payload> = 
   AuthenticatedActionDefinition<
     [

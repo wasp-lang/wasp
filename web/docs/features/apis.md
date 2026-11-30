@@ -59,7 +59,7 @@ After you defined the API, it should be implemented as a NodeJS function that ta
 
 1. `req`: Express Request object
 2. `res`: Express Response object
-3. `context`: An additional context object **injected into the API by Wasp**. This object contains user session information, as well as information about entities. The examples here won't use the context for simplicity purposes. You can read more about it in the [section about using entities in APIs](#using-entities-in-apis).
+3. `context`: An additional context object **injected into the API by Wasp**. This object contains user session information, information about entities, and a `signal` that tells you when the client disconnects. The examples here won't use the context for simplicity purposes. You can read more about it in the sections about [using entities in APIs](#using-entities-in-apis) and [stopping work when the client disconnects](#stopping-work-when-the-client-disconnects).
 
 ```ts title="src/apis.ts" auto-js
 import type { FooBar } from "wasp/server/api";
@@ -140,10 +140,10 @@ export const Foo = () => {
 };
 ```
 
-The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
+The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, or to cancel a request, pass ky's `timeout` (in milliseconds) or `signal` options to a single call:
 
 ```ts
-const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
+const data = await api.get("/foo/bar", { timeout: 5_000, signal }).json();
 ```
 
 #### Making Sure CORS Works
@@ -207,6 +207,28 @@ export const fooBar: FooBar = async (req, res, context) => {
 ```
 
 The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+
+## Stopping Work When the Client Disconnects
+
+When a client stops waiting for your API, e.g. because its request timed out or was cancelled, or because the user closed the tab, your API keeps running on the server. To stop work nobody is waiting for, use `context.signal`. It's an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that aborts when the client disconnects before the response has been fully sent.
+
+Wasp doesn't stop your API when the signal aborts. Pass the signal to the APIs that accept one, like `fetch`:
+
+```ts title="src/apis.ts" auto-js
+import type { FooBar } from "wasp/server/api";
+
+export const fooBar: FooBar = async (req, res, context) => {
+  // If the client disconnects, `fetch` stops waiting for the upstream API.
+  const upstreamResponse = await fetch("https://api.example.com/slow-report", {
+    signal: context.signal,
+  });
+  res.json(await upstreamResponse.json());
+};
+```
+
+You don't need to catch the error that `fetch` throws when the signal aborts. Once the client has disconnected, Wasp doesn't treat an `AbortError` as an unexpected error, so it doesn't log it or pass it to your [server `onError` function](../advanced/server-customization/server-config.md#handling-unexpected-errors).
+
+For work that doesn't take a signal, like Prisma queries, check `context.signal.aborted` or call `context.signal.throwIfAborted()` between the steps. Some hosting platforms and proxies don't tell the server when the client disconnects, so don't rely on the signal to keep your data correct.
 
 ## Streaming Responses
 

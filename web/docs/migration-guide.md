@@ -44,9 +44,13 @@ Wasp logs every unexpected error in the same format and says where it happened. 
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](./advanced/server-customization/server-config.md#handling-unexpected-errors) and [client config](./advanced/client-customization/client-config.md#handling-unexpected-errors) docs.
 
-### Timeouts for Operations
+### Timeouts and cancellation for Operations
 
-Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout`. Read more in the [Queries docs](./features/data/operations/queries.md#timeouts).
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout` or an `AbortSignal`.
+
+`useQuery` now cancels the HTTP request when _react-query_ cancels the Query, e.g. when the last component using it unmounts before the response arrives.
+
+On the server, Queries, Actions, and APIs get a `context.signal` that aborts when the client disconnects, so they can stop work nobody is waiting for. Read more in the [Queries docs](./features/data/operations/queries.md#timeouts-and-cancellation).
 
 ## How to migrate?
 
@@ -673,7 +677,42 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 16. Wrap Operations without a payload in callbacks
+### 16. Call Operations through `wasp/server/operations`
+
+**If you don't call the implementation of a Query or Action yourself, you can skip this step.**
+
+The `context` of Queries and Actions now has a required `signal` field. If you call an Operation's implementation directly, with a `context` you built yourself (e.g. in a seed function), TypeScript reports the missing `signal`, and in JavaScript the Operation gets `context.signal` as `undefined`.
+
+Import the Operation from `wasp/server/operations` instead. It passes the Entities and the `signal` for you:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/dbSeeds.ts"
+    import { createTask } from "./actions"
+
+    await createTask(
+      { description: "Chase the cat" },
+      { user, entities: { Task: prisma.task } },
+    )
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/dbSeeds.ts"
+    // highlight-next-line
+    import { createTask } from "wasp/server/operations"
+
+    await createTask(
+      { description: "Chase the cat" },
+      // highlight-next-line
+      { user },
+    )
+    ```
+  </TabItem>
+</Tabs>
+
+If the Operation doesn't use auth, pass only the payload: `createTask({ description: "Chase the cat" })`.
+
+### 17. Wrap Operations without a payload in callbacks
 
 **If you don't pass Queries or Actions without a payload directly as callbacks, you can skip this step.**
 
@@ -693,6 +732,6 @@ The client function of a Query or Action without a payload now takes an optional
   </TabItem>
 </Tabs>
 
-### 17. Enjoy your updated Wasp app
+### 18. Enjoy your updated Wasp app
 
 That's it!

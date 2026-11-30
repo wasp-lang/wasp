@@ -1,4 +1,7 @@
-import { isHTTPError as isKyHttpError } from "ky";
+import {
+  isHTTPError as isKyHttpError,
+  isTimeoutError as isKyTimeoutError,
+} from "ky";
 import { HttpError } from "../HttpError.js";
 
 /**
@@ -13,6 +16,8 @@ import { HttpError } from "../HttpError.js";
  *   above. A lower status means the server sent the error on purpose.
  * - A failed Query or Action that your code handles is not unexpected. A
  *   failed Action that nobody catches arrives as a `"window"` error.
+ * - A Query or Action call cancelled through its `signal` option is not
+ *   unexpected. One that times out is.
  * - Wasp calls the function once per error, even if the error surfaces in
  *   more than one place.
  * - Render errors arrive even when your own error boundaries catch them.
@@ -70,6 +75,7 @@ const handledErrors = new WeakSet<object>();
  *
  * An {@link HttpError} or ky's `HTTPError` with a status below 500 is
  * expected, because it comes from an error response that the server sent on
+ * purpose. So is an abort error, because someone cancelled the request on
  * purpose.
  *
  * @param error The thrown value.
@@ -79,7 +85,7 @@ export function reportClientError(
   error: unknown,
   context: ClientErrorContext,
 ): void {
-  if (isExpectedHttpError(error)) {
+  if (isExpectedHttpError(error) || isAbortError(error)) {
     return;
   }
   if (typeof error === "object" && error !== null) {
@@ -99,6 +105,34 @@ function isExpectedHttpError(error: unknown): boolean {
   // an `HttpError`. ky also throws it for statuses below 400, e.g. for a
   // redirect that wasn't followed.
   return isKyHttpError(error) && error.response.status < 500;
+}
+
+/**
+ * Whether the error comes from aborting an `AbortSignal` without a custom
+ * reason, e.g. one passed in a Query's or Action's `signal` option, or one
+ * React Query aborts when it cancels a query. ky rethrows the signal's reason,
+ * which by default is a `DOMException` named `"AbortError"`.
+ */
+export function isAbortError(error: unknown): boolean {
+  return hasErrorName(error, "AbortError");
+}
+
+/**
+ * Whether the error comes from a request that timed out, either through ky's
+ * `timeout` option or an `AbortSignal.timeout()` signal.
+ */
+export function isTimeoutError(error: unknown): boolean {
+  return isKyTimeoutError(error) || hasErrorName(error, "TimeoutError");
+}
+
+// Checking the name instead of using `instanceof` also works for errors from
+// other realms (e.g., iframes), like ky's own type guards.
+function hasErrorName(error: unknown, name: string): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === name
+  );
 }
 
 /**

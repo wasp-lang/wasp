@@ -94,6 +94,21 @@ export type PrismaDelegate = {
 
 type Context<Entities extends _Entity[]> = Expand<{
   entities: Expand<EntityMap<Entities>>
+  /**
+   * Aborts when the client disconnects before the response has been fully
+   * sent (e.g., the request timed out, was cancelled, or the tab was closed).
+   *
+   * Cancellation is cooperative: Wasp doesn't stop your code. Pass the signal
+   * to `fetch` and other APIs that accept an `AbortSignal`, or check
+   * `signal.aborted` to stop early. If your code then throws the signal's
+   * abort error, Wasp doesn't report it as an unexpected error.
+   *
+   * When an operation is called from server code through
+   * `wasp/server/operations`, it gets the `signal` passed in the context it
+   * was called with (e.g., `{ user: context.user, signal: context.signal }`
+   * from another handler), or a signal that never aborts if none was passed.
+   */
+  signal: AbortSignal
 }>
 
 {=# isAuthEnabled =}

@@ -1,7 +1,7 @@
 {{={= =}=}}
 import express from 'express'
 import { prisma } from 'wasp/server'
-import { defineHandler } from 'wasp/server/utils'
+import { createClientDisconnectSignal, defineHandler } from 'wasp/server/utils'
 import { type MiddlewareConfigFn, globalMiddlewareConfigForExpress } from '../../middleware/index.js'
 {=# isAuthEnabled =}
 import auth from 'wasp/server/core/auth'
@@ -57,6 +57,7 @@ router.{= routeMethod =}(
           {= name =}: prisma.{= prismaIdentifier =},
           {=/ entities =}
         },
+        signal: createClientDisconnectSignal(res),
       }
       return {= importIdentifier =}(req, res, context)
     }

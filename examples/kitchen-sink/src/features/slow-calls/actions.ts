@@ -4,14 +4,19 @@ import { setSlowCallState } from "./slowCalls";
 
 type SlowCallArgs = { callId: string; durationMs: number };
 
-export const slowCall: SlowCall<SlowCallArgs, string> = async ({
-  callId,
-  durationMs,
-}) => {
+export const slowCall: SlowCall<SlowCallArgs, string> = async (
+  { callId, durationMs },
+  context,
+) => {
   setSlowCallState(callId, "running");
+  context.signal.addEventListener("abort", () => {
+    setSlowCallState(callId, "aborted");
+  });
 
   await sleep(durationMs);
 
-  setSlowCallState(callId, "finished");
+  if (!context.signal.aborted) {
+    setSlowCallState(callId, "finished");
+  }
   return callId;
 };

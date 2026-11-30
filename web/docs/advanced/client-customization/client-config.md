@@ -295,7 +295,7 @@ export const onClientError: ClientOnErrorFn = (error, context) => {
 };
 ```
 
-An HTTP error response with a status below 500 is not unexpected, since the server sent it on purpose, so Wasp doesn't call the function for it.
+An HTTP error response with a status below 500 is not unexpected, since the server sent it on purpose, so Wasp doesn't call the function for it. The same goes for a Query or Action call that was [cancelled](../../features/data/operations/queries.md#timeouts-and-cancellation). A call that timed out is still reported.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ClientOnErrorFn` API Reference](../../api/wasp/client.md#clientonerrorfn).
 

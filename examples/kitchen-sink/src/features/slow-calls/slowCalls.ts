@@ -1,9 +1,9 @@
-export type SlowCallState = "running" | "finished";
+export type SlowCallState = "running" | "aborted" | "finished";
 
 const MAX_TRACKED_CALLS = 100;
 
-// The state of each call, so the e2e tests can check whether the server
-// finished it.
+// The state of each call, so the e2e tests can check whether the server saw
+// the client cancel it.
 export const slowCallStates = new Map<string, SlowCallState>();
 
 export function setSlowCallState(callId: string, state: SlowCallState) {

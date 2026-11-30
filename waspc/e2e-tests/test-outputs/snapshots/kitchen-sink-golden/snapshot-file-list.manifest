@@ -707,7 +707,6 @@ wasp-app/.wasp/out/server/src/actions/customSignup.ts
 wasp-app/.wasp/out/server/src/actions/deleteCompletedTasks.ts
 wasp-app/.wasp/out/server/src/actions/jsActionWithArgs.ts
 wasp-app/.wasp/out/server/src/actions/requestUppercaseText.ts
-wasp-app/.wasp/out/server/src/actions/slowCall.ts
 wasp-app/.wasp/out/server/src/actions/taskToTaskSatisfies.ts
 wasp-app/.wasp/out/server/src/actions/taskToTaskSpecified.ts
 wasp-app/.wasp/out/server/src/actions/taskToTaskUnspecified.ts
@@ -796,7 +795,6 @@ wasp-app/.wasp/out/server/src/routes/operations/getTrueVoid.js
 wasp-app/.wasp/out/server/src/routes/operations/index.js
 wasp-app/.wasp/out/server/src/routes/operations/jsActionWithArgs.js
 wasp-app/.wasp/out/server/src/routes/operations/requestUppercaseText.js
-wasp-app/.wasp/out/server/src/routes/operations/slowCall.js
 wasp-app/.wasp/out/server/src/routes/operations/taskToTaskSatisfies.js
 wasp-app/.wasp/out/server/src/routes/operations/taskToTaskSpecified.js
 wasp-app/.wasp/out/server/src/routes/operations/taskToTaskUnspecified.js
@@ -843,7 +841,6 @@ wasp-app/e2e-tests/tests/prerender.spec.ts
 wasp-app/e2e-tests/tests/prisma-setup-fn.spec.ts
 wasp-app/e2e-tests/tests/serialization.spec.ts
 wasp-app/e2e-tests/tests/server-errors.spec.ts
-wasp-app/e2e-tests/tests/slow-calls.spec.ts
 wasp-app/e2e-tests/tests/streaming.spec.ts
 wasp-app/e2e-tests/tests/user-api.spec.ts
 wasp-app/e2e-tests/tests/websocket.spec.ts
@@ -943,11 +940,6 @@ wasp-app/src/features/prerender/pages/HydrationMismatchPage.tsx
 wasp-app/src/features/prerender/pages/PrerenderInstancesPage.tsx
 wasp-app/src/features/prerender/pages/PrerenderPage.tsx
 wasp-app/src/features/prerender/prerender.wasp.ts
-wasp-app/src/features/slow-calls/actions.ts
-wasp-app/src/features/slow-calls/apis.ts
-wasp-app/src/features/slow-calls/pages/SlowCallsPage.tsx
-wasp-app/src/features/slow-calls/slowCalls.ts
-wasp-app/src/features/slow-calls/slowCalls.wasp.ts
 wasp-app/src/features/streaming/api.ts
 wasp-app/src/features/streaming/pages/StreamingTestPage.tsx
 wasp-app/src/features/streaming/streaming.wasp.ts

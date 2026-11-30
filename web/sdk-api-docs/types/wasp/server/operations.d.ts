@@ -61,8 +61,8 @@ import type { AuthUser } from "../auth";
  * @param args The data **passed in when calling the Query** (e.g. filtering
  * conditions).
  * @param context An additional context object **passed into the Query by
- * Wasp**. It contains the logged-in `user`, and the Entities the Query uses in
- * `entities`.
+ * Wasp**. It contains the logged-in `user`, the Entities the Query uses in
+ * `entities`, and a `signal` that aborts when the client disconnects.
  *
  * @example
  * With the Query `getFoo` declared like this:
@@ -177,8 +177,8 @@ export type UnauthenticatedQueryDefinition<
  * @param args The data **passed in when calling the Action** (e.g. the data
  * for a new task).
  * @param context An additional context object **passed into the Action by
- * Wasp**. It contains the logged-in `user`, and the Entities the Action uses in
- * `entities`.
+ * Wasp**. It contains the logged-in `user`, the Entities the Action uses in
+ * `entities`, and a `signal` that aborts when the client disconnects.
  *
  * @example
  * With the Action declared as `action(createFoo, { entities: ["Foo"] })`:
@@ -250,8 +250,9 @@ export type UnauthenticatedActionDefinition<
  *
  * Calling an Operation on the server is similar to calling it on the client.
  * The difference is that you must pass in a context object with the `user`
- * as the last argument. You don't have to pass the other parts of the
- * `context` object, like Entities: Wasp injects them automatically.
+ * as the last argument (see {@link OperationCallContext}). You don't have to
+ * pass the other parts of the `context` object, like Entities: Wasp injects
+ * them automatically.
  *
  * The function's arguments depend on the Operation's `Input` type:
  *
@@ -287,12 +288,12 @@ export type UnauthenticatedActionDefinition<
 export type AuthenticatedOperation<Input, Output> =
   // `Input` is `any`
   0 extends 1 & Input
-    ? (args: any, context: { user: AuthUser }) => Promise<Output>
+    ? (args: any, context: OperationCallContext) => Promise<Output>
     : [Input] extends [never]
-      ? (args: unknown, context: { user: AuthUser }) => Promise<Output>
+      ? (args: unknown, context: OperationCallContext) => Promise<Output>
       : [Input] extends [void]
-        ? (context: { user: AuthUser }) => Promise<Output>
-        : (args: Input, context: { user: AuthUser }) => Promise<Output>;
+        ? (context: OperationCallContext) => Promise<Output>
+        : (args: Input, context: OperationCallContext) => Promise<Output>;
 
 /**
  * The type of the functions for calling Queries and Actions that don't use
@@ -303,7 +304,8 @@ export type AuthenticatedOperation<Input, Output> =
  *
  * The function takes the Operation's payload as its only argument (or no
  * arguments, if the Operation's `Input` type is `void`). You don't have to pass
- * the `context` object: Wasp injects the Entities automatically.
+ * the `context` object: Wasp injects the Entities automatically, and a
+ * `context.signal` that never aborts.
  *
  * @typeParam Input The type of the Operation's `args` (its input payload).
  * @typeParam Output The type of the Operation's return value (its output
@@ -333,6 +335,47 @@ export type UnauthenticatedOperation<Input, Output> =
         : (args: Input) => Promise<Output>;
 
 /**
+ * The context you pass when calling an authenticated Query or Action from
+ * server code (see {@link AuthenticatedOperation}).
+ */
+type OperationCallContext = {
+  /** The user to run the Operation as. */
+  user: AuthUser;
+  /**
+   * The signal the Operation gets as `context.signal`. When you call the
+   * Operation from another Operation, pass that Operation's
+   * `context.signal`, so the called one also learns when the client
+   * disconnects.
+   *
+   * @defaultValue A signal that never aborts.
+   *
+   * @example
+   * ```ts
+   * import { HttpError } from "wasp/errors";
+   * import {
+   *   getMonthlySales,
+   *   type GenerateReport,
+   * } from "wasp/server/operations";
+   *
+   * export const generateReport: GenerateReport<{ month: string }> = async (
+   *   args,
+   *   context,
+   * ) => {
+   *   if (!context.user) {
+   *     throw new HttpError(401);
+   *   }
+   *   const sales = await getMonthlySales(args, {
+   *     user: context.user,
+   *     signal: context.signal,
+   *   });
+   *   // ...
+   * };
+   * ```
+   */
+  signal?: AbortSignal;
+};
+
+/**
  * The `context` Wasp passes to the implementation of a Query or Action that
  * doesn't use auth.
  */
@@ -342,6 +385,11 @@ type OperationContext<Entities> = {
    * {@link AuthenticatedOperationContext}.
    */
   entities: Entities;
+  /**
+   * The same as {@linkcode AuthenticatedOperationContext.signal | signal} in
+   * an Operation that uses auth.
+   */
+  signal: AbortSignal;
 };
 
 /**
@@ -362,6 +410,39 @@ type AuthenticatedOperationContext<Entities> = {
    * @see [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
    */
   user: AuthUser | null;
+  /**
+   * An `AbortSignal` that aborts when the client disconnects before the
+   * response has been fully sent, e.g. because the call timed out or was
+   * cancelled, or because the user closed the tab. Its `reason` is a
+   * `DOMException` named `"AbortError"`.
+   *
+   * Wasp doesn't stop your code when the signal aborts. Pass the signal to
+   * `fetch` and other APIs that accept an `AbortSignal`, or check
+   * `signal.aborted` (or call `signal.throwIfAborted()`) to stop early. If
+   * your code then throws the signal's abort error, Wasp doesn't report it as
+   * an unexpected error. Some hosting platforms and proxies don't tell the
+   * server when the client disconnects.
+   *
+   * When you call the Operation from server code (through
+   * `wasp/server/operations`), the signal never aborts, unless you pass one in
+   * the context (see {@link OperationCallContext}).
+   *
+   * @example
+   * ```ts
+   * export const getForecast: GetForecast<{ city: string }, Forecast> = async (
+   *   args,
+   *   context,
+   * ) => {
+   *   const url = new URL("https://weather.example.com/forecast");
+   *   url.searchParams.set("city", args.city);
+   *   const response = await fetch(url, { signal: context.signal });
+   *   return response.json();
+   * };
+   * ```
+   *
+   * @see [Timeouts and cancellation](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation)
+   */
+  signal: AbortSignal;
 };
 
 export {};

@@ -6,7 +6,6 @@ import {
 } from '@wasp/lib-sdk-core/browser'
 import {
   makeOperationRoute,
-  type OperationCallOptions,
   type OperationRpcFor,
   type GenericBackendOperation,
 } from '@wasp/lib-sdk-core'
@@ -21,15 +20,14 @@ export function createAction<BackendAction extends GenericBackendOperation>(
 
   async function internalAction<CachedData>(
     args: unknown,
-    specificOptimisticUpdateDefinitions: SpecificOptimisticUpdateDefinition<CachedData>[],
-    options?: OperationCallOptions
+    specificOptimisticUpdateDefinitions: SpecificOptimisticUpdateDefinition<CachedData>[]
   ): Promise<unknown> {
     registerActionInProgress(specificOptimisticUpdateDefinitions)
     try {
       // The `return await` is not redundant here. If we removed the await, the
       // `finally` block would execute before the action finishes, prematurely
       // registering the action as done.
-      return await callOperation(actionRoute, args, options)
+      return await callOperation(actionRoute, args)
     } finally {
       await registerActionDone(entitiesUsed, specificOptimisticUpdateDefinitions)
     }
@@ -44,8 +42,7 @@ export function createAction<BackendAction extends GenericBackendOperation>(
   // While it does technically allow our users to access the interal API, it
   // shouldn't be a problem in practice. Still, if it turns out to be a problem,
   // we can always hide it using a Symbol.
-  const action = (args: unknown, options?: OperationCallOptions) =>
-    internalAction(args, [], options)
+  const action = (args: unknown) => internalAction(args, [])
   action.internal = internalAction
 
   // NOTE: I'm not sure why unknown is necessary here,

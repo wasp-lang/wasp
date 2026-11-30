@@ -77,6 +77,7 @@ export function createUnauthenticatedOperation<
   async function operation(payload: Parameters<OperationDefinition>[0]) {
     return getUserOperation()(payload, {
       entities,
+      signal: createNeverAbortingSignal(),
     })
   }
   // This assertion is necessary because, when the Input is void, we want to present
@@ -112,7 +113,18 @@ export type AuthenticatedOperationFor<
  * The type of the context users must pass when calling an authenticated
  * operation's server-side API.
  */
-export type AuthenticatedOperationContext = { user: AuthUser }
+export type AuthenticatedOperationContext = {
+  user: AuthUser
+  /**
+   * The signal the operation gets as `context.signal`. When calling the
+   * operation from another handler, pass that handler's signal so the
+   * operation also learns when the client disconnects, e.g.
+   * `{ user: context.user, signal: context.signal }` after checking that
+   * `context.user` exists. When omitted, the operation gets a signal that
+   * never aborts.
+   */
+  signal?: AbortSignal
+}
 
 // PRIVATE API (used in SDK)
 /**
@@ -148,6 +160,7 @@ export function createAuthenticatedOperation<
       return getUserOperation()(payload as Parameters<OperationDefinition>[0], {
         ...context,
         entities,
+        signal: context.signal ?? createNeverAbortingSignal(),
       })
     } else {
       // One argument sent -> the first and only argument is the user.
@@ -155,6 +168,7 @@ export function createAuthenticatedOperation<
       return getUserOperation()(undefined as Parameters<OperationDefinition>[0], {
         ...context,
         entities,
+        signal: context.signal ?? createNeverAbortingSignal(),
       })
     }
   }
@@ -199,17 +213,17 @@ type AuthenticatedOperationArgsFor<Op extends GenericAuthenticatedOperationDefin
 type AuthenticatedOperation<Input, Output> =
   IfAny<
     Input,
-    (args: any, context: { user: AuthUser }) => Promise<Output>,
+    (args: any, context: AuthenticatedOperationContext) => Promise<Output>,
     AuthenticatedOperationWithNonAnyInput<Input, Output>
   >
 
 // Read this to understand the type: https://github.com/wasp-lang/wasp/pull/1090#discussion_r1159732471
 type AuthenticatedOperationWithNonAnyInput<Input, Output> =
   [Input] extends [never]
-  ? (args: unknown, context: { user: AuthUser }) => Promise<Output>
+  ? (args: unknown, context: AuthenticatedOperationContext) => Promise<Output>
   : [Input] extends [void]
-  ? (context: { user: AuthUser }) => Promise<Output>
-  : (args: Input, context: { user: AuthUser }) => Promise<Output>
+  ? (context: AuthenticatedOperationContext) => Promise<Output>
+  : (args: Input, context: AuthenticatedOperationContext) => Promise<Output>
 
 /**
  * The principal type for an authenticated operation's definition (i.e., all
@@ -258,6 +272,16 @@ type GenericUnauthenticatedOperationDefinition = UnauthenticatedOperationDefinit
   never,
   Payload
 >
+
+/**
+ * Creates the signal for operations called directly from server code. There's
+ * no client connection to watch, so it never aborts.
+ */
+function createNeverAbortingSignal(): AbortSignal {
+  // A fresh signal per call, so listeners that handlers forget to remove don't
+  // pile up on a shared one.
+  return new AbortController().signal
+}
 
 /**
  * Queries the entity map from the type of the operation's definition.

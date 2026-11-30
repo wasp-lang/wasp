@@ -7,7 +7,6 @@ import createTask from "./createTask.js"
 import updateTaskIsDone from "./updateTaskIsDone.js"
 import deleteCompletedTasks from "./deleteCompletedTasks.js"
 import toggleAllTasks from "./toggleAllTasks.js"
-import slowCall from "./slowCall.js"
 import requestUppercaseText from "./requestUppercaseText.js"
 import testingAction from "./testingAction.js"
 import taskToTaskUnspecified from "./taskToTaskUnspecified.js"
@@ -43,7 +42,6 @@ router.post('/create-task', auth, createTask)
 router.post('/update-task-is-done', auth, updateTaskIsDone)
 router.post('/delete-completed-tasks', auth, deleteCompletedTasks)
 router.post('/toggle-all-tasks', auth, toggleAllTasks)
-router.post('/slow-call', slowCall)
 router.post('/request-uppercase-text', auth, requestUppercaseText)
 router.post('/testing-action', auth, testingAction)
 router.post('/task-to-task-unspecified', auth, taskToTaskUnspecified)

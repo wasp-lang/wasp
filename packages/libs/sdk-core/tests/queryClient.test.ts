@@ -57,6 +57,20 @@ describe("query retries", () => {
     expect(attempts).toBe(1);
   });
 
+  it("doesn't retry a query whose `AbortSignal.timeout()` signal fired", async () => {
+    const attempts = await countQueryAttempts(
+      new DOMException("Timed out", "TimeoutError"),
+    );
+    expect(attempts).toBe(1);
+  });
+
+  it("doesn't retry an aborted query", async () => {
+    const attempts = await countQueryAttempts(
+      new DOMException("Aborted", "AbortError"),
+    );
+    expect(attempts).toBe(1);
+  });
+
   it("keeps the default retries when the user configures other query options", async () => {
     const attempts = await countQueryAttempts(new HttpError(404, "Not found"), {
       defaultOptions: { queries: { staleTime: Infinity } },

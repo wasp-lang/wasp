@@ -1,6 +1,6 @@
 import { QueryClient, type QueryClientConfig } from "@tanstack/react-query";
-import { isTimeoutError } from "ky";
 import { HttpError } from "../../HttpError.js";
+import { isAbortError, isTimeoutError } from "../errors.js";
 
 // Same as react-query's default.
 const MAX_QUERY_RETRIES = 3;
@@ -52,14 +52,14 @@ function withWaspQueryDefaults(config: QueryClientConfig): QueryClientConfig {
 
 // Client errors (4xx) won't go away by asking again, so retrying them only
 // delays showing the error to the user.
-// Timeouts are the caller's choice, and the server may still be running the
-// operation, so retrying them would run it again.
+// Timeouts and aborts are the caller's choice, and the server may still be
+// running the operation, so retrying them would run it again.
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) {
     return false;
   }
 
-  if (isTimeoutError(error)) {
+  if (isTimeoutError(error) || isAbortError(error)) {
     return false;
   }
 

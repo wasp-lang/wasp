@@ -2501,7 +2501,7 @@ Two important things then happen:
 
 - Wasp **generates a server-side NodeJS function** with the Query's name.
 
-- Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`). Its first argument is any serializable data you wish to use inside the Query (usually an object). Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout](#timeouts). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
+- Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`). Its first argument is any serializable data you wish to use inside the Query (usually an object). Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout or cancels the call](#timeouts-and-cancellation). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
 
@@ -2769,19 +2769,25 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
-When a Query fails, `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out](#timeouts) aren't retried either. To change this, set `retry` for a [single Query](https://wasp.sh/docs/api/wasp/client/operations#usequery) or [for all Queries](https://wasp.sh/docs/advanced/client-customization/client-config#overriding-default-behaviour-for-queries).
+When a Query fails, `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out or are cancelled](#timeouts-and-cancellation) aren't retried either. To change this, set `retry` for a [single Query](https://wasp.sh/docs/api/wasp/client/operations#usequery) or [for all Queries](https://wasp.sh/docs/advanced/client-customization/client-config#overriding-default-behaviour-for-queries).
 
-#### Timeouts
+#### Timeouts and cancellation
 
-A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
+A Query call waits for the server's response for as long as it takes. To give up sooner, or to cancel the call yourself, pass the call options as the second argument:
 
 ```ts
 import { getFilteredTasks } from "wasp/client/operations";
 
-const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
+const controller = new AbortController();
+
+const doneTasks = await getFilteredTasks(
+  { isDone: true },
+  { timeout: 5_000, signal: controller.signal },
+);
 ```
 
 - `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+- `signal` is an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that cancels the call. When you abort it, the call rejects with the signal's `reason`, by default a `DOMException` named `"AbortError"`.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 
@@ -2796,7 +2802,37 @@ export const MainPage = () => {
 };
 ```
 
-When a call times out, the client stops waiting, but the Query keeps running on the server.
+You don't pass a `signal` to `useQuery`, since *react-query* provides one. When *react-query* cancels the Query, the HTTP request is cancelled too. This happens, for example, when the last component using the Query unmounts before the response arrives.
+
+##### Stopping the work on the server
+
+When a call times out or is cancelled, the client stops waiting, but the Query keeps running on the server. To stop work nobody is waiting for, use `context.signal`. It's an `AbortSignal` that aborts when the client disconnects before receiving the response, e.g. because the call timed out or was cancelled, or because the user closed the tab.
+
+Wasp doesn't stop your Query when the signal aborts. Pass the signal to the APIs that accept one, like `fetch`:
+
+```ts title="src/queries.ts"
+import type { GetForecast } from "wasp/server/operations";
+
+type Forecast = { temperature: number; summary: string };
+
+export const getForecast: GetForecast<{ city: string }, Forecast> = async (
+  args,
+  context,
+) => {
+  const url = new URL("https://weather.example.com/forecast");
+  url.searchParams.set("city", args.city);
+
+  // If the client disconnects, `fetch` stops waiting for the weather API.
+  const response = await fetch(url, { signal: context.signal });
+  return response.json();
+};
+```
+
+You don't need to catch the error that `fetch` throws when the signal aborts. Once the client has disconnected, Wasp doesn't treat an `AbortError` as an unexpected error, so it doesn't log it or pass it to your [server `onError` function](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors).
+
+For work that doesn't take a signal, like Prisma queries, check `context.signal.aborted` or call `context.signal.throwIfAborted()` between the steps. Some hosting platforms and proxies don't tell the server when the client disconnects, so don't rely on the signal to keep your data correct.
+
+When you [call a Query from server code](#using-queries-on-the-server), its `context.signal` never aborts. To let a Query that uses auth learn when the client disconnects, pass the calling Operation's signal in the context, next to the user: `getForecast(args, { user: context.user, signal: context.signal })`.
 
 #### Using Entities in Queries
 
@@ -2958,7 +2994,7 @@ Two important things then happen:
 
 - Wasp **generates a server-side NodeJS function** with the Action's name.
 
-- Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`). Its first argument is any serializable data you wish to use inside the Action (usually an object). Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout](#timeouts). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
+- Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`). Its first argument is any serializable data you wish to use inside the Action (usually an object). Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout or cancels the call](#timeouts-and-cancellation). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
 
@@ -3217,9 +3253,9 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
-#### Timeouts
+#### Timeouts and cancellation
 
-An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) or an `AbortSignal` as the second argument:
 
 ```ts title="src/ReportButton.tsx"
 import { generateReport } from "wasp/client/operations";
@@ -3239,9 +3275,11 @@ async function handleClick() {
 }
 ```
 
-The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts) section.
+The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read about all the options in the Queries' [Timeouts and cancellation](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation) section.
 
-When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+When the call times out or you cancel it, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+
+Your Action can stop early when nobody is waiting for it, using `context.signal`. It aborts when the client disconnects before receiving the response, and it works the same as [in Queries](https://wasp.sh/docs/features/data/operations/queries#stopping-the-work-on-the-server). Wasp doesn't stop the Action for you, and stopping halfway can leave partial changes behind, so only stop at points where that's safe.
 
 ##### Running work that takes minutes
 
@@ -3912,10 +3950,10 @@ Each seed function must be an async function that takes one argument, `prisma`, 
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
 
-Here's an example of a seed function that imports an Action:
+Import the Action from `wasp/server/operations`, like when you [call an Action from server code](https://wasp.sh/docs/features/data/operations/actions#using-actions-on-the-server), so Wasp passes it the Entities and the rest of its `context`. Here's an example of a seed function that calls an Action:
 
 ```ts
-import { createTask } from "./actions.js"
+import { createTask } from "wasp/server/operations"
 import type { DbSeedFn } from "wasp/server"
 import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
 import type { AuthUser } from "wasp/auth"
@@ -3929,7 +3967,7 @@ export const devSeedSimple: DbSeedFn = async (prisma) => {
 
   await createTask(
     { description: "Chase the cat", isDone: false },
-    { user, entities: { Task: prisma.task } }
+    { user }
   )
 };
 
@@ -10817,7 +10855,7 @@ After you defined the API, it should be implemented as a NodeJS function that ta
 
 1. `req`: Express Request object
 2. `res`: Express Response object
-3. `context`: An additional context object **injected into the API by Wasp**. This object contains user session information, as well as information about entities. The examples here won't use the context for simplicity purposes. You can read more about it in the [section about using entities in APIs](#using-entities-in-apis).
+3. `context`: An additional context object **injected into the API by Wasp**. This object contains user session information, information about entities, and a `signal` that tells you when the client disconnects. The examples here won't use the context for simplicity purposes. You can read more about it in the sections about [using entities in APIs](#using-entities-in-apis) and [stopping work when the client disconnects](#stopping-work-when-the-client-disconnects).
 
 ```ts title="src/apis.ts"
 import type { FooBar } from "wasp/server/api";
@@ -10896,10 +10934,10 @@ export const Foo = () => {
 };
 ```
 
-The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
+The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, or to cancel a request, pass ky's `timeout` (in milliseconds) or `signal` options to a single call:
 
 ```ts
-const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
+const data = await api.get("/foo/bar", { timeout: 5_000, signal }).json();
 ```
 
 ##### Making Sure CORS Works
@@ -10962,6 +11000,28 @@ export const fooBar: FooBar = async (req, res, context) => {
 ```
 
 The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+
+### Stopping Work When the Client Disconnects
+
+When a client stops waiting for your API, e.g. because its request timed out or was cancelled, or because the user closed the tab, your API keeps running on the server. To stop work nobody is waiting for, use `context.signal`. It's an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that aborts when the client disconnects before the response has been fully sent.
+
+Wasp doesn't stop your API when the signal aborts. Pass the signal to the APIs that accept one, like `fetch`:
+
+```ts title="src/apis.ts"
+import type { FooBar } from "wasp/server/api";
+
+export const fooBar: FooBar = async (req, res, context) => {
+  // If the client disconnects, `fetch` stops waiting for the upstream API.
+  const upstreamResponse = await fetch("https://api.example.com/slow-report", {
+    signal: context.signal,
+  });
+  res.json(await upstreamResponse.json());
+};
+```
+
+You don't need to catch the error that `fetch` throws when the signal aborts. Once the client has disconnected, Wasp doesn't treat an `AbortError` as an unexpected error, so it doesn't log it or pass it to your [server `onError` function](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors).
+
+For work that doesn't take a signal, like Prisma queries, check `context.signal.aborted` or call `context.signal.throwIfAborted()` between the steps. Some hosting platforms and proxies don't tell the server when the client disconnects, so don't rely on the signal to keep your data correct.
 
 ### Streaming Responses
 
@@ -12515,7 +12575,7 @@ export const onClientError: ClientOnErrorFn = (error, context) => {
 };
 ```
 
-An HTTP error response with a status below 500 is not unexpected, since the server sent it on purpose, so Wasp doesn't call the function for it.
+An HTTP error response with a status below 500 is not unexpected, since the server sent it on purpose, so Wasp doesn't call the function for it. The same goes for a Query or Action call that was [cancelled](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation). A call that timed out is still reported.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ClientOnErrorFn` API Reference](https://wasp.sh/docs/api/wasp/client#clientonerrorfn).
 
@@ -12863,7 +12923,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](https://wasp.sh/docs/features/data/operations/queries#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](https://wasp.sh/docs/features/data/operations/queries#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it. The same goes for an `AbortError` thrown after the client [disconnected](https://wasp.sh/docs/features/data/operations/queries#stopping-the-work-on-the-server), e.g. by a `fetch` that got `context.signal`.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](https://wasp.sh/docs/api/wasp/server#serveronerrorfn).
 
@@ -15084,9 +15144,13 @@ Wasp logs every unexpected error in the same format and says where it happened. 
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
 
-#### Timeouts for Operations
+#### Timeouts and cancellation for Operations
 
-Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout`. Read more in the [Queries docs](https://wasp.sh/docs/features/data/operations/queries#timeouts).
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout` or an `AbortSignal`.
+
+`useQuery` now cancels the HTTP request when *react-query* cancels the Query, e.g. when the last component using it unmounts before the response arrives.
+
+On the server, Queries, Actions, and APIs get a `context.signal` that aborts when the client disconnects, so they can stop work nobody is waiting for. Read more in the [Queries docs](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation).
 
 ### How to migrate?
 
@@ -15655,7 +15719,39 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 16. Wrap Operations without a payload in callbacks
+#### 16. Call Operations through `wasp/server/operations`
+
+**If you don't call the implementation of a Query or Action yourself, you can skip this step.**
+
+The `context` of Queries and Actions now has a required `signal` field. If you call an Operation's implementation directly, with a `context` you built yourself (e.g. in a seed function), TypeScript reports the missing `signal`, and in JavaScript the Operation gets `context.signal` as `undefined`.
+
+Import the Operation from `wasp/server/operations` instead. It passes the Entities and the `signal` for you:
+
+**Before**
+
+```ts title="src/dbSeeds.ts"
+import { createTask } from "./actions"
+
+await createTask(
+  { description: "Chase the cat" },
+  { user, entities: { Task: prisma.task } },
+)
+```
+
+**After**
+
+```ts title="src/dbSeeds.ts"
+import { createTask } from "wasp/server/operations"
+
+await createTask(
+  { description: "Chase the cat" },
+  { user },
+)
+```
+
+If the Operation doesn't use auth, pass only the payload: `createTask({ description: "Chase the cat" })`.
+
+#### 17. Wrap Operations without a payload in callbacks
 
 **If you don't pass Queries or Actions without a payload directly as callbacks, you can skip this step.**
 
@@ -15673,7 +15769,7 @@ The client function of a Query or Action without a payload now takes an optional
 <button onClick={() => clearCompletedTasks()}>Clear completed</button>
 ```
 
-#### 17. Enjoy your updated Wasp app
+#### 18. Enjoy your updated Wasp app
 
 That's it!
 
@@ -29111,6 +29207,7 @@ It receives the error and the [ClientErrorContext](#clienterrorcontext) it surfa
 
 - An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror), or the error the `api` client throws, is unexpected only with a status of 500 or above. A lower status means the server sent the error on purpose.
 - A failed Query or Action that your code handles is not unexpected. A failed Action that nobody catches arrives as a `"window"` error.
+- A Query or Action call cancelled through its `signal` option is not unexpected. One that times out is.
 - Wasp calls the function once per error, even if the error surfaces in more than one place.
 - Render errors arrive even when your own error boundaries catch them.
 - Wasp doesn't call the function while prerendering pages.
@@ -29265,7 +29362,7 @@ A [ky](https://github.com/sindresorhus/ky) instance configured for your app's se
 
 It automatically prepends your server's URL to the paths you pass, adds the logged-in user's authentication header, and clears the user's session from the browser if the server responds with `401`. Since ky is built on `fetch`, you can also consume streaming responses through `Response.body`.
 
-Unlike ky's own default of 10 seconds, it has no timeout: a request waits for the response for as long as it takes. To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call, e.g. `api.get("/foo/bar", { timeout: 5_000 })`.
+Unlike ky's own default of 10 seconds, it has no timeout: a request waits for the response for as long as it takes. To give up sooner, or to cancel a request, pass ky's `timeout` (in milliseconds) or `signal` options to a single call, e.g. `api.get("/foo/bar", { timeout: 5_000, signal })`.
 
 Non-2xx responses make ky throw an `HTTPError`, which you can pass through [handleApiError](#handleapierror).
 
@@ -30776,10 +30873,20 @@ Options for a single call of a client Query or Action, passed as its second argu
 ##### Example
 
 ```ts
-const report = await generateReport(args, { timeout: 60_000 });
+const controller = new AbortController();
+const report = await generateReport(args, {
+  timeout: 60_000,
+  signal: controller.signal,
+});
 ```
 
 ##### Properties
+
+###### signal?
+
+> `optional` **signal?**: `AbortSignal`
+
+An `AbortSignal` that cancels the call when aborted. The call then fails with the signal's `reason`.
 
 ###### timeout?
 
@@ -31062,7 +31169,7 @@ Client-side APIs for calling your [Queries](https://wasp.sh/docs/features/data/o
 
 Wasp generates one export for each Query and Action you declare, named after it (e.g. `getFoo` for a Query declared as `getFoo`). Each Query export is a [Query](#query), and each Action export is an [Action](#action).
 
-The client-side function's first argument is the payload, which can be any serializable data you wish to use inside the Operation (usually an object). Whether it's required depends on the Operation's `Input` type (see [QueryFunction](#queryfunction)). Wasp sends the payload over the network and passes it into the Operation's implementation as its first positional argument. If the payload is missing or falsy (e.g. `0` or `false`), the implementation receives `{}` instead. The optional second argument sets a timeout (see [OperationCallOptions](#operationcalloptions)). The usage doesn't change depending on whether the Operation uses auth or not: Wasp authenticates the logged-in user in the background.
+The client-side function's first argument is the payload, which can be any serializable data you wish to use inside the Operation (usually an object). Whether it's required depends on the Operation's `Input` type (see [QueryFunction](#queryfunction)). Wasp sends the payload over the network and passes it into the Operation's implementation as its first positional argument. If the payload is missing or falsy (e.g. `0` or `false`), the implementation receives `{}` instead. The optional second argument sets a timeout or cancels the call (see [OperationCallOptions](#operationcalloptions)). The usage doesn't change depending on whether the Operation uses auth or not: Wasp authenticates the logged-in user in the background.
 
 To call Queries and Actions from server code, use [`wasp/server/operations`](https://wasp.sh/docs/api/wasp/server/operations) instead.
 
@@ -31074,21 +31181,33 @@ To call Queries and Actions from server code, use [`wasp/server/operations`](htt
 
 The options for a single call of a [Query](#query) or an [Action](#action), passed as its second argument.
 
-By default, a call waits for the server's response for as long as it takes. Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
+By default, a call waits for the server's response for as long as it takes. Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes. The Operation can stop early by watching its `context.signal`, which aborts when the client disconnects.
+
+A cancelled call isn't reported to your [client `onError` function](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors), but a call that timed out is.
 
 ##### Example
 
 ```ts
 import { generateReport } from "wasp/client/operations";
 
-const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
+const controller = new AbortController();
+const report = await generateReport(
+  { month: "2026-11" },
+  { timeout: 60_000, signal: controller.signal },
+);
 ```
 
 ##### See
 
-[Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts)
+[Timeouts and cancellation](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation)
 
 ##### Properties
+
+###### signal?
+
+> `optional` **signal?**: `AbortSignal`
+
+An `AbortSignal` that cancels the call. When you abort it, the call rejects with the signal's `reason`, by default a `DOMException` named `"AbortError"`.
 
 ###### timeout?
 
@@ -31368,7 +31487,9 @@ Wasp's `useQuery` hook is a thin wrapper around the `useQuery` hook from [*react
 
 Wasp invalidates the Query's cache automatically when you call an Action that uses the same Entities (see [Cache Invalidation](https://wasp.sh/docs/features/data/operations/actions#cache-invalidation)).
 
-When a Query fails (see [Error Handling](https://wasp.sh/docs/features/data/operations/queries#error-handling)), `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that time out aren't retried either. To change this, set `retry` in `options` for a single Query, or for all Queries with [configureQueryClient](#configurequeryclient).
+When a Query fails (see [Error Handling](https://wasp.sh/docs/features/data/operations/queries#error-handling)), `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that time out or are cancelled aren't retried either. To change this, set `retry` in `options` for a single Query, or for all Queries with [configureQueryClient](#configurequeryclient).
+
+When *react-query* cancels the Query, Wasp cancels its HTTP request too. This happens, for example, when the last component using the Query unmounts before the response arrives.
 
 ##### Type Parameters
 
@@ -31584,6 +31705,8 @@ The type of the Query's return value.
 > **QueryHookOptions** = `object`
 
 The options for [useQuery](#usequery): *react-query*'s `useQuery` options, plus Wasp's `timeout`.
+
+There's no `signal` option: *react-query* provides one, and aborts it when it cancels the Query.
 
 ##### Indexable
 
@@ -33137,6 +33260,7 @@ The type of the function you pass to the `server.onError` field of the app spec.
 It receives the error and the [ServerErrorContext](#servererrorcontext) it happened in.
 
 - An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+- Neither is an abort error thrown while handling a request whose client already disconnected, e.g. the one a `fetch` rejects with when you pass it `context.signal`, or the one `context.signal.throwIfAborted()` throws.
 - The function can be async. Wasp waits for it only when the server exits because of the error, and for at most 5 seconds. The server exits after a `"startup"` or `"dbSeed"` error, and after a `"process"` error whose `event` is `uncaughtException`.
 - If the function throws, Wasp logs that error and keeps running.
 
@@ -33823,6 +33947,12 @@ The `context` Wasp passes to the implementation of an API that doesn't use auth.
 
 The same as [`entities`](#entities-5) in an API that uses auth.
 
+###### signal
+
+> **signal**: `AbortSignal`
+
+The same as [`signal`](#signal-1) in an API that uses auth.
+
 ---
 
 #### AuthenticatedApiContext
@@ -33848,6 +33978,31 @@ The Prisma API for each Entity in the API's spec, keyed by the Entity's name. Fo
 ###### See
 
 [Using Entities in APIs](https://wasp.sh/docs/features/apis#using-entities-in-apis)
+
+###### signal
+
+> **signal**: `AbortSignal`
+
+An `AbortSignal` that aborts when the client disconnects before the response has been fully sent, e.g. because its request timed out or was cancelled, or because the user closed the tab. Its `reason` is a `DOMException` named `"AbortError"`.
+
+Wasp doesn't stop your code when the signal aborts. Pass the signal to `fetch` and other APIs that accept an `AbortSignal`, or check `signal.aborted` (or call `signal.throwIfAborted()`) to stop early. If your code then throws the signal's abort error, Wasp doesn't report it as an unexpected error. Some hosting platforms and proxies don't tell the server when the client disconnects.
+
+###### Example
+
+```ts
+import type { FooBar } from "wasp/server/api";
+
+export const fooBar: FooBar = async (req, res, context) => {
+  const upstreamResponse = await fetch("https://api.example.com/slow-report", {
+    signal: context.signal,
+  });
+  res.json(await upstreamResponse.json());
+};
+```
+
+###### See
+
+[Stopping work when the client disconnects](https://wasp.sh/docs/features/apis#stopping-work-when-the-client-disconnects)
 
 ###### user
 
@@ -36251,7 +36406,7 @@ The two type arguments specify the operation's inputs and outputs. `Input` defau
 Like with Queries and Actions, you can define the implementation of a CRUD operation (an override) in a JavaScript/TypeScript file. The overrides are functions that take the following arguments:
 
 - `args`: The arguments of the operation, i.e., the data sent from the client.
-- `context`: Contains the `user` making the request, and the `entities` object with the Entity that's being operated on.
+- `context`: Contains the `user` making the request, the `entities` object with the Entity that's being operated on, and a `signal` that aborts when the client disconnects.
 
 Wasp only checks that the request is authenticated in its default implementations, so an override runs for anonymous requests too, and `isPublic` has no effect on it. If your override requires a logged-in user, check `context.user` yourself.
 
@@ -37028,7 +37183,7 @@ The data **passed in when calling the Action** (e.g. the data for a new task).
 
 [`AuthenticatedOperationContext`](#authenticatedoperationcontext)<`Entities`>
 
-An additional context object **passed into the Action by Wasp**. It contains the logged-in `user`, and the Entities the Action uses in `entities`.
+An additional context object **passed into the Action by Wasp**. It contains the logged-in `user`, the Entities the Action uses in `entities`, and a `signal` that aborts when the client disconnects.
 
 ##### Returns
 
@@ -37067,7 +37222,7 @@ The type of the functions for calling authenticated Queries and Actions on the s
 
 Wasp generates one such function for each Query and Action that uses auth, named after it.
 
-Calling an Operation on the server is similar to calling it on the client. The difference is that you must pass in a context object with the `user` as the last argument. You don't have to pass the other parts of the `context` object, like Entities: Wasp injects them automatically.
+Calling an Operation on the server is similar to calling it on the client. The difference is that you must pass in a context object with the `user` as the last argument (see [OperationCallContext](#operationcallcontext)). You don't have to pass the other parts of the `context` object, like Entities: Wasp injects them automatically.
 
 The function's arguments depend on the Operation's `Input` type:
 
@@ -37162,7 +37317,7 @@ The data **passed in when calling the Query** (e.g. filtering conditions).
 
 [`AuthenticatedOperationContext`](#authenticatedoperationcontext)<`Entities`>
 
-An additional context object **passed into the Query by Wasp**. It contains the logged-in `user`, and the Entities the Query uses in `entities`.
+An additional context object **passed into the Query by Wasp**. It contains the logged-in `user`, the Entities the Query uses in `entities`, and a `signal` that aborts when the client disconnects.
 
 ##### Returns
 
@@ -37292,7 +37447,7 @@ The type of the functions for calling Queries and Actions that don't use auth on
 
 Wasp generates one such function for each Query and Action that doesn't use auth, named after it.
 
-The function takes the Operation's payload as its only argument (or no arguments, if the Operation's `Input` type is `void`). You don't have to pass the `context` object: Wasp injects the Entities automatically.
+The function takes the Operation's payload as its only argument (or no arguments, if the Operation's `Input` type is `void`). You don't have to pass the `context` object: Wasp injects the Entities automatically, and a `context.signal` that never aborts.
 
 ##### Type Parameters
 
@@ -37426,6 +37581,34 @@ The `context` Wasp passes to the implementation of a Query or Action that uses a
 
 The Prisma API for each Entity in the Operation's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud).
 
+###### signal
+
+> **signal**: `AbortSignal`
+
+An `AbortSignal` that aborts when the client disconnects before the response has been fully sent, e.g. because the call timed out or was cancelled, or because the user closed the tab. Its `reason` is a `DOMException` named `"AbortError"`.
+
+Wasp doesn't stop your code when the signal aborts. Pass the signal to `fetch` and other APIs that accept an `AbortSignal`, or check `signal.aborted` (or call `signal.throwIfAborted()`) to stop early. If your code then throws the signal's abort error, Wasp doesn't report it as an unexpected error. Some hosting platforms and proxies don't tell the server when the client disconnects.
+
+When you call the Operation from server code (through `wasp/server/operations`), the signal never aborts, unless you pass one in the context (see [OperationCallContext](#operationcallcontext)).
+
+###### Example
+
+```ts
+export const getForecast: GetForecast<{ city: string }, Forecast> = async (
+  args,
+  context,
+) => {
+  const url = new URL("https://weather.example.com/forecast");
+  url.searchParams.set("city", args.city);
+  const response = await fetch(url, { signal: context.signal });
+  return response.json();
+};
+```
+
+###### See
+
+[Timeouts and cancellation](https://wasp.sh/docs/features/data/operations/queries#timeouts-and-cancellation)
+
 ###### user
 
 > **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
@@ -37441,6 +37624,58 @@ The logged-in user, or `null` if the request isn't authenticated. Check it with 
 #### CustomSerializableJSONValue
 
 > **CustomSerializableJSONValue** = [`WaspInternal_CustomSerializableJSONValue_Register`](#waspinternal_customserializablejsonvalue_register)\[keyof [`WaspInternal_CustomSerializableJSONValue_Register`](#waspinternal_customserializablejsonvalue_register)]
+
+---
+
+#### OperationCallContext
+
+> **OperationCallContext** = `object`
+
+The context you pass when calling an authenticated Query or Action from server code (see [AuthenticatedOperation](#authenticatedoperation)).
+
+##### Properties
+
+###### signal?
+
+> `optional` **signal?**: `AbortSignal`
+
+The signal the Operation gets as `context.signal`. When you call the Operation from another Operation, pass that Operation's `context.signal`, so the called one also learns when the client disconnects.
+
+###### Default Value
+
+```ts
+A signal that never aborts.
+```
+
+###### Example
+
+```ts
+import { HttpError } from "wasp/errors";
+import {
+  getMonthlySales,
+  type GenerateReport,
+} from "wasp/server/operations";
+
+export const generateReport: GenerateReport<{ month: string }> = async (
+  args,
+  context,
+) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  const sales = await getMonthlySales(args, {
+    user: context.user,
+    signal: context.signal,
+  });
+  // ...
+};
+```
+
+###### user
+
+> **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser)
+
+The user to run the Operation as.
 
 ---
 
@@ -37463,6 +37698,12 @@ The `context` Wasp passes to the implementation of a Query or Action that doesn'
 > **entities**: `Entities`
 
 The Prisma API for each Entity in the Operation's spec, as in [AuthenticatedOperationContext](#authenticatedoperationcontext).
+
+###### signal
+
+> **signal**: `AbortSignal`
+
+The same as [`signal`](#signal) in an Operation that uses auth.
 
 ---
 

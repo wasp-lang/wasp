@@ -1,5 +1,6 @@
 import type { Response } from "express";
 import { HttpError, toHttpErrorBody } from "../../HttpError.js";
+import { hasClientDisconnected } from "../http/handlers.js";
 import * as httpErrors from "./httpErrors.js";
 import { reportUnexpectedServerError } from "./report.js";
 import * as unknownErrors from "./unknownErrors.js";
@@ -17,6 +18,10 @@ import * as unknownErrors from "./unknownErrors.js";
  *
  * Every unexpected error logs if it's an 5xx error.
  *
+ * An abort error thrown after the client disconnected is the handler stopping
+ * its work on purpose (e.g., because it passed `context.signal` to `fetch`),
+ * so we don't report it. There's also nobody left to send a response to.
+ *
  * @param options.includeErrorDetails Whether to attach otherwise hidden data
  * (message, stack trace) to the response of an unexpected error.
  */
@@ -25,6 +30,10 @@ export function sendErrorResponse(
   error: unknown,
   options: ErrorResponseOptions,
 ): void {
+  if (hasClientDisconnected(response) && isAbortError(error)) {
+    return;
+  }
+
   const httpError =
     error instanceof HttpError ? error : toHttpError(error, options);
 
@@ -58,4 +67,14 @@ function toHttpError(
     void reportUnexpectedServerError(unexpectedError, { source: "request" });
   }
   return httpError;
+}
+
+// Checking the name instead of using `instanceof` also catches abort errors
+// that aren't `DOMException`s, e.g. ones some libraries create themselves.
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "AbortError"
+  );
 }

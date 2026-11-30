@@ -1,6 +1,10 @@
 {{={= =}=}}
 
-export { defineHandler, redirect } from '@wasp/lib-sdk-core/node'
+export {
+  createClientDisconnectSignal,
+  defineHandler,
+  redirect,
+} from '@wasp/lib-sdk-core/node'
 
 export { sleep } from '@wasp/lib-sdk-core'
 

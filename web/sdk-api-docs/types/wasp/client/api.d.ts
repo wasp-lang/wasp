@@ -66,9 +66,9 @@ interface KyInstance {
  * you can also consume streaming responses through `Response.body`.
  *
  * Unlike ky's own default of 10 seconds, it has no timeout: a request waits
- * for the response for as long as it takes. To give up sooner, pass ky's
- * `timeout` option (in milliseconds) to a single call, e.g.
- * `api.get("/foo/bar", { timeout: 5_000 })`.
+ * for the response for as long as it takes. To give up sooner, or to cancel a
+ * request, pass ky's `timeout` (in milliseconds) or `signal` options to a
+ * single call, e.g. `api.get("/foo/bar", { timeout: 5_000, signal })`.
  *
  * Non-2xx responses make ky throw an `HTTPError`, which you can pass through
  * {@link handleApiError}.

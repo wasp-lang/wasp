@@ -23,7 +23,6 @@ const serverVirtualUserModuleMap = {
   "virtual:wasp/user/rpcTests/operations/definitions": "../../../src/rpcTests/operations/definitions",
   "virtual:wasp/user/features/auth/customSignup": "../../../src/features/auth/customSignup",
   "virtual:wasp/user/features/operations/actions": "../../../src/features/operations/actions",
-  "virtual:wasp/user/features/slow-calls/actions": "../../../src/features/slow-calls/actions",
   "virtual:wasp/user/rpcTests/operations/server": "../../../src/rpcTests/operations/server",
   "virtual:wasp/user/rpcTests/operations/jsDefinitions": "../../../src/rpcTests/operations/jsDefinitions",
 };

@@ -76,7 +76,7 @@ Two important things then happen:
 - Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`).
   Its first argument is any serializable data you wish to use inside the Query (usually an object).
   Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations).
-  Its optional second argument sets a [timeout](#timeouts).
+  Its optional second argument sets a [timeout or cancels the call](#timeouts-and-cancellation).
   Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
@@ -482,20 +482,26 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
 When a Query fails, `useQuery` retries it a few times before giving up.
-Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out](#timeouts) aren't retried either.
+Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out or are cancelled](#timeouts-and-cancellation) aren't retried either.
 To change this, set `retry` for a [single Query](../../../api/wasp/client/operations.md#usequery) or [for all Queries](../../../advanced/client-customization/client-config.md#overriding-default-behaviour-for-queries).
 
-### Timeouts
+### Timeouts and cancellation
 
-A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
+A Query call waits for the server's response for as long as it takes. To give up sooner, or to cancel the call yourself, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";
 
-const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
+const controller = new AbortController();
+
+const doneTasks = await getFilteredTasks(
+  { isDone: true },
+  { timeout: 5_000, signal: controller.signal },
+);
 ```
 
 - `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+- `signal` is an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that cancels the call. When you abort it, the call rejects with the signal's `reason`, by default a `DOMException` named `"AbortError"`.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 
@@ -510,7 +516,37 @@ export const MainPage = () => {
 };
 ```
 
-When a call times out, the client stops waiting, but the Query keeps running on the server.
+You don't pass a `signal` to `useQuery`, since _react-query_ provides one. When _react-query_ cancels the Query, the HTTP request is cancelled too. This happens, for example, when the last component using the Query unmounts before the response arrives.
+
+#### Stopping the work on the server
+
+When a call times out or is cancelled, the client stops waiting, but the Query keeps running on the server. To stop work nobody is waiting for, use `context.signal`. It's an `AbortSignal` that aborts when the client disconnects before receiving the response, e.g. because the call timed out or was cancelled, or because the user closed the tab.
+
+Wasp doesn't stop your Query when the signal aborts. Pass the signal to the APIs that accept one, like `fetch`:
+
+```ts title="src/queries.ts" auto-js
+import type { GetForecast } from "wasp/server/operations";
+
+type Forecast = { temperature: number; summary: string };
+
+export const getForecast: GetForecast<{ city: string }, Forecast> = async (
+  args,
+  context,
+) => {
+  const url = new URL("https://weather.example.com/forecast");
+  url.searchParams.set("city", args.city);
+
+  // If the client disconnects, `fetch` stops waiting for the weather API.
+  const response = await fetch(url, { signal: context.signal });
+  return response.json();
+};
+```
+
+You don't need to catch the error that `fetch` throws when the signal aborts. Once the client has disconnected, Wasp doesn't treat an `AbortError` as an unexpected error, so it doesn't log it or pass it to your [server `onError` function](../../../advanced/server-customization/server-config.md#handling-unexpected-errors).
+
+For work that doesn't take a signal, like Prisma queries, check `context.signal.aborted` or call `context.signal.throwIfAborted()` between the steps. Some hosting platforms and proxies don't tell the server when the client disconnects, so don't rely on the signal to keep your data correct.
+
+When you [call a Query from server code](#using-queries-on-the-server), its `context.signal` never aborts. To let a Query that uses auth learn when the client disconnects, pass the calling Operation's signal in the context, next to the user: `getForecast(args, { user: context.user, signal: context.signal })`.
 
 ### Using Entities in Queries
 

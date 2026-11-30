@@ -8,6 +8,9 @@
  * - An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror) you
  *   throw while handling a request is not unexpected, so Wasp doesn't call
  *   the function for it.
+ * - Neither is an abort error thrown while handling a request whose client
+ *   already disconnected, e.g. the one a `fetch` rejects with when you pass
+ *   it `context.signal`, or the one `context.signal.throwIfAborted()` throws.
  * - The function can be async. Wasp waits for it only when the server exits
  *   because of the error, and for at most 5 seconds. The server exits after
  *   a `"startup"` or `"dbSeed"` error, and after a `"process"` error whose

@@ -62,7 +62,11 @@ export type GenericBackendOperation = (args: never, context: any) => unknown;
  *
  * @example
  * ```ts
- * const report = await generateReport(args, { timeout: 60_000 });
+ * const controller = new AbortController();
+ * const report = await generateReport(args, {
+ *   timeout: 60_000,
+ *   signal: controller.signal,
+ * });
  * ```
  */
 export type OperationCallOptions = {
@@ -71,6 +75,11 @@ export type OperationCallOptions = {
    * call fails with ky's `TimeoutError`. `false` (the default) waits forever.
    */
   timeout?: number | false;
+  /**
+   * An `AbortSignal` that cancels the call when aborted. The call then fails
+   * with the signal's `reason`.
+   */
+  signal?: AbortSignal;
 };
 
 /**

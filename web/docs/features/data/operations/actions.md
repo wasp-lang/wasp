@@ -75,7 +75,7 @@ Two important things then happen:
 - Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`).
   Its first argument is any serializable data you wish to use inside the Action (usually an object).
   Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations).
-  Its optional second argument sets a [timeout](#timeouts).
+  Its optional second argument sets a [timeout or cancels the call](#timeouts-and-cancellation).
   Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
@@ -467,9 +467,9 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
-### Timeouts
+### Timeouts and cancellation
 
-An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) or an `AbortSignal` as the second argument:
 
 ```ts title="src/ReportButton.tsx" auto-js
 import { generateReport } from "wasp/client/operations";
@@ -486,9 +486,11 @@ async function handleClick() {
 }
 ```
 
-The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
+The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read about all the options in the Queries' [Timeouts and cancellation](./queries.md#timeouts-and-cancellation) section.
 
-When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+When the call times out or you cancel it, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+
+Your Action can stop early when nobody is waiting for it, using `context.signal`. It aborts when the client disconnects before receiving the response, and it works the same as [in Queries](./queries.md#stopping-the-work-on-the-server). Wasp doesn't stop the Action for you, and stopping halfway can leave partial changes behind, so only stop at points where that's safe.
 
 #### Running work that takes minutes
 

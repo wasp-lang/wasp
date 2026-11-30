@@ -138,6 +138,36 @@ describe("sendErrorResponse", () => {
     );
   });
 
+  it("ignores an abort error after the client disconnected", () => {
+    const sent = send(makeAbortError(), {}, { clientDisconnected: true });
+
+    expect(sent).toEqual({ status: undefined, headers: {}, body: undefined });
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it("reports an abort error while the client is still connected", () => {
+    const error = makeAbortError();
+
+    const sent = send(error);
+
+    expect(sent.status).toBe(500);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      "Unexpected error in request:",
+      error,
+    );
+  });
+
+  it("reports an error that isn't an abort error after the client disconnected", () => {
+    const error = new Error("Unexpected");
+
+    send(error, {}, { clientDisconnected: true });
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      "Unexpected error in request:",
+      error,
+    );
+  });
+
   it("includes the details of an unexpected error when asked to", () => {
     const error = new Error("Internal detail");
 
@@ -212,6 +242,15 @@ describe("the `server.onError` function", () => {
     expect(onErrorFn).toHaveBeenCalledExactlyOnceWith(error, {
       source: "request",
     });
+  });
+
+  it("doesn't receive an abort error after the client disconnected", () => {
+    const onErrorFn = vi.fn();
+    registerServerOnErrorFn(onErrorFn);
+
+    send(makeAbortError(), {}, { clientDisconnected: true });
+
+    expect(onErrorFn).not.toHaveBeenCalled();
   });
 
   it("doesn't receive an `HttpError`", () => {
@@ -339,7 +378,8 @@ type SentResponse = {
 
 function send(
   error: unknown,
-  options: { includeErrorDetails: boolean } = { includeErrorDetails: false },
+  { includeErrorDetails = false }: { includeErrorDetails?: boolean } = {},
+  { clientDisconnected = false }: { clientDisconnected?: boolean } = {},
 ): SentResponse {
   const sent: SentResponse = {
     status: undefined,
@@ -347,6 +387,9 @@ function send(
     body: undefined,
   };
   const response = {
+    // How a response looks after its client disconnected mid-request.
+    closed: clientDisconnected,
+    writableFinished: false,
     set(name: string, value: unknown) {
       sent.headers[name] = value;
       return response;
@@ -360,7 +403,9 @@ function send(
       return response;
     },
   };
-  sendErrorResponse(response as unknown as Response, error, options);
+  sendErrorResponse(response as unknown as Response, error, {
+    includeErrorDetails,
+  });
   return sent;
 }
 
@@ -374,4 +419,9 @@ function makeHttpErrorsError(
     statusCode,
     expose,
   });
+}
+
+// Like the reason of an `AbortSignal` from `createClientDisconnectSignal`.
+function makeAbortError(): DOMException {
+  return new DOMException("The client disconnected.", "AbortError");
 }

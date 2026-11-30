@@ -173,7 +173,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it. The same goes for an `AbortError` thrown after the client [disconnected](../../features/data/operations/queries.md#stopping-the-work-on-the-server), e.g. by a `fetch` that got `context.signal`.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](../../api/wasp/server.md#serveronerrorfn).
 

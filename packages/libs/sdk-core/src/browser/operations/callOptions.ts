@@ -10,9 +10,10 @@ import type { OperationCallOptions } from "../../operations/rpc.js";
  */
 export function toKyOptions(
   options: OperationCallOptions = {},
-): Pick<KyOptions, "timeout"> {
-  const { timeout } = options;
+): Pick<KyOptions, "timeout" | "signal"> {
+  const { timeout, signal } = options;
   return {
     ...(timeout !== undefined && { timeout }),
+    ...(signal !== undefined && { signal }),
   };
 }

@@ -220,12 +220,12 @@ This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
 
-Here's an example of a seed function that imports an Action:
+Import the Action from `wasp/server/operations`, like when you [call an Action from server code](./operations/actions.md#using-actions-on-the-server), so Wasp passes it the Entities and the rest of its `context`. Here's an example of a seed function that calls an Action:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { createTask } from "./actions.js"
+    import { createTask } from "wasp/server/operations"
     import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
 
     export const devSeedSimple = async (prisma) => {
@@ -236,7 +236,7 @@ Here's an example of a seed function that imports an Action:
 
       await createTask(
         { description: "Chase the cat" },
-        { user, entities: { Task: prisma.task } }
+        { user }
       )
     }
 
@@ -267,7 +267,7 @@ Here's an example of a seed function that imports an Action:
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { createTask } from "./actions.js"
+    import { createTask } from "wasp/server/operations"
     import type { DbSeedFn } from "wasp/server"
     import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
     import type { AuthUser } from "wasp/auth"
@@ -281,7 +281,7 @@ Here's an example of a seed function that imports an Action:
 
       await createTask(
         { description: "Chase the cat", isDone: false },
-        { user, entities: { Task: prisma.task } }
+        { user }
       )
     };
 

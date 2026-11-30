@@ -98,6 +98,36 @@ describe("reportClientError", () => {
     });
   });
 
+  it("doesn't report an aborted request", () => {
+    const onErrorFn = vi.fn();
+    registerClientOnErrorFn(onErrorFn);
+
+    reportClientError(new DOMException("Aborted", "AbortError"), {
+      source: "window",
+      event: "unhandledrejection",
+    });
+
+    expect(console.error).not.toHaveBeenCalled();
+    expect(onErrorFn).not.toHaveBeenCalled();
+  });
+
+  it("reports a request that timed out", async () => {
+    const onErrorFn = vi.fn();
+    registerClientOnErrorFn(onErrorFn);
+    const { TimeoutError } = await import("ky");
+    const timeoutError = new TimeoutError(new Request("http://localhost/"));
+
+    reportClientError(timeoutError, {
+      source: "window",
+      event: "unhandledrejection",
+    });
+
+    expect(onErrorFn).toHaveBeenCalledExactlyOnceWith(timeoutError, {
+      source: "window",
+      event: "unhandledrejection",
+    });
+  });
+
   it("reports the same error object only once", () => {
     const onErrorFn = vi.fn();
     registerClientOnErrorFn(onErrorFn);

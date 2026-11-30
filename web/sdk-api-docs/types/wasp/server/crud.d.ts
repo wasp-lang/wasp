@@ -32,8 +32,9 @@
  *
  * - `args`: The arguments of the operation, i.e., the data sent from the
  *   client.
- * - `context`: Contains the `user` making the request, and the `entities`
- *   object with the Entity that's being operated on.
+ * - `context`: Contains the `user` making the request, the `entities`
+ *   object with the Entity that's being operated on, and a `signal` that
+ *   aborts when the client disconnects.
  *
  * Wasp only checks that the request is authenticated in its default
  * implementations, so an override runs for anonymous requests too, and

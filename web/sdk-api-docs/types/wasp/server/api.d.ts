@@ -131,6 +131,11 @@ type ApiContext<Entities> = {
    * API that uses auth.
    */
   entities: Entities;
+  /**
+   * The same as {@linkcode AuthenticatedApiContext.signal | signal} in an API
+   * that uses auth.
+   */
+  signal: AbortSignal;
 };
 
 /**
@@ -153,6 +158,34 @@ type AuthenticatedApiContext<Entities> = {
    * @see [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
    */
   user: AuthUser | null;
+  /**
+   * An `AbortSignal` that aborts when the client disconnects before the
+   * response has been fully sent, e.g. because its request timed out or was
+   * cancelled, or because the user closed the tab. Its `reason` is a
+   * `DOMException` named `"AbortError"`.
+   *
+   * Wasp doesn't stop your code when the signal aborts. Pass the signal to
+   * `fetch` and other APIs that accept an `AbortSignal`, or check
+   * `signal.aborted` (or call `signal.throwIfAborted()`) to stop early. If
+   * your code then throws the signal's abort error, Wasp doesn't report it as
+   * an unexpected error. Some hosting platforms and proxies don't tell the
+   * server when the client disconnects.
+   *
+   * @example
+   * ```ts
+   * import type { FooBar } from "wasp/server/api";
+   *
+   * export const fooBar: FooBar = async (req, res, context) => {
+   *   const upstreamResponse = await fetch("https://api.example.com/slow-report", {
+   *     signal: context.signal,
+   *   });
+   *   res.json(await upstreamResponse.json());
+   * };
+   * ```
+   *
+   * @see [Stopping work when the client disconnects](https://wasp.sh/docs/features/apis#stopping-work-when-the-client-disconnects)
+   */
+  signal: AbortSignal;
 };
 
 export {};

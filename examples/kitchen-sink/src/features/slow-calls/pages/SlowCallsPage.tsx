@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { slowCall, type OperationCallOptions } from "wasp/client/operations";
 import { Button } from "../../../components/Button";
 import { FeatureContainer } from "../../../components/FeatureContainer";
 
-// Long enough for the timeout to pass before the call finishes.
+// Long enough for the client to cancel the call before it finishes.
 const SLOW_CALL_DURATION_MS = 2000;
 const SLOW_CALL_TIMEOUT_MS = 200;
 
 export const SlowCallsPage = () => {
   const [callId, setCallId] = useState<string>();
   const [result, setResult] = useState<string>();
+  const controllerRef = useRef<AbortController>(null);
 
   async function call(durationMs: number, options?: OperationCallOptions) {
     const newCallId = crypto.randomUUID();
@@ -21,6 +22,11 @@ export const SlowCallsPage = () => {
     } catch (error) {
       setResult(error instanceof Error ? error.name : String(error));
     }
+  }
+
+  function startCancellableCall() {
+    controllerRef.current = new AbortController();
+    call(SLOW_CALL_DURATION_MS, { signal: controllerRef.current.signal });
   }
 
   return (
@@ -37,6 +43,10 @@ export const SlowCallsPage = () => {
             }
           >
             Call with a timeout
+          </Button>
+          <Button onClick={startCancellableCall}>Call cancellably</Button>
+          <Button onClick={() => controllerRef.current?.abort()}>
+            Cancel the call
           </Button>
         </div>
         <dl className="card">

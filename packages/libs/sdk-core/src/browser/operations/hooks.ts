@@ -52,7 +52,9 @@ export function useQuery<Input, Output>(
     queryKey: makeQueryCacheKey(query, queryFnArgs as Input),
     // FIXME: query fns don't handle the `undefined` case correctly
     // https://github.com/wasp-lang/wasp/issues/2017
-    queryFn: () => query(queryFnArgs as Input, { timeout }),
+    // React Query aborts the signal when it cancels the query, e.g. when the
+    // last component using it unmounts.
+    queryFn: ({ signal }) => query(queryFnArgs as Input, { signal, timeout }),
     ...rqOptions,
   });
 }

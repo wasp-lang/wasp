@@ -47,7 +47,12 @@ export const testingAction: TestingAction = async (_args, context) => {
 
   await boolToVoidNoAuth(true);
   await boolToVoidAuth(true, { user });
+
+  // Forwards the caller's signal to the called operation.
+  await boolToVoidAuth(true, { user, signal: context.signal });
 };
+
+type AuthenticatedContext = { user: AuthUser; signal?: AbortSignal };
 
 type TestCases = [
   Expect<
@@ -55,7 +60,7 @@ type TestCases = [
       typeof taskToTaskUnspecified,
       (
         args: Task,
-        ctx: { user: AuthUser },
+        ctx: AuthenticatedContext,
       ) => ReturnType<typeof taskToTaskUnspecifiedDefinition>
     >
   >,
@@ -64,20 +69,20 @@ type TestCases = [
       typeof taskToTaskSatisfies,
       (
         args: Task,
-        ctx: { user: AuthUser },
+        ctx: AuthenticatedContext,
       ) => ReturnType<typeof taskToTaskSatisfiesDefinition>
     >
   >,
   Expect<
     Equal<
       typeof taskToTaskSpecified,
-      (args: Task, ctx: { user: AuthUser }) => Promise<Task>
+      (args: Task, ctx: AuthenticatedContext) => Promise<Task>
     >
   >,
   Expect<
     Equal<
       typeof unspecifiedToNumber,
-      (args: unknown, ctx: { user: AuthUser }) => Promise<number>
+      (args: unknown, ctx: AuthenticatedContext) => Promise<number>
     >
   >,
   Expect<Equal<typeof voidToStringNoAuth, () => Promise<string>>>,
@@ -85,42 +90,45 @@ type TestCases = [
     Equal<typeof boolToStringNoAuth, (payload: boolean) => Promise<string>>
   >,
   Expect<
-    Equal<typeof voidToStringAuth, (ctx: { user: AuthUser }) => Promise<string>>
+    Equal<
+      typeof voidToStringAuth,
+      (ctx: AuthenticatedContext) => Promise<string>
+    >
   >,
   Expect<
     Equal<
       typeof boolToStringAuth,
-      (payload: boolean, ctx: { user: AuthUser }) => Promise<string>
+      (payload: boolean, ctx: AuthenticatedContext) => Promise<string>
     >
   >,
   Expect<Equal<typeof boolToVoidNoAuth, (payload: boolean) => Promise<void>>>,
   Expect<
     Equal<
       typeof boolToVoidAuth,
-      (payload: boolean, ctx: { user: AuthUser }) => Promise<void>
+      (payload: boolean, ctx: AuthenticatedContext) => Promise<void>
     >
   >,
   Expect<
     Equal<
       typeof getAnythingAuth,
-      (args: unknown, ctx: { user: AuthUser }) => Promise<Payload>
+      (args: unknown, ctx: AuthenticatedContext) => Promise<Payload>
     >
   >,
   Expect<Equal<typeof getAnythingNoAuth, (args?: unknown) => Promise<Payload>>>,
   Expect<
-    Equal<typeof getTrueVoid, (ctx: { user: AuthUser }) => Promise<string>>
+    Equal<typeof getTrueVoid, (ctx: AuthenticatedContext) => Promise<string>>
   >,
   Expect<Equal<typeof getAnyNoAuth, (args?: any) => Promise<any>>>,
   Expect<
     Equal<
       typeof getAnyAuth,
-      (args: any, ctx: { user: AuthUser }) => Promise<any>
+      (args: any, ctx: AuthenticatedContext) => Promise<any>
     >
   >,
   Expect<
     Equal<
       typeof getAnyToNumberSpecified,
-      (args: any, ctx: { user: AuthUser }) => Promise<number>
+      (args: any, ctx: AuthenticatedContext) => Promise<number>
     >
   >,
   // TODO: update this test to include a function that destructures
@@ -129,7 +137,7 @@ type TestCases = [
   Expect<
     Equal<
       typeof jsActionWithArgs,
-      (args: any, ctx: { user: AuthUser }) => Promise<void>
+      (args: any, ctx: AuthenticatedContext) => Promise<void>
     >
   >,
 ];
