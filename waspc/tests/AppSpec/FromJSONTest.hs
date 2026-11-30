@@ -277,7 +277,9 @@ spec_AppSpecFromJSON = do
                                 Expose.input = fromJust $ decodeJson extNamedImportJson,
                                 Expose.output = Nothing,
                                 Expose.idempotent = Just True,
-                                Expose.openWorld = Nothing
+                                Expose.openWorld = Nothing,
+                                Expose.destructive = Nothing,
+                                Expose.describe = Nothing
                               }
                       }
               }

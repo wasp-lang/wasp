@@ -20,12 +20,15 @@ const call: McpAppCall = async (endpoint, body) => {
 /**
  * - `McpConsentForm`: the consent screen, on the page `app.mcp.consentRoute` points to.
  * - `McpConnections`: the user's connected AI apps, and the URL to connect one.
+ * - `McpConfirmAction`: approving a destructive tool call, on the page
+ *   `app.mcp.confirmRoute` points to.
  *
  * They take the same `logo` and `appearance` as the auth forms.
  */
-export const { McpConsentForm, McpConnections } = createMcpComponents({
+export const { McpConsentForm, McpConnections, McpConfirmAction } = createMcpComponents({
   call,
   mcpServerUrl,
+  hasDestructiveTools: {= hasDestructiveTools =},
 })
 
 // PUBLIC API (experimental)

@@ -9,6 +9,7 @@ import NeatInterpolation (trimming)
 import Wasp.AppSpec.App.Mcp
   ( connectionEntityName,
     mcpConnectionsFieldOnUserEntityName,
+    pendingActionEntityName,
   )
 import qualified Wasp.AppSpec.Entity as AS.Entity
 import Wasp.Generator.Monad
@@ -27,7 +28,7 @@ import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
 The MCP server (app.mcp) keeps its state in entities Wasp injects into the
 Prisma schema, like the auth entities (see DbGenerator.Auth):
 
-User <-> McpConnection (one per authorization a user gave a client)
+User <-> McpConnection (one per authorization a user gave a client) <-> McpPendingAction (destructive calls waiting for approval)
 
 The runtime library (@wasp/lib-mcp) reads and writes them through Prisma.
 
@@ -38,9 +39,10 @@ The runtime library (@wasp/lib-mcp) reads and writes them through Prisma.
 injectMcp :: [AS.Entity.Entity] -> AS.Entity.Entity -> Generator [AS.Entity.Entity]
 injectMcp entities userEntity = do
   connectionEntity <- parseEntity connectionEntityName (connectionPslBody userEntity)
+  pendingActionEntity <- parseEntity pendingActionEntityName pendingActionPslBody
   return $
     map addConnectionsRelation entities
-      ++ [connectionEntity]
+      ++ [connectionEntity, pendingActionEntity]
   where
     addConnectionsRelation entity
       | AS.Entity.getName entity == AS.Entity.getName userEntity = addField connectionsField entity
@@ -77,11 +79,13 @@ connectionPslBody userEntity =
       // JSON arrays of scope names.
       scopes              String
       requestedScopes     String
+      requireConfirmation Boolean   @default(true)
       // Codes and refresh tokens carry the generation they expect, so each works once.
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
       lastUsedAt          DateTime?
       revokedAt           DateTime?
+      ${pendingActionsField} ${pendingActionEntityNameText}[]
 
       @@index([userId, clientId])
     |]
@@ -93,3 +97,32 @@ connectionPslBody userEntity =
     userIdNativeTypeAttrs =
       T.pack $ unwords $ Psl.Generator.Attribute.generateAttribute <$> filter Psl.Attribute.isNativeDbTypeAttr (Psl.Model._attrs userIdField)
     userEntityName = T.pack $ AS.Entity.getName userEntity
+    pendingActionsField = "pendingActions"
+    pendingActionEntityNameText = T.pack pendingActionEntityName
+
+pendingActionPslBody :: String
+pendingActionPslBody =
+  T.unpack
+    [trimming|
+      id           String        @id @default(uuid())
+      connectionId String
+      connection   ${connectionEntityNameText} @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+      toolName     String
+      // JSON
+      args         String
+      // A hash of the args' canonical JSON, to find an identical earlier call.
+      argsKey      String
+      // JSON: { title, details }
+      summary      String
+      // JSON: the result or the error
+      outcome      String?
+      expiresAt    DateTime
+      approvedAt   DateTime?
+      deniedAt     DateTime?
+      reportedAt   DateTime?
+      createdAt    DateTime      @default(now())
+
+      @@index([connectionId, toolName, argsKey])
+    |]
+  where
+    connectionEntityNameText = T.pack connectionEntityName

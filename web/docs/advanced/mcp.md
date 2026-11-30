@@ -57,7 +57,7 @@ export default app({
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`. When a logged-out user lands on it, Wasp brings them back to it after they log in or sign up.
 - `whoami` (optional, default `true`) adds a built-in `whoami` tool that tells the model whose account it's acting for.
 
-Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each client). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
+Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each client) and `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
 
 ### 2. Add the consent page
 
@@ -139,6 +139,7 @@ The `expose.mcp` options:
 | `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
 | `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
 | `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
+| `destructive`       | no       | The tool can't be undone, so a call [waits for the user's approval](#confirming-destructive-actions) in your app. Only for actions. `{ describe }` also writes what the approval page shows.                        |
 
 A query's tool is marked read-only and an action's isn't.
 
@@ -262,6 +263,90 @@ Scopes only limit MCP clients. Calls from your web app keep the user's full acce
 
 If you add scopes to an app whose users already connected clients, those connections count as having every scope you declare, so nothing stops working.
 
+## Confirming destructive actions
+
+Some tools can't be undone, like deleting something. Mark them `destructive: true`, and each call waits until the user approves it in your app:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  // highlight-next-line
+  confirmRoute: "McpConfirmRoute",
+},
+spec: [
+  route("McpConfirmRoute", "/confirm", page(ConfirmPage, { authRequired: true })),
+  action(deleteTask, {
+    entities: ["Task"],
+    expose: {
+      mcp: {
+        description: "Deletes one of the user's tasks for good.",
+        input: deleteTaskInput,
+        // highlight-next-line
+        destructive: true,
+      },
+    },
+  }),
+],
+```
+
+```tsx title="src/mcp/ConfirmPage.tsx"
+import { McpConfirmAction } from "wasp/client/mcp";
+
+export function ConfirmPage() {
+  return <McpConfirmAction />;
+}
+```
+
+What happens when a client calls a destructive tool:
+
+1. Nothing runs yet. If the client can open web pages for the user (URL-mode elicitation), it opens your confirm page and waits. Otherwise it gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
+2. The user opens the page. If they're logged out, Wasp brings them back to it after they log in. `<McpConfirmAction />` shows what the client wants to do and which client asked.
+3. When they click **Approve**, the operation runs right away, once, as the connected user, and Wasp stores the result. **Deny** cancels it.
+4. A client that opened the page gets the outcome as soon as the user decides. One that got the link gets it when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes.
+
+Doing nothing is safe: a call nobody approves just expires.
+
+By default, the confirm page shows the tool's name and its arguments. To show something a person can judge, like "Delete the task _Water the plants_", pass a `describe` function:
+
+```ts title="main.wasp.ts"
+import { describeDeleteTask } from "./src/tasks/describe" with { type: "ref" }
+
+action(deleteTask, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      description: "Deletes one of the user's tasks for good.",
+      input: deleteTaskInput,
+      // highlight-next-line
+      destructive: { describe: describeDeleteTask },
+    },
+  },
+}),
+```
+
+```ts title="src/tasks/describe.ts"
+import { prisma } from "wasp/server";
+import type { McpDescribeFn } from "wasp/server/mcp";
+import type { DeleteTaskInput } from "./schemas";
+
+export const describeDeleteTask: McpDescribeFn<DeleteTaskInput> = async (
+  { id },
+  { user },
+) => {
+  const task = await prisma.task.findFirst({ where: { id, userId: user.id } });
+  return {
+    title: task ? `Delete the task "${task.description}"` : `Delete task ${id}`,
+    details: "This can't be undone.",
+  };
+};
+```
+
+It gets the call's arguments and `{ user, mcp }`, and runs before the user approves, so it should only read. Clients that open the page show its `title` too.
+
+Users decide per connection whether destructive calls wait. The consent screen and `<McpConnections />` both have an "Ask me before it does anything that can't be undone" setting, which is on by default. With it off, destructive tools run right away.
+
+The confirmation is only for AI clients. When your web app calls the same operation, it runs right away (your app has its own confirm dialog), and so would a future REST endpoint.
+
 ## Letting users manage connections
 
 `<McpConnections />` lists the user's connected clients, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each client is allowed. A disconnected client loses access on its next request.
@@ -276,7 +361,7 @@ export function ConnectionsPage() {
 }
 ```
 
-Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If you build your own UI, `mcpServerUrl` from `wasp/client/mcp` is the URL users connect to.
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If your app has [destructive tools](#confirming-destructive-actions), users can also turn approvals on or off for each connection. If you build your own UI, `mcpServerUrl` from `wasp/client/mcp` is the URL users connect to.
 
 ## Connecting a client
 
@@ -305,6 +390,7 @@ You can limit what it can do:
 - **Return data you control.** Prefer IDs, counts, statuses and fields your app wrote over free text from other people. Return a hostname instead of a raw `Referer`, and a title instead of a whole page.
 - **Keep results small.** Return only the fields the tool's job needs. Every extra field of outside text is more room for injected instructions.
 - **Don't mix users' data.** A tool should only return the connected user's own data, never text another user wrote that they haven't chosen to share.
+- **Make actions that can't be undone wait for the user.** Set `destructive: true` on them, so the user approves each call in your app, and prefer reversible actions (archive over delete), so a misled model does less harm.
 - **Don't expose what you wouldn't let a script do.** Payments, account deletion and sending messages to other people are better left to your web app, where the user acts themselves.
 
 ## Deploying
@@ -319,6 +405,6 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
-- **Not every client supports step-up yet.** Clients that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
+- **Not every client supports step-up or URL-mode elicitation yet.** Clients that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed. Clients that can't open the confirm page get the link instead.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.

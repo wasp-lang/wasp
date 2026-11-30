@@ -2,6 +2,7 @@ import type { McpAppEndpoints } from "../appEndpoints";
 import type { AuthorizeParams } from "../views";
 import { createAppEndpoints, isAppEndpoint } from "./appEndpoints";
 import type { McpServerConfig } from "./config";
+import { createConfirmations } from "./confirmations";
 import { McpUserError } from "./errors";
 import { createHttpHandler } from "./http";
 import { toNodeMiddleware } from "./nodeAdapter";
@@ -28,6 +29,7 @@ export {
   type AnyMcpTool,
   type InsufficientScopeBehavior,
   type McpCallContext,
+  type McpDescribeResult,
   type McpLogEntry,
   type McpOperation,
   type McpOperationContext,
@@ -43,18 +45,25 @@ export {
   type McpPrismaDelegate,
   type McpPrismaStoreOptions,
 } from "./prismaStore";
-export type { ConnectionRecord, ConnectionStore, McpStore } from "./store";
+export type {
+  ConnectionRecord,
+  ConnectionStore,
+  McpStore,
+  PendingActionRecord,
+  PendingActionStore,
+} from "./store";
 
 /**
  * The MCP feature for one app: the MCP endpoint and OAuth routes (`handle`,
- * `nodeMiddleware`), and the functions behind the consent and connections
- * pages (`user`). Each user function takes the logged-in user's id;
+ * `nodeMiddleware`), and the functions behind the consent, connections, and
+ * confirm pages (`user`). Each user function takes the logged-in user's id;
  * the caller is responsible for the session.
  */
 export function createWaspMcp<User>(config: McpServerConfig<User>) {
   const rt = createRuntime(config);
-  const http = createHttpHandler(rt, createMcpEndpoint(rt));
-  const appEndpoints = createAppEndpoints(rt);
+  const confirmations = createConfirmations(rt);
+  const http = createHttpHandler(rt, createMcpEndpoint(rt, confirmations));
+  const appEndpoints = createAppEndpoints(rt, confirmations);
 
   return {
     /** Web-standard handler: a Response for MCP routes, null for anything else. */
@@ -85,6 +94,7 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
         input: {
           params: AuthorizeParams;
           scopes: string[];
+          requireConfirmation: boolean;
         },
       ) => approveAuthorization(rt, userId, input),
       denyAuthorization: (
@@ -98,10 +108,18 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
         input: {
           clientId: string;
           scopes?: string[];
+          requireConfirmation?: boolean;
         },
       ) => updateConnection(rt, userId, input),
       revokeConnection: (userId: string, input: { clientId: string }) =>
         revokeConnection(rt, userId, input),
+
+      getPendingAction: (userId: string, input: { actionId: string }) =>
+        confirmations.getPendingAction(userId, input.actionId),
+      approvePendingAction: (userId: string, input: { actionId: string }) =>
+        confirmations.approvePendingAction(userId, input.actionId),
+      denyPendingAction: (userId: string, input: { actionId: string }) =>
+        confirmations.denyPendingAction(userId, input.actionId),
     },
 
     metadata: {

@@ -19,6 +19,9 @@ import {
 {=# output.isDefined =}
 {=& output.importStatement =}
 {=/ output.isDefined =}
+{=# describe.isDefined =}
+{=& describe.importStatement =}
+{=/ describe.isDefined =}
 {=/ tools =}
 
 const defineTool = defineMcpToolFor<AuthUser>()
@@ -58,6 +61,17 @@ const tools = [
     readOnly: {= readOnly =},
     idempotent: {= idempotent =},
     openWorld: {= openWorld =},
+    // Destructive tools wait for the user's approval on the confirm page.
+    {=# describe.isDefined =}
+    destructive: {
+      // Writes what the confirm page shows.
+      describe: (args, context) =>
+        {= describe.importIdentifier =}(args, context),
+    },
+    {=/ describe.isDefined =}
+    {=^ describe.isDefined =}
+    destructive: {= destructive =},
+    {=/ describe.isDefined =}
     operation: (args, context) =>
       ({= operationName =} as unknown as ToolOperation)(args, context),
   }),
@@ -104,8 +118,12 @@ export const mcp = createWaspMcp<AuthUser>({
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
     consentPath: {=& consentPathLiteral =},
+    {=# confirmPathLiteral =}
+    confirmPath: (actionId) =>
+      {=& confirmPathLiteral =} + '?action=' + encodeURIComponent(actionId),
+    {=/ confirmPathLiteral =}
   },
-  // The McpConnection model Wasp adds to the Prisma schema.
+  // The McpConnection and McpPendingAction models Wasp adds to the Prisma schema.
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => {=& userIdFromString =},
   }),

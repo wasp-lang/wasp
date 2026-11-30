@@ -1,9 +1,10 @@
-// The endpoints the consent and connections pages call, in the
+// The endpoints the consent, connections and confirm pages call, in the
 // user's session. The server serves them all through `mcp.user.handle`, and
 // the browser components call them through an `McpAppCall`.
 import type {
   AuthorizeRequestView,
   ConnectionView,
+  PendingActionView,
   RedirectableAuthorizeError,
   ScopeView,
 } from "./views";
@@ -15,7 +16,7 @@ export type McpAppEndpoints = {
     result: AuthorizeRequestView | RedirectableAuthorizeError;
   };
   "authorize/approve": {
-    body: { query: string; scopes: string[] };
+    body: { query: string; scopes: string[]; requireConfirmation: boolean };
     result: { redirectTo: string };
   };
   "authorize/deny": {
@@ -30,6 +31,7 @@ export type McpAppEndpoints = {
     body: {
       clientId: string;
       scopes?: string[];
+      requireConfirmation?: boolean;
     };
     result: ConnectionView;
   };
@@ -37,6 +39,9 @@ export type McpAppEndpoints = {
     body: { clientId: string };
     result: Record<string, never>;
   };
+  "actions/get": { body: { actionId: string }; result: PendingActionView };
+  "actions/approve": { body: { actionId: string }; result: PendingActionView };
+  "actions/deny": { body: { actionId: string }; result: PendingActionView };
 };
 
 export type McpAppEndpoint = keyof McpAppEndpoints;

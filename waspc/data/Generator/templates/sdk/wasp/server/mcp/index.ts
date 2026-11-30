@@ -1,3 +1,6 @@
+import type { McpDescribeResult, McpOperationContext } from '@wasp/lib-mcp/node'
+import type { AuthUser } from '../../auth/index.js'
+
 // PUBLIC API
 /**
  * What an operation sees as `context.mcp` when it runs as an MCP tool: the
@@ -5,3 +8,20 @@
  * calls from the web app.
  */
 export type { McpCallContext } from '@wasp/lib-mcp/node'
+
+// PUBLIC API
+/**
+ * Writes what the confirm page shows for a destructive tool call, set with
+ * `expose.mcp.destructive: { describe }`. It gets the call's arguments and
+ * `{ user, mcp }`, and runs before the user approves, so it should only read.
+ *
+ * @example
+ * export const describeDeleteLink: McpDescribeFn<{ id: string }> = async ({ id }, { user }) => {
+ *   const link = await prisma.link.findFirstOrThrow({ where: { id, userId: user.id } })
+ *   return { title: `Delete the short link ${link.slug}`, details: link.destinationUrl }
+ * }
+ */
+export type McpDescribeFn<Args = unknown> = (
+  args: Args,
+  context: McpOperationContext<AuthUser>,
+) => McpDescribeResult | Promise<McpDescribeResult>

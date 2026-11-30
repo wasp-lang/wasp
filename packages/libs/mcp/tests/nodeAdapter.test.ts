@@ -114,6 +114,10 @@ describe("protocol eras", () => {
     try {
       expect(conn.client.getProtocolEra()).toBe("legacy");
       expect(await conn.toolNames()).toContain("delete_note");
+      // No URL-mode elicitation over a 2025 session: destructive calls get the link.
+      expect(
+        (await conn.call("delete_note", { id: "1" })).structuredContent,
+      ).toMatchObject({ status: "confirmation_required" });
     } finally {
       await conn.close();
     }

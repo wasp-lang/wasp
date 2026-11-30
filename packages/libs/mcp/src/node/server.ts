@@ -3,14 +3,27 @@
 // retry. One handler serves both protocol eras.
 import {
   createMcpHandler,
+  isInputRequiredResult,
   McpServer,
   type AuthInfo,
   type CallToolResult,
+  type InputRequiredResult,
+  type ServerContext,
 } from "@modelcontextprotocol/server";
+import type { z } from "zod";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
+import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
 import { toolErrorResult, toToolError } from "./errors";
 import type { Runtime } from "./runtime";
-import { hasScope, runTool, stepUpScopes, whoamiTool } from "./tools";
+import {
+  DESTRUCTIVE_DESCRIPTION_SUFFIX,
+  destructiveOutput,
+  hasScope,
+  isDestructive,
+  runTool,
+  stepUpScopes,
+  whoamiTool,
+} from "./tools";
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -44,7 +57,10 @@ export function authInfoFor(
   };
 }
 
-export function createMcpEndpoint<User>(rt: Runtime<User>) {
+export function createMcpEndpoint<User>(
+  rt: Runtime<User>,
+  confirmations: Confirmations,
+) {
   const builtins: AnyMcpTool<User>[] = [];
   if (rt.config.whoami ?? true) builtins.push(whoamiTool(rt));
   const tools = [...builtins, ...rt.tools.values()];
@@ -61,6 +77,10 @@ export function createMcpEndpoint<User>(rt: Runtime<User>) {
       },
       {
         instructions: rt.config.instructions,
+        requestState: { verify: confirmations.verifierFor(principal) },
+        // Answering input_required for 2025-era clients needs a session, and this
+        // server has none. Those clients never get input_required (they get the link).
+        inputRequired: { legacyShim: false },
       },
     );
 
@@ -70,16 +90,23 @@ export function createMcpEndpoint<User>(rt: Runtime<User>) {
       // Hidden tools aren't registered, so calling one fails like an unknown tool.
       if (!allowed && behavior === "hide") continue;
 
+      const destructive = isDestructive(tool);
+      const outputSchema: z.ZodType | undefined = destructive
+        ? destructiveOutput(tool.output)
+        : tool.output;
       server.registerTool(
         tool.name,
         {
           title: tool.title,
-          description: tool.description,
+          description: destructive
+            ? tool.description + DESTRUCTIVE_DESCRIPTION_SUFFIX
+            : tool.description,
           inputSchema: tool.input,
-          outputSchema: tool.output,
+          outputSchema,
           annotations: {
             title: tool.title,
             readOnlyHint: tool.readOnly ?? false,
+            destructiveHint: destructive || (tool.destructiveHint ?? false),
             idempotentHint: tool.idempotent ?? false,
             openWorldHint: tool.openWorld ?? false,
           },
@@ -94,13 +121,39 @@ export function createMcpEndpoint<User>(rt: Runtime<User>) {
                 }
               : undefined,
         },
-        async (args: Record<string, unknown>): Promise<CallToolResult> => {
+        async (
+          args: Record<string, unknown>,
+          ctx: ServerContext,
+        ): Promise<CallToolResult | InputRequiredResult> => {
           const started = Date.now();
           let outcome: McpLogEntry["outcome"] = "error";
           try {
+            if (destructive && principal.requireConfirmation) {
+              const result =
+                (await confirmations.resume(tool, principal, ctx)) ??
+                (await confirmations.request(tool, args, principal, ctx));
+              if (isInputRequiredResult(result)) {
+                outcome = "confirmation_required";
+                return result;
+              }
+              if ("error" in result) return toolErrorResult(result.error);
+              outcome =
+                result.status === "confirmation_required"
+                  ? "confirmation_required"
+                  : "ok";
+              return success(result, true);
+            }
             const result = await runTool(rt, tool, args, principal);
             outcome = "ok";
-            return success(result, tool.output !== undefined);
+            return success(
+              destructive
+                ? ({
+                    status: "completed",
+                    result,
+                  } satisfies ConfirmationEnvelope)
+                : result,
+              outputSchema !== undefined,
+            );
           } catch (e) {
             return toolErrorResult(toToolError(e));
           } finally {
