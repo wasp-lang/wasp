@@ -15,13 +15,15 @@ module Wasp.Project.WaspNpmPackage
   )
 where
 
+import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
+import Data.Aeson ((.!=), (.:), (.:?))
 import qualified Data.Aeson as Aeson
 import Data.Bifunctor (first)
-import qualified Data.ByteString.Lazy.UTF8 as BLU
 import Data.List (find, isInfixOf)
 import qualified Data.Map as M
 import Data.Maybe (fromMaybe)
-import StrongPath (Abs, Dir, Path', fromAbsDir)
+import StrongPath (Abs, Dir, File', Path', fromAbsDir)
+import qualified StrongPath as SP
 import System.Exit (ExitCode (..))
 import qualified System.Process as P
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
@@ -32,50 +34,55 @@ import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util (trim)
+import qualified Wasp.Util.IO as IOUtil
 
 data InstalledWaspNpmPackageError
   = WaspNpmPackageNotInstalled
-  | -- | Its package.json is unreadable or has an invalid field, for this reason.
-    BrokenWaspNpmPackage String
+  | BrokenWaspNpmPackage String
 
 tryGettingInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError SV.Version)
 tryGettingInstalledWaspNpmPackageVersion waspProjectDir =
-  (>>= parseVersion) <$> readInstalledWaspNpmPackageJson waspProjectDir (++ ".version")
+  (>>= parseVersion . _version) <$> readInstalledWaspNpmPackageJson waspProjectDir
   where
-    parseVersion = \case
-      "undefined" -> Left $ BrokenWaspNpmPackage "Its package.json has no `version` field."
-      version -> first (BrokenWaspNpmPackage . show) $ SV.parseVersion version
+    parseVersion = first (BrokenWaspNpmPackage . show) . SV.parseVersion
 
--- | The packages Wasp needs in every app, e.g. React or Express. Only the
--- package.json of \@wasp/wasp lists them.
 tryGettingInstalledWaspNpmPackagePeerDeps :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError [Npm.Dependency.Dependency])
 tryGettingInstalledWaspNpmPackagePeerDeps waspProjectDir =
-  (>>= parsePeerDeps) <$> readInstalledWaspNpmPackageJson waspProjectDir peerDepsAsJson
-  where
-    peerDepsAsJson packageJson = "JSON.stringify(" ++ packageJson ++ ".peerDependencies ?? {})"
-    parsePeerDeps =
-      first BrokenWaspNpmPackage
-        . fmap (Npm.Dependency.fromList . M.toList)
-        . Aeson.eitherDecode
-        . BLU.fromString
+  fmap (Npm.Dependency.fromList . M.toList . _peerDependencies) <$> readInstalledWaspNpmPackageJson waspProjectDir
 
--- | Reads the project's installed \@wasp/wasp's package.json through Node, so
--- the CLI sees the same \@wasp/wasp as the project's code. Keep in sync with
--- `findProjectWaspCli` in @packages/cli/src/find-project-wasp-cli.ts@.
-readInstalledWaspNpmPackageJson :: Path' Abs (Dir WaspProjectDir) -> (String -> String) -> IO (Either InstalledWaspNpmPackageError String)
-readInstalledWaspNpmPackageJson waspProjectDir makeJsExpression = do
-  (exitCode, stdout, stderr) <- P.readCreateProcessWithExitCode evaluateProcess ""
+-- | The fields of the installed \@wasp/wasp's package.json that the CLI reads.
+data InstalledWaspNpmPackageJson = InstalledWaspNpmPackageJson
+  { _version :: String,
+    _peerDependencies :: PJ.DependenciesMap
+  }
+
+instance Aeson.FromJSON InstalledWaspNpmPackageJson where
+  parseJSON = Aeson.withObject "package.json" $ \v ->
+    InstalledWaspNpmPackageJson
+      <$> v .: "version"
+      <*> v .:? "peerDependencies" .!= M.empty
+
+readInstalledWaspNpmPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError InstalledWaspNpmPackageJson)
+readInstalledWaspNpmPackageJson waspProjectDir = runExceptT $ do
+  packageJsonFile <- ExceptT $ resolveWaspNpmPackageJsonPath waspProjectDir
+  ExceptT $ first BrokenWaspNpmPackage . Aeson.eitherDecode <$> IOUtil.readFileBytes packageJsonFile
+
+-- | Resolves the installed \@wasp/wasp's package.json through Node,
+-- so the CLI sees the same \@wasp/wasp as the project's code.
+-- Keep in sync with `resolveWaspNpmPackageJsonPath` in @packages/cli/src/find-project-wasp-cli.ts@.
+resolveWaspNpmPackageJsonPath :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError (Path' Abs File'))
+resolveWaspNpmPackageJsonPath waspProjectDir = do
+  (exitCode, stdout, stderr) <- P.readCreateProcessWithExitCode resolveProcess ""
   return $ case exitCode of
-    ExitSuccess -> Right $ trim stdout
+    ExitSuccess -> first (BrokenWaspNpmPackage . show) $ SP.parseAbsFile $ trim stdout
     ExitFailure _
       | "MODULE_NOT_FOUND" `isInfixOf` stderr -> Left WaspNpmPackageNotInstalled
       | otherwise -> Left $ BrokenWaspNpmPackage $ fromMaybe (trim stderr) $ find ("Error" `isInfixOf`) $ lines stderr
   where
-    evaluateProcess =
-      (P.proc "node" ["--print", makeJsExpression packageJsonJsExpression])
+    resolveProcess =
+      (P.proc "node" ["--print", "require.resolve(" ++ show (waspNpmPackageName ++ "/package.json") ++ ")"])
         { P.cwd = Just $ fromAbsDir waspProjectDir
         }
-    packageJsonJsExpression = "require(" ++ show (waspNpmPackageName ++ "/package.json") ++ ")"
 
 -- | A declared version that isn't a range, e.g. a `file:` tarball, matches anything.
 doesVersionMatchDeclaredVersion :: String -> SV.Version -> Bool
@@ -115,8 +122,8 @@ data WaspNpmPackageScript
   | WaspDeployScript
   | WaspStudioScript
 
--- | Runs the project's \@wasp/wasp script. The scripts must handle `--eval`
--- arguments, which have no script path in `process.argv`.
+-- | Runs the project's \@wasp/wasp script.
+-- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
 waspNpmPackageScriptCommand :: WaspNpmPackageScript -> [String] -> NodeCommand WaspProjectDir
 waspNpmPackageScriptCommand script args =
   NodeCommand "node" $ ["--input-type=module", "--eval", "import " ++ show scriptImport ++ ";", "--"] ++ args
