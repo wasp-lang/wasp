@@ -79,7 +79,7 @@ generateCode appSpec outDir options = do
       }
 
 -- | Warns if the dev database needs a migration.
--- Needs npm dependencies installed and the Prisma schema formatted.
+-- Needs 'PrismaCliReady'.
 warnIfDbNeedsMigration :: AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
 warnIfDbNeedsMigration appSpec outDir = do
   envVars <- devDatabaseEnvVars <$> findDevDatabaseUrl appSpec
