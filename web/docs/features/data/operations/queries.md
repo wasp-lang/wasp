@@ -74,8 +74,9 @@ Two important things then happen:
 - Wasp **generates a server-side NodeJS function** with the Query's name.
 
 - Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`).
-  This function takes at most one argument: any serializable data you wish to use inside the Query (usually an object).
+  Its first argument is any serializable data you wish to use inside the Query (usually an object).
   Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations).
+  Its optional second argument sets a [timeout](#timeouts).
   Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
@@ -481,8 +482,35 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
 When a Query fails, `useQuery` retries it a few times before giving up.
-Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt.
+Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out](#timeouts) aren't retried either.
 To change this, set `retry` for a [single Query](../../../api/wasp/client/operations.md#usequery) or [for all Queries](../../../advanced/client-customization/client-config.md#overriding-default-behaviour-for-queries).
+
+### Timeouts
+
+A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
+
+```ts auto-js
+import { getFilteredTasks } from "wasp/client/operations";
+
+const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
+```
+
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+
+If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
+
+`useQuery` takes the `timeout` in its options, next to _react-query_'s options:
+
+```tsx title="src/MainPage.tsx" auto-js
+import { getAllTasks, useQuery } from "wasp/client/operations";
+
+export const MainPage = () => {
+  const { data: tasks } = useQuery(getAllTasks, undefined, { timeout: 5_000 });
+  // ...
+};
+```
+
+When a call times out, the client stops waiting, but the Query keeps running on the server.
 
 ### Using Entities in Queries
 

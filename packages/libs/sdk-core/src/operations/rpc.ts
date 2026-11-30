@@ -57,6 +57,23 @@ export type OperationRpcFor<BackendOperation extends GenericBackendOperation> =
 export type GenericBackendOperation = (args: never, context: any) => unknown;
 
 /**
+ * Options for a single call of a client Query or Action, passed as its second
+ * argument.
+ *
+ * @example
+ * ```ts
+ * const report = await generateReport(args, { timeout: 60_000 });
+ * ```
+ */
+export type OperationCallOptions = {
+  /**
+   * The time in milliseconds to wait for the server's response before the
+   * call fails with ky's `TimeoutError`. `false` (the default) waits forever.
+   */
+  timeout?: number | false;
+};
+
+/**
  * A supertype of all possible frontend RPC function types.
  */
 export type GenericOperationRpc = (args: never) => Promise<unknown>;
@@ -68,13 +85,14 @@ export type GenericOperationRpc = (args: never) => Promise<unknown>;
 // Read this to understand the type: https://github.com/wasp-lang/wasp/pull/2170#issue-2398830273
 type ClientOperation<Input, Output> = IfAny<
   Input,
-  (args?: any) => Promise<Output>,
+  (args?: any, options?: OperationCallOptions) => Promise<Output>,
   ClientOperationWithNonAnyInput<Input, Output>
 >;
 
 // Read this to understand the type: https://github.com/wasp-lang/wasp/pull/1090#discussion_r1159732471
 type ClientOperationWithNonAnyInput<Input, Output> = [Input] extends [never]
-  ? (args?: unknown) => Promise<Output>
+  ? (args?: unknown, options?: OperationCallOptions) => Promise<Output>
   : [Input] extends [void]
-    ? () => Promise<Output>
-    : (args: Input) => Promise<Output>;
+    ? // Callable as `op()` or, to pass options, `op(undefined, options)`.
+      (args?: void, options?: OperationCallOptions) => Promise<Output>
+    : (args: Input, options?: OperationCallOptions) => Promise<Output>;

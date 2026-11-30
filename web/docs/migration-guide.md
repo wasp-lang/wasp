@@ -44,6 +44,10 @@ Wasp logs every unexpected error in the same format and says where it happened. 
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](./advanced/server-customization/server-config.md#handling-unexpected-errors) and [client config](./advanced/client-customization/client-config.md#handling-unexpected-errors) docs.
 
+### Timeouts for Operations
+
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout`. Read more in the [Queries docs](./features/data/operations/queries.md#timeouts).
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -669,6 +673,26 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 16. Enjoy your updated Wasp app
+### 16. Wrap Operations without a payload in callbacks
+
+**If you don't pass Queries or Actions without a payload directly as callbacks, you can skip this step.**
+
+The client function of a Query or Action without a payload now takes an optional payload and call options, e.g. a timeout. If you pass it directly as a callback that receives an argument, like an event handler, TypeScript reports an error. Wrap it in a function instead:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/ClearButton.tsx"
+    <button onClick={clearCompletedTasks}>Clear completed</button>
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/ClearButton.tsx"
+    // highlight-next-line
+    <button onClick={() => clearCompletedTasks()}>Clear completed</button>
+    ```
+  </TabItem>
+</Tabs>
+
+### 17. Enjoy your updated Wasp app
 
 That's it!

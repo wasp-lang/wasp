@@ -70,11 +70,13 @@ export {
 } from "./errors.js";
 export { useEffectOnce } from "./hooks.js";
 export { type ActionFor } from "./operations/actions.js";
+export { toKyOptions } from "./operations/callOptions.js";
 export {
   useAction,
   useQuery,
   type ActionOptions,
   type OptimisticUpdateDefinition,
+  type QueryHookOptions,
   type SpecificOptimisticUpdateDefinition,
 } from "./operations/hooks.js";
 export {

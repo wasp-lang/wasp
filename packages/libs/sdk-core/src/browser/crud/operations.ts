@@ -1,13 +1,17 @@
-import type { GenericBackendOperation } from "../../operations/rpc.js";
+import type {
+  Action,
+  GenericBackendOperation,
+  Query,
+} from "../../operations/rpc.js";
 import type { _Awaited, _ReturnType } from "../../utils/types.js";
 import type { ActionFor } from "../operations/actions.js";
-import type { ActionOptions } from "../operations/hooks.js";
+import type { ActionOptions, QueryHookOptions } from "../operations/hooks.js";
 import { useAction, useQuery } from "../operations/hooks.js";
 import type { QueryFor } from "../operations/queries.js";
 
 export type UseQueryFor<Operation extends GenericBackendOperation> = (
   queryFnArgs?: OperationInput<Operation>,
-  options?: any,
+  options?: QueryHookOptions,
 ) => ReturnType<
   typeof useQuery<OperationInput<Operation>, OperationOutput<Operation>>
 >;
@@ -15,7 +19,8 @@ export type UseQueryFor<Operation extends GenericBackendOperation> = (
 export function makeUseQueryFor<Operation extends GenericBackendOperation>(
   query: QueryFor<Operation>,
 ): UseQueryFor<Operation> {
-  return (queryFnArgs, options) => useQuery(query, queryFnArgs, options);
+  return (queryFnArgs, options) =>
+    useQuery(query as QueryForOperation<Operation>, queryFnArgs, options);
 }
 
 export type UseActionFor<Operation extends GenericBackendOperation> = (
@@ -27,8 +32,22 @@ export type UseActionFor<Operation extends GenericBackendOperation> = (
 export function makeUseActionFor<Operation extends GenericBackendOperation>(
   action: ActionFor<Operation>,
 ): UseActionFor<Operation> {
-  return (actionOptions) => useAction(action, actionOptions);
+  return (actionOptions) =>
+    useAction(action as ActionForOperation<Operation>, actionOptions);
 }
+
+// `QueryFor` and `ActionFor` match these types, but TypeScript can't prove it
+// while `Operation` is generic, because their variant for operations without
+// input only fits once the input type is known.
+type QueryForOperation<Operation extends GenericBackendOperation> = Query<
+  OperationInput<Operation>,
+  OperationOutput<Operation>
+>;
+
+type ActionForOperation<Operation extends GenericBackendOperation> = Action<
+  OperationInput<Operation>,
+  OperationOutput<Operation>
+>;
 
 export type OperationInput<Operation extends GenericBackendOperation> =
   Parameters<Operation>[0];

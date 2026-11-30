@@ -49,6 +49,14 @@ describe("query retries", () => {
     expect(attempts).toBe(4);
   });
 
+  it("doesn't retry a query that timed out", async () => {
+    const { TimeoutError } = await import("ky");
+    const attempts = await countQueryAttempts(
+      new TimeoutError(new Request("http://localhost/")),
+    );
+    expect(attempts).toBe(1);
+  });
+
   it("keeps the default retries when the user configures other query options", async () => {
     const attempts = await countQueryAttempts(new HttpError(404, "Not found"), {
       defaultOptions: { queries: { staleTime: Infinity } },

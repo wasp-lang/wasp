@@ -73,8 +73,9 @@ Two important things then happen:
 - Wasp **generates a server-side NodeJS function** with the Action's name.
 
 - Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`).
-  This function takes at most one argument: any serializable data you wish to use inside the Action (usually an object).
+  Its first argument is any serializable data you wish to use inside the Action (usually an object).
   Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations).
+  Its optional second argument sets a [timeout](#timeouts).
   Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
@@ -465,6 +466,39 @@ if (error instanceof HttpError && error.status === 429) {
 The body of the `Response` is already read into `message` and `data`, so don't read it again.
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
+
+### Timeouts
+
+An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+
+```ts title="src/ReportButton.tsx" auto-js
+import { generateReport } from "wasp/client/operations";
+
+async function handleClick() {
+  try {
+    const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
+    // ...
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      window.alert("The report is taking too long. Check again later.");
+    }
+  }
+}
+```
+
+The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
+
+When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+
+#### Running work that takes minutes
+
+Keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
+
+1. A `startReport` Action enqueues the work in a [background Job](../../jobs.md) and returns a report ID without waiting for the work to finish.
+2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
+3. The client polls `getReportStatus` with `useQuery` and _react-query_'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
+
+If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
 
 ### Using Entities in Actions
 

@@ -130,7 +130,7 @@ interface CrudQuery<Input, Output> {
    *
    * @param queryFnArgs The arguments object (payload) to pass to the Query.
    * @param options A _react-query_ `options` object for this particular
-   * Query.
+   * Query, plus Wasp's `timeout`, as in {@link useQuery}.
    */
   useQuery: (
     queryFnArgs?: Input,

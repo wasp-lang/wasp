@@ -1,4 +1,5 @@
 import {
+  type MutationFunction,
   type QueryClient,
   type QueryKey,
   useQuery as rqUseQuery,
@@ -8,15 +9,28 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import type { HttpError } from "../../HttpError.js";
-import type { Action, Query } from "../../operations/rpc.js";
+import type {
+  Action,
+  OperationCallOptions,
+  Query,
+} from "../../operations/rpc.js";
 import { reportClientError } from "../errors.js";
 import { makeQueryCacheKey } from "./queries.js";
 export { configureQueryClient } from "./queryClient.js";
 
+/**
+ * Options for the `useQuery` hook: React Query's `useQuery` options, plus the
+ * `timeout` for each call of the Query.
+ */
+export type QueryHookOptions = {
+  timeout?: OperationCallOptions["timeout"];
+  [reactQueryOption: string]: any;
+};
+
 export function useQuery<Input, Output>(
   query: Query<Input, Output>,
   queryFnArgs?: Input,
-  options?: any,
+  options?: QueryHookOptions,
 ): UseQueryResult<Output, HttpError | Error> {
   if (typeof query !== "function") {
     throw new TypeError("useQuery requires queryFn to be a function.");
@@ -28,6 +42,8 @@ export function useQuery<Input, Output>(
     );
   }
 
+  const { timeout, ...rqOptions } = options ?? {};
+
   return rqUseQuery({
     // todo: The full queryCacheKey is constructed in two places, both here and
     // inside the Query. See https://github.com/wasp-lang/wasp/issues/2017
@@ -36,8 +52,8 @@ export function useQuery<Input, Output>(
     queryKey: makeQueryCacheKey(query, queryFnArgs as Input),
     // FIXME: query fns don't handle the `undefined` case correctly
     // https://github.com/wasp-lang/wasp/issues/2017
-    queryFn: () => query(queryFnArgs as Input),
-    ...options,
+    queryFn: () => query(queryFnArgs as Input, { timeout }),
+    ...rqOptions,
   });
 }
 
@@ -53,15 +69,19 @@ export function useAction<Input = unknown, Output = unknown>(
   actionOptions?: ActionOptions<Input>,
 ): typeof actionFn {
   const queryClient = useQueryClient();
+  const internalActionFn = actionFn as InternalAction<Input, Output>;
 
-  let mutationFn = actionFn;
+  let mutationFn: MutationFunction<Output, ActionCall<Input>> = ({
+    args,
+    callOptions,
+  }) => internalActionFn(args, callOptions);
   let options = {};
   if (actionOptions?.optimisticUpdates) {
     const optimisticUpdatesDefinitions = actionOptions.optimisticUpdates.map(
       translateToInternalDefinition,
     );
     mutationFn = makeOptimisticUpdateMutationFn(
-      actionFn,
+      internalActionFn,
       optimisticUpdatesDefinitions,
     );
     options = makeRqOptimisticUpdateOptions(
@@ -82,7 +102,8 @@ export function useAction<Input = unknown, Output = unknown>(
   // This assertion is necessary because, when the Input is void, we want to
   // present the function as not accepting a payload (which isn't consistent
   // with how it's defined).
-  return ((args: Input) => mutation.mutateAsync(args)) as typeof actionFn;
+  return ((args: Input, callOptions?: OperationCallOptions) =>
+    mutation.mutateAsync({ args, callOptions })) as typeof actionFn;
 }
 
 // todo: Improve this type. Details here:
@@ -107,9 +128,11 @@ export type ActionOptions<ActionInput> = {
 /**
  * A function that takes an item and returns a Wasp Query specifier.
  */
+// The Query's input is `any` because a Query without input only accepts `void`
+// as its first argument, so it's not a `Query<unknown, ...>`.
 type GetQuerySpecifier<ActionInput, CachedData> = (
   item: ActionInput,
-) => QuerySpecifier<unknown, CachedData>;
+) => QuerySpecifier<any, CachedData>;
 
 // todo: Improve the type's signature for when the cache is empty. Details here:
 // https://github.com/wasp-lang/wasp/issues/2017
@@ -164,11 +187,23 @@ type OptimisticUpdateContext<CachedData> = {
   previousData: Map<QueryKey, CachedData | undefined>;
 };
 
-type InternalAction<Input, Output> = Action<Input, Output> & {
+type InternalAction<Input, Output> = {
+  (args: Input, callOptions?: OperationCallOptions): Promise<Output>;
   internal<CachedData extends unknown>(
     item: Input,
     optimisticUpdateDefinitions: SpecificOptimisticUpdateDefinition<CachedData>[],
+    callOptions?: OperationCallOptions,
   ): Promise<Output>;
+};
+
+/**
+ * The variables of the mutation behind `useAction`. React Query passes a single
+ * value to the mutation function, so it holds both arguments of the Action
+ * call.
+ */
+type ActionCall<Input> = {
+  args: Input;
+  callOptions?: OperationCallOptions;
 };
 
 /**
@@ -216,25 +251,26 @@ function translateToInternalDefinition<Item, CachedData>(
  * @returns An decorated action which performs optimistic updates.
  */
 function makeOptimisticUpdateMutationFn<Input, Output, CachedData>(
-  actionFn: Action<Input, Output>,
+  actionFn: InternalAction<Input, Output>,
   optimisticUpdateDefinitions: InternalOptimisticUpdateDefinition<
     Input,
     CachedData
   >[],
-): typeof actionFn {
-  return function performActionWithOptimisticUpdates(item: Input) {
+): MutationFunction<Output, ActionCall<Input>> {
+  return function performActionWithOptimisticUpdates({
+    args: item,
+    callOptions,
+  }) {
     const specificOptimisticUpdateDefinitions = optimisticUpdateDefinitions.map(
       (generalDefinition) =>
         getOptimisticUpdateDefinitionForSpecificItem(generalDefinition, item),
     );
-    return (actionFn as InternalAction<Input, Output>).internal(
+    return actionFn.internal(
       item,
       specificOptimisticUpdateDefinitions,
+      callOptions,
     );
-    // This assertion is necessary because, when the Input is void, we want to
-    // present the function as not accepting a payload (which isn't consistent
-    // with how it's defined).
-  } as typeof actionFn;
+  };
 }
 
 /**
@@ -263,14 +299,14 @@ function makeRqOptimisticUpdateOptions<ActionInput, CachedData>(
   UseMutationOptions<
     unknown,
     unknown,
-    ActionInput,
+    ActionCall<ActionInput>,
     OptimisticUpdateContext<CachedData>
   >,
   "onMutate" | "onError"
 > {
-  async function onMutate(
-    item: ActionInput,
-  ): Promise<OptimisticUpdateContext<CachedData>> {
+  async function onMutate({
+    args: item,
+  }: ActionCall<ActionInput>): Promise<OptimisticUpdateContext<CachedData>> {
     const specificOptimisticUpdateDefinitions = optimisticUpdateDefinitions.map(
       (generalDefinition) =>
         getOptimisticUpdateDefinitionForSpecificItem(generalDefinition, item),
@@ -310,7 +346,7 @@ function makeRqOptimisticUpdateOptions<ActionInput, CachedData>(
 
   function onError(
     _err: unknown,
-    _item: ActionInput,
+    _call: ActionCall<ActionInput>,
     context: OptimisticUpdateContext<CachedData> | undefined,
   ): void {
     // All we do in case of an error is roll back all optimistic updates. We ensure
