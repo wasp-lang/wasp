@@ -16,7 +16,7 @@ import System.IO.Temp (withSystemTempDirectory)
 import qualified System.Info
 import System.Timeout (timeout)
 import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldThrow)
-import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitUntil)
+import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitShortlyUntil)
 import qualified Wasp.Job as Job
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..))
@@ -65,7 +65,7 @@ spec_Job = do
         -- The process exits by itself after a while, so that the test fails
         -- instead of hanging if stopping it doesn't work.
         let slowProcess = nodeWithArgs (writePidFileScript <> "setTimeout(() => {}, 10000);") [pidPath]
-            jobThatFinishesOnceProcessStarts = liftIO $ waitUntil "the process starts" $ doesFileExist pidPath
+            jobThatFinishesOnceProcessStarts = liftIO $ waitShortlyUntil "the process starts" $ doesFileExist pidPath
         ( do
             result <-
               timeout (secondsToMicroSeconds 5)
@@ -74,7 +74,7 @@ spec_Job = do
             case result of
               Just (Right ()) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the race to finish, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -126,7 +126,7 @@ spec_Job = do
             -- process exits.
             passOutputOnSlowly = Job.observeOutput (\_ _ -> threadDelay 50000)
             waitForProcessExit = do
-              waitUntil "the process starts" $ doesFileExist pidPath
+              waitShortlyUntil "the process starts" $ doesFileExist pidPath
               pid <- readProcessId pidPath
               let pollUntilExited = isProcessAlive pid >>= \alive -> when alive $ threadDelay 10000 >> pollUntilExited
               pollUntilExited
@@ -174,7 +174,7 @@ spec_Job = do
             case result of
               Just (Left _) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the job to fail, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -186,7 +186,7 @@ spec_Job = do
         withRunningProcess "" $ \first firstPid ->
           withRunningProcess "" $ \second secondPid -> do
             Async.cancel first
-            waitUntil "the first process exits" $ not <$> isProcessAlive firstPid
+            waitShortlyUntil "the first process exits" $ not <$> isProcessAlive firstPid
             Async.poll second >>= \case
               Nothing -> isProcessAlive secondPid `shouldReturn` True
               Just _ -> expectationFailure "Stopping one job stopped another job's process"
@@ -242,7 +242,7 @@ withRunningProcess script action = do
   Async.withAsync
     (Job.run $ Job.fromProc process)
     ( \running -> do
-        waitUntil "the process starts" $ doesFileExist pidPath
+        waitShortlyUntil "the process starts" $ doesFileExist pidPath
         pid <- readProcessId pidPath
         action running pid `finally` killProcess pid
     )

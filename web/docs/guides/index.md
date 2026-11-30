@@ -11,4 +11,6 @@ The guides in this section will walk you through common scenarios you'll encount
 
 Since many guides involve third-party libraries or services, some details may drift over time. Where appropriate, each guide shows when it was last updated and which versions it was tested with. If something doesn't work as expected, check the official docs for the tool in question, and feel free to let us know in the comments below each page, so we can update it.
 
+These guides are maintained by the Wasp team. Guides written and maintained by the community live in [awesome-wasp](https://github.com/wasp-lang/awesome-wasp), and you're welcome to add yours there.
+
 Looking for a guide we don't have yet? [Open an issue](https://github.com/wasp-lang/wasp/issues) or drop by [our Discord](https://discord.gg/rzdnErX). We're always looking for new ideas.

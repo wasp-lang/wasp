@@ -3,18 +3,11 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating
   )
 where
 
-import Control.Monad (forM_)
 import Data.List (foldl')
 import Data.Text (Text)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, File, Path')
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), NewProjectName)
-import Wasp.Cli.DevWaspNpmPackages
-  ( DevWaspNpmPackageTarballs,
-    addDevWaspNpmPackageOverridesToPackageJsonFile,
-    devWaspNpmPackageSpecifier,
-    findDevWaspNpmPackageTarballs,
-  )
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspFile (findWaspFile)
@@ -24,18 +17,13 @@ import Wasp.Version (getWaspCliNpmPackageVersion)
 
 replaceTemplatePlaceholdersInTemplateFiles :: NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
 replaceTemplatePlaceholdersInTemplateFiles appName projectName projectDir = do
-  devTarballs <- findDevWaspNpmPackageTarballs
-  waspNpmPackageVersion <- maybe (show <$> getWaspCliNpmPackageVersion) (return . devWaspNpmPackageSpecifier) devTarballs
-  replaceTemplatePlaceholdersInWaspFile appName projectName projectDir
-  replaceTemplatePlaceholdersInPackageJsonFile waspNpmPackageVersion appName projectName projectDir
-  forM_ devTarballs $ addDevWaspNpmPackageOverridesToProject projectDir
+  waspNpmPackageVersion <- show <$> getWaspCliNpmPackageVersion
+  replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir
+  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName projectDir
 
--- | Template file for wasp file has placeholders in it that we want to replace
--- in the .wasp file we have written to the disk.
--- If no .wasp file was found in the project, do nothing.
-replaceTemplatePlaceholdersInWaspFile ::
+replaceTemplatePlaceholdersInWaspSpec ::
   NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInWaspFile appName projectName projectDir =
+replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir =
   findWaspFile projectDir >>= \case
     Left _error -> return ()
     Right absMainTsFile ->
@@ -45,12 +33,9 @@ replaceTemplatePlaceholdersInWaspFile appName projectName projectDir =
         ]
         absMainTsFile
 
--- | Template file for package.json file has placeholders in it that we want to replace
--- in the package.json file we have written to the disk.
--- If no package.json file was found in the project, do nothing.
-replaceTemplatePlaceholdersInPackageJsonFile ::
+replaceTemplatePlaceholdersInPackageJson ::
   String -> NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInPackageJsonFile waspNpmPackageVersion appName projectName projectDir =
+replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName projectDir =
   findUserPackageJsonFile projectDir >>= \case
     Nothing -> return ()
     Just absPackageJsonFile ->
@@ -61,14 +46,6 @@ replaceTemplatePlaceholdersInPackageJsonFile waspNpmPackageVersion appName proje
         ]
         absPackageJsonFile
 
--- | Points the project at the dev Wasp npm package tarballs. Does nothing when
--- the project has no package.json.
-addDevWaspNpmPackageOverridesToProject :: Path' Abs (Dir WaspProjectDir) -> DevWaspNpmPackageTarballs -> IO ()
-addDevWaspNpmPackageOverridesToProject projectDir devTarballs =
-  findUserPackageJsonFile projectDir
-    >>= mapM_ (addDevWaspNpmPackageOverridesToPackageJsonFile devTarballs)
-
--- | Replaces each placeholder in the file with its value.
 replaceTemplatePlaceholdersInFileOnDisk :: [(String, String)] -> Path' Abs (File f) -> IO ()
 replaceTemplatePlaceholdersInFileOnDisk placeholdersWithValues file =
   updateFileContentWith (replacePlaceholders placeholdersWithValues) file

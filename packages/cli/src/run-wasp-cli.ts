@@ -1,17 +1,10 @@
-// Runs the Wasp binary of this `@wasp/cli`. Other `@wasp/cli` versions hand
-// over to this one through `runWaspCli` (see the note in `package.json`).
-
 import packageJson from "#/package.json" with { type: "json" };
 import { execFileSync } from "node:child_process";
 import { CLIError } from "./cli-error.js";
 import { debug } from "./debug.js";
 import { loadSubPackageForCurrentPlatform } from "./load-sub-package.js";
 
-/**
- * Sets the exit code that `run` returns as the process's. Reports an error
- * instead of throwing it, and sets a failure exit code.
- */
-export async function setExitCodeFrom(
+export async function runAsEntryPoint(
   run: () => Promise<number>,
 ): Promise<void> {
   try {
@@ -31,7 +24,7 @@ export async function setExitCodeFrom(
   }
 }
 
-/** Returns the Wasp binary's exit code. */
+/** Runs the Wasp binary of this `@wasp/cli`. */
 export async function runWaspCli(): Promise<number> {
   const subPackage = await loadSubPackageForCurrentPlatform().catch(
     CLIError.rethrowWith("Can't find the Wasp executable."),
@@ -66,7 +59,6 @@ function makeWaspBinaryEnv(
   };
 }
 
-/** Returns the binary's exit code. Throws if the binary couldn't run. */
 function runWaspBinary(
   waspBinPath: string,
   args: string[],
