@@ -25,6 +25,9 @@
 -- catalog, so the libs and the spec package depend on
 -- @catalog:waspc-generator@, and @pnpm pack@ replaces that with the real range
 -- when packing them.
+--
+-- @mise run check:waspc-generator-catalog@ checks that only those packages use
+-- the catalog, that they don't bypass it, and that every entry is read here.
 module Wasp.Generator.DepVersions.Catalog
   ( catalogVersionRange,
   )
