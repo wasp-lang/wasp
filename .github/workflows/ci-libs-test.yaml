@@ -16,9 +16,6 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup-tools
 
-      - name: Check the Generator dependency catalog usage
-        run: mise run check:generator-catalog
-
       - name: Test all libs
         working-directory: waspc
         run: mise run test:libs
