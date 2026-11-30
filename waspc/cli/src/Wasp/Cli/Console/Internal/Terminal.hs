@@ -18,7 +18,8 @@ import qualified Data.Text.IO as T.IO
 import System.IO (Handle, hFlush, stderr, stdout)
 import Wasp.Util.IO.Process (OutputStream (..))
 
--- | The terminal that Wasp runs in. There is a single one, created at startup.
+-- | The terminal that Wasp runs in. There should only be a single one, created
+-- at startup.
 data Terminal = Terminal
 
 newTerminal :: IO Terminal
