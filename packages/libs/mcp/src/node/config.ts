@@ -1,0 +1,147 @@
+import type { z } from "zod";
+import type { McpStore } from "./store";
+
+/** Who is calling a tool: the user, through one connected app. */
+export type McpPrincipal = {
+  userId: string;
+  connectionId: string;
+  clientId: string;
+  clientName: string;
+};
+
+/**
+ * What an operation sees as `context.mcp` when it runs as a tool. Web calls
+ * don't have it, so `context.mcp` being set means an agent is calling.
+ */
+export type McpCallContext = {
+  connection: {
+    id: string;
+    /** The client's CIMD URL: its verified identity. */
+    clientId: string;
+    clientName: string;
+  };
+};
+
+/** The context a tool's operation is called with: the connection's user, plus `mcp`. */
+export type McpOperationContext<User = unknown> = {
+  user: User;
+  mcp: McpCallContext;
+};
+
+/**
+ * A Wasp operation as the tool runtime calls it. Server-side operations from
+ * `wasp/server/operations` fit this shape: they spread the context they get,
+ * so the handler sees `context.mcp` next to `context.entities`.
+ */
+export type McpOperation<Args = never, Result = unknown, User = unknown> = (
+  args: Args,
+  context: McpOperationContext<User>,
+) => Promise<Result>;
+
+export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
+
+export type McpToolDefinition<
+  Input extends AnyZodObject = AnyZodObject,
+  Output extends z.ZodType | undefined = z.ZodType | undefined,
+  User = unknown,
+> = {
+  /** What the model calls it: snake_case, verb_noun. */
+  name: string;
+  title?: string;
+  /** Written for the model: when to use it instead of a related tool, what it returns, what to do next. */
+  description: string;
+  input: Input;
+  output?: Output;
+  readOnly?: boolean;
+  idempotent?: boolean;
+  openWorld?: boolean;
+  /**
+   * The operation the tool runs, called with the validated args and
+   * `{ user, mcp }`. Its result goes to the model as is: `output` describes it
+   * in `tools/list` but doesn't filter it, so return only what the model
+   * should see (D22).
+   */
+  operation: McpOperation<
+    z.infer<Input>,
+    Output extends z.ZodType ? z.infer<Output> : unknown,
+    User
+  >;
+};
+
+/** Erases a tool's generics so tools with different schemas fit in one list. */
+export type AnyMcpTool<User = unknown> = McpToolDefinition<
+  AnyZodObject,
+  z.ZodType | undefined,
+  User
+>;
+
+export function defineMcpTool<
+  Input extends AnyZodObject,
+  Output extends z.ZodType | undefined = undefined,
+  User = unknown,
+>(tool: McpToolDefinition<Input, Output, User>): AnyMcpTool<User> {
+  return tool as unknown as AnyMcpTool<User>;
+}
+
+/**
+ * `defineMcpTool` with the user type fixed, so operations get a
+ * typed `context.user` without annotating every tool:
+ * `const defineTool = defineMcpToolFor<AuthUser>()`.
+ */
+export function defineMcpToolFor<User>() {
+  return <
+    Input extends AnyZodObject,
+    Output extends z.ZodType | undefined = undefined,
+  >(
+    tool: McpToolDefinition<Input, Output, User>,
+  ): AnyMcpTool<User> => defineMcpTool(tool);
+}
+
+export type McpServerConfig<User = unknown> = {
+  name: string;
+  title?: string;
+  version?: string;
+  /** Given to the model when it connects: what the app is and how the tools fit together. */
+  instructions: string;
+  /** Adds the built-in whoami tool. Defaults to true. */
+  whoami?: boolean;
+  tools: AnyMcpTool<User>[];
+
+  urls: {
+    /** Where the server runs, e.g. http://localhost:3001. The OAuth issuer and MCP resource live here. */
+    serverUrl: string;
+    /** Where the client runs, e.g. http://localhost:3000. The consent page lives here. */
+    frontendUrl: string;
+    /** The consent page's path. It is also the OAuth authorization endpoint. */
+    consentPath: string;
+    /** Defaults to "/mcp". */
+    mcpPath?: string;
+  };
+
+  store: McpStore;
+  /** Loads the user a tool runs as. */
+  getUser: (userId: string) => Promise<User>;
+  /** What whoami says about the user. Defaults to `{ id }`. */
+  describeUser?: (user: User) => Record<string, unknown>;
+  /**
+   * The server secret, at least 32 bytes and the same on every instance.
+   * Seals auth codes, access tokens and refresh tokens. Changing it signs every client out
+   * (their connections stay, so users only re-consent).
+   */
+  secret: string;
+  /** Allows http://localhost client IDs, for local development. Defaults to false. */
+  allowLoopbackClients?: boolean;
+
+  /** Hooks for tests and logging. */
+  now?: () => Date;
+  fetchClientMetadata?: (url: URL) => Promise<unknown>;
+  log?: (entry: McpLogEntry) => void;
+};
+
+export type McpLogEntry = {
+  tool: string;
+  userId: string;
+  connectionId: string;
+  durationMs: number;
+  outcome: "ok" | "error";
+};
