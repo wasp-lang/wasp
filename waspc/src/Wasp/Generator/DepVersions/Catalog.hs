@@ -46,6 +46,12 @@ import qualified Wasp.SemanticVersion as SV
 
 -- | The version range of an npm package in the catalog, e.g.
 -- @[catalogVersionRange|react|]@.
+--
+-- It is a quasi-quoter, and not a function, on purpose. A quasi-quoter always
+-- runs at compile time, so a missing package or an invalid range fails the
+-- build instead of a running Wasp. And its argument is always a literal
+-- string, so we (and tooling) can see which packages the Generator reads just
+-- by looking at the source.
 catalogVersionRange :: TH.QuasiQuoter
 catalogVersionRange =
   TH.QuasiQuoter
