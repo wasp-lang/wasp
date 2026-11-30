@@ -1,6 +1,5 @@
 module Generator.ServerGenerator.StartTest where
 
-import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (Async, cancel, withAsync)
 import Control.Exception (SomeException, finally, try)
 import Control.Monad (unless, void, when)
@@ -16,7 +15,7 @@ import System.IO (readFile')
 import System.Info (os)
 import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn)
-import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitUntil)
+import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil)
 import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
 import Wasp.Generator.ServerGenerator.Start
@@ -106,7 +105,7 @@ spec_startServer =
         -- controller can't handle the next compile until it is.
         appendFile (bundleScriptPath fixture) "setTimeout(() => {}, 60000);\n"
         notifySuccessfulCompile fixture RebundleAndRestartServer
-        waitUntil "the bundle starts" $ (== 2) <$> readBundleCount fixture
+        waitShortlyUntil "the bundle starts" $ (== 2) <$> readBundleCount fixture
         notifyServer (_inbox fixture) . FilesChanged =<< getCurrentTime
         waitUntilCompilesHandledOrFail fixture
         readServerPid fixture `shouldReturn` initialPid
@@ -130,21 +129,22 @@ spec_startServer =
               "const waitForRelease = setInterval(() => fs.existsSync('release') && clearInterval(waitForRelease), 50);"
             ]
         notifySuccessfulCompile fixture RebundleAndRestartServer
-        waitUntil "the bundle starts" $ (== 2) <$> readBundleCount fixture
+        waitShortlyUntil "the bundle starts" $ (== 2) <$> readBundleCount fixture
         notifyFailedCompile fixture
         notifySuccessfulCompile fixture NoChange
         writeFile (serverDirPath fixture </> "release") ""
 
         -- The server from the previous bundle runs while the server is bundled
         -- again, so we wait for the controller to replace it first.
-        waitUntil "the server is bundled again" $ (== 3) <$> readBundleCount fixture
+        waitShortlyUntil "the server is bundled again" $ (== 3) <$> readBundleCount fixture
         waitUntilCompilesHandledOrFail fixture
         serverPid <- waitForServerStart fixture
         isProcessAlive serverPid `shouldReturn` True
 
     it "starts the server again after it crashes, on the next successful compile" $
       withServerFixture crashingServerScript $ \fixture -> do
-        waitUntil "crashed server pid file" $ doesFileExist $ serverPidFilePath fixture
+        waitUntil "crashed server pid file" serverStartTimeoutSeconds $
+          doesFileExist (serverPidFilePath fixture)
         crashedPid <- readServerPid fixture
         waitForServerExit crashedPid
 
@@ -175,7 +175,7 @@ spec_startServer =
               "setTimeout(() => {}, 500);"
             ]
         notifySuccessfulCompile fixture RebundleAndRestartServer
-        waitUntil "server crash report" $ ("Server process exited" `T.isInfixOf`) <$> readIORef (_output fixture)
+        waitShortlyUntil "server crash report" $ ("Server process exited" `T.isInfixOf`) <$> readIORef (_output fixture)
 
     it "restarts the server with the run config of the latest compile" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -332,9 +332,15 @@ readServerDatabaseUrl fixture = readFile' (_waspProjectDirPath fixture </> serve
 serverPortFilePath :: ServerFixture -> FilePath
 serverPortFilePath fixture = _waspProjectDirPath fixture </> serverPortFileName
 
+-- | How long we give the server to start. It is generous because starting it
+-- includes bundling it and launching Node, which can be slow on a busy CI
+-- machine.
+serverStartTimeoutSeconds :: Double
+serverStartTimeoutSeconds = 30
+
 waitForServerStart :: ServerFixture -> IO ProcessId
 waitForServerStart fixture = do
-  waitUntilWithin "server start" 30 $ do
+  waitUntil "server start" serverStartTimeoutSeconds $ do
     pidFileExists <- doesFileExist $ serverPidFilePath fixture
     if pidFileExists
       then do
@@ -360,10 +366,10 @@ compileWithRunConfigAndWaitForServer fixture compiledProjectRunConfig serverEffe
   waitForServerStart fixture
 
 waitForServerExit :: ProcessId -> IO ()
-waitForServerExit pid = waitUntil "the server exits" $ not <$> isProcessAlive pid
+waitForServerExit pid = waitShortlyUntil "the server exits" $ not <$> isProcessAlive pid
 
 waitForPortRelease :: String -> IO ()
-waitForPortRelease port = waitUntil "the server port is released" $ isPortAvailable port
+waitForPortRelease port = waitShortlyUntil "the server port is released" $ isPortAvailable port
 
 -- | Checks graceful shutdown before removing the PID used for fallback cleanup.
 stopController :: ServerFixture -> Async (Void, Text) -> IO ()
@@ -426,17 +432,3 @@ waitUntilCompilesHandledOrFail :: ServerFixture -> IO ()
 waitUntilCompilesHandledOrFail fixture =
   timeout (secondsToMicroSeconds 60) (waitUntilCompilesHandled $ _inbox fixture)
     >>= maybe (expectationFailure "The controller didn't handle the compiles in time") return
-
-waitUntilWithin :: String -> Double -> IO Bool -> IO ()
-waitUntilWithin label seconds condition = go attempts
-  where
-    attempts = ceiling $ seconds / 0.25 :: Int
-    go remainingAttempts
-      | remainingAttempts <= 0 = expectationFailure $ "Timed out waiting for " <> label
-      | otherwise = do
-          result <- condition
-          if result
-            then return ()
-            else do
-              threadDelay (secondsToMicroSeconds 1 `div` 4)
-              go $ remainingAttempts - 1
