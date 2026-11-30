@@ -20,8 +20,16 @@ function interpolatePathParams(path: string, params: Params) {
       return encodeSplatParam(params["*"]);
     }
     if (part.startsWith(":")) {
-      const paramName = extractParamNameFromPathPart(part);
-      return encodePathParam(params[paramName]);
+      const isOptional = part.endsWith("?");
+      const paramMatch = (isOptional ? part.slice(0, -1) : part).match(
+        /^:([\w-]+)(.*)/,
+      );
+      if (paramMatch) {
+        const paramName = paramMatch[1]!;
+        const suffix = paramMatch[2]!;
+        const encodedParam = encodePathParam(params[paramName]);
+        return isOptional && encodedParam === "" ? "" : encodedParam + suffix;
+      }
     }
     return part;
   }
@@ -46,11 +54,4 @@ function encodeSplatParam(value: ParamValue | undefined): string {
     .split("/")
     .map(encodeURIComponent)
     .join("/");
-}
-
-function extractParamNameFromPathPart(paramString: string) {
-  if (paramString.endsWith("?")) {
-    return paramString.slice(1, -1);
-  }
-  return paramString.slice(1);
 }
