@@ -12,11 +12,11 @@ detectInvokingPackageManager :: IO (PackageManager, Maybe DetectionWarning)
 ```
 
 - `detectProjectPackageManager` is for commands that run in an existing project.
-- `detectInvokingPackageManager` is for scaffolding, when there are no project files yet. It only reads `npm_config_user_agent`.
+- `detectInvokingPackageManager` is for scaffolding, when there are no project files yet.
 
-Both give the package manager to use, so the caller has nothing left to decide. The warning is there when the detected package manager isn't supported, and the caller should show it.
+npm, pnpm, Yarn and Bun are all detected, but only the ones in `supportedPackageManagers` are used.
 
-### Flow
+### `detectProjectPackageManager` flow
 
 ```mermaid
 flowchart LR
@@ -31,9 +31,7 @@ flowchart LR
   isSupported -->|no| npmWithWarning(["npm, with a warning"])
 ```
 
-npm, pnpm, Yarn and Bun are all detected, but only the ones in `supportedPackageManagers` are used. For now that is npm.
-
-Checking the parent directories that are workspace roots:
+Checking the parent directories that are workspace roots (a workspace root has a `pnpm-workspace.yaml`, or a `package.json` with a `workspaces` field):
 
 ```mermaid
 flowchart TD
@@ -48,21 +46,13 @@ flowchart TD
 
 "Check" looks at one directory and stops at the first hit, in this order:
 
-1. `packageManager` field in `package.json`
+1. `packageManager` field in `package.json`.
 2. `devEngines.packageManager` in `package.json`. When it is a list, only the first entry counts.
-3. The files in `lockfilesAndWorkspaceFiles`, in list order
-4. The files in `installMetadataFiles`, in list order
-
-A workspace root has a `pnpm-workspace.yaml`, or a `package.json` with a `workspaces` field.
-
-An invalid `package.json` is ignored, and the other files in its directory are still checked.
+3. The files in `lockfilesAndWorkspaceFiles`, in list order.
+4. The files in `installMetadataFiles`, in list order.
 
 ### Decisions
 
 1. Project files win over the user agent. npm is the default when neither says anything.
 2. The search goes no higher than the first directory that has `.git`.
 3. Of the parent directories, only workspace roots are checked.
-
-### Drawbacks
-
-1. Workspace membership isn't checked. An app under a workspace root gets the root's package manager even when the root's workspace globs don't include it.
