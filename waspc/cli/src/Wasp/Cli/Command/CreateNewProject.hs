@@ -31,7 +31,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (crea
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
-import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects)
+import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
@@ -54,6 +54,8 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
       needsMigration = newProjectDescription._template.metadata._migratesDbOnCreation
 
   createProjectOnDisk newProjectDescription
+  isDev <- liftIO isDevWaspCli
+  when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   areDepsInstalled <- liftIO $ installDepsForNewProject absWaspProjectDir
 
   isDbMigrated <-
