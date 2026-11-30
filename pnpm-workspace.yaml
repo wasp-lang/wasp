@@ -33,7 +33,7 @@ catalog:
   "@types/semver": ^7.7.1
 
   # The `waspc-generator` catalog (`catalog:waspc-generator`) is not declared
-  # here: `.pnpmfile.cjs` adds it from waspc. Only `packages/libs/*` and
+  # here: `.pnpmfile.mjs` adds it from waspc. Only `packages/libs/*` and
   # `packages/spec` may use it.
 
 # Same as `min-release-age=7` in .npmrc, in minutes.

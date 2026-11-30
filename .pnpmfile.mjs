@@ -5,31 +5,26 @@
 // pnpm loads this file before installing anything, so it can only use Node
 // builtins.
 
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
+import { readFileSync } from "node:fs";
 
-const WASPC_GENERATOR_CATALOG_PATH = join(
-  __dirname,
+const WASPC_GENERATOR_CATALOG_URL = new URL(
   "waspc/src/Wasp/Generator/DepVersions/catalog.json",
+  import.meta.url,
 );
 
-module.exports = {
-  hooks: {
-    updateConfig(config) {
-      config.catalogs = {
-        ...config.catalogs,
-        "waspc-generator": readWaspcGeneratorCatalog(),
-      };
-      return config;
-    },
+export const hooks = {
+  updateConfig(config) {
+    config.catalogs = {
+      ...config.catalogs,
+      "waspc-generator": readWaspcGeneratorCatalog(),
+    };
+    return config;
   },
 };
 
 // Each entry is `{ range, note? }`, and pnpm only needs the range.
 function readWaspcGeneratorCatalog() {
-  const catalog = JSON.parse(
-    readFileSync(WASPC_GENERATOR_CATALOG_PATH, "utf8"),
-  );
+  const catalog = JSON.parse(readFileSync(WASPC_GENERATOR_CATALOG_URL, "utf8"));
   return Object.fromEntries(
     Object.entries(catalog).map(([name, { range }]) => [name, range]),
   );
