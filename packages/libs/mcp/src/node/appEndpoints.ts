@@ -9,6 +9,12 @@ import {
   denyAuthorization,
   describeAuthorizeRequest,
 } from "./oauth/authorize";
+import {
+  listConnections,
+  revokeConnection,
+  scopeViews,
+  updateConnection,
+} from "./oauth/connections";
 import type { Runtime } from "./runtime";
 
 const query = z.string();
@@ -63,6 +69,30 @@ export function createAppEndpoints(rt: Runtime): Handlers {
     "authorize/deny": async (_userId, body) => {
       const b = parse(z.object({ query }), body);
       return denyAuthorization(rt, { params: parseAuthorizeParams(b.query) });
+    },
+    "connections/list": async (userId) => ({
+      connections: await listConnections(rt, userId),
+      scopes: scopeViews(rt),
+    }),
+    "connections/update": (userId, body) =>
+      updateConnection(
+        rt,
+        userId,
+        parse(
+          z.object({
+            clientId: z.string(),
+            scopes: scopes.optional(),
+          }),
+          body,
+        ),
+      ),
+    "connections/revoke": async (userId, body) => {
+      await revokeConnection(
+        rt,
+        userId,
+        parse(z.object({ clientId: z.string() }), body),
+      );
+      return {};
     },
   };
 }

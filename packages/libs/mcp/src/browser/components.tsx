@@ -9,7 +9,7 @@ import {
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
 import { toggleScope } from "../scopes";
-import type { ScopeView } from "../views";
+import type { ConnectionView, ScopeView } from "../views";
 import styles from "./McpComponents.module.css";
 
 /**
@@ -25,6 +25,8 @@ export type McpCustomizationOptions = Pick<
 export type McpComponentsOptions = {
   /** Calls the app's `/mcp-app` endpoints in the user's session. */
   call: McpAppCall;
+  /** The URL users add to an AI client, shown on the connections page. */
+  mcpServerUrl: string;
 };
 
 const errorMessage = (e: unknown) =>
@@ -35,7 +37,7 @@ type Loadable<T> =
   | { status: "ready"; data: T }
   | { status: "error"; message: string };
 
-/** Loads once on mount. */
+/** Loads once on mount. `setData` replaces the data after a change. */
 function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
   React.useEffect(() => {
@@ -44,7 +46,11 @@ function useLoad<T>(load: () => Promise<T>) {
       .catch((e) => setState({ status: "error", message: errorMessage(e) }));
     // Loads once: `load` only reads values fixed for the page's lifetime.
   }, []);
-  return { state };
+  const setData = (update: (data: T) => T) =>
+    setState((s) =>
+      s.status === "ready" ? { ...s, data: update(s.data) } : s,
+    );
+  return { state, setData };
 }
 
 /** Page frame: logo, the loading and load-error states, then the content. */
@@ -200,8 +206,13 @@ function ScopeChecklist({
   );
 }
 
-/** The consent component, bound to the app's endpoints. */
-export function createMcpComponents({ call }: McpComponentsOptions) {
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
+
+/** The consent and connections components, bound to the app's endpoints. */
+export function createMcpComponents({
+  call,
+  mcpServerUrl,
+}: McpComponentsOptions) {
   /**
    * The consent screen MCP clients send users to. Render it on the page that
    * `app.mcp.consentRoute` points to. It shows which app is asking (and its
@@ -286,7 +297,10 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
                 legend="Allow it to:"
               />
             )}
-            <p className={styles.muted}>Only allow apps you trust.</p>
+            <p className={styles.muted}>
+              Only allow apps you trust. You can change this or disconnect it at
+              any time.
+            </p>
             {submitError && (
               <FormMessageError role="alert">{submitError}</FormMessageError>
             )}
@@ -306,5 +320,141 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
     );
   }
 
-  return { McpConsentForm };
+  /**
+   * The user's connected AI apps, each with a Disconnect button and, if the
+   * app declares scopes, what it's allowed. Plus the MCP URL to connect a new one.
+   */
+  function McpConnections({
+    appearance,
+  }: Pick<McpCustomizationOptions, "appearance">) {
+    const { state, setData } = useLoad(() => call("connections/list", {}));
+    // Clients with a change in flight; their controls are disabled meanwhile.
+    const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set());
+    const [changeError, setChangeError] = React.useState<string | null>(null);
+
+    async function change(
+      clientId: string,
+      run: () => Promise<(connections: ConnectionView[]) => ConnectionView[]>,
+    ) {
+      setBusy((b) => new Set(b).add(clientId));
+      setChangeError(null);
+      try {
+        const apply = await run();
+        setData((d) => ({ ...d, connections: apply(d.connections) }));
+      } catch (e) {
+        setChangeError(errorMessage(e));
+      } finally {
+        setBusy((b) => {
+          const next = new Set(b);
+          next.delete(clientId);
+          return next;
+        });
+      }
+    }
+
+    const update = (clientId: string, patch: { scopes?: string[] }) =>
+      change(clientId, async () => {
+        const updated = await call("connections/update", {
+          clientId,
+          ...patch,
+        });
+        return (cs) => cs.map((c) => (c.clientId === clientId ? updated : c));
+      });
+
+    const revoke = (clientId: string) =>
+      change(clientId, async () => {
+        await call("connections/revoke", { clientId });
+        return (cs) => cs.filter((c) => c.clientId !== clientId);
+      });
+
+    return (
+      <Shell
+        className="wasp-mcp-connections"
+        appearance={appearance}
+        state={state}
+        loadingText="Loading…"
+        errorTitle=""
+      >
+        {({ connections, scopes }) => (
+          <>
+            <section
+              className={clsx("wasp-mcp-connect-card", styles.container)}
+            >
+              <h2 className={styles.sectionTitle}>Connect an AI agent</h2>
+              <p className={styles.text}>
+                Add this URL as a custom connector (MCP server) in your AI
+                client:
+              </p>
+              <code className={styles.code}>{mcpServerUrl}</code>
+            </section>
+            <section className={styles.container}>
+              <h2 className={styles.sectionTitle}>Connected apps</h2>
+              {changeError && (
+                <FormMessageError role="alert">{changeError}</FormMessageError>
+              )}
+              {connections.length === 0 ? (
+                <p className={styles.muted}>No apps are connected.</p>
+              ) : (
+                <ul className={clsx("wasp-mcp-connection-list", styles.list)}>
+                  {connections.map((connection) => {
+                    const isBusy = busy.has(connection.clientId);
+                    return (
+                      <li
+                        key={connection.clientId}
+                        className={clsx(
+                          "wasp-mcp-connection",
+                          styles.connection,
+                        )}
+                      >
+                        <div className={styles.connectionBody}>
+                          <div>
+                            <strong>{connection.clientName}</strong>
+                            <p className={styles.muted}>
+                              {connection.clientHost} · connected{" "}
+                              {formatDate(connection.createdAt)}
+                              {connection.lastUsedAt
+                                ? ` · last used ${formatDate(connection.lastUsedAt)}`
+                                : ""}
+                            </p>
+                          </div>
+                          {scopes.length > 0 && (
+                            // Only what the client asked for: a user can narrow or restore, never exceed it.
+                            <ScopeChecklist
+                              scopes={scopes.filter((s) =>
+                                connection.requestedScopes.includes(s.scope),
+                              )}
+                              selected={connection.scopes}
+                              onChange={(next) =>
+                                update(connection.clientId, { scopes: next })
+                              }
+                              disabled={isBusy}
+                              legend={`What ${connection.clientName} can do`}
+                            />
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className={clsx(
+                            "wasp-mcp-connection-revoke",
+                            styles.smallButton,
+                          )}
+                          aria-label={`Disconnect ${connection.clientName}`}
+                          disabled={isBusy}
+                          onClick={() => revoke(connection.clientId)}
+                        >
+                          Disconnect
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </Shell>
+    );
+  }
+
+  return { McpConsentForm, McpConnections };
 }

@@ -17,7 +17,7 @@ export class McpToolError extends Error {
 }
 
 /**
- * Thrown by the user-facing functions (consent).
+ * Thrown by the user-facing functions (consent, connections).
  * Has the same shape as Wasp's HttpError, so adapters can rethrow it as one.
  */
 export class McpUserError extends Error {

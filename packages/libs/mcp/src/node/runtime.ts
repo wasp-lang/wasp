@@ -25,6 +25,8 @@ function withLegacyScopes(
     getConnection: async (id) => normalize(await store.getConnection(id)),
     findActiveConnection: async (userId, clientId) =>
       normalize(await store.findActiveConnection(userId, clientId)),
+    listActiveConnections: async (userId) =>
+      (await store.listActiveConnections(userId)).map(normalize),
   };
 }
 

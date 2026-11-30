@@ -249,6 +249,7 @@ query(getTasks, {
   },
   ```
 
+- Users can narrow a connection's scopes later on `<McpConnections />`, or restore ones they removed, but never grant more than the client asked for. Changes apply on the client's next request.
 - Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
 
 Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
@@ -260,6 +261,22 @@ const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
 Scopes only limit MCP clients. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
 
 If you add scopes to an app whose users already connected clients, those connections count as having every scope you declare, so nothing stops working.
+
+## Letting users manage connections
+
+`<McpConnections />` lists the user's connected clients, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each client is allowed. A disconnected client loses access on its next request.
+
+Each time a user allows a client, that's a new connection with its own tokens, so the same client on two machines, or one that asked for more scopes, has several. `<McpConnections />` shows each client once, and changes apply to all of its connections.
+
+```tsx title="src/mcp/ConnectionsPage.tsx"
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If you build your own UI, `mcpServerUrl` from `wasp/client/mcp` is the URL users connect to.
 
 ## Connecting a client
 
@@ -302,6 +319,6 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
-- **Not every client supports step-up yet.** Clients that don't treat a `403` as a request for more scopes show it as an error. Set `insufficientScope: "hide"` so those tools aren't listed.
+- **Not every client supports step-up yet.** Clients that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
