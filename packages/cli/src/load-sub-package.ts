@@ -1,7 +1,6 @@
-// Finds the sub-package that holds the Wasp binary for the platform this
-// process runs on.
-
 import packageJson from "#/package.json" with { type: "json" };
+import satisfies from "semver/functions/satisfies.js";
+import minVersion from "semver/ranges/min-version.js";
 import type {
   CliPackageData,
   CliSubPackageAPI,
@@ -9,7 +8,6 @@ import type {
 } from "wasp-cli-package-data-types";
 import { CLIError } from "./cli-error.js";
 import { debug } from "./debug.js";
-import { assertNodeVersionIsSupported } from "./node-version.js";
 import {
   findSubPackageInfo,
   getCurrentPlatformTarget,
@@ -72,4 +70,15 @@ function listSupportedPlatforms(packageData: CliPackageData): string[] {
 // E.g. `linux-arm64-musl`, or `darwin-arm64` where libc doesn't apply.
 function formatPlatform({ os, cpu, libc }: PlatformTarget): string {
   return [os, cpu, ...(libc === UNDEFINED_LIBC_NAME ? [] : [libc])].join("-");
+}
+
+function assertNodeVersionIsSupported(
+  nodeVersion: string,
+  requiredNodeVersionRange: string,
+): void {
+  if (!satisfies(nodeVersion, requiredNodeVersionRange)) {
+    throw new CLIError(
+      `Your Node.js version (${nodeVersion}) is not supported. Please upgrade to Node.js ${minVersion(requiredNodeVersionRange)} or later to use Wasp.`,
+    );
+  }
 }

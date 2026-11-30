@@ -3,20 +3,21 @@
 import { CLIError } from "./cli-error.js";
 import { debug } from "./debug.js";
 import { findProjectWaspCli } from "./find-project-wasp-cli.js";
+import { runAsEntryPoint, runWaspCli } from "./run-wasp-cli.js";
 import {
   getThisWaspCli,
   handOverTo,
   isSameWaspCli,
-} from "./installed-wasp-cli.js";
-import { runWaspCli, setExitCodeFrom } from "./run-wasp-cli.js";
+} from "./wasp-cli-install.js";
 
-await setExitCodeFrom(main);
+await runAsEntryPoint(main);
 
 async function main(): Promise<number> {
   const thisWaspCli = await getThisWaspCli();
   const projectWaspCli = await findProjectWaspCli(process.cwd());
 
   if (projectWaspCli === undefined) {
+    debug("No project Wasp CLI found, running this one.");
     return runWaspCli();
   }
   if (isSameWaspCli(projectWaspCli, thisWaspCli)) {
@@ -25,7 +26,7 @@ async function main(): Promise<number> {
   }
 
   debug(
-    "Started by Wasp CLI %s, running the project's Wasp CLI %s.",
+    "Started by Wasp CLI %s, handing over to the project's Wasp CLI %s.",
     thisWaspCli.version,
     projectWaspCli.version,
   );

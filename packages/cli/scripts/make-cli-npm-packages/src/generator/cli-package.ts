@@ -34,10 +34,14 @@ export function makeCliPackage({
     outputDirPath,
   );
 
-  const pkgJson = generatePackageJson(packageName, packageVersion, subPackages);
-  const outPkgFilePath = path.join(outputDirPath, "package.json");
-  fs.writeJsonSync(outPkgFilePath, pkgJson);
-  console.log(`Wrote package.json to: ${outPkgFilePath}`);
+  const packageJson = generatePackageJson(
+    packageName,
+    packageVersion,
+    subPackages,
+  );
+  const outPackageJsonPath = path.join(outputDirPath, "package.json");
+  fs.writeJsonSync(outPackageJsonPath, packageJson);
+  console.log(`Wrote package.json to: ${outPackageJsonPath}`);
 
   writeDataFile(subPackages, outputDirPath);
 
@@ -50,22 +54,23 @@ function generatePackageJson(
   packageName: string,
   packageVersion: string,
   subPackages: { packageName: string; data: TarballData }[],
-) {
+): PackageJson {
   console.group("Generating package.json...");
 
-  const pkgSourceFilePath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
-  const pkg = fs.readJsonSync(pkgSourceFilePath) as PackageJson;
-  console.log(`Read package.json source: ${pkgSourceFilePath}`);
+  const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
+  const cliPackageJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
+  console.log(`Read package.json source: ${cliPackageJsonPath}`);
 
-  pkg.name = packageName;
-  pkg.version = packageVersion;
+  cliPackageJson.name = packageName;
+  cliPackageJson.version = packageVersion;
   // Only needed to build the package from source.
-  delete pkg.scripts;
-  delete pkg.devDependencies;
+  delete cliPackageJson.scripts;
+  delete cliPackageJson.devDependencies;
 
-  pkg.optionalDependencies = {};
+  cliPackageJson.optionalDependencies = {};
   for (const subPkgName of subPackages) {
-    pkg.optionalDependencies[subPkgName.packageName] = packageVersion;
+    cliPackageJson.optionalDependencies[subPkgName.packageName] =
+      packageVersion;
   }
 
   // `os` and `cpu` stay on the platform sub-packages, or npm would refuse to
@@ -74,7 +79,7 @@ function generatePackageJson(
   console.log("Filled out package.json fields");
   console.groupEnd();
 
-  return pkg;
+  return cliPackageJson;
 }
 
 function writeDataFile(
