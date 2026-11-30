@@ -122,7 +122,7 @@ description = "Runs all code formatters (ormolu, cabal-gild, prettier) and forma
 depends = ["format:*"]
 
 [check]
-description = "Runs all code formatters in check mode and reports if code is correctly formatted or not."
+description = "Runs all code formatters in check mode and other static checks (`check:*`), and reports if any of them fail."
 depends = ["check:*"]
 
 ["format:ormolu"]
