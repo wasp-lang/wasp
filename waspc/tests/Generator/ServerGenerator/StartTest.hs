@@ -144,8 +144,7 @@ spec_startServer =
 
     it "starts the server again after it crashes, on the next successful compile" $
       withServerFixture crashingServerScript $ \fixture -> do
-        -- Allow the initial bundle and Node launch the same time as a normal startup.
-        waitUntilWithin "crashed server pid file" 30 $ doesFileExist $ serverPidFilePath fixture
+        waitForServerPidFile fixture
         crashedPid <- readServerPid fixture
         waitForServerExit crashedPid
 
@@ -333,20 +332,23 @@ readServerDatabaseUrl fixture = readFile' (_waspProjectDirPath fixture </> serve
 serverPortFilePath :: ServerFixture -> FilePath
 serverPortFilePath fixture = _waspProjectDirPath fixture </> serverPortFileName
 
+serverStartupTimeoutSeconds :: Double
+serverStartupTimeoutSeconds = 30
+
+waitForServerPidFile :: ServerFixture -> IO ()
+waitForServerPidFile fixture =
+  waitUntilWithin "server PID file" serverStartupTimeoutSeconds $ doesFileExist $ serverPidFilePath fixture
+
 waitForServerStart :: ServerFixture -> IO ProcessId
 waitForServerStart fixture = do
-  waitUntilWithin "server start" 30 $ do
-    pidFileExists <- doesFileExist $ serverPidFilePath fixture
-    if pidFileExists
-      then do
-        serverPid <- readServerPid fixture
-        serverPort <- readServerPort fixture
-        processAlive <- isProcessAlive serverPid
-        -- Checking the port binds it, so we don't do it for a PID file left
-        -- by a previous server: the next one might be binding the port.
-        if processAlive
-          then not <$> isPortAvailable serverPort
-          else return False
+  waitForServerPidFile fixture
+  waitUntilWithin "the server is listening" serverStartupTimeoutSeconds $ do
+    serverPid <- readServerPid fixture
+    processAlive <- isProcessAlive serverPid
+    -- Checking the port binds it, so we don't do it for a PID file left
+    -- by a previous server: the next one might be binding the port.
+    if processAlive
+      then not <$> (readServerPort fixture >>= isPortAvailable)
       else return False
   readServerPid fixture
 
