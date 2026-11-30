@@ -69,8 +69,8 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Bold] question <> "\n"
-  putStrFlush terminal $ showIndexedOptions <> "\n"
+  putStrLn $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStrLn showIndexedOptions
   answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
@@ -90,7 +90,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option." <> "\n"
+      putStrLn $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -126,7 +126,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStr $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
 tryGettingConfirmation :: Prompter -> String -> String -> IO (Either ConfirmationError ())
@@ -153,7 +153,7 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage <> "\n"
+      putStrLn $ TextStyle.applyStyles [TextStyle.Red] errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
@@ -163,13 +163,10 @@ repeatUntil terminal predicate errorMessage action = do
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
-  T.unpack . T.strip . T.pack <$> readLine terminal
+  T.unpack . T.strip . T.pack <$> getLine
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 putStrFlush :: InteractiveTerminal -> String -> IO ()
 putStrFlush (InteractiveTerminal _) msg = do
   putStr msg
   hFlush stdout
-
-readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal _) = getLine
