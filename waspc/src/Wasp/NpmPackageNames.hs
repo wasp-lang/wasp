@@ -8,7 +8,6 @@ module Wasp.NpmPackageNames
   )
 where
 
--- | The prefix of every package name in the npm scope Wasp publishes to.
 waspNpmScope :: String
 waspNpmScope = "@wasp/"
 
