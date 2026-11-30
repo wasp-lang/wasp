@@ -431,7 +431,16 @@ function interpolatePath(path, params, search, hash) {
 function interpolatePathParams(path, params) {
 	function mapPathPart(part) {
 		if (part === "*") return encodeSplatParam(params["*"]);
-		if (part.startsWith(":")) return encodePathParam(params[extractParamNameFromPathPart(part)]);
+		if (part.startsWith(":")) {
+			const isOptional = part.endsWith("?");
+			const paramMatch = (isOptional ? part.slice(0, -1) : part).match(/^:([\w-]+)(.*)/);
+			if (paramMatch) {
+				const paramName = paramMatch[1];
+				const suffix = paramMatch[2];
+				const encodedParam = encodePathParam(params[paramName]);
+				return isOptional && encodedParam === "" ? "" : encodedParam + suffix;
+			}
+		}
 		return part;
 	}
 	const interpolatedPath = path.split("/").map(mapPathPart).filter((part) => part !== "").join("/");
@@ -442,10 +451,6 @@ function encodePathParam(value) {
 }
 function encodeSplatParam(value) {
 	return String(value ?? "").split("/").map(encodeURIComponent).join("/");
-}
-function extractParamNameFromPathPart(paramString) {
-	if (paramString.endsWith("?")) return paramString.slice(1, -1);
-	return paramString.slice(1);
 }
 // node_modules/@wasp/lib-sdk-core/dist/utils/url.mjs
 function stripTrailingSlash(url) {
