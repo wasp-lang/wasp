@@ -1,4 +1,4 @@
-module Wasp.PackageManager.Detection
+module Wasp.Node.PackageManager.Detection
   ( DetectionWarning,
     detectProjectPackageManager,
     detectInvokingPackageManager,
@@ -6,29 +6,28 @@ module Wasp.PackageManager.Detection
 where
 
 import Control.Monad.Extra (firstJustM)
-import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
-import Wasp.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
-import Wasp.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
-import Wasp.PackageManager.Detection.UserAgent (detectFromUserAgent)
-import Wasp.PackageManager.PackageManager (PackageManager, defaultPackageManager, packageManagerName, supportedPackageManagers)
+import StrongPath (Abs, Dir, Path', fromAbsFile, castDir)
+import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
+import Wasp.Node.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
+import Wasp.Node.PackageManager.Detection.UserAgent (detectFromUserAgent)
+import Wasp.Node.PackageManager.PackageManager (PackageManager, defaultPackageManager, packageManagerName, supportedPackageManagers)
 
 type DetectionWarning = String
 
 -- | Gives the package manager Wasp should use in an existing project.
 --
 -- Detects it from the files of the project in the given directory, then from
--- its workspace root, then from the package manager that launched Wasp. If
--- none of them say anything, gives 'defaultPackageManager'.
+-- its workspace root (if any), then from the package manager that launched Wasp.
+-- If none of them say anything, gives 'defaultPackageManager'.
 --
 -- If Wasp doesn't support the detected package manager, gives
 -- 'defaultPackageManager' and a warning to show to the user.
-detectProjectPackageManager :: Path' Abs (Dir d) -> IO (PackageManager, Maybe DetectionWarning)
+detectProjectPackageManager :: Path' Abs (Dir startingDir) -> IO (PackageManager, Maybe DetectionWarning)
 detectProjectPackageManager dir =
-  choosePackageManagerToUse <$> firstJustM id [detectFromProjectFiles $ SP.castDir dir, detectFromUserAgent]
+  choosePackageManagerToUse <$> firstJustM id [detectFromProjectFiles $ castDir dir, detectFromUserAgent]
 
 -- | Gives the package manager Wasp should use when there is no project yet,
--- for example when creating one.
+-- for example when using @wasp new@.
 --
 -- Detects it from the package manager that launched Wasp. If that says
 -- nothing, gives 'defaultPackageManager'.
@@ -55,8 +54,8 @@ choosePackageManagerToUse = \case
         ++ " instead."
 
     describeSource = \case
-      PackageManagerField file -> "the packageManager field in " ++ SP.fromAbsFile file
-      DevEnginesField file -> "the devEngines field in " ++ SP.fromAbsFile file
-      LockfileOrWorkspaceFile file -> SP.fromAbsFile file
-      InstallMetadata file -> SP.fromAbsFile file
+      PackageManagerField file -> "the packageManager field in " ++ fromAbsFile file
+      DevEnginesField file -> "the devEngines field in " ++ fromAbsFile file
+      LockfileOrWorkspaceFile file -> fromAbsFile file
+      InstallMetadata file -> fromAbsFile file
       UserAgent -> "the command that started it"

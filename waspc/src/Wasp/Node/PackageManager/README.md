@@ -1,6 +1,6 @@
-# Wasp.PackageManager
+# Wasp.Node.PackageManager
 
-Import `Wasp.PackageManager`. The other modules are internal.
+Import `Wasp.Node.PackageManager`. The other modules are internal.
 
 ## Detection
 

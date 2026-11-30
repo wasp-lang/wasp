@@ -1,4 +1,4 @@
-module PackageManager.Detection.ProjectFilesTest where
+module Node.PackageManager.Detection.ProjectFilesTest where
 
 import Control.Monad (forM_, (>=>))
 import Data.Maybe (fromJust)
@@ -11,9 +11,9 @@ import System.Directory (canonicalizePath, createDirectoryIfMissing)
 import qualified System.FilePath as FP
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
-import Wasp.PackageManager.Detection.Common (Detection (..), DetectionSource (..), PackageRootDir)
-import Wasp.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
-import Wasp.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..), ProjectRootDir)
+import Wasp.Node.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
+import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 
 {- HLINT ignore spec_PackageManager_Detection_ProjectFiles "Avoid npm and npx" -}
 
@@ -276,7 +276,7 @@ spec_PackageManager_Detection_ProjectFiles = do
 
 -- | Runs a check against a temporary project made of the given files. The
 -- check gets the project root.
-withProject :: [(FilePath, Text)] -> (Path' Abs (Dir PackageRootDir) -> IO ()) -> IO ()
+withProject :: [(FilePath, Text)] -> (Path' Abs (Dir ProjectRootDir) -> IO ()) -> IO ()
 withProject files check =
   withSystemTempDirectory "wasp-package-manager" $
     canonicalizePath >=> \projectRoot -> do

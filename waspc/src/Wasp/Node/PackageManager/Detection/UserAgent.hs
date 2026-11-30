@@ -1,4 +1,4 @@
-module Wasp.PackageManager.Detection.UserAgent
+module Wasp.Node.PackageManager.Detection.UserAgent
   ( detectFromUserAgent,
 
     -- * Exported for testing only
@@ -7,8 +7,8 @@ module Wasp.PackageManager.Detection.UserAgent
 where
 
 import System.Environment (lookupEnv)
-import Wasp.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
-import Wasp.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
+import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
+import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
 
 -- | The package manager that launched Wasp, if any.
 detectFromUserAgent :: IO (Maybe Detection)

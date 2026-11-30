@@ -325,16 +325,15 @@ library
     Wasp.JsImport
     Wasp.Message
     Wasp.Node.Internal
+    Wasp.Node.PackageManager
+    Wasp.Node.PackageManager.Detection
+    Wasp.Node.PackageManager.Detection.Common
+    Wasp.Node.PackageManager.Detection.PackageJson
+    Wasp.Node.PackageManager.Detection.ProjectFiles
+    Wasp.Node.PackageManager.Detection.UserAgent
+    Wasp.Node.PackageManager.PackageManager
     Wasp.Node.Version
     Wasp.NodePackageFFI
-    Wasp.PackageManager
-    Wasp.PackageManager.Detection
-    Wasp.PackageManager.Detection.Common
-    Wasp.PackageManager.Detection.MarkerFiles
-    Wasp.PackageManager.Detection.PackageJson
-    Wasp.PackageManager.Detection.ProjectFiles
-    Wasp.PackageManager.Detection.UserAgent
-    Wasp.PackageManager.PackageManager
     Wasp.Project
     Wasp.Project.Analyze
     Wasp.Project.BuildType
@@ -623,11 +622,11 @@ test-suite waspc-tests
     JobTest
     JsImportTest
     Node.InternalTest
+    Node.PackageManager.Detection.PackageJsonTest
+    Node.PackageManager.Detection.ProjectFilesTest
+    Node.PackageManager.Detection.UserAgentTest
+    Node.PackageManager.DetectionTest
     Node.VersionTest
-    PackageManager.Detection.PackageJsonTest
-    PackageManager.Detection.ProjectFilesTest
-    PackageManager.Detection.UserAgentTest
-    PackageManager.DetectionTest
     Paths_waspc
     Project.Db.DevTest
     Project.DbTest

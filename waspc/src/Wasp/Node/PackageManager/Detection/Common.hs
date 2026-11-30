@@ -1,17 +1,17 @@
-module Wasp.PackageManager.Detection.Common
+module Wasp.Node.PackageManager.Detection.Common
   ( Detection (..),
     DetectionSource (..),
-    PackageRootDir,
+    ProjectRootDir,
   )
 where
 
 import StrongPath (Abs, File', Path')
-import Wasp.PackageManager.PackageManager (PackageManager)
+import Wasp.Node.PackageManager.PackageManager (PackageManager)
 
--- | The root directory of a package, where its package.json lives. That is
--- the directory detection starts in, or, when it starts in a package inside a
--- monorepo, the parent directory that is its workspace root.
-data PackageRootDir
+-- | The root directory of a Node project, the directory package management
+-- operates from. For a standalone package this is the package's own directory.
+-- For a package inside a monorepo it is the workspace root.
+data ProjectRootDir
 
 data Detection = Detection
   { packageManager :: PackageManager,
@@ -19,7 +19,7 @@ data Detection = Detection
   }
   deriving (Eq, Show)
 
--- | What told us the package manager, with the file when there is one.
+-- | What told us which package manager to use.
 data DetectionSource
   = PackageManagerField (Path' Abs File')
   | DevEnginesField (Path' Abs File')

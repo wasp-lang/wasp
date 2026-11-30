@@ -1,4 +1,4 @@
-module Wasp.PackageManager.Detection.PackageJson
+module Wasp.Node.PackageManager.Detection.PackageJson
   ( hasWorkspacesField,
     parseDevEnginesField,
     parsePackageManagerField,
@@ -14,26 +14,27 @@ import Data.Aeson.Types (Parser, parseMaybe)
 import Data.Foldable (toList)
 import Data.Maybe (listToMaybe)
 import StrongPath (Abs, Dir, Path', relfile, (</>))
-import Wasp.PackageManager.Detection.Common (PackageRootDir)
-import Wasp.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
+import Wasp.Node.PackageManager.Detection.Common (ProjectRootDir)
+import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
 import Wasp.Util.IO (doesFileExist)
 import Wasp.Util.Json (readJsonFile)
 
-readPackageJsonIfValid :: Path' Abs (Dir PackageRootDir) -> IO (Maybe Value)
+-- | If invalid, we look for other package manager detection sources.
+readPackageJsonIfValid :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Value)
 readPackageJsonIfValid dir =
   ifM (doesFileExist packageJsonPath) (readJsonFile packageJsonPath) (return Nothing)
   where
     packageJsonPath = dir </> [relfile|package.json|]
 
--- | Reads Corepack's @"packageManager": "pnpm\@9.12.1+sha512..."@.
+-- | E.g.: @"packageManager": "pnpm\@9.12.1+sha512..."@.
 parsePackageManagerField :: Value -> Maybe PackageManager
 parsePackageManagerField =
   parseMaybe (withObject "package.json" (.: "packageManager"))
     >=> parsePackageManagerName . takeWhile (/= '@')
 
--- | Reads @"devEngines": { "packageManager": { "name": "pnpm" } }@. The spec
--- also allows a list of alternatives. We take the first one as the project's
--- preference and ignore the rest.
+-- | E.g. @"devEngines": { "packageManager": { "name": "pnpm" } }@.
+-- The spec also allows a list of alternatives.
+-- We take the first one as the project's preference and ignore the rest.
 parseDevEnginesField :: Value -> Maybe PackageManager
 parseDevEnginesField =
   parseMaybe preferredPackageManagerNameParser >=> parsePackageManagerName
@@ -50,8 +51,7 @@ parseDevEnginesField =
     nameParser :: Value -> Parser String
     nameParser = withObject "packageManager" (.: "name")
 
--- | Whether the package.json declares an npm, Yarn or Bun workspace. That is
--- a list of globs, or an object like @{ "packages": [...] }@.
+-- | Whether the `package.json` declares an package manager workspace.
 hasWorkspacesField :: Value -> Bool
 hasWorkspacesField = \case
   Object packageJson -> case KeyMap.lookup "workspaces" packageJson of

@@ -1,4 +1,4 @@
-module Wasp.PackageManager.PackageManager
+module Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
     defaultPackageManager,
     supportedPackageManagers,
@@ -17,8 +17,7 @@ data PackageManager = Npm | Pnpm | Yarn | Bun
 defaultPackageManager :: PackageManager
 defaultPackageManager = Npm
 
--- | The package managers Wasp can run a project with. The others are still
--- detected, so that we can tell the user we don't support theirs.
+-- | The package managers Wasp can run a project with.
 supportedPackageManagers :: [PackageManager]
 supportedPackageManagers = [Npm]
 

@@ -1,9 +1,9 @@
-module PackageManager.Detection.PackageJsonTest where
+module Node.PackageManager.Detection.PackageJsonTest where
 
 import Data.Aeson (Value (..), object, toJSON, (.=))
 import Test.Hspec
-import Wasp.PackageManager.Detection.PackageJson (hasWorkspacesField, parseDevEnginesField, parsePackageManagerField)
-import Wasp.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager.Detection.PackageJson (hasWorkspacesField, parseDevEnginesField, parsePackageManagerField)
+import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 
 {- HLINT ignore spec_PackageManager_Detection_PackageJson "Avoid npm and npx" -}
 

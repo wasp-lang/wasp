@@ -1,8 +1,8 @@
-module PackageManager.Detection.UserAgentTest where
+module Node.PackageManager.Detection.UserAgentTest where
 
 import Test.Hspec
-import Wasp.PackageManager.Detection.UserAgent (parseUserAgent)
-import Wasp.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager.Detection.UserAgent (parseUserAgent)
+import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 
 {- HLINT ignore spec_PackageManager_Detection_UserAgent "Avoid npm and npx" -}
 
