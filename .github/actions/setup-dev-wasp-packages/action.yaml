@@ -7,7 +7,7 @@ description: |
   @wasp/wasp and the packages it depends on into waspc/.dev-packages (see
   mise-tasks/build/dev-packages.ts), points the dev @wasp/cli at the wasp-cli that
   install-wasp-cli-artifact installed, and sets WASP_DEV_PACKAGES_DIR so
-  `wasp new` uses the packages. Run it after setup-tools and
+  `wasp new` and `wasp build` use the packages. Run it after setup-tools and
   install-wasp-cli-artifact.
 
 runs:
