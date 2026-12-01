@@ -10,7 +10,7 @@ import {
   protectedResourceMetadata,
 } from "./oauth/metadata";
 import { exchangeToken, revokeToken } from "./oauth/token";
-import { createMemoryRateLimitStore, createRateLimiter } from "./rateLimit";
+import { createRateLimiter } from "./rateLimit";
 import { OAUTH_PATHS, type Runtime } from "./runtime";
 import { authInfoFor } from "./server";
 
@@ -94,13 +94,7 @@ const tooLarge = {
 
 export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
   const limit = rt.config.rateLimit ?? { windowMs: 60_000, max: 120 };
-  const limiter =
-    limit === false
-      ? null
-      : createRateLimiter(
-          limit,
-          rt.config.store.rateLimits ?? createMemoryRateLimitStore(),
-        );
+  const limiter = limit === false ? null : createRateLimiter(limit);
   const mcpPath = rt.urls.mcpPath;
   const protectedResourcePaths = new Set([
     OAUTH_PATHS.protectedResource,
@@ -135,7 +129,7 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
         },
       );
     }
-    const retryAfter = await limiter?.hit(principal.connectionId, rt.now());
+    const retryAfter = await limiter?.hit(principal.connectionId);
     if (retryAfter) {
       return jsonRpcError(
         429,

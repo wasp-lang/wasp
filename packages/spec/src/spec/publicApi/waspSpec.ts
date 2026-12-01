@@ -177,8 +177,8 @@ export interface Mcp {
   insufficientScope?: McpInsufficientScope;
   /**
    * Limits each connection's requests, so one runaway agent can't overload
-   * the app. The counts are kept in the database, so they're shared across
-   * server instances. `false` turns it off.
+   * the app. Each server instance counts in its own memory. `false` turns it
+   * off.
    *
    * @default { windowMs: 60000, max: 120 }
    */

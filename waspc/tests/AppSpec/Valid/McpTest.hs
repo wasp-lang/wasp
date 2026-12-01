@@ -88,6 +88,8 @@ spec_McpValidation = do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     withScopes [scope "tasks read" "View"]
       `shouldHaveErrorContaining` "can't be empty or contain spaces, quotes or backslashes."
+    withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
+      `shouldHaveErrorContaining` "The MCP scope 'tasks:read' is declared more than once"
     withScopes [scope "tasks:read" " "]
       `shouldHaveErrorContaining` "The MCP scope 'tasks:read' needs a label"
     withScopes [(scope "tasks:write" "Edit") {AS.Mcp.implies = Just ["tasks:read"]}]

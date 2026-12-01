@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  createMemoryRateLimitStore,
-  createMemoryStore,
-  defineMcpTool,
-} from "../src/node";
+import { defineMcpTool } from "../src/node";
 import { createTestApp, SERVER_URL, type TestApp } from "./helpers";
 
 let open: { close: () => Promise<void> }[] = [];
@@ -64,12 +60,7 @@ describe("tools", () => {
     const app = createTestApp();
     const { call } = await connected(app);
     const created = await call("create_note", { text: "buy milk" });
-    // Output isn't filtered by its schema (D22): the model gets what the operation returns.
-    expect(created.structuredContent).toEqual({
-      id: "1",
-      text: "buy milk",
-      extra: "not in the output schema",
-    });
+    expect(created.structuredContent).toEqual({ id: "1", text: "buy milk" });
     expect(app.notes).toEqual([{ id: "1", userId: "u1", text: "buy milk" }]);
     expect((await call("list_notes")).structuredContent).toEqual({
       notes: [{ id: "1", text: "buy milk" }],
@@ -163,6 +154,68 @@ describe("tools", () => {
     expect(wipe.description).toBe("Wipes.");
     // Runs right away: no confirmation envelope.
     expect((await call("wipe")).structuredContent).toEqual({ wiped: true });
+  });
+
+  it("applies input transforms once", async () => {
+    const seen: unknown[] = [];
+    const app = createTestApp({
+      tools: [
+        defineMcpTool({
+          name: "shout",
+          description: "Adds an exclamation mark.",
+          input: z.object({ text: z.string().transform((t) => `${t}!`) }),
+          operation: async (args) => {
+            seen.push(args);
+            return {};
+          },
+        }),
+      ],
+    });
+    const { call } = await connected(app);
+    await call("shout", { text: "hi" });
+    expect(seen).toEqual([{ text: "hi!" }]);
+  });
+
+  it("sends the result as JSON, the same value in structured and text content", async () => {
+    const app = createTestApp({
+      tools: [
+        defineMcpTool({
+          name: "dated",
+          description: "Returns a date and a symbol key.",
+          input: z.object({}),
+          operation: async () => ({
+            at: new Date(0),
+            [Symbol("internal")]: true,
+          }),
+        }),
+      ],
+    });
+    const { call } = await connected(app);
+    const result = await call("dated");
+    expect(result.structuredContent).toEqual({
+      at: "1970-01-01T00:00:00.000Z",
+    });
+    expect(result.content).toEqual([
+      { type: "text", text: JSON.stringify(result.structuredContent) },
+    ]);
+  });
+
+  it("reports a result that doesn't match the output schema as an internal error", async () => {
+    const app = createTestApp({
+      tools: [
+        defineMcpTool({
+          name: "wrong",
+          description: "Returns the wrong shape.",
+          input: z.object({}),
+          output: z.object({ id: z.string() }),
+          operation: async () => ({ id: 1 }) as unknown as { id: string },
+        }),
+      ],
+    });
+    const { call } = await connected(app);
+    const result = await call("wrong");
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("internal:");
   });
 
   it("refuses schemas that can't be sent as JSON, naming the tool", () => {
@@ -305,19 +358,5 @@ describe("rate limiting", () => {
     expect((await app.rawCall(other.access_token, "list_notes")).status).toBe(
       200,
     );
-  });
-
-  it("shares the count across server instances through a shared store", async () => {
-    const store = {
-      ...createMemoryStore(),
-      rateLimits: createMemoryRateLimitStore(),
-    };
-    const limit = { windowMs: 60_000, max: 2 };
-    const a = createTestApp({ store, rateLimit: limit });
-    const b = createTestApp({ store, rateLimit: limit });
-    const { access_token } = await a.authorize("u1");
-    expect((await a.rawCall(access_token, "list_notes")).status).toBe(200);
-    expect((await b.rawCall(access_token, "list_notes")).status).toBe(200);
-    expect((await a.rawCall(access_token, "list_notes")).status).toBe(429);
   });
 });

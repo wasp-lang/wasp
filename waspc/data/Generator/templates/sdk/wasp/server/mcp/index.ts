@@ -25,3 +25,16 @@ export type McpDescribeFn<Args = unknown> = (
   args: Args,
   context: McpOperationContext<AuthUser>,
 ) => McpDescribeResult | Promise<McpDescribeResult>
+
+// PRIVATE API (used in the server's MCP module)
+/** What the built-in whoami tool says about the user: their ID and how they log in. */
+export function describeUser(user: AuthUser): Record<string, unknown> {
+  const identities = Object.fromEntries(
+    Object.entries(user.identities)
+      .filter(([, identity]) => identity)
+      .map(([provider, identity]) => [provider, identity!.id]),
+  )
+  // JSON can't hold a BigInt id.
+  const id = typeof user.id === 'bigint' ? String(user.id) : user.id
+  return { id, identities }
+}

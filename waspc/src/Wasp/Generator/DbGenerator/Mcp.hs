@@ -10,7 +10,6 @@ import Wasp.AppSpec.App.Mcp
   ( connectionEntityName,
     mcpConnectionsFieldOnUserEntityName,
     pendingActionEntityName,
-    rateLimitEntityName,
   )
 import qualified Wasp.AppSpec.Entity as AS.Entity
 import Wasp.Generator.Monad
@@ -30,7 +29,6 @@ The MCP server (app.mcp) keeps its state in entities Wasp injects into the
 Prisma schema, like the auth entities (see DbGenerator.Auth):
 
 User <-> McpConnection (one per authorization a user gave a client) <-> McpPendingAction (destructive calls waiting for approval)
-McpRateLimit (one row per connection, keyed by its id)
 
 The runtime library (@wasp/lib-mcp) reads and writes them through Prisma.
 
@@ -42,10 +40,9 @@ injectMcp :: [AS.Entity.Entity] -> AS.Entity.Entity -> Generator [AS.Entity.Enti
 injectMcp entities userEntity = do
   connectionEntity <- parseEntity connectionEntityName (connectionPslBody userEntity)
   pendingActionEntity <- parseEntity pendingActionEntityName pendingActionPslBody
-  rateLimitEntity <- parseEntity rateLimitEntityName rateLimitPslBody
   return $
     map addConnectionsRelation entities
-      ++ [connectionEntity, pendingActionEntity, rateLimitEntity]
+      ++ [connectionEntity, pendingActionEntity]
   where
     addConnectionsRelation entity
       | AS.Entity.getName entity == AS.Entity.getName userEntity = addField connectionsField entity
@@ -79,9 +76,10 @@ connectionPslBody userEntity =
       // The client's metadata document URL (its OAuth client_id).
       clientId            String
       clientName          String
-      // JSON arrays of scope names.
-      scopes              String
-      requestedScopes     String
+      // JSON arrays of scope names. Connections made before the app declared
+      // scopes have none, and their agents step up to get them.
+      scopes              String    @default("[]")
+      requestedScopes     String    @default("[]")
       requireConfirmation Boolean   @default(true)
       // Codes and refresh tokens carry the generation they expect, so each works once.
       refreshGeneration   Int       @default(0)
@@ -129,13 +127,3 @@ pendingActionPslBody =
     |]
   where
     connectionEntityNameText = T.pack connectionEntityName
-
-rateLimitPslBody :: String
-rateLimitPslBody =
-  T.unpack
-    [trimming|
-      // The connection's id.
-      id          String   @id
-      windowStart DateTime
-      count       Int
-    |]

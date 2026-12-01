@@ -4,31 +4,6 @@ import { z } from "zod";
 import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpServerConfig } from "./config";
 import { deriveKey } from "./crypto";
-import type { ConnectionRecord, ConnectionStore } from "./store";
-
-/**
- * Connections made before the app declared any scopes (one all-or-nothing
- * consent) have no requested scopes. They count as granted every declared
- * scope, so adding scopes to an app doesn't lock out connected clients.
- * Every connection made with scopes has requested at least one.
- */
-function withLegacyScopes(
-  store: ConnectionStore,
-  allScopes: string[],
-): ConnectionStore {
-  const normalize = <T extends ConnectionRecord | null>(c: T): T =>
-    c && c.requestedScopes.length === 0 && allScopes.length > 0
-      ? { ...c, scopes: allScopes, requestedScopes: allScopes }
-      : c;
-  return {
-    ...store,
-    getConnection: async (id) => normalize(await store.getConnection(id)),
-    findActiveConnection: async (userId, clientId) =>
-      normalize(await store.findActiveConnection(userId, clientId)),
-    listActiveConnections: async (userId) =>
-      (await store.listActiveConnections(userId)).map(normalize),
-  };
-}
 
 export const OAUTH_PATHS = {
   token: "/mcp/oauth/token",
@@ -90,10 +65,7 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
 
   return {
     config,
-    connections: withLegacyScopes(
-      config.store.connections,
-      Object.keys(config.scopes),
-    ),
+    connections: config.store.connections,
     pendingActions: config.store.pendingActions,
     keys: {
       access: deriveKey(config.secret, "access token"),
