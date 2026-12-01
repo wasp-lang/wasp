@@ -15,7 +15,7 @@ import System.Exit (ExitCode (..))
 import System.IO.Temp (withSystemTempDirectory)
 import qualified System.Info
 import System.Timeout (timeout)
-import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldThrow)
+import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldSatisfy, shouldThrow)
 import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitUntil)
 import qualified Wasp.Job as Job
@@ -24,6 +24,18 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_Job :: Spec
 spec_Job = do
+  describe "run" $ do
+    it "writes each output to the stream it was emitted on, prefixed if its job has a type" $ do
+      writtenOutputs <- newIORef []
+      let recordOutput outputStream output = modifyIORef' writtenOutputs ((outputStream, output) :)
+      Job.run recordOutput $ do
+        Job.emitOutput Stdout "plain\n"
+        Job.prefixWith Job.Server $ Job.emitOutput Stderr "prefixed\n"
+      outputs <- reverse <$> readIORef writtenOutputs
+      map fst outputs `shouldBe` [Stdout, Stderr]
+      head (map snd outputs) `shouldBe` "plain\n"
+      last (map snd outputs) `shouldSatisfy` \output -> "Server" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
+
   describe "captureOutput" $ do
     it "collects stdout and stderr in the order they were emitted" $ do
       let job = do
