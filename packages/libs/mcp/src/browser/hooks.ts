@@ -1,0 +1,108 @@
+// The logic of the MCP pages, as hooks. The default components are views over
+// them, and apps can build their own UI on the same hooks.
+import * as React from "react";
+import type { McpAppCall } from "../appEndpoints";
+import type { AuthorizeRequestView } from "../views";
+
+export type McpHooksOptions = {
+  /** Calls the app's `/mcp-app` endpoints in the user's session. */
+  call: McpAppCall;
+};
+
+export type Loadable<T> =
+  | { status: "loading" }
+  | { status: "ready"; data: T }
+  | { status: "error"; message: string };
+
+const errorMessage = (e: unknown) =>
+  e instanceof Error ? e.message : "Something went wrong.";
+
+// The pages act for the user, so they refuse to run inside a frame, where
+// another site could trick the user into clicking (clickjacking). Wasp can't
+// set `frame-ancestors` on the client's hosting, so the page checks itself.
+const FRAMED_MESSAGE =
+  "This page can't be opened inside another site. Open it in its own tab.";
+
+function isFramed(): boolean {
+  return window.top !== window.self;
+}
+
+/** Loads once on mount. */
+function useLoad<T>(load: () => Promise<T>): Loadable<T> {
+  const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
+  React.useEffect(() => {
+    load()
+      .then((data) => setState({ status: "ready", data }))
+      .catch((e) => setState({ status: "error", message: errorMessage(e) }));
+    // Loads once: `load` only reads values fixed for the page's lifetime.
+  }, []);
+  return state;
+}
+
+export type McpConsent = {
+  /** The authorization request the page was opened with, once checked. */
+  request: Loadable<AuthorizeRequestView>;
+  submitting: boolean;
+  submitError: string | null;
+  /** Allows the agent and sends the browser back to it. */
+  approve: () => Promise<void>;
+  /** Denies the agent and sends the browser back to it. */
+  deny: () => Promise<void>;
+};
+
+export function createMcpHooks({ call }: McpHooksOptions) {
+  /**
+   * The consent logic, for the page `app.mcp.consentRoute` points to. It reads
+   * the authorization request from the page's query string. `McpConsentForm`
+   * is built on it.
+   */
+  function useMcpConsent(): McpConsent {
+    // The consent page is the OAuth authorization endpoint: the request is its query.
+    const query = React.useMemo(() => window.location.search, []);
+    const [submitting, setSubmitting] = React.useState(false);
+    const [submitError, setSubmitError] = React.useState<string | null>(null);
+
+    const request = useLoad(async () => {
+      if (isFramed()) throw new Error(FRAMED_MESSAGE);
+      const described = await call("authorize/describe", { query });
+      // Problems the client should hear about go back to it. A bad client or
+      // redirect URI throws instead, so it's shown here and never redirected.
+      if (!described.ok) {
+        window.location.assign(described.redirectTo);
+        return new Promise<never>(() => {});
+      }
+      return described;
+    });
+
+    async function decide(decision: "approve" | "deny") {
+      if (isFramed()) {
+        setSubmitError(FRAMED_MESSAGE);
+        return;
+      }
+      setSubmitting(true);
+      setSubmitError(null);
+      try {
+        const { redirectTo } =
+          decision === "approve"
+            ? await call("authorize/approve", { query })
+            : await call("authorize/deny", { query });
+        window.location.assign(redirectTo);
+      } catch (e) {
+        setSubmitting(false);
+        setSubmitError(errorMessage(e));
+      }
+    }
+
+    return {
+      request,
+      submitting,
+      submitError,
+      approve: () => decide("approve"),
+      deny: () => decide("deny"),
+    };
+  }
+
+  return { useMcpConsent };
+}
+
+export type McpHooks = ReturnType<typeof createMcpHooks>;

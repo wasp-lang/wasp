@@ -33,7 +33,8 @@
     "zod": "^4.3.6"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0"
+    "@modelcontextprotocol/server": "2.4.0",
+    "request-filtering-agent": "3.3.1"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
