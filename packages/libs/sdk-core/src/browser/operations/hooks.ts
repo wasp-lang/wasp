@@ -1,4 +1,5 @@
 import {
+  type MutationFunction,
   type QueryClient,
   type QueryKey,
   useQuery as rqUseQuery,
@@ -8,15 +9,29 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import type { HttpError } from "../../HttpError.js";
-import type { Action, Query } from "../../operations/rpc.js";
+import type {
+  Action,
+  OperationCallOptions,
+  Query,
+} from "../../operations/rpc.js";
+import type { IfAny } from "../../utils/types.js";
 import { reportClientError } from "../errors.js";
 import { makeQueryCacheKey } from "./queries.js";
 export { configureQueryClient } from "./queryClient.js";
 
+/**
+ * Options for the `useQuery` hook: React Query's `useQuery` options, plus the
+ * `timeout` for each call of the Query.
+ */
+export type QueryHookOptions = {
+  timeout?: OperationCallOptions["timeout"];
+  [reactQueryOption: string]: any;
+};
+
 export function useQuery<Input, Output>(
   query: Query<Input, Output>,
   queryFnArgs?: Input,
-  options?: any,
+  options?: QueryHookOptions,
 ): UseQueryResult<Output, HttpError | Error> {
   if (typeof query !== "function") {
     throw new TypeError("useQuery requires queryFn to be a function.");
@@ -28,6 +43,8 @@ export function useQuery<Input, Output>(
     );
   }
 
+  const { timeout, ...rqOptions } = options ?? {};
+
   return rqUseQuery({
     // todo: The full queryCacheKey is constructed in two places, both here and
     // inside the Query. See https://github.com/wasp-lang/wasp/issues/2017
@@ -36,8 +53,8 @@ export function useQuery<Input, Output>(
     queryKey: makeQueryCacheKey(query, queryFnArgs as Input),
     // FIXME: query fns don't handle the `undefined` case correctly
     // https://github.com/wasp-lang/wasp/issues/2017
-    queryFn: () => query(queryFnArgs as Input),
-    ...options,
+    queryFn: () => query(queryFnArgs as Input, { timeout }),
+    ...rqOptions,
   });
 }
 
@@ -46,15 +63,18 @@ export function useQuery<Input, Output>(
  *
  * @param actionFn The Wasp Action you wish to enhance/decorate.
  * @param actionOptions An options object for enhancing/decorating the given Action.
- * @returns A decorated Action with added behavior but an unchanged API.
+ * @returns A decorated Action with added behavior. It takes the same payload as
+ * the Action, but no call options: `actionOptions` sets them for every call.
  */
 export function useAction<Input = unknown, Output = unknown>(
   actionFn: Action<Input, Output>,
   actionOptions?: ActionOptions<Input>,
-): typeof actionFn {
+): UseActionResult<Input, Output> {
   const queryClient = useQueryClient();
+  const callOptions: OperationCallOptions = { timeout: actionOptions?.timeout };
 
-  let mutationFn = actionFn;
+  let mutationFn: MutationFunction<Output, Input> = (args) =>
+    actionFn(args, callOptions);
   let options = {};
   if (actionOptions?.optimisticUpdates) {
     const optimisticUpdatesDefinitions = actionOptions.optimisticUpdates.map(
@@ -63,6 +83,7 @@ export function useAction<Input = unknown, Output = unknown>(
     mutationFn = makeOptimisticUpdateMutationFn(
       actionFn,
       optimisticUpdatesDefinitions,
+      callOptions,
     );
     options = makeRqOptimisticUpdateOptions(
       queryClient,
@@ -82,8 +103,25 @@ export function useAction<Input = unknown, Output = unknown>(
   // This assertion is necessary because, when the Input is void, we want to
   // present the function as not accepting a payload (which isn't consistent
   // with how it's defined).
-  return ((args: Input) => mutation.mutateAsync(args)) as typeof actionFn;
+  return ((args: Input) => mutation.mutateAsync(args)) as UseActionResult<
+    Input,
+    Output
+  >;
 }
+
+/**
+ * The function returned by `useAction`. It's called like the Action, but
+ * without call options, which `useAction` takes in its options instead.
+ */
+export type UseActionResult<Input, Output> = IfAny<
+  Input,
+  (args?: any) => Promise<Output>,
+  [Input] extends [never]
+    ? (args?: unknown) => Promise<Output>
+    : [Input] extends [void]
+      ? () => Promise<Output>
+      : (args: Input) => Promise<Output>
+>;
 
 // todo: Improve this type. Details here:
 // https://github.com/wasp-lang/wasp/issues/2017
@@ -101,7 +139,8 @@ export type OptimisticUpdateDefinition<ActionInput, CachedData> = {
  *
  */
 export type ActionOptions<ActionInput> = {
-  optimisticUpdates: OptimisticUpdateDefinition<ActionInput, any>[];
+  optimisticUpdates?: OptimisticUpdateDefinition<ActionInput, any>[];
+  timeout?: OperationCallOptions["timeout"];
 };
 
 /**
@@ -109,7 +148,8 @@ export type ActionOptions<ActionInput> = {
  */
 type GetQuerySpecifier<ActionInput, CachedData> = (
   item: ActionInput,
-) => QuerySpecifier<unknown, CachedData>;
+  // `any` so that it accepts every Query, both with and without input.
+) => QuerySpecifier<any, CachedData>;
 
 // todo: Improve the type's signature for when the cache is empty. Details here:
 // https://github.com/wasp-lang/wasp/issues/2017
@@ -168,6 +208,7 @@ type InternalAction<Input, Output> = Action<Input, Output> & {
   internal<CachedData extends unknown>(
     item: Input,
     optimisticUpdateDefinitions: SpecificOptimisticUpdateDefinition<CachedData>[],
+    callOptions?: OperationCallOptions,
   ): Promise<Output>;
 };
 
@@ -221,8 +262,9 @@ function makeOptimisticUpdateMutationFn<Input, Output, CachedData>(
     Input,
     CachedData
   >[],
-): typeof actionFn {
-  return function performActionWithOptimisticUpdates(item: Input) {
+  callOptions: OperationCallOptions,
+): MutationFunction<Output, Input> {
+  return function performActionWithOptimisticUpdates(item) {
     const specificOptimisticUpdateDefinitions = optimisticUpdateDefinitions.map(
       (generalDefinition) =>
         getOptimisticUpdateDefinitionForSpecificItem(generalDefinition, item),
@@ -230,11 +272,9 @@ function makeOptimisticUpdateMutationFn<Input, Output, CachedData>(
     return (actionFn as InternalAction<Input, Output>).internal(
       item,
       specificOptimisticUpdateDefinitions,
+      callOptions,
     );
-    // This assertion is necessary because, when the Input is void, we want to
-    // present the function as not accepting a payload (which isn't consistent
-    // with how it's defined).
-  } as typeof actionFn;
+  };
 }
 
 /**

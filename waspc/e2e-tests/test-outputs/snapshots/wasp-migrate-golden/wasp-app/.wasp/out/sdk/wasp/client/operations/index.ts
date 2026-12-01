@@ -23,5 +23,7 @@ export {
 
 export type {
     // PUBLIC API
+    OperationCallOptions,
+    // PUBLIC API
     QueryMetadata,
 } from '@wasp/lib-sdk-core'

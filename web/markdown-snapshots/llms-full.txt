@@ -2501,7 +2501,7 @@ Two important things then happen:
 
 - Wasp **generates a server-side NodeJS function** with the Query's name.
 
-- Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`). This function takes at most one argument: any serializable data you wish to use inside the Query (usually an object). Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
+- Wasp **generates a client-side JavaScript function** with the Query's name (e.g., `getFilteredTasks`). Its first argument is any serializable data you wish to use inside the Query (usually an object). Wasp will send this data over the network and pass it into the Query's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout](#timeouts). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Query's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
 
@@ -2629,10 +2629,6 @@ const doneTasks = await getFilteredTasks({ isDone: true })
 ```
 
 Wasp supports **automatic full-stack type safety**. You only need to specify the Query's type in its server-side definition, and the client code will automatically know its API payload types.
-
-:::note[Long-running work]
-There is no default timeout, so Query calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
-:::
 
 ##### Using Queries on the server
 
@@ -2773,7 +2769,36 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
-When a Query fails, `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. To change this, set `retry` for a [single Query](https://wasp.sh/docs/api/wasp/client/operations#usequery) or [for all Queries](https://wasp.sh/docs/advanced/client-customization/client-config#overriding-default-behaviour-for-queries).
+When a Query fails, `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out](#timeouts) aren't retried either. To change this, set `retry` for a [single Query](https://wasp.sh/docs/api/wasp/client/operations#usequery) or [for all Queries](https://wasp.sh/docs/advanced/client-customization/client-config#overriding-default-behaviour-for-queries).
+
+##### Timeouts
+
+There is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
+
+```ts
+import { getFilteredTasks } from "wasp/client/operations";
+
+const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
+```
+
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
+
+If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
+
+`useQuery` takes the `timeout` in its options, next to *react-query*'s options:
+
+```tsx title="src/MainPage.tsx"
+import { getAllTasks, useQuery } from "wasp/client/operations";
+
+export const MainPage = () => {
+  const { data: tasks } = useQuery(getAllTasks, undefined, { timeout: 5_000 });
+  // ...
+};
+```
+
+When a call times out, the client stops waiting, but the Query might keep running on the server.
+
+For work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
 
 #### Using Entities in Queries
 
@@ -2935,7 +2960,7 @@ Two important things then happen:
 
 - Wasp **generates a server-side NodeJS function** with the Action's name.
 
-- Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`). This function takes at most one argument: any serializable data you wish to use inside the Action (usually an object). Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
+- Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`). Its first argument is any serializable data you wish to use inside the Action (usually an object). Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations). Its optional second argument sets a [timeout](#timeouts). Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
 
@@ -3111,10 +3136,6 @@ export const TaskPage = ({ id }: { id: number }) => {
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
-:::note[Long-running work]
-There is no default timeout, so Action calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
-:::
-
 ##### Using Actions on the server
 
 Calling an Action on the server is similar to calling it on the client.
@@ -3197,6 +3218,32 @@ if (error instanceof HttpError && error.status === 429) {
 The body of the `Response` is already read into `message` and `data`, so don't read it again.
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
+
+##### Timeouts
+
+There is no default timeout, so an Action call waits for the server's response for as long as the browser allows. Like with [Queries](https://wasp.sh/docs/features/data/operations/queries#timeouts), you can pass a `timeout` (in milliseconds) as the second argument:
+
+```ts title="src/ReportButton.tsx"
+import { generateReport } from "wasp/client/operations";
+
+async function handleClick() {
+  try {
+    const report = await generateReport(
+      { month: "2026-11" },
+      { timeout: 60_000 },
+    );
+    // ...
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      window.alert("The report is taking too long. Check again later.");
+    }
+  }
+}
+```
+
+You can also pass `timeout` to [`useAction`](#the-useaction-hook-and-optimistic-updates)'s options, e.g. `useAction(generateReport, { timeout: 60_000 })`.
+
+When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed-out Action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
 
 #### Using Entities in Actions
 
@@ -15594,7 +15641,11 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 16. Enjoy your updated Wasp app
+#### 16. Wrap Operations without a payload in callbacks
+
+Passing a Query or Action without a payload directly as a callback, like `onClick={clearCompletedTasks}`, might now fail to type-check. Wrap it in a function instead: `onClick={() => clearCompletedTasks()}`.
+
+#### 17. Enjoy your updated Wasp app
 
 That's it!
 
@@ -30379,7 +30430,7 @@ export function VerifyEmailPage() {
 
 #### ClientOperation
 
-> **ClientOperation**<`Input`, `Output`> = [`IfAny`](#ifany)<`Input`, (`args?`) => `Promise`<`Output`>, [`ClientOperationWithNonAnyInput`](#clientoperationwithnonanyinput)<`Input`, `Output`>>
+> **ClientOperation**<`Input`, `Output`> = [`IfAny`](#ifany)<`Input`, (`args?`, `options?`) => `Promise`<`Output`>, [`ClientOperationWithNonAnyInput`](#clientoperationwithnonanyinput)<`Input`, `Output`>>
 
 ##### Type Parameters
 
@@ -30395,7 +30446,7 @@ export function VerifyEmailPage() {
 
 #### ClientOperationWithNonAnyInput
 
-> **ClientOperationWithNonAnyInput**<`Input`, `Output`> = \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+> **ClientOperationWithNonAnyInput**<`Input`, `Output`> = \[`Input`] *extends* \[`never`] ? (`args?`, `options?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? (`args?`, `options?`) => `Promise`<`Output`> : (`args`, `options?`) => `Promise`<`Output`>
 
 ##### Type Parameters
 
@@ -30450,6 +30501,28 @@ The raw values of the form's inputs, including the ones users add through `addit
 ##### Index Signature
 
 \[`key`: `string`]: `string`
+
+---
+
+#### OperationCallOptions
+
+> **OperationCallOptions** = `object`
+
+Options for a single call of a client Query or Action, passed as its second argument.
+
+##### Example
+
+```ts
+const report = await generateReport(args, { timeout: 60_000 });
+```
+
+##### Properties
+
+###### timeout?
+
+> `optional` **timeout?**: `number` | `false`
+
+The time in milliseconds to wait for the server's response before the call fails with ky's `TimeoutError`. `false` waits forever.
 
 ---
 
@@ -30647,7 +30720,7 @@ The Action itself. You can call it directly.
 
 ###### useAction
 
-> **useAction**: (`actionOptions?`) => [`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
+> **useAction**: (`actionOptions?`) => (`args`) => `Promise`<`Output`>
 
 Enhances the Action with [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction) (e.g. to add optimistic updates).
 
@@ -30657,15 +30730,19 @@ Enhances the Action with [useAction](https://wasp.sh/docs/api/wasp/client/operat
 
 The options for [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction).
 
-###### optimisticUpdates
+###### optimisticUpdates?
 
 [`OptimisticUpdateDefinition`](https://wasp.sh/docs/api/wasp/client/operations#optimisticupdatedefinition)<`Input`, `any`>\[]
 
+###### timeout?
+
+`number` | `false`
+
 ###### Returns
 
-[`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
+A function that takes the same payload as the Action, as in [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction).
 
-A function with the same API as the Action.
+(`args`) => `Promise`<`Output`>
 
 ---
 
@@ -30713,7 +30790,7 @@ The arguments object (payload) to pass to the Query.
 
 `any`
 
-A *react-query* `options` object for this particular Query.
+A *react-query* `options` object for this particular Query, plus Wasp's `timeout`, as in [useQuery](https://wasp.sh/docs/api/wasp/client/operations#usequery).
 
 ###### Returns
 
@@ -30726,11 +30803,45 @@ Client-side APIs for calling your [Queries](https://wasp.sh/docs/features/data/o
 
 Wasp generates one export for each Query and Action you declare, named after it (e.g. `getFoo` for a Query declared as `getFoo`). Each Query export is a [Query](#query), and each Action export is an [Action](#action).
 
-The client-side function takes at most one argument: the payload, which can be any serializable data you wish to use inside the Operation (usually an object). Whether it's required depends on the Operation's `Input` type (see [QueryFunction](#queryfunction)). Wasp sends the payload over the network and passes it into the Operation's implementation as its first positional argument. If the payload is missing or falsy (e.g. `0` or `false`), the implementation receives `{}` instead. The usage doesn't change depending on whether the Operation uses auth or not: Wasp authenticates the logged-in user in the background.
+The client-side function's first argument is the payload, which can be any serializable data you wish to use inside the Operation (usually an object). Whether it's required depends on the Operation's `Input` type (see [QueryFunction](#queryfunction)). Wasp sends the payload over the network and passes it into the Operation's implementation as its first positional argument. If the payload is missing or falsy (e.g. `0` or `false`), the implementation receives `{}` instead. The optional second argument sets a timeout (see [OperationCallOptions](#operationcalloptions)). The usage doesn't change depending on whether the Operation uses auth or not: Wasp authenticates the logged-in user in the background.
 
 To call Queries and Actions from server code, use [`wasp/server/operations`](https://wasp.sh/docs/api/wasp/server/operations) instead.
 
 ### Type Aliases
+
+#### OperationCallOptions
+
+> **OperationCallOptions** = `object`
+
+The options for a single call of a [Query](#query) or an [Action](#action), passed as its second argument.
+
+By default, a call waits for the server's response for as long as the browser allows. Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
+
+##### Example
+
+```ts
+import { generateReport } from "wasp/client/operations";
+
+const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
+```
+
+##### See
+
+[Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts)
+
+##### Properties
+
+###### timeout? {#timeout-1}
+
+> `optional` **timeout?**: `number` | `false`
+
+The number of milliseconds to wait for the server's response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds, not "no timeout".
+
+###### Default Value
+
+`false` (no timeout)
+
+---
 
 #### OptimisticUpdateDefinition
 
@@ -30764,7 +30875,7 @@ The type of the Query's cached data.
 
 ###### getQuerySpecifier
 
-> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 A function returning the [QuerySpecifier](#queryspecifier) of the Query you want to update.
 
@@ -30780,7 +30891,7 @@ The argument you pass into the decorated Action. You can use the properties of t
 
 ###### Returns
 
-[`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+[`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 ###### updateQuery
 
@@ -30890,7 +31001,7 @@ export default async function mySetupFunction(): Promise<void> {
 
 #### useAction()
 
-> **useAction**<`Input`, `Output`>(`action`, `actionOptions?`): [`Action`](#action)<`Input`, `Output`>
+> **useAction**<`Input`, `Output`>(`action`, `actionOptions?`): [`UseActionResult`](#useactionresult)<`Input`, `Output`>
 
 Adds extra behavior to an Action. Currently, it only supports specifying optimistic updates (see [OptimisticUpdateDefinition](#optimisticupdatedefinition)).
 
@@ -30902,11 +31013,11 @@ Wasp's optimistic update API is deliberately small and focuses exclusively on up
 
 ##### Type Parameters
 
-###### Input {#input-4}
+###### Input {#input-5}
 
 `Input` = `unknown`
 
-###### Output {#output-4}
+###### Output {#output-5}
 
 `Output` = `unknown`
 
@@ -30926,9 +31037,9 @@ An object configuring the extra features you want to add to the given Action. Wh
 
 ##### Returns
 
-[`Action`](#action)<`Input`, `Output`>
+[`UseActionResult`](#useactionresult)<`Input`, `Output`>
 
-A function with the same API as `action`, with the added behavior.
+A function that takes the same payload as `action`, with the added behavior. It doesn't take [OperationCallOptions](#operationcalloptions): set the `timeout` in `actionOptions` instead, and it applies to every call.
 
 ##### Example
 
@@ -30998,15 +31109,15 @@ Wasp's `useQuery` hook is a thin wrapper around the `useQuery` hook from [*react
 
 Wasp invalidates the Query's cache automatically when you call an Action that uses the same Entities (see [Cache Invalidation](https://wasp.sh/docs/features/data/operations/actions#cache-invalidation)).
 
-When a Query fails (see [Error Handling](https://wasp.sh/docs/features/data/operations/queries#error-handling)), `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. To change this, set `retry` in `options` for a single Query, or for all Queries with [configureQueryClient](#configurequeryclient).
+When a Query fails (see [Error Handling](https://wasp.sh/docs/features/data/operations/queries#error-handling)), `useQuery` retries it a few times before giving up. Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that time out aren't retried either. To change this, set `retry` in `options` for a single Query, or for all Queries with [configureQueryClient](#configurequeryclient).
 
 ##### Type Parameters
 
-###### Input {#input-5}
+###### Input {#input-6}
 
 `Input`
 
-###### Output {#output-5}
+###### Output {#output-6}
 
 `Output`
 
@@ -31026,9 +31137,9 @@ The payload you wish to pass into the Query.
 
 ###### options?
 
-`any`
+[`QueryHookOptions`](#queryhookoptions)
 
-A *react-query* `options` object. Use this to change [the default behavior](https://tanstack.com/query/v4/docs/framework/react/guides/important-defaults) for this particular Query. If you want to change the global defaults, use [configureQueryClient](#configurequeryclient).
+A *react-query* `options` object, plus Wasp's `timeout` (see [QueryHookOptions](#queryhookoptions)). Use this to change [the default behavior](https://tanstack.com/query/v4/docs/framework/react/guides/important-defaults) for this particular Query. If you want to change the global defaults, use [configureQueryClient](#configurequeryclient).
 
 ##### Returns
 
@@ -31071,7 +31182,7 @@ export default MainPage;
 
 #### Action {#action}
 
-> **Action**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+> **Action**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`, `options?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`, `options?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? (`args?`, `options?`) => `Promise`<`Output`> : (`args`, `options?`) => `Promise`<`Output`>
 
 :::note[Placeholder]
 You can't import this name. Wasp generates the real exports from your Wasp Spec, named as the top of this page explains. This entry documents their general type.
@@ -31171,25 +31282,37 @@ The type of the Action's input payload.
 
 ##### Properties
 
-###### optimisticUpdates
+###### optimisticUpdates?
 
-> **optimisticUpdates**: [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[]
+> `optional` **optimisticUpdates?**: [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[]
 
 An array of objects where each object defines an optimistic update to perform on the Query cache.
+
+###### timeout? {#timeout}
+
+> `optional` **timeout?**: `number` | `false`
+
+The `timeout` for each call of the Action, as in [OperationCallOptions.timeout](#timeout-1).
+
+###### Default Value
+
+`false` (no timeout)
 
 ---
 
 #### QueryFunction
 
-> **QueryFunction**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+> **QueryFunction**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`, `options?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`, `options?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? (`args?`, `options?`) => `Promise`<`Output`> : (`args`, `options?`) => `Promise`<`Output`>
 
 The function you call to run a Query from the client (the same as an [Action](#action)).
 
 It returns a `Promise` with the Query's result, and its `Input` type decides how it takes the Query's payload:
 
-- `void`: It takes no arguments.
+- `void`: It takes no payload. To pass call options, use `undefined` as the payload: `getFoo(undefined, { timeout: 5_000 })`.
 - `any` or `never`: The payload is an optional argument.
 - Any other type: The payload is a required argument.
+
+Its optional second argument is the [OperationCallOptions](#operationcalloptions).
 
 ##### Type Parameters
 
@@ -31204,6 +31327,32 @@ The type of the Query's input payload.
 `Output`
 
 The type of the Query's return value.
+
+---
+
+#### QueryHookOptions
+
+> **QueryHookOptions** = `object`
+
+The options for [useQuery](#usequery): *react-query*'s `useQuery` options, plus Wasp's `timeout`.
+
+##### Indexable
+
+> \[`reactQueryOption`: `string`]: `any`
+
+Any of *react-query*'s `useQuery` options, e.g. `enabled` or `retry`.
+
+##### Properties
+
+###### timeout?
+
+> `optional` **timeout?**: `number` | `false`
+
+The `timeout` for each call of the Query, as in [OperationCallOptions.timeout](#timeout-1).
+
+###### Default Value
+
+`false` (no timeout)
 
 ---
 
@@ -31226,6 +31375,28 @@ The type of the Query's input payload.
 `Output`
 
 The type of the Query's return value.
+
+---
+
+#### UseActionResult
+
+> **UseActionResult**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+
+The function [useAction](#useaction) returns. It's called like an [Action](#action), but without the [OperationCallOptions](#operationcalloptions), which you set in [useAction](#useaction)'s options instead.
+
+##### Type Parameters
+
+###### Input {#input-4}
+
+`Input`
+
+The type of the Action's input payload.
+
+###### Output {#output-4}
+
+`Output`
+
+The type of the Action's return value.
 
 
 ## wasp/client/router

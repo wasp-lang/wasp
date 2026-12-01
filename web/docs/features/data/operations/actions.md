@@ -73,8 +73,9 @@ Two important things then happen:
 - Wasp **generates a server-side NodeJS function** with the Action's name.
 
 - Wasp **generates a client-side JavaScript function** with the Action's name (e.g., `markTaskAsDone`).
-  This function takes at most one argument: any serializable data you wish to use inside the Action (usually an object).
+  Its first argument is any serializable data you wish to use inside the Action (usually an object).
   Wasp will send this data over the network and pass it into the Action's implementation as its first positional argument (more on this when we look at the implementations).
+  Its optional second argument sets a [timeout](#timeouts).
   Such an abstraction works thanks to an HTTP API route handler Wasp generates on the server, which calls the Action's NodeJS implementation under the hood.
 
 Generating these two functions ensures a similar calling interface across the entire app (both client and server).
@@ -351,10 +352,6 @@ When using Actions on the client, you'll most likely want to use them inside a c
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
-:::note Long-running work
-There is no default timeout, so Action calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
-:::
-
 #### Using Actions on the server
 
 Calling an Action on the server is similar to calling it on the client.
@@ -469,6 +466,29 @@ if (error instanceof HttpError && error.status === 429) {
 The body of the `Response` is already read into `message` and `data`, so don't read it again.
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
+
+#### Timeouts
+
+There is no default timeout, so an Action call waits for the server's response for as long as the browser allows. Like with [Queries](./queries.md#timeouts), you can pass a `timeout` (in milliseconds) as the second argument:
+
+```ts title="src/ReportButton.tsx" auto-js
+import { generateReport } from "wasp/client/operations";
+
+async function handleClick() {
+  try {
+    const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
+    // ...
+  } catch (error: unknown) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      window.alert("The report is taking too long. Check again later.");
+    }
+  }
+}
+```
+
+You can also pass `timeout` to [`useAction`](#the-useaction-hook-and-optimistic-updates)'s options, e.g. `useAction(generateReport, { timeout: 60_000 })`.
+
+When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed-out Action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](../../jobs.md) instead.
 
 ### Using Entities in Actions
 

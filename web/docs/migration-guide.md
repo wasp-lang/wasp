@@ -673,6 +673,10 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 16. Enjoy your updated Wasp app
+### 16. Wrap Operations without a payload in callbacks
+
+Passing a Query or Action without a payload directly as a callback, like `onClick={clearCompletedTasks}`, might now fail to type-check. Wrap it in a function instead: `onClick={() => clearCompletedTasks()}`.
+
+### 17. Enjoy your updated Wasp app
 
 That's it!

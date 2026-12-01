@@ -5,7 +5,7 @@ import { Outlet, createBrowserRouter, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { jsx, jsxs } from "react/jsx-runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import ky, { isHTTPError } from "ky";
+import ky, { isHTTPError, isTimeoutError } from "ky";
 import mitt from "mitt";
 import * as z from "zod";
 import "superjson";
@@ -348,6 +348,7 @@ function withWaspQueryDefaults(config) {
 }
 function shouldRetryQuery(failureCount, error) {
 	if (failureCount >= MAX_QUERY_RETRIES) return false;
+	if (isTimeoutError(error)) return false;
 	return !(error instanceof HttpError && error.status >= 400 && error.status < 500 && !RETRYABLE_CLIENT_ERROR_STATUS_CODES.has(error.status));
 }
 // node_modules/@wasp/lib-sdk-core/dist/browser/auth/session.mjs

@@ -130,7 +130,7 @@ interface CrudQuery<Input, Output> {
    *
    * @param queryFnArgs The arguments object (payload) to pass to the Query.
    * @param options A _react-query_ `options` object for this particular
-   * Query.
+   * Query, plus Wasp's `timeout`, as in {@link useQuery}.
    */
   useQuery: (
     queryFnArgs?: Input,
@@ -154,11 +154,13 @@ interface CrudAction<Input, Output> {
    * updates).
    *
    * @param actionOptions The options for {@link useAction}.
-   * @returns A function with the same API as the Action.
+   * @returns A function that takes the same payload as the Action, as in
+   * {@link useAction}.
    */
   useAction: (actionOptions?: {
-    optimisticUpdates: OptimisticUpdateDefinition<Input, any>[];
-  }) => Action<Input, Output>;
+    optimisticUpdates?: OptimisticUpdateDefinition<Input, any>[];
+    timeout?: number | false;
+  }) => (args: Input) => Promise<Output>;
 }
 
 export {};

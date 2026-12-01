@@ -57,6 +57,7 @@ export {
   type Action,
   type GenericBackendOperation,
   type GenericOperationRpc,
+  type OperationCallOptions,
   type OperationRpcFor,
   type Query,
   type QueryFunction,

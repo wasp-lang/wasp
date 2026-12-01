@@ -3,15 +3,14 @@ import type {
   GenericBackendOperation,
   GenericOperationRpc,
   OperationRpcFor,
-  Query,
   QueryMetadata,
 } from "../../operations/rpc.js";
 import { addResourcesUsedByQuery } from "./internal/resources.js";
 
 // todo: find ways to remove this duplication and make the type more precise.
 // Details here: https://github.com/wasp-lang/wasp/issues/2017
-export function makeQueryCacheKey<Input, Output>(
-  query: Query<Input, Output>,
+export function makeQueryCacheKey<Input>(
+  query: Pick<QueryMetadata, "queryCacheKey">,
   payload: Input,
 ): (string | Input)[] {
   return payload !== undefined

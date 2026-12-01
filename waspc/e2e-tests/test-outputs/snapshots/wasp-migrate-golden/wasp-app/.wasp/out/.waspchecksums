@@ -32,7 +32,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "caa7f0051a891ae4915534d69f2e8c3477dcae3e3e71cae25d0932ecce497d89"
+        "776852856fe390c57c94ee816fa19dd43361435a995dff0bfdd4be7c259a57df"
     ],
     [
         [
@@ -116,7 +116,7 @@
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "cbfa54fc151cb8357bc554dbb1c3b7bb50b1bd9cad5afa307373f3e6b1b600bf"
+        "c7b996a45d27d29ac36b91a615491b0ea41964e528f2a5415b581fc4c152f6ef"
     ],
     [
         [
@@ -130,21 +130,21 @@
             "file",
             "sdk/wasp/client/operations/index.ts"
         ],
-        "5f3a8475447ff24ffb2acbc74321658ce7fbad85be55689a7fb157e1673a2c01"
+        "3b8b5af947899f3e062068b4a00d412332bc9576d0de67cee0e5466390029661"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/internal/index.ts"
         ],
-        "8e200ad9429bd1fee633ea69539149a0705e2ab7e50241012fe241339750ab24"
+        "061f5773483070e1c05abef71d7a356f5a12976134e23b9b4f443f3881a4b6db"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/core.ts"
         ],
-        "7bee826afc1eb9ce793fb26fd67e684b7d0c375efae8db24e42f4bcbaab28fa8"
+        "6d58d69bc8870e2bd29e4f33d725e81bd4344068f1a9ae72cfb7c8f0337c17a4"
     ],
     [
         [

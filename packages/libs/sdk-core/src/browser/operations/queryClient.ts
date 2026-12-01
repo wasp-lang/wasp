@@ -1,4 +1,5 @@
 import { QueryClient, type QueryClientConfig } from "@tanstack/react-query";
+import { isTimeoutError } from "ky";
 import { HttpError } from "../../HttpError.js";
 
 // Same as react-query's default.
@@ -53,6 +54,12 @@ function withWaspQueryDefaults(config: QueryClientConfig): QueryClientConfig {
 // delays showing the error to the user.
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) {
+    return false;
+  }
+
+  // The server may still be running a Query that timed out, so retrying it
+  // would run it again.
+  if (isTimeoutError(error)) {
     return false;
   }
 
