@@ -1,7 +1,7 @@
 ---
 title: "Wasp 0.23: Static prerendering for crawlers and better performance"
 authors: [cprecioso]
-image: /img/prerendering-announcement-banner.webp
+image: /img/blog/2026-05-25-wasp-static-prerendering/prerendering-announcement-banner.webp
 tags: [wasp, seo, prerendering, webdev, react]
 description: "Wasp 0.23 ships static prerendering: add prerender: true to any route and get real HTML for search engines, AI crawlers, and faster load times."
 ---
@@ -66,7 +66,7 @@ This is also a foundation. The SSR infrastructure we built opens the door to mor
 
 ## Giving back
 
-At the core of our prerendering approach is a Vite plugin built on the [Vite Environments API](https://vite.dev/guide/api-environment). It handles the SSR rendering pipeline, HTML generation, and hydration wiring. We designed it from the get go [as a self-contained project](https://github.com/wasp-lang/wasp/tree/main/waspc/data/Generator/libs/vite-ssr), and we're planning to extract it from our codebase and open-source this foundation once we stabilize it, so that other projects and frameworks can build on top of it too. Stay tuned.
+At the core of our prerendering approach is a Vite plugin built on the [Vite Environments API](https://vite.dev/guide/api-environment). It handles the SSR rendering pipeline, HTML generation, and hydration wiring. We designed it from the get go [as a self-contained project](https://github.com/wasp-lang/wasp/tree/be27ce07b62f4c786002f527fd342723825d0bb9/waspc/data/Generator/libs/vite-ssr), and we're planning to extract it from our codebase and open-source this foundation once we stabilize it, so that other projects and frameworks can build on top of it too. Stay tuned.
 
 ## Try it out
 

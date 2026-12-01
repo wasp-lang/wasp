@@ -22,8 +22,7 @@ const testimonials = [
     text: "With Next.js App Router, I was constantly fighting the LLM to get the syntax right. With Wasp, you can ask Claude... and it actually knows.",
     name: "TK Garrett",
     role: "Founder @ PlotTree",
-    img: "https://plottree.ai/hand-with-quill.svg",
-    url: "https://plottree.ai",
+    url: "/blog/2026/04/23/14k-stars-open-saas-ai-era",
     aiTools: ["Claude", "Cursor"],
   },
   {
@@ -124,7 +123,7 @@ const VCTestimonials = () => {
         <Link to="https://discord.gg/rzdnErX" className="flex h-full">
           <div className="flex h-full flex-1 flex-col items-center justify-center rounded-none border-l-2 border-yellow-500 bg-white p-6">
             <img
-              src="img/discord-logo.webp"
+              src="img/site/logos/discord-logo.webp"
               alt="Discord"
               className="mb-3 h-10 w-10"
             />
@@ -149,7 +148,7 @@ const VCTestimonials = () => {
           Backed by{" "}
           <img
             className="ml-2 w-20"
-            src="img/lp/yc-logo-rounded.webp"
+            src="img/site/logos/yc-logo-rounded.webp"
             alt="Y Combinator"
           />
         </span>

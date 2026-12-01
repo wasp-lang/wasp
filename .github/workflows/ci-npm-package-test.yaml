@@ -15,10 +15,10 @@ jobs:
       matrix:
         runner:
           - # Regular Linux with Glibc
-            os: ubuntu-latest
+            os: ubuntu-24.04
 
           - # Linux with Musl
-            os: ubuntu-latest
+            os: ubuntu-24.04
             container: alpine:3.23
 
           - # Linux ARM64 with Glibc
@@ -39,12 +39,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-tools
+      - uses: $/.github/actions/setup-tools
 
       - name: Install Wasp CLI from pkg.pr.new
         env:
           COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
+        run:
+          # We are testing the published package itself, so there is no lockfile.
+          # zizmor: ignore[adhoc-packages]
+          |
           set -eux
 
           # Create a test project to install into

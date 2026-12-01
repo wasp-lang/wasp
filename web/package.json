@@ -3,11 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "engines": {
-    "node": ">=24.14.1"
+    "node": ">=24.22.1"
   },
   "scripts": {
     "//": "Remark scripts based on https://github.com/facebook/docusaurus/issues/3321#issuecomment-1477543749",
     "build": "npm run install-spec-package && docusaurus build",
+    "build-dev": "DOCS_INCLUDE_CURRENT_VERSION=true npm run build",
     "clear": "docusaurus clear",
     "deploy": "docusaurus deploy",
     "docusaurus": "docusaurus",
@@ -38,10 +39,10 @@
     "clsx": "^1.2.1",
     "plugin-image-zoom": "github:flexanalytics/plugin-image-zoom",
     "postcss": "^8.4.19",
+    "posthog-js": "1.438.21",
     "prism-react-renderer": "^2.4.1",
     "prismjs": "^1.29.0",
     "react": "^19.1.0",
-    "react-cookie-consent": "^10.0.1",
     "react-dom": "^19.1.0",
     "react-feather": "^2.0.10",
     "react-modal": "^3.14.3",
@@ -49,6 +50,7 @@
     "react-tooltip": "^4.5.1",
     "react-transition-group": "^4.4.5",
     "remotion": "^4.0.441",
+    "tailwind-merge": "^2.6.1",
     "tailwindcss": "^3.2.4",
     "ts-blank-space": "^0.9.0"
   },
@@ -81,7 +83,8 @@
     "typescript": "^6.0.3",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
-    "vfile": "^6.0.3"
+    "vfile": "^6.0.3",
+    "wrangler": "^4.161.0"
   },
   "browserslist": {
     "production": [

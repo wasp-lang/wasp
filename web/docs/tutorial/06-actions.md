@@ -1,11 +1,15 @@
 ---
-title: 6. Modifying Data
+title: "6. Modifying data: Wasp tutorial"
+sidebar_label: "6. Modifying data"
+description: Add a Wasp Action that creates a task in the Todo app, call it from a React form, and write a second Action that marks a task as done in the database.
 ---
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { ShowForTs, ShowForJs } from '@site/src/components/TsJsHelpers';
 import Collapse from '@site/src/components/Collapse';
 import { TutorialAction } from './TutorialAction';
+
+# 6. Modifying data
 
 In the previous section, you learned about using Queries to fetch data.
 Let's now learn about Actions so you can add and update tasks in the database.
@@ -83,7 +87,7 @@ Start by defining a form for creating new tasks.
 <TutorialAction id="main-page-create-task-impl-form" action="APPLY_PATCH">
 
 ```tsx title="src/MainPage.tsx" auto-js
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { Task } from "wasp/entities";
 import {
   // highlight-next-line
@@ -96,7 +100,7 @@ import {
 
 // highlight-start
 const NewTaskForm = () => {
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
       const target = event.target as HTMLFormElement;
@@ -130,7 +134,7 @@ All that's left now is adding this form to the page component:
 <TutorialAction id="main-page-create-task-use-form" action="APPLY_PATCH">
 
 ```tsx title="src/MainPage.tsx" auto-js
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { Task } from "wasp/entities";
 import { createTask, getTasks, useQuery } from "wasp/client/operations";
 
@@ -160,7 +164,7 @@ Try creating a "Build a Todo App in Wasp" task and see it appear in the list bel
 
 Try refreshing the page or opening it in another browser. You'll see the tasks are still there!
 
-<img alt="Todo App - creating new task" src={useBaseUrl('img/todo-app-new-task.png')} className="tutorial-image" />
+<img alt="Todo App - creating new task" src={useBaseUrl('img/docs/tutorial/06-actions/todo-app-new-task.png')} className="tutorial-image" />
 
 <br />
 
@@ -171,7 +175,7 @@ When you create a new task, the list of tasks is automatically updated to displa
 
 When you declared the `getTasks` and `createTask` operations, you specified that they both use the `Task` entity. So when `createTask` is called, Wasp knows that the data `getTasks` fetches may have changed and automatically updates it in the background. This means that **out of the box, Wasp keeps all your queries in sync with any changes made through Actions**.
 
-This behavior is convenient as a default but can cause poor performance in large apps. While there is no mechanism for overriding this behavior yet, it is something that we plan to include in Wasp in the future. This feature is tracked [here](https://github.com/wasp-lang/wasp/issues/63).
+This behavior is convenient as a default but can cause poor performance in large apps. While there is no mechanism for overriding this behavior yet, it is something that we plan to include in Wasp in the future. This feature is tracked in [GitHub issue #63](https://github.com/wasp-lang/wasp/issues/63).
 :::
 
 ## A Second Action
@@ -240,7 +244,7 @@ You can now call `updateTask` from the React component:
 <TutorialAction id="main-page-update-task" action="APPLY_PATCH">
 
 ```tsx title="src/MainPage.tsx" auto-js
-import type { FormEvent, ChangeEvent } from "react";
+import type { ChangeEvent, SubmitEvent } from "react";
 import type { Task } from "wasp/entities";
 import {
   // highlight-next-line

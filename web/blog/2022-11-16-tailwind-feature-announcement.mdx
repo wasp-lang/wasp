@@ -1,8 +1,9 @@
 ---
 title: Feature Announcement - Tailwind CSS support
 authors: [shayneczyzewski]
-image: /img/tailwind-2.png
+image: /img/blog/2022-11-16-tailwind-feature-announcement/tailwind-2.png
 tags: [webdev, wasp, feature, css]
+description: "Tailwind CSS in Wasp, the 2022 setup: put tailwind.config.cjs and postcss.config.cjs in the root, add the @tailwind directives, use the classes."
 ---
 
 import WaspIntro from './_wasp-intro.md';
@@ -10,7 +11,7 @@ import { ImgWithCaption } from './components/ImgWithCaption';
 import { InBlogCta } from './components/InBlogCta';
 
 <ImgWithCaption
-  source="img/tailwind-1.png"
+  source="img/blog/2022-11-16-tailwind-feature-announcement/tailwind-1.png"
   alt="Full stack devs"
   width="400px"
 />
@@ -26,7 +27,7 @@ There are backend devs who can do some frontend, and frontend devs who can do so
 But which one should you use? According to our _extensive research_, a statistically-questionable-but-you’re-still-significant-to-us 11 people on Twitter wanted us to add better support for [Tailwind](https://tailwindcss.com/). Which was lucky for us, since we already added it before asking them. 😅
 
 <ImgWithCaption
-  source="img/tailwind-2.png"
+  source="img/blog/2022-11-16-tailwind-feature-announcement/tailwind-2.png"
   alt="Twitter voting"
   width="400px"
 />
@@ -58,7 +59,7 @@ module.exports = {
 When these two files are present, Wasp will make sure all the required NPM dependencies get added, that [PostCSS](https://postcss.org/) plays nicely with Tailwind directives in CSS files, and that your JavaScript files are properly processed so you can use all the CSS selectors you want (provided you are properly equipped :D).
 
 <ImgWithCaption
-  source="img/tailwind-3.png"
+  source="img/blog/2022-11-16-tailwind-feature-announcement/tailwind-3.png"
   alt="Best monitor"
   width="500px"
 />
@@ -83,4 +84,4 @@ And then start using Tailwind classes in your components:
 
 As usual, Wasp will still automatically reload your code and refresh the browser on any changes. 🥳
 
-Lastly, here is a small example that shows how to add a few Tailwind plugins for the adventurous ([wasp file](https://github.com/wasp-lang/wasp/blob/main/waspc/examples/todoApp/todoApp.wasp#L8-L9) and [Tailwind config](https://github.com/wasp-lang/wasp/blob/main/waspc/examples/todoApp/tailwind.config.cjs#L10-L11)), and [here](/docs/guides/libraries/tailwind) are the docs for more details. We can’t wait to see what you make!
+Lastly, here is a small example that shows how to add a few Tailwind plugins for the adventurous ([wasp file](https://github.com/wasp-lang/wasp/blob/8b4d21ec4c2bc829e27019a95cea811e6f18c358/waspc/examples/todoApp/todoApp.wasp#L8-L9) and [Tailwind config](https://github.com/wasp-lang/wasp/blob/8b4d21ec4c2bc829e27019a95cea811e6f18c358/waspc/examples/todoApp/tailwind.config.js#L10-L11)), and [here](/docs/guides/libraries/tailwind) are the docs for more details. We can’t wait to see what you make!

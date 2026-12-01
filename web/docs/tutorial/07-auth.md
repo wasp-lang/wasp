@@ -1,10 +1,14 @@
 ---
-title: 7. Adding Authentication
+title: "7. Adding authentication: Wasp tutorial"
+sidebar_label: "7. Adding authentication"
+description: "Add username and password auth to the Wasp Todo app: a User entity, login and signup pages, a protected main page, per-user tasks and a logout button."
 ---
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { ShowForTs, ShowForJs } from '@site/src/components/TsJsHelpers';
 import { TutorialAction } from './TutorialAction';
+
+# 7. Adding authentication
 
 Most modern apps need a way to create and authenticate users. Wasp makes this as easy as possible with its first-class auth support.
 
@@ -20,7 +24,7 @@ To add users to your app, you must:
 
 ## Creating a User Entity
 
-Since Wasp manages authentication, it will create [the auth related entities](../auth/entities) for you in the background. Nothing to do here!
+Since Wasp manages authentication, it will create [the auth related entities](../features/auth/entities.md) for you in the background. Nothing to do here!
 
 You must only add the `User` Entity to keep track of who owns which tasks:
 
@@ -37,7 +41,7 @@ model User {
 
 ## Adding Auth to the Project
 
-Next, tell Wasp to use full-stack [authentication](../auth/overview):
+Next, tell Wasp to use full-stack [authentication](../features/auth/overview):
 
 <TutorialAction id="wasp-file-auth" action="APPLY_PATCH">
 
@@ -81,13 +85,13 @@ wasp db migrate-dev
 
 By doing this, Wasp will create:
 
-- [Auth UI](../auth/ui) with login and signup forms.
+- [Auth UI](../features/auth/ui) with login and signup forms.
 - A `logout()` action.
 - A React hook `useAuth()`.
 - `context.user` for use in Queries and Actions.
 
 :::info
-Wasp also supports authentication using [Google](../auth/social-auth/google), [GitHub](../auth/social-auth/github), and [email](../auth/email), with more on the way!
+Wasp also supports authentication using [Google](../features/auth/social-auth/google), [GitHub](../features/auth/social-auth/github), and [email](../features/auth/email/overview), with more on the way!
 :::
 
 ## Adding Login and Signup Pages
@@ -168,7 +172,7 @@ export const SignupPage = () => {
 
 <ShowForTs>
   :::tip Type-safe links
-  Since you are using Typescript, you can benefit from using Wasp's type-safe `Link` component and the `routes` object. Check out the [type-safe links docs](../advanced/links) for more details.
+  Since you are using Typescript, you can benefit from using Wasp's type-safe `Link` component and the `routes` object. Check out [Navigating between pages](../features/pages-and-routes#link-component) for more details.
   :::
 </ShowForTs>
 
@@ -228,14 +232,14 @@ Let's check out what the database looks like. Start the Prisma Studio:
 wasp db studio
 ```
 
-<img alt="Database demonstration - password hashing" src={useBaseUrl('img/wasp_user_in_db.gif')} className="tutorial-image" />
+<img alt="Database demonstration - password hashing" src={useBaseUrl('img/docs/tutorial/07-auth/wasp_user_in_db.gif')} className="tutorial-image" />
 
 You'll notice that we now have a `User` entity in the database alongside the `Task` entity.
 
 However, you will notice that if you try logging in as different users and creating some tasks, all users share the same tasks. That's because you haven't yet updated the queries and actions to have per-user tasks. Let's do that next.
 
 <small>
-  You might notice some extra Prisma models like `Auth`, `AuthIdentity` and `Session` that Wasp created for you. You don't need to care about these right now, but if you are curious, you can read more about them [here](../auth/entities).
+  You might notice some extra Prisma models like `Auth`, `AuthIdentity` and `Session` that Wasp created for you. You don't need to care about these right now, but if you are curious, you can read more about them in [the data entities guide](../features/auth/entities.md).
 </small>
 
 ## Defining a User-Task Relation
@@ -366,7 +370,7 @@ Try playing around, adding a few users and some tasks for each of them. Then ope
 wasp db studio
 ```
 
-<img alt="Database demonstration" src={useBaseUrl('img/wasp_db_demonstration.gif')} className="tutorial-image" />
+<img alt="Database demonstration" src={useBaseUrl('img/docs/tutorial/07-auth/wasp_db_demonstration.gif')} className="tutorial-image" />
 
 You will see that each user has their tasks, just as we specified in our code!
 
@@ -402,25 +406,25 @@ This is it, we have a working authentication system, and our Todo app is multi-u
 We did it 🎉 You've followed along with this tutorial to create a basic Todo app with Wasp.
 
 <ShowForJs>
-  You can find the complete code for the JS version of the tutorial [here](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoApp).
+  You can find the complete code for the JS version of the tutorial in [the TodoApp example on GitHub](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoApp).
 </ShowForJs>
 
 <ShowForTs>
-  You can find the complete code for the TS version of the tutorial [here](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoAppTs).
+  You can find the complete code for the TS version of the tutorial in [the TodoAppTs example on GitHub](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoAppTs).
 </ShowForTs>
 
 You should be ready to learn about more complicated features and go more in-depth with the features already covered. Scroll through the sidebar on the left side of the page to see every feature Wasp has to offer. Or, let your imagination run wild and start building your app! ✨
 
 Looking for inspiration?
 
-- Get a jump start on your next project with [Starter Templates](../project/starter-templates).
+- Get a jump start on your next project with [Starter Templates](../getting-started/starter-templates).
 - Check out our [official examples](https://github.com/wasp-lang/wasp/tree/release/examples).
-- Make a real-time app with [Web Sockets](../advanced/web-sockets).
+- Make a real-time app with [Web Sockets](../features/websockets).
 
 :::note
 If you notice that some of the features you'd like to have are missing, or have any other kind of feedback, please write to us on [Discord](https://discord.gg/rzdnErX) or create an issue on [Github](https://github.com/wasp-lang/wasp), so we can learn which features to add/improve next 🙏
 
-If you would like to contribute or help to build a feature, let us know! You can find more details on contributing [here](contributing.md).
+If you would like to contribute or help to build a feature, let us know! You can find more details on [contributing to Wasp](contributing.md).
 :::
 
 Oh, and do [**subscribe to our newsletter**](/#signup)! We usually send one per month, and Matija does his best to unleash his creativity to make them engaging and fun to read :D!

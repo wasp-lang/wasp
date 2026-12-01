@@ -9,12 +9,12 @@ env:
 jobs:
   test-packages:
     name: Test Wasp packages
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup-tools
+      - uses: $/.github/actions/setup-tools
 
       - name: Test all packages
         working-directory: waspc

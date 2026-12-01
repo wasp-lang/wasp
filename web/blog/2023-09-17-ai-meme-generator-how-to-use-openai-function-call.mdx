@@ -1,12 +1,14 @@
 ---
 title: "Build your own AI Meme Generator & learn how to use OpenAI's function calls"
 authors: [vinny]
-image: /img/memerator-banner-tall.gif
+image: /img/blog/2023-09-17-ai-meme-generator-how-to-use-openai-function-call/memerator-banner-tall.gif
 tags: [ai, meme, openai, function calling, react, full-stack, generate]
 toc_max_heading_level: 4
+description: "Build an AI meme generator with the Imgflip API and OpenAI function calling: GPT writes the captions as JSON and a daily cron job adds templates."
 ---
 
 import TOCInline from '@theme/TOCInline';
+import Trackable from '@site/src/components/Trackable';
 
 ## Table of Contents
 
@@ -84,9 +86,13 @@ Wasp does all the heavy lifting for us. You’ll see what I mean in a second.
 
 First, install Wasp by running this in your terminal:
 
+<Trackable event="Install Command: Copy">
+
 ```bash
 npm i -g @wasp.sh/wasp-cli
 ```
+
+</Trackable>
 
 Next, let’s clone the `start` branch of the [Memerator](http://damemerator.netlify.app) app that I’ve prepared for you:
 
@@ -362,7 +368,7 @@ action createMeme {
 }
 ```
 
-An [Action is a type of Wasp Operation](https://wasp.sh/docs/data-model/operations/actions) that changes some state on the backend. It’s essentially a NodeJS function that gets called on the server, but Wasp takes care of setting it all up for you.
+An [Action is a type of Wasp Operation](https://wasp.sh/docs/features/data/operations/actions) that changes some state on the backend. It’s essentially a NodeJS function that gets called on the server, but Wasp takes care of setting it all up for you.
 
 This means you don't have to worry about building an HTTP API for the Action, managing server-side request handling, or even dealing with client-side response handling and caching. Instead, you just write the business logic!
 
@@ -838,7 +844,7 @@ Awesome!
 
 #### Defining our Daily Cron Job
 
-Now, to create an automatically [recurring cron job in Wasp](https://wasp.sh/docs/advanced/jobs) is really easy.
+Now, to create an automatically [recurring cron job in Wasp](https://wasp.sh/docs/features/jobs) is really easy.
 
 First, go to your `main.wasp` file and add:
 
@@ -895,7 +901,7 @@ You can see that we send a `GET` request to the proper endpoint, then we loop th
 
 Notice that we use Prisma’s `upsert` method here. This allows us to create a new entity in the database if it doesn’t already exist. If it does, we don’t do anything, which is why `update` is left blank.
 
-We use `[Promise.all()` to call that array of promises]\(https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global\_Objects/Promise/all) correctly.
+We use `[Promise.all()` to call that array of promises]\(https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise/all) correctly.
 
 #### Testing
 
@@ -1218,7 +1224,7 @@ import { AiOutlineEdit } from 'react-icons/ai';
 )}
 ```
 
-What’s really cool about this, is that Wasp’s `Link` component will give you [type-safe routes](https://wasp.sh/docs/advanced/links), by making sure you’re following the pattern you defined in your `main.wasp` file.
+What’s really cool about this, is that Wasp’s `Link` component will give you [type-safe routes](https://wasp.sh/docs/features/pages-and-routes#link-component), by making sure you’re following the pattern you defined in your `main.wasp` file.
 
 And with that, so long as the authenticated user was the creator of the meme (or is an admin), the `Edit Meme` button will show up and direct the user to the `EditMemePage`
 
@@ -1247,4 +1253,4 @@ There you have it! Your own instant meme generator 🤖😆
 
 BTW, If you found this useful, **please show us your support by [giving us a star on GitHub](https://github.com/wasp-lang/wasp)**! It will help us continue to make more stuff just like it.
 
-![https://res.cloudinary.com/practicaldev/image/fetch/s--tnDxibZC--/c\_limit%2Cf\_auto%2Cfl\_progressive%2Cq\_66%2Cw\_800/https://res.cloudinary.com/practicaldev/image/fetch/s--OCpry2p9--/c\_limit%252Cf\_auto%252Cfl\_progressive%252Cq\_66%252Cw\_800/https://dev-to-uploads.s3.amazonaws.com/uploads/articles/bky8z46ii7ayejprrqw3.gif](https://res.cloudinary.com/practicaldev/image/fetch/s--tnDxibZC--/c_limit%2Cf_auto%2Cfl_progressive%2Cq_66%2Cw_800/https://res.cloudinary.com/practicaldev/image/fetch/s--OCpry2p9--/c_limit%252Cf_auto%252Cfl_progressive%252Cq_66%252Cw_800/https://dev-to-uploads.s3.amazonaws.com/uploads/articles/bky8z46ii7ayejprrqw3.gif)
+![https://res.cloudinary.com/practicaldev/image/fetch/s--tnDxibZC--/c\_limit%2Cf\_auto%2Cfl\_progressive%2Cq\_66%2Cw\_800/https://res.cloudinary.com/practicaldev/image/fetch/s--OCpry2p9--/c\_limit%252Cf\_auto%252Cfl\_progressive%252Cq\_66%252Cw\_800/https://dev-to-uploads.s3.amazonaws.com/uploads/articles/bky8z46ii7ayejprrqw3.gif](https://dev-to-uploads.s3.amazonaws.com/uploads/articles/bky8z46ii7ayejprrqw3.gif)

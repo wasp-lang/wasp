@@ -1,4 +1,6 @@
 ---
+title: "Tailwind CSS in a Wasp app: Vite setup and plugins"
+sidebar_label: Tailwind CSS
 comments: true
 ---
 
@@ -33,9 +35,6 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
         // highlight-next-line
         tailwindcss()
       ],
-      server: {
-        open: true,
-      },
     })
     ```
 

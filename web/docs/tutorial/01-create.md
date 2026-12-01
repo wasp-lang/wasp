@@ -1,9 +1,13 @@
 ---
-title: 1. Creating a New Project
+title: "1. Creating a new project: Wasp tutorial"
+sidebar_label: "1. Creating a new project"
+description: "Start the Wasp Todo app tutorial: create a project from the minimal template with wasp new, run it with wasp start and pick JavaScript or TypeScript."
 ---
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import { TutorialAction } from './TutorialAction';
+
+# 1. Creating a new project
 
 :::info
 You'll need to have the latest version of Wasp installed locally to follow this tutorial. If you haven't installed it yet, check out the [QuickStart](../quick-start) guide!
@@ -11,7 +15,7 @@ You'll need to have the latest version of Wasp installed locally to follow this 
 
 In this section, we'll guide you through the process of creating a simple Todo app with Wasp. In the process, we'll take you through the most important and useful features of Wasp.
 
-<img alt="How the Todo App will work once it is finished" src={useBaseUrl('img/todo-app-tutorial-intro.gif')} className="tutorial-image" />
+<img alt="How the Todo App will work once it is finished" src={useBaseUrl('img/docs/tutorial/01-create/todo-app-tutorial-intro.gif')} className="tutorial-image" />
 
 <br />
 
@@ -19,7 +23,7 @@ In this section, we'll guide you through the process of creating a simple Todo a
 
 If you get stuck at any point (or just want to chat), reach out to us on [Discord](https://discord.gg/rzdnErX) and we will help you!
 
-You can find the complete code of the app we're about to build [here](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoApp).
+You can find the complete code of the app we're about to build in [the TodoApp example on GitHub](https://github.com/wasp-lang/wasp/tree/release/examples/tutorials/TodoApp).
 
 ## Creating a Project
 
@@ -46,9 +50,9 @@ wasp start
 
 `wasp start` will take a bit of time to start the server the first time you run it in a new project.
 
-You will see log messages from the client, server, and database setting themselves up. When everything is ready, a new tab should open in your browser at `http://localhost:3000` with a simple placeholder page:
+You will see log messages from the client, server, and database setting themselves up. When everything is ready, open the client URL that Wasp printed on startup in your browser. It's `http://localhost:3000` unless that port is taken. You will see a simple placeholder page:
 
-<img alt="Screenshot of the Wasp minimal starter app" src={useBaseUrl('img/wasp-new-screenshot.png')} className="tutorial-image" />
+<img alt="Screenshot of the Wasp minimal starter app" src={useBaseUrl('img/docs/tutorial/01-create/wasp-new-screenshot.png')} className="tutorial-image" />
 
 <br />
 

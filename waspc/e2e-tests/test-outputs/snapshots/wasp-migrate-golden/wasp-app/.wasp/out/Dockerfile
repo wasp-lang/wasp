@@ -2,7 +2,7 @@
 #   Because if not, we had situations where it would use the different version
 #   locally and on Github CI. This way we ensure exact version is used,
 #   and also have control over updating it (instead of update surprising us).
-FROM node:24.14.1-alpine3.23 AS node
+FROM node:24.22.1-alpine3.23 AS node
 
 
 # We split Dockerfile into base, server-builder and server-production.
@@ -39,6 +39,7 @@ COPY package-lock.json .
 COPY tsconfig*.json .
 COPY server .wasp/out/server
 COPY sdk .wasp/out/sdk
+COPY types .wasp/out/types
 COPY libs .wasp/out/libs
 # Install npm packages, resulting in node_modules/.
 RUN npm install && cd .wasp/out/server && npm install

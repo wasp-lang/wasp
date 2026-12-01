@@ -27,8 +27,8 @@
 
 :root {
   --wasp-y: #f5c842;
-  --wasp-sl: "#f8d670";
-  --wasp-ql: "#fce59e";
+  --wasp-sl: #f8d670;
+  --wasp-ql: #fce59e;
   --wasp-yl: #fff3cc;
   --wasp-yd: #d4a930;
   --wasp-p: #7b42f5;
@@ -48,6 +48,17 @@
   --wasp-w: #fafafa;
   --wasp-bg: #f7f5f0;
   --wasp-code-bg: #f0ede6;
+  /* Translucent, so inline code darkens (light theme) or lightens (dark theme) whatever is behind it. */
+  --wasp-inline-code-bg: color-mix(
+    in srgb,
+    var(--ifm-heading-color) 6%,
+    transparent
+  );
+  --wasp-inline-code-border: color-mix(
+    in srgb,
+    var(--ifm-heading-color) 22%,
+    transparent
+  );
   --wasp-handle: 7px;
 }
 
@@ -134,7 +145,26 @@ html.blog-wrapper[data-theme="dark"] {
   --wasp-g3: #444;
   --wasp-g2: #333;
   --wasp-g1: #2a2a2a;
+  --wasp-code-bg: #1e1e1e;
   --ifm-navbar-background-color: var(--ifm-background-color);
+}
+
+/* Infima sets `vertical-align: middle`, which pushes inline code off the text's baseline. */
+code {
+  vertical-align: baseline;
+}
+
+:not(pre) > code {
+  background-color: var(--wasp-inline-code-bg);
+  border: 1px solid var(--wasp-inline-code-border);
+  border-radius: 0;
+  padding: 1px 0.3em;
+  color: var(--ifm-heading-color);
+}
+
+/* Links keep their color so they still read as links. */
+a > code {
+  color: inherit;
 }
 
 /* Override Prism's internal 0.9em scaling and tight line-height on code blocks. */
@@ -405,17 +435,15 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
   --ifm-font-family-base: "IBM Plex Sans", sans-serif;
   --ifm-heading-font-family: "IBM Plex Mono", monospace;
   --ifm-color-primary: #bf9900;
-  /* TODO: update colors below with new design (#f5c842) */
-  /* wasp color (ffcc00) darkened by 25% */
-  --ifm-color-primary-dark: #8a6f04;
-  --ifm-color-primary-darker: rgb(31, 165, 136);
-  --ifm-color-primary-darkest: rgb(26, 136, 112);
-  --ifm-color-primary-light: rgb(70, 203, 174);
-  --ifm-color-primary-lighter: rgb(102, 212, 189);
-  --ifm-color-primary-lightest: rgb(146, 224, 208);
+  /* Shades of the primary color, generated like Docusaurus' color generator does. */
+  --ifm-color-primary-dark: #ac8a00;
+  --ifm-color-primary-darker: #a28200;
+  --ifm-color-primary-darkest: #866b00;
+  --ifm-color-primary-light: #d2a800;
+  --ifm-color-primary-lighter: #dcb000;
+  --ifm-color-primary-lightest: #f8c700;
   /* Controls inline code size. Is set to 95% by default. */
   --ifm-code-font-size: 100%;
-  --ifm-code-background-dark: #292d3e;
   /* NOTE(matija): used this because setting --ifm-code-border-radius did nothing, not sure why. */
   --ifm-global-radius: 0;
   /* Kill all Infima lightweight shadows globally — fits our flat/schematic look */
@@ -517,6 +545,11 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
   /* transform: none !important; */
   display: flex;
   align-items: center;
+  justify-content: center;
+  line-height: 1;
+  /* The glyphs sit slightly below the line box's center. Lift them onto the
+     rotation origin, or each rotation state shifts them a different way. */
+  padding-bottom: 0.05em;
 }
 
 .menu__list-item--collapsed .menu__link--sublist-caret::after,
@@ -697,6 +730,105 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
   background: #1e1e1e !important;
 }
 
+/* Terminal output (blog/components/Terminal.tsx): a window-like frame that
+   follows the site theme, with ANSI colors readable on each background. */
+.terminal {
+  --terminal-bg: var(--wasp-code-bg);
+  --terminal-header-bg: var(--wasp-g2);
+  --terminal-border: var(--wasp-g3);
+  --terminal-dot: var(--wasp-g5);
+  --terminal-title: var(--wasp-g5);
+  --terminal-fg: var(--ifm-heading-color);
+  --terminal-prompt: var(--wasp-g5);
+  /* ANSI colors have no site equivalent, so they are hard-coded. */
+  --terminal-red: #cf222e;
+  --terminal-green: #116329;
+  --terminal-yellow: #9a6700;
+  --terminal-blue: #0969da;
+  --terminal-magenta: #8250df;
+  --terminal-cyan: #1b7c83;
+
+  /* Square corners, like the site's code blocks. */
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-bg);
+  margin: 1rem 0;
+}
+
+html[data-theme="dark"] .terminal {
+  /* The frame variables already switch with the theme, so only the ANSI
+     colors need dark values. */
+  --terminal-red: #ff7b72;
+  --terminal-green: #3fb950;
+  --terminal-yellow: #d29922;
+  --terminal-blue: #58a6ff;
+  --terminal-magenta: #bc8cff;
+  --terminal-cyan: #39c5cf;
+}
+
+.terminal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-border);
+}
+
+.terminal__dots {
+  display: flex;
+  gap: 7px;
+}
+
+.terminal__dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--terminal-dot);
+}
+
+.terminal__title {
+  font-size: 0.82rem;
+  color: var(--terminal-title);
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.markdown .terminal__body {
+  margin: 0;
+  padding: 16px;
+  border-radius: 0;
+  border: none;
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal__ansi-prompt {
+  color: var(--terminal-prompt);
+}
+.terminal__ansi-red {
+  color: var(--terminal-red);
+}
+.terminal__ansi-green {
+  color: var(--terminal-green);
+}
+.terminal__ansi-yellow {
+  color: var(--terminal-yellow);
+}
+.terminal__ansi-blue {
+  color: var(--terminal-blue);
+}
+.terminal__ansi-magenta {
+  color: var(--terminal-magenta);
+}
+.terminal__ansi-cyan {
+  color: var(--terminal-cyan);
+}
+
 /* Tabbed code snippets wrapper */
 .code-sbs {
   margin: 1rem 0;
@@ -836,4 +968,16 @@ div[class*="announcementBarContent_"] {
 
 div[class*="announcementBarContent_"] a {
   font-weight: 400;
+}
+
+/* The "Cookie settings" buttons in both footers look like the links next to
+   them. Tailwind's preflight is off on this site, so a button keeps the
+   browser's own look without these lines. */
+.cookie-settings-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
 }

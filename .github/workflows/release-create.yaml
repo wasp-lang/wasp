@@ -15,7 +15,7 @@ jobs:
     # job. The workflow itself is already checked by zizmor too, so we can
     # safely ignore this warning here.
     # zizmor: ignore[excessive-permissions]
-    uses: ./.github/workflows/ci.yaml
+    uses: $/.github/workflows/ci.yaml
     secrets:
       # (Same comment as above)
       # zizmor: ignore[secrets-inherit]
@@ -30,7 +30,7 @@ jobs:
 
   create-release:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: write
@@ -56,7 +56,7 @@ jobs:
 
   publish-npm:
     needs: ci
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     permissions:
       contents: read
