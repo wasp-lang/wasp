@@ -1,5 +1,5 @@
 module Test.Job.Util
-  ( writeOutputToStdoutAndStderr,
+  ( writeOutput,
   )
 where
 
@@ -8,6 +8,6 @@ import System.IO (stderr)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Writes the jobs' output to the test's stdout and stderr.
-writeOutputToStdoutAndStderr :: WriteOutput
-writeOutputToStdoutAndStderr Stdout = T.IO.putStr
-writeOutputToStdoutAndStderr Stderr = T.IO.hPutStr stderr
+writeOutput :: WriteOutput
+writeOutput Stdout = T.IO.putStr
+writeOutput Stderr = T.IO.hPutStr stderr
