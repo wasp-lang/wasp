@@ -140,10 +140,10 @@ export const Foo = () => {
 };
 ```
 
-The `api` instance has no timeout: a request waits for the response for as long as it takes. To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
+There is no default timeout, so requests will wait for the server's response for as long as the browser allows. To give up sooner, pass ky's `timeout` (per retry), or `totalTimeout` (overall) options:
 
 ```ts
-const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
+const data = await api.get("/foo/bar", { timeout: 5_000 /* in ms */ }).json();
 ```
 
 #### Making Sure CORS Works

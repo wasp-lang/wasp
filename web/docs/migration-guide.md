@@ -46,7 +46,7 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 ### No default timeout for Operations
 
-Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so a call waits for the server's response for as long as it takes.
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
 ## How to migrate?
 
