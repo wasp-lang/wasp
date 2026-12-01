@@ -11,12 +11,12 @@ test.describe("slow calls", () => {
     page,
     request,
   }) => {
-    // Lets us skip past ky's former 10-second default timeout.
     await page.clock.install();
     await page.goto("/slow-calls");
 
     await page.getByRole("button", { name: "Call without a timeout" }).click();
-    await page.clock.fastForward("00:11");
+    // Any client-side timeout would fire during this jump.
+    await page.clock.fastForward("24:00:00");
 
     await expect(page.getByTestId("result")).toHaveText("Finished");
     await expectServerCallState(page, request, "finished");
