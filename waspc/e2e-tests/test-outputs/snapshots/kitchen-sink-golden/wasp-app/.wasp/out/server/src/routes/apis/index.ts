@@ -8,6 +8,7 @@ import { type AuthUserData, makeAuthUserIfPossible } from 'wasp/auth/user'
 import { barNamespaceMiddlewareFn as _waspbarNamespaceMiddlewareFnnamespaceMiddlewareConfigFn } from "../../../../../../src/features/apis/apis"
 import { defaultMiddlewareForStreamingText as _waspdefaultMiddlewareForStreamingTextnamespaceMiddlewareConfigFn } from "../../../../../../src/features/streaming/api"
 
+import { getSlowCallState as _waspgetSlowCallStatefn } from "../../../../../../src/features/slow-calls/apis"
 import { fooBar as _waspfooBarfn } from "../../../../../../src/features/apis/apis"
 import { fooBarMiddlewareFn as _waspfooBarmiddlewareConfigFn } from "../../../../../../src/features/apis/apis"
 import { headBarBaz as _waspheadBarBazfn } from "../../../../../../src/features/apis/apis"
@@ -22,6 +23,7 @@ import { streamingText as _waspstreamingTextfn } from "../../../../../../src/fea
 
 const idFn: MiddlewareConfigFn = x => x
 
+const _waspgetSlowCallStatemiddlewareConfigFn = idFn
 const _waspheadBarBazmiddlewareConfigFn = idFn
 const _waspbarBazmiddlewareConfigFn = idFn
 const _wasppatchBarBazmiddlewareConfigFn = idFn
@@ -35,6 +37,23 @@ const router = express.Router()
 router.use("/bar", globalMiddlewareConfigForExpress(_waspbarNamespaceMiddlewareFnnamespaceMiddlewareConfigFn))
 router.use("/api/streaming-test", globalMiddlewareConfigForExpress(_waspdefaultMiddlewareForStreamingTextnamespaceMiddlewareConfigFn))
 
+const getSlowCallStateMiddleware = globalMiddlewareConfigForExpress(_waspgetSlowCallStatemiddlewareConfigFn)
+router.get(
+  "/slow-calls/:callId",
+  getSlowCallStateMiddleware,
+  defineHandler(
+    (
+      req: Parameters<typeof _waspgetSlowCallStatefn>[0],
+      res: Parameters<typeof _waspgetSlowCallStatefn>[1],
+    ) => {
+      const context = {
+        entities: {
+        },
+      }
+      return _waspgetSlowCallStatefn(req, res, context)
+    }
+  )
+)
 const fooBarMiddleware = globalMiddlewareConfigForExpress(_waspfooBarmiddlewareConfigFn)
 router.all(
   "/foo/bar",

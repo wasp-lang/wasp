@@ -3190,6 +3190,16 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
+#### Running work that takes minutes
+
+An Action call waits for the server's response for as long as it takes. Still, keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
+
+1. A `startReport` Action enqueues the work in a [background Job](https://wasp.sh/docs/features/jobs) and returns a report ID without waiting for the work to finish.
+2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
+3. The client polls `getReportStatus` with `useQuery` and *react-query*'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
+
+If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
+
 #### Using Entities in Actions
 
 In most cases, resources used in Actions will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your Action, add it to the `action` spec in Wasp:
@@ -10833,6 +10843,12 @@ export const Foo = () => {
 };
 ```
 
+The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
+
+```ts
+const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
+```
+
 ##### Making Sure CORS Works
 
 Each API gets the default middleware, including CORS (Cross-Origin Resource Sharing), but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, to use these APIs on the client side, you must ensure that CORS is also enabled for `OPTIONS` requests.
@@ -15014,6 +15030,10 @@ The server and the client share a single `HttpError` class, which you import fro
 Wasp logs every unexpected error in the same format and says where it happened. On the server, that now includes uncaught exceptions and unhandled promise rejections, and an unhandled promise rejection no longer stops the server.
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
+
+#### No default timeout for Operations
+
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes. For work that can take minutes, read [Running work that takes minutes](https://wasp.sh/docs/features/data/operations/actions#running-work-that-takes-minutes).
 
 ### How to migrate?
 
@@ -29173,6 +29193,8 @@ An HTTP client for calling your app's server, including your [custom APIs](https
 A [ky](https://github.com/sindresorhus/ky) instance configured for your app's server.
 
 It automatically prepends your server's URL to the paths you pass, adds the logged-in user's authentication header, and clears the user's session from the browser if the server responds with `401`. Since ky is built on `fetch`, you can also consume streaming responses through `Response.body`.
+
+Unlike ky's own default of 10 seconds, it has no timeout: a request waits for the response for as long as it takes. To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call, e.g. `api.get("/foo/bar", { timeout: 5_000 })`.
 
 Non-2xx responses make ky throw an `HTTPError`, which you can pass through [handleApiError](#handleapierror).
 
