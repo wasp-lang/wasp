@@ -263,7 +263,11 @@ export type OptimisticUpdateDefinition<ActionInput, CachedData> = {
    * @param item The argument you pass into the decorated Action. You can use
    * the properties of the added/changed item to address the Query.
    */
-  getQuerySpecifier: (item: ActionInput) => QuerySpecifier<unknown, CachedData>;
+  getQuerySpecifier: (
+    item: ActionInput,
+    // `any` so that it accepts every Query. Queries without input take `void`
+    // as their first argument, which `unknown` doesn't fit.
+  ) => QuerySpecifier<any, CachedData>;
   /**
    * The function used to perform the optimistic update. It should return the
    * desired state of the cache.

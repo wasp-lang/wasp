@@ -31108,7 +31108,7 @@ The type of the Query's cached data.
 
 ###### getQuerySpecifier
 
-> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 A function returning the [QuerySpecifier](#queryspecifier) of the Query you want to update.
 
@@ -31124,7 +31124,7 @@ The argument you pass into the decorated Action. You can use the properties of t
 
 ###### Returns
 
-[`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+[`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 ###### updateQuery
 

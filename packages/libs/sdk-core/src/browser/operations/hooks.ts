@@ -130,8 +130,8 @@ export type ActionOptions<ActionInput> = {
  */
 type GetQuerySpecifier<ActionInput, CachedData> = (
   item: ActionInput,
-  // The Query's input is `any` because a Query without input only accepts
-  // `void` as its first argument, so it's not a `Query<unknown, ...>`.
+  // `any` so that it accepts every Query. Queries without input take `void`
+  // as their first argument, which `unknown` doesn't fit.
 ) => QuerySpecifier<any, CachedData>;
 
 // todo: Improve the type's signature for when the cache is empty. Details here:
