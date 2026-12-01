@@ -469,7 +469,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 ### Timeouts and cancellation
 
-An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) or an `AbortSignal` as the second argument:
+Like with Queries, you can pass a `timeout` (in milliseconds) or an `AbortSignal` as the second argument of an Action call:
 
 ```ts title="src/ReportButton.tsx" auto-js
 import { generateReport } from "wasp/client/operations";
@@ -491,16 +491,6 @@ The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) retu
 When the call times out or you cancel it, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
 
 Your Action can stop early when nobody is waiting for it, using `context.signal`. It aborts when the client disconnects before receiving the response, and it works the same as [in Queries](./queries.md#stopping-the-work-on-the-server). Wasp doesn't stop the Action for you, and stopping halfway can leave partial changes behind, so only stop at points where that's safe.
-
-#### Running work that takes minutes
-
-Keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
-
-1. A `startReport` Action enqueues the work in a [background Job](../../jobs.md) and returns a report ID without waiting for the work to finish.
-2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
-3. The client polls `getReportStatus` with `useQuery` and _react-query_'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
-
-If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
 
 ### Using Entities in Actions
 

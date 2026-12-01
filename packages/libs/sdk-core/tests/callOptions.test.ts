@@ -21,7 +21,7 @@ describe("toKyOptions", () => {
 
 // These tests pin down the ky behavior the operation call options rely on.
 describe("operation call options in a ky instance without a timeout", () => {
-  // Like the `api` instance, but with a server that never answers.
+  // A ky instance with the timeout disabled, and a server that never answers.
   const api = ky.extend({
     timeout: false,
     fetch: (input) =>

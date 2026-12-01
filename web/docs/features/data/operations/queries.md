@@ -487,7 +487,7 @@ To change this, set `retry` for a [single Query](../../../api/wasp/client/operat
 
 ### Timeouts and cancellation
 
-A Query call waits for the server's response for as long as it takes. To give up sooner, or to cancel the call yourself, pass the call options as the second argument:
+To limit how long a Query call waits for the server's response, or to cancel the call yourself, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";
@@ -500,7 +500,7 @@ const doneTasks = await getFilteredTasks(
 );
 ```
 
-- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
 - `signal` is an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that cancels the call. When you abort it, the call rejects with the signal's `reason`, by default a `DOMException` named `"AbortError"`.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.

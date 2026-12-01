@@ -72,7 +72,7 @@ export type GenericBackendOperation = (args: never, context: any) => unknown;
 export type OperationCallOptions = {
   /**
    * The time in milliseconds to wait for the server's response before the
-   * call fails with ky's `TimeoutError`. `false` (the default) waits forever.
+   * call fails with ky's `TimeoutError`. `false` waits forever.
    */
   timeout?: number | false;
   /**

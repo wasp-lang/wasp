@@ -7,21 +7,6 @@ import {
 import { WASP_SERVER_URL } from "../playwright.config";
 
 test.describe("slow calls", () => {
-  test("an Action call doesn't time out by default", async ({
-    page,
-    request,
-  }) => {
-    // Lets us skip past ky's former 10-second default timeout.
-    await page.clock.install();
-    await page.goto("/slow-calls");
-
-    await page.getByRole("button", { name: "Call without a timeout" }).click();
-    await page.clock.fastForward("00:11");
-
-    await expect(page.getByTestId("result")).toHaveText("Finished");
-    await expectServerCallState(page, request, "finished");
-  });
-
   test("an Action call fails after its timeout, and the server's signal aborts", async ({
     page,
     request,
