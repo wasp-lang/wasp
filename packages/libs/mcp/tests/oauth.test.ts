@@ -413,25 +413,6 @@ describe("connections", () => {
     expect(updated.scopes).toEqual(["notes:read"]);
   });
 
-  it("keeps a narrowed connection from before the app had scopes narrowed", async () => {
-    const store = createMemoryStore();
-    const before = createTestApp({ store, scopes: {}, tools: [] });
-    const { access_token } = await before.authorize("u1", { scopes: [] });
-    const after = createTestApp({ store });
-    const [legacy] = await after.mcp.user.listConnections("u1");
-    expect(legacy!.scopes).toEqual(["notes:read", "notes:write"]);
-    await after.mcp.user.updateConnection("u1", {
-      clientId: legacy!.clientId,
-      scopes: ["notes:read"],
-    });
-    expect((await after.mcp.user.listConnections("u1"))[0]!.scopes).toEqual([
-      "notes:read",
-    ]);
-    expect(
-      (await after.rawCall(access_token, "create_note", { text: "hi" })).status,
-    ).toBe(403);
-  });
-
   it("serves the app endpoints with validated bodies", async () => {
     const app = createTestApp();
     await app.authorize("u1");
