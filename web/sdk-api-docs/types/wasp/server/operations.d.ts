@@ -28,6 +28,7 @@
 
 import type { Payload } from "@wasp/lib-sdk-core";
 import type { AuthUser } from "../auth";
+import type { McpCallContext } from "./mcp";
 
 /**
  * The type of an authenticated Query's implementation.
@@ -362,6 +363,13 @@ type AuthenticatedOperationContext<Entities> = {
    * @see [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
    */
   user: AuthUser | null;
+  /**
+   * Set only when the Operation runs as a tool of your app's
+   * [MCP server](https://wasp.sh/docs/advanced/mcp): which agent called it.
+   * It's `undefined` on calls from your web app. Only in apps that set
+   * `app.mcp`.
+   */
+  mcp?: McpCallContext;
 };
 
 export {};
