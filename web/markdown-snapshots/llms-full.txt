@@ -2773,7 +2773,7 @@ When a Query fails, `useQuery` retries it a few times before giving up. Client e
 
 ##### Timeouts
 
-By default, there is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
+There is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
 
 ```ts
 import { getFilteredTasks } from "wasp/client/operations";
@@ -3243,7 +3243,7 @@ async function handleClick() {
 
 You can also pass `timeout` to [`useAction`](#the-useaction-hook-and-optimistic-updates)'s options, e.g. `useAction(generateReport, { timeout: 60_000 })`.
 
-When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed out action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
+When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed-out Action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
 
 #### Using Entities in Actions
 
