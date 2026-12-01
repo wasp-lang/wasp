@@ -487,7 +487,7 @@ To change this, set `retry` for a [single Query](../../../api/wasp/client/operat
 
 #### Timeouts {#timeouts}
 
-By default, there is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
+There is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";

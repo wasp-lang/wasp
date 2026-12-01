@@ -488,7 +488,7 @@ async function handleClick() {
 
 You can also pass `timeout` to [`useAction`](#the-useaction-hook-and-optimistic-updates)'s options, e.g. `useAction(generateReport, { timeout: 60_000 })`.
 
-When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed out action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](../../jobs.md) instead.
+When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed-out Action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](../../jobs.md) instead.
 
 ### Using Entities in Actions
 
