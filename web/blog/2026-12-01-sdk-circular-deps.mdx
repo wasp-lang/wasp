@@ -1,7 +1,7 @@
 ---
 title: "TODO"
 authors: ["franjomindek"]
-image: /img/blog/sdk-circular-deps/banner.png
+image: /img/blog/2026-12-01-sdk-circular-deps/banner.png
 tags: [wasp, frameworks, typescript, DX]
 keywords: ["wasp", "web frameworks", "framework DX", "TS circular deps", "typescript frameworks"]
 description: "TODO"
@@ -10,7 +10,7 @@ description: "TODO"
 import { ImgWithCaption } from './components/ImgWithCaption';
 
 <ImgWithCaption
-  source="img/blog/sdk-circular-deps/banner.png"
+  source="img/blog/2026-12-01-sdk-circular-deps/banner.png"
   alt="Abstract image of the blog posts banner featuring Wasp mascot daboi"
 />
 
@@ -149,7 +149,7 @@ It's the same as tRPC, but in the background.
 ### The tradeoffs
 
 <ImgWithCaption
-  source="img/blog/sdk-circular-deps/framework-magic.svg"
+  source="img/blog/2026-12-01-sdk-circular-deps/framework-magic.svg"
   alt="Comparison of the steps a user does in tRPC versus in Wasp"
 />
 
@@ -194,7 +194,7 @@ When importing in context of a single TypeScript project, circular imports are a
 The SDK and the user project are two different TypeScript projects, so it is illegal afterall.
 
 <ImgWithCaption
-  source="img/blog/sdk-circular-deps/typescript-circular-imports.png"
+  source="img/blog/2026-12-01-sdk-circular-deps/typescript-circular-imports.png"
   alt="Circular imports are allowed between modules of one TypeScript project, but not between TypeScript projects"
 />
 
@@ -513,7 +513,7 @@ You export a function to “register” external dependencies, and your SDK hand
 Suppose a full-stack framework's dependency graph looks like this:
 
 <ImgWithCaption
-  source="img/blog/sdk-circular-deps/full-stack-app-deps.png"
+  source="img/blog/2026-12-01-sdk-circular-deps/full-stack-app-deps.png"
   alt="Dependency graph of a Wasp app: the user project depends on the SDK, and the generated client and server depend on both"
 />
 
