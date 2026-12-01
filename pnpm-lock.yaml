@@ -997,6 +997,9 @@ importers:
       '@wasp/lib-auth':
         specifier: workspace:*
         version: link:../../packages/libs/auth
+      '@wasp/lib-mcp':
+        specifier: workspace:*
+        version: link:../../packages/libs/mcp
       '@wasp/lib-sdk-core':
         specifier: workspace:*
         version: link:../../packages/libs/sdk-core
