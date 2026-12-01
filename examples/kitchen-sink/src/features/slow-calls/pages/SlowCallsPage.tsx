@@ -3,8 +3,8 @@ import { slowCall } from "wasp/client/operations";
 import { Button } from "../../../components/Button";
 import { FeatureContainer } from "../../../components/FeatureContainer";
 
-// The e2e tests fast-forward the page's clock past ky's former 10-second
-// default timeout while the call runs.
+// The e2e tests fast-forward the page's clock past any client-side timeout
+// while the call runs.
 const SLOW_CALL_DURATION_MS = 2000;
 
 export const SlowCallsPage = () => {
