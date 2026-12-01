@@ -23,6 +23,9 @@ module Wasp.AppSpec.App.Auth
     userSignupFieldsForUsernameAuth,
     userSignupFieldsForExternalAuth,
     getPasswordValidationSchema,
+    authUserIdentitiesFieldName,
+    authUserGetFirstProviderUserIdFieldName,
+    authUserReservedFieldNames,
   )
 where
 
@@ -121,6 +124,21 @@ isMicrosoftAuthEnabled = isJust . microsoft . methods
 
 isEmailAuthEnabled :: Auth -> Bool
 isEmailAuthEnabled = isJust . email . methods
+
+-- | Name of the field Wasp adds to `AuthUser` with auth provider data.
+authUserIdentitiesFieldName :: String
+authUserIdentitiesFieldName = "identities"
+
+-- | Name of the field Wasp adds to `AuthUser` for getting any provider user ID.
+authUserGetFirstProviderUserIdFieldName :: String
+authUserGetFirstProviderUserIdFieldName = "getFirstProviderUserId"
+
+-- | Names user entities can't use because Wasp adds fields with those names to `AuthUser`.
+authUserReservedFieldNames :: [String]
+authUserReservedFieldNames =
+  [ authUserIdentitiesFieldName,
+    authUserGetFirstProviderUserIdFieldName
+  ]
 
 -- | Names of the auth methods enabled in the app, as the user knows them.
 enabledAuthMethodNames :: AuthMethods -> [String]

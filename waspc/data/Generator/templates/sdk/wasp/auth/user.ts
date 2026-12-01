@@ -33,7 +33,7 @@ export function getFirstProviderUserId(user?: UserEntityWithAuth): string | null
 
 // PUBLIC API
 export type AuthUser = AuthUserData & {
-  getFirstProviderUserId: () => string | null,
+  {= authUserGetFirstProviderUserIdFieldName =}: () => string | null,
 }
 
 // PRIVATE API (used in SDK and server)
@@ -43,7 +43,7 @@ export type AuthUser = AuthUserData & {
  * inferred type would show `UserFacingProviderData<"email">` instead.
  */
 export type AuthUserData = Omit<CompleteUserEntityWithAuth, '{= authFieldOnUserEntityName =}'> & {
-  identities: {
+  {= authUserIdentitiesFieldName =}: {
     {=# enabledProviders.isEmailAuthEnabled =}
     email: Expand<UserFacingProviderData<'email'>> | null
     {=/ enabledProviders.isEmailAuthEnabled =}
@@ -117,8 +117,8 @@ export function makeAuthUserIfPossible(
 function makeAuthUser(data: AuthUserData): AuthUser {
   return {
     ...data,
-    getFirstProviderUserId: () => {
-      const identities = Object.values(data.identities).filter(isNotNull);
+    {= authUserGetFirstProviderUserIdFieldName =}: () => {
+      const identities = Object.values(data.{= authUserIdentitiesFieldName =}).filter(isNotNull);
       return identities[0]?.id ?? null;
     },
   };
@@ -159,7 +159,7 @@ This should never happen, but it did which means there is a bug in the code.`)
   }
   return {
     ...rest,
-    identities,
+    {= authUserIdentitiesFieldName =},
   }
 }
 

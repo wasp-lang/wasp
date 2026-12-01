@@ -137,19 +137,37 @@ validateUserEntity :: AppSpec -> [ValidationError]
 validateUserEntity spec =
   case App.auth (getApp spec) of
     Nothing -> []
-    Just auth ->
-      case Entity.getIdField userEntity of
-        Nothing -> [userEntityMissingIdFieldError]
-        Just idField ->
-          if Psl.Util.doesPslFieldHaveAttribute "default" idField
-            then []
-            else [userEntityIdFieldMissingDefaultAttrError]
+    Just auth -> validateIdField ++ validateNoReservedAuthUserFieldNames
       where
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
+        validateIdField =
+          case Entity.getIdField userEntity of
+            Nothing -> [userEntityMissingIdFieldError]
+            Just idField ->
+              if Psl.Util.doesPslFieldHaveAttribute "default" idField
+                then []
+                else [userEntityIdFieldMissingDefaultAttrError]
+
+        validateNoReservedAuthUserFieldNames =
+          [ userEntityUsesReservedAuthUserFieldNamesError
+          | any (`elem` Auth.authUserReservedFieldNames) userEntityFieldNames
+          ]
+
+        userEntityFieldNames = Psl.Model._name <$> Entity.getFields userEntity
+
         userEntityMissingIdFieldError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
         userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+        userEntityUsesReservedAuthUserFieldNamesError =
+          GenericValidationError $
+            "Entity '"
+              ++ userEntityName
+              ++ "' (referenced by app.auth.userEntity) must not use the reserved Wasp auth field names: "
+              ++ intercalate ", " (quote <$> Auth.authUserReservedFieldNames)
+              ++ "."
+
+        quote name = "'" ++ name ++ "'"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =

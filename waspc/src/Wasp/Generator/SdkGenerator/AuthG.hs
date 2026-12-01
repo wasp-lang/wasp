@@ -88,6 +88,8 @@ genUserTs auth =
           "authFieldOnUserEntityName" .= DbAuth.authFieldOnUserEntityName,
           "authIdentityEntityName" .= DbAuth.authIdentityEntityName,
           "identitiesFieldOnAuthEntityName" .= DbAuth.identitiesFieldOnAuthEntityName,
+          "authUserIdentitiesFieldName" .= AS.Auth.authUserIdentitiesFieldName,
+          "authUserGetFirstProviderUserIdFieldName" .= AS.Auth.authUserGetFirstProviderUserIdFieldName,
           "enabledProviders" .= AuthProviders.getEnabledAuthProvidersJson auth
         ]
     userEntityName = AS.refName $ AS.Auth.userEntity auth
