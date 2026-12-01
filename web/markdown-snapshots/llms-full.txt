@@ -2773,7 +2773,7 @@ When a Query fails, `useQuery` retries it a few times before giving up. Client e
 
 #### Timeouts
 
-A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
+To limit how long a Query call waits for the server's response, pass the call options as the second argument:
 
 ```ts
 import { getFilteredTasks } from "wasp/client/operations";
@@ -2781,7 +2781,7 @@ import { getFilteredTasks } from "wasp/client/operations";
 const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
 ```
 
-- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 
@@ -3219,7 +3219,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 #### Timeouts
 
-An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument of an Action call:
 
 ```ts title="src/ReportButton.tsx"
 import { generateReport } from "wasp/client/operations";
@@ -3242,16 +3242,6 @@ async function handleClick() {
 The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts) section.
 
 When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
-
-##### Running work that takes minutes
-
-Keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
-
-1. A `startReport` Action enqueues the work in a [background Job](https://wasp.sh/docs/features/jobs) and returns a report ID without waiting for the work to finish.
-2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
-3. The client polls `getReportStatus` with `useQuery` and *react-query*'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
-
-If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
 
 #### Using Entities in Actions
 
@@ -10896,12 +10886,6 @@ export const Foo = () => {
 };
 ```
 
-The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
-
-```ts
-const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
-```
-
 ##### Making Sure CORS Works
 
 Each API gets the default middleware, including CORS (Cross-Origin Resource Sharing), but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, to use these APIs on the client side, you must ensure that CORS is also enabled for `OPTIONS` requests.
@@ -15083,10 +15067,6 @@ The server and the client share a single `HttpError` class, which you import fro
 Wasp logs every unexpected error in the same format and says where it happened. On the server, that now includes uncaught exceptions and unhandled promise rejections, and an unhandled promise rejection no longer stops the server.
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
-
-#### Timeouts for Operations
-
-Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. A call now waits for the server's response for as long as it takes, unless you pass it a `timeout`. Read more in the [Queries docs](https://wasp.sh/docs/features/data/operations/queries#timeouts).
 
 ### How to migrate?
 
@@ -29265,8 +29245,6 @@ A [ky](https://github.com/sindresorhus/ky) instance configured for your app's se
 
 It automatically prepends your server's URL to the paths you pass, adds the logged-in user's authentication header, and clears the user's session from the browser if the server responds with `401`. Since ky is built on `fetch`, you can also consume streaming responses through `Response.body`.
 
-Unlike ky's own default of 10 seconds, it has no timeout: a request waits for the response for as long as it takes. To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call, e.g. `api.get("/foo/bar", { timeout: 5_000 })`.
-
 Non-2xx responses make ky throw an `HTTPError`, which you can pass through [handleApiError](#handleapierror).
 
 Unless it's declared with the `"ALL"` method, a custom API gets the default middleware, including CORS, only on its own HTTP method, not on `OPTIONS`. Requests to such an API that need a CORS preflight (e.g. with the auth header or a JSON body) fail unless you also apply the middleware to the path with an `apiNamespace`.
@@ -30785,7 +30763,7 @@ const report = await generateReport(args, { timeout: 60_000 });
 
 > `optional` **timeout?**: `number` | `false`
 
-The time in milliseconds to wait for the server's response before the call fails with ky's `TimeoutError`. `false` (the default) waits forever.
+The time in milliseconds to wait for the server's response before the call fails with ky's `TimeoutError`. `false` waits forever.
 
 ---
 
@@ -31074,7 +31052,7 @@ To call Queries and Actions from server code, use [`wasp/server/operations`](htt
 
 The options for a single call of a [Query](#query) or an [Action](#action), passed as its second argument.
 
-By default, a call waits for the server's response for as long as it takes. Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
+Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
 
 ##### Example
 
@@ -31094,11 +31072,7 @@ const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
 
 > `optional` **timeout?**: `number` | `false`
 
-The number of milliseconds to wait for the server's response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds, not "no timeout".
-
-###### Default Value
-
-`false` (no timeout)
+The number of milliseconds to wait for the server's response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds, not "no timeout". `false` means no timeout.
 
 ---
 
@@ -31598,10 +31572,6 @@ Any of *react-query*'s `useQuery` options, e.g. `enabled` or `retry`.
 > `optional` **timeout?**: `number` | `false`
 
 The `timeout` for each call of the Query, as in [OperationCallOptions.timeout](#timeout).
-
-###### Default Value
-
-`false` (no timeout)
 
 ---
 
