@@ -22,15 +22,72 @@ describe("interpolatePath", () => {
     expect(interpolatePath(path, params)).toBe(expected);
   });
 
-  // Wasp names this param `name.xml`, while React Router names it `name`.
-  // See https://github.com/wasp-lang/wasp/issues/5454
   it("builds a matching path for a param with a literal suffix", () => {
-    const path = interpolatePath("/feed/:name.xml", {
-      "name.xml": "release.xml",
-    });
+    const path = interpolatePath("/feed/:name.xml", { name: "release" });
 
     expect(path).toBe("/feed/release.xml");
-    expect(matchRoutes([{ path: "/feed/:name.xml" }], path)).not.toBeNull();
+    const matches = matchRoutes([{ path: "/feed/:name.xml" }], path);
+    expect(matches).not.toBeNull();
+    expect(matches![0]!.params).toEqual({ name: "release" });
+  });
+
+  it("preserves the literal suffix when encoding the param", () => {
+    expect(
+      interpolatePath("/feed/:user-name.xml", { "user-name": "a/b" }),
+    ).toBe("/feed/a%2Fb.xml");
+  });
+
+  it.each([
+    [{ name: "release" }, "/feed/release.xml", { name: "release" }],
+    [{}, "/feed/.xml", {}],
+  ])(
+    "builds a matching path for an optional param with a literal suffix using %j",
+    (params, expectedPath, expectedParams) => {
+      const path = interpolatePath("/feed/:name?.xml", params);
+
+      expect(path).toBe(expectedPath);
+      const matches = matchRoutes([{ path: "/feed/:name?.xml" }], path);
+      expect(matches).not.toBeNull();
+      expect(matches![0]!.params).toEqual(expectedParams);
+    },
+  );
+
+  it.each([
+    [{}, "/feed/entries", {}],
+    [{ name: "release" }, "/feed/release.xml/entries", { name: "release" }],
+  ])(
+    "builds a matching path for an optional param and segment using %j",
+    (params, expectedPath, expectedParams) => {
+      const path = interpolatePath("/feed/:name?.xml?/entries", params);
+
+      expect(path).toBe(expectedPath);
+      const matches = matchRoutes(
+        [{ path: "/feed/:name?.xml?/entries" }],
+        path,
+      );
+      expect(matches).not.toBeNull();
+      expect(matches![0]!.params).toEqual(expectedParams);
+    },
+  );
+
+  it("builds the root path when the only optional param segment is omitted", () => {
+    const path = interpolatePath("/:name?.xml?", {});
+
+    expect(path).toBe("/");
+    expect(matchRoutes([{ path: "/:name?.xml?" }], path)).not.toBeNull();
+  });
+
+  it("drops an optional param segment with a literal suffix when the param is missing", () => {
+    const path = interpolatePath("/feed/:name.xml?", {});
+
+    expect(path).toBe("/feed");
+    expect(matchRoutes([{ path: "/feed/:name.xml?" }], path)).not.toBeNull();
+  });
+
+  it("keeps the literal suffix when an optional param is present", () => {
+    expect(interpolatePath("/feed/:name.xml?", { name: "release" })).toBe(
+      "/feed/release.xml",
+    );
   });
 
   it("preserves zero with search parameters and a hash", () => {

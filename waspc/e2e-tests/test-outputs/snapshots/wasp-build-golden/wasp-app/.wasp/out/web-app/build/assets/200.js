@@ -431,7 +431,22 @@ function interpolatePath(path, params, search, hash) {
 function interpolatePathParams(path, params) {
 	function mapPathPart(part) {
 		if (part === "*") return encodeSplatParam(params["*"]);
-		if (part.startsWith(":")) return encodePathParam(params[extractParamNameFromPathPart(part)]);
+		if (part.startsWith(":")) {
+			const paramMatch = part.match(/^:([\w-]+)(\??)(.*)/);
+			if (paramMatch) {
+				const paramName = paramMatch[1];
+				const isOptionalParam = paramMatch[2] === "?";
+				let suffix = paramMatch[3];
+				const isOptionalSegment = suffix.endsWith("?");
+				if (isOptionalSegment) suffix = suffix.slice(0, -1);
+				const encodedParam = encodePathParam(params[paramName]);
+				if (encodedParam === "") {
+					if (isOptionalSegment) return "";
+					return isOptionalParam ? suffix : "";
+				}
+				return encodedParam + suffix;
+			}
+		}
 		return part;
 	}
 	const interpolatedPath = path.split("/").map(mapPathPart).filter((part) => part !== "").join("/");
@@ -442,10 +457,6 @@ function encodePathParam(value) {
 }
 function encodeSplatParam(value) {
 	return String(value ?? "").split("/").map(encodeURIComponent).join("/");
-}
-function extractParamNameFromPathPart(paramString) {
-	if (paramString.endsWith("?")) return paramString.slice(1, -1);
-	return paramString.slice(1);
 }
 // node_modules/@wasp/lib-sdk-core/dist/utils/url.mjs
 function stripTrailingSlash(url) {
