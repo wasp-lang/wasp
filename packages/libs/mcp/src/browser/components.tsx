@@ -7,9 +7,9 @@ import {
   type CustomizationOptions,
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
-import type { McpAppCall } from "../appEndpoints";
 import { toggleScope } from "../scopes";
-import type { ConnectionView, PendingActionView, ScopeView } from "../views";
+import type { PendingActionView, ScopeView } from "../views";
+import { type Loadable, type McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
 /**
@@ -21,39 +21,6 @@ export type McpCustomizationOptions = Pick<
   CustomizationOptions,
   "logo" | "appearance"
 >;
-
-export type McpComponentsOptions = {
-  /** Calls the app's `/mcp-app` endpoints in the user's session. */
-  call: McpAppCall;
-  /** The URL users add to an AI client, shown on the connections page. */
-  mcpServerUrl: string;
-  /** Whether any tool waits for approval, which is when "Ask me before…" means something. */
-  hasDestructiveTools: boolean;
-};
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong.";
-
-type Loadable<T> =
-  | { status: "loading" }
-  | { status: "ready"; data: T }
-  | { status: "error"; message: string };
-
-/** Loads once on mount. `setData` replaces the data after a change. */
-function useLoad<T>(load: () => Promise<T>) {
-  const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
-  React.useEffect(() => {
-    load()
-      .then((data) => setState({ status: "ready", data }))
-      .catch((e) => setState({ status: "error", message: errorMessage(e) }));
-    // Loads once: `load` only reads values fixed for the page's lifetime.
-  }, []);
-  const setData = (update: (data: T) => T) =>
-    setState((s) =>
-      s.status === "ready" ? { ...s, data: update(s.data) } : s,
-    );
-  return { state, setData };
-}
 
 /** Page frame: logo, the loading and load-error states, then the content. */
 function Shell<T>({
@@ -117,13 +84,15 @@ function DecisionButtons({
   approveLabel,
   disabled,
   approveDisabled,
-  onDecide,
+  onApprove,
+  onDeny,
 }: {
   classPrefix: string;
   approveLabel: string;
   disabled: boolean;
   approveDisabled?: boolean;
-  onDecide: (decision: "approve" | "deny") => void;
+  onApprove: () => void;
+  onDeny: () => void;
 }) {
   return (
     <div className={clsx(`${classPrefix}-actions`, styles.actions)}>
@@ -131,7 +100,7 @@ function DecisionButtons({
         type="button"
         className={clsx(`${classPrefix}-deny`, styles.secondaryButton)}
         disabled={disabled}
-        onClick={() => onDecide("deny")}
+        onClick={onDeny}
       >
         Deny
       </button>
@@ -139,7 +108,7 @@ function DecisionButtons({
         type="button"
         className={`${classPrefix}-approve`}
         disabled={disabled || approveDisabled}
-        onClick={() => onDecide("approve")}
+        onClick={onApprove}
       >
         {approveLabel}
       </SubmitButton>
@@ -208,7 +177,14 @@ function ScopeChecklist({
   );
 }
 
-/** On means the client's destructive tool calls wait for the user's approval. */
+export type McpComponentsOptions = McpHooks & {
+  /** The URL users add to their agent, shown on the connections page. */
+  mcpServerUrl: string;
+  /** Whether any tool waits for approval, which is when "Ask me before…" means something. */
+  hasDestructiveTools: boolean;
+};
+
+/** On means the agent's destructive tool calls wait for the user's approval. */
 function ConfirmationToggle({
   checked,
   onChange,
@@ -241,15 +217,17 @@ function ConfirmationToggle({
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
-/** The consent, connections and confirm components, bound to the app's endpoints. */
+/** The default MCP pages, as views over the hooks. */
 export function createMcpComponents({
-  call,
+  useMcpConsent,
+  useMcpConnections,
+  useMcpConfirmAction,
   mcpServerUrl,
   hasDestructiveTools,
 }: McpComponentsOptions) {
   /**
-   * The consent screen MCP clients send users to. Render it on the page that
-   * `app.mcp.consentRoute` points to. It shows which app is asking (and its
+   * The consent screen agents send users to. Render it on the page that
+   * `app.mcp.consentRoute` points to. It shows which agent is asking (and its
    * verified domain), what it may do, and lets the user allow or deny it.
    */
   function McpConsentForm({
@@ -257,63 +235,16 @@ export function createMcpComponents({
     logo,
     appearance,
   }: { appName?: string } & McpCustomizationOptions) {
-    // The consent page is the OAuth authorization endpoint: the request is its query.
-    const query = React.useMemo(() => window.location.search, []);
-    const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
-    const [requireConfirmation, setRequireConfirmation] = React.useState(true);
-    const [submitting, setSubmitting] = React.useState(false);
-    const [submitError, setSubmitError] = React.useState<string | null>(null);
-
-    const { state } = useLoad(async () => {
-      const request = await call("authorize/describe", { query });
-      // Problems the client should hear about go back to it. A bad client or
-      // redirect URI throws instead, so it's shown here and never redirected.
-      if (!request.ok) {
-        window.location.assign(request.redirectTo);
-        return new Promise<never>(() => {});
-      }
-      // What the client asked for, plus what this user already granted it.
-      const existing = request.existingConnection?.scopes ?? [];
-      setSelectedScopes(
-        request.scopes
-          .map((s) => s.scope)
-          .filter(
-            (s) => request.requestedScopes.includes(s) || existing.includes(s),
-          ),
-      );
-      setRequireConfirmation(
-        request.existingConnection?.requireConfirmation ?? true,
-      );
-      return request;
-    });
-
-    async function decide(decision: "approve" | "deny") {
-      setSubmitting(true);
-      setSubmitError(null);
-      try {
-        const { redirectTo } =
-          decision === "approve"
-            ? await call("authorize/approve", {
-                query,
-                scopes: selectedScopes,
-                requireConfirmation,
-              })
-            : await call("authorize/deny", { query });
-        window.location.assign(redirectTo);
-      } catch (e) {
-        setSubmitting(false);
-        setSubmitError(errorMessage(e));
-      }
-    }
+    const consent = useMcpConsent();
 
     return (
       <Shell
         className="wasp-mcp-consent"
         logo={logo}
         appearance={appearance}
-        state={state}
+        state={consent.request}
         loadingText="Checking the request…"
-        errorTitle="This app can't connect"
+        errorTitle="This agent can't connect"
       >
         {(request) => (
           <>
@@ -325,40 +256,43 @@ export function createMcpComponents({
             />
             <p className={styles.text}>
               It will be able to use {appName ?? "your account"} as you, through
-              the tools this app makes available to AI agents.
+              the tools this app makes available to agents.
             </p>
             {request.scopes.length > 0 && (
               <ScopeChecklist
                 scopes={request.scopes}
-                selected={selectedScopes}
-                onChange={setSelectedScopes}
-                disabled={submitting}
+                selected={consent.selectedScopes}
+                onChange={consent.setSelectedScopes}
+                disabled={consent.submitting}
                 legend="Allow it to:"
               />
             )}
             {hasDestructiveTools && (
               <ConfirmationToggle
-                checked={requireConfirmation}
-                onChange={setRequireConfirmation}
-                disabled={submitting}
+                checked={consent.requireConfirmation}
+                onChange={consent.setRequireConfirmation}
+                disabled={consent.submitting}
               />
             )}
             <p className={styles.muted}>
-              Only allow apps you trust. You can change this or disconnect it at
-              any time.
+              Only allow agents you trust. You can change this or disconnect it
+              at any time.
             </p>
-            {submitError && (
-              <FormMessageError role="alert">{submitError}</FormMessageError>
+            {consent.submitError && (
+              <FormMessageError role="alert">
+                {consent.submitError}
+              </FormMessageError>
             )}
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
               approveLabel="Allow"
-              disabled={submitting}
-              // With scopes, allowing nothing would connect a client that can't do anything.
+              disabled={consent.submitting}
+              // With scopes, allowing nothing would connect an agent that can't do anything.
               approveDisabled={
-                request.scopes.length > 0 && selectedScopes.length === 0
+                request.scopes.length > 0 && consent.selectedScopes.length === 0
               }
-              onDecide={decide}
+              onApprove={consent.approve}
+              onDeny={consent.deny}
             />
           </>
         )}
@@ -367,54 +301,20 @@ export function createMcpComponents({
   }
 
   /**
-   * The user's connected AI apps, each with a Disconnect button and, if the
+   * The user's connected agents, each with a Disconnect button and, if the
    * app declares scopes, what it's allowed. Plus the MCP URL to connect a new one.
    */
   function McpConnections({
     appearance,
   }: Pick<McpCustomizationOptions, "appearance">) {
-    const { state, setData } = useLoad(() => call("connections/list", {}));
-    // Clients with a change in flight; their controls are disabled meanwhile.
-    const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set());
-    const [changeError, setChangeError] = React.useState<string | null>(null);
-
-    async function change(
-      clientId: string,
-      run: () => Promise<(connections: ConnectionView[]) => ConnectionView[]>,
-    ) {
-      setBusy((b) => new Set(b).add(clientId));
-      setChangeError(null);
-      try {
-        const apply = await run();
-        setData((d) => ({ ...d, connections: apply(d.connections) }));
-      } catch (e) {
-        setChangeError(errorMessage(e));
-      } finally {
-        setBusy((b) => {
-          const next = new Set(b);
-          next.delete(clientId);
-          return next;
-        });
-      }
-    }
-
-    const update = (
-      clientId: string,
-      patch: { scopes?: string[]; requireConfirmation?: boolean },
-    ) =>
-      change(clientId, async () => {
-        const updated = await call("connections/update", {
-          clientId,
-          ...patch,
-        });
-        return (cs) => cs.map((c) => (c.clientId === clientId ? updated : c));
-      });
-
-    const revoke = (clientId: string) =>
-      change(clientId, async () => {
-        await call("connections/revoke", { clientId });
-        return (cs) => cs.filter((c) => c.clientId !== clientId);
-      });
+    const {
+      connections: state,
+      busy,
+      changeError,
+      updateScopes,
+      updateRequireConfirmation,
+      revoke,
+    } = useMcpConnections();
 
     return (
       <Shell
@@ -429,20 +329,19 @@ export function createMcpComponents({
             <section
               className={clsx("wasp-mcp-connect-card", styles.container)}
             >
-              <h2 className={styles.sectionTitle}>Connect an AI agent</h2>
+              <h2 className={styles.sectionTitle}>Connect an agent</h2>
               <p className={styles.text}>
-                Add this URL as a custom connector (MCP server) in your AI
-                client:
+                Add this URL as a custom connector (MCP server) in your agent:
               </p>
               <code className={styles.code}>{mcpServerUrl}</code>
             </section>
             <section className={styles.container}>
-              <h2 className={styles.sectionTitle}>Connected apps</h2>
+              <h2 className={styles.sectionTitle}>Connected agents</h2>
               {changeError && (
                 <FormMessageError role="alert">{changeError}</FormMessageError>
               )}
               {connections.length === 0 ? (
-                <p className={styles.muted}>No apps are connected.</p>
+                <p className={styles.muted}>No agents are connected.</p>
               ) : (
                 <ul className={clsx("wasp-mcp-connection-list", styles.list)}>
                   {connections.map((connection) => {
@@ -467,14 +366,14 @@ export function createMcpComponents({
                             </p>
                           </div>
                           {scopes.length > 0 && (
-                            // Only what the client asked for: a user can narrow or restore, never exceed it.
+                            // Only what the agent asked for: a user can narrow or restore, never exceed it.
                             <ScopeChecklist
                               scopes={scopes.filter((s) =>
                                 connection.requestedScopes.includes(s.scope),
                               )}
                               selected={connection.scopes}
                               onChange={(next) =>
-                                update(connection.clientId, { scopes: next })
+                                updateScopes(connection.clientId, next)
                               }
                               disabled={isBusy}
                               legend={`What ${connection.clientName} can do`}
@@ -484,9 +383,10 @@ export function createMcpComponents({
                             <ConfirmationToggle
                               checked={connection.requireConfirmation}
                               onChange={(requireConfirmation) =>
-                                update(connection.clientId, {
+                                updateRequireConfirmation(
+                                  connection.clientId,
                                   requireConfirmation,
-                                })
+                                )
                               }
                               disabled={isBusy}
                             />
@@ -522,45 +422,24 @@ export function createMcpComponents({
    * from the URL. Approving runs the tool right away, once.
    */
   function McpConfirmAction({ logo, appearance }: McpCustomizationOptions) {
-    const actionId = React.useMemo(
-      () => new URLSearchParams(window.location.search).get("action") ?? "",
-      [],
-    );
-    const { state, setData } = useLoad(() => call("actions/get", { actionId }));
-    const [submitting, setSubmitting] = React.useState(false);
-    const [submitError, setSubmitError] = React.useState<string | null>(null);
-
-    async function decide(decision: "approve" | "deny") {
-      setSubmitting(true);
-      setSubmitError(null);
-      try {
-        const action = await call(
-          decision === "approve" ? "actions/approve" : "actions/deny",
-          { actionId },
-        );
-        setData(() => action);
-      } catch (e) {
-        setSubmitError(errorMessage(e));
-      } finally {
-        setSubmitting(false);
-      }
-    }
+    const confirm = useMcpConfirmAction();
 
     return (
       <Shell
         className="wasp-mcp-confirm"
         logo={logo}
         appearance={appearance}
-        state={state}
+        state={confirm.action}
         loadingText="Loading the request…"
         errorTitle="Can't show this request"
       >
         {(action) => (
           <ConfirmBody
             action={action}
-            submitting={submitting}
-            submitError={submitError}
-            onDecide={decide}
+            submitting={confirm.submitting}
+            submitError={confirm.submitError}
+            onApprove={confirm.approve}
+            onDeny={confirm.deny}
           />
         )}
       </Shell>
@@ -574,12 +453,14 @@ function ConfirmBody({
   action,
   submitting,
   submitError,
-  onDecide,
+  onApprove,
+  onDeny,
 }: {
   action: PendingActionView;
   submitting: boolean;
   submitError: string | null;
-  onDecide: (decision: "approve" | "deny") => void;
+  onApprove: () => void;
+  onDeny: () => void;
 }) {
   const summary = (
     <div className={clsx("wasp-mcp-confirm-summary", styles.panel)}>
@@ -595,8 +476,8 @@ function ConfirmBody({
       <>
         <h2 className={styles.title}>Approve this action?</h2>
         <p className={styles.text}>
-          An AI app connected to your account wants to do something that can't
-          be undone:
+          An agent connected to your account wants to do something that can't be
+          undone:
         </p>
         {summary}
         <p className={styles.muted}>Requested by:</p>
@@ -616,36 +497,14 @@ function ConfirmBody({
           classPrefix="wasp-mcp-confirm"
           approveLabel="Approve"
           disabled={submitting}
-          onDecide={onDecide}
+          onApprove={onApprove}
+          onDeny={onDeny}
         />
       </>
     );
   }
 
-  const outcome =
-    action.status === "approved"
-      ? action.outcome && !action.outcome.ok
-        ? {
-            title: "Approved, but it failed",
-            text: action.outcome.error.message,
-            error: true,
-          }
-        : {
-            title: "Approved",
-            text: "Done. The AI app will see the result.",
-            error: false,
-          }
-      : action.status === "denied"
-        ? {
-            title: "Denied",
-            text: "Nothing was done. The AI app will be told.",
-            error: false,
-          }
-        : {
-            title: "Expired",
-            text: "This request expired, so nothing was done.",
-            error: false,
-          };
+  const outcome = outcomeMessage(action);
   return (
     <>
       <h2 className={styles.title}>{outcome.title}</h2>
@@ -657,4 +516,37 @@ function ConfirmBody({
       )}
     </>
   );
+}
+
+function outcomeMessage(action: PendingActionView): {
+  title: string;
+  text: string;
+  error: boolean;
+} {
+  switch (action.status) {
+    case "approved":
+      return action.outcome && !action.outcome.ok
+        ? {
+            title: "Approved, but it failed",
+            text: action.outcome.error.message,
+            error: true,
+          }
+        : {
+            title: "Approved",
+            text: "Done. The agent will see the result.",
+            error: false,
+          };
+    case "denied":
+      return {
+        title: "Denied",
+        text: "Nothing was done. The agent will be told.",
+        error: false,
+      };
+    default:
+      return {
+        title: "Expired",
+        text: "This request expired, so nothing was done.",
+        error: false,
+      };
+  }
 }

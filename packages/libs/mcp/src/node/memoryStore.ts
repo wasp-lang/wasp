@@ -94,9 +94,13 @@ export function createMemoryStore(): {
             a.toolName === toolName &&
             a.argsKey === argsKey &&
             !a.reportedAt &&
-            a.expiresAt > now,
+            (a.expiresAt > now || a.approvedAt !== null),
         )
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        .sort(
+          (a, b) =>
+            a.createdAt.getTime() - b.createdAt.getTime() ||
+            a.id.localeCompare(b.id),
+        );
       return matches[0] ? { ...matches[0] } : null;
     },
     async markPendingActionReported(id, now) {
@@ -105,7 +109,13 @@ export function createMemoryStore(): {
     },
     async decidePendingAction(id, decision, now) {
       const action = pendingActions.get(id);
-      if (!action || action.approvedAt || action.deniedAt) return false;
+      if (
+        !action ||
+        action.approvedAt ||
+        action.deniedAt ||
+        action.expiresAt <= now
+      )
+        return false;
       if (decision === "approved") action.approvedAt = now;
       else action.deniedAt = now;
       return true;
@@ -114,6 +124,9 @@ export function createMemoryStore(): {
       for (const [id, action] of pendingActions) {
         if (action.expiresAt < before) pendingActions.delete(id);
       }
+    },
+    async deletePendingAction(id) {
+      pendingActions.delete(id);
     },
     async setPendingActionOutcome(id, outcome) {
       const action = pendingActions.get(id);

@@ -13,7 +13,6 @@ module Wasp.AppSpec.App.Mcp
     getScopes,
     connectionEntityName,
     pendingActionEntityName,
-    rateLimitEntityName,
     mcpEntityNames,
     mcpConnectionsFieldOnUserEntityName,
   )
@@ -95,12 +94,9 @@ connectionEntityName = "McpConnection"
 pendingActionEntityName :: String
 pendingActionEntityName = "McpPendingAction"
 
-rateLimitEntityName :: String
-rateLimitEntityName = "McpRateLimit"
-
 -- | Names users can't give their own entities when MCP is on.
 mcpEntityNames :: [String]
-mcpEntityNames = [connectionEntityName, pendingActionEntityName, rateLimitEntityName]
+mcpEntityNames = [connectionEntityName, pendingActionEntityName]
 
 -- | The relation Wasp adds to the user entity.
 mcpConnectionsFieldOnUserEntityName :: String

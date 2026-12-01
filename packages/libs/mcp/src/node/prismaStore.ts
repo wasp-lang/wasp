@@ -1,9 +1,8 @@
-// An McpStore backed by the McpConnection, McpPendingAction and McpRateLimit
+// An McpStore backed by the McpConnection and McpPendingAction
 // models Wasp adds to the app's Prisma schema (waspc's DbGenerator.Mcp).
 //
 // The models work on every database Wasp supports: lists and JSON are stored
 // as text, because Prisma has no scalar lists or JSON columns on SQLite.
-import type { RateLimitStore } from "./rateLimit";
 import type {
   ConnectionStore,
   McpStore,
@@ -20,14 +19,12 @@ export type McpPrismaDelegate = {
   update(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
   deleteMany(args: unknown): Promise<{ count: number }>;
-  upsert(args: unknown): Promise<any>;
 };
 
 /** The app's Prisma client: only the MCP models are used. */
 export type McpPrismaClient = {
   mcpConnection: McpPrismaDelegate;
   mcpPendingAction: McpPrismaDelegate;
-  mcpRateLimit: McpPrismaDelegate;
 };
 
 export type McpPrismaStoreOptions = {
@@ -71,36 +68,6 @@ const pendingFields = ({
   PendingActionRecord,
   "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt" | "createdAt"
 >) => rest;
-
-/**
- * Rate-limit windows in a table: one row per connection with its window's
- * start and count. Increments are atomic; two instances starting a new window
- * at the same moment can undercount by one, which a limit tolerates.
- */
-function createPrismaRateLimitStore(model: McpPrismaDelegate): RateLimitStore {
-  return {
-    async hit(key, windowMs, now) {
-      const { count } = await model.updateMany({
-        where: {
-          id: key,
-          windowStart: { gt: new Date(now.getTime() - windowMs) },
-        },
-        data: { count: { increment: 1 } },
-      });
-      if (count === 1) {
-        const row = await model.findUnique({ where: { id: key } });
-        if (row) return { windowStart: row.windowStart, count: row.count };
-      }
-      const fresh = { windowStart: now, count: 1 };
-      await model.upsert({
-        where: { id: key },
-        create: { id: key, ...fresh },
-        update: fresh,
-      });
-      return fresh;
-    },
-  };
-}
 
 /** Prisma's error for a unique constraint violation. */
 const isUniqueViolation = (e: unknown) =>
@@ -210,9 +177,9 @@ export function createPrismaStore(
             toolName,
             argsKey,
             reportedAt: null,
-            expiresAt: { gt: now },
+            OR: [{ expiresAt: { gt: now } }, { approvedAt: { not: null } }],
           },
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: withUserId,
         }),
       );
@@ -225,13 +192,16 @@ export function createPrismaStore(
     },
     async decidePendingAction(id, decision, now) {
       const { count } = await pendingAction.updateMany({
-        where: { id, approvedAt: null, deniedAt: null },
+        where: { id, approvedAt: null, deniedAt: null, expiresAt: { gt: now } },
         data: decision === "approved" ? { approvedAt: now } : { deniedAt: now },
       });
       return count === 1;
     },
     async deleteExpiredPendingActions(before) {
       await pendingAction.deleteMany({ where: { expiresAt: { lt: before } } });
+    },
+    async deletePendingAction(id) {
+      await pendingAction.deleteMany({ where: { id } });
     },
     async setPendingActionOutcome(id, outcome) {
       await pendingAction.update({
@@ -241,9 +211,5 @@ export function createPrismaStore(
     },
   };
 
-  return {
-    connections,
-    pendingActions,
-    rateLimits: createPrismaRateLimitStore(prisma.mcpRateLimit),
-  };
+  return { connections, pendingActions };
 }

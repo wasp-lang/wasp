@@ -197,6 +197,80 @@ describe("the confirm link (any client)", () => {
   });
 });
 
+describe("races and failures", () => {
+  it("makes one request for identical calls that arrive together", async () => {
+    const store = createMemoryStore();
+    const app = createTestApp({ store });
+    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+    const { call } = await connect(app);
+    const [a, b] = await Promise.all([
+      call("delete_note", { id: "n1" }),
+      call("delete_note", { id: "n1" }),
+    ]);
+    expect(structured(b).actionId).toBe(structured(a).actionId);
+    expect(store.records.pendingActions.size).toBe(1);
+  });
+
+  it("can't approve an action that expired, even one already loaded", async () => {
+    let now = new Date("2026-11-12T10:00:00Z");
+    const store = createMemoryStore();
+    const app = createTestApp({ store, now: () => now });
+    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+    const { call } = await connect(app);
+    const { actionId } = structured(await call("delete_note", { id: "n1" }));
+    now = new Date("2026-11-12T10:16:00Z");
+    expect(
+      await store.pendingActions.decidePendingAction(actionId, "approved", now),
+    ).toBe(false);
+    expect(app.notes).toHaveLength(1);
+  });
+
+  it("tells the agent the outcome is unknown when the server stopped mid-run", async () => {
+    let now = new Date("2026-11-12T10:00:00Z");
+    const store = createMemoryStore();
+    const app = createTestApp({ store, now: () => now });
+    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+    const { call } = await connect(app);
+    const { actionId } = structured(await call("delete_note", { id: "n1" }));
+    // Approved, but no outcome was ever recorded.
+    await store.pendingActions.decidePendingAction(actionId, "approved", now);
+
+    expect(structured(await call("delete_note", { id: "n1" }))).toMatchObject({
+      status: "confirmation_required",
+      actionId,
+    });
+    now = new Date("2026-11-12T10:06:00Z");
+    const stuck = await call("delete_note", { id: "n1" });
+    expect(stuck.isError).toBe(true);
+    expect(JSON.stringify(stuck.content)).toContain("unknown_outcome");
+    // Reported once: the next call is a new request.
+    const next = structured(await call("delete_note", { id: "n1" }));
+    expect(next.actionId).not.toBe(actionId);
+  });
+
+  it("applies input transforms once on approval", async () => {
+    const seen: unknown[] = [];
+    const app = createTestApp({
+      tools: [
+        defineMcpTool({
+          name: "shout",
+          description: "Can't be undone.",
+          input: z.object({ text: z.string().transform((t) => `${t}!`) }),
+          destructive: true,
+          operation: async (args) => {
+            seen.push(args);
+            return {};
+          },
+        }),
+      ],
+    });
+    const { call } = await connect(app);
+    const { actionId } = structured(await call("shout", { text: "hi" }));
+    await app.mcp.user.approvePendingAction("u1", { actionId });
+    expect(seen).toEqual([{ text: "hi!" }]);
+  });
+});
+
 describe("URL-mode elicitation", () => {
   type Decision = "accept" | "decline" | "cancel";
 
