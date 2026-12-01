@@ -404,6 +404,7 @@ type QueryFunction<Input, Output> =
  * The options for a single call of a {@link Query} or an {@link Action},
  * passed as its second argument.
  *
+ * By default, a call waits for the server's response for as long as it takes.
  * Giving up on a call doesn't stop the Operation on the server: it can still
  * finish and save its changes.
  *
@@ -422,7 +423,9 @@ export type OperationCallOptions = {
    * runs out, the call rejects with
    * [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError`
    * (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds,
-   * not "no timeout". `false` means no timeout.
+   * not "no timeout".
+   *
+   * @defaultValue `false` (no timeout)
    */
   timeout?: number | false;
 };
@@ -435,6 +438,8 @@ type QueryHookOptions = {
   /**
    * The `timeout` for each call of the Query, as in
    * {@link OperationCallOptions.timeout}.
+   *
+   * @defaultValue `false` (no timeout)
    */
   timeout?: number | false;
   /** Any of _react-query_'s `useQuery` options, e.g. `enabled` or `retry`. */
@@ -455,6 +460,8 @@ type ActionOptions<ActionInput> = {
   /**
    * The `timeout` for each call of the Action, as in
    * {@link OperationCallOptions.timeout}.
+   *
+   * @defaultValue `false` (no timeout)
    */
   timeout?: number | false;
 };

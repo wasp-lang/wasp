@@ -2777,7 +2777,7 @@ When a Query fails, `useQuery` retries it a few times before giving up. Client e
 
 #### Timeouts
 
-To limit how long a Query call waits for the server's response, pass the call options as the second argument:
+A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
 
 ```ts
 import { getFilteredTasks } from "wasp/client/operations";
@@ -2785,7 +2785,7 @@ import { getFilteredTasks } from "wasp/client/operations";
 const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
 ```
 
-- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 
@@ -3227,7 +3227,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 #### Timeouts
 
-Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument of an Action call:
+An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
 
 ```ts title="src/ReportButton.tsx"
 import { generateReport } from "wasp/client/operations";
@@ -31076,7 +31076,7 @@ To call Queries and Actions from server code, use [`wasp/server/operations`](htt
 
 The options for a single call of a [Query](#query) or an [Action](#action), passed as its second argument.
 
-Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
+By default, a call waits for the server's response for as long as it takes. Giving up on a call doesn't stop the Operation on the server: it can still finish and save its changes.
 
 ##### Example
 
@@ -31096,7 +31096,11 @@ const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
 
 > `optional` **timeout?**: `number` | `false`
 
-The number of milliseconds to wait for the server's response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds, not "no timeout". `false` means no timeout.
+The number of milliseconds to wait for the server's response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `0` is a timeout of zero milliseconds, not "no timeout".
+
+###### Default Value
+
+`false` (no timeout)
 
 ---
 
@@ -31551,6 +31555,10 @@ An array of objects where each object defines an optimistic update to perform on
 
 The `timeout` for each call of the Action, as in [OperationCallOptions.timeout](#timeout-1).
 
+###### Default Value
+
+`false` (no timeout)
+
 ---
 
 #### QueryFunction
@@ -31602,6 +31610,10 @@ Any of *react-query*'s `useQuery` options, e.g. `enabled` or `retry`.
 > `optional` **timeout?**: `number` | `false`
 
 The `timeout` for each call of the Query, as in [OperationCallOptions.timeout](#timeout-1).
+
+###### Default Value
+
+`false` (no timeout)
 
 ---
 

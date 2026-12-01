@@ -491,7 +491,7 @@ To change this, set `retry` for a [single Query](../../../api/wasp/client/operat
 
 ### Timeouts
 
-To limit how long a Query call waits for the server's response, pass the call options as the second argument:
+A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";
@@ -499,7 +499,7 @@ import { getFilteredTasks } from "wasp/client/operations";
 const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
 ```
 
-- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 

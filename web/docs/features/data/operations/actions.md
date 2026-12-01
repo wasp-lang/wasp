@@ -473,7 +473,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 ### Timeouts
 
-Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument of an Action call:
+An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
 
 ```ts title="src/ReportButton.tsx" auto-js
 import { generateReport } from "wasp/client/operations";
