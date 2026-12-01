@@ -15,9 +15,9 @@ import StrongPath
   )
 import qualified StrongPath as SP
 import Wasp.Generator.Common (GeneratedAppDir)
-import Wasp.Generator.FileDraft.Writeable
-import Wasp.Generator.FileDraft.WriteableMonad
-  ( WriteableMonad
+import Wasp.Generator.FileDraft.Writable
+import Wasp.Generator.FileDraft.WritableMonad
+  ( WritableMonad
       ( copyDirectoryRecursive,
         createDirectoryIfMissing,
         removeDirectoryRecursive
@@ -49,7 +49,7 @@ data CopyDirFileDraftDstDirStrategy
     WriteOverExistingDstDir
   deriving (Show, Eq)
 
-instance Writeable CopyDirFileDraft where
+instance Writable CopyDirFileDraft where
   write generatedAppAbsPath draft = do
     srcDirExists <- doesDirectoryExist $ SP.fromAbsDir srcPathAbsDir
     dstDirExists <- doesDirectoryExist $ SP.fromAbsDir dstPathAbsDir

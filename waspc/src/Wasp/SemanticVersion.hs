@@ -113,7 +113,7 @@ We can either:
    - We can access advanced range syntax only through:
      - Parsing (passing strings).
      - Helper functions (transforming a `SemVer` to a `Range`).
-       - How to combine X-range with caret range? Not possbile!
+       - How to combine X-range with caret range? Not possible!
 
 2) Merge the parsing/syntax/grammar domain into the core domain.
    Parsing follows the core domain and implements no business logic.
