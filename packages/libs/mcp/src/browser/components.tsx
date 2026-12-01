@@ -7,9 +7,9 @@ import {
   type CustomizationOptions,
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
-import type { McpAppCall } from "../appEndpoints";
 import { toggleScope } from "../scopes";
 import type { ScopeView } from "../views";
+import { type Loadable, type McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
 /**
@@ -21,31 +21,6 @@ export type McpCustomizationOptions = Pick<
   CustomizationOptions,
   "logo" | "appearance"
 >;
-
-export type McpComponentsOptions = {
-  /** Calls the app's `/mcp-app` endpoints in the user's session. */
-  call: McpAppCall;
-};
-
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong.";
-
-type Loadable<T> =
-  | { status: "loading" }
-  | { status: "ready"; data: T }
-  | { status: "error"; message: string };
-
-/** Loads once on mount. */
-function useLoad<T>(load: () => Promise<T>) {
-  const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
-  React.useEffect(() => {
-    load()
-      .then((data) => setState({ status: "ready", data }))
-      .catch((e) => setState({ status: "error", message: errorMessage(e) }));
-    // Loads once: `load` only reads values fixed for the page's lifetime.
-  }, []);
-  return { state };
-}
 
 /** Page frame: logo, the loading and load-error states, then the content. */
 function Shell<T>({
@@ -109,13 +84,15 @@ function DecisionButtons({
   approveLabel,
   disabled,
   approveDisabled,
-  onDecide,
+  onApprove,
+  onDeny,
 }: {
   classPrefix: string;
   approveLabel: string;
   disabled: boolean;
   approveDisabled?: boolean;
-  onDecide: (decision: "approve" | "deny") => void;
+  onApprove: () => void;
+  onDeny: () => void;
 }) {
   return (
     <div className={clsx(`${classPrefix}-actions`, styles.actions)}>
@@ -123,7 +100,7 @@ function DecisionButtons({
         type="button"
         className={clsx(`${classPrefix}-deny`, styles.secondaryButton)}
         disabled={disabled}
-        onClick={() => onDecide("deny")}
+        onClick={onDeny}
       >
         Deny
       </button>
@@ -131,7 +108,7 @@ function DecisionButtons({
         type="button"
         className={`${classPrefix}-approve`}
         disabled={disabled || approveDisabled}
-        onClick={() => onDecide("approve")}
+        onClick={onApprove}
       >
         {approveLabel}
       </SubmitButton>
@@ -200,11 +177,11 @@ function ScopeChecklist({
   );
 }
 
-/** The consent component, bound to the app's endpoints. */
-export function createMcpComponents({ call }: McpComponentsOptions) {
+/** The default MCP pages, as views over the hooks. */
+export function createMcpComponents({ useMcpConsent }: McpHooks) {
   /**
-   * The consent screen MCP clients send users to. Render it on the page that
-   * `app.mcp.consentRoute` points to. It shows which app is asking (and its
+   * The consent screen agents send users to. Render it on the page that
+   * `app.mcp.consentRoute` points to. It shows which agent is asking (and its
    * verified domain), what it may do, and lets the user allow or deny it.
    */
   function McpConsentForm({
@@ -212,58 +189,16 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
     logo,
     appearance,
   }: { appName?: string } & McpCustomizationOptions) {
-    // The consent page is the OAuth authorization endpoint: the request is its query.
-    const query = React.useMemo(() => window.location.search, []);
-    const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
-    const [submitting, setSubmitting] = React.useState(false);
-    const [submitError, setSubmitError] = React.useState<string | null>(null);
-
-    const { state } = useLoad(async () => {
-      const request = await call("authorize/describe", { query });
-      // Problems the client should hear about go back to it. A bad client or
-      // redirect URI throws instead, so it's shown here and never redirected.
-      if (!request.ok) {
-        window.location.assign(request.redirectTo);
-        return new Promise<never>(() => {});
-      }
-      // What the client asked for, plus what this user already granted it.
-      const existing = request.existingConnection?.scopes ?? [];
-      setSelectedScopes(
-        request.scopes
-          .map((s) => s.scope)
-          .filter(
-            (s) => request.requestedScopes.includes(s) || existing.includes(s),
-          ),
-      );
-      return request;
-    });
-
-    async function decide(decision: "approve" | "deny") {
-      setSubmitting(true);
-      setSubmitError(null);
-      try {
-        const { redirectTo } =
-          decision === "approve"
-            ? await call("authorize/approve", {
-                query,
-                scopes: selectedScopes,
-              })
-            : await call("authorize/deny", { query });
-        window.location.assign(redirectTo);
-      } catch (e) {
-        setSubmitting(false);
-        setSubmitError(errorMessage(e));
-      }
-    }
+    const consent = useMcpConsent();
 
     return (
       <Shell
         className="wasp-mcp-consent"
         logo={logo}
         appearance={appearance}
-        state={state}
+        state={consent.request}
         loadingText="Checking the request…"
-        errorTitle="This app can't connect"
+        errorTitle="This agent can't connect"
       >
         {(request) => (
           <>
@@ -275,30 +210,33 @@ export function createMcpComponents({ call }: McpComponentsOptions) {
             />
             <p className={styles.text}>
               It will be able to use {appName ?? "your account"} as you, through
-              the tools this app makes available to AI agents.
+              the tools this app makes available to agents.
             </p>
             {request.scopes.length > 0 && (
               <ScopeChecklist
                 scopes={request.scopes}
-                selected={selectedScopes}
-                onChange={setSelectedScopes}
-                disabled={submitting}
+                selected={consent.selectedScopes}
+                onChange={consent.setSelectedScopes}
+                disabled={consent.submitting}
                 legend="Allow it to:"
               />
             )}
-            <p className={styles.muted}>Only allow apps you trust.</p>
-            {submitError && (
-              <FormMessageError role="alert">{submitError}</FormMessageError>
+            <p className={styles.muted}>Only allow agents you trust.</p>
+            {consent.submitError && (
+              <FormMessageError role="alert">
+                {consent.submitError}
+              </FormMessageError>
             )}
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
               approveLabel="Allow"
-              disabled={submitting}
-              // With scopes, allowing nothing would connect a client that can't do anything.
+              disabled={consent.submitting}
+              // With scopes, allowing nothing would connect an agent that can't do anything.
               approveDisabled={
-                request.scopes.length > 0 && selectedScopes.length === 0
+                request.scopes.length > 0 && consent.selectedScopes.length === 0
               }
-              onDecide={decide}
+              onApprove={consent.approve}
+              onDeny={consent.deny}
             />
           </>
         )}

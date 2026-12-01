@@ -66,10 +66,9 @@ export type McpToolDefinition<
   idempotent?: boolean;
   openWorld?: boolean;
   /**
-   * The operation the tool runs, called with the validated args and
-   * `{ user, mcp }`. Its result goes to the model as is: `output` describes it
-   * in `tools/list` but doesn't filter it, so return only what the model
-   * should see (D22).
+   * The operation the tool runs, called with the args parsed with `input` and
+   * `{ user, mcp }`. Its result goes to the model as JSON, parsed with
+   * `output` when set, so only what `output` describes is sent.
    */
   operation: McpOperation<
     z.infer<Input>,

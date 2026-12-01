@@ -132,9 +132,11 @@ Press any key to continue or Ctrl+C to cancel.`);
   copyLocalServerTomlToProject(deploymentInstructions.tomlFilePaths);
 
   const jwtSecret = generateRandomHexString();
+  const mcpSecret = generateRandomHexString();
 
   const secretsArgs = [
     `JWT_SECRET=${jwtSecret}`,
+    `MCP_SECRET=${mcpSecret}`,
     // NOTE: Normally these would just be envars, but flyctl
     // doesn't provide a way to set envars that persist to fly.toml.
     `PORT=${serverAppPort}`,
