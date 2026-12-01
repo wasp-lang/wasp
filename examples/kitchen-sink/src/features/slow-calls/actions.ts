@@ -1,17 +1,10 @@
 import { type SlowCall } from "wasp/server/operations";
 import { sleep } from "wasp/server/utils";
-import { setSlowCallState } from "./slowCalls";
 
-type SlowCallArgs = { callId: string; durationMs: number };
+type SlowCallArgs = { durationMs: number };
 
-export const slowCall: SlowCall<SlowCallArgs, string> = async ({
-  callId,
+export const slowCall: SlowCall<SlowCallArgs, void> = async ({
   durationMs,
 }) => {
-  setSlowCallState(callId, "running");
-
   await sleep(durationMs);
-
-  setSlowCallState(callId, "finished");
-  return callId;
 };
