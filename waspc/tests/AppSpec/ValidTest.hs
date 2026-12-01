@@ -120,6 +120,16 @@ spec_AppSpecValid = do
                       <$> [ Psl.Model.ElementField $ makeIdField "id" Psl.Model.String
                           ]
                 )
+      let makeUserEntityWithExtraField fieldName =
+            AS.Entity.makeEntity $
+              Psl.Model.Model
+                userEntityName
+                ( Psl.Model.Body $
+                    Psl.WithCtx.empty
+                      <$> [ Psl.Model.ElementField $ makeIdField "id" Psl.Model.String,
+                            Psl.Model.ElementField $ makeField fieldName Psl.Model.String
+                          ]
+                )
       let validAppAuth =
             AS.Auth.Auth
               { AS.Auth.userEntity = AS.Core.Ref.Ref userEntityName,
@@ -318,6 +328,18 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (makeSpec Nothing validUserEntity) `shouldBe` []
         it "returns no error if app.auth is set and user entity is of valid shape" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) validUserEntity) `shouldBe` []
+        it "returns no error if user entity has an additional field that is not reserved" $ do
+          ASV.validateAppSpec (makeSpec (Just validAppAuth) (makeUserEntityWithExtraField "displayName")) `shouldBe` []
+        it "returns an error if user entity has a field named 'identities'" $ do
+          ASV.validateAppSpec (makeSpec (Just validAppAuth) (makeUserEntityWithExtraField "identities"))
+            `shouldBe` [ Valid.GenericValidationError
+                           "Entity 'User' (referenced by app.auth.userEntity) must not use the reserved Wasp auth field names: 'identities', 'getFirstProviderUserId'."
+                       ]
+        it "returns an error if user entity has a field named 'getFirstProviderUserId'" $ do
+          ASV.validateAppSpec (makeSpec (Just validAppAuth) (makeUserEntityWithExtraField "getFirstProviderUserId"))
+            `shouldBe` [ Valid.GenericValidationError
+                           "Entity 'User' (referenced by app.auth.userEntity) must not use the reserved Wasp auth field names: 'identities', 'getFirstProviderUserId'."
+                       ]
         it "returns an error if app.auth is set and user entity wihtout an ID field" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutIdField)
             `shouldBe` [ Valid.GenericValidationError
@@ -615,13 +637,17 @@ spec_AppSpecValid = do
       describe "returns no errors for capitalized entity names" $ do
         testValidDeclName makeBasicEntityDecl "Task"
   where
-    makeIdField name typ =
+    makeField name typ =
       Psl.Model.Field
         { Psl.Model._name = name,
           Psl.Model._type = typ,
-          Psl.Model._typeModifiers =
-            [],
-          Psl.Model._attrs =
+          Psl.Model._typeModifiers = [],
+          Psl.Model._attrs = []
+        }
+
+    makeIdField name typ =
+      (makeField name typ)
+        { Psl.Model._attrs =
             [ Psl.Attribute.Attribute
                 { Psl.Attribute._attrName = "id",
                   Psl.Attribute._attrArgs = []
