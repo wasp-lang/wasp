@@ -49,12 +49,7 @@ export type AuthenticatedOperationDefinition<
   Output extends Payload
 > = (
   args: Input,
-  {=# isMcpEnabled =}
-  context: OperationContextWithUser<Entities>
-  {=/ isMcpEnabled =}
-  {=^ isMcpEnabled =}
-  context: ContextWithUser<Entities>
-  {=/ isMcpEnabled =}
+  context: Expand<ContextWithUser<Entities> & McpContextFields>
 ) => Output | Promise<Output>
 
 export type AuthenticatedApi<
@@ -108,11 +103,12 @@ type Context<Entities extends _Entity[]> = Expand<{
 type ContextWithUser<Entities extends _Entity[]> = Expand<
   Context<Entities> & { user?: AuthUser }
 >
-{=# isMcpEnabled =}
 
+{=# isMcpEnabled =}
 // `mcp` is set only when the operation runs as an MCP tool.
-type OperationContextWithUser<Entities extends _Entity[]> = Expand<
-  ContextWithUser<Entities> & { mcp?: McpCallContext }
->
+export type McpContextFields = { mcp?: McpCallContext }
+{=/ isMcpEnabled =}
+{=^ isMcpEnabled =}
+export type McpContextFields = {}
 {=/ isMcpEnabled =}
 {=/ isAuthEnabled =}

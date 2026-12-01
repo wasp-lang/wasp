@@ -28,15 +28,35 @@ import {
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The result as the model reads it: plain JSON, and `null` for nothing. */
+function toJsonValue(result: unknown): unknown {
+  return result === undefined ? null : JSON.parse(JSON.stringify(result));
+}
+
+/** Only what the tool's output schema describes reaches the model. */
+function parseOutput(value: unknown, output: z.ZodType): unknown {
+  const parsed = output.safeParse(value);
+  if (!parsed.success)
+    // A plain Error: a mismatch is the app's bug, not the agent's input.
+    throw new Error(
+      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
+    );
+  return parsed.data;
+}
+
 /**
- * A tool's result as MCP content. A tool with an output schema must return
- * structured content, even an array or nothing (the SDK adapts non-objects
- * for older clients). An operation that returns nothing gives `null`.
+ * A tool's result as MCP content, the same value in structured and text form.
+ * A tool with an output schema must return structured content, even an array
+ * or nothing (the SDK adapts non-objects for older clients).
  */
-function success(result: unknown, hasOutputSchema: boolean): CallToolResult {
-  const value = result ?? null;
+function success(
+  result: unknown,
+  output: z.ZodType | undefined,
+): CallToolResult {
+  const json = toJsonValue(result);
+  const value = output ? parseOutput(json, output) : json;
   return {
-    ...((hasOutputSchema || isPlainObject(value)) && {
+    ...((output || isPlainObject(value)) && {
       structuredContent: value as CallToolResult["structuredContent"],
     }),
     content: [{ type: "text", text: JSON.stringify(value) }],
@@ -141,7 +161,7 @@ export function createMcpEndpoint<User>(
                 result.status === "confirmation_required"
                   ? "confirmation_required"
                   : "ok";
-              return success(result, true);
+              return success(result, outputSchema);
             }
             const result = await runTool(rt, tool, args, principal);
             outcome = "ok";
@@ -152,7 +172,7 @@ export function createMcpEndpoint<User>(
                     result,
                   } satisfies ConfirmationEnvelope)
                 : result,
-              outputSchema !== undefined,
+              outputSchema,
             );
           } catch (e) {
             return toolErrorResult(toToolError(e));

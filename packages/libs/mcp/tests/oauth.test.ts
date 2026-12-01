@@ -352,7 +352,7 @@ describe("tokens", () => {
     }
   });
 
-  it("gives connections made before any scopes were declared every scope", async () => {
+  it("gives connections made before any scopes were declared no scopes", async () => {
     // An app on one all-or-nothing consent: no scopes declared.
     const store = createMemoryStore();
     const before = createTestApp({ store, scopes: {}, tools: [] });
@@ -360,19 +360,11 @@ describe("tokens", () => {
     expect([...store.records.connections.values()]).toMatchObject([
       { scopes: [], requestedScopes: [] },
     ]);
-    // The app declares scopes; the same token now sees every scoped tool.
+    // The app declares scopes; the same token only sees unscoped tools, and
+    // its agent steps up to get the rest.
     const after = createTestApp({ store, insufficientScope: "hide" });
     const conn = await after.connect(access_token);
-    expect((await conn.toolNames()).sort()).toEqual([
-      "create_note",
-      "delete_note",
-      "explode",
-      "list_notes",
-      "whoami",
-    ]);
-    expect(await after.mcp.user.listConnections("u1")).toMatchObject([
-      { scopes: ["notes:read", "notes:write"] },
-    ]);
+    expect((await conn.toolNames()).sort()).toEqual(["explode", "whoami"]);
     await conn.close();
   });
 
@@ -423,25 +415,6 @@ describe("connections", () => {
       scopes: ["notes:write"],
     });
     expect(updated.scopes).toEqual(["notes:read"]);
-  });
-
-  it("keeps a narrowed connection from before the app had scopes narrowed", async () => {
-    const store = createMemoryStore();
-    const before = createTestApp({ store, scopes: {}, tools: [] });
-    const { access_token } = await before.authorize("u1", { scopes: [] });
-    const after = createTestApp({ store });
-    const [legacy] = await after.mcp.user.listConnections("u1");
-    expect(legacy!.scopes).toEqual(["notes:read", "notes:write"]);
-    await after.mcp.user.updateConnection("u1", {
-      clientId: legacy!.clientId,
-      scopes: ["notes:read"],
-    });
-    expect((await after.mcp.user.listConnections("u1"))[0]!.scopes).toEqual([
-      "notes:read",
-    ]);
-    expect(
-      (await after.rawCall(access_token, "create_note", { text: "hi" })).status,
-    ).toBe(403);
   });
 
   it("serves the app endpoints with validated bodies", async () => {

@@ -100,7 +100,11 @@ export interface PendingActionStore {
     >,
   ): Promise<PendingActionRecord>;
   getPendingAction(id: string): Promise<PendingActionRecord | null>;
-  /** The newest unexpired action for the same call whose outcome the agent hasn't heard yet, if any. */
+  /**
+   * The oldest action for the same call whose outcome the agent hasn't heard
+   * yet: unexpired, or approved (its outcome is still owed). Oldest, so
+   * concurrent identical calls all settle on the same one.
+   */
   findOpenPendingAction(
     connectionId: string,
     toolName: string,
@@ -109,8 +113,9 @@ export interface PendingActionStore {
   ): Promise<PendingActionRecord | null>;
   markPendingActionReported(id: string, now: Date): Promise<void>;
   /**
-   * Records the decision if the action is still undecided. False if it was
-   * already approved or denied: a double click can't run a tool twice.
+   * Records the decision if the action is still undecided and unexpired, in
+   * one update. False otherwise: a double click can't run a tool twice, and an
+   * expired action can't be approved.
    */
   decidePendingAction(
     id: string,
@@ -118,6 +123,7 @@ export interface PendingActionStore {
     now: Date,
   ): Promise<boolean>;
   setPendingActionOutcome(id: string, outcome: unknown): Promise<void>;
+  deletePendingAction(id: string): Promise<void>;
   /** Deletes every action that expired before `before`. */
   deleteExpiredPendingActions(before: Date): Promise<void>;
 }

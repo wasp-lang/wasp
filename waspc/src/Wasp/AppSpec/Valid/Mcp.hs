@@ -138,6 +138,10 @@ validateScopes mcp =
     null name || any (`elem` (" \"\\" :: String)) name || any (\c -> c < '!' || c > '~') name
   ]
     ++ [ GenericValidationError $
+           "The MCP scope '" ++ duplicate ++ "' is declared more than once in app.mcp.scopes."
+       | duplicate <- findDuplicateElems scopeNames
+       ]
+    ++ [ GenericValidationError $
            "The MCP scope '" ++ name ++ "' needs a label: it's what the consent screen shows."
        | scope <- scopes,
          let name = Mcp.name scope,

@@ -7,8 +7,10 @@ import {
   type McpOperationContext,
 } from '@wasp/lib-mcp/node'
 import type { AuthUser } from 'wasp/auth'
-import { createAuthUserData, makeAuthUserIfPossible } from 'wasp/auth/user'
+import { makeAuthUserIfPossible } from 'wasp/auth/user'
 import { config, env, prisma } from 'wasp/server'
+import { getAuthUserData } from 'wasp/server/auth/session'
+import { describeUser } from 'wasp/server/mcp'
 import {
   {=# tools =}
   {= operationName =},
@@ -78,26 +80,6 @@ const tools = [
   {=/ tools =}
 ]
 
-async function getUser(userId: string): Promise<AuthUser> {
-  const user = await prisma.{= userEntity.prismaIdentifier =}.findUniqueOrThrow({
-    where: { id: {=& userIdFromString =} },
-    include: { auth: { include: { identities: true } } },
-  })
-  return makeAuthUserIfPossible(createAuthUserData(user))
-}
-
-/** What the built-in whoami tool says about the user: their ID and how they log in. */
-function describeUser(user: AuthUser): Record<string, unknown> {
-  const identities = Object.fromEntries(
-    Object.entries(user.identities)
-      .filter(([, identity]) => identity)
-      .map(([provider, identity]) => [provider, identity!.id]),
-  )
-  // JSON can't hold a BigInt id.
-  const id = typeof user.id === 'bigint' ? String(user.id) : user.id
-  return { id, identities }
-}
-
 export const mcp = createWaspMcp<AuthUser>({
   name: {=& appNameLiteral =},
   title: {=& appTitleLiteral =},
@@ -127,7 +109,8 @@ export const mcp = createWaspMcp<AuthUser>({
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => {=& userIdFromString =},
   }),
-  getUser,
+  getUser: async (userId) =>
+    makeAuthUserIfPossible(await getAuthUserData({=& userIdFromString =})),
   describeUser,
   secret: env.{= mcpSecretEnvVarName =},
   allowLoopbackClients: config.isDevelopment,

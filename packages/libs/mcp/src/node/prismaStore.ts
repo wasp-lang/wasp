@@ -177,9 +177,9 @@ export function createPrismaStore(
             toolName,
             argsKey,
             reportedAt: null,
-            expiresAt: { gt: now },
+            OR: [{ expiresAt: { gt: now } }, { approvedAt: { not: null } }],
           },
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: withUserId,
         }),
       );
@@ -192,13 +192,16 @@ export function createPrismaStore(
     },
     async decidePendingAction(id, decision, now) {
       const { count } = await pendingAction.updateMany({
-        where: { id, approvedAt: null, deniedAt: null },
+        where: { id, approvedAt: null, deniedAt: null, expiresAt: { gt: now } },
         data: decision === "approved" ? { approvedAt: now } : { deniedAt: now },
       });
       return count === 1;
     },
     async deleteExpiredPendingActions(before) {
       await pendingAction.deleteMany({ where: { expiresAt: { lt: before } } });
+    },
+    async deletePendingAction(id) {
+      await pendingAction.deleteMany({ where: { id } });
     },
     async setPendingActionOutcome(id, outcome) {
       await pendingAction.update({

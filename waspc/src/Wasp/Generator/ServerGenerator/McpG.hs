@@ -23,7 +23,6 @@ import qualified Wasp.AppSpec.Expose as AS.Expose
 import qualified Wasp.AppSpec.Operation as AS.Operation
 import qualified Wasp.AppSpec.Route as AS.Route
 import Wasp.AppSpec.Valid (getApp)
-import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import qualified Wasp.Generator.ServerGenerator.Common as C
@@ -69,7 +68,6 @@ genMcpIndex spec mcp auth =
           "instructionsLiteral" .= makeJsStringLiteral (AS.Mcp.instructions mcp),
           "whoami" .= jsBool (AS.Mcp.isWhoamiEnabled mcp),
           "consentPathLiteral" .= makeJsStringLiteral (AS.Route.path consentRoute),
-          "userEntity" .= makeJsonWithEntityData (AS.Entity.getName userEntity),
           "userIdFromString" .= userIdFromString "userId",
           "scopesLiteral" .= scopesLiteral (AS.Mcp.getScopes mcp),
           "confirmPathLiteral" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),

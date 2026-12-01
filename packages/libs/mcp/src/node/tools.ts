@@ -30,17 +30,15 @@ export async function operationContext<User>(
 }
 
 /**
- * Validates the args and calls the tool's operation. This check stands in for
- * the one the SDK wrapper will do (D21), and runs on approvals too, where the
- * MCP SDK doesn't. The result isn't parsed: Wasp never validates output (D22).
+ * Calls the tool's operation with parsed args: by the MCP SDK on calls, and
+ * by `confirmations` on approvals, where the SDK doesn't run.
  */
 export async function runTool<User>(
   rt: Runtime<User>,
   tool: AnyMcpTool<User>,
-  rawArgs: unknown,
+  args: Record<string, unknown>,
   principal: McpPrincipal,
 ): Promise<unknown> {
-  const args = tool.input.parse(rawArgs ?? {});
   return tool.operation(args, await operationContext(rt, principal));
 }
 

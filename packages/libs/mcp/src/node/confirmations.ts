@@ -28,10 +28,13 @@ import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "./config";
 import { canonicalJson, sha256Hex } from "./crypto";
 import { McpToolError, McpUserError, toToolError } from "./errors";
 import type { Runtime } from "./runtime";
-import type { PendingActionRecord } from "./store";
+import type { PendingActionRecord, PendingActionStore } from "./store";
 import { hasScope, operationContext, runTool } from "./tools";
 
 const PENDING_TTL_MS = 15 * 60 * 1000;
+// An approved action runs while the user waits on the confirm page. One still
+// without an outcome after this means the server stopped mid-run.
+const RUN_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** What the client echoes back on each retry. Signed, not encrypted: no secrets in it. */
 type ConfirmationState = { actionId: string; tool: string; waits: number };
@@ -86,13 +89,19 @@ function statusOf(action: PendingActionRecord, now: Date): PendingActionStatus {
   return "pending";
 }
 
-/** Settled: the agent can be told the outcome. An approved action settles once the tool has run. */
+/** Approved, but the run never recorded an outcome: it may or may not have happened. */
+const isStuck = (action: PendingActionRecord, now: Date) =>
+  action.approvedAt !== null &&
+  action.outcome === null &&
+  now.getTime() - action.approvedAt.getTime() >= RUN_TIMEOUT_MS;
+
+/** Settled: the agent can be told the outcome. An approved action settles once the tool has run, or got stuck. */
 const isSettled = (action: PendingActionRecord, now: Date) => {
   const status = statusOf(action, now);
   return (
     status === "denied" ||
     status === "expired" ||
-    (status === "approved" && action.outcome !== null)
+    (status === "approved" && (action.outcome !== null || isStuck(action, now)))
   );
 };
 
@@ -144,6 +153,16 @@ export function createConfirmations<User>(rt: Runtime<User>) {
   ): ConfirmationEnvelope | ConfirmationError {
     switch (statusOf(action, rt.now())) {
       case "approved": {
+        if (action.outcome === null)
+          return {
+            error: {
+              code: "unknown_outcome",
+              message:
+                "The user approved this, but the server stopped while running it, so it may or may not have happened.",
+              nextStep:
+                "Check whether it happened before calling the tool again.",
+            },
+          };
         const outcome = action.outcome as Outcome;
         if (!outcome.ok) return { error: outcome.error };
         return {
@@ -168,6 +187,26 @@ export function createConfirmations<User>(rt: Runtime<User>) {
             "The approval expired before the user decided. Nothing changed; call the tool again if it's still wanted.",
         };
     }
+  }
+
+  /**
+   * Creates the action, unless an identical call raced it here: then the
+   * oldest open one wins and this one is deleted, so the user sees one request.
+   */
+  async function createOnce(
+    record: Parameters<PendingActionStore["createPendingAction"]>[0],
+    now: Date,
+  ): Promise<PendingActionRecord> {
+    const created = await rt.pendingActions.createPendingAction(record);
+    const oldest = await rt.pendingActions.findOpenPendingAction(
+      record.connectionId,
+      record.toolName,
+      record.argsKey,
+      now,
+    );
+    if (!oldest || oldest.id === created.id) return created;
+    await rt.pendingActions.deletePendingAction(created.id);
+    return oldest;
   }
 
   async function findForPrincipal(
@@ -213,11 +252,10 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     /** First call: record the pending action, then ask the client to open the page, or hand back the link. */
     async request(
       tool: AnyMcpTool<User>,
-      rawArgs: unknown,
+      args: Record<string, unknown>,
       principal: McpPrincipal,
       ctx: ServerContext,
     ): Promise<ConfirmationEnvelope | ConfirmationError | InputRequiredResult> {
-      const args = tool.input.parse(rawArgs ?? {});
       const argsKey = sha256Hex(canonicalJson(args));
 
       // The same call again (an agent without URL mode checking back): report
@@ -238,15 +276,18 @@ export function createConfirmations<User>(rt: Runtime<User>) {
 
       const action =
         existing ??
-        (await rt.pendingActions.createPendingAction({
-          userId: principal.userId,
-          connectionId: principal.connectionId,
-          toolName: tool.name,
-          args,
-          argsKey,
-          summary: await describe(tool, args, principal),
-          expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
-        }));
+        (await createOnce(
+          {
+            userId: principal.userId,
+            connectionId: principal.connectionId,
+            toolName: tool.name,
+            args,
+            argsKey,
+            summary: await describe(tool, args, principal),
+            expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
+          },
+          rt.now(),
+        ));
       if (!existing) {
         // Housekeeping: drop long-expired actions, of any connection (one that
         // was reauthorized never makes another). Fire and forget, so it never
@@ -416,7 +457,6 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     return action;
   }
 
-  /** Runs the approved tool as the connection, which is checked again now: it may have been revoked or narrowed. */
   /** The outcome as plain JSON, as the store saves it. A result JSON can't hold (a BigInt, say) becomes an error. */
   function asStorable(outcome: Outcome): Outcome {
     try {
@@ -432,6 +472,7 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     }
   }
 
+  /** Runs the approved tool as the connection, which is checked again now: it may have been revoked or narrowed. */
   async function execute(action: PendingActionRecord): Promise<Outcome> {
     const tool = rt.tools.get(action.toolName);
     const connection = await rt.connections.getConnection(action.connectionId);
@@ -465,7 +506,14 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     try {
       return {
         ok: true,
-        result: await runTool(rt, tool, action.args, principal),
+        // Stored as the MCP SDK parsed them on the call: parsing again would
+        // apply the input's transforms twice.
+        result: await runTool(
+          rt,
+          tool,
+          action.args as Record<string, unknown>,
+          principal,
+        ),
       };
     } catch (e) {
       return { ok: false, error: toToolError(e) };
