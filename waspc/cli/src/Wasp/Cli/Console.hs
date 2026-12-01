@@ -11,8 +11,7 @@ import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 -- | Everything the CLI uses to talk to the user. There is a single one, created
 -- at startup and handed down to the code that needs it.
 newtype Console = Console
-  { -- | Writes text out as it is.
-    writeRawOutput :: WriteOutput
+  { writeRawOutput :: WriteOutput
   }
 
 initConsole :: IO Console
