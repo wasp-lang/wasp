@@ -34,9 +34,6 @@ export const SlowCallsPage = () => {
       <div className="space-y-4">
         <h2 className="feature-title">Slow calls</h2>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => call(SLOW_CALL_DURATION_MS)}>
-            Call without a timeout
-          </Button>
           <Button
             onClick={() =>
               call(SLOW_CALL_DURATION_MS, { timeout: SLOW_CALL_TIMEOUT_MS })
