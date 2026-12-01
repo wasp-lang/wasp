@@ -404,6 +404,8 @@ You can also use the user entity to define the relations between users and other
 
 You **own** the user entity and you can modify it as you wish. You can add new fields to it, remove fields from it, or change the type of the fields. You can also add new relations to it or remove existing relations from it.
 
+The field names `identities` and `getFirstProviderUserId` are reserved because Wasp adds them to the `AuthUser` object.
+
 <ImgWithCaption alt="Auth Entities in a Wasp App" source="img/docs/features/auth/entities/model.png" caption="Auth Entities in a Wasp App" />
 
 On the other hand, the `Auth`, `AuthIdentity` and `Session` entities are created behind the scenes and are used to store the user's login credentials. You as the developer don't need to care about this entity most of the time. Wasp **owns** these entities.
