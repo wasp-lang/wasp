@@ -351,7 +351,7 @@ describe("tokens", () => {
     }
   });
 
-  it("gives connections made before any scopes were declared every scope", async () => {
+  it("gives connections made before any scopes were declared no scopes", async () => {
     // An app on one all-or-nothing consent: no scopes declared.
     const store = createMemoryStore();
     const before = createTestApp({ store, scopes: {}, tools: [] });
@@ -359,19 +359,11 @@ describe("tokens", () => {
     expect([...store.records.connections.values()]).toMatchObject([
       { scopes: [], requestedScopes: [] },
     ]);
-    // The app declares scopes; the same token now sees every scoped tool.
+    // The app declares scopes; the same token only sees unscoped tools, and
+    // its agent steps up to get the rest.
     const after = createTestApp({ store, insufficientScope: "hide" });
     const conn = await after.connect(access_token);
-    expect((await conn.toolNames()).sort()).toEqual([
-      "create_note",
-      "delete_note",
-      "explode",
-      "list_notes",
-      "whoami",
-    ]);
-    expect(await after.mcp.user.listConnections("u1")).toMatchObject([
-      { scopes: ["notes:read", "notes:write"] },
-    ]);
+    expect((await conn.toolNames()).sort()).toEqual(["explode", "whoami"]);
     await conn.close();
   });
 

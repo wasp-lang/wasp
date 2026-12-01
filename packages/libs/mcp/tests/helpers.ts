@@ -73,7 +73,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
         return {
           id: note.id,
           text: note.text,
-          // Not in the output schema, and still sent: output isn't filtered (D22).
+          // Not in the output schema, so it's never sent.
           extra: "not in the output schema",
         };
       },

@@ -1,7 +1,7 @@
 ---
-title: MCP server for AI clients
+title: MCP server for agents
 sidebar_label: MCP server
-description: Let your users connect AI clients like Claude and ChatGPT to their account in your Wasp app. Wasp turns operations into MCP tools and runs the OAuth server they connect through.
+description: Let your users connect agents like Claude and ChatGPT to their account in your Wasp app. Wasp turns operations into MCP tools and runs the OAuth server they connect through.
 ---
 
 # MCP server
@@ -10,12 +10,12 @@ description: Let your users connect AI clients like Claude and ChatGPT to their 
 MCP support is experimental. Its API can change in any release.
 :::
 
-Your users can connect AI clients like Claude, ChatGPT, Cursor or Claude Code to their account in your app. The client gets a set of **tools** (the operations you choose to expose), calls them on the user's behalf, and the user stays in control of which clients are connected.
+Your users can connect agents like Claude, ChatGPT, Cursor or Claude Code to their account in your app. The agent gets a set of **tools** (the operations you choose to expose), calls them on the user's behalf, and the user stays in control of which agents are connected.
 
 Wasp does the [Model Context Protocol](https://modelcontextprotocol.io) part for you:
 
 - The MCP endpoint at `<your server URL>/mcp`.
-- The OAuth server clients connect through, with a consent screen in your app. Clients identify themselves with a [client metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), so there's no app registration and no API key for users to copy.
+- The OAuth server agents connect through, with a consent screen in your app. Agents identify themselves with a [client metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), so there's no app registration and no API key for users to copy.
 - Tools made from your [operations](../features/data/operations/overview.md): a tool runs the operation's own code as the connected user.
 
 ## Setting it up
@@ -53,11 +53,11 @@ export default app({
 });
 ```
 
-- `instructions` is given to the model when a client connects. Write it for the model: what your app is, how the tools fit together, and which tool to start with.
-- `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`. When a logged-out user lands on it, Wasp brings them back to it after they log in or sign up.
+- `instructions` is given to the model when an agent connects. Write it for the model: what your app is, how the tools fit together, and which tool to start with.
+- `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`.
 - `whoami` (optional, default `true`) adds a built-in `whoami` tool that tells the model whose account it's acting for.
 
-Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each client). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
+Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
 
 ### 2. Add the consent page
 
@@ -69,11 +69,40 @@ export function ConnectPage() {
 }
 ```
 
-The consent screen shows which client is asking and the domain its metadata comes from, and lets the user allow or deny it. It takes the same `logo` and `appearance` props as the [Auth UI](../features/auth/ui.md), so you can match your app's colors.
+The consent screen shows which agent is asking and the domain its metadata comes from, and lets the user allow or deny it. It takes the same `logo` and `appearance` props as the [Auth UI](../features/auth/ui.md), so you can match your app's colors.
+
+To build your own consent screen, use the `useMcpConsent` hook that `McpConsentForm` is built on:
+
+```tsx title="src/mcp/ConnectPage.tsx"
+import { useMcpConsent } from "wasp/client/mcp";
+
+export function ConnectPage() {
+  const { request, submitting, submitError, approve, deny } = useMcpConsent();
+
+  if (request.status === "loading") return <p>Checking the request…</p>;
+  if (request.status === "error") return <p>{request.message}</p>;
+
+  return (
+    <div>
+      <h2>Connect {request.data.clientName}?</h2>
+      <p>{request.data.clientHost}</p>
+      {submitError && <p>{submitError}</p>}
+      <button disabled={submitting} onClick={deny}>
+        Deny
+      </button>
+      <button disabled={submitting} onClick={approve}>
+        Allow
+      </button>
+    </div>
+  );
+}
+```
+
+With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
 
 ### 3. Expose operations as tools
 
-Add `expose.mcp` to the queries and actions an AI client should be able to call:
+Add `expose.mcp` to the queries and actions an agent should be able to call:
 
 ```ts title="main.wasp.ts"
 import { action, query } from "@wasp/spec"
@@ -134,8 +163,8 @@ The `expose.mcp` options:
 | `input`             | yes      | A `z.object()` the arguments are validated against. Its `.describe()` texts reach the model too.                                                                                                                    |
 | `output`            | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
 | `name`              | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
-| `title`             | no       | A human-readable name clients may show.                                                                                                                                                                             |
-| `scope`             | no       | The [scope](#scopes-what-users-allow) a client needs to call the tool. Without it, every connection can.                                                                                                            |
+| `title`             | no       | A human-readable name agents may show.                                                                                                                                                                              |
+| `scope`             | no       | The [scope](#scopes-what-users-allow) an agent needs to call the tool. Without it, every connection can.                                                                                                             |
 | `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
 | `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
 | `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
@@ -146,15 +175,15 @@ A query's tool is marked read-only and an action's isn't.
 MCP arguments and results are plain JSON. Use `z.iso.datetime()` instead of `z.date()`, and avoid other types JSON can't express (`bigint`, `Map`, transforms in `output`). The server checks this when it starts and names the tool if a schema can't be used.
 :::
 
-:::caution The output schema doesn't filter the result
-Whatever the operation returns is sent to the model, including fields `output` doesn't list. If an operation returns a raw database record, every field reaches the model. Return only what the model should see, as you would from an API endpoint.
+:::caution Without `output`, the whole result reaches the model
+The result is sent to the model as JSON. With `output` set, Wasp parses the result with it, so only the fields it lists are sent. Without it, whatever the operation returns is sent, so a raw database record sends every field. Return only what the model should see, as you would from an API endpoint.
 :::
 
 ## Writing tools
 
-### Operations only AI clients call
+### Operations only agents call
 
-Some tools don't match anything your web app does, like a docs search or a summary built for the model. Write them as normal operations and set `expose.client: false`. Wasp then generates no HTTP route and no `wasp/client/operations` export for them, so only MCP clients and your server code can call them (see [Keeping an operation on the server](../features/data/operations/overview.md#keeping-an-operation-on-the-server)):
+Some tools don't match anything your web app does, like a docs search or a summary built for the model. Write them as normal operations and set `expose.client: false`. Wasp then generates no HTTP route and no `wasp/client/operations` export for them, so only agents and your server code can call them (see [Keeping an operation on the server](../features/data/operations/overview.md#keeping-an-operation-on-the-server)):
 
 ```ts title="main.wasp.ts"
 query(getTaskStats, {
@@ -189,7 +218,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the client's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 ### Errors
 
@@ -205,7 +234,7 @@ Any other error becomes a generic `internal` error. Its details are logged on th
 
 ## Scopes: what users allow
 
-By default, allowing a client is all or nothing. To let users choose, declare **scopes** in `app.mcp` and give each tool the one it needs:
+By default, allowing an agent is all or nothing. To let users choose, declare **scopes** in `app.mcp` and give each tool the one it needs:
 
 ```ts title="main.wasp.ts"
 mcp: {
@@ -236,11 +265,11 @@ query(getTasks, {
 }),
 ```
 
-- The consent screen shows one checkbox per scope, with its `label` (and `description`, if you give one). The scopes the client asked for are ticked.
+- The consent screen shows one checkbox per scope, with its `label` (and `description`, if you give one). The scopes the agent asked for are ticked.
 - `implies` grants other scopes along with this one. Ticking "Create and edit your tasks" also ticks "View your tasks", since changing a task shows it too.
 - Tools without a `scope` are available to every connection.
-- When a client calls a tool whose scope it wasn't granted, it's asked to get that scope (MCP step-up authorization). The client gets a `403` with the scopes to ask for, sends the user to your consent screen again with those scopes ticked, and the connection keeps its other scopes. Set `insufficientScope: "hide"` in `app.mcp` (or on a tool) to instead leave such tools out of the client's list entirely.
-- `initialScopes` sets what clients ask for when they first connect; by default it's every scope. With step-up, you can start clients read-only and let them ask for more when they need it:
+- When an agent calls a tool whose scope it wasn't granted, it's asked to get that scope (MCP step-up authorization). The agent gets a `403` with the scopes to ask for, sends the user to your consent screen again with those scopes ticked, and the connection keeps its other scopes. Set `insufficientScope: "hide"` in `app.mcp` (or on a tool) to instead leave such tools out of the agent's list entirely.
+- `initialScopes` sets what agents ask for when they first connect; by default it's every scope. With step-up, you can start agents read-only and let them ask for more when they need it:
 
   ```ts title="main.wasp.ts"
   mcp: {
@@ -249,7 +278,7 @@ query(getTasks, {
   },
   ```
 
-- Users can narrow a connection's scopes later on `<McpConnections />`, or restore ones they removed, but never grant more than the client asked for. Changes apply on the client's next request.
+- Users can narrow a connection's scopes later on `<McpConnections />`, or restore ones they removed, but never grant more than the agent asked for. Changes apply on the agent's next request.
 - Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
 
 Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
@@ -258,15 +287,15 @@ Inside an operation, `context.mcp.scopes` lists what the connection was granted,
 const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
 ```
 
-Scopes only limit MCP clients. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
+Scopes only limit agents. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
 
-If you add scopes to an app whose users already connected clients, those connections count as having every scope you declare, so nothing stops working.
+If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
 
 ## Letting users manage connections
 
-`<McpConnections />` lists the user's connected clients, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each client is allowed. A disconnected client loses access on its next request.
+`<McpConnections />` lists the user's connected agents, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each agent is allowed. A disconnected agent loses access on its next request.
 
-Each time a user allows a client, that's a new connection with its own tokens, so the same client on two machines, or one that asked for more scopes, has several. `<McpConnections />` shows each client once, and changes apply to all of its connections.
+Each time a user allows an agent, that's a new connection with its own tokens, so the same agent on two machines, or one that asked for more scopes, has several. `<McpConnections />` shows each agent once, and changes apply to all of its connections.
 
 ```tsx title="src/mcp/ConnectionsPage.tsx"
 import { McpConnections } from "wasp/client/mcp";
@@ -276,9 +305,9 @@ export function ConnectionsPage() {
 }
 ```
 
-Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If you build your own UI, `mcpServerUrl` from `wasp/client/mcp` is the URL users connect to.
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
-## Connecting a client
+## Connecting an agent
 
 `wasp start` prints the MCP server URL (`http://localhost:3001/mcp` by default). To connect Claude Code to your app in development:
 
@@ -286,15 +315,15 @@ Put it on a page with `authRequired: true`. It takes the same `appearance` prop 
 claude mcp add --transport http my-app http://localhost:3001/mcp
 ```
 
-Claude Code opens your consent page in the browser. Log in, click **Allow**, and the tools appear.
+Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based clients like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp start --server-url` and `--client-url`).
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp start --server-url` and `--client-url`).
 
-In development, Wasp also accepts clients whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
+In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 
 ## Security
 
-A connected client can do everything the exposed tools let the user do. Expose only the operations an agent needs, and write each one as if anyone could call it with any arguments, as you would a public API: validate the input and check that the user owns what they touch.
+A connected agent can do everything the exposed tools let the user do. Expose only the operations an agent needs, and write each one as if anyone could call it with any arguments, as you would a public API: validate the input and check that the user owns what they touch.
 
 ### Prompt injection
 
@@ -309,9 +338,9 @@ You can limit what it can do:
 
 ## Deploying
 
-Set `MCP_SECRET` on your server: a random string of at least 32 characters. The server seals OAuth codes and tokens with it, and won't start without it in production. In development it has a default.
+Set `MCP_SECRET` on your server: a random string of at least 32 characters. The server seals OAuth codes and tokens with it, and won't start without it in production. In development it has a default. `wasp deploy` sets it for you.
 
-Changing `MCP_SECRET` signs every client out. Their connections stay, so users only need to allow them again.
+Changing `MCP_SECRET` signs every agent out. Their connections stay, so users only need to allow them again.
 
 See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
@@ -319,6 +348,7 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
-- **Not every client supports step-up yet.** Clients that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
+- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
+- **Logged-out users connect twice.** A user who isn't logged in when the consent page opens lands on `onAuthSucceededRedirectTo` after logging in, not back on the consent page. Their agent's connection attempt fails, and connecting again works.
