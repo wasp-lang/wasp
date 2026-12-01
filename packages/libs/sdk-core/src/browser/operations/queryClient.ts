@@ -52,8 +52,8 @@ function withWaspQueryDefaults(config: QueryClientConfig): QueryClientConfig {
 
 // Client errors (4xx) won't go away by asking again, so retrying them only
 // delays showing the error to the user.
-// Timeouts are the caller's choice, and the server may still be running the
-// operation, so retrying them would run it again.
+// The server may still be running a Query that timed out, so retrying it
+// would run it again.
 function shouldRetryQuery(failureCount: number, error: unknown): boolean {
   if (failureCount >= MAX_QUERY_RETRIES) {
     return false;
