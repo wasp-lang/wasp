@@ -2630,6 +2630,10 @@ const doneTasks = await getFilteredTasks({ isDone: true })
 
 Wasp supports **automatic full-stack type safety**. You only need to specify the Query's type in its server-side definition, and the client code will automatically know its API payload types.
 
+:::note[Long-running work]
+There is no default timeout, so Query calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
+:::
+
 ##### Using Queries on the server
 
 Calling a Query on the server is similar to calling it on the client.
@@ -3133,6 +3137,10 @@ export const TaskPage = ({ id }: { id: number }) => {
 ```
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
+
+:::note[Long-running work]
+There is no default timeout, so Action calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](https://wasp.sh/docs/features/jobs) instead.
+:::
 
 ##### Using Actions on the server
 
@@ -10886,6 +10894,12 @@ export const Foo = () => {
 };
 ```
 
+There is no default timeout, so requests will wait for the server's response for as long as the browser allows. To give up sooner, pass ky's `timeout` (per retry), or `totalTimeout` (overall) options:
+
+```ts
+const data = await api.get("/foo/bar", { timeout: 5_000 /* in ms */ }).json();
+```
+
 ##### Making Sure CORS Works
 
 Each API gets the default middleware, including CORS (Cross-Origin Resource Sharing), but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, to use these APIs on the client side, you must ensure that CORS is also enabled for `OPTIONS` requests.
@@ -15067,6 +15081,10 @@ The server and the client share a single `HttpError` class, which you import fro
 Wasp logs every unexpected error in the same format and says where it happened. On the server, that now includes uncaught exceptions and unhandled promise rejections, and an unhandled promise rejection no longer stops the server.
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and [client config](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors) docs.
+
+#### No default timeout for Operations
+
+Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
 ### How to migrate?
 
@@ -29244,6 +29262,8 @@ An HTTP client for calling your app's server, including your [custom APIs](https
 A [ky](https://github.com/sindresorhus/ky) instance configured for your app's server.
 
 It automatically prepends your server's URL to the paths you pass, adds the logged-in user's authentication header, and clears the user's session from the browser if the server responds with `401`. Since ky is built on `fetch`, you can also consume streaming responses through `Response.body`.
+
+There is no default timeout, so requests will wait for the server's response for as long as the browser allows. To give up sooner, pass ky's `timeout` (per retry), or `totalTimeout` (overall) options, e.g. `api.get("/foo/bar", { timeout: 5_000 })` (in ms).
 
 Non-2xx responses make ky throw an `HTTPError`, which you can pass through [handleApiError](#handleapierror).
 
