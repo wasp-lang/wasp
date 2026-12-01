@@ -140,6 +140,12 @@ export const Foo = () => {
 };
 ```
 
+The `api` instance has no timeout: a request waits for the response for as long as it takes (unlike ky's own default of 10 seconds). To give up sooner, pass ky's `timeout` option (in milliseconds) to a single call:
+
+```ts
+const data = await api.get("/foo/bar", { timeout: 5_000 }).json();
+```
+
 #### Making Sure CORS Works
 
 Each API gets the default middleware, including CORS (Cross-Origin Resource Sharing), but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, to use these APIs on the client side, you must ensure that CORS is also enabled for `OPTIONS` requests.

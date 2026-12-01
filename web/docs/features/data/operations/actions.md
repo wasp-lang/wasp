@@ -466,6 +466,16 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
+### Running work that takes minutes
+
+An Action call waits for the server's response for as long as it takes. Still, keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
+
+1. A `startReport` Action enqueues the work in a [background Job](../../jobs.md) and returns a report ID without waiting for the work to finish.
+2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
+3. The client polls `getReportStatus` with `useQuery` and _react-query_'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
+
+If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
+
 ### Using Entities in Actions
 
 In most cases, resources used in Actions will be [Entities](../entities.md).
