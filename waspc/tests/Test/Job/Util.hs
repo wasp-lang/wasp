@@ -1,11 +1,13 @@
 module Test.Job.Util
-  ( writeOutputToStdout,
+  ( writeOutputToStdoutAndStderr,
   )
 where
 
 import qualified Data.Text.IO as T.IO
-import Wasp.Util.IO.Process (WriteOutput)
+import System.IO (stderr)
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | Writes all of the jobs' output to the test's stdout.
-writeOutputToStdout :: WriteOutput
-writeOutputToStdout _outputStream = T.IO.putStr
+-- | Writes the jobs' output to the test's stdout and stderr.
+writeOutputToStdoutAndStderr :: WriteOutput
+writeOutputToStdoutAndStderr Stdout = T.IO.putStr
+writeOutputToStdoutAndStderr Stderr = T.IO.hPutStr stderr
