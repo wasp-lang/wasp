@@ -254,10 +254,6 @@ Wasp authenticates the logged-in user in the background.
   </TabItem>
 </Tabs>
 
-:::note Long-running work
-There is no default timeout, so Query calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
-:::
-
 #### Using Queries on the server
 
 Calling a Query on the server is similar to calling it on the client.
@@ -491,7 +487,7 @@ To change this, set `retry` for a [single Query](../../../api/wasp/client/operat
 
 ### Timeouts
 
-A Query call waits for the server's response for as long as it takes. To give up sooner, pass the call options as the second argument:
+There is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";
@@ -499,7 +495,7 @@ import { getFilteredTasks } from "wasp/client/operations";
 const doneTasks = await getFilteredTasks({ isDone: true }, { timeout: 5_000 });
 ```
 
-- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). The default, `false`, means no timeout.
+- `timeout` is the number of milliseconds to wait for the response. When it runs out, the call rejects with [ky](https://github.com/sindresorhus/ky#timeouterror)'s `TimeoutError` (its `name` is `"TimeoutError"`). `false` means no timeout.
 
 If the Query takes no payload, pass `undefined` as the first argument: `getAllTasks(undefined, { timeout: 5_000 })`.
 
@@ -515,6 +511,8 @@ export const MainPage = () => {
 ```
 
 When a call times out, the client stops waiting, but the Query keeps running on the server.
+
+For work that can take a long time, consider using a [Job](../../jobs.md) instead.
 
 ### Using Entities in Queries
 

@@ -404,7 +404,8 @@ type QueryFunction<Input, Output> =
  * The options for a single call of a {@link Query} or an {@link Action},
  * passed as its second argument.
  *
- * By default, a call waits for the server's response for as long as it takes.
+ * By default, a call waits for the server's response for as long as the
+ * browser allows.
  * Giving up on a call doesn't stop the Operation on the server: it can still
  * finish and save its changes.
  *

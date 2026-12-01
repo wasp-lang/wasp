@@ -352,10 +352,6 @@ When using Actions on the client, you'll most likely want to use them inside a c
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
-:::note Long-running work
-There is no default timeout, so Action calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
-:::
-
 #### Using Actions on the server
 
 Calling an Action on the server is similar to calling it on the client.
@@ -473,7 +469,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 
 ### Timeouts
 
-An Action call waits for the server's response for as long as it takes. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+There is no default timeout, so an Action call waits for the server's response for as long as the browser allows. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
 
 ```ts title="src/ReportButton.tsx" auto-js
 import { generateReport } from "wasp/client/operations";
@@ -493,6 +489,8 @@ async function handleClick() {
 With [`useAction`](#the-useaction-hook-and-optimistic-updates), pass the `timeout` in its options instead, e.g. `useAction(generateReport, { timeout: 60_000 })`. It applies to every call of the function `useAction` returns, which only takes the payload. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
 
 When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
+
+For work that can take a long time, consider using a [Job](../../jobs.md) instead.
 
 ### Using Entities in Actions
 
