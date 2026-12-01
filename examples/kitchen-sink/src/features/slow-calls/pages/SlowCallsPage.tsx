@@ -8,15 +8,12 @@ const SLOW_CALL_DURATION_MS = 2000;
 const SLOW_CALL_TIMEOUT_MS = 200;
 
 export const SlowCallsPage = () => {
-  const [callId, setCallId] = useState<string>();
   const [result, setResult] = useState<string>();
 
   async function call(durationMs: number, options?: OperationCallOptions) {
-    const newCallId = crypto.randomUUID();
-    setCallId(newCallId);
     setResult("Running");
     try {
-      await slowCall({ callId: newCallId, durationMs }, options);
+      await slowCall({ durationMs }, options);
       setResult("Finished");
     } catch (error) {
       setResult(error instanceof Error ? error.name : String(error));
@@ -37,8 +34,6 @@ export const SlowCallsPage = () => {
           </Button>
         </div>
         <dl className="card">
-          <dt>Call ID</dt>
-          <dd data-testid="call-id">{callId}</dd>
           <dt>Result</dt>
           <dd data-testid="result">{result}</dd>
         </dl>

@@ -128,10 +128,10 @@ export type ActionOptions<ActionInput> = {
 /**
  * A function that takes an item and returns a Wasp Query specifier.
  */
-// The Query's input is `any` because a Query without input only accepts `void`
-// as its first argument, so it's not a `Query<unknown, ...>`.
 type GetQuerySpecifier<ActionInput, CachedData> = (
   item: ActionInput,
+  // The Query's input is `any` because a Query without input only accepts
+  // `void` as its first argument, so it's not a `Query<unknown, ...>`.
 ) => QuerySpecifier<any, CachedData>;
 
 // todo: Improve the type's signature for when the cache is empty. Details here:
