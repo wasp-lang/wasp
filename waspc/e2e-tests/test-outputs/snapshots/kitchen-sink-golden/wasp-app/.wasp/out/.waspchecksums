@@ -648,7 +648,7 @@
             "file",
             "sdk/wasp/server/api/index.ts"
         ],
-        "0addfb765f0b7f59e22cb7a673295725728432de60b1c1a5b5bcb0c6300a6aa6"
+        "99febcd43fe2861ca735f85e6a354d61b71127f484fad3b134a4273a7214cd54"
     ],
     [
         [
@@ -1565,7 +1565,7 @@
             "file",
             "server/src/routes/apis/index.ts"
         ],
-        "9b9942590cb9912661f5ab9236113f310d3f15b8a9c2812241d6894650cff75d"
+        "e6d3300dcbfda04e75f74f915b12f451435523320c88adf6dd744c0e356cc3db"
     ],
     [
         [
