@@ -173,10 +173,11 @@ export function testOperationCallOptions(task: Task) {
 }
 
 // Never called, it only needs to type-check.
-export function useActionCallOptionsTypeTests(task: Task) {
-  const voidAction = useAction(voidToStringAuth);
-  const boolAction = useAction(boolToStringAuth);
+export function useActionTimeoutTypeTests(task: Task) {
+  const voidAction = useAction(voidToStringAuth, { timeout: 1000 });
+  const boolAction = useAction(boolToStringAuth, { timeout: false });
   const taskAction = useAction(taskToTaskSpecified, {
+    timeout: 1000,
     optimisticUpdates: [
       {
         getQuerySpecifier: () => [getDate],
@@ -186,21 +187,13 @@ export function useActionCallOptionsTypeTests(task: Task) {
   });
 
   type _TestCases = [
-    Expect<Equal<typeof voidAction, VoidClientOperation<string>>>,
-    Expect<
-      Equal<
-        typeof boolAction,
-        (payload: boolean, options?: OperationCallOptions) => Promise<string>
-      >
-    >,
-    Expect<
-      Equal<
-        typeof taskAction,
-        (args: Task, options?: OperationCallOptions) => Promise<Task>
-      >
-    >,
+    Expect<Equal<typeof voidAction, () => Promise<string>>>,
+    Expect<Equal<typeof boolAction, (args: boolean) => Promise<string>>>,
+    Expect<Equal<typeof taskAction, (args: Task) => Promise<Task>>>,
   ];
 
-  voidAction(undefined, { timeout: 1000 });
+  // @ts-expect-error The timeout must be a number or `false`.
+  useAction(voidToStringAuth, { timeout: "1s" });
+  // @ts-expect-error The function `useAction` returns doesn't take call options.
   taskAction(task, { timeout: 1000 });
 }
