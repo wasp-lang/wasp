@@ -467,9 +467,9 @@ The body of the `Response` is already read into `message` and `data`, so don't r
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
 
-### Timeouts
+#### Timeouts
 
-There is no default timeout, so an Action call waits for the server's response for as long as the browser allows. Like with Queries, you can pass a `timeout` (in milliseconds) as the second argument:
+There is no default timeout, so an Action call waits for the server's response for as long as the browser allows. Like with [Queries](./queries.md#timeouts), you can pass a `timeout` (in milliseconds) as the second argument:
 
 ```ts title="src/ReportButton.tsx" auto-js
 import { generateReport } from "wasp/client/operations";
@@ -486,11 +486,9 @@ async function handleClick() {
 }
 ```
 
-With [`useAction`](#the-useaction-hook-and-optimistic-updates), pass the `timeout` in its options instead, e.g. `useAction(generateReport, { timeout: 60_000 })`. It applies to every call of the function `useAction` returns, which only takes the payload. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
+You can also pass `timeout` to [`useAction`](#the-useaction-hook-and-optimistic-updates)'s options, e.g. `useAction(generateReport, { timeout: 60_000 })`.
 
-When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
-
-For work that can take a long time, consider using a [Job](../../jobs.md) instead.
+When the call times out, the client stops waiting, but the Action might keep running on the server and may still save its changes. A timed out action will lead to inconsistent state between the client and server, and further retries could exacerbate this issue. For that reason, if you're doing work that can take a long time, consider using a [Job](../../jobs.md) instead.
 
 ### Using Entities in Actions
 

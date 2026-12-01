@@ -485,9 +485,9 @@ When a Query fails, `useQuery` retries it a few times before giving up.
 Client errors like `401` or `404` are the exception: retrying won't change the result, so `useQuery` reports them right away. `408` and `429` are still retried, since they can succeed on a later attempt. Queries that [time out](#timeouts) aren't retried either.
 To change this, set `retry` for a [single Query](../../../api/wasp/client/operations.md#usequery) or [for all Queries](../../../advanced/client-customization/client-config.md#overriding-default-behaviour-for-queries).
 
-### Timeouts
+#### Timeouts {#timeouts}
 
-There is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
+By default, there is no default timeout, so a Query call waits for the server's response for as long as the browser allows. To give up sooner, pass the call options as the second argument:
 
 ```ts auto-js
 import { getFilteredTasks } from "wasp/client/operations";
@@ -510,7 +510,7 @@ export const MainPage = () => {
 };
 ```
 
-When a call times out, the client stops waiting, but the Query keeps running on the server.
+When a call times out, the client stops waiting, but the Query might keep running on the server.
 
 For work that can take a long time, consider using a [Job](../../jobs.md) instead.
 

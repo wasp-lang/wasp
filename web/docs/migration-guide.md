@@ -675,23 +675,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 ### 16. Wrap Operations without a payload in callbacks
 
-**If you don't pass Queries or Actions without a payload directly as callbacks, you can skip this step.**
-
-The client function of a Query or Action without a payload now takes an optional payload and call options, e.g. a timeout. If you pass it directly as a callback that receives an argument, like an event handler, TypeScript reports an error. Wrap it in a function instead:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```tsx title="src/ClearButton.tsx"
-    <button onClick={clearCompletedTasks}>Clear completed</button>
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```tsx title="src/ClearButton.tsx"
-    // highlight-next-line
-    <button onClick={() => clearCompletedTasks()}>Clear completed</button>
-    ```
-  </TabItem>
-</Tabs>
+Passing a Query or Action without a payload directly as a callback, like `onClick={clearCompletedTasks}`, might now fail to type-check. Wrap it in a function instead: `onClick={() => clearCompletedTasks()}`.
 
 ### 17. Enjoy your updated Wasp app
 

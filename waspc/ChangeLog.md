@@ -19,7 +19,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - On the client, failed requests now throw an `HttpError`, whose `data` is the `data` the error was thrown with on the server. Before, they threw an undocumented error whose `data` held the whole response body. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
-- The client functions of Queries and Actions without a payload now take optional arguments, so they no longer type-check when passed directly as a callback that receives arguments (e.g. `onClick={myAction}`). Wrap them instead: `onClick={() => myAction()}`. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
+- The client functions of Queries and Actions without a payload now take optional arguments, so they no longer type-check when passed directly as a callback that receives arguments (e.g. `onClick={myAction}`). ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
 
 ### 🎉 New Features
 
@@ -36,7 +36,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
-- Queries and Actions accept a second argument with per-call options. Its `timeout` (in milliseconds) makes the call fail with a `TimeoutError` when the server takes longer to answer. `useQuery` and `useAction` accept `timeout` in their options instead. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
+- Queries and Actions accept a second argument with per-call options. Its `timeout` (in milliseconds) makes the call fail with a `TimeoutError` when the server takes longer to answer. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
 
 ### 🐞 Bug fixes
 
