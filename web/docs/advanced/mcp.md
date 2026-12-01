@@ -288,7 +288,7 @@ const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
 
 Scopes only limit agents. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
 
-If you add scopes to an app whose users already connected clients, those connections count as having every scope you declare, so nothing stops working.
+If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
 
 ## Connecting an agent
 

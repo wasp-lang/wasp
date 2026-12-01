@@ -74,9 +74,10 @@ connectionPslBody userEntity =
       // The client's metadata document URL (its OAuth client_id).
       clientId            String
       clientName          String
-      // JSON arrays of scope names.
-      scopes              String
-      requestedScopes     String
+      // JSON arrays of scope names. Connections made before the app declared
+      // scopes have none, and their agents step up to get them.
+      scopes              String    @default("[]")
+      requestedScopes     String    @default("[]")
       // Codes and refresh tokens carry the generation they expect, so each works once.
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
