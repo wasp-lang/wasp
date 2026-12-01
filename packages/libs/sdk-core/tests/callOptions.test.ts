@@ -8,6 +8,11 @@ describe("toKyOptions", () => {
     expect(toKyOptions({ timeout: undefined })).toEqual({});
   });
 
+  it("ignores a second argument that isn't an options object", () => {
+    expect(toKyOptions(null as any)).toEqual({});
+    expect(toKyOptions(3 as any)).toEqual({});
+  });
+
   it("passes the given options", () => {
     expect(toKyOptions({ timeout: false })).toEqual({ timeout: false });
     expect(toKyOptions({ timeout: 0 })).toEqual({ timeout: 0 });

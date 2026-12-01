@@ -486,7 +486,7 @@ async function handleClick() {
 }
 ```
 
-The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
+With [`useAction`](#the-useaction-hook-and-optimistic-updates), pass the `timeout` in its options instead, e.g. `useAction(generateReport, { timeout: 60_000 })`. It applies to every call of the function `useAction` returns, which only takes the payload. Read more in the Queries' [Timeouts](./queries.md#timeouts) section.
 
 When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
 

@@ -120,9 +120,9 @@ export declare function useQuery<Input, Output>(
  * add to the given Action. While this argument is technically optional, there
  * is no point in using the `useAction` hook without providing it (it would be
  * the same as using the Action directly).
- * @returns A function with the same API as `action`, with the added behavior.
- * Like `action`, it takes {@link OperationCallOptions} as its optional second
- * argument.
+ * @returns A function that takes the same payload as `action`, with the added
+ * behavior. It doesn't take {@link OperationCallOptions}: set the `timeout` in
+ * `actionOptions` instead, and it applies to every call.
  *
  * @example
  * Configure the Action `markTaskAsDone`, which sets a task's `isDone` status,
@@ -183,7 +183,7 @@ export declare function useQuery<Input, Output>(
 export declare function useAction<Input = unknown, Output = unknown>(
   action: Action<Input, Output>,
   actionOptions?: ActionOptions<Input>,
-): Action<Input, Output>;
+): UseActionResult<Input, Output>;
 
 /**
  * Configures _react-query_'s `QueryClient`, which Wasp's {@link useQuery}
@@ -451,8 +451,31 @@ type ActionOptions<ActionInput> = {
    * An array of objects where each object defines an optimistic update to
    * perform on the Query cache.
    */
-  optimisticUpdates: OptimisticUpdateDefinition<ActionInput, any>[];
+  optimisticUpdates?: OptimisticUpdateDefinition<ActionInput, any>[];
+  /**
+   * The `timeout` for each call of the Action, as in
+   * {@link OperationCallOptions.timeout}.
+   */
+  timeout?: number | false;
 };
+
+/**
+ * The function {@link useAction} returns. It's called like an {@link Action},
+ * but without the {@link OperationCallOptions}, which you set in
+ * {@link useAction}'s options instead.
+ *
+ * @typeParam Input The type of the Action's input payload.
+ * @typeParam Output The type of the Action's return value.
+ */
+type UseActionResult<Input, Output> =
+  // `Input` is `any`
+  0 extends 1 & Input
+    ? (args?: any) => Promise<Output>
+    : [Input] extends [never]
+      ? (args?: unknown) => Promise<Output>
+      : [Input] extends [void]
+        ? () => Promise<Output>
+        : (args: Input) => Promise<Output>;
 
 /**
  * A value used to address a Query in the cache: an array with the Query

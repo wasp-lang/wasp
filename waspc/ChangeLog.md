@@ -35,7 +35,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
-- Queries and Actions accept a second argument with per-call options. Its `timeout` (in milliseconds) makes the call fail with a `TimeoutError` when the server takes longer to answer. `useQuery` also accepts `timeout` in its options. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
+- Queries and Actions accept a second argument with per-call options. Its `timeout` (in milliseconds) makes the call fail with a `TimeoutError` when the server takes longer to answer. `useQuery` and `useAction` accept `timeout` in their options instead. ([#5524](https://github.com/wasp-lang/wasp/pull/5524))
 
 ### 🐞 Bug fixes
 

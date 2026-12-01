@@ -78,6 +78,7 @@ export {
   type OptimisticUpdateDefinition,
   type QueryHookOptions,
   type SpecificOptimisticUpdateDefinition,
+  type UseActionResult,
 } from "./operations/hooks.js";
 export {
   addResourcesUsedByQuery,

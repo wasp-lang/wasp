@@ -3239,7 +3239,7 @@ async function handleClick() {
 }
 ```
 
-The function that [`useAction`](#the-useaction-hook-and-optimistic-updates) returns takes the same second argument. Read more in the Queries' [Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts) section.
+With [`useAction`](#the-useaction-hook-and-optimistic-updates), pass the `timeout` in its options instead, e.g. `useAction(generateReport, { timeout: 60_000 })`. It applies to every call of the function `useAction` returns, which only takes the payload. Read more in the Queries' [Timeouts](https://wasp.sh/docs/features/data/operations/queries#timeouts) section.
 
 When the call times out, the client stops waiting, but the Action keeps running on the server and may still save its changes. Wasp invalidates the Queries that use the Action's Entities right away, so they might refetch before the Action finishes. Don't retry a timed-out Action automatically: the first call may still be running, and a second one could do the same work twice.
 
@@ -30961,7 +30961,7 @@ The Action itself. You can call it directly.
 
 ###### useAction
 
-> **useAction**: (`actionOptions?`) => [`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
+> **useAction**: (`actionOptions?`) => (`args`) => `Promise`<`Output`>
 
 Enhances the Action with [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction) (e.g. to add optimistic updates).
 
@@ -30971,15 +30971,19 @@ Enhances the Action with [useAction](https://wasp.sh/docs/api/wasp/client/operat
 
 The options for [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction).
 
-###### optimisticUpdates
+###### optimisticUpdates?
 
 [`OptimisticUpdateDefinition`](https://wasp.sh/docs/api/wasp/client/operations#optimisticupdatedefinition)<`Input`, `any`>\[]
 
+###### timeout?
+
+`number` | `false`
+
 ###### Returns
 
-[`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
+A function that takes the same payload as the Action, as in [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction).
 
-A function with the same API as the Action.
+(`args`) => `Promise`<`Output`>
 
 ---
 
@@ -31068,7 +31072,7 @@ const report = await generateReport({ month: "2026-11" }, { timeout: 60_000 });
 
 ##### Properties
 
-###### timeout?
+###### timeout? {#timeout-1}
 
 > `optional` **timeout?**: `number` | `false`
 
@@ -31108,7 +31112,7 @@ The type of the Query's cached data.
 
 ###### getQuerySpecifier
 
-> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 A function returning the [QuerySpecifier](#queryspecifier) of the Query you want to update.
 
@@ -31124,7 +31128,7 @@ The argument you pass into the decorated Action. You can use the properties of t
 
 ###### Returns
 
-[`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
+[`QuerySpecifier`](#queryspecifier)<`any`, `CachedData`>
 
 ###### updateQuery
 
@@ -31234,7 +31238,7 @@ export default async function mySetupFunction(): Promise<void> {
 
 #### useAction()
 
-> **useAction**<`Input`, `Output`>(`action`, `actionOptions?`): [`Action`](#action)<`Input`, `Output`>
+> **useAction**<`Input`, `Output`>(`action`, `actionOptions?`): [`UseActionResult`](#useactionresult)<`Input`, `Output`>
 
 Adds extra behavior to an Action. Currently, it only supports specifying optimistic updates (see [OptimisticUpdateDefinition](#optimisticupdatedefinition)).
 
@@ -31246,11 +31250,11 @@ Wasp's optimistic update API is deliberately small and focuses exclusively on up
 
 ##### Type Parameters
 
-###### Input {#input-4}
+###### Input {#input-5}
 
 `Input` = `unknown`
 
-###### Output {#output-4}
+###### Output {#output-5}
 
 `Output` = `unknown`
 
@@ -31270,9 +31274,9 @@ An object configuring the extra features you want to add to the given Action. Wh
 
 ##### Returns
 
-[`Action`](#action)<`Input`, `Output`>
+[`UseActionResult`](#useactionresult)<`Input`, `Output`>
 
-A function with the same API as `action`, with the added behavior. Like `action`, it takes [OperationCallOptions](#operationcalloptions) as its optional second argument.
+A function that takes the same payload as `action`, with the added behavior. It doesn't take [OperationCallOptions](#operationcalloptions): set the `timeout` in `actionOptions` instead, and it applies to every call.
 
 ##### Example
 
@@ -31346,11 +31350,11 @@ When a Query fails (see [Error Handling](https://wasp.sh/docs/features/data/oper
 
 ##### Type Parameters
 
-###### Input {#input-5}
+###### Input {#input-6}
 
 `Input`
 
-###### Output {#output-5}
+###### Output {#output-6}
 
 `Output`
 
@@ -31515,11 +31519,17 @@ The type of the Action's input payload.
 
 ##### Properties
 
-###### optimisticUpdates
+###### optimisticUpdates?
 
-> **optimisticUpdates**: [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[]
+> `optional` **optimisticUpdates?**: [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[]
 
 An array of objects where each object defines an optimistic update to perform on the Query cache.
+
+###### timeout? {#timeout}
+
+> `optional` **timeout?**: `number` | `false`
+
+The `timeout` for each call of the Action, as in [OperationCallOptions.timeout](#timeout-1).
 
 ---
 
@@ -31571,7 +31581,7 @@ Any of *react-query*'s `useQuery` options, e.g. `enabled` or `retry`.
 
 > `optional` **timeout?**: `number` | `false`
 
-The `timeout` for each call of the Query, as in [OperationCallOptions.timeout](#timeout).
+The `timeout` for each call of the Query, as in [OperationCallOptions.timeout](#timeout-1).
 
 ---
 
@@ -31594,6 +31604,28 @@ The type of the Query's input payload.
 `Output`
 
 The type of the Query's return value.
+
+---
+
+#### UseActionResult
+
+> **UseActionResult**<`Input`, `Output`> = `0` *extends* `1` & `Input` ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+
+The function [useAction](#useaction) returns. It's called like an [Action](#action), but without the [OperationCallOptions](#operationcalloptions), which you set in [useAction](#useaction)'s options instead.
+
+##### Type Parameters
+
+###### Input {#input-4}
+
+`Input`
+
+The type of the Action's input payload.
+
+###### Output {#output-4}
+
+`Output`
+
+The type of the Action's return value.
 
 
 ## wasp/client/router

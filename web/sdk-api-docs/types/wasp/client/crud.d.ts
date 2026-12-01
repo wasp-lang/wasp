@@ -154,11 +154,13 @@ interface CrudAction<Input, Output> {
    * updates).
    *
    * @param actionOptions The options for {@link useAction}.
-   * @returns A function with the same API as the Action.
+   * @returns A function that takes the same payload as the Action, as in
+   * {@link useAction}.
    */
   useAction: (actionOptions?: {
-    optimisticUpdates: OptimisticUpdateDefinition<Input, any>[];
-  }) => Action<Input, Output>;
+    optimisticUpdates?: OptimisticUpdateDefinition<Input, any>[];
+    timeout?: number | false;
+  }) => (args: Input) => Promise<Output>;
 }
 
 export {};
