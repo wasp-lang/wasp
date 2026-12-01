@@ -253,6 +253,10 @@ Wasp authenticates the logged-in user in the background.
   </TabItem>
 </Tabs>
 
+:::note Long-running work
+There is no default timeout, so Query calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
+:::
+
 #### Using Queries on the server
 
 Calling a Query on the server is similar to calling it on the client.
