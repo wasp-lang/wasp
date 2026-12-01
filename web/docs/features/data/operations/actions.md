@@ -351,6 +351,10 @@ When using Actions on the client, you'll most likely want to use them inside a c
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
+:::note Long-running work
+An Action call has no timeout, and it will wait for the server's response for as long as it takes. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
+:::
+
 #### Using Actions on the server
 
 Calling an Action on the server is similar to calling it on the client.
@@ -465,16 +469,6 @@ if (error instanceof HttpError && error.status === 429) {
 The body of the `Response` is already read into `message` and `data`, so don't read it again.
 
 To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) that failed, use `error.cause.request`. The `cause` is the error that [ky](https://github.com/sindresorhus/ky#httperror), the HTTP client Wasp uses, threw.
-
-### Running work that takes minutes
-
-An Action call waits for the server's response for as long as it takes. Still, keeping a request open while the server works isn't a good fit for work that can take minutes, or that waits for a person. The user might close the tab, a proxy might close the connection, or a deploy might restart the server. For this kind of work, use a start-and-poll pattern:
-
-1. A `startReport` Action enqueues the work in a [background Job](../../jobs.md) and returns a report ID without waiting for the work to finish.
-2. The Job records the report's status and result. A read-only `getReportStatus` Query checks that the caller can access the report and returns its current status by ID.
-3. The client polls `getReportStatus` with `useQuery` and _react-query_'s `refetchInterval` option, which stops polling when it returns `false` (e.g. once the report succeeds or fails).
-
-If you need to let the user resubmit safely, make the start Action idempotent, for example by using a client-generated request ID to return the existing report instead of starting another one.
 
 ### Using Entities in Actions
 
