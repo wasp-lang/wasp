@@ -41,9 +41,8 @@ run writeOutput job = liftIO $ do
   prefixedWriter <- PrefixedWriter.newPrefixedWriter
   runWithSink (PrefixedWriter.prefixOutput prefixedWriter writeOutput) job
 
--- | Runs the job and returns everything it emitted together with its result
--- (see 'captureOutput'). Nothing is left to write out, so it takes no
--- function for that.
+-- | Runs the job without writing its output out, and returns the output
+-- together with the job's result (see 'captureOutput').
 runCapturingOutput :: (MonadIO m) => Job a -> m (a, Text)
 runCapturingOutput = liftIO . runWithSink discardOutput . captureOutput
   where
