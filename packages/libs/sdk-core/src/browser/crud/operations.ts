@@ -19,8 +19,14 @@ export type UseQueryFor<Operation extends GenericBackendOperation> = (
 export function makeUseQueryFor<Operation extends GenericBackendOperation>(
   query: QueryFor<Operation>,
 ): UseQueryFor<Operation> {
+  // While `Operation` is generic, TypeScript can't tell that a Query without
+  // input fits `useQuery`'s parameter, so we assert it.
   return (queryFnArgs, options) =>
-    useQuery(query as QueryForOperation<Operation>, queryFnArgs, options);
+    useQuery(
+      query as Query<OperationInput<Operation>, OperationOutput<Operation>>,
+      queryFnArgs,
+      options,
+    );
 }
 
 export type UseActionFor<Operation extends GenericBackendOperation> = (
@@ -32,22 +38,14 @@ export type UseActionFor<Operation extends GenericBackendOperation> = (
 export function makeUseActionFor<Operation extends GenericBackendOperation>(
   action: ActionFor<Operation>,
 ): UseActionFor<Operation> {
+  // While `Operation` is generic, TypeScript can't tell that an Action without
+  // input fits `useAction`'s parameter, so we assert it.
   return (actionOptions) =>
-    useAction(action as ActionForOperation<Operation>, actionOptions);
+    useAction(
+      action as Action<OperationInput<Operation>, OperationOutput<Operation>>,
+      actionOptions,
+    );
 }
-
-// `QueryFor` and `ActionFor` match these types, but TypeScript can't prove it
-// while `Operation` is generic, because their variant for operations without
-// input only fits once the input type is known.
-type QueryForOperation<Operation extends GenericBackendOperation> = Query<
-  OperationInput<Operation>,
-  OperationOutput<Operation>
->;
-
-type ActionForOperation<Operation extends GenericBackendOperation> = Action<
-  OperationInput<Operation>,
-  OperationOutput<Operation>
->;
 
 export type OperationInput<Operation extends GenericBackendOperation> =
   Parameters<Operation>[0];
