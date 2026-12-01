@@ -15704,6 +15704,8 @@ Wasp now expects `vitest` to be in your project's `devDependencies` because `was
 
 The `api` export from `wasp/client/api` is now a [ky](https://github.com/sindresorhus/ky) instance instead of Axios. Ky is a tiny HTTP client built on `fetch` that provides a cleaner API with method shortcuts, automatic JSON handling, and hooks.
 
+Ky gives up on requests after 10 seconds by default, while Axios waited indefinitely. Wasp uses this `api` for Queries, Actions, and auth requests too, so any of them that takes longer than 10 seconds now fails on the client. A timed out call doesn't cancel the operation in the server, which might continue running.
+
 ### How to migrate?
 
 #### Use an agent to do it for you
@@ -24373,7 +24375,23 @@ export default app({
 })
 ```
 
-Prerendering can't be used on routes with dynamic paths or on auth-required pages. You can read more in our prerendering documentation:
+For routes with dynamic segments, pass an array of the concrete paths you want to prerender instead of `true`:
+
+```ts title="main.wasp.ts"
+import { app, page, route } from "@wasp.sh/spec"
+import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
+
+export default app({
+  // ...
+  decls: [
+    route("BlogPostRoute", "/blog/:slug", page(BlogPostPage), {
+      prerender: ["/blog/hello-world", "/blog/launch-week"]
+    }),
+  ],
+})
+```
+
+For further information, what it does, and some limitations, check out the prerendering documentation:
 
 [Documentation](https://wasp.sh/docs/advanced/prerendering)
 
