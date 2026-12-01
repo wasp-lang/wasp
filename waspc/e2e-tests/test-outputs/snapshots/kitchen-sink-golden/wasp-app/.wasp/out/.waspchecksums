@@ -39,7 +39,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "896dc1833e0bfdc0af3fbc4d7fc44c7f0cc1dfd41d7936a8620de9a2f2a44348"
+        "1183a3281a7172f48ca4e85d5cf4148b3994538de121ed58e83ce80dcf8e9363"
     ],
     [
         [
@@ -60,7 +60,7 @@
             "file",
             "sdk/wasp/api/index.ts"
         ],
-        "108665b58931da31987609705073a69daab1bd28cf50f718e1b65aa3ab193e83"
+        "cee7e189c197b77391278e5fa20d9d1f0aa504e9a03a7e32b7ca1f17b7f19ea8"
     ],
     [
         [
