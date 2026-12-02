@@ -627,6 +627,7 @@ test-suite waspc-tests
     Node.PackageManager.Detection.ProjectFilesTest
     Node.PackageManager.Detection.UserAgentTest
     Node.PackageManager.DetectionTest
+    Node.PackageManager.PackageManagerTest
     Node.VersionTest
     Paths_waspc
     Project.Db.DevTest

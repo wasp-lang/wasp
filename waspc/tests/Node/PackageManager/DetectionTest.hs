@@ -52,10 +52,10 @@ spec_PackageManager_Detection = do
 
     setUserAgent = maybe (unsetEnv userAgentEnvVarName) (setEnv userAgentEnvVarName)
 
-    -- The @.git@ keeps detection out of the parent directories of the temporary one.
     withRepositoryRoot check =
       withSystemTempDirectory "wasp-package-manager" $ \tempDir -> do
         repositoryRoot <- fromJust . SP.parseAbsDir <$> canonicalizePath tempDir
+        -- The @.git@ keeps detection out of the parent directories of the temporary one.
         _ <- writeEmptyFile repositoryRoot [relfile|.git|]
         check (repositoryRoot :: SP.Path' SP.Abs SP.Dir')
 

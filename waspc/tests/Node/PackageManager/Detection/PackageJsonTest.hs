@@ -33,10 +33,14 @@ spec_PackageManager_Detection_PackageJson = do
       packageManagerField "PNPM@9.0.0" `shouldBe` Nothing
       packageManagerField "^pnpm@9.0.0" `shouldBe` Nothing
 
-    it "returns Nothing for empty or garbage values" $ do
+    it "returns Nothing for an empty value" $
       packageManagerField "" `shouldBe` Nothing
+
+    it "returns Nothing for values that are almost a package manager spec" $ do
       packageManagerField "@9.0.0" `shouldBe` Nothing
-      packageManagerField "@@@" `shouldBe` Nothing
+      packageManagerField "9.0.0" `shouldBe` Nothing
+      packageManagerField "pnpm/9.0.0" `shouldBe` Nothing
+      packageManagerField "pnpm 9.0.0" `shouldBe` Nothing
 
     it "returns Nothing when the field isn't a string" $ do
       parsePackageManagerField (packageJson ["packageManager" .= (9 :: Int)]) `shouldBe` Nothing
@@ -70,12 +74,10 @@ spec_PackageManager_Detection_PackageJson = do
     it "returns Nothing for package managers Wasp doesn't support" $
       devEnginesField (object ["name" .= ("deno" :: String)]) `shouldBe` Nothing
 
-    it "returns Nothing for names that aren't exact" $ do
-      devEnginesField (object ["name" .= (" pnpm" :: String)]) `shouldBe` Nothing
+    it "returns Nothing when the name includes a version" $
       devEnginesField (object ["name" .= ("pnpm@10" :: String)]) `shouldBe` Nothing
-      devEnginesField (object ["name" .= ("Pnpm" :: String)]) `shouldBe` Nothing
 
-    it "returns Nothing for garbage values" $ do
+    it "returns Nothing when the field has the wrong shape" $ do
       devEnginesField (object ["name" .= ("" :: String)]) `shouldBe` Nothing
       devEnginesField (object ["name" .= (10 :: Int)]) `shouldBe` Nothing
       devEnginesField (object []) `shouldBe` Nothing

@@ -1,5 +1,5 @@
 module Wasp.Node.PackageManager.Detection.ProjectFiles
-  ( detectFromProjectFiles,
+  ( detectPackageManagerFromProjectFiles,
   )
 where
 
@@ -16,20 +16,20 @@ import Wasp.Util.IO (doesFileExist)
 
 -- | Checks the given directory, and then its parent directories that are
 -- workspace roots.
-detectFromProjectFiles :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Detection)
-detectFromProjectFiles startDir =
-  firstJustM id [detectInStartDir startDir, detectInParentWorkspaceRoots startDir]
+detectPackageManagerFromProjectFiles :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Detection)
+detectPackageManagerFromProjectFiles startDir =
+  firstJustM id [detectInStartDir, detectInParentWorkspaceRoots]
   where
-    detectInStartDir dir = readPackageJsonIfValid dir >>= detectInDir dir
+    detectInStartDir = readPackageJsonIfValid startDir >>= detectInDir startDir
+    detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot startDir >>= firstJustM detectInWorkspaceRoot
 
--- | Checks parent directories that are workspace roots.
--- Stops early when it hits a root dir (`/`) or a git repository root dir.
-detectInParentWorkspaceRoots :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Detection)
-detectInParentWorkspaceRoots dir =
+-- | Stops at the root dir (`/`) or at the git repository root dir.
+getParentDirsUpToRepositoryRoot :: Path' Abs (Dir ProjectRootDir) -> IO [Path' Abs (Dir ProjectRootDir)]
+getParentDirsUpToRepositoryRoot dir =
   ifM
     (pure isRootDir ||^ isRepositoryRoot dir)
-    (return Nothing)
-    (firstJustM id [detectInWorkspaceRoot parentDir, detectInParentWorkspaceRoots parentDir])
+    (return [])
+    ((parentDir :) <$> getParentDirsUpToRepositoryRoot parentDir)
   where
     isRootDir = dir == parentDir
     -- @.git@ is a directory in a normal clone and a file in a git worktree.
@@ -81,7 +81,7 @@ detectFromMarkerFiles toSource markerFiles dir =
     toDetection markerFile = Detection markerFile.packageManager (toSource $ absMarkerFilePath markerFile)
 
 -- | Committed files, so they work on a fresh clone.
---  When several exist, the first one wins.
+-- When several exist, the first one wins.
 lockfilesAndWorkspaceFiles :: [MarkerFile]
 lockfilesAndWorkspaceFiles =
   [ MarkerFile [relfile|pnpm-lock.yaml|] Pnpm,
@@ -99,7 +99,7 @@ installMetadataFiles :: [MarkerFile]
 installMetadataFiles =
   [ MarkerFile [relfile|node_modules/.modules.yaml|] Pnpm,
     MarkerFile [relfile|node_modules/.yarn-state.yml|] Yarn,
-    MarkerFile [relfile|node_modules/.yarn_integrity|] Yarn,
+    MarkerFile [relfile|node_modules/.yarn-integrity|] Yarn,
     MarkerFile [relfile|.pnp.cjs|] Yarn,
     MarkerFile [relfile|node_modules/.package-lock.json|] Npm
   ]

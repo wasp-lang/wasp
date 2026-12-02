@@ -17,13 +17,11 @@ data PackageManager = Npm | Pnpm | Yarn | Bun
 defaultPackageManager :: PackageManager
 defaultPackageManager = Npm
 
--- | The package managers Wasp can run a project with.
 supportedPackageManagers :: [PackageManager]
 supportedPackageManagers = [Npm]
 
 {- HLINT ignore packageManagerName "Avoid npm and npx" -}
 
--- | The name the package manager goes by, which is also its executable.
 packageManagerName :: PackageManager -> String
 packageManagerName = \case
   Npm -> "npm"

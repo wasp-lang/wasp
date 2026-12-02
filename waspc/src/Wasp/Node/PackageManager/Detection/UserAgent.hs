@@ -1,5 +1,5 @@
 module Wasp.Node.PackageManager.Detection.UserAgent
-  ( detectFromUserAgent,
+  ( detectPackageManagerFromUserAgent,
 
     -- * Exported for testing only
     parseUserAgent,
@@ -11,8 +11,8 @@ import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSourc
 import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
 
 -- | The package manager that launched Wasp, if any.
-detectFromUserAgent :: IO (Maybe Detection)
-detectFromUserAgent =
+detectPackageManagerFromUserAgent :: IO (Maybe Detection)
+detectPackageManagerFromUserAgent =
   fmap (`Detection` UserAgent) . (>>= parseUserAgent) <$> lookupEnv userAgentEnvVarName
 
 -- | Package managers set this for every process they spawn, such as package

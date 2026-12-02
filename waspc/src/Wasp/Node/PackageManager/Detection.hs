@@ -8,8 +8,8 @@ where
 import Control.Monad.Extra (firstJustM)
 import StrongPath (Abs, Dir, Path', castDir, fromAbsFile)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
-import Wasp.Node.PackageManager.Detection.ProjectFiles (detectFromProjectFiles)
-import Wasp.Node.PackageManager.Detection.UserAgent (detectFromUserAgent)
+import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFromProjectFiles)
+import Wasp.Node.PackageManager.Detection.UserAgent (detectPackageManagerFromUserAgent)
 import Wasp.Node.PackageManager.PackageManager (PackageManager, defaultPackageManager, packageManagerName, supportedPackageManagers)
 
 type DetectionWarning = String
@@ -24,7 +24,7 @@ type DetectionWarning = String
 -- 'defaultPackageManager' and a warning to show to the user.
 detectProjectPackageManager :: Path' Abs (Dir startingDir) -> IO (PackageManager, Maybe DetectionWarning)
 detectProjectPackageManager dir =
-  choosePackageManagerToUse <$> firstJustM id [detectFromProjectFiles $ castDir dir, detectFromUserAgent]
+  choosePackageManagerToUse <$> firstJustM id [detectPackageManagerFromProjectFiles $ castDir dir, detectPackageManagerFromUserAgent]
 
 -- | Gives the package manager Wasp should use when there is no project yet,
 -- for example when using @wasp new@.
@@ -35,7 +35,7 @@ detectProjectPackageManager dir =
 -- If Wasp doesn't support the detected package manager, gives
 -- 'defaultPackageManager' and a warning to show to the user.
 detectInvokingPackageManager :: IO (PackageManager, Maybe DetectionWarning)
-detectInvokingPackageManager = choosePackageManagerToUse <$> detectFromUserAgent
+detectInvokingPackageManager = choosePackageManagerToUse <$> detectPackageManagerFromUserAgent
 
 choosePackageManagerToUse :: Maybe Detection -> (PackageManager, Maybe DetectionWarning)
 choosePackageManagerToUse = \case
