@@ -13,8 +13,6 @@ module Wasp.Cli.Command
     reportCommandError,
     reportErrorsIfAny,
     reportWarningsIfAny,
-    compilationWarningsTitle,
-    formatErrorOrWarningMessages,
     abortCommand,
 
     -- * Requirements
@@ -38,7 +36,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (unless, void)
+import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -48,15 +46,15 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.List (intercalate)
 import Data.Maybe (isJust, mapMaybe)
-import qualified Data.Text as T
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (CompileError, CompileWarning)
-import Wasp.Util (indent)
+import Wasp.Util (indent, trim)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
@@ -77,9 +75,10 @@ runCommand console cmd =
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        "\nThis is a bug in Wasp. Please report it at "
-          ++ newIssueUrl
+      console.reporter.send
+        $ Msg.Failure "This is a bug in Wasp"
+        $ "Please report it at "
+          ++ styleLiteral newIssueUrl
           ++ " and include the following error:\n"
           ++ indent 2 (E.displayException unexpectedException)
       exitFailure
@@ -140,9 +139,9 @@ data CommandError = CommandError
   { _errorTitle :: !String,
     _errors :: ![String],
     _warnings :: ![String],
-    -- | A failed compile is printed in its own way: the errors and the
-    -- warnings come first, each under their own title, and the headline comes
-    -- last, with this text under it. 'Nothing' for all the other errors.
+    -- | A failed compile is printed in its own way: every error and every
+    -- warning is a message of its own, and the headline comes last, with this
+    -- text under it. 'Nothing' for all the other errors.
     _compileSummary :: !(Maybe String)
   }
 
@@ -175,25 +174,18 @@ reportCommandError reporter cmdError = case _compileSummary cmdError of
     reportWarningsIfAny reporter $ _warnings cmdError
     reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
 
-reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter warns = do
-  unless (null warns)
-    $ reporter.send
-    $ Msg.Warning compilationWarningsTitle
-    $ formatErrorOrWarningMessages warns
+reportErrorsIfAny :: Reporter -> [String] -> IO ()
+reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
 
-reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter errs = do
-  unless (null errs)
-    $ reporter.send
-    $ Msg.Failure "Your wasp project failed to compile"
-    $ formatErrorOrWarningMessages errs
+reportWarningsIfAny :: Reporter -> [String] -> IO ()
+reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails
 
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
+-- | The compiler describes an error or a warning with a single text, whose
+-- first line says what it is about.
+splitIntoHeadlineAndDetails :: String -> (String, String)
+splitIntoHeadlineAndDetails text = (headline, dropWhile (== '\n') details)
+  where
+    (headline, details) = break (== '\n') $ trim text
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

@@ -11,6 +11,7 @@ module Wasp.Cli.Command.Compile
     withSetupGoals,
     reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
+    makeCompileError,
     analyze,
     analyzeWithOptions,
     analyzeWithWarningsOnStderr,
@@ -20,11 +21,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError, compileCommandError, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -94,9 +96,7 @@ compileWithOptions options = do
       case _compileOutcome compileResult of
         Right appSpec -> return (warnings, appSpec)
         Left compileErrors ->
-          throwError
-            $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
-            $ show (length compileErrors) ++ " errors found"
+          throwError $ makeCompileError "Compilation of wasp project failed" compileErrors warnings
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
@@ -115,8 +115,8 @@ reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
 
-analysisErrorsTitle :: [CompileError] -> String
-analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
+makeCompileError :: String -> [CompileError] -> [CompileWarning] -> CommandError
+makeCompileError headline errors warnings = compileCommandError headline errors warnings (show (length errors) ++ " errors found")
 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
@@ -162,11 +162,7 @@ analyzeWithOptions waspProjectDir options = do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
-  case appSpecOrErrors of
-    Left errors ->
-      throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
-    Right spec -> return spec
+  throwIfAnalysisFailed appSpecOrErrors
 
 -- | Like 'analyze', but keeps the compile warnings out of stdout, which is
 -- left for machine-readable output: they go to stderr instead ('analyze'
@@ -178,12 +174,16 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
-  case appSpecOrErrors of
-    Right spec -> return spec
-    Left errors ->
-      throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatWarnings warnings)
+  throwIfAnalysisFailed appSpecOrErrors
+  where
+    compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
+    formatWarnings = intercalate "\n" . map ("- " ++)
+
+-- | The warnings are not a part of the error, because they have already been
+-- reported.
+throwIfAnalysisFailed :: Either [CompileError] AS.AppSpec -> Command AS.AppSpec
+throwIfAnalysisFailed = either (\errors -> throwError $ makeCompileError "Analyzing wasp project failed" errors []) return
 
 printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
 printDiagnosticToStderr writeRawOutput diagnosticTitle body =
