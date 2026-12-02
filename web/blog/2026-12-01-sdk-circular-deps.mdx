@@ -11,20 +11,20 @@ import { ImgWithCaption } from './components/ImgWithCaption';
 
 <ImgWithCaption
   source="img/blog/2026-12-01-sdk-circular-deps/banner.png"
-  alt="Abstract image of the blog posts banner featuring Wasp mascot daboi"
+  alt="Abstract image of the blog post's banner featuring Wasp mascot daboi"
 />
 
 ## Intro
 
-I am a founding engineer at Wasp - a full-stack TypeScript framework based on React, Node.js, and Prisma.
+I am a founding engineer at Wasp, a full-stack TypeScript framework based on React, Node.js, and Prisma.
 
-Recently, we've went out to solve our long lasting problem of [compiling the user project with our SDK's Typescript configuration](https://github.com/wasp-lang/wasp/pull/4067).
-As it turns out, working around circular dependencies in Typescript is an interesting problem.
+Recently, we set out to solve our long-standing problem of [compiling the user project with our SDK's TypeScript configuration](https://github.com/wasp-lang/wasp/pull/4067).
+As it turns out, working around circular dependencies in TypeScript is an interesting problem.
 
 {/* truncate */}
 
-We will start with why our SDK wants to depend on the the user project.
-Then we will check out how you usually solve circular dependencies between Typescript projects, and why that is not possible here.
+We will start with why our SDK wants to depend on the user project.
+Then we will check out how you usually solve circular dependencies between TypeScript projects, and why that is not possible here.
 Finally, we will look at how frameworks emulate the same behavior, but without the circular dependencies.
 
 ## Framework magic is a tradeoff
@@ -32,21 +32,21 @@ Finally, we will look at how frameworks emulate the same behavior, but without t
 Why do different frameworks have different degrees of abstraction?
 One framework seems to connect everything magically in the background, while the other one forces you to do the work yourself.
 
-In short, this is because that degree of magic you feel is not some ideal that every framework should persuade, but rather a tradeoff.
+In short, this is because that degree of magic you feel is not some ideal that every framework should pursue, but rather a tradeoff.
 
-**Framework magic *can* feel good as DX, but it requires harness to work**. It's a tradeoff between abstraction and a loss of freedom (for the users).
+**Framework magic *can* feel good as DX, but it requires a harness to work**. It's a tradeoff between abstraction and a loss of freedom (for the users).
 The less wiring you write yourself, the more the framework needs to wrap your application.
 
-To get a better feel of this magic, I will take an example of defining a server operation (procedure, if you wish) and using it on the client.
-We will skip defining operations themselves, as that is an more-or-less identical and a necessary step.
+To get a better feel for this magic, I will take the example of defining a server operation (procedure, if you wish) and using it on the client.
+We will skip defining operations themselves, as that is a more-or-less identical and necessary step.
 
-For the purpose of exaggerating, I'm going to pick polar opposites, a library and a highly magical framework: **tRPC** and **Wasp**.
+To exaggerate the difference, I'm going to pick polar opposites, a library and a highly magical framework: **tRPC** and **Wasp**.
 
 ### RPC in tRPC
 
 Let's start with a "less magical" experience, a library called tRPC.
 
-1. To start, <ins>**we**</ins> have to initialize the tRPC which gives us access to a router.
+1. To start, <ins>**we**</ins> have to initialize tRPC, which gives us access to a router.
 
     ```tsx title="src/server/trpc.ts"
     import { initTRPC } from '@trpc/server';
@@ -65,8 +65,8 @@ Let's start with a "less magical" experience, a library called tRPC.
     import { userGetAll } from "./users";
     import { taskGetAll, taskCreate } from "./tasks";
     // highlight-start
-    export const appRouter = router({ // A single intialization point is necessary
-      userGetAll,                     // for proper type infererence.
+    export const appRouter = router({ // A single initialization point is necessary
+      userGetAll,                     // for proper type inference.
       taskGetAll,
       taskCreate,
     });
@@ -102,7 +102,7 @@ Let's start with a "less magical" experience, a library called tRPC.
     const users = await trpc.userGetAll.query();
     ```
 
-We can see that tRPC only helped with the initialization of the client and the router, the wiring is on the user.
+We can see that tRPC only helped with the initialization of the client and the router; the wiring is on the user.
 All in all, the flow of types and values is pretty straightforward.
 
 ### RPC in Wasp
@@ -142,7 +142,7 @@ And now, for something a bit "more magical", let's see how Wasp works:
     ```
 
 Wasp handles more wiring for the users.
-Albeit more stuff is hidden in the background, on first thought, everything also seems sound here.
+Although more stuff is hidden in the background, at first glance everything seems sound here too.
 It's the same as tRPC, but in the background.
 
 ### The tradeoffs
@@ -154,43 +154,43 @@ IMAGE BELOW IS TODO:
   alt="Comparison of the steps a user does in tRPC versus in Wasp"
 />
 
-While magic helps you by making you faster (user has to do less operations), it is also misdirection.
+While magic helps you by making you faster (the user has to do fewer operations), it is also misdirection.
 You just somehow get all of the functionalities you need, without it always having a fully clear flow to follow.
-It may sound logical in steps you have to make, but you **have to learn a framework to actually use it**.
-It's not TypeScript's flow you could write yourself (like in tRPC), it's the frameworks.
+The steps you have to take may sound logical, but you **have to learn a framework to actually use it**.
+It's not TypeScript's flow you could write yourself (like in tRPC), it's the framework's.
 
-But why all of this “magic” introduction?
+But why all of this "magic" introduction?
 Let's actually think a bit more deeply about how Wasp's TypeScript flow would work:
 
 1. You specify the operations in the Wasp Spec.
-   {/* This give necessary information to Wasp to generate operation helper types and find the eventual implementation. */}
+   {/* This gives the necessary information to Wasp to generate operation helper types and find the eventual implementation. */}
 2. You define the operations.
-   {/* This allows Wasp to call them, but also to infer the operations inputs and outputs for the client. */}
+   {/* This allows Wasp to call them, but also to infer the operations' inputs and outputs for the client. */}
 3. Wasp generates the wiring.
 
-Okay, we guess that Wasp just does tRPC's manual wiring automatically.
-Wasp collects information from user's operations definitions, creates “some router”, creates “some client” from said “some router”, and exports that "some client" to the user.
+Okay, so we guess that Wasp just does tRPC's manual wiring automatically.
+Wasp collects information from the user's operation definitions, creates "some router", creates "some client" from said "some router", and exports that "some client" to the user.
 
 But wait,
 
->  collects the information from user's operations definitions
+>  collects information from the user's operation definitions
 
-That means that the SDK must import user operations definitions to get their types and values? That would mean that:
+That means that the SDK must import the user's operation definitions to get their types and values? That would mean that:
 
-1. **User's project imports from the Wasp's SDK**. Okay, this is the intended flow, that is the purpose of any SDK.
+1. **User's project imports from Wasp's SDK**. Okay, this is the intended flow, that is the purpose of any SDK.
 2. **Wasp's SDK imports from the user's project**. Wasp needs to slot in the user's types and values into the SDK.
 
 This is a **circular dependency between TypeScript projects**! This is illegal in TypeScript! But Wasp still works!? How?
 
 ## Circular dependencies in TypeScript
 
-If you are thinking “Aren't circular dependencies allowed in TypeScript?”, you are somewhat correct.
-We need to be aware of the distinction of circular dependencies between TypeScript modules (inside the same TypeScript project) and TypeScript projects.
+If you are thinking "Aren't circular dependencies allowed in TypeScript?", you are somewhat correct.
+We need to be aware of the distinction between circular dependencies among TypeScript modules (inside the same TypeScript project) and among TypeScript projects.
 
-When importing in context of a single TypeScript project, circular imports are allowed.
+When importing in the context of a single TypeScript project, circular imports are allowed.
 **The problem starts when you do circular imports between TypeScript projects**, where the [dependency graph must be acyclical](https://github.com/microsoft/TypeScript/issues/33685) ([a DAG](https://en.wikipedia.org/wiki/Directed_acyclic_graph)).
 
-The SDK and the user project are two different TypeScript projects, so it is illegal afterall.
+The SDK and the user project are two different TypeScript projects, so it is illegal after all.
 
 <ImgWithCaption
   source="img/blog/2026-12-01-sdk-circular-deps/typescript-circular-imports.png"
@@ -202,16 +202,16 @@ The SDK and the user project are two different TypeScript projects, so it is ill
 
 If you have circular deps between TypeScript projects, that is usually a sign of:
 1. **Bad code placement**.
-2. You actually don't have two difference TypeScript projects. **You have a single TypeScript project that was mistakenly split into two**.
+2. You actually don't have two different TypeScript projects. **You have a single TypeScript project that was mistakenly split into two**.
 
-It our case bad code placement? I don't think so. I mean, if we move most of the wiring logic to the user project, we will end up with tRPC, which is not what Wasp is aiming for.
+Is our case bad code placement? I don't think so. I mean, if we move most of the wiring logic to the user project, we will end up with tRPC, which is not what Wasp is aiming for.
 
 We also shouldn't combine the projects. **The SDK should be something we ship to users as a standalone package**. Therefore, it can't have a dependency on the user project.
 
-And even if do try to combine the projects, we encounter problems.
+And even if we do try to combine the projects, we encounter problems.
 Both the SDK and the user project **would need to follow the same compilation rules**.
-Either our SDK is at mercy of the user (which is a no go), or the user is not in control of its `tsconfig.json` (which is where Wasp was previously).
-Techincally, **this *can* work, but it's bad DX**.
+Either our SDK is at the mercy of the user (which is a no-go), or the user is not in control of their `tsconfig.json` (which is where Wasp was previously).
+Technically, **this *can* work, but it's bad DX**.
 
 {/* Thus, the **SDK should never have a dependency on the user project**. */}
 While the solution is not in project dependencies, it is the behavior we want.
@@ -219,16 +219,16 @@ So, let's emulate it!
 
 ## Emulating TypeScript project dependencies
 
-What do we even want to emaulate?
-In simple terms, Typescript project dependencies give us two things: **types** and **values**.
+What do we even want to emulate?
+In simple terms, TypeScript project dependencies give us two things: **types** and **values**.
 
-Since the SDK cannot import either from the user project, the user project has to somehow *register* its types and values on the SDK. [**Dependency inversion**](https://en.wikipedia.org/wiki/Dependency_inversion_principle). 
+Since the SDK cannot import either of them from the user project, the user project has to somehow *register* its types and values on the SDK. [**Dependency inversion**](https://en.wikipedia.org/wiki/Dependency_inversion_principle). 
 
-{/* TODO: is dependency inverison the best principle to name here? */}
+{/* TODO: is dependency inversion the best principle to name here? */}
 
 ### Registering user project types in the SDK
 
-TypeScript provides this functionality out of box.
+TypeScript provides this functionality out of the box.
 You've probably used this feature yourself, without even knowing what you are actually doing.
 
 Maybe you wanted [`tanstack-query` to use your custom error by default](https://tanstack.com/query/latest/docs/framework/react/typescript#registering-a-global-error)?
@@ -244,12 +244,12 @@ declare module '@tanstack/react-query' {
 ```
 This is the same trick that we are going to use to ensure type safety.
 
-The trick lives on two separate TypeScript concepts working together:
+The trick relies on two separate TypeScript concepts working together:
 1. [**Interface declaration merging**](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#merging-interfaces).
 2. [**Module augmentation**](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation) (not to be confused with [module declaration](https://www.typescriptlang.org/docs/handbook/declaration-files/introduction.html), which is a similar, but separate concept we will be using a bit later).
 
 :::info
-Feel free to skip the next two titles if youre comfortable with the terminology.
+Feel free to skip the next two sections if you're comfortable with the terminology.
 :::
 
 #### Interface declaration merging
@@ -268,7 +268,7 @@ const fail: Box = { height: 5 };
 ```
 
 This works on all names in the **same declaration space** only.
-If we defined the same-named interface in a separate modules, they would stay separated.
+If we defined the same-named interface in separate modules, they would stay separated.
 In fact, importing the same-named interface from one module to another would throw an error.
 
 ```ts title="a.ts"
@@ -283,7 +283,7 @@ interface Box { width: number; }
 
 #### Module augmentation
 
-Module augmentation allows us to to *augment* (modify in a way which expands) existing modules.
+Module augmentation allows us to *augment* (modify in a way which expands) existing modules.
 
 You can only extend **existing declarations** (no new top-level declarations) and **named exports** (`default` is a reserved keyword).
 
@@ -306,8 +306,8 @@ const fail: Box = { height: 5 };
 
 #### How Wasp registers user's types in the SDK
 
-As we've seen on the `tanstack-query` example, this is something which must be done from the user project.
-Still, Wasp wants to provide a magical experience, so we secretly do it for users in their name (code links lead to framework code, we are open source after all):
+As we've seen in the `tanstack-query` example, this is something which must be done from the user project.
+Still, Wasp wants to provide a magical experience, so we secretly do it for users on their behalf (code links lead to framework code, we are open source after all):
 
 1. The SDK defines an empty `Register` interface (name by convention).
    This interface must be a [part of the public API](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/package.json#L112), otherwise the user project can't augment it.
@@ -326,7 +326,7 @@ Still, Wasp wants to provide a magical experience, so we secretly do it for user
     }
     ```
     
-    Wasps generate a module thats augments the SDK's `Register` interface:
+    Wasp generates a module that augments the SDK's `Register` interface:
     
     ```ts title=".wasp/out/types/app/sdk/register.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/types/app/sdk/register.ts#L10"
     import "wasp/types";
@@ -365,28 +365,28 @@ Still, Wasp wants to provide a magical experience, so we secretly do it for user
     ```
     This `Fallback` (`z.ZodObject<{}>` in the example) is really important.
 
-    The SDK is a standalone Typescript project which compiles before the user project.
-    That means, that during the SDK compilation, there is no module augmentation,
-    so the **`Register` interface is empty and every conditional type dervied from it resolves to its `Fallback`**.
+    The SDK is a standalone TypeScript project which compiles before the user project.
+    That means that during the SDK compilation, there is no module augmentation,
+    so the **`Register` interface is empty and every conditional type derived from it resolves to its `Fallback`**.
     By having the `Fallback` type satisfy everything the SDK expects of the type, the SDK can still compile on its own.
     
 
 So far so good, but simply using these "registered" types as we want would not work.
-This is due how TypeScript emits declaration files.
+This is due to how TypeScript emits declaration files.
 
 #### Forcing the conditional types to survive
 
 The whole approach depends on `FromRegister` staying a conditional type,
 but TypeScript really does not want to keep it that way.
 
-The SDK is a standalone project, which complies alone long before the user projcet.
+The SDK is a standalone project, which compiles alone long before the user project.
 Whenever the compiler sees `FromRegister<"someKey", Fallback>`, it resolves it on the spot.
 `Register` is always empty, so the whole conditional collapses to `Fallback`.
 
 While the compilation succeeds, the problem is in the end product.
 In emitted `.d.ts` files, **for every value whose type is inferred, TypeScript emits the resolved type**.
 
-Consider the following code (`getUserSchema` returns `FromRegister` type):
+Consider the following code (`getUserSchema` returns a `FromRegister` type):
 
 ```ts title="sdk/wasp/server/env.ts (simplified)"
 // The env vars Wasp itself needs.
@@ -413,9 +413,9 @@ It may seem weird at first, but `{}` can't be used as an "empty object" type, be
 :::
 
 `FromRegister` left no trace, and that is a problem.
-Because of that, the type can never switch to its "user derived type" variant. It's `Fallback`, forever.
+Because of that, the type can never switch to its "user-derived type" variant. It's `Fallback`, forever.
 
-How do we stop this? We have to exploit that TypeScript only computes the types it has to infer.
+How do we stop this? We have to exploit the fact that TypeScript only computes the types it has to infer.
 **A type annotation you write out explicitly is copied into the declaration file verbatim**.
 So, we must explicitly set the conditional type on every type derived from the `Register`:
 
@@ -466,14 +466,14 @@ be it `: RegisteredType`, `as RegisteredType` or `T extends RegisteredType` synt
 The SDK must accept values from a consumer, and what it can accept is defined by a contract/interface the SDK defines.
 This pattern is usually known as dependency inversion.
 
-We considered two differnet solutions for this problem:
+We considered two different solutions for this problem:
 1. [Dependency injection](https://en.wikipedia.org/wiki/Dependency_injection).
 2. [Virtual modules](https://rolldown.rs/apis/plugin-api#virtual-modules).
 
 #### Dependency injection
 
 A straightforward way to implement this would be to use dependency injection.
-The SDK exports a function to *register* external dependencies, and then it handles logic depending if the dependencies had been registered.
+The SDK exports a function to *register* external dependencies, and then it handles logic depending on whether the dependencies have been registered.
 
 Suppose a full-stack framework's dependency graph looks like this:
 
@@ -482,9 +482,9 @@ Suppose a full-stack framework's dependency graph looks like this:
   alt="Dependency graph of a Wasp app: the user project depends on the SDK, and the generated client and server depend on both"
 />
 
-That means that either the user can register dependecies manually (but we don't want that) or we can do it for user in the generated client and server projects. E.g., the generated server project would register user's operations.
+That means that either the user can register dependencies manually (but we don't want that) or we can do it for the user in the generated client and server projects. E.g., the generated server project would register the user's operations.
 
-Though, one big problem of this approach is that it's fragile to module initialization order.
+However, one big problem with this approach is that it's fragile to module initialization order.
 The dependencies must be registered before they are used for the first time.
 This requires precise balancing of module/variable initialization order, which is a chore.
 
@@ -497,7 +497,7 @@ TODO: expand, but how?
 One thing to remember is that circular dependencies are a problem only between TypeScript projects.
 **Once the code is bundled to JavaScript, there are no more TypeScript projects**.
 
-Can we somehow, use a variable from the user project (it will be in the bundle anyway), but without strictly depending on the user project? 
+Can we somehow use a variable from the user project (it will be in the bundle anyway), but without strictly depending on the user project? 
 Well, yes we can! 
 This is the problem that virtual modules solve.
 The SDK imports user values through virtual modules that only exist at bundle time.
@@ -542,7 +542,7 @@ export function virtualUserModules() {
 
 It's just a proxy for the user's files.
 
-Only detail left to do is to make this compilable in TypeScript.
+The only detail left is to make this compilable in TypeScript.
 Since the SDK imports from modules that don't exist at compile time, we must generate an [ambient module declaration](https://www.typescriptlang.org/docs/handbook/modules/reference.html#ambient-modules) for every virtual user module the SDK uses:
 
 ```ts title=".wasp/out/sdk/wasp/wasp-user-virtual-modules.d.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/wasp-user-virtual-modules.d.ts"
@@ -556,7 +556,7 @@ declare module "virtual:wasp/user/tasks/operations" {
 
 Continuing with our magical experience philosophy, Wasp again does everything for the user:
 
-1. Wasp already knows where every user value lives, because the user told it in Wasp Spec:
+1. Wasp already knows where every user value lives, because the user told it in the Wasp Spec:
 
     ```ts title="src/tasks/tasks.wasp.ts"
     // Where the value is exported from.
@@ -573,7 +573,7 @@ Continuing with our magical experience philosophy, Wasp again does everything fo
 2. Wasp re-exports those values through virtual modules.
     By our convention, `src/tasks/operations.ts` becomes `virtual:wasp/user/tasks/operations`.
 
-    The logic is the same as one we described in [virtual modules section](#virtual-modules).
+    The logic is the same as the one we described in the [virtual modules section](#virtual-modules).
 
 3. The SDK then imports the user's values through those virtual modules:
 
@@ -597,7 +597,7 @@ Continuing with our magical experience philosophy, Wasp again does everything fo
   > fragile to module initialization order
 
   Well, there is still some of it even in virtual modules.
-  Notice the `() => getTasks_ext` getter in previous code block.
+  Notice the `() => getTasks_ext` getter in the previous code block.
 
   A user's query may import another operation from `wasp/server/operations`, which imports the user's query back.
   Depending on which side the bundler emits first, the SDK could read the user's function before it exists.
@@ -613,14 +613,14 @@ Continuing with our magical experience philosophy, Wasp again does everything fo
 
 ## Recap
 
-The user project depends on the framework and frameworks depend back on the user project.
-Such relationship is illegal in TypeScript projects, so we have to emulate it with something else.
+The user project depends on the framework, and the framework depends back on the user project.
+Such a relationship is illegal in TypeScript projects, so we have to emulate it with something else.
 
 We do that by registering the user's types and values in the SDK.
-For types, there is an already built-in module agumentation system provided by the TypeScript,
-while values are registering thourgh some dependency inversion solution, like DI or virtual modules.
+For types, there is an already built-in module augmentation system provided by TypeScript,
+while values are registered through some dependency inversion solution, like DI or virtual modules.
 
-**Both the types and values flows must work together for the solution to work.**
+**Both the type and value flows must work together for the solution to work.**
 
 {/* TODO: convert to another blog post instead, a lot to expand */}
 {/* ## Addendum: type portability, the price of the package boundary
