@@ -8,6 +8,7 @@ wasp-app/.wasp/out/db/dev.db
 wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/migrations/no-date-foo/migration.sql
 wasp-app/.wasp/out/db/schema.prisma
+wasp-app/.wasp/out/db/schema.prisma.wasp-format-checksum
 wasp-app/.wasp/out/db/schema.prisma.wasp-last-db-concurrence-checksum
 wasp-app/.wasp/out/installedNpmDepsLog.json
 wasp-app/.wasp/out/sdk/wasp/api/index.ts

@@ -21,6 +21,7 @@ wasp-app/.wasp/out/db/migrations/20250604115050_uppercase_text_job_request/migra
 wasp-app/.wasp/out/db/migrations/20251127110727_add_on_after_email_verified_hook_call_count/migration.sql
 wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/schema.prisma
+wasp-app/.wasp/out/db/schema.prisma.wasp-format-checksum
 wasp-app/.wasp/out/db/schema.prisma.wasp-generate-checksum
 wasp-app/.wasp/out/installedNpmDepsLog.json
 wasp-app/.wasp/out/sdk/wasp/api/index.ts

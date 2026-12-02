@@ -5,6 +5,7 @@ wasp-app/.wasp/out/.waspchecksums
 wasp-app/.wasp/out/.waspinfo
 wasp-app/.wasp/out/Dockerfile
 wasp-app/.wasp/out/db/schema.prisma
+wasp-app/.wasp/out/db/schema.prisma.wasp-format-checksum
 wasp-app/.wasp/out/installedNpmDepsLog.json
 wasp-app/.wasp/out/package-lock.json
 wasp-app/.wasp/out/package.json
