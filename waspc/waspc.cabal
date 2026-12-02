@@ -598,8 +598,8 @@ test-suite waspc-tests
     AppSpec.ValidTest
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
-    ExternalConfig.Npm.PackageJsonTest
     ExternalConfig.Npm.PackageJson.DepValidatorsTest
+    ExternalConfig.Npm.PackageJsonTest
     ExternalConfig.Npm.TarballTest
     Fixtures.AppSpec
     Fixtures.Paths
