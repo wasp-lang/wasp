@@ -10,6 +10,7 @@ module Wasp.Cli.Console.Internal.Terminal
   ( Terminal,
     newTerminal,
     writeLine,
+    writeToStdout,
     writeRawOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
@@ -40,6 +41,9 @@ newTerminal = do
 
 writeLine :: Terminal -> String -> IO ()
 writeLine Terminal = putStrLn
+
+writeToStdout :: Terminal -> String -> IO ()
+writeToStdout Terminal = putStr
 
 writeRawOutput :: Terminal -> OutputStream -> T.Text -> IO ()
 writeRawOutput Terminal outputStream output = T.IO.hPutStr outputHandle output >> hFlush outputHandle
