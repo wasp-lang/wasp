@@ -14225,7 +14225,7 @@ wasp deploy railway deploy <project-name>
 
 ##### Using a custom PostgreSQL database
 
-Wasp creates new Railway databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the [`ghcr.io/railwayapp-templates/postgres-ssl:18`](https://github.com/railwayapp-templates/postgres-ssl) image by default. Railway stores the database data in a [volume](https://docs.railway.com/volumes).
+Wasp creates new Railway databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the [`ghcr.io/railwayapp-templates/postgres-ssl:18`](https://github.com/railwayapp-templates/postgres-ssl) image by default. Railway stores the database data in a [volume](https://docs.railway.com/volumes?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp).
 
 Use `--db-image <docker-image>` if your app needs another PostgreSQL image, for example, to add PostGIS. The default image already includes pgvector. If the custom image stores data at a different location, set it with `--db-volume-mount-path <path>`. It defaults to `/var/lib/postgresql/data`.
 
@@ -14238,7 +14238,7 @@ You only need to specify the Docker image once, when first creating the app.
 wasp deploy railway launch my-wasp-app --db-image postgis/postgis:18-3.6
 ```
 
-Railway's [Database View](https://docs.railway.com/databases/database-view) isn't available for databases created by these commands. You can instead [connect `wasp db studio` to the production database](https://wasp.sh/docs/deployment/database#connect-to-the-production-database).
+Railway's [Database View](https://docs.railway.com/databases/database-view?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp) isn't available for databases created by these commands. You can instead [connect `wasp db studio` to the production database](https://wasp.sh/docs/deployment/database#connect-to-the-production-database).
 
 ##### Explicitly providing the Railway project ID
 
@@ -14358,7 +14358,7 @@ Railway also creates a PostgreSQL database service named `Postgres`.
 
 ##### Using a custom PostgreSQL database {#using-a-custom-postgresql-database}
 
-Wasp creates new Railway databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the [`ghcr.io/railwayapp-templates/postgres-ssl:18`](https://github.com/railwayapp-templates/postgres-ssl) image by default. Railway stores the database data in a [volume](https://docs.railway.com/volumes).
+Wasp creates new Railway databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the [`ghcr.io/railwayapp-templates/postgres-ssl:18`](https://github.com/railwayapp-templates/postgres-ssl) image by default. Railway stores the database data in a [volume](https://docs.railway.com/volumes?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp).
 
 Use `--db-image <docker-image>` if your app needs another PostgreSQL image, for example, to add PostGIS. The default image already includes pgvector. If the custom image stores data at a different location, set it with `--db-volume-mount-path <path>`. It defaults to `/var/lib/postgresql/data`.
 
@@ -14371,7 +14371,7 @@ You only need to specify the Docker image once, when first creating the app.
 wasp deploy railway setup my-wasp-app --db-image postgis/postgis:18-3.6
 ```
 
-Railway's [Database View](https://docs.railway.com/databases/database-view) isn't available for databases created by these commands. You can instead [connect `wasp db studio` to the production database](https://wasp.sh/docs/deployment/database#connect-to-the-production-database).
+Railway's [Database View](https://docs.railway.com/databases/database-view?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp) isn't available for databases created by these commands. You can instead [connect `wasp db studio` to the production database](https://wasp.sh/docs/deployment/database#connect-to-the-production-database).
 
 ##### Explicitly providing the Railway project ID
 
@@ -14504,7 +14504,7 @@ jobs:
 
 **Railway**
 
-You'll need an **account token** to deploy to Railway. You can generate it by going to your account settings under [Tokens](https://railway.com/account/tokens) and generating a token without selecting a workspace. Set the token as a repository secret named `RAILWAY_API_TOKEN`.
+You'll need an **account token** to deploy to Railway. You can generate it by going to your account settings under [Tokens](https://railway.com/account/tokens?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp) and generating a token without selecting a workspace. Set the token as a repository secret named `RAILWAY_API_TOKEN`.
 
 Make sure to replace `my-project-name` with the actual name of your project and `MY_PROJECT_ID` with the actual ID of your project. You can find the project ID in the project's settings.
 
@@ -26449,7 +26449,7 @@ Named import reference, equivalent to `import { SomeValue } from "./src/someModu
 
 Optional local alias.
 
-Alias takes precedence over the `import` field when Wasp Spec dervies some [WaspSpec.SpecElement](#specelement) name.
+Alias takes precedence over the `import` field when Wasp Spec derives some [WaspSpec.SpecElement](#specelement) name.
 
 ###### from
 
