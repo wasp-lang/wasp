@@ -378,58 +378,31 @@ So far so good, but simply using these "registered" types as we want would not w
 This is due how TypeScript emits declaration files.
 
 #### Forcing the conditional types to survive
-{/* TODO: this module can be shortned, and have better order of paragraphs */}
 
-{/* 
-User project consumes SDK .d.ts files, not SDK .ts files.
-For inferred values, TypeScript writes the resolved type into .d.ts.
-During SDK compile, that resolved type is always Fallback.
-Show the inferred env.d.ts (Record<string, never> & { PORT: number }).
-Then: an explicit annotation is copied verbatim, so the conditional survives.
-Show the explicit version.
-Close with the rule: every type derived from Register needs :, as, or extends.
-Cut the "TypeScript really does not want to keep it that way" throat-clearing. Start with the .d.ts fact. 
-*/}
+The whole approach depends on `FromRegister` staying a conditional type,
+but TypeScript really does not want to keep it that way. Let's recap.
 
-
-
-
-The whole approach depends on `FromRegister` staying a conditional type.
-And TypeScript really does not want to keep it that way.
-
-Let's recap. The SDK is a standalone project, so it compiles alone.
-Whatever module augmentation the user project does, is not a part of the SDK compilation (in fact none module augmentation ever is).
+The SDK is a standalone project, which complies alone long before the user projcet.
 Whenever the compiler sees `FromRegister<"someKey", Fallback>`, it resolves it on the spot.
 `Register` is always empty, so the whole conditional collapses to `Fallback`.
 
-{/* TODO: should this go first? order seems a bit wrong */}
-While the compilation succeeds, the problem is how the user project sees the SDK.
-In emitted `.d.ts` files, for every value whose type is *inferred*, TypeScript emits the *resolved* type.
+While the compilation succeeds, the problem is in the end product.
+In emitted `.d.ts` files, **for every value whose type is inferred, TypeScript emits the resolved type**.
 
-Consider the following code (`getUserSchema` is a stand-in for reading the user's schema):
+Consider the following code (`getUserSchema` returns `FromRegister` type):
 
 ```ts title="sdk/wasp/server/env.ts (simplified)"
 // The env vars Wasp itself needs.
 const waspServerEnvSchema = z.object({
   PORT: z.coerce.number().default(3001),
 });
-
-declare function getUserSchema<Key extends string, Fallback>(
-  key: Key,
-  fallback: Fallback,
-): FromRegister<Key, Fallback>;
-
-// Everything below is inferred. No explicit type annotations.
-const userServerEnvSchema = getUserSchema(
-  "serverEnvValidationSchema",
-  z.object({}),
-);
+const userServerEnvSchema = getUserSchema<"serverEnvValidationSchema", z.object({})>();
 const serverEnvSchema = userServerEnvSchema.and(waspServerEnvSchema);
 
 export const env = serverEnvSchema.parse(process.env);
 ```
 
-Here is the compiled declaration file. In full:
+Here is the compiled declaration file, in full:
 
 ```ts title="sdk/wasp/server/env.d.ts (compiled, inferred)"
 export declare const env: Record<string, never> & {
@@ -439,17 +412,14 @@ export declare const env: Record<string, never> & {
 
 :::tip
 `Record<string, never>` is the canonical TypeScript type for an "empty object".
-It may seem weird, but `{}` can't be used as an "empty object" type, because it actually represents any non-nullish value.
+It may seem weird at first, but `{}` can't be used as an "empty object" type, because it actually represents any non-nullish value.
 :::
 
-`FromRegister` left no trace. And that is a problem.
-The user project will always see the `Fallback`, even if it does module augmentation.
-The conditional type is gone, so there is nothing left to react to the augmented `Register`.
-The type can never switch to its "user derived type" variant. It's `Fallback`, forever.
+`FromRegister` left no trace, and that is a problem.
+Because of that, the type can never switch to its "user derived type" variant. It's `Fallback`, forever.
 
-How do we stop this? A compiler flag? Well, there is nothing like that.
-We have to exploit that TypeScript only computes the types it has to infer.
-**A type annotation you write out EXPLICITLY is copied into the declaration file verbatim**.
+How do we stop this? We have to exploit that TypeScript only computes the types it has to infer.
+**A type annotation you write out explicitly is copied into the declaration file verbatim**.
 So we must explicitly set the conditional type on every type derived from the `Register`:
 
 ```ts title="sdk/wasp/server/env.ts (simplified)"
@@ -458,7 +428,6 @@ const waspServerEnvSchema = z.object({
   PORT: z.coerce.number().default(3001),
 });
 
-// We must explicitly set the conditional type here.
 type RegisteredServerEnvValidationSchema = FromRegister<
   "serverEnvValidationSchema",
   z.ZodObject<{}>
@@ -466,16 +435,14 @@ type RegisteredServerEnvValidationSchema = FromRegister<
 type UserServerEnvSchema = RegisteredServerEnvValidationSchema;
 const userServerEnvSchema: UserServerEnvSchema = z.object({});
 
-// We must explicitly set the type here.
-type CompleteServerEnvSchema = z.ZodIntersection<
+type ServerEnvSchema = z.ZodIntersection<
   UserServerEnvSchema,
   typeof waspServerEnvSchema
 >;
-const serverEnvSchema: CompleteServerEnvSchema =
+const serverEnvSchema: ServerEnvSchema =
   userServerEnvSchema.and(waspServerEnvSchema);
 
-// We must explicitly set the type here.
-export const env: z.infer<CompleteServerEnvSchema> =
+export const env: z.infer<ServerEnvSchema> =
   serverEnvSchema.parse(process.env);
 ```
 
@@ -489,26 +456,23 @@ declare const waspServerEnvSchema: z.ZodObject<{
 }, z.core.$strip>;
 export type RegisteredServerEnvValidationSchema = FromRegister<"serverEnvValidationSchema", z.ZodObject<{}>>;
 type UserServerEnvSchema = RegisteredServerEnvValidationSchema;
-type CompleteServerEnvSchema = z.ZodIntersection<UserServerEnvSchema, typeof waspServerEnvSchema>;
-export declare const env: z.infer<CompleteServerEnvSchema>;
+type ServerEnvSchema = z.ZodIntersection<UserServerEnvSchema, typeof waspServerEnvSchema>;
+export declare const env: z.infer<ServerEnvSchema>;
 export {};
 ```
 
-The conditional type survives, written out exactly as we wrote it.
-
-Yep, a lot of forced types, but that is the whole trick.
-You can get away with this approach as long as every type derived from the `Register` is set explicitly, be it `: RegisteredType`, `as RegisteredType` or `T extends RegisteredType`. 
+You can get away with this approach as long as every type derived from the `Register` is set explicitly,
+be it `: RegisteredType`, `as RegisteredType` or `T extends RegisteredType` syntax.
 
 ### Registering user project values in the SDK
 
-So the SDK must accept values from a consumer.
-And what it can accept is defined by a contract / interface.
+The SDK must accept values from a consumer, and what it can accept is defined by a contract / interface.
 This is usually known as dependency inversion.
 
 #### Dependency injection
 
 A straightforward way to implement this would be to use dependency injection.
-You export a function to “register” external dependencies, and your SDK handles logic depending if the dependencies had been registered.
+The SDK exports a function to *register* external dependencies, and then it handles logic depending if the dependencies had been registered.
 
 Suppose a full-stack framework's dependency graph looks like this:
 
@@ -517,37 +481,28 @@ Suppose a full-stack framework's dependency graph looks like this:
   alt="Dependency graph of a Wasp app: the user project depends on the SDK, and the generated client and server depend on both"
 />
 
-The SDK depends on nothing, the user project depends on the SDK, and the generated client and server depend on both the user project and the SDK.
-
-Either the user can do it manually (but we don't want that) or we can do it for user in the generated client and server projects.
-This also creates a nice runtime split, e.g. for operations, the generated server project would register the user's operations into the SDK.
+That means that either the user can register dependecies manually (but we don't want that) or we can do it for user in the generated client and server projects. E.g., the generated server project would register user's operations.
 
 Though, one big problem of this approach is that it's fragile to module initialization order.
 The dependencies must be registered before they are used for the first time.
-This requires precise balancing of module initialization order, which is a chore.
-It'd be best if we could avoid it.
+This requires precise balancing of module/variable initialization order, which is a chore.
 
-#### Virtual modules (also how Wasp does it currently, but we *might* do DI in the end afterall)
+#### Virtual modules
 
 {/* TODO: make sure this is generalized concept, and actual Wasp examples are in title below */}
 
 One thing to remember is that circular dependencies are a problem only between TypeScript projects.
-Once the code is bundled to javscript, there are no more TypeScript projects.
+Once the code is bundled to JavaScript, there are no more TypeScript projects.
 
-And in the end, our code will be nothing but a bunch of JavaScript bundles.
-The server bundle will be a mix of generated server code, SDK code, and user project code. 
-Can we somehow, in e.g. the server, use a variable from the user project (it will be in the server bundle anyway), but without strictly depending on the user project? Well, yes we can! 
+Can we somehow, use a variable from the user project (it will be in the bundle anyway), but without strictly depending on the user project? Well, yes we can! 
 
 This is the problem that virtual modules solve.
-The SDK imports user values through made-up module names: e.g., a definition in `src/operations.ts` is imported as `import { userGetAll } from "virtual:wasp/user/operations"`.
-The bundler resolves that magical name to the actual user file at bundle time.
-And bundling happens after all TypeScript projects have been compiled, so the compiler never sees a cycle.
+The SDK imports user values through virtual (made up) module. E.g., a definition in `src/operations.ts` is imported as `import { userGetAll } from "virtual:wasp/user/operations"`.
+The bundler resolves that made up name to the actual user file at bundle time.
 
 For that resolution to happen, each runtime that uses the SDK (the server and the client) must equip its bundler with a plugin that resolves virtual user modules into actual user files.
-Each plugin resolves only the virtual user modules that end up in its runtime's bundle.
-E.g., the server plugin resolves server-side user modules like operations, but not the client env validation schema.
 
-Here is the server one:
+Here is [the server one](link to file template on github):
 
 ```js title=".wasp/out/server/src/plugins/virtualUserModules.js"
 /**
@@ -582,10 +537,10 @@ export function virtualUserModules() {
 }
 ```
 
-So each time the bundler encounters a virtual module pointing to a user's file, we just resolve it to that file. That's it.
+Its kinda acting like a proxy for user's files. That's it.
 
 Only detail left to do is to make this compilable in TypeScript.
-Since the SDK imports from modules that don't exist at compile time, we generate an ambient module declaration for every virtual user module the SDK uses:
+Since the SDK imports from modules that don't exist at compile time, we must generate an [ambient module declaration](link to typescript docs for this term) for every virtual user module the SDK uses:
 
 ```ts title=".wasp/out/sdk/wasp/wasp-user-virtual-modules.d.ts"
 declare module "virtual:wasp/user/operations" {
