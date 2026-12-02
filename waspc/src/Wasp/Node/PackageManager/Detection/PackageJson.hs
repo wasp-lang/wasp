@@ -51,7 +51,7 @@ parseDevEnginesField =
     nameParser :: Value -> Parser String
     nameParser = withObject "packageManager" (.: "name")
 
--- | Whether the `package.json` declares an package manager workspace.
+-- | Whether the `package.json` declares a package manager workspace.
 hasWorkspacesField :: Value -> Bool
 hasWorkspacesField = \case
   Object packageJson -> case KeyMap.lookup "workspaces" packageJson of

@@ -66,7 +66,7 @@ detectFromPackageJson packageJsonPath packageJson =
       (`Detection` DevEnginesField packageJsonPath) <$> parseDevEnginesField packageJson
     ]
 
--- | A file whose presence in a package root tells which package manager
+-- | A file whose presence in a project root tells which package manager
 -- the project uses.
 data MarkerFile = MarkerFile
   { path :: Path' (Rel ProjectRootDir) File',

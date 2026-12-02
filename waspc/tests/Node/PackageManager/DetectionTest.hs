@@ -18,7 +18,7 @@ spec_PackageManager_Detection :: Spec
 spec_PackageManager_Detection = do
   -- One test, because tests run in parallel and the user agent is an
   -- environment variable.
-  it "falls back from the project files to the user agent, and then to npm" $ do
+  it "prefers the project files over the user agent, defaults to npm, and fails on an unsupported user agent" $ do
     withUserAgent (Just "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false") $ do
       PM.detectInvokingPackageManager `shouldReturn` Right Npm
 

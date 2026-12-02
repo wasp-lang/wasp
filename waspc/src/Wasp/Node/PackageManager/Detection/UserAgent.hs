@@ -20,7 +20,7 @@ detectPackageManagerFromUserAgent =
 userAgentEnvVarName :: String
 userAgentEnvVarName = "npm_config_user_agent"
 
--- | Reads the first product of a user agent like
+-- | Reads the package manager a user agent starts with, like
 -- @pnpm/9.13.2 npm/? node/v22.11.0 darwin arm64@.
 parseUserAgent :: String -> Maybe PackageManager
 parseUserAgent userAgent = case words userAgent of

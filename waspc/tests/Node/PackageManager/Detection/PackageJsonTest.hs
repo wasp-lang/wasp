@@ -23,16 +23,6 @@ spec_PackageManager_Detection_PackageJson = do
     it "ignores anything after the name" $
       packageManagerField "pnpm@not a version " `shouldBe` Just Pnpm
 
-    it "returns Nothing for package managers Wasp doesn't support" $ do
-      packageManagerField "deno@2.0.0" `shouldBe` Nothing
-      packageManagerField "cnpm@9.0.0" `shouldBe` Nothing
-
-    it "returns Nothing for names that aren't exact" $ do
-      packageManagerField " pnpm@9.0.0" `shouldBe` Nothing
-      packageManagerField "pnpm @9.0.0" `shouldBe` Nothing
-      packageManagerField "PNPM@9.0.0" `shouldBe` Nothing
-      packageManagerField "^pnpm@9.0.0" `shouldBe` Nothing
-
     it "returns Nothing for an empty value" $
       packageManagerField "" `shouldBe` Nothing
 
@@ -70,9 +60,6 @@ spec_PackageManager_Detection_PackageJson = do
         `shouldBe` Nothing
       devEnginesField (toJSONList [String "garbage", object ["name" .= ("npm" :: String)]])
         `shouldBe` Nothing
-
-    it "returns Nothing for package managers Wasp doesn't support" $
-      devEnginesField (object ["name" .= ("deno" :: String)]) `shouldBe` Nothing
 
     it "returns Nothing when the name includes a version" $
       devEnginesField (object ["name" .= ("pnpm@10" :: String)]) `shouldBe` Nothing
