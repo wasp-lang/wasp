@@ -9,13 +9,13 @@ import qualified Data.Text as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
 import qualified StrongPath as SP
-import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, getPermissions, removeDirectoryRecursive, removeFile, setOwnerExecutable, setPermissions)
+import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, removeDirectoryRecursive, removeFile)
 import System.FilePath ((<.>), (</>))
 import System.IO (readFile')
 import System.Info (os)
 import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn)
-import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil)
+import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
 import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
 import Wasp.Generator.ServerGenerator.Start
@@ -242,13 +242,12 @@ bundleScript = "require('node:fs').appendFileSync('bundles.log', 'bundled\\n');\
 
 -- | Creates an executable in the server's node_modules/.bin that runs the given
 -- shell command, like npm does when installing a package with a bin.
-createNodeBin :: ServerFixture -> String -> String -> IO ()
+createNodeBin :: ServerFixture -> String -> Text -> IO ()
 createNodeBin fixture binName command = do
   let binDir = serverDirPath fixture </> "node_modules" </> ".bin"
       binPath = binDir </> binName <.> exeExtension
   createDirectoryIfMissing True binDir
-  writeFile binPath $ "#!/bin/sh\n" <> command <> "\n"
-  getPermissions binPath >>= setPermissions binPath . setOwnerExecutable True
+  writeExecutableFile binPath $ "#!/bin/sh\n" <> command <> "\n"
 
 cleanUpFixture :: ServerFixture -> IO ()
 cleanUpFixture fixture = do
