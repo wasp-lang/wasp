@@ -30,7 +30,7 @@ import Wasp.Generator.ServerGenerator.JsImport (extImportToAliasedImportJson)
 import qualified Wasp.Psl.Ast.Model as Psl.Model
 import Wasp.Util.Js (makeJsStringLiteral)
 
--- | Where the consent component's endpoints live.
+-- | Where the consent and connections components' endpoints live.
 mcpAppRouteInRootRouter :: String
 mcpAppRouteInRootRouter = "mcp-app"
 

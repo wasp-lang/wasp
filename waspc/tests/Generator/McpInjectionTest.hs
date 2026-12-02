@@ -27,6 +27,7 @@ spec_GeneratorMcpInjectionTest =
                      "requestedScopes",
                      "refreshGeneration",
                      "createdAt",
+                     "lastUsedAt",
                      "revokedAt"
                    ]
 

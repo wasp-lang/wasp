@@ -2,7 +2,7 @@
 // them, and apps can build their own UI on the same hooks.
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
-import type { AuthorizeRequestView } from "../views";
+import type { AuthorizeRequestView, ConnectionView, ScopeView } from "../views";
 
 export type McpHooksOptions = {
   /** Calls the app's `/mcp-app` endpoints in the user's session. */
@@ -27,8 +27,8 @@ function isFramed(): boolean {
   return window.top !== window.self;
 }
 
-/** Loads once on mount. */
-function useLoad<T>(load: () => Promise<T>): Loadable<T> {
+/** Loads once on mount. `setData` replaces the data after a change. */
+function useLoad<T>(load: () => Promise<T>) {
   const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
   React.useEffect(() => {
     load()
@@ -36,7 +36,11 @@ function useLoad<T>(load: () => Promise<T>): Loadable<T> {
       .catch((e) => setState({ status: "error", message: errorMessage(e) }));
     // Loads once: `load` only reads values fixed for the page's lifetime.
   }, []);
-  return state;
+  const setData = (update: (data: T) => T) =>
+    setState((s) =>
+      s.status === "ready" ? { ...s, data: update(s.data) } : s,
+    );
+  return { state, setData };
 }
 
 export type McpConsent = {
@@ -53,6 +57,18 @@ export type McpConsent = {
   deny: () => Promise<void>;
 };
 
+export type McpConnectionsState = {
+  /** The user's connections and the app's scopes. */
+  connections: Loadable<{ connections: ConnectionView[]; scopes: ScopeView[] }>;
+  /** Agents with a change in flight, by client ID. */
+  busy: ReadonlySet<string>;
+  changeError: string | null;
+  /** Sets what the agent may do: at most the scopes it asked for. */
+  updateScopes: (clientId: string, scopes: string[]) => Promise<void>;
+  /** Disconnects the agent. */
+  revoke: (clientId: string) => Promise<void>;
+};
+
 export function createMcpHooks({ call }: McpHooksOptions) {
   /**
    * The consent logic, for the page `app.mcp.consentRoute` points to. It reads
@@ -66,7 +82,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-    const request = useLoad(async () => {
+    const { state: request } = useLoad(async () => {
       if (isFramed()) throw new Error(FRAMED_MESSAGE);
       const described = await call("authorize/describe", { query });
       // Problems the client should hear about go back to it. A bad client or
@@ -121,7 +137,54 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     };
   }
 
-  return { useMcpConsent };
+  /**
+   * The user's connections, with ways to change what each agent may do or
+   * disconnect it. `McpConnections` is built on it.
+   */
+  function useMcpConnections(): McpConnectionsState {
+    const { state: connections, setData } = useLoad(() =>
+      call("connections/list", {}),
+    );
+    // Agents with a change in flight; their controls are disabled meanwhile.
+    const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set());
+    const [changeError, setChangeError] = React.useState<string | null>(null);
+
+    async function change(
+      clientId: string,
+      run: () => Promise<(connections: ConnectionView[]) => ConnectionView[]>,
+    ) {
+      setBusy((b) => new Set(b).add(clientId));
+      setChangeError(null);
+      try {
+        const apply = await run();
+        setData((d) => ({ ...d, connections: apply(d.connections) }));
+      } catch (e) {
+        setChangeError(errorMessage(e));
+      } finally {
+        setBusy((b) => {
+          const next = new Set(b);
+          next.delete(clientId);
+          return next;
+        });
+      }
+    }
+
+    const updateScopes = (clientId: string, scopes: string[]) =>
+      change(clientId, async () => {
+        const updated = await call("connections/update", { clientId, scopes });
+        return (cs) => cs.map((c) => (c.clientId === clientId ? updated : c));
+      });
+
+    const revoke = (clientId: string) =>
+      change(clientId, async () => {
+        await call("connections/revoke", { clientId });
+        return (cs) => cs.filter((c) => c.clientId !== clientId);
+      });
+
+    return { connections, busy, changeError, updateScopes, revoke };
+  }
+
+  return { useMcpConsent, useMcpConnections };
 }
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;

@@ -9,6 +9,7 @@
  */
 
 import type {
+  McpConnectionsState,
   McpConsent,
   McpCustomizationOptions,
 } from "@wasp/lib-mcp/browser";
@@ -49,4 +50,36 @@ export declare function McpConsentForm(
  */
 export declare function useMcpConsent(): McpConsent;
 
-export type { McpConsent, McpCustomizationOptions };
+/**
+ * The user's connected agents, each with a Disconnect button and, if the app
+ * declares scopes, what it's allowed. It also shows {@link mcpServerUrl}, to
+ * connect a new one. Render it on a page with `authRequired: true`.
+ *
+ * @example
+ * ```tsx
+ * import { McpConnections } from "wasp/client/mcp";
+ *
+ * export function ConnectionsPage() {
+ *   return <McpConnections />;
+ * }
+ * ```
+ *
+ * @see [Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+ */
+export declare function McpConnections(
+  props: Pick<McpCustomizationOptions, "appearance">,
+): JSX.Element;
+
+/**
+ * The logic of {@link McpConnections}, to build your own connections page:
+ * the user's connections, and ways to change what each agent may do or
+ * disconnect it.
+ *
+ * @see [Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+ */
+export declare function useMcpConnections(): McpConnectionsState;
+
+/** The URL users add to their agent to connect it to your app. */
+export declare const mcpServerUrl: string;
+
+export type { McpConnectionsState, McpConsent, McpCustomizationOptions };

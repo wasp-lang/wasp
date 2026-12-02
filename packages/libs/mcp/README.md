@@ -9,13 +9,13 @@ The runtime for Wasp's experimental MCP feature (see [`MCP-FEAT-PLAN.md`](../../
 
 - `index` (`@wasp/lib-mcp`): scope helpers, view types, and `McpAppEndpoints` (what the pages call), usable anywhere.
 - `node` (`@wasp/lib-mcp/node`): `createWaspMcp(config)`, `defineMcpTool` / `defineMcpToolFor<User>()` (a tool calls an operation-shaped `operation(args, { user, mcp })`; its result isn't filtered by `output`), the stores (`createPrismaStore(prisma)` over the models Wasp adds to the schema, `createMemoryStore`; codes and tokens are sealed with `secret`, never stored), and the error classes.
-- `browser` (`@wasp/lib-mcp/browser`): `createMcpComponents({ call })`, the consent component (React, styled with a CSS module on the auth forms' variables).
+- `browser` (`@wasp/lib-mcp/browser`): `createMcpComponents({ call, ... })`, the consent and connections components (React, styled with a CSS module on the auth forms' variables).
 
 `createWaspMcp` returns:
 
 - `handle(request)`: a web-standard handler for `/mcp`, `/mcp/oauth/{token,revoke}`, and the `/.well-known` metadata, which returns `null` for any other path;
 - `nodeMiddleware`: the same routes as Express/Node middleware;
-- `user.*`: the functions behind the consent page, and `user.handle(userId, endpoint, body)`, which serves the `McpAppEndpoints` with validated bodies. Each one takes the logged-in user's ID; the caller handles the session.
+- `user.*`: the functions behind the consent and connections pages, and `user.handle(userId, endpoint, body)`, which serves the `McpAppEndpoints` with validated bodies. Each one takes the logged-in user's ID; the caller handles the session.
 
 Read more about lib exports and versioning in the parent [README](../README.md).
 

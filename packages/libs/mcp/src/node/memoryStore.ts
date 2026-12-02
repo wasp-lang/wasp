@@ -18,22 +18,29 @@ export function createMemoryStore(): {
       return copy(connections.get(id));
     },
     async findActiveConnection(userId, clientId) {
-      const newest = [...connections.values()]
-        .filter(
-          (c) => c.userId === userId && c.clientId === clientId && !c.revokedAt,
-        )
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-      return copy(newest);
+      const active = await connectionStore.listActiveConnections(userId);
+      return active.find((c) => c.clientId === clientId) ?? null;
+    },
+    async listActiveConnections(userId) {
+      return [...connections.values()]
+        .filter((c) => c.userId === userId && !c.revokedAt)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((c) => ({ ...c }));
     },
     async createConnection(record) {
       if (connections.has(record.id)) return null;
       const connection: ConnectionRecord = {
         ...record,
         refreshGeneration: 0,
+        lastUsedAt: null,
         revokedAt: null,
       };
       connections.set(connection.id, connection);
       return { ...connection };
+    },
+    async updateConnection(id, patch) {
+      const connection = connections.get(id);
+      if (connection) Object.assign(connection, patch);
     },
     async advanceGeneration(id, from) {
       const connection = connections.get(id);

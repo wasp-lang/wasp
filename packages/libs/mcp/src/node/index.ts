@@ -11,6 +11,11 @@ import {
   describeAuthorizeRequest,
 } from "./oauth/authorize";
 import {
+  listConnections,
+  revokeConnection,
+  updateConnection,
+} from "./oauth/connections";
+import {
   authorizationServerMetadata,
   protectedResourceMetadata,
 } from "./oauth/metadata";
@@ -42,7 +47,8 @@ export type { ConnectionRecord, ConnectionStore, McpStore } from "./store";
 
 /**
  * The MCP feature for one app: the MCP endpoint and OAuth routes (`handle`,
- * `nodeMiddleware`), and the functions behind the consent page (`user`). Each user function takes the logged-in user's id;
+ * `nodeMiddleware`), and the functions behind the consent and connections
+ * pages (`user`). Each user function takes the logged-in user's id;
  * the caller is responsible for the session.
  */
 export function createWaspMcp<User>(config: McpServerConfig<User>) {
@@ -60,7 +66,7 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
       /**
        * Serves one of the `McpAppEndpoints` the browser components call, with
        * the body validated. Throws McpUserError (with a status code) for an
-       * unknown endpoint or a bad body.
+       * unknown endpoint, a bad body, or a missing record.
        */
       handle: async (
         userId: string,
@@ -85,6 +91,17 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
         _userId: string,
         input: { params: AuthorizeParams },
       ) => denyAuthorization(rt, input),
+
+      listConnections: (userId: string) => listConnections(rt, userId),
+      updateConnection: (
+        userId: string,
+        input: {
+          clientId: string;
+          scopes?: string[];
+        },
+      ) => updateConnection(rt, userId, input),
+      revokeConnection: (userId: string, input: { clientId: string }) =>
+        revokeConnection(rt, userId, input),
     },
 
     metadata: {
