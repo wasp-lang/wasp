@@ -224,8 +224,8 @@ library
     Wasp.Generator.FileDraft.CopyLibDraft
     Wasp.Generator.FileDraft.TemplateFileDraft
     Wasp.Generator.FileDraft.TextFileDraft
-    Wasp.Generator.FileDraft.Writeable
-    Wasp.Generator.FileDraft.WriteableMonad
+    Wasp.Generator.FileDraft.Writable
+    Wasp.Generator.FileDraft.WritableMonad
     Wasp.Generator.JsImport
     Wasp.Generator.Monad
     Wasp.Generator.NodeCommand
@@ -611,7 +611,7 @@ test-suite waspc-tests
     Generator.FileDraft.CopyLibDraftTest
     Generator.FileDraft.TemplateFileDraftTest
     Generator.JsImportTest
-    Generator.MockWriteableMonad
+    Generator.MockWritableMonad
     Generator.ServerGenerator.ServerEffectTest
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest

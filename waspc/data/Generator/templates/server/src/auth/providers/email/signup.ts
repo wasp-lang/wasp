@@ -78,7 +78,7 @@ export function getSignupRoute({
         existingAuthIdentity.providerData,
       )
 
-      // TOOD: faking work makes sense if the time spent on faking the work matches the time
+      // TODO: faking work makes sense if the time spent on faking the work matches the time
       // it would take to send the email. Atm, the fake work takes obviously longer than sending
       // the email!
       if (providerData.isEmailVerified) {

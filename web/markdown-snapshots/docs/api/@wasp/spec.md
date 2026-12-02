@@ -1328,7 +1328,7 @@ Named import reference, equivalent to `import { SomeValue } from "./src/someModu
 
 Optional local alias.
 
-Alias takes precedence over the `import` field when Wasp Spec dervies some [WaspSpec.SpecElement](#specelement) name.
+Alias takes precedence over the `import` field when Wasp Spec derives some [WaspSpec.SpecElement](#specelement) name.
 
 ##### from
 

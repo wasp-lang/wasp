@@ -22,7 +22,7 @@ import qualified Wasp.Message as Msg
 isTelemetryDisabled :: IO Bool
 isTelemetryDisabled = isJust <$> ENV.lookupEnv "WASP_TELEMETRY_DISABLE"
 
--- | Prints basic information about the stauts of telemetry.
+-- | Prints basic information about the status of telemetry.
 telemetry :: Command ()
 telemetry = do
   telemetryDisabled <- liftIO isTelemetryDisabled

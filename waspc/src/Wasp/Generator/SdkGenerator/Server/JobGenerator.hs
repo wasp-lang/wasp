@@ -89,14 +89,14 @@ genJob job =
               [ "isDefined" .= True,
                 "cron" .= makeJsStringLiteral (J.cron schedule),
                 "args" .= getJobScheduleArgs (J.args schedule),
-                "options" .= getJobSchduleOptions (J.scheduleExecutorOptionsJson job)
+                "options" .= getJobScheduleOptions (J.scheduleExecutorOptionsJson job)
               ]
         )
     getJobScheduleArgs =
       maybe
         (object ["isDefined" .= False])
         (\args -> object ["isDefined" .= True, "json" .= Aeson.Text.encodeToLazyText args])
-    getJobSchduleOptions =
+    getJobScheduleOptions =
       maybe
         (object ["isDefined" .= False])
         (\options -> object ["isDefined" .= True, "json" .= Aeson.Text.encodeToLazyText options])
