@@ -4,15 +4,20 @@ module Wasp.Node.PackageManager.Detection.ProjectFiles
 where
 
 import Control.Monad.Extra (findM, firstJustM, ifM, (||^))
-import Data.Aeson (Value)
 import Data.Foldable (asum)
-import StrongPath (Abs, Dir, Dir', File', Path', Rel, relfile, (</>))
+import Data.Maybe (isJust)
+import StrongPath (Abs, Dir, Dir', File, File', Path', Rel, relfile, (</>))
 import qualified StrongPath as SP
 import System.Directory (doesPathExist)
+import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..), ProjectRootDir)
-import Wasp.Node.PackageManager.Detection.PackageJson (hasWorkspacesField, parseDevEnginesField, parsePackageManagerField, readPackageJsonIfValid)
+import Wasp.Node.PackageManager.Detection.PackageJson
+  ( packageManagerFromDevEnginesField,
+    packageManagerFromPackageManagerField,
+    readPackageJsonIfValid,
+  )
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
-import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, userPackageJsonInWaspProjectDir)
 import Wasp.Util.IO (doesFileExist)
 
 -- | Checks the Wasp project directory, and then its parent directories that
@@ -21,7 +26,9 @@ detectPackageManagerFromProjectFiles :: Path' Abs (Dir WaspProjectDir) -> IO (Ma
 detectPackageManagerFromProjectFiles waspProjectDir =
   firstJustM id [detectInWaspProjectDir, detectInParentWorkspaceRoots]
   where
-    detectInWaspProjectDir = readPackageJsonIfValid waspProjectDir >>= detectInProjectRoot (SP.castDir waspProjectDir)
+    detectInWaspProjectDir =
+      readPackageJsonIfValid (waspProjectDir </> userPackageJsonInWaspProjectDir)
+        >>= detectInProjectRoot (SP.castDir waspProjectDir)
     detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot waspProjectDir >>= firstJustM detectInDirIfWorkspaceRoot
 
 -- | Stops at the root dir (`/`) or at the git repository root dir.
@@ -39,16 +46,20 @@ getParentDirsUpToRepositoryRoot dir =
     parentDir :: Path' Abs Dir'
     parentDir = SP.parent dir
 
+data ParentDirPackageJsonFile
+
+instance P.PackageJsonFile ParentDirPackageJsonFile
+
 detectInDirIfWorkspaceRoot :: Path' Abs Dir' -> IO (Maybe Detection)
 detectInDirIfWorkspaceRoot dir = do
-  packageJson <- readPackageJsonIfValid dir
+  packageJson <- readPackageJsonIfValid (dir </> [relfile|package.json|] :: Path' Abs (File ParentDirPackageJsonFile))
   ifM (isWorkspaceRoot packageJson) (detectInProjectRoot (SP.castDir dir) packageJson) (return Nothing)
   where
     isWorkspaceRoot packageJson =
-      pure (maybe False hasWorkspacesField packageJson)
+      pure (any (isJust . P.workspaces) packageJson)
         ||^ doesFileExist (dir </> [relfile|pnpm-workspace.yaml|])
 
-detectInProjectRoot :: Path' Abs (Dir ProjectRootDir) -> Maybe Value -> IO (Maybe Detection)
+detectInProjectRoot :: Path' Abs (Dir ProjectRootDir) -> Maybe P.PackageJson -> IO (Maybe Detection)
 detectInProjectRoot projectRootDir packageJson =
   firstJustM
     id
@@ -57,11 +68,11 @@ detectInProjectRoot projectRootDir packageJson =
       detectFromMarkerFiles InstallMetadata installMetadataFiles projectRootDir
     ]
 
-detectFromPackageJson :: Path' Abs File' -> Value -> Maybe Detection
+detectFromPackageJson :: Path' Abs File' -> P.PackageJson -> Maybe Detection
 detectFromPackageJson packageJsonPath packageJson =
   asum
-    [ (`Detection` PackageManagerField packageJsonPath) <$> parsePackageManagerField packageJson,
-      (`Detection` DevEnginesField packageJsonPath) <$> parseDevEnginesField packageJson
+    [ (`Detection` PackageManagerField packageJsonPath) <$> packageManagerFromPackageManagerField packageJson,
+      (`Detection` DevEnginesField packageJsonPath) <$> packageManagerFromDevEnginesField packageJson
     ]
 
 -- | A file whose presence in a project root tells which package manager

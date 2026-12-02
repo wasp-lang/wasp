@@ -1,60 +1,29 @@
 module Wasp.Node.PackageManager.Detection.PackageJson
-  ( hasWorkspacesField,
-    parseDevEnginesField,
-    parsePackageManagerField,
-    readPackageJsonIfValid,
+  ( readPackageJsonIfValid,
+    packageManagerFromPackageManagerField,
+    packageManagerFromDevEnginesField,
   )
 where
 
-import Control.Monad ((>=>))
 import Control.Monad.Extra (ifM)
-import Data.Aeson (Value (..), withObject, (.:))
-import qualified Data.Aeson.KeyMap as KeyMap
-import Data.Aeson.Types (Parser, parseMaybe)
-import Data.Foldable (toList)
+import Data.Either.Extra (eitherToMaybe)
 import Data.Maybe (listToMaybe)
-import StrongPath (Abs, Dir, Path', relfile, (</>))
+import StrongPath (Abs, File, Path')
+import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
 import Wasp.Util.IO (doesFileExist)
-import Wasp.Util.Json (readJsonFile)
 
 -- | If invalid, we look for other package manager detection sources.
-readPackageJsonIfValid :: Path' Abs (Dir d) -> IO (Maybe Value)
-readPackageJsonIfValid dir =
-  ifM (doesFileExist packageJsonPath) (readJsonFile packageJsonPath) (return Nothing)
-  where
-    packageJsonPath = dir </> [relfile|package.json|]
+readPackageJsonIfValid :: (P.PackageJsonFile f) => Path' Abs (File f) -> IO (Maybe P.PackageJson)
+readPackageJsonIfValid packageJsonFile =
+  ifM (doesFileExist packageJsonFile) (eitherToMaybe <$> P.parsePackageJsonFile packageJsonFile) (return Nothing)
 
 -- | E.g.: @"packageManager": "pnpm\@9.12.1+sha512..."@.
-parsePackageManagerField :: Value -> Maybe PackageManager
-parsePackageManagerField =
-  parseMaybe (withObject "package.json" (.: "packageManager"))
-    >=> parsePackageManagerName . takeWhile (/= '@')
+packageManagerFromPackageManagerField :: P.PackageJson -> Maybe PackageManager
+packageManagerFromPackageManagerField packageJson =
+  packageJson.packageManager >>= parsePackageManagerName . takeWhile (/= '@')
 
--- | E.g. @"devEngines": { "packageManager": { "name": "pnpm" } }@.
--- The spec also allows a list of alternatives.
--- We take the first one as the project's preference and ignore the rest.
-parseDevEnginesField :: Value -> Maybe PackageManager
-parseDevEnginesField =
-  parseMaybe preferredPackageManagerNameParser >=> parsePackageManagerName
-  where
-    preferredPackageManagerNameParser :: Value -> Parser String
-    preferredPackageManagerNameParser =
-      withObject "package.json" $
-        (.: "devEngines")
-          >=> withObject "devEngines" (.: "packageManager")
-          >=> \case
-            Array alternatives -> maybe (fail "no alternatives") nameParser (listToMaybe $ toList alternatives)
-            single -> nameParser single
-
-    nameParser :: Value -> Parser String
-    nameParser = withObject "packageManager" (.: "name")
-
--- | Whether the `package.json` declares a package manager workspace.
-hasWorkspacesField :: Value -> Bool
-hasWorkspacesField = \case
-  Object packageJson -> case KeyMap.lookup "workspaces" packageJson of
-    Just (Array _) -> True
-    Just (Object _) -> True
-    _ -> False
-  _ -> False
+-- | We take the first alternative as the project's preference and ignore the rest.
+packageManagerFromDevEnginesField :: P.PackageJson -> Maybe PackageManager
+packageManagerFromDevEnginesField packageJson =
+  packageJson.devEngines >>= listToMaybe . (.packageManager) >>= parsePackageManagerName . (.name)

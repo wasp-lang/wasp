@@ -598,6 +598,7 @@ test-suite waspc-tests
     AppSpec.ValidTest
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
+    ExternalConfig.Npm.PackageJsonTest
     ExternalConfig.Npm.PackageJson.DepValidatorsTest
     ExternalConfig.Npm.TarballTest
     Fixtures.AppSpec
@@ -616,6 +617,7 @@ test-suite waspc-tests
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest
     Generator.SetupTest
+    Generator.Valid.PackageJson.WorkspacesTest
     Generator.VirtualUserModulesTest
     Generator.WriteFileDraftsTest
     Job.CreateProcess.SearchPathTest

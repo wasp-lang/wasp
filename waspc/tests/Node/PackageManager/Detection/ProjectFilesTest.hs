@@ -163,6 +163,16 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           detectPackageManagerFromProjectFiles waspProjectDir
             `shouldReturn` found Bun (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|bun.lock|])
 
+      it "ignores the whole package.json when one of its fields is wrongly typed"
+        $ withProject
+          [reldir|.|]
+          [ "package.json" ~> [trimming|{ "packageManager": "pnpm@10.20.0", "devEngines": { "packageManager": "pnpm" } }|],
+            "package-lock.json" ~> "{}"
+          ]
+        $ \_ waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|package-lock.json|])
+
     describe "when a parent directory is a workspace root" $ do
       it "finds the pnpm workspace root's lockfile from a package"
         $ withProject
@@ -196,6 +206,17 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
             `shouldReturn` found Bun (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|bun.lock|])
+
+      it "finds the workspace root declared with empty workspaces"
+        $ withProject
+          [reldir|apps/web|]
+          [ "package.json" ~> [trimming|{ "workspaces": [] }|],
+            "package-lock.json" ~> "{}",
+            "apps/web/package.json" ~> "{}"
+          ]
+        $ \repositoryRoot waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|package-lock.json|])
 
       it "keeps going up when a workspace root has no package manager markers"
         $ withProject
