@@ -37,11 +37,16 @@ const isProduction = process.env.NODE_ENV === "production";
 // Query params added to every link pointing at these domains. `source` tells
 // partners which part of the site the visitor came from.
 const getPartnerLinks = (source: string): PartnerLinkParamsOptions => ({
-  "railway.com": {
-    utm_medium: "integration",
-    utm_source: source,
-    utm_campaign: "wasp",
-  },
+  rules: [
+    {
+      matcher: { hostname: "{(docs|blog|www).}?railway.(com|app)" },
+      params: {
+        utm_medium: "integration",
+        utm_source: source,
+        utm_campaign: "wasp",
+      },
+    },
+  ],
 });
 
 const config: Config = {

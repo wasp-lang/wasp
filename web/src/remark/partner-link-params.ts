@@ -3,34 +3,39 @@ import type { MdxJsxFlowElement, MdxJsxTextElement } from "mdast-util-mdx";
 import type { Plugin } from "unified";
 import { visit } from "unist-util-visit";
 
-/**
-  Maps a domain to the query params to add to links pointing at it. A domain
-  also matches its subdomains (e.g. `example.com` matches `docs.example.com`).
-*/
-export type PartnerLinkParamsOptions = Record<string, Record<string, string>>;
+export type PartnerLinkParamsOptions = {
+  /**
+   * Each rule adds its `params` to links whose URL matches its `matcher`. Only
+   * the first matching rule applies.
+   */
+  rules: {
+    /**
+     * Use URLPattern syntax:
+     * https://developer.mozilla.org/en-US/docs/Web/API/URL_Pattern_API#pattern_syntax
+     */
+    matcher: URLPatternInput;
+    params: Record<string, string>;
+  }[];
+};
 
 /*
   This plugin adds query params (e.g. UTM tags) to every link pointing at a
-  configured partner domain, so that we don't have to remember to add them by
+  configured partner URL, so that we don't have to remember to add them by
   hand. Params already present in a link are left untouched.
 */
 const partnerLinkParams: Plugin<[PartnerLinkParamsOptions], md.Root> = (
   options,
 ) => {
-  const domains = Object.entries(options);
+  const rules = options.rules.map(({ matcher, params }) => ({
+    pattern: new URLPattern(matcher),
+    params,
+  }));
 
   const rewriteUrl = (url: string): string => {
     const parsedUrl = URL.parse(url);
-    if (
-      parsedUrl === null ||
-      (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:")
-    ) {
-      return url;
-    }
+    if (!parsedUrl) return url;
 
-    const params = domains.find(([domain]) =>
-      isSameOrSubdomain(parsedUrl.hostname, domain),
-    )?.[1];
+    const params = rules.find(({ pattern }) => pattern.test(parsedUrl))?.params;
     if (!params) return url;
 
     for (const [key, value] of Object.entries(params)) {
@@ -69,10 +74,6 @@ function rewriteJsxHref(
       attribute.value = rewriteUrl(attribute.value);
     }
   }
-}
-
-function isSameOrSubdomain(hostname: string, domain: string): boolean {
-  return hostname === domain || hostname.endsWith(`.${domain}`);
 }
 
 export default partnerLinkParams;
