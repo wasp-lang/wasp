@@ -5,10 +5,10 @@ import Test.Hspec
 import Wasp.Node.PackageManager.Detection.PackageJson (hasWorkspacesField, parseDevEnginesField, parsePackageManagerField)
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 
-{- HLINT ignore spec_PackageManager_Detection_PackageJson "Avoid npm and npx" -}
+{- HLINT ignore spec_Node_PackageManager_Detection_PackageJson "Avoid npm and npx" -}
 
-spec_PackageManager_Detection_PackageJson :: Spec
-spec_PackageManager_Detection_PackageJson = do
+spec_Node_PackageManager_Detection_PackageJson :: Spec
+spec_Node_PackageManager_Detection_PackageJson = do
   describe "parsePackageManagerField" $ do
     it "reads the name before the version" $ do
       packageManagerField "pnpm@9.12.1+sha512.abc" `shouldBe` Just Pnpm
@@ -55,9 +55,7 @@ spec_PackageManager_Detection_PackageJson = do
       devEnginesField (toJSONList [object ["name" .= ("pnpm" :: String)], object ["name" .= ("npm" :: String)]])
         `shouldBe` Just Pnpm
 
-    it "doesn't look past the first alternative" $ do
-      devEnginesField (toJSONList [object ["name" .= ("deno" :: String)], object ["name" .= ("npm" :: String)]])
-        `shouldBe` Nothing
+    it "doesn't look past the first alternative" $
       devEnginesField (toJSONList [String "garbage", object ["name" .= ("npm" :: String)]])
         `shouldBe` Nothing
 

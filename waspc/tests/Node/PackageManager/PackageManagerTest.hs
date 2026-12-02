@@ -3,10 +3,10 @@ module Node.PackageManager.PackageManagerTest where
 import Test.Hspec
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..), parsePackageManagerName)
 
-{- HLINT ignore spec_PackageManager_PackageManager "Avoid npm and npx" -}
+{- HLINT ignore spec_Node_PackageManager_PackageManager "Avoid npm and npx" -}
 
-spec_PackageManager_PackageManager :: Spec
-spec_PackageManager_PackageManager = do
+spec_Node_PackageManager_PackageManager :: Spec
+spec_Node_PackageManager_PackageManager = do
   describe "parsePackageManagerName" $ do
     it "reads the name of every package manager" $ do
       parsePackageManagerName "npm" `shouldBe` Just Npm

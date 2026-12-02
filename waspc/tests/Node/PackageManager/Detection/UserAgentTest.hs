@@ -4,10 +4,10 @@ import Test.Hspec
 import Wasp.Node.PackageManager.Detection.UserAgent (parseUserAgent)
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 
-{- HLINT ignore spec_PackageManager_Detection_UserAgent "Avoid npm and npx" -}
+{- HLINT ignore spec_Node_PackageManager_Detection_UserAgent "Avoid npm and npx" -}
 
-spec_PackageManager_Detection_UserAgent :: Spec
-spec_PackageManager_Detection_UserAgent = do
+spec_Node_PackageManager_Detection_UserAgent :: Spec
+spec_Node_PackageManager_Detection_UserAgent = do
   describe "parseUserAgent" $ do
     it "reads the package manager the user agent starts with" $ do
       parseUserAgent "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false" `shouldBe` Just Npm

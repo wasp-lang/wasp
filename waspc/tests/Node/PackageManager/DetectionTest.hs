@@ -14,38 +14,38 @@ import Wasp.Node.PackageManager
 import qualified Wasp.Node.PackageManager as PM
 import Wasp.Project.Common (WaspProjectDir)
 
-spec_PackageManager_Detection :: Spec
-spec_PackageManager_Detection = do
+spec_Node_PackageManager_Detection :: Spec
+spec_Node_PackageManager_Detection = do
   -- One test, because tests run in parallel and the user agent is an
   -- environment variable.
   it "prefers the project files over the user agent, defaults to npm, and fails on an unsupported user agent" $ do
     withUserAgent (Just "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false") $ do
       PM.detectInvokingPackageManager `shouldReturn` Right Npm
 
-      withRepositoryRoot $ \repositoryRoot ->
-        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
+      withWaspProject $ \waspProjectDir ->
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
 
     withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
       PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
 
-      withRepositoryRoot $
+      withWaspProject $
         PM.detectProjectPackageManager >=> shouldFailMentioning ["bun"]
 
-      withRepositoryRoot $ \repositoryRoot -> do
-        _ <- writeEmptyFile repositoryRoot [relfile|package-lock.json|]
-        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
+      withWaspProject $ \waspProjectDir -> do
+        _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
 
     withUserAgent Nothing $ do
       PM.detectInvokingPackageManager `shouldReturn` Right Npm
 
-      withRepositoryRoot $ \repositoryRoot ->
-        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
+      withWaspProject $ \waspProjectDir ->
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
 
   -- This never gets to the user agent, so it can run next to the previous test.
   it "fails when Wasp doesn't support the project's package manager" $
-    withRepositoryRoot $ \repositoryRoot -> do
-      lockfile <- writeEmptyFile repositoryRoot [relfile|pnpm-lock.yaml|]
-      PM.detectProjectPackageManager repositoryRoot
+    withWaspProject $ \waspProjectDir -> do
+      lockfile <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
+      PM.detectProjectPackageManager waspProjectDir
         >>= shouldFailMentioning ["pnpm", SP.fromAbsFile lockfile]
   where
     withUserAgent maybeUserAgent action =
@@ -56,12 +56,12 @@ spec_PackageManager_Detection = do
 
     setUserAgent = maybe (unsetEnv userAgentEnvVarName) (setEnv userAgentEnvVarName)
 
-    withRepositoryRoot check =
+    withWaspProject check =
       withSystemTempDirectory "wasp-package-manager" $ \tempDir -> do
-        repositoryRoot <- fromJust . SP.parseAbsDir <$> canonicalizePath tempDir
+        waspProjectDir <- fromJust . SP.parseAbsDir <$> canonicalizePath tempDir
         -- The @.git@ keeps detection out of the parent directories of the temporary one.
-        _ <- writeEmptyFile repositoryRoot [relfile|.git|]
-        check (repositoryRoot :: SP.Path' SP.Abs (SP.Dir WaspProjectDir))
+        _ <- writeEmptyFile waspProjectDir [relfile|.git|]
+        check (waspProjectDir :: SP.Path' SP.Abs (SP.Dir WaspProjectDir))
 
     writeEmptyFile dir file = do
       let absFile = dir </> file

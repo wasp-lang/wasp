@@ -16,10 +16,10 @@ import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFrom
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
 import Wasp.Project.Common (WaspProjectDir)
 
-{- HLINT ignore spec_PackageManager_Detection_ProjectFiles "Avoid npm and npx" -}
+{- HLINT ignore spec_Node_PackageManager_Detection_ProjectFiles "Avoid npm and npx" -}
 
-spec_PackageManager_Detection_ProjectFiles :: Spec
-spec_PackageManager_Detection_ProjectFiles = do
+spec_Node_PackageManager_Detection_ProjectFiles :: Spec
+spec_Node_PackageManager_Detection_ProjectFiles = do
   describe "detectPackageManagerFromProjectFiles" $ do
     it "finds nothing in an empty project" $
       withProject [reldir|.|] [] $ \_ waspProjectDir ->
