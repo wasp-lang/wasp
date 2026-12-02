@@ -5,10 +5,10 @@ module Wasp.Cli.Console
   )
 where
 
-import Wasp.Cli.Console.Internal.Terminal (isPromptInputEOF)
-import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
+import Wasp.Cli.Console.Internal.Shell (isPromptInputEOF)
+import qualified Wasp.Cli.Console.Internal.Shell as Shell
+import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
-import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Util.IO.Process (WriteOutput)
@@ -25,11 +25,11 @@ data Console = Console
 
 initConsole :: IO Console
 initConsole = do
-  terminal <- Terminal.newTerminal
-  interactiveTerminal <- Terminal.getInteractiveTerminal terminal
+  shell <- Shell.newShell
+  interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeTerminalReporter terminal,
-        writeRawOutput = Terminal.writeRawOutput terminal,
+      { reporter = makeShellReporter shell,
+        writeRawOutput = Shell.writeRawOutput shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal
       }

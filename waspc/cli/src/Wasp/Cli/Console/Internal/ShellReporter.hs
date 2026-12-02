@@ -1,18 +1,18 @@
--- | The reporter that writes to the terminal. Only "Wasp.Cli.Console" uses it,
+-- | The reporter that writes to the shell. Only "Wasp.Cli.Console" uses it,
 -- when it builds the console.
-module Wasp.Cli.Console.Internal.TerminalReporter
-  ( makeTerminalReporter,
+module Wasp.Cli.Console.Internal.ShellReporter
+  ( makeShellReporter,
   )
 where
 
-import Wasp.Cli.Console.Internal.Terminal (Terminal)
-import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
+import Wasp.Cli.Console.Internal.Shell (Shell)
+import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeTerminalReporter :: Terminal -> Reporter
-makeTerminalReporter terminal = Reporter {send = Terminal.writeLine terminal . renderMessage}
+makeShellReporter :: Shell -> Reporter
+makeShellReporter shell = Reporter {send = Shell.writeLine shell . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =

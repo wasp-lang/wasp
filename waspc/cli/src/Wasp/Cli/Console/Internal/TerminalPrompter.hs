@@ -12,7 +12,7 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.Terminal (InteractiveTerminal, putStrFlush)
+import Wasp.Cli.Console.Internal.Shell (InteractiveTerminal, putStrFlush)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import qualified Wasp.Util.TextStyle as TextStyle
