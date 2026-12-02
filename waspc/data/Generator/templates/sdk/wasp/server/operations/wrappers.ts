@@ -8,6 +8,7 @@ import type {
   _Entity,
   {=# isAuthEnabled =}
   AuthenticatedOperationDefinition,
+  McpContextFields,
   {=/ isAuthEnabled =}
   UnauthenticatedOperationDefinition,
   Payload,
@@ -112,7 +113,7 @@ export type AuthenticatedOperationFor<
  * The type of the context users must pass when calling an authenticated
  * operation's server-side API.
  */
-export type AuthenticatedOperationContext = { user: AuthUser }
+export type AuthenticatedOperationContext = { user: AuthUser } & McpContextFields
 
 // PRIVATE API (used in SDK)
 /**

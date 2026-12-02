@@ -243,7 +243,13 @@ spec_AppSpecFromJSON = do
           "name": "foo",
           "fn": ${extNamedImportJson},
           "expose": {
-            "client": false
+            "client": false,
+            "mcp": {
+              "name": "list_foos",
+              "description": "Lists foos.",
+              "input": ${extNamedImportJson},
+              "idempotent": true
+            }
           }
         }
       |]
@@ -256,7 +262,18 @@ spec_AppSpecFromJSON = do
                 expose =
                   Just
                     Expose.Expose
-                      { Expose.client = Just False
+                      { Expose.client = Just False,
+                        Expose.mcp =
+                          Just
+                            Expose.McpTool
+                              { Expose.name = Just "list_foos",
+                                Expose.title = Nothing,
+                                Expose.description = "Lists foos.",
+                                Expose.input = fromJust $ decodeJson extNamedImportJson,
+                                Expose.output = Nothing,
+                                Expose.idempotent = Just True,
+                                Expose.openWorld = Nothing
+                              }
                       }
               }
           )
