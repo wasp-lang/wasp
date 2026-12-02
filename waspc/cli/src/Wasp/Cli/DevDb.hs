@@ -13,7 +13,7 @@ import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
 import System.Exit (ExitCode)
 import Text.Printf (printf)
-import Wasp.Cli.Command (Command, commandError, failCommandWithoutError, getConsole)
+import Wasp.Cli.Command (Command, commandError, getConsole)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -34,18 +34,18 @@ import Wasp.Util.IO.Process (WriteOutput)
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
   liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> noteDbIsAlreadyRunningAndExit runningDb
+    Just runningDb -> throwDbIsAlreadyRunningError runningDb
     Nothing ->
       withStartedPostgresDevDb waspProjectDir appName devDbOptions $ \waitForDbExit -> do
         cliSendMessageC $ Msg.Info "PostgreSQL dev database is ready. Press Ctrl+C to stop it."
         waitForDbExit
   where
-    noteDbIsAlreadyRunningAndExit :: Dev.Postgres.DevDbSpec -> Command ()
-    noteDbIsAlreadyRunningAndExit devDbSpec = do
-      cliSendMessageC . Msg.Info . unlines $
-        ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port ++ ".")
-          : additionalInfoLines devDbSpec
-      failCommandWithoutError
+    throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
+    throwDbIsAlreadyRunningError devDbSpec =
+      E.throwError
+        $ commandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ unlines
+        $ additionalInfoLines devDbSpec
 
 -- | Runs the action with the project's PostgreSQL dev database: the one that's
 -- already running, or a new one that is stopped and removed when the action

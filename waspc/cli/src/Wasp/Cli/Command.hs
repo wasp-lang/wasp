@@ -16,7 +16,6 @@ module Wasp.Cli.Command
     compilationWarningsTitle,
     formatErrorOrWarningMessages,
     abortCommand,
-    failCommandWithoutError,
 
     -- * Requirements
 
@@ -74,7 +73,6 @@ runCommand console cmd =
     Failed cmdError -> do
       reportCommandError console.reporter cmdError
       exitFailure
-    FailedWithoutError -> exitFailure
     Aborted stream -> do
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
@@ -96,7 +94,6 @@ runCommandSilently console cmd = void $ tryRunningCommand console cmd
 data CommandOutcome a
   = Succeeded a
   | Failed CommandError
-  | FailedWithoutError
   | -- | The user stopped the command. Holds the stream that gets told about it.
     Aborted OutputStream
   | -- | The command threw an exception that nothing in Wasp expects.
@@ -114,7 +111,6 @@ tryRunningCommand console cmd =
 getOutcomeOfException :: E.SomeException -> Maybe (CommandOutcome a)
 getOutcomeOfException exception
   | Just AbortedByUser <- E.fromException exception = Just $ Aborted Stderr
-  | Just StoppedWithoutError <- E.fromException exception = Just FailedWithoutError
   | hasUserEndedPromptInput = Just $ Aborted Stdout
   | isExit || isAsyncException = Nothing
   | otherwise = Just $ HitBug exception
@@ -126,7 +122,7 @@ getOutcomeOfException exception
 
 -- | Stops a command from anywhere in its code, without it being an error that
 -- 'runCommand' prints.
-data CommandStop = AbortedByUser | StoppedWithoutError
+data CommandStop = AbortedByUser
   deriving (Show)
 
 instance E.Exception CommandStop
@@ -134,10 +130,6 @@ instance E.Exception CommandStop
 -- | For when the user decides not to go on with the command.
 abortCommand :: (MonadIO m) => m a
 abortCommand = liftIO $ E.throwIO AbortedByUser
-
--- | For a command that fails after it has already said why.
-failCommandWithoutError :: (MonadIO m) => m a
-failCommandWithoutError = liftIO $ E.throwIO StoppedWithoutError
 
 getConsole :: Command Console
 getConsole = Command ask

@@ -13,7 +13,7 @@ module Wasp.Cli.Command.Compile
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
-    analyzeWithDiagnosticsOnStderr,
+    analyzeWithWarningsOnStderr,
   )
 where
 
@@ -24,7 +24,7 @@ import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, failCommandWithoutError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -168,12 +168,11 @@ analyzeWithOptions waspProjectDir options = do
         commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
     Right spec -> return spec
 
--- | Like 'analyze', but keeps stdout free for machine-readable output:
--- compile warnings and errors go to stderr instead ('analyze'
--- sends them as messages, through the reporter). Exits with a failure code on
--- compile errors, bypassing 'CommandError' for the same reason.
-analyzeWithDiagnosticsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
-analyzeWithDiagnosticsOnStderr waspProjectDir = do
+-- | Like 'analyze', but keeps the compile warnings out of stdout, which is
+-- left for machine-readable output: they go to stderr instead ('analyze'
+-- sends them as messages, through the reporter).
+analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
+analyzeWithWarningsOnStderr waspProjectDir = do
   console <- getConsole
   (appSpecOrErrors, warnings) <-
     liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
@@ -183,9 +182,8 @@ analyzeWithDiagnosticsOnStderr waspProjectDir = do
   case appSpecOrErrors of
     Right spec -> return spec
     Left errors ->
-      liftIO $ do
-        printDiagnosticToStderr console.writeRawOutput (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
-        failCommandWithoutError
+      throwError $
+        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
 
 printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
 printDiagnosticToStderr writeRawOutput diagnosticTitle body =
