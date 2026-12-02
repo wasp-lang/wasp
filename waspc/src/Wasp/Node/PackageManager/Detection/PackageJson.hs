@@ -14,13 +14,12 @@ import Data.Aeson.Types (Parser, parseMaybe)
 import Data.Foldable (toList)
 import Data.Maybe (listToMaybe)
 import StrongPath (Abs, Dir, Path', relfile, (</>))
-import Wasp.Node.PackageManager.Detection.Common (ProjectRootDir)
 import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerName)
 import Wasp.Util.IO (doesFileExist)
 import Wasp.Util.Json (readJsonFile)
 
 -- | If invalid, we look for other package manager detection sources.
-readPackageJsonIfValid :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Value)
+readPackageJsonIfValid :: Path' Abs (Dir d) -> IO (Maybe Value)
 readPackageJsonIfValid dir =
   ifM (doesFileExist packageJsonPath) (readJsonFile packageJsonPath) (return Nothing)
   where

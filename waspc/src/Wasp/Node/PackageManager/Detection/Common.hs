@@ -8,9 +8,9 @@ where
 import StrongPath (Abs, File', Path')
 import Wasp.Node.PackageManager.PackageManager (PackageManager)
 
--- | The root directory of a Node project, the directory package management
--- operates from. For a standalone package this is the package's own directory.
--- For a package inside a monorepo it is the workspace root.
+-- | A directory that can be the root of a Node project, the directory package
+-- management operates from. For a standalone package this is the package's
+-- own directory. For a package inside a monorepo it is the workspace root.
 data ProjectRootDir
 
 data Detection = Detection

@@ -6,7 +6,7 @@ where
 import Control.Monad.Extra (findM, firstJustM, ifM, (||^))
 import Data.Aeson (Value)
 import Data.Foldable (asum)
-import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
+import StrongPath (Abs, Dir, Dir', File', Path', Rel, relfile, (</>))
 import qualified StrongPath as SP
 import System.Directory (doesPathExist)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..), ProjectRootDir)
@@ -21,42 +21,40 @@ detectPackageManagerFromProjectFiles :: Path' Abs (Dir WaspProjectDir) -> IO (Ma
 detectPackageManagerFromProjectFiles waspProjectDir =
   firstJustM id [detectInWaspProjectDir, detectInParentWorkspaceRoots]
   where
-    detectInWaspProjectDir = readPackageJsonIfValid projectRootDir >>= detectInDir projectRootDir
-    detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot projectRootDir >>= firstJustM detectInWorkspaceRoot
-
-    projectRootDir :: Path' Abs (Dir ProjectRootDir)
-    projectRootDir = SP.castDir waspProjectDir
+    detectInWaspProjectDir = readPackageJsonIfValid waspProjectDir >>= detectInProjectRoot (SP.castDir waspProjectDir)
+    detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot waspProjectDir >>= firstJustM detectInDirIfWorkspaceRoot
 
 -- | Stops at the root dir (`/`) or at the git repository root dir.
-getParentDirsUpToRepositoryRoot :: Path' Abs (Dir ProjectRootDir) -> IO [Path' Abs (Dir ProjectRootDir)]
+getParentDirsUpToRepositoryRoot :: Path' Abs (Dir d) -> IO [Path' Abs Dir']
 getParentDirsUpToRepositoryRoot dir =
   ifM
-    (pure isRootDir ||^ isRepositoryRoot dir)
+    (pure isRootDir ||^ isRepositoryRoot)
     (return [])
     ((parentDir :) <$> getParentDirsUpToRepositoryRoot parentDir)
   where
-    isRootDir = dir == parentDir
+    isRootDir = SP.fromAbsDir dir == SP.fromAbsDir parentDir
     -- @.git@ is a directory in a normal clone and a file in a git worktree.
-    isRepositoryRoot = doesPathExist . SP.fromAbsFile . (</> [relfile|.git|])
+    isRepositoryRoot = doesPathExist $ SP.fromAbsFile $ dir </> [relfile|.git|]
 
+    parentDir :: Path' Abs Dir'
     parentDir = SP.parent dir
 
-detectInWorkspaceRoot :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Detection)
-detectInWorkspaceRoot dir = do
+detectInDirIfWorkspaceRoot :: Path' Abs Dir' -> IO (Maybe Detection)
+detectInDirIfWorkspaceRoot dir = do
   packageJson <- readPackageJsonIfValid dir
-  ifM (isWorkspaceRoot packageJson) (detectInDir dir packageJson) (return Nothing)
+  ifM (isWorkspaceRoot packageJson) (detectInProjectRoot (SP.castDir dir) packageJson) (return Nothing)
   where
     isWorkspaceRoot packageJson =
       pure (maybe False hasWorkspacesField packageJson)
         ||^ doesFileExist (dir </> [relfile|pnpm-workspace.yaml|])
 
-detectInDir :: Path' Abs (Dir ProjectRootDir) -> Maybe Value -> IO (Maybe Detection)
-detectInDir projectDir packageJson =
+detectInProjectRoot :: Path' Abs (Dir ProjectRootDir) -> Maybe Value -> IO (Maybe Detection)
+detectInProjectRoot projectRootDir packageJson =
   firstJustM
     id
-    [ return $ packageJson >>= detectFromPackageJson (projectDir </> [relfile|package.json|]),
-      detectFromMarkerFiles LockfileOrWorkspaceFile lockfilesAndWorkspaceFiles projectDir,
-      detectFromMarkerFiles InstallMetadata installMetadataFiles projectDir
+    [ return $ packageJson >>= detectFromPackageJson (projectRootDir </> [relfile|package.json|]),
+      detectFromMarkerFiles LockfileOrWorkspaceFile lockfilesAndWorkspaceFiles projectRootDir,
+      detectFromMarkerFiles InstallMetadata installMetadataFiles projectRootDir
     ]
 
 detectFromPackageJson :: Path' Abs File' -> Value -> Maybe Detection
@@ -78,10 +76,10 @@ detectFromMarkerFiles ::
   [MarkerFile] ->
   Path' Abs (Dir ProjectRootDir) ->
   IO (Maybe Detection)
-detectFromMarkerFiles toSource markerFiles dir =
+detectFromMarkerFiles toSource markerFiles projectRootDir =
   fmap toDetection <$> findM (doesFileExist . absMarkerFilePath) markerFiles
   where
-    absMarkerFilePath markerFile = dir </> markerFile.path
+    absMarkerFilePath markerFile = projectRootDir </> markerFile.path
     toDetection markerFile = Detection markerFile.packageManager (toSource $ absMarkerFilePath markerFile)
 
 -- | Committed files, so they work on a fresh clone.
