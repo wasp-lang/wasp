@@ -78,10 +78,10 @@ getTelemetryContext console = do
     <$> sequence
       [ fromMaybe "" <$> ENV.lookupEnv "WASP_TELEMETRY_CONTEXT",
         checkIfOnCi <&> \case True -> "CI"; False -> "",
-        -- NOTE(martin): We are not 100% sure how correctly does `isOutputShownInTerminal` detect
+        -- NOTE(martin): We are not 100% sure how correctly does `isOutputAttended` detect
         --   if shell is non-interactive or not, so let's use this info with regard to that and
         --   revise this in the future once we have more data.
-        return $ if console.isOutputShownInTerminal then "" else "NON_INTERACTIVE_SHELL"
+        return $ if console.isOutputAttended then "" else "NON_INTERACTIVE_SHELL"
       ]
 
 -- * Project hash.

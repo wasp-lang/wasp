@@ -14,7 +14,7 @@ module Wasp.Cli.Console.Internal.Shell
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
-    isOutputTerminal,
+    isStdoutATerminal,
     isPromptInputEOF,
     putStrFlush,
     readLine,
@@ -68,8 +68,8 @@ getInteractiveTerminal shell = do
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
-isOutputTerminal :: Shell -> IO Bool
-isOutputTerminal Shell = hIsTerminalDevice stdout
+isStdoutATerminal :: Shell -> IO Bool
+isStdoutATerminal Shell = hIsTerminalDevice stdout
 
 -- | True for an error caused by the user ending an input (Ctrl+D) while a
 -- prompt is waiting for an answer.

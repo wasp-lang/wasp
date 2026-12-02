@@ -23,18 +23,18 @@ data Console = Console
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
     -- | Whether what Wasp writes ends up in a terminal.
-    isOutputShownInTerminal :: Bool
+    isOutputAttended :: Bool
   }
 
 initConsole :: IO Console
 initConsole = do
   shell <- Shell.newShell
   interactiveTerminal <- Shell.getInteractiveTerminal shell
-  isOutputTerminal <- Shell.isOutputTerminal shell `catchError` const (return True)
+  isStdoutATerminal <- Shell.isStdoutATerminal shell `catchError` const (return True)
   return
     Console
       { reporter = makeShellReporter shell,
         writeRawOutput = Shell.writeRawOutput shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        isOutputShownInTerminal = isOutputTerminal
+        isOutputAttended = isStdoutATerminal
       }
