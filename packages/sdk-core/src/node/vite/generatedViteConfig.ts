@@ -50,17 +50,25 @@ export function readGeneratedViteConfig(
   }
 }
 
+/** The generated file of a virtual file, e.g. the one for `/@wasp/routes.tsx`. */
+export function getGeneratedVirtualFilePath(
+  generatedViteDir: string,
+  virtualFileId: string,
+): string {
+  return path.join(
+    generatedViteDir,
+    virtualFilesDirInGeneratedViteDir,
+    path.basename(virtualFileId),
+  );
+}
+
 /** Reads a generated virtual file, e.g. the one for `/@wasp/routes.tsx`. */
 export function readGeneratedVirtualFile(
   generatedViteDir: string,
   virtualFileId: string,
 ): string {
   return readFileSync(
-    path.join(
-      generatedViteDir,
-      virtualFilesDirInGeneratedViteDir,
-      path.basename(virtualFileId),
-    ),
+    getGeneratedVirtualFilePath(generatedViteDir, virtualFileId),
     "utf-8",
   );
 }

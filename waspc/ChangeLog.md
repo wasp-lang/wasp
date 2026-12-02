@@ -57,6 +57,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Stopping a command that Wasp started no longer interrupts Wasp itself and whatever started it (e.g. an npm script or a CI shell). ([#5035](https://github.com/wasp-lang/wasp/pull/5035))
 - Wasp now shuts down cleanly when it receives SIGTERM or SIGHUP (for example, when you close its terminal), stopping its subprocesses instead of leaving them running. ([#4931](https://github.com/wasp-lang/wasp/pull/4931))
 - Wasp Studio no longer draws nodes on top of each other when their contents are wider than their name (e.g. an API with a long route). ([#5360](https://github.com/wasp-lang/wasp/pull/5360))
+- During `wasp start`, route changes in `main.wasp.ts` (like adding a route or making a page `authRequired`) now reach the client without restarting `wasp start`. (FIXME PR LINK)
 
 ### 🔧 Small improvements
 
@@ -71,6 +72,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - New projects approve the install scripts of Prisma, esbuild, and fsevents in their `package.json`, so `npm install` no longer warns about them and they keep running once npm starts skipping unapproved scripts. Existing projects can add the same `allowScripts` block. ([#5255](https://github.com/wasp-lang/wasp/pull/5255))
 - `wasp new` now creates and applies the initial database migration, so you can go straight to `wasp start`. ([#5298](https://github.com/wasp-lang/wasp/pull/5298))
 - The Auth UI reset password form now shows a password mismatch under the confirmation field. ([#5303](https://github.com/wasp-lang/wasp/pull/5303))
+- During `wasp start`, changes to `main.wasp.ts` reach the client about a second sooner, because Vite and the server bundle now read the SDK's TypeScript sources instead of waiting for the SDK to build. (FIXME PR LINK)
 
 ### 📖 Documentation
 

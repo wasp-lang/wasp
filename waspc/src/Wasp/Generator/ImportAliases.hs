@@ -87,22 +87,27 @@ instance Aeson.FromJSON SdkPackageJson where
   parseJSON = Aeson.withObject "SdkPackageJson" $ \packageJson ->
     SdkPackageJson <$> packageJson Aeson..: "exports"
 
--- | TypeScript resolves the paths relative to the tsconfig that lists them,
+-- | The exports point at the SDK's sources, but TypeScript reads the
+-- declarations that `tsc` emits for them into `dist`, the `outDir` of the
+-- SDK's tsconfig. Reading the sources would make TypeScript type-check the
+-- SDK again for every program that imports it.
+--
+-- TypeScript resolves the paths relative to the tsconfig that lists them,
 -- which is in the generated app dir.
 makeSdkImportAliases :: SdkExports -> ImportAliases
 makeSdkImportAliases = M.fromList . map makeImportAlias . M.toList
   where
     makeImportAlias (exportSubpath, exportedFile) =
       ( sdkPackageName FP.Posix.</> dropCurrentDirPrefix exportSubpath,
-        ["./" ++ sdkRootDirFromGeneratedAppDir FP.Posix.</> dropJsExtension (dropCurrentDirPrefix exportedFile)]
+        ["./" ++ sdkRootDirFromGeneratedAppDir FP.Posix.</> "dist" FP.Posix.</> dropTsExtension (dropCurrentDirPrefix exportedFile)]
       )
 
     sdkRootDirFromGeneratedAppDir = SP.fromRelDirP $ fromMaybe (error "The SDK dir is a POSIX path") $ SP.relDirToPosix sdkRootDirInGeneratedAppDir
 
     dropCurrentDirPrefix path = fromMaybe path $ stripPrefix "./" path
 
-    -- Without the extension TypeScript looks for the declaration file next to
-    -- the JS file, also for a `.jsx` one.
-    dropJsExtension path
-      | FP.Posix.takeExtension path `elem` [".js", ".jsx"] = FP.Posix.dropExtension path
-      | otherwise = path
+    -- Without the extension TypeScript looks for the declaration file, which
+    -- has the same name.
+    dropTsExtension path
+      | FP.Posix.takeExtension path `elem` [".ts", ".tsx"] = FP.Posix.dropExtension path
+      | otherwise = error $ "The SDK exports a file that isn't TypeScript: " ++ path

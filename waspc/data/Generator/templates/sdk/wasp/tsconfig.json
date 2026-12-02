@@ -27,7 +27,9 @@
     /* DX */
     "declaration": true, // Allows users to consume the SDK as a library, enables autocomplete
     "declarationMap": true, // Makes go-to-definition go to source instead of type definitions
-    "sourceMap": true, // Needed for debugging
+    // The bundlers read the SDK's sources (see the exports in `package.json`),
+    // so `tsc` only emits the declarations that TypeScript reads.
+    "emitDeclarationOnly": true,
 
     /* Modules */
     "module": "esnext",
@@ -42,21 +44,15 @@
     "moduleDetection": "force", // Assume all files are modules
     /*
       The SDK code uses extensionless relative imports and imports its own
-      modules through the `wasp/*` package exports. TSC emits those imports
-      as-is, and only a bundler can resolve them at runtime.
+      modules through the `wasp/*` package exports. Only a bundler can resolve
+      them at runtime.
 
-      The SDK output is never run directly: it's bundled into the server and
+      The SDK code is never run directly: it's bundled into the server and
       the client (https://github.com/wasp-lang/wasp/issues/2150), so this
       `tsconfig.json` must resolve modules the way a bundler does.
     */
     "moduleResolution": "bundler",
-    /*
-       The `incremental` option enables faster SDK compilation, less Vite HMR
-       messages and it prevent unnecessary full-page reloads when using Vite HMR.
-       While this is great, we still want to dig deeper at some point to understand
-       better why Vite HMR misbehaves when the SDK is recompiled:
-       https://github.com/wasp-lang/wasp/issues/1934
-    */
+    // Makes `tsc` check only what changed since the last SDK build.
     "incremental": true,
   },
   "include": [

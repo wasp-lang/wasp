@@ -10,12 +10,12 @@ import Wasp.Generator.ImportAliases (makeSdkImportAliases, readSdkExports)
 
 spec_makeSdkImportAliases :: Spec
 spec_makeSdkImportAliases = do
-  it "maps an SDK export to the file it points at, without the JS extension" $ do
+  it "maps an SDK export to the declarations of the file it points at" $ do
     makeSdkImportAliases
       ( M.fromList
-          [ ("./client/operations", "./dist/client/operations/index.js"),
-            ("./client/app", "./dist/client/app/index.jsx"),
-            ("./client/api", "./dist/api/index.js")
+          [ ("./client/operations", "./client/operations/index.ts"),
+            ("./client/app", "./client/app/index.tsx"),
+            ("./client/api", "./api/index.ts")
           ]
       )
       `shouldBe` M.fromList
@@ -25,7 +25,7 @@ spec_makeSdkImportAliases = do
         ]
 
   it "keeps the wildcard of an export" $ do
-    makeSdkImportAliases (M.fromList [("./server/crud/*", "./dist/server/crud/*.js")])
+    makeSdkImportAliases (M.fromList [("./server/crud/*", "./server/crud/*.ts")])
       `shouldBe` M.fromList [("wasp/server/crud/*", ["./sdk/wasp/dist/server/crud/*"])]
 
 -- | The project's tsconfig files extend the tsconfig of \@wasp/wasp, which

@@ -1,5 +1,6 @@
 import type { Plugin } from "vite";
 import {
+  getGeneratedVirtualFilePath,
   readGeneratedVirtualFile,
   type GeneratedViteConfig,
 } from "../generatedViteConfig.js";
@@ -34,7 +35,13 @@ export function virtualWaspModules(
     resolveId: (id) => virtualFiles.ids.get(id),
     load(id) {
       const loader = virtualFiles.loaders.get(id);
-      return loader?.();
+      if (loader === undefined) {
+        return null;
+      }
+      // Wasp regenerates the file when the app's spec changes, e.g. its
+      // routes. Watching it makes Vite reload the virtual module then.
+      this.addWatchFile(getGeneratedVirtualFilePath(generatedViteDir, id));
+      return loader();
     },
   };
 }

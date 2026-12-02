@@ -56,6 +56,17 @@
     re-exporting it, which is not guaranteed, and declaration emit
     would fail.
   =}
+  {=!
+    SOURCE EXPORTS:
+    The exports point at the SDK's sources, which the bundlers transpile
+    themselves (see `resolveSdkImport` in @wasp/sdk-core). This way, the app
+    doesn't wait for `tsc` to build the SDK before it picks up a change.
+
+    TypeScript reads the declarations that `tsc` emits into `dist` instead
+    (see `Wasp.Generator.ImportAliases`). Reading the sources would make
+    every `tsc` that imports the SDK (the user's, the server's, the
+    editor's) type-check the SDK again.
+  =}
   "exports": {
     {=!
       ===============================================================
@@ -65,78 +76,78 @@
       Those have additioanl comments saying which exports user/server uses.
       ===============================================================
     =}
-    "./auth": "./dist/auth/index.js",
+    "./auth": "./auth/index.ts",
     {=! FIXME: Documented only in example apps, not in docs. Also re-exported through `wasp/server/auth`.=}
     {=! FIXME: Candidate for removal? =}
     {=! Users: validators in custom auth actions. =}
     {=! Server: the same validators in auth provider routes. =}
-    "./auth/validation": "./dist/auth/validation.js",
-    "./client": "./dist/client/index.js",
-    "./client/api": "./dist/api/index.js",
-    "./client/auth": "./dist/client/auth/index.js",
-    "./client/crud": "./dist/client/crud/index.js",
+    "./auth/validation": "./auth/validation.ts",
+    "./client": "./client/index.ts",
+    "./client/api": "./api/index.ts",
+    "./client/auth": "./client/auth/index.ts",
+    "./client/crud": "./client/crud/index.ts",
     {=! Users: operation functions and hooks.  =}
     {=! Client: initializeQueryClient in the app entry. =}
-    "./client/operations": "./dist/client/operations/index.js",
-    "./client/router": "./dist/client/router/index.js",
+    "./client/operations": "./client/operations/index.ts",
+    "./client/router": "./client/router/index.ts",
     {=! Users: Vitest helpers. Has optional peer dependencies: vitest, msw, and @testing-library/react. =}
-    "./client/test": "./dist/client/test/index.js",
-    "./client/webSocket": "./dist/client/webSocket/index.js",
+    "./client/test": "./client/test/index.ts",
+    "./client/webSocket": "./client/webSocket/index.ts",
     {=! Users: entity types. =}
     {=! Server: the auth entity type. =}
-    "./entities": "./dist/entities/index.js",
-    "./env": "./dist/env/index.js",
+    "./entities": "./entities/index.ts",
+    "./env": "./env/index.ts",
     {=! Users: HttpError, type HttpErrorData, type HttpErrorOptions. =}
     {=! Users (undocumented): type HttpErrorBody, toHttpErrorBody, isHttpErrorBody, isHttpErrorStatusCode. =}
-    "./errors": "./dist/errors/index.js",
+    "./errors": "./errors/index.ts",
     {=! FIXME: Documented only in example apps, not in docs. =}
-    "./serialization": "./dist/serialization/index.js",
+    "./serialization": "./serialization/index.ts",
     {=! Users: config, prisma, env, type ServerSetupFn, type DbSeedFn, type MiddlewareConfigFn. =}
     {=! Server: config, prisma, env, ServerSetupFn, DbSeedFn. =}
-    "./server": "./dist/server/index.js",
-    "./server/api": "./dist/server/api/index.js",
+    "./server": "./server/index.ts",
+    "./server/api": "./server/api/index.ts",
     {=! Users: signup field helpers and validators.  =}
     {=! Server: OAuth provider definitions, tokenStore, OAuthData. =}
-    "./server/auth": "./dist/server/auth/index.js",
-    "./server/crud": "./dist/server/crud/index.js",
-    "./server/email": "./dist/server/email/index.js",
-    "./server/jobs": "./dist/server/jobs/index.js",
-    "./server/operations": "./dist/server/operations/index.js",
+    "./server/auth": "./server/auth/index.ts",
+    "./server/crud": "./server/crud/index.ts",
+    "./server/email": "./server/email/index.ts",
+    "./server/jobs": "./server/jobs/index.ts",
+    "./server/operations": "./server/operations/index.ts",
     {=! Users: type WebSocketDefinition, type WaspSocketData. =}
     {=! Server: type ServerType. =}
-    "./server/webSocket": "./dist/server/webSocket/index.js",
+    "./server/webSocket": "./server/webSocket/index.ts",
 
     {=!
       ===============================================================
       Internal runtime agnostic API. Undocumented.
       ===============================================================
     =}
-    "./auth/user": "./dist/auth/user.js",
-    "./core/serialization": "./dist/core/serialization/index.js",
-    "./auth/providers": "./dist/auth/providers/index.js",
-    "./auth/providers/types": "./dist/auth/providers/types.js",
-    "./types": "./dist/types/index.js",
+    "./auth/user": "./auth/user.ts",
+    "./core/serialization": "./core/serialization/index.ts",
+    "./auth/providers": "./auth/providers/index.ts",
+    "./auth/providers/types": "./auth/providers/types.ts",
+    "./types": "./types/index.ts",
 
     {=!
       ===============================================================
       Internal server runtime API. Undocumented.
       ===============================================================
     =}
-    "./server/auth/jwt": "./dist/server/auth/jwt.js",
-    "./server/auth/password": "./dist/server/auth/password.js",
-    "./server/auth/session": "./dist/server/auth/session.js",
-    "./server/auth/utils": "./dist/server/auth/utils.js",
-    "./server/core/auth": "./dist/server/core/auth.js",
-    "./server/errors": "./dist/server/errors/index.js",
-    "./server/crud/*": "./dist/server/crud/*.js",
-    "./server/email/core/types": "./dist/server/email/core/types.js",
+    "./server/auth/jwt": "./server/auth/jwt.ts",
+    "./server/auth/password": "./server/auth/password.ts",
+    "./server/auth/session": "./server/auth/session.ts",
+    "./server/auth/utils": "./server/auth/utils.ts",
+    "./server/core/auth": "./server/core/auth.ts",
+    "./server/errors": "./server/errors/index.ts",
+    "./server/crud/*": "./server/crud/*.ts",
+    "./server/email/core/types": "./server/email/core/types.ts",
     {=! Todo(filip): This export becomes problematic once we start supporting different executors =}
-    "./server/jobs/core/pgBoss": "./dist/server/jobs/core/pgBoss/index.js",
+    "./server/jobs/core/pgBoss": "./server/jobs/core/pgBoss/index.ts",
     {=! FIXME: Reconsider during refactoring whether this is still needed. =}
-    "./server/middleware": "./dist/server/middleware/index.js",
+    "./server/middleware": "./server/middleware/index.ts",
     {=! FIXME: Reconsider during refactoring whether this is still needed. =}
-    "./server/types": "./dist/server/types/index.js",
-    "./server/utils": "./dist/server/utils.js",
+    "./server/types": "./server/types/index.ts",
+    "./server/utils": "./server/utils.ts",
 
     {=!
       ===============================================================
@@ -144,9 +155,9 @@
       Client is hidden in Wasp's vite plugin virtual modules.
       ===============================================================
     =}
-    "./client/app": "./dist/client/app/index.jsx",
-    "./client/app/layout": "./dist/client/app/layout.jsx",
-    "./client/app/router": "./dist/client/app/router.jsx"
+    "./client/app": "./client/app/index.tsx",
+    "./client/app/layout": "./client/app/layout.tsx",
+    "./client/app/router": "./client/app/router.tsx"
   },
   {=!
     TypeScript doesn't care about the redirects we define above in "exports" field; those
