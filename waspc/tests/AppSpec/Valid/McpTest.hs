@@ -71,6 +71,42 @@ spec_McpValidation = do
     validate defaultSetup {setupTools = [tool, tool {AS.Expose.name = Just "get_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
+  it "accepts declared scopes and tools that use them" $ do
+    validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.Expose.scope = Just "tasks:read"}]}
+      `shouldBe` []
+
+  it "requires a tool's scope to be declared" $ do
+    validate defaultSetup {setupTools = [tool {AS.Expose.scope = Just "tasks:read"}]}
+      `shouldHaveErrorContaining` "needs the scope 'tasks:read', which isn't declared in app.mcp.scopes."
+
+  it "checks scope names, labels and implies" $ do
+    let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
+    withScopes [scope "tasks read" "View"]
+      `shouldHaveErrorContaining` "can't be empty or contain spaces, quotes or backslashes."
+    withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
+      `shouldHaveErrorContaining` "The MCP scope 'tasks:read' is declared more than once"
+    withScopes [scope "tasks:read" " "]
+      `shouldHaveErrorContaining` "The MCP scope 'tasks:read' needs a label"
+    withScopes [(scope "tasks:write" "Edit") {AS.Mcp.implies = Just ["tasks:read"]}]
+      `shouldHaveErrorContaining` "implies 'tasks:read', which isn't declared"
+    withScopes
+      [ (scope "a" "A") {AS.Mcp.implies = Just ["b"]},
+        (scope "b" "B") {AS.Mcp.implies = Just ["a"]}
+      ]
+      `shouldHaveErrorContaining` "The MCP scope 'a' implies itself"
+
+  it "checks initialScopes against the declared scopes" $ do
+    let withInitial initial = validate defaultSetup {setupScopes = Just validScopes, setupMcpOverrides = \m -> m {AS.Mcp.initialScopes = Just initial}}
+    withInitial ["tasks:read"] `shouldBe` []
+    withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
+    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has 'tasks:delete', which isn't declared"
+
+  it "requires a scope for a tool's insufficientScope" $ do
+    validate defaultSetup {setupTools = [tool {AS.Expose.insufficientScope = Just AS.Mcp.Hide}]}
+      `shouldHaveErrorContaining` "sets insufficientScope, which only applies to a tool with a scope"
+    validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.Expose.scope = Just "tasks:read", AS.Expose.insufficientScope = Just AS.Mcp.Hide}]}
+      `shouldBe` []
+
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
       `shouldHaveErrorContaining` "The entity name 'McpConnection' is reserved"
@@ -95,6 +131,8 @@ spec_McpValidation = do
       AS.Expose.McpTool
         { AS.Expose.name = Nothing,
           AS.Expose.title = Nothing,
+          AS.Expose.scope = Nothing,
+          AS.Expose.insufficientScope = Nothing,
           AS.Expose.description = "Lists the user's tasks.",
           AS.Expose.input = dummyExtImport,
           AS.Expose.output = Nothing,
@@ -113,6 +151,8 @@ spec_McpValidation = do
           setupQueryAuth = Nothing,
           setupUserIdType = "Int @default(autoincrement())",
           setupUserExtraFields = "",
+          setupScopes = Nothing,
+          setupMcpOverrides = id,
           setupExtraModels = ""
         }
 
@@ -129,9 +169,21 @@ data Setup = Setup
     setupUserIdType :: String,
     -- | More lines for the user model.
     setupUserExtraFields :: String,
+    setupScopes :: Maybe [AS.Mcp.McpScope],
+    -- | Sets the app.mcp fields the other setup fields don't cover.
+    setupMcpOverrides :: AS.Mcp.Mcp -> AS.Mcp.Mcp,
     -- | More models for schema.prisma.
     setupExtraModels :: String
   }
+
+scope :: String -> String -> AS.Mcp.McpScope
+scope name label = AS.Mcp.McpScope {AS.Mcp.name = name, AS.Mcp.label = label, AS.Mcp.description = Nothing, AS.Mcp.implies = Nothing}
+
+validScopes :: [AS.Mcp.McpScope]
+validScopes =
+  [ scope "tasks:read" "View your tasks",
+    (scope "tasks:write" "Edit your tasks") {AS.Mcp.implies = Just ["tasks:read"]}
+  ]
 
 -- | The errors, without warnings.
 validate :: Setup -> [Valid.ValidationError]
@@ -191,11 +243,15 @@ makeSpec setup =
           AS.App.webSocket = Nothing,
           AS.App.mcp =
             const
-              ( AS.Mcp.Mcp
-                  { AS.Mcp.instructions = setupInstructions setup,
-                    AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
-                    AS.Mcp.whoami = setupWhoami setup
-                  }
+              ( setupMcpOverrides setup $
+                  AS.Mcp.Mcp
+                    { AS.Mcp.instructions = setupInstructions setup,
+                      AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
+                      AS.Mcp.whoami = setupWhoami setup,
+                      AS.Mcp.scopes = setupScopes setup,
+                      AS.Mcp.initialScopes = Nothing,
+                      AS.Mcp.insufficientScope = Nothing
+                    }
               )
               <$> setupMcp setup
         }

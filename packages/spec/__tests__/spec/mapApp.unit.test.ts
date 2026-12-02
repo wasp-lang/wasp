@@ -1026,6 +1026,8 @@ describe("mapMcpTool", () => {
     ).toStrictEqual({
       name: undefined,
       title: undefined,
+      scope: undefined,
+      insufficientScope: undefined,
       description: tool.description,
       input: mapRefObjectForMockProjectDir(tool.input),
       output: undefined,
@@ -1041,12 +1043,38 @@ describe("mapMcpTool", () => {
     ).toStrictEqual({
       name: tool.name,
       title: tool.title,
+      scope: "tasks:read",
+      insufficientScope: "hide",
       description: tool.description,
       input: mapRefObjectForMockProjectDir(tool.input),
       output: mapRefObjectForMockProjectDir(tool.output),
       idempotent: true,
       openWorld: false,
     } satisfies AppSpec.McpTool);
+  });
+});
+
+describe("mapMcpScopes", () => {
+  test("maps every scope in declaration order", () => {
+    expect(
+      AppSpecMapper.mapMcpScopes({
+        "tasks:write": { label: "Edit", implies: ["tasks:read"] },
+        "tasks:read": { label: "View your tasks" },
+      }),
+    ).toStrictEqual([
+      {
+        name: "tasks:write",
+        label: "Edit",
+        description: undefined,
+        implies: ["tasks:read"],
+      },
+      {
+        name: "tasks:read",
+        label: "View your tasks",
+        description: undefined,
+        implies: undefined,
+      },
+    ] satisfies AppSpec.McpScope[]);
   });
 });
 
@@ -1072,6 +1100,9 @@ describe("mapMcp", () => {
       instructions: mcp.instructions,
       consentRoute: ctx.resolveRouteRef(mcp.consentRoute),
       whoami: mcp.whoami,
+      scopes: mcp.scopes && AppSpecMapper.mapMcpScopes(mcp.scopes),
+      initialScopes: mcp.initialScopes,
+      insufficientScope: mcp.insufficientScope,
     } satisfies AppSpec.Mcp);
   }
 });

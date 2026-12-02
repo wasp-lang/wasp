@@ -42,9 +42,12 @@ function useLoad<T>(load: () => Promise<T>): Loadable<T> {
 export type McpConsent = {
   /** The authorization request the page was opened with, once checked. */
   request: Loadable<AuthorizeRequestView>;
+  /** The scopes the user is allowing: what the agent asked for, plus what it already has. */
+  selectedScopes: string[];
+  setSelectedScopes: (scopes: string[]) => void;
   submitting: boolean;
   submitError: string | null;
-  /** Allows the agent and sends the browser back to it. */
+  /** Allows the agent the selected scopes and sends the browser back to it. */
   approve: () => Promise<void>;
   /** Denies the agent and sends the browser back to it. */
   deny: () => Promise<void>;
@@ -59,6 +62,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
   function useMcpConsent(): McpConsent {
     // The consent page is the OAuth authorization endpoint: the request is its query.
     const query = React.useMemo(() => window.location.search, []);
+    const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
@@ -71,6 +75,16 @@ export function createMcpHooks({ call }: McpHooksOptions) {
         window.location.assign(described.redirectTo);
         return new Promise<never>(() => {});
       }
+      // What the agent asked for, plus what this user already granted it.
+      const existing = described.existingConnection?.scopes ?? [];
+      setSelectedScopes(
+        described.scopes
+          .map((s) => s.scope)
+          .filter(
+            (s) =>
+              described.requestedScopes.includes(s) || existing.includes(s),
+          ),
+      );
       return described;
     });
 
@@ -84,7 +98,10 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       try {
         const { redirectTo } =
           decision === "approve"
-            ? await call("authorize/approve", { query })
+            ? await call("authorize/approve", {
+                query,
+                scopes: selectedScopes,
+              })
             : await call("authorize/deny", { query });
         window.location.assign(redirectTo);
       } catch (e) {
@@ -95,6 +112,8 @@ export function createMcpHooks({ call }: McpHooksOptions) {
 
     return {
       request,
+      selectedScopes,
+      setSelectedScopes,
       submitting,
       submitError,
       approve: () => decide("approve"),

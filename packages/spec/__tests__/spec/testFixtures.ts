@@ -167,6 +167,8 @@ export function getMcpToolConfig(scope: ConfigScope): Config<WaspSpec.McpTool> {
       return {
         name: "list_tasks",
         title: "List tasks",
+        scope: "tasks:read",
+        insufficientScope: "hide",
         description: "Lists the user's tasks.",
         input: getRefObject("minimal", "named"),
         output: getRefObject("full", "named"),
@@ -194,6 +196,20 @@ export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
         instructions: "Tasks keeps a to-do list. Start with list_tasks.",
         consentRoute: getRoute("full").name,
         whoami: false,
+        scopes: {
+          "tasks:read": {
+            label: "View your tasks",
+            description: "Titles and statuses.",
+            implies: [],
+          },
+          "tasks:write": {
+            label: "Edit your tasks",
+            description: "Add, change and complete tasks.",
+            implies: ["tasks:read"],
+          },
+        },
+        initialScopes: ["tasks:read"],
+        insufficientScope: "stepUp",
       } satisfies FullConfig<WaspSpec.Mcp>;
     default:
       assertUnreachable(scope);

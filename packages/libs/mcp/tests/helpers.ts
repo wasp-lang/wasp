@@ -52,6 +52,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       output: z.object({
         notes: z.array(z.object({ id: z.string(), text: z.string() })),
       }),
+      scope: "notes:read",
       readOnly: true,
       operation: async (_args, context: { user: User }) => ({
         notes: notes
@@ -65,6 +66,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       description: "Creates a note.",
       input: z.object({ text: z.string().min(1).max(200) }),
       output: z.object({ id: z.string(), text: z.string() }),
+      scope: "notes:write",
       operation: async ({ text }, context: { user: User }) => {
         const note = { id: String(nextId++), userId: context.user.id, text };
         notes.push(note);
@@ -82,6 +84,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       description: "Deletes a note.",
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
+      scope: "notes:write",
       operation: async ({ id }, context: { user: User }) => {
         const index = notes.findIndex(
           (n) => n.id === id && n.userId === context.user.id,
@@ -114,6 +117,13 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     name: "notes",
     title: "Notes",
     instructions: "Notes keeps short notes. Use list_notes first.",
+    scopes: {
+      "notes:read": { label: "View your notes" },
+      "notes:write": {
+        label: "Create and delete notes",
+        implies: ["notes:read"],
+      },
+    },
     tools: tools as McpServerConfig<User>["tools"],
     urls: {
       serverUrl: SERVER_URL,
@@ -139,8 +149,14 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     (await mcp.handle(new Request(`${SERVER_URL}${path}`, init))) ??
     new Response("not found", { status: 404 });
 
-  /** Runs the OAuth flow as user `userId` approving on the consent page. */
-  async function authorize(userId: string) {
+  /** Runs the OAuth flow as user `userId` approving `scopes` on the consent page. */
+  async function authorize(
+    userId: string,
+    opts: {
+      scopes?: string[];
+      requested?: string[];
+    } = {},
+  ) {
     const verifier = randomBytes(32).toString("base64url");
     const params = {
       response_type: "code",
@@ -149,10 +165,12 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       code_challenge: pkceChallenge(verifier),
       code_challenge_method: "S256",
       state: "xyz",
+      scope: (opts.requested ?? opts.scopes ?? ["notes:write"]).join(" "),
       resource: `${SERVER_URL}/mcp`,
     };
     const { redirectTo } = await mcp.user.approveAuthorization(userId, {
       params,
+      scopes: opts.scopes ?? ["notes:write"],
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     const res = await send("/mcp/oauth/token", {
@@ -169,6 +187,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     const tokens = (await res.json()) as {
       access_token: string;
       refresh_token: string;
+      scope: string;
     };
     return { ...tokens, code, verifier, redirectTo };
   }

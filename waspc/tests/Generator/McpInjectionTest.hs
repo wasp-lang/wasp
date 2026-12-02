@@ -23,6 +23,8 @@ spec_GeneratorMcpInjectionTest =
                      "user",
                      "clientId",
                      "clientName",
+                     "scopes",
+                     "requestedScopes",
                      "refreshGeneration",
                      "createdAt",
                      "revokedAt"

@@ -2374,11 +2374,51 @@ export default app({
 
 Name of the route where the app shows `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
+##### initialScopes?
+
+> `optional` **initialScopes?**: `string`\[]
+
+The scopes clients ask for when they first connect. Defaults to every scope. Start with read scopes, and with `insufficientScope: "stepUp"` clients ask for more when they first need it.
+
 ##### instructions
 
 > **instructions**: `string`
 
 Given to the model when a client connects. Write it for the model: what the app is, how the tools fit together, and which tool to start with.
+
+##### insufficientScope?
+
+> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
+
+What clients see of tools whose scope they weren't granted.
+
+- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
+- `"hide"`: the tool isn't listed for that client at all.
+
+A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
+
+###### Default
+
+```ts
+"stepUp"
+```
+
+##### scopes?
+
+> `optional` **scopes?**: `Record`<`string`, [`McpScope`](#mcpscope)>
+
+Permissions users can grant a client, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by clients that were granted it (see [Mcp.insufficientScope](#insufficientscope)). Tools without a scope are available to every connection.
+
+Scopes only apply to MCP clients: your web app's calls keep the user's full access.
+
+###### Example
+
+```ts
+scopes: {
+  "tasks:read": { label: "View your tasks" },
+  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+}
+```
 
 ##### whoami?
 
@@ -2391,6 +2431,34 @@ Adds the built-in `whoami` tool, which tells the model whose account it is actin
 ```ts
 true
 ```
+
+---
+
+### McpScope
+
+A permission users can grant an MCP client. The key it's declared under is its name, like `tasks:read`: no spaces, quotes or backslashes.
+
+Experimental.
+
+#### Properties
+
+##### description?
+
+> `optional` **description?**: `string`
+
+More detail for the consent screen.
+
+##### implies?
+
+> `optional` **implies?**: readonly `string`\[]
+
+Scopes granted along with this one, e.g. a write scope implies its read scope, since changing something shows it too.
+
+##### label
+
+> **label**: `string`
+
+What the consent screen shows, e.g. "View your tasks".
 
 ---
 
@@ -2426,6 +2494,12 @@ false
 
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
+##### insufficientScope?
+
+> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
+
+Overrides [Mcp.insufficientScope](#insufficientscope) for this tool.
+
 ##### name? {#name-3}
 
 > `optional` **name?**: `string`
@@ -2453,6 +2527,12 @@ false
 > `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
 Describes the result in `tools/list`. Wasp doesn't validate or filter the result with it, so return only what the model should see.
+
+##### scope?
+
+> `optional` **scope?**: `string`
+
+The scope (declared in [Mcp.scopes](#scopes)) a client needs to call this tool. What clients without it see depends on [Mcp.insufficientScope](#insufficientscope). Omit it for tools every connection can call.
 
 ##### title? {#title-1}
 
@@ -2904,6 +2984,14 @@ The configuration object accepted as the last argument of the [job](#job-1) cons
 Supported job executors.
 
 Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQL database via [pg-boss](https://github.com/timgit/pg-boss).
+
+---
+
+### McpInsufficientScope {#mcpinsufficientscope-1}
+
+> **McpInsufficientScope** = `"stepUp"` | `"hide"`
+
+What clients see of a tool whose scope they weren't granted. See [Mcp.insufficientScope](#insufficientscope).
 
 ---
 

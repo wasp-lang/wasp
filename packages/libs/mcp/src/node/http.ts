@@ -117,11 +117,16 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
         401,
         "Authorization required. Connect with OAuth: see the WWW-Authenticate header.",
         {
-          "WWW-Authenticate": `Bearer resource_metadata="${rt.urls.protectedResourceMetadata}"`,
+          // No scope parameter when the app declares none (RFC 6750 makes it optional).
+          "WWW-Authenticate":
+            `Bearer resource_metadata="${rt.urls.protectedResourceMetadata}"` +
+            (rt.initialScopes.length
+              ? `, scope="${rt.initialScopes.join(" ")}"`
+              : ""),
         },
       );
     }
-    return mcp.fetch(request, { authInfo: authInfoFor(principal) });
+    return mcp.fetch(request, { authInfo: authInfoFor(rt, principal) });
   }
 
   /** Whether a path is one of the MCP routes. */

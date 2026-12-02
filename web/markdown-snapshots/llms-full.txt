@@ -12291,7 +12291,7 @@ export function ConnectPage() {
 }
 ```
 
-The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
+With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
 
 #### 3. Expose operations as tools
 
@@ -12350,15 +12350,17 @@ That's it: the operations' code doesn't change. A tool runs the same function yo
 
 The `expose.mcp` options:
 
-| Option        | Required | What it does                                                                                                                                                                                                        |
-| ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `description` | yes      | Written for the model: what the tool does, what it returns, and which tool to use next. This is the main thing the model reads when choosing a tool.                                                                |
-| `input`       | yes      | A `z.object()` the arguments are validated against. Its `.describe()` texts reach the model too.                                                                                                                    |
-| `output`      | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
-| `name`        | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
-| `title`       | no       | A human-readable name agents may show.                                                                                                                                                                              |
-| `idempotent`  | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
-| `openWorld`   | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
+| Option              | Required | What it does                                                                                                                                                                                                        |
+| ------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`       | yes      | Written for the model: what the tool does, what it returns, and which tool to use next. This is the main thing the model reads when choosing a tool.                                                                |
+| `input`             | yes      | A `z.object()` the arguments are validated against. Its `.describe()` texts reach the model too.                                                                                                                    |
+| `output`            | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
+| `name`              | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
+| `title`             | no       | A human-readable name agents may show.                                                                                                                                                                              |
+| `scope`             | no       | The [scope](#scopes-what-users-allow) an agent needs to call the tool. Without it, every connection can.                                                                                                            |
+| `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
+| `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
+| `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
 
 A query's tool is marked read-only and an action's isn't.
 
@@ -12409,7 +12411,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 #### Errors
 
@@ -12422,6 +12424,65 @@ throw new HttpError(404, `Task ${args.id} not found.`, {
 ```
 
 Any other error becomes a generic `internal` error. Its details are logged on the server and never sent to the model.
+
+### Scopes: what users allow
+
+By default, allowing an agent is all or nothing. To let users choose, declare **scopes** in `app.mcp` and give each tool the one it needs:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  scopes: {
+    "tasks:read": { label: "View your tasks" },
+    "tasks:write": {
+      label: "Create and edit your tasks",
+      implies: ["tasks:read"],
+    },
+  },
+},
+```
+
+```ts title="main.wasp.ts"
+query(getTasks, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      scope: "tasks:read",
+      description: "Lists the user's tasks, newest first.",
+      input: getTasksInput,
+    },
+  },
+}),
+```
+
+- The consent screen shows one checkbox per scope, with its `label` (and `description`, if you give one). The scopes the agent asked for are ticked.
+
+- `implies` grants other scopes along with this one. Ticking "Create and edit your tasks" also ticks "View your tasks", since changing a task shows it too.
+
+- Tools without a `scope` are available to every connection.
+
+- When an agent calls a tool whose scope it wasn't granted, it's asked to get that scope (MCP step-up authorization). The agent gets a `403` with the scopes to ask for, sends the user to your consent screen again with those scopes ticked, and the connection keeps its other scopes. Set `insufficientScope: "hide"` in `app.mcp` (or on a tool) to instead leave such tools out of the agent's list entirely.
+
+- `initialScopes` sets what agents ask for when they first connect; by default it's every scope. With step-up, you can start agents read-only and let them ask for more when they need it:
+
+  ```ts title="main.wasp.ts"
+  mcp: {
+    // ...
+    initialScopes: ["tasks:read"],
+  },
+  ```
+
+- Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
+
+Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
+
+```ts title="src/tasks/operations.ts"
+const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
+```
+
+Scopes only limit agents. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
+
+If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
 
 ### Connecting an agent
 
@@ -12464,6 +12525,7 @@ See the [server env vars](https://wasp.sh/docs/advanced/env-vars#mcp-server) for
 
 While MCP support is experimental:
 
+- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error. Set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
 - **Logged-out users connect twice.** A user who isn't logged in when the consent page opens lands on `onAuthSucceededRedirectTo` after logging in, not back on the consent page. Their agent's connection attempt fails, and connecting again works.
@@ -27788,11 +27850,51 @@ export default app({
 
 Name of the route where the app shows `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
+###### initialScopes?
+
+> `optional` **initialScopes?**: `string`\[]
+
+The scopes clients ask for when they first connect. Defaults to every scope. Start with read scopes, and with `insufficientScope: "stepUp"` clients ask for more when they first need it.
+
 ###### instructions
 
 > **instructions**: `string`
 
 Given to the model when a client connects. Write it for the model: what the app is, how the tools fit together, and which tool to start with.
+
+###### insufficientScope?
+
+> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
+
+What clients see of tools whose scope they weren't granted.
+
+- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
+- `"hide"`: the tool isn't listed for that client at all.
+
+A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
+
+###### Default
+
+```ts
+"stepUp"
+```
+
+###### scopes?
+
+> `optional` **scopes?**: `Record`<`string`, [`McpScope`](#mcpscope)>
+
+Permissions users can grant a client, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by clients that were granted it (see [Mcp.insufficientScope](#insufficientscope)). Tools without a scope are available to every connection.
+
+Scopes only apply to MCP clients: your web app's calls keep the user's full access.
+
+###### Example
+
+```ts
+scopes: {
+  "tasks:read": { label: "View your tasks" },
+  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+}
+```
 
 ###### whoami?
 
@@ -27805,6 +27907,34 @@ Adds the built-in `whoami` tool, which tells the model whose account it is actin
 ```ts
 true
 ```
+
+---
+
+#### McpScope
+
+A permission users can grant an MCP client. The key it's declared under is its name, like `tasks:read`: no spaces, quotes or backslashes.
+
+Experimental.
+
+##### Properties
+
+###### description?
+
+> `optional` **description?**: `string`
+
+More detail for the consent screen.
+
+###### implies?
+
+> `optional` **implies?**: readonly `string`\[]
+
+Scopes granted along with this one, e.g. a write scope implies its read scope, since changing something shows it too.
+
+###### label
+
+> **label**: `string`
+
+What the consent screen shows, e.g. "View your tasks".
 
 ---
 
@@ -27840,6 +27970,12 @@ false
 
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
+###### insufficientScope?
+
+> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
+
+Overrides [Mcp.insufficientScope](#insufficientscope) for this tool.
+
 ###### name? {#name-3}
 
 > `optional` **name?**: `string`
@@ -27867,6 +28003,12 @@ false
 > `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
 Describes the result in `tools/list`. Wasp doesn't validate or filter the result with it, so return only what the model should see.
+
+###### scope?
+
+> `optional` **scope?**: `string`
+
+The scope (declared in [Mcp.scopes](#scopes)) a client needs to call this tool. What clients without it see depends on [Mcp.insufficientScope](#insufficientscope). Omit it for tools every connection can call.
 
 ###### title? {#title-1}
 
@@ -28318,6 +28460,14 @@ The configuration object accepted as the last argument of the [job](#job-1) cons
 Supported job executors.
 
 Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQL database via [pg-boss](https://github.com/timgit/pg-boss).
+
+---
+
+#### McpInsufficientScope {#mcpinsufficientscope-1}
+
+> **McpInsufficientScope** = `"stepUp"` | `"hide"`
+
+What clients see of a tool whose scope they weren't granted. See [Mcp.insufficientScope](#insufficientscope).
 
 ---
 
@@ -31221,6 +31371,24 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 The authorization request the page was opened with, once checked.
 
+###### selectedScopes
+
+> **selectedScopes**: `string`\[]
+
+###### setSelectedScopes
+
+> **setSelectedScopes**: (`scopes`) => `void`
+
+###### Parameters
+
+###### scopes
+
+`string`\[]
+
+###### Returns
+
+`void`
+
 ###### submitError
 
 > **submitError**: `string` | `null`
@@ -31311,9 +31479,21 @@ A valid request: what the consent page shows.
 
 > **clientName**: `string`
 
+###### existingConnection
+
+> **existingConnection**: { `scopes`: `string`\[]; } | `null`
+
 ###### ok
 
 > **ok**: `true`
+
+###### requestedScopes
+
+> **requestedScopes**: `string`\[]
+
+###### scopes {#scopes}
+
+> **scopes**: [`ScopeView`](#scopeview)\[]
 
 ---
 
@@ -31326,6 +31506,30 @@ A valid request: what the consent page shows.
 ###### T
 
 `T`
+
+---
+
+#### ScopeView
+
+> **ScopeView** = `object`
+
+##### Properties
+
+###### description?
+
+> `optional` **description?**: `string`
+
+###### implies
+
+> **implies**: `string`\[]
+
+###### label
+
+> **label**: `string`
+
+###### scope
+
+> **scope**: `string`
 
 
 ## wasp/client/operations
@@ -37216,6 +37420,12 @@ What an operation sees as `context.mcp` when it runs as a tool. Web calls don't 
 ###### id
 
 > **id**: `string`
+
+###### scopes
+
+> **scopes**: `string`\[]
+
+Granted to this connection, with implied scopes included.
 
 
 ## wasp/server/operations
