@@ -39,6 +39,7 @@ import Wasp.Project.Common
     tsConfigPaths,
     userPackageJsonInWaspProjectDir,
   )
+import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
 
@@ -154,7 +155,7 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          sendMessage = console.reporter.send,
+          taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
           writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }
