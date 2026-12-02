@@ -5,6 +5,7 @@ module Wasp.Cli.Console.Internal.ShellReporter
   )
 where
 
+import Control.Monad.IO.Class (MonadIO, liftIO)
 import Wasp.Cli.Console.Internal.Shell (Shell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -12,7 +13,21 @@ import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
 makeShellReporter :: Shell -> Reporter
-makeShellReporter shell = Reporter {send = Shell.writeLine shell . renderMessage}
+makeShellReporter shell =
+  Reporter
+    { send = sendMessage,
+      runTaskWithStatusReport = runTaskBySendingMessages sendMessage
+    }
+  where
+    sendMessage = Shell.writeLine shell . renderMessage
+
+-- | Reports a task with a start message and a success message.
+runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a
+runTaskBySendingMessages sendMessage runningText successText task = do
+  liftIO $ sendMessage $ Msg.Start runningText
+  result <- task
+  liftIO $ sendMessage $ Msg.Success successText
+  return result
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =
