@@ -1,11 +1,13 @@
 module Wasp.Node.PackageManager.Detection
-  ( DetectionWarning,
+  ( UnsupportedPackageManager,
     detectProjectPackageManager,
     detectInvokingPackageManager,
+    getUnsupportedPackageManagerErrorMessage,
   )
 where
 
 import Control.Monad.Extra (firstJustM)
+import Data.List (intercalate)
 import StrongPath (Abs, Dir, Path', fromAbsFile)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFromProjectFiles)
@@ -13,7 +15,9 @@ import Wasp.Node.PackageManager.Detection.UserAgent (detectPackageManagerFromUse
 import Wasp.Node.PackageManager.PackageManager (PackageManager, defaultPackageManager, packageManagerName, supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
 
-type DetectionWarning = String
+-- | A package manager that was detected, but that Wasp can't use.
+newtype UnsupportedPackageManager = UnsupportedPackageManager Detection
+  deriving (Eq, Show)
 
 -- | Gives the package manager Wasp should use in an existing project.
 --
@@ -21,9 +25,8 @@ type DetectionWarning = String
 -- workspace root (if any), then from the package manager that launched Wasp.
 -- If none of them say anything, gives 'defaultPackageManager'.
 --
--- If Wasp doesn't support the detected package manager, gives
--- 'defaultPackageManager' and a warning to show to the user.
-detectProjectPackageManager :: Path' Abs (Dir WaspProjectDir) -> IO (PackageManager, Maybe DetectionWarning)
+-- Fails if Wasp doesn't support the detected package manager.
+detectProjectPackageManager :: Path' Abs (Dir WaspProjectDir) -> IO (Either UnsupportedPackageManager PackageManager)
 detectProjectPackageManager waspProjectDir =
   choosePackageManagerToUse <$> firstJustM id [detectPackageManagerFromProjectFiles waspProjectDir, detectPackageManagerFromUserAgent]
 
@@ -33,27 +36,27 @@ detectProjectPackageManager waspProjectDir =
 -- Detects it from the package manager that launched Wasp. If that says
 -- nothing, gives 'defaultPackageManager'.
 --
--- If Wasp doesn't support the detected package manager, gives
--- 'defaultPackageManager' and a warning to show to the user.
-detectInvokingPackageManager :: IO (PackageManager, Maybe DetectionWarning)
+-- Fails if Wasp doesn't support the detected package manager.
+detectInvokingPackageManager :: IO (Either UnsupportedPackageManager PackageManager)
 detectInvokingPackageManager = choosePackageManagerToUse <$> detectPackageManagerFromUserAgent
 
-choosePackageManagerToUse :: Maybe Detection -> (PackageManager, Maybe DetectionWarning)
+choosePackageManagerToUse :: Maybe Detection -> Either UnsupportedPackageManager PackageManager
 choosePackageManagerToUse = \case
-  Nothing -> (defaultPackageManager, Nothing)
+  Nothing -> Right defaultPackageManager
   Just detection
-    | detection.packageManager `elem` supportedPackageManagers -> (detection.packageManager, Nothing)
-    | otherwise -> (defaultPackageManager, Just $ unsupportedWarning detection)
-  where
-    unsupportedWarning detection =
-      "Wasp detected "
-        ++ packageManagerName detection.packageManager
-        ++ " from "
-        ++ describeSource detection.source
-        ++ ", but doesn't support it yet. Wasp will use "
-        ++ packageManagerName defaultPackageManager
-        ++ " instead."
+    | detection.packageManager `elem` supportedPackageManagers -> Right detection.packageManager
+    | otherwise -> Left $ UnsupportedPackageManager detection
 
+getUnsupportedPackageManagerErrorMessage :: UnsupportedPackageManager -> String
+getUnsupportedPackageManagerErrorMessage (UnsupportedPackageManager detection) =
+  "Wasp detected "
+    ++ packageManagerName detection.packageManager
+    ++ " from "
+    ++ describeSource detection.source
+    ++ ", but doesn't support it yet. Wasp supports "
+    ++ intercalate ", " (packageManagerName <$> supportedPackageManagers)
+    ++ "."
+  where
     describeSource = \case
       PackageManagerField file -> "the packageManager field in " ++ fromAbsFile file
       DevEnginesField file -> "the devEngines field in " ++ fromAbsFile file

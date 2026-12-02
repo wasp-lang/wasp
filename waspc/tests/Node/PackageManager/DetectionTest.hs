@@ -19,31 +19,34 @@ spec_PackageManager_Detection = do
   -- One test, because tests run in parallel and the user agent is an
   -- environment variable.
   it "falls back from the project files to the user agent, and then to npm" $ do
+    withUserAgent (Just "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false") $ do
+      PM.detectInvokingPackageManager `shouldReturn` Right Npm
+
+      withRepositoryRoot $ \repositoryRoot ->
+        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
+
     withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
-      PM.detectInvokingPackageManager >>= shouldUseNpmWithWarningAbout ["bun"]
+      PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
 
       withRepositoryRoot $
-        PM.detectProjectPackageManager >=> shouldUseNpmWithWarningAbout ["bun"]
+        PM.detectProjectPackageManager >=> shouldFailMentioning ["bun"]
 
       withRepositoryRoot $ \repositoryRoot -> do
         _ <- writeEmptyFile repositoryRoot [relfile|package-lock.json|]
-        PM.detectProjectPackageManager repositoryRoot `shouldReturn` (Npm, Nothing)
-
-    withUserAgent (Just "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false") $
-      PM.detectInvokingPackageManager `shouldReturn` (Npm, Nothing)
+        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
 
     withUserAgent Nothing $ do
-      PM.detectInvokingPackageManager `shouldReturn` (Npm, Nothing)
+      PM.detectInvokingPackageManager `shouldReturn` Right Npm
 
       withRepositoryRoot $ \repositoryRoot ->
-        PM.detectProjectPackageManager repositoryRoot `shouldReturn` (Npm, Nothing)
+        PM.detectProjectPackageManager repositoryRoot `shouldReturn` Right Npm
 
   -- This never gets to the user agent, so it can run next to the previous test.
-  it "uses npm with a warning when Wasp doesn't support the project's package manager" $
+  it "fails when Wasp doesn't support the project's package manager" $
     withRepositoryRoot $ \repositoryRoot -> do
       lockfile <- writeEmptyFile repositoryRoot [relfile|pnpm-lock.yaml|]
       PM.detectProjectPackageManager repositoryRoot
-        >>= shouldUseNpmWithWarningAbout ["pnpm", SP.fromAbsFile lockfile]
+        >>= shouldFailMentioning ["pnpm", SP.fromAbsFile lockfile]
   where
     withUserAgent maybeUserAgent action =
       bracket
@@ -67,6 +70,8 @@ spec_PackageManager_Detection = do
 
     userAgentEnvVarName = "npm_config_user_agent"
 
-    shouldUseNpmWithWarningAbout mentions (packageManager, warning) = do
-      packageManager `shouldBe` Npm
-      warning `shouldSatisfy` maybe False (\text -> all (`isInfixOf` text) mentions)
+    shouldFailMentioning mentions = \case
+      Right packageManager -> expectationFailure $ "Expected a failure, but got " ++ show packageManager
+      Left unsupportedPackageManager ->
+        PM.getUnsupportedPackageManagerErrorMessage unsupportedPackageManager
+          `shouldSatisfy` (\message -> all (`isInfixOf` message) mentions)

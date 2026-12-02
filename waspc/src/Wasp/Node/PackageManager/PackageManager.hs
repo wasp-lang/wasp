@@ -12,8 +12,7 @@ import Data.List (find)
 data PackageManager = Npm | Pnpm | Yarn | Bun
   deriving (Eq, Show, Enum, Bounded)
 
--- | Used when nothing tells us which package manager the user wants, or when
--- they want one that isn't in 'supportedPackageManagers'.
+-- | Used when nothing tells us which package manager the user wants.
 defaultPackageManager :: PackageManager
 defaultPackageManager = Npm
 

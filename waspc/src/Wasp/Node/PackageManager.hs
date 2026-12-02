@@ -6,9 +6,10 @@ module Wasp.Node.PackageManager
 where
 
 import Wasp.Node.PackageManager.Detection
-  ( DetectionWarning,
+  ( UnsupportedPackageManager,
     detectInvokingPackageManager,
     detectProjectPackageManager,
+    getUnsupportedPackageManagerErrorMessage,
   )
 import Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
