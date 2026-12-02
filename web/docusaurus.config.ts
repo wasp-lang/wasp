@@ -15,6 +15,9 @@ import autoJSCode from "./src/remark/auto-js-code";
 import codeWithHole from "./src/remark/code-with-hole";
 import fileExtSwitcher from "./src/remark/file-ext-switcher";
 import fixAPILinks from "./src/remark/fix-api-links";
+import partnerLinkParams, {
+  type PartnerLinkParamsOptions,
+} from "./src/remark/partner-link-params";
 import searchAndReplace from "./src/remark/search-and-replace";
 
 const lightCodeTheme = {
@@ -30,6 +33,21 @@ const darkCodeTheme = {
 const includeCurrentVersion =
   process.env.DOCS_INCLUDE_CURRENT_VERSION === "true";
 const isProduction = process.env.NODE_ENV === "production";
+
+// Query params added to every link pointing at these domains. `source` tells
+// partners which part of the site the visitor came from.
+const getPartnerLinks = (source: string): PartnerLinkParamsOptions => ({
+  rules: [
+    {
+      matcher: { hostname: "{(docs|blog|www).}?railway.(com|app)" },
+      params: {
+        utm_medium: "integration",
+        utm_source: source,
+        utm_campaign: "wasp",
+      },
+    },
+  ],
+});
 
 const config: Config = {
   title: "Wasp",
@@ -196,6 +214,7 @@ const config: Config = {
             searchAndReplace,
             codeWithHole,
             fixAPILinks,
+            [partnerLinkParams, getPartnerLinks("docs")],
           ],
 
           // ------ Configuration for multiple docs versions ------ //
@@ -248,6 +267,7 @@ const config: Config = {
           id: "blog",
           path: "./blog",
           routeBasePath: "blog",
+          remarkPlugins: [[partnerLinkParams, getPartnerLinks("blog")]],
           blogTitle: "Wasp Blog: tutorials, updates and case studies",
           blogDescription:
             "The Wasp team writes tutorials, launch updates, case studies and engineering posts about Wasp and full-stack web development with React and Node.js.",
