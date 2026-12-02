@@ -24,5 +24,5 @@ userAgentEnvVarName = "npm_config_user_agent"
 -- @pnpm/9.13.2 npm/? node/v22.11.0 darwin arm64@.
 parseUserAgent :: String -> Maybe PackageManager
 parseUserAgent userAgent = case words userAgent of
-  firstProduct : _ -> parsePackageManagerName $ takeWhile (/= '/') firstProduct
+  firstWord : _ -> parsePackageManagerName $ takeWhile (/= '/') firstWord
   [] -> Nothing
