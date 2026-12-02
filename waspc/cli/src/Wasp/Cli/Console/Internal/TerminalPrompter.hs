@@ -12,7 +12,7 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.Terminal (InteractiveTerminal, putStrFlush)
+import Wasp.Cli.Console.Internal.Terminal (InteractiveTerminal, putStrFlush, readLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import qualified Wasp.Util.TextStyle as TextStyle
@@ -38,8 +38,8 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  putStrLn $ TextStyle.applyStyles [TextStyle.Bold] question
-  putStrLn showIndexedOptions
+  putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  putPromptLine terminal showIndexedOptions
   answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
@@ -59,7 +59,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putStrLn $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -95,7 +95,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putStr $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
@@ -106,7 +106,7 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putStrLn $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
@@ -116,4 +116,7 @@ repeatUntil terminal predicate errorMessage action = do
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
-  T.unpack . T.strip . T.pack <$> getLine
+  T.unpack . T.strip . T.pack <$> readLine terminal
+
+putPromptLine :: InteractiveTerminal -> String -> IO ()
+putPromptLine terminal line = putStrFlush terminal $ line <> "\n"

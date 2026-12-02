@@ -5,6 +5,7 @@ module Wasp.Cli.Console
   )
 where
 
+import Control.Monad.Except (catchError)
 import Wasp.Cli.Console.Internal.Terminal (isPromptInputEOF)
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
@@ -20,16 +21,20 @@ data Console = Console
     writeRawOutput :: WriteOutput,
     -- | Missing when there is nobody to answer the questions. The code that
     -- wants to ask one decides what to do then.
-    prompter :: Maybe Prompter
+    prompter :: Maybe Prompter,
+    -- | Whether what Wasp writes ends up in a terminal.
+    isOutputShownInTerminal :: Bool
   }
 
 initConsole :: IO Console
 initConsole = do
   terminal <- Terminal.newTerminal
   interactiveTerminal <- Terminal.getInteractiveTerminal terminal
+  isOutputTerminal <- Terminal.isOutputTerminal terminal `catchError` const (return True)
   return
     Console
       { reporter = makeTerminalReporter terminal,
         writeRawOutput = Terminal.writeRawOutput terminal,
-        prompter = makeTerminalPrompter <$> interactiveTerminal
+        prompter = makeTerminalPrompter <$> interactiveTerminal,
+        isOutputShownInTerminal = isOutputTerminal
       }

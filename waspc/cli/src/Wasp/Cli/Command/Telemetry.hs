@@ -11,7 +11,7 @@ import Data.Foldable (for_)
 import Data.Maybe (isJust)
 import qualified StrongPath as SP
 import qualified System.Environment as ENV
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, CommandError (..), getConsole)
 import qualified Wasp.Cli.Command.Call as Command.Call
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Telemetry.Common (ensureTelemetryCacheDirExists)
@@ -62,5 +62,6 @@ considerSendingData cmdCall = (`catchError` const (return ())) $ do
   userSignature <- liftIO $ TlmUser.obtainUserSignature telemetryCacheDirPath
 
   maybeProjectHash <- (Just <$> TlmProject.getWaspProjectPathHash) `catchError` const (return Nothing)
+  console <- getConsole
   for_ maybeProjectHash $ \projectHash -> do
-    liftIO $ TlmProject.considerSendingData telemetryCacheDirPath userSignature projectHash cmdCall
+    liftIO $ TlmProject.considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall
