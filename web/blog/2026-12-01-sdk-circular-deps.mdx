@@ -227,8 +227,6 @@ Since the SDK cannot import either from the user project, the user project has t
 
 {/* TODO: is dependency inverison the best principle to name here? */}
 
-{/* Instead of the SDK pulling the user project types/values (importing), the user project has to push them to the SDK instead. */}
-
 ### Registering user project types in the SDK
 
 TypeScript provides this functionality out of box.
@@ -312,16 +310,16 @@ const fail: Box = { height: 5 };
 As we've seen on the `tanstack-query` example, this is something which must be done from the user project.
  Still, Wasp wants to provide a magical experience, so we secretly do it for users in their name (links lead to framework code, we are open source after all):
 
-1. The SDK defines an empty [`Register` interface](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Generator/templates/sdk/wasp/types/register.ts#L4) (name by convention).
-   This interface must be a [part of the public API](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Generator/templates/sdk/wasp/package.json#L112), otherwise the user project can't augment it.
+1. The SDK defines an empty `Register` interface (name by convention).
+   This interface must be a [part of the public API](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/package.json#L112), otherwise the user project can't augment it.
     
-    ```ts title="sdk/wasp/types/register.ts"
+    ```ts title="sdk/wasp/types/index.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/types/index.ts#L8"
     export interface Register {}
     ```
     
-2. In a file which is part of the user's project (Wasp made it so in [user's `tsconfig.src.json` file](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Cli/starters/skeleton/tsconfig.src.json#L18)):
+2. In a file which is part of the user's project (Wasp made it so in user's `tsconfig.src.json` file):
     
-    ```ts title="tsconfig.src.json"
+    ```ts title="tsconfig.src.json" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Cli/starters/skeleton/tsconfig.src.json#L18"
     {
       // ...
       "include": ["src", ".wasp/out/types/app"], 
@@ -329,9 +327,9 @@ As we've seen on the `tanstack-query` example, this is something which must be d
     }
     ```
     
-    Wasps generate a [module thats augments](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Generator/templates/types/app/sdk/register.ts#L10) the SDK's `Register` interface:
+    Wasps generate a module thats [augments](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation) the SDK's `Register` interface:
     
-    ```ts title=".wasp/out/types/app/sdk/register.ts"
+    ```ts title=".wasp/out/types/app/sdk/register.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/types/app/sdk/register.ts#L10"
     import "wasp/types";
     
     declare module "wasp/types" {
@@ -347,8 +345,8 @@ As we've seen on the `tanstack-query` example, this is something which must be d
     }
     ```
     
-3. Finally, the **SDK must now derive all user-code dependent types from the [`Register` interface](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Generator/templates/sdk/wasp/types/register.ts#L6-L24)**:
-    ```ts title="sdk/wasp/types/register.ts (simplified)"
+3. Finally, the **SDK must now derive all user-code dependent types from the `Register` interface**:
+    ```ts title="sdk/wasp/types/register.ts (simplified)" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/types/register.ts#L3-L21"
     /** 
      * Safely reads values from {@link Register}.
      * Returns the registered type for a given {@link Key}, or falls back to {@link Fallback}.
@@ -358,9 +356,9 @@ As we've seen on the `tanstack-query` example, this is something which must be d
       : Fallback;
     ```
 
-    E.g., the [`serverEnvValidationSchema`](https://github.com/wasp-lang/wasp/blob/d60c7f49ba0b3fc26768cba58078d98ca895de30/waspc/data/Generator/templates/sdk/wasp/server/env.ts#L9): 
+    E.g., the `serverEnvValidationSchema`: 
     
-    ```ts title="sdk/wasp/server/env.ts"
+    ```ts title="sdk/wasp/server/env.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/server/env.ts#L9"
     export type RegisteredServerEnvValidationSchema = FromRegister<
       "serverEnvValidationSchema",
       z.ZodObject<{}>
@@ -422,7 +420,7 @@ How do we stop this? We have to exploit that TypeScript only computes the types 
 **A type annotation you write out explicitly is copied into the declaration file verbatim**.
 So we must explicitly set the conditional type on every type derived from the `Register`:
 
-```ts title="sdk/wasp/server/env.ts (simplified)"
+```ts title="sdk/wasp/server/env.ts (simplified)" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/server/env.ts"
 // This one can still be inferred, as it comes from the SDK itself.
 const waspServerEnvSchema = z.object({
   PORT: z.coerce.number().default(3001),
@@ -497,14 +495,12 @@ Once the code is bundled to JavaScript, there are no more TypeScript projects.
 Can we somehow, use a variable from the user project (it will be in the bundle anyway), but without strictly depending on the user project? Well, yes we can! 
 
 This is the problem that virtual modules solve.
-The SDK imports user values through virtual (made up) module. E.g., a definition in `src/operations.ts` is imported as `import { userGetAll } from "virtual:wasp/user/operations"`.
-The bundler resolves that made up name to the actual user file at bundle time.
+The SDK imports user values through virtual (made up) modules. E.g., the `getTasks` query defined in `src/tasks/operations.ts` is imported as `import { getTasks } from "virtual:wasp/user/tasks/operations"`.
+The bundler resolves that module to the actual user file at bundle time.
 
-For that resolution to happen, each runtime that uses the SDK (the server and the client) must equip its bundler with a plugin that resolves virtual user modules into actual user files.
+For that resolution to happen, each runtime that uses the SDK (the server and the client) must equip its bundler with a plugin that resolves virtual user modules into actual user files:
 
-Here is [the server one](link to file template on github):
-
-```js title=".wasp/out/server/src/plugins/virtualUserModules.js"
+```js title=".wasp/out/server/src/plugins/virtualUserModules.js" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/server/src/plugins/virtualUserModules.js"
 /**
  * Maps virtual module IDs (pointing to user's server modules)
  * to their relative import paths from the server project root.
@@ -514,7 +510,7 @@ Here is [the server one](link to file template on github):
  */
 const serverVirtualUserModuleMap = {
   "virtual:wasp/user/env": "../../../src/env",
-  "virtual:wasp/user/operations": "../../../src/operations",
+  "virtual:wasp/user/features/operations/queries": "../../../src/features/operations/queries",
   // ...
 };
 
@@ -540,28 +536,23 @@ export function virtualUserModules() {
 Its kinda acting like a proxy for user's files. That's it.
 
 Only detail left to do is to make this compilable in TypeScript.
-Since the SDK imports from modules that don't exist at compile time, we must generate an [ambient module declaration](link to typescript docs for this term) for every virtual user module the SDK uses:
+Since the SDK imports from modules that don't exist at compile time, we must generate an [ambient module declaration](https://www.typescriptlang.org/docs/handbook/modules/reference.html#ambient-modules) for every virtual user module the SDK uses:
 
-```ts title=".wasp/out/sdk/wasp/wasp-user-virtual-modules.d.ts"
-declare module "virtual:wasp/user/operations" {
-  export const userGetAll: import("./server/operations/queries/index").RegisteredUserGetAll;
+```ts title=".wasp/out/sdk/wasp/wasp-user-virtual-modules.d.ts" href="https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/wasp-user-virtual-modules.d.ts"
+declare module "virtual:wasp/user/features/operations/queries" {
+  export const getTasks: import("./server/operations/queries/index").RegisteredGetTasks;
 }
+// Many more such declarations...
 ```
-
-Notice the declared type: `RegisteredUserGetAll` is the conditional type from the previous section, so the value read through the virtual module is typed by the user's own operation definition.
-
-:::tip
-The type is written as an inline `import("...")` type on purpose.
-
-Relative import statements are banned inside an ambient module declaration (TS2439), since the declared module has no location to be relative to.
-We *could* use package imports (e.g. `from "wasp/server/operations"`), those are allowed, but then every module holding a `Registered` type would have to be part of the package's public API.
-Inline `import("...")` types dodge both problems. They're legal, and they resolve relative to the declaration file itself, which does have a location.
-:::
 
 #### How Wasp registers user's values to its SDK
 
-{/* TODO: link to github files once merged */}
-{/* Here: https://github.com/wasp-lang/wasp/pull/4067, see how to incorporate it */}
+{/* TODO: write, this landed in https://github.com/wasp-lang/wasp/pull/4067 */}
+
+- The SDK imports the user's values through virtual modules, e.g. [the env validation schema](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/server/env.ts#L5-L7).
+- The server bundles with the virtual user modules plugin [registered in Rollup](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/server/src/createRollupBundle.js#L19).
+- The client bundles with the virtual user modules plugin [registered in Vite](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/client/vite/plugins/wasp.ts#L26).
+- The SDK declares the virtual user modules in [an ambient declaration file](https://github.com/wasp-lang/wasp/blob/v0.26.1/waspc/data/Generator/templates/sdk/wasp/wasp-user-virtual-modules.d.ts).
 
 #### Recap of putting everything together
 
