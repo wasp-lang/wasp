@@ -1,10 +1,11 @@
--- | The only module that writes Wasp's messages and the jobs' output to the
--- terminal. Only "Wasp.Cli.Console" and the modules next to this one use it,
--- to build what the console hands out to the rest of the code.
+-- | The only module that works with stdout, stdin and stderr. Everything Wasp
+-- writes to them or reads from them goes through here. Only
+-- "Wasp.Cli.Console" and the modules next to this one use it, to build what
+-- the console hands out to the rest of the code.
 --
--- We eventually want to route all terminal communication through this module,
--- making it the only one allowed to work with stdout, stdin and stderr. See
--- https://github.com/wasp-lang/wasp/issues/5493 for details.
+-- A lint rule in @.hlint.yaml@ keeps the other modules away from the three
+-- handles and from the functions that use them without naming them (e.g.
+-- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
 module Wasp.Cli.Console.Internal.Shell
   ( Shell,
     newShell,
@@ -12,14 +13,16 @@ module Wasp.Cli.Console.Internal.Shell
     writeRawOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
+    isOutputTerminal,
     isPromptInputEOF,
     putStrFlush,
+    readLine,
   )
 where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
-import System.IO (Handle, hFlush, hIsTerminalDevice, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (ioeGetHandle, isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -28,7 +31,12 @@ import Wasp.Util.IO.Process (OutputStream (..))
 data Shell = Shell
 
 newShell :: IO Shell
-newShell = return Shell
+newShell = do
+  -- If we don't explicitly set line buffering, the output gets block-buffered
+  -- when stdout is not a terminal (e.g. redirected to a file or another program),
+  -- so messages from long-running commands don't show up until the command exits.
+  hSetBuffering stdout LineBuffering
+  return Shell
 
 writeLine :: Shell -> String -> IO ()
 writeLine Shell = putStrLn
@@ -56,6 +64,9 @@ getInteractiveTerminal shell = do
       then Just $ InteractiveTerminal shell
       else Nothing
 
+isOutputTerminal :: Shell -> IO Bool
+isOutputTerminal Shell = hIsTerminalDevice stdout
+
 -- | True for an error caused by the user ending an input (Ctrl+D) while a
 -- prompt is waiting for an answer.
 isPromptInputEOF :: IOError -> Bool
@@ -67,3 +78,6 @@ putStrFlush :: InteractiveTerminal -> String -> IO ()
 putStrFlush (InteractiveTerminal _) msg = do
   putStr msg
   hFlush stdout
+
+readLine :: InteractiveTerminal -> IO String
+readLine (InteractiveTerminal _) = getLine
