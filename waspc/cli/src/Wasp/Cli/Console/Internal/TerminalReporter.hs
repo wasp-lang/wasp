@@ -7,20 +7,21 @@ where
 
 import Control.Monad (unless)
 import Control.Monad.IO.Class (MonadIO, liftIO)
+import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Internal.Terminal (Terminal)
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeTerminalReporter :: Terminal -> Reporter
-makeTerminalReporter terminal =
+makeTerminalReporter :: Terminal -> OutputStyle -> Reporter
+makeTerminalReporter terminal outputStyle =
   Reporter
     { send = sendMessage,
       runTaskWithStatusReport = runTaskBySendingMessages sendMessage
     }
   where
-    sendMessage = Terminal.writeLine terminal . renderMessage
+    sendMessage = Terminal.writeLine terminal . renderInOutputStyle outputStyle . renderMessage
 
 -- | Reports a task with a start message and a success message. An empty
 -- running text means that there is no start message.
