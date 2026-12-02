@@ -34,7 +34,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
-- Migrations now connect with the `DIRECT_URL` env var when it's set, so apps can connect through a connection pooler with `DATABASE_URL`. (FIXME PR LINK)
+- Migrations now connect with the `DIRECT_URL` env var when it's set, so apps can connect through a connection pooler with `DATABASE_URL`. ([#5581](https://github.com/wasp-lang/wasp/pull/5581))
 
 ### 🐞 Bug fixes
 
