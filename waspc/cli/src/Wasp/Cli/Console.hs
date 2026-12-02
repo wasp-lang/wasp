@@ -18,6 +18,10 @@ import Wasp.Util.IO.Process (WriteOutput)
 data Console = Console
   { reporter :: Reporter,
     writeRawOutput :: WriteOutput,
+    -- | Writes a command's result (e.g. the Dockerfile), which a program might
+    -- read. Unlike everything else, it is written exactly as given, whatever
+    -- the output is.
+    writeData :: String -> IO (),
     -- | Missing when there is nobody to answer the questions. The code that
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
@@ -33,6 +37,7 @@ initConsole = do
     Console
       { reporter = makeShellReporter shell,
         writeRawOutput = Shell.writeRawOutput shell,
+        writeData = Shell.writeToStdout shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
         checkIfOutputIsAttended = Shell.isStdoutATerminal shell
       }

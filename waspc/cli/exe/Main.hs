@@ -27,7 +27,7 @@ import Wasp.Cli.Command.Deps (deps)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Start (start)
@@ -193,7 +193,7 @@ printUsage =
 
 printVersion :: Command ()
 printVersion = do
-  cliWriteLineC $ show waspVersion
+  cliWriteDataC $ show waspVersion ++ "\n"
   cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
