@@ -5,6 +5,7 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
+import Control.Monad (unless)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Wasp.Cli.Console.Internal.Terminal (Terminal)
 import qualified Wasp.Cli.Console.Internal.Terminal as Terminal
@@ -21,10 +22,11 @@ makeTerminalReporter terminal =
   where
     sendMessage = Terminal.writeLine terminal . renderMessage
 
--- | Reports a task with a start message and a success message.
+-- | Reports a task with a start message and a success message. An empty
+-- running text means that there is no start message.
 runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a
 runTaskBySendingMessages sendMessage runningText successText task = do
-  liftIO $ sendMessage $ Msg.Start runningText
+  unless (null runningText) $ liftIO $ sendMessage $ Msg.Start runningText
   result <- task
   liftIO $ sendMessage $ Msg.Success successText
   return result
