@@ -159,6 +159,23 @@ DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
 
 This command seeds the data for a fresh staging or production database. Read more about [seeding the database](#seeding-the-database).
 
+#### Using a connection pooler {#direct-url}
+
+Some database providers (like Supabase or Neon) give you a pooled connection URL, which goes through a connection pooler like PgBouncer, and a direct one. Your app should use the pooled URL, but migrations need the direct one.
+
+Set the pooled URL as `DATABASE_URL` and the direct URL as `DIRECT_URL`:
+
+```env title=".env.server"
+DATABASE_URL=postgresql://user:password@pooler.example.com:6543/mydb
+DIRECT_URL=postgresql://user:password@db.example.com:5432/mydb
+```
+
+Migrations (`wasp db migrate-dev`, `wasp db reset`, and the migrations your server runs when it starts in production) connect with `DIRECT_URL`, or with `DATABASE_URL` if `DIRECT_URL` isn't set. Everything else, like your app's server, `wasp db seed`, and `wasp db studio`, connects with `DATABASE_URL`.
+
+You don't need to change anything in your `schema.prisma` file. If you had previously added `directUrl = env("DIRECT_URL")` to its `datasource` block, you can remove it.
+
+When you set `DATABASE_URL` in the terminal (for example, to run a `wasp db` command against a different database), migrations also use it, instead of the `DIRECT_URL` in your `.env.server`. To use a separate direct URL there too, set `DIRECT_URL` in the terminal as well.
+
 ## Migrating from SQLite to PostgreSQL
 
 To run your Wasp app in production, you'll need to switch from SQLite to PostgreSQL.

@@ -80,7 +80,7 @@ npx vercel env add --no-sensitive DATABASE_URL production
 # Paste it when prompted
 ```
 
-Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead.
+Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead, by passing it as [`DIRECT_URL`](../../../features/data/databases.md#direct-url).
 
 You can also use the Supabase dashboard to manage your database, run queries, and view logs. You can access it from the **Storage** tab of your Vercel project: click the database, then the **Open in Supabase** button.
 
@@ -97,7 +97,7 @@ The Supabase database is linked to your Vercel account. If you remove the integr
      "$schema": "https://openapi.vercel.sh/vercel.json",
      "framework": "express",
      "installCommand": "npm install",
-     "buildCommand": "cd .wasp/out/server && npm install && npx prisma generate --schema=../db/schema.prisma && npm run bundle && DATABASE_URL=$POSTGRES_URL_NON_POOLING npm run db-migrate-prod",
+     "buildCommand": "cd .wasp/out/server && npm install && npx prisma generate --schema=../db/schema.prisma && npm run bundle && DIRECT_URL=$POSTGRES_URL_NON_POOLING npm run db-migrate-prod",
      "outputDirectory": ".wasp/out/server/bundle"
    }
    ```

@@ -122,6 +122,8 @@ There are some rules you need to follow:
 - You can only use `"postgresql"` or `"sqlite"` as the `provider` because Wasp only supports PostgreSQL and SQLite databases for now.
 - You must set the `url` field to `env("DATABASE_URL")` so that Wasp can work properly with your database.
 
+If your app connects through a connection pooler, you don't need a `directUrl` field: set the `DIRECT_URL` env var instead. Read more in [Using a connection pooler](./databases.md#direct-url).
+
 ### The `generator` blocks
 
 ```prisma title="schema.prisma"

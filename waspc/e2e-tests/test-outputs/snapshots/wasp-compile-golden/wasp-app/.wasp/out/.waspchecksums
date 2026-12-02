@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "96365e90658414a9542955b9136e1974c3902fcabfd602954696ba4bec4bae8c"
+        "290c6997c6db77c228ab1ff19f6e59bb48272a6ce301ba66390242a2cbda7fd6"
     ],
     [
         [
@@ -487,7 +487,7 @@
             "file",
             "server/loadDotEnv.cjs"
         ],
-        "31a019e226b1c4c28ed560ae0efa6f840b63099f42a1d997508eaa277505f268"
+        "f2aa851bcac74bdcd12a4480f061e54f3b7a801704847e750fbf87e1b6b7b58d"
     ],
     [
         [
@@ -502,6 +502,13 @@
             "server/prepareProduction.ts"
         ],
         "94edd1ec099fac658c2bee8547aa4bb1ef304667aa9c61c9db3fcef7439dcad4"
+    ],
+    [
+        [
+            "file",
+            "server/prisma.config.mjs"
+        ],
+        "74e689e92c7fcd450534bac46552e6d68b29176fc81eca3cb6078a8ebc837bf2"
     ],
     [
         [

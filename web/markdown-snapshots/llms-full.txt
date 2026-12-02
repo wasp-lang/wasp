@@ -3791,6 +3791,23 @@ DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
 
 This command seeds the data for a fresh staging or production database. Read more about [seeding the database](#seeding-the-database).
 
+##### Using a connection pooler {#direct-url}
+
+Some database providers (like Supabase or Neon) give you a pooled connection URL, which goes through a connection pooler like PgBouncer, and a direct one. Your app should use the pooled URL, but migrations need the direct one.
+
+Set the pooled URL as `DATABASE_URL` and the direct URL as `DIRECT_URL`:
+
+```env title=".env.server"
+DATABASE_URL=postgresql://user:password@pooler.example.com:6543/mydb
+DIRECT_URL=postgresql://user:password@db.example.com:5432/mydb
+```
+
+Migrations (`wasp db migrate-dev`, `wasp db reset`, and the migrations your server runs when it starts in production) connect with `DIRECT_URL`, or with `DATABASE_URL` if `DIRECT_URL` isn't set. Everything else, like your app's server, `wasp db seed`, and `wasp db studio`, connects with `DATABASE_URL`.
+
+You don't need to change anything in your `schema.prisma` file. If you had previously added `directUrl = env("DIRECT_URL")` to its `datasource` block, you can remove it.
+
+When you set `DATABASE_URL` in the terminal (for example, to run a `wasp db` command against a different database), migrations also use it, instead of the `DIRECT_URL` in your `.env.server`. To use a separate direct URL there too, set `DIRECT_URL` in the terminal as well.
+
 ### Migrating from SQLite to PostgreSQL
 
 To run your Wasp app in production, you'll need to switch from SQLite to PostgreSQL.
@@ -4132,6 +4149,8 @@ There are some rules you need to follow:
 
 - You can only use `"postgresql"` or `"sqlite"` as the `provider` because Wasp only supports PostgreSQL and SQLite databases for now.
 - You must set the `url` field to `env("DATABASE_URL")` so that Wasp can work properly with your database.
+
+If your app connects through a connection pooler, you don't need a `directUrl` field: set the `DIRECT_URL` env var instead. Read more in [Using a connection pooler](https://wasp.sh/docs/features/data/databases#direct-url).
 
 #### The `generator` blocks
 
@@ -11344,6 +11363,7 @@ These are some general env variables used for various Wasp features:
 | Name                  | Type            | Notes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`        | Stringrequired  | The URL of the database you want your app to use.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `DIRECT_URL`          | Stringoptional  | The URL that migrations use instead of `DATABASE_URL`, for when your app connects through a connection pooler. Defaults to `DATABASE_URL`. Read more in [Using a connection pooler](https://wasp.sh/docs/features/data/databases#direct-url).                                                                                                                                                                                                                                                       |
 | `WASP_WEB_CLIENT_URL` | URLrequired     | Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Wasp sets this in development, but your deployed app requires it. To change its port in development, use [`wasp start --client-port`](https://wasp.sh/docs/advanced/cli#project-commands). To use a different URL, such as a LAN hostname or an HTTPS tunnel, use [`wasp start --client-url`](https://wasp.sh/docs/advanced/cli#project-commands).                                               |
 | `WASP_SERVER_URL`     | URLrequired     | Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use [`wasp start --server-port`](https://wasp.sh/docs/advanced/cli#project-commands). To use a different URL, such as a LAN hostname or an HTTPS tunnel, use [`wasp start --server-url`](https://wasp.sh/docs/advanced/cli#project-commands). |
 | `JWT_SECRET`          | Stringrequired  | A random string of at least 32 characters. Needed to generate secure tokens. Defaults to `DEVJWTSECRET` in development.                                                                                                                                                                                                                                                                                                                                                                             |
@@ -21129,7 +21149,7 @@ npx vercel env add --no-sensitive DATABASE_URL production
 # Paste it when prompted
 ```
 
-Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead.
+Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead, by passing it as [`DIRECT_URL`](https://wasp.sh/docs/features/data/databases#direct-url).
 
 You can also use the Supabase dashboard to manage your database, run queries, and view logs. You can access it from the **Storage** tab of your Vercel project: click the database, then the **Open in Supabase** button.
 
@@ -21146,7 +21166,7 @@ The Supabase database is linked to your Vercel account. If you remove the integr
      "$schema": "https://openapi.vercel.sh/vercel.json",
      "framework": "express",
      "installCommand": "npm install",
-     "buildCommand": "cd .wasp/out/server && npm install && npx prisma generate --schema=../db/schema.prisma && npm run bundle && DATABASE_URL=$POSTGRES_URL_NON_POOLING npm run db-migrate-prod",
+     "buildCommand": "cd .wasp/out/server && npm install && npx prisma generate --schema=../db/schema.prisma && npm run bundle && DIRECT_URL=$POSTGRES_URL_NON_POOLING npm run db-migrate-prod",
      "outputDirectory": ".wasp/out/server/bundle"
    }
    ```

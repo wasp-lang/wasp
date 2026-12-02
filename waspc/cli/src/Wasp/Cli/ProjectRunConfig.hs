@@ -27,8 +27,8 @@ makeDefaultDevProjectRunConfig :: AppSpec -> IO ProjectRunConfig
 makeDefaultDevProjectRunConfig appSpec =
   makeDevProjectRunConfig appSpec (defaultDevClientPort, defaultDevServerPort) (Nothing, Nothing)
 
--- | Run config for the app in development, which connects it to the dev
--- database Wasp manages, if there is one.
+-- | Run config for the app in development, with the database URL from
+-- 'findDevDatabaseUrl'.
 makeDevProjectRunConfig :: AppSpec -> (PortNumber, PortNumber) -> (Maybe URI, Maybe URI) -> IO ProjectRunConfig
 makeDevProjectRunConfig appSpec ports customUrls =
   makeProjectRunConfig appSpec ports customUrls <$> findDevDatabaseUrl appSpec

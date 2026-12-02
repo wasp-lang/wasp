@@ -44,6 +44,7 @@ data-files:
   Generator/templates/**/*.json
   Generator/templates/**/*.jsx
   Generator/templates/**/*.md
+  Generator/templates/**/*.mjs
   Generator/templates/**/*.prisma
   Generator/templates/**/*.ts
   Generator/templates/**/*.tsx

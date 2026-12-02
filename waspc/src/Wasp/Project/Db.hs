@@ -1,5 +1,6 @@
 module Wasp.Project.Db
   ( databaseUrlEnvVarName,
+    directUrlEnvVarName,
     validDbUrlInPrismaSchema,
     validDbUrlExprForPrismaSchema,
     getDbSystemFromPrismaSchema,
@@ -19,6 +20,11 @@ import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
 
 databaseUrlEnvVarName :: String
 databaseUrlEnvVarName = "DATABASE_URL"
+
+-- | The database URL Prisma uses for migrations, instead of 'databaseUrlEnvVarName'.
+-- The server's @prisma.config.mjs@ template reads it.
+directUrlEnvVarName :: String
+directUrlEnvVarName = "DIRECT_URL"
 
 -- | Datasource block in Prisma schema should have a `url` key with a value of `env("DATABASE_URL")`.
 -- This is validatd in Wasp.Psl.Valid where we check if the `url` key has the correct value.
