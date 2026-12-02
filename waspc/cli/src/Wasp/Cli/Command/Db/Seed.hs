@@ -40,7 +40,7 @@ seed SeedArgs {_seedName = maybeUserProvidedSeedName} = makeDbCommand [PrismaCli
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running the " <> styleLiteral nameOfSeedToRun <> " seed") ("Ran the " <> styleLiteral nameOfSeedToRun <> " seed") $
+  runTaskC ("Running the " <> styleLiteral nameOfSeedToRun <> " seed") ("Ran the " <> styleLiteral nameOfSeedToRun <> " seed") ("Failed to run the " <> styleLiteral nameOfSeedToRun <> " seed") $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . commandError "Failed to seed the database") return
 
