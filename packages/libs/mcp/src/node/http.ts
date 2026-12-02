@@ -10,6 +10,7 @@ import {
   protectedResourceMetadata,
 } from "./oauth/metadata";
 import { exchangeToken, revokeToken } from "./oauth/token";
+import { createRateLimiter } from "./rateLimit";
 import { OAUTH_PATHS, type Runtime } from "./runtime";
 import { authInfoFor } from "./server";
 
@@ -27,7 +28,7 @@ const CORS_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Headers":
     "Authorization, Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name, Last-Event-ID",
   "Access-Control-Expose-Headers":
-    "WWW-Authenticate, Mcp-Protocol-Version, Mcp-Session-Id",
+    "WWW-Authenticate, Mcp-Protocol-Version, Mcp-Session-Id, Retry-After",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -92,6 +93,8 @@ const tooLarge = {
 } as const;
 
 export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
+  const limit = rt.config.rateLimit ?? { windowMs: 60_000, max: 120 };
+  const limiter = limit === false ? null : createRateLimiter(limit);
   const mcpPath = rt.urls.mcpPath;
   const protectedResourcePaths = new Set([
     OAUTH_PATHS.protectedResource,
@@ -124,6 +127,14 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
               ? `, scope="${rt.initialScopes.join(" ")}"`
               : ""),
         },
+      );
+    }
+    const retryAfter = await limiter?.hit(principal.connectionId);
+    if (retryAfter) {
+      return jsonRpcError(
+        429,
+        `Too many requests. Wait ${retryAfter} seconds before trying again.`,
+        { "Retry-After": String(retryAfter) },
       );
     }
     return mcp.fetch(request, { authInfo: authInfoFor(rt, principal) });

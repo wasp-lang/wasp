@@ -37,6 +37,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
   - Declare `app.mcp.scopes` to let users choose what each agent may do. Agents ask for more when they need it (step-up). ([#5543](https://github.com/wasp-lang/wasp/pull/5543))
   - `<McpConnections />` or `useMcpConnections` in `wasp/client/mcp` lists the user's connected agents, where they can change or revoke what each one may do. ([#5544](https://github.com/wasp-lang/wasp/pull/5544))
   - Mark tools `destructive: true` to make each call wait for the user's approval in your app (`<McpConfirmAction />` or `useMcpConfirmAction`). Wasp adds the `McpPendingAction` model to your Prisma schema. ([#5545](https://github.com/wasp-lang/wasp/pull/5545))
+  - Each connection is rate limited, configurable with `app.mcp.rateLimit`. ([#5546](https://github.com/wasp-lang/wasp/pull/5546))
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))

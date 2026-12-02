@@ -394,6 +394,19 @@ export function ConnectionsPage() {
 
 Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If your app has [destructive tools](#confirming-destructive-actions), users can also turn approvals on or off for each connection. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
+## Rate limiting
+
+Each connection can make 120 requests per minute by default, so one runaway agent can't overload your app. An agent over the limit gets a `429` with `Retry-After`. Change it, or turn it off with `rateLimit: false`:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  rateLimit: { windowMs: 60_000, max: 60 },
+},
+```
+
+Each server instance counts in memory, so with several instances a connection can make up to that many requests on each.
+
 ## Connecting an agent
 
 `wasp start` prints the MCP server URL (`http://localhost:3001/mcp` by default). To connect Claude Code to your app in development:

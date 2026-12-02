@@ -5,6 +5,7 @@ The runtime for Wasp's experimental MCP feature (see [`MCP-FEAT-PLAN.md`](../../
 - **MCP server**: stateless Streamable HTTP on the MCP TypeScript SDK v2, serving both protocol eras. Zod input and output schemas, annotations, server instructions, a built-in `whoami` tool, and errors mapped to codes with next steps (anything with a `statusCode`, like Wasp's `HttpError`, keeps its message).
 - **OAuth for MCP clients**: an authorization server using Client ID Metadata Documents (no client registration), PKCE, sealed (never stored) codes and tokens, rotating refresh tokens with reuse detection, one connection per authorization, and per-connection scopes checked on every request. Tools whose scope wasn't granted either stay listed and answer `403 insufficient_scope` (step-up) or are hidden.
 - **Destructive tools wait for the human**: a pending action the user approves in the app, which then runs the tool once. Clients with URL-mode elicitation open the page themselves; every other client gets a `confirmUrl`.
+- **Per-connection rate limiting**, counted in each server instance's memory.
 
 ## What's inside
 
