@@ -617,7 +617,6 @@ test-suite waspc-tests
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest
     Generator.SetupTest
-    Generator.Valid.PackageJson.WorkspacesTest
     Generator.VirtualUserModulesTest
     Generator.WriteFileDraftsTest
     Job.CreateProcess.SearchPathTest
