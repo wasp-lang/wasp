@@ -16,6 +16,7 @@ build-type: Simple
 extra-source-files:
   ChangeLog.md
   README.md
+  src/Wasp/Generator/DepVersions/catalog.json
 
 data-files:
   -- NOTE: cabal has this weird rule that * doesn't capture file extension, nor can you provide just *,
@@ -215,6 +216,7 @@ library
     Wasp.Generator.DbGenerator.Jobs
     Wasp.Generator.DbGenerator.Operations
     Wasp.Generator.DepVersions
+    Wasp.Generator.DepVersions.Catalog
     Wasp.Generator.DockerGenerator
     Wasp.Generator.EmailSenders
     Wasp.Generator.FileDraft
