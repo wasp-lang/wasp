@@ -25,16 +25,11 @@ export function virtualWaspModules(): Plugin {
     resolveId: (id) => virtualFiles.ids.get(id),
     load(id) {
       const loader = virtualFiles.loaders.get(id);
-      return loader?.();
-    },
-    transform(_code, id) {
-      if (virtualFiles.loaders.has(id)) {
-        // Vite caches virtual modules and doesn't know which file they come
-        // from, so we tell it to reload them when Wasp regenerates the file.
-        // We do it here and not in `load`, because Vite ignores watch files
-        // added in `load` when a module is first requested by its URL.
-        this.addWatchFile(getVirtualFilePath(id));
-      }
+      if (!loader) return;
+      // Vite doesn't know which file a virtual module comes from, so without
+      // this it keeps serving the old content after Wasp regenerates the file.
+      this.addWatchFile(getVirtualFilePath(id));
+      return loader();
     },
   };
 }
