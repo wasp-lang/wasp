@@ -2,7 +2,12 @@
 // them, and apps can build their own UI on the same hooks.
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
-import type { AuthorizeRequestView, ConnectionView, ScopeView } from "../views";
+import type {
+  AuthorizeRequestView,
+  ConnectionView,
+  PendingActionView,
+  ScopeView,
+} from "../views";
 
 export type McpHooksOptions = {
   /** Calls the app's `/mcp-app` endpoints in the user's session. */
@@ -49,6 +54,9 @@ export type McpConsent = {
   /** The scopes the user is allowing: what the agent asked for, plus what it already has. */
   selectedScopes: string[];
   setSelectedScopes: (scopes: string[]) => void;
+  /** Whether the agent's destructive tool calls wait for the user's approval. */
+  requireConfirmation: boolean;
+  setRequireConfirmation: (requireConfirmation: boolean) => void;
   submitting: boolean;
   submitError: string | null;
   /** Allows the agent the selected scopes and sends the browser back to it. */
@@ -65,8 +73,24 @@ export type McpConnectionsState = {
   changeError: string | null;
   /** Sets what the agent may do: at most the scopes it asked for. */
   updateScopes: (clientId: string, scopes: string[]) => Promise<void>;
+  /** Turns approvals of the agent's destructive tool calls on or off. */
+  updateRequireConfirmation: (
+    clientId: string,
+    requireConfirmation: boolean,
+  ) => Promise<void>;
   /** Disconnects the agent. */
   revoke: (clientId: string) => Promise<void>;
+};
+
+export type McpConfirmActionState = {
+  /** The destructive tool call the page was opened for. */
+  action: Loadable<PendingActionView>;
+  submitting: boolean;
+  submitError: string | null;
+  /** Runs the tool once, right away. */
+  approve: () => Promise<void>;
+  /** Refuses the call. Nothing runs. */
+  deny: () => Promise<void>;
 };
 
 export function createMcpHooks({ call }: McpHooksOptions) {
@@ -79,6 +103,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     // The consent page is the OAuth authorization endpoint: the request is its query.
     const query = React.useMemo(() => window.location.search, []);
     const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
+    const [requireConfirmation, setRequireConfirmation] = React.useState(true);
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
@@ -101,6 +126,9 @@ export function createMcpHooks({ call }: McpHooksOptions) {
               described.requestedScopes.includes(s) || existing.includes(s),
           ),
       );
+      setRequireConfirmation(
+        described.existingConnection?.requireConfirmation ?? true,
+      );
       return described;
     });
 
@@ -117,6 +145,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
             ? await call("authorize/approve", {
                 query,
                 scopes: selectedScopes,
+                requireConfirmation,
               })
             : await call("authorize/deny", { query });
         window.location.assign(redirectTo);
@@ -130,6 +159,8 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       request,
       selectedScopes,
       setSelectedScopes,
+      requireConfirmation,
+      setRequireConfirmation,
       submitting,
       submitError,
       approve: () => decide("approve"),
@@ -169,9 +200,15 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       }
     }
 
-    const updateScopes = (clientId: string, scopes: string[]) =>
+    const update = (
+      clientId: string,
+      patch: { scopes?: string[]; requireConfirmation?: boolean },
+    ) =>
       change(clientId, async () => {
-        const updated = await call("connections/update", { clientId, scopes });
+        const updated = await call("connections/update", {
+          clientId,
+          ...patch,
+        });
         return (cs) => cs.map((c) => (c.clientId === clientId ? updated : c));
       });
 
@@ -181,10 +218,63 @@ export function createMcpHooks({ call }: McpHooksOptions) {
         return (cs) => cs.filter((c) => c.clientId !== clientId);
       });
 
-    return { connections, busy, changeError, updateScopes, revoke };
+    return {
+      connections,
+      busy,
+      changeError,
+      updateScopes: (clientId, scopes) => update(clientId, { scopes }),
+      updateRequireConfirmation: (clientId, requireConfirmation) =>
+        update(clientId, { requireConfirmation }),
+      revoke,
+    };
   }
 
-  return { useMcpConsent, useMcpConnections };
+  /**
+   * The approval logic, for the page `app.mcp.confirmRoute` points to. It
+   * reads the action from the URL. `McpConfirmAction` is built on it.
+   */
+  function useMcpConfirmAction(): McpConfirmActionState {
+    const actionId = React.useMemo(
+      () => new URLSearchParams(window.location.search).get("action") ?? "",
+      [],
+    );
+    const { state: action, setData } = useLoad(() => {
+      if (isFramed()) throw new Error(FRAMED_MESSAGE);
+      return call("actions/get", { actionId });
+    });
+    const [submitting, setSubmitting] = React.useState(false);
+    const [submitError, setSubmitError] = React.useState<string | null>(null);
+
+    async function decide(decision: "approve" | "deny") {
+      if (isFramed()) {
+        setSubmitError(FRAMED_MESSAGE);
+        return;
+      }
+      setSubmitting(true);
+      setSubmitError(null);
+      try {
+        const decided = await call(
+          decision === "approve" ? "actions/approve" : "actions/deny",
+          { actionId },
+        );
+        setData(() => decided);
+      } catch (e) {
+        setSubmitError(errorMessage(e));
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
+    return {
+      action,
+      submitting,
+      submitError,
+      approve: () => decide("approve"),
+      deny: () => decide("deny"),
+    };
+  }
+
+  return { useMcpConsent, useMcpConnections, useMcpConfirmAction };
 }
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;

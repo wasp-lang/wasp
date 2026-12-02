@@ -2368,6 +2368,12 @@ export default app({
 
 #### Properties
 
+##### confirmRoute?
+
+> `optional` **confirmRoute?**: `string`
+
+Name of the route where the app shows `<McpConfirmAction />` (from `wasp/client/mcp`), the page where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
+
 ##### consentRoute
 
 > **consentRoute**: `string`
@@ -2475,6 +2481,20 @@ Experimental.
 > **description**: `string`
 
 Written for the model: what the tool does, what it returns, and which tool to use next.
+
+##### destructive?
+
+> `optional` **destructive?**: `boolean` | { `describe`: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>; }
+
+The tool can't be undone, so a call waits for the user to approve it in your app (on [Mcp.confirmRoute](#confirmroute)), unless they turned confirmations off for that connection. Clients that can open web pages show the approval page themselves; others get a link to share. Only for actions: queries are always read-only. Your web app's calls to the operation never wait.
+
+`{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`), e.g. "Delete the short link summer-sale". Without it, the page shows the tool and its arguments.
+
+###### Default
+
+```ts
+false
+```
 
 ##### idempotent?
 

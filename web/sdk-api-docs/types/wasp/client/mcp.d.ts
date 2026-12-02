@@ -9,6 +9,7 @@
  */
 
 import type {
+  McpConfirmActionState,
   McpConnectionsState,
   McpConsent,
   McpCustomizationOptions,
@@ -82,4 +83,40 @@ export declare function useMcpConnections(): McpConnectionsState;
 /** The URL users add to their agent to connect it to your app. */
 export declare const mcpServerUrl: string;
 
-export type { McpConnectionsState, McpConsent, McpCustomizationOptions };
+/**
+ * The page where users approve or deny a destructive tool call. Render it on
+ * the page that `app.mcp.confirmRoute` points to. It reads the action from the
+ * URL. Approving runs the tool right away, once.
+ *
+ * Like {@link McpConsentForm}, it refuses to work inside a frame.
+ *
+ * @example
+ * ```tsx
+ * import { McpConfirmAction } from "wasp/client/mcp";
+ *
+ * export function ConfirmPage() {
+ *   return <McpConfirmAction />;
+ * }
+ * ```
+ *
+ * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+ */
+export declare function McpConfirmAction(
+  props: McpCustomizationOptions,
+): JSX.Element;
+
+/**
+ * The logic of {@link McpConfirmAction}, to build your own confirm page. It
+ * reads the action from the URL, so call it on the page that
+ * `app.mcp.confirmRoute` points to.
+ *
+ * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+ */
+export declare function useMcpConfirmAction(): McpConfirmActionState;
+
+export type {
+  McpConfirmActionState,
+  McpConnectionsState,
+  McpConsent,
+  McpCustomizationOptions,
+};

@@ -1,15 +1,24 @@
 // An McpStore that keeps everything in memory. For tests and local experiments:
 // it loses all connections when the process exits.
-import type { ConnectionRecord, ConnectionStore } from "./store";
+import { randomUUID } from "node:crypto";
+import type {
+  ConnectionRecord,
+  ConnectionStore,
+  PendingActionRecord,
+  PendingActionStore,
+} from "./store";
 
 export function createMemoryStore(): {
   connections: ConnectionStore;
+  pendingActions: PendingActionStore;
   /** Read-only view of the stored records, for tests. */
   readonly records: {
     connections: Map<string, ConnectionRecord>;
+    pendingActions: Map<string, PendingActionRecord>;
   };
 } {
   const connections = new Map<string, ConnectionRecord>();
+  const pendingActions = new Map<string, PendingActionRecord>();
   const copy = <T>(record: T | undefined): T | null =>
     record ? { ...record } : null;
 
@@ -59,8 +68,75 @@ export function createMemoryStore(): {
     },
   };
 
+  const pendingActionStore: PendingActionStore = {
+    async createPendingAction(record) {
+      const action: PendingActionRecord = {
+        ...record,
+        id: randomUUID(),
+        outcome: null,
+        approvedAt: null,
+        deniedAt: null,
+        reportedAt: null,
+        createdAt: new Date(),
+      };
+      pendingActions.set(action.id, action);
+      return { ...action };
+    },
+    async getPendingAction(id) {
+      const action = pendingActions.get(id);
+      return action ? { ...action } : null;
+    },
+    async findOpenPendingAction(connectionId, toolName, argsKey, now) {
+      const matches = [...pendingActions.values()]
+        .filter(
+          (a) =>
+            a.connectionId === connectionId &&
+            a.toolName === toolName &&
+            a.argsKey === argsKey &&
+            !a.reportedAt &&
+            (a.expiresAt > now || a.approvedAt !== null),
+        )
+        .sort(
+          (a, b) =>
+            a.createdAt.getTime() - b.createdAt.getTime() ||
+            a.id.localeCompare(b.id),
+        );
+      return matches[0] ? { ...matches[0] } : null;
+    },
+    async markPendingActionReported(id, now) {
+      const action = pendingActions.get(id);
+      if (action && !action.reportedAt) action.reportedAt = now;
+    },
+    async decidePendingAction(id, decision, now) {
+      const action = pendingActions.get(id);
+      if (
+        !action ||
+        action.approvedAt ||
+        action.deniedAt ||
+        action.expiresAt <= now
+      )
+        return false;
+      if (decision === "approved") action.approvedAt = now;
+      else action.deniedAt = now;
+      return true;
+    },
+    async deleteExpiredPendingActions(before) {
+      for (const [id, action] of pendingActions) {
+        if (action.expiresAt < before) pendingActions.delete(id);
+      }
+    },
+    async deletePendingAction(id) {
+      pendingActions.delete(id);
+    },
+    async setPendingActionOutcome(id, outcome) {
+      const action = pendingActions.get(id);
+      if (action) action.outcome = outcome;
+    },
+  };
+
   return {
     connections: connectionStore,
-    records: { connections },
+    pendingActions: pendingActionStore,
+    records: { connections, pendingActions },
   };
 }

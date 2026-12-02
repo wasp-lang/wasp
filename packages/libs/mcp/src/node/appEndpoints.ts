@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
 import type { AuthorizeParams } from "../views";
+import type { Confirmations } from "./confirmations";
 import { McpUserError } from "./errors";
 import {
   approveAuthorization,
@@ -19,6 +20,7 @@ import type { Runtime } from "./runtime";
 
 const query = z.string();
 const scopes = z.array(z.string());
+const actionBody = z.object({ actionId: z.string() });
 
 const AUTHORIZE_PARAMS = [
   "response_type",
@@ -49,7 +51,10 @@ type Handlers = {
   ) => Promise<McpAppEndpoints[E]["result"]>;
 };
 
-export function createAppEndpoints(rt: Runtime): Handlers {
+export function createAppEndpoints(
+  rt: Runtime,
+  confirmations: Confirmations,
+): Handlers {
   return {
     "authorize/describe": (userId, body) => {
       const b = parse(z.object({ query }), body);
@@ -60,10 +65,14 @@ export function createAppEndpoints(rt: Runtime): Handlers {
       );
     },
     "authorize/approve": (userId, body) => {
-      const b = parse(z.object({ query, scopes }), body);
+      const b = parse(
+        z.object({ query, scopes, requireConfirmation: z.boolean() }),
+        body,
+      );
       return approveAuthorization(rt, userId, {
         params: parseAuthorizeParams(b.query),
         scopes: b.scopes,
+        requireConfirmation: b.requireConfirmation,
       });
     },
     "authorize/deny": async (_userId, body) => {
@@ -82,6 +91,7 @@ export function createAppEndpoints(rt: Runtime): Handlers {
           z.object({
             clientId: z.string(),
             scopes: scopes.optional(),
+            requireConfirmation: z.boolean().optional(),
           }),
           body,
         ),
@@ -94,6 +104,15 @@ export function createAppEndpoints(rt: Runtime): Handlers {
       );
       return {};
     },
+    "actions/get": (userId, body) =>
+      confirmations.getPendingAction(userId, parse(actionBody, body).actionId),
+    "actions/approve": (userId, body) =>
+      confirmations.approvePendingAction(
+        userId,
+        parse(actionBody, body).actionId,
+      ),
+    "actions/deny": (userId, body) =>
+      confirmations.denyPendingAction(userId, parse(actionBody, body).actionId),
   };
 }
 

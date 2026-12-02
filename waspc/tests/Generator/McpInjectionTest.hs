@@ -15,7 +15,7 @@ spec_GeneratorMcpInjectionTest =
     it "adds the MCP entities and the user entity's relation to connections" $ do
       let entities = inject Psl.Model.Int []
       map AS.Entity.getName entities
-        `shouldBe` ["User", "Task", "McpConnection"]
+        `shouldBe` ["User", "Task", "McpConnection", "McpPendingAction"]
       fieldNames (entityNamed "User" entities) `shouldBe` ["id", "mcpConnections"]
       fieldNames (entityNamed "McpConnection" entities)
         `shouldBe` [ "id",
@@ -25,10 +25,12 @@ spec_GeneratorMcpInjectionTest =
                      "clientName",
                      "scopes",
                      "requestedScopes",
+                     "requireConfirmation",
                      "refreshGeneration",
                      "createdAt",
                      "lastUsedAt",
-                     "revokedAt"
+                     "revokedAt",
+                     "pendingActions"
                    ]
 
     it "gives connections a userId of the user entity's id type, with its native db type" $ do

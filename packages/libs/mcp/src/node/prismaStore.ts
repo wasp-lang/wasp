@@ -1,9 +1,14 @@
-// An McpStore backed by the McpConnection
-// model Wasp adds to the app's Prisma schema (waspc's DbGenerator.Mcp).
+// An McpStore backed by the McpConnection and McpPendingAction
+// models Wasp adds to the app's Prisma schema (waspc's DbGenerator.Mcp).
 //
 // The models work on every database Wasp supports: lists and JSON are stored
 // as text, because Prisma has no scalar lists or JSON columns on SQLite.
-import type { ConnectionStore, McpStore } from "./store";
+import type {
+  ConnectionStore,
+  McpStore,
+  PendingActionRecord,
+  PendingActionStore,
+} from "./store";
 
 /** A Prisma model delegate. The generated client's types differ per app, so they're loose here. */
 export type McpPrismaDelegate = {
@@ -13,11 +18,13 @@ export type McpPrismaDelegate = {
   create(args: unknown): Promise<any>;
   update(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
+  deleteMany(args: unknown): Promise<{ count: number }>;
 };
 
 /** The app's Prisma client: only the MCP models are used. */
 export type McpPrismaClient = {
   mcpConnection: McpPrismaDelegate;
+  mcpPendingAction: McpPrismaDelegate;
 };
 
 export type McpPrismaStoreOptions = {
@@ -39,6 +46,29 @@ const connectionFromRow = (row: any) =>
     requestedScopes: toList(row.requestedScopes),
   };
 
+// Pending actions get their user from the connection.
+const withUserId = { connection: { select: { userId: true } } };
+
+const pendingActionFromRow = (row: any): PendingActionRecord | null => {
+  if (!row) return null;
+  const { connection, ...rest } = row;
+  return {
+    ...rest,
+    userId: String(connection.userId),
+    args: JSON.parse(row.args),
+    summary: JSON.parse(row.summary),
+    outcome: row.outcome === null ? null : JSON.parse(row.outcome),
+  };
+};
+
+const pendingFields = ({
+  userId: _userId,
+  ...rest
+}: Omit<
+  PendingActionRecord,
+  "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt" | "createdAt"
+>) => rest;
+
 /** Prisma's error for a unique constraint violation. */
 const isUniqueViolation = (e: unknown) =>
   typeof e === "object" &&
@@ -50,6 +80,7 @@ export function createPrismaStore(
   options: McpPrismaStoreOptions = {},
 ): McpStore {
   const connection = prisma.mcpConnection;
+  const pendingAction = prisma.mcpPendingAction;
   const userIdToDb = options.userIdToDb ?? ((id: string) => id);
 
   const connections: ConnectionStore = {
@@ -116,5 +147,69 @@ export function createPrismaStore(
     },
   };
 
-  return { connections };
+  const pendingActions: PendingActionStore = {
+    async createPendingAction(record) {
+      const created = pendingActionFromRow(
+        await pendingAction.create({
+          include: withUserId,
+          data: {
+            ...pendingFields(record),
+            args: JSON.stringify(record.args),
+            summary: JSON.stringify(record.summary),
+          },
+        }),
+      );
+      return created!;
+    },
+    async getPendingAction(id) {
+      return pendingActionFromRow(
+        await pendingAction.findUnique({
+          where: { id },
+          include: withUserId,
+        }),
+      );
+    },
+    async findOpenPendingAction(connectionId, toolName, argsKey, now) {
+      return pendingActionFromRow(
+        await pendingAction.findFirst({
+          where: {
+            connectionId,
+            toolName,
+            argsKey,
+            reportedAt: null,
+            OR: [{ expiresAt: { gt: now } }, { approvedAt: { not: null } }],
+          },
+          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          include: withUserId,
+        }),
+      );
+    },
+    async markPendingActionReported(id, now) {
+      await pendingAction.updateMany({
+        where: { id, reportedAt: null },
+        data: { reportedAt: now },
+      });
+    },
+    async decidePendingAction(id, decision, now) {
+      const { count } = await pendingAction.updateMany({
+        where: { id, approvedAt: null, deniedAt: null, expiresAt: { gt: now } },
+        data: decision === "approved" ? { approvedAt: now } : { deniedAt: now },
+      });
+      return count === 1;
+    },
+    async deleteExpiredPendingActions(before) {
+      await pendingAction.deleteMany({ where: { expiresAt: { lt: before } } });
+    },
+    async deletePendingAction(id) {
+      await pendingAction.deleteMany({ where: { id } });
+    },
+    async setPendingActionOutcome(id, outcome) {
+      await pendingAction.update({
+        where: { id },
+        data: { outcome: JSON.stringify(outcome) },
+      });
+    },
+  };
+
+  return { connections, pendingActions };
 }

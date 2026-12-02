@@ -18,6 +18,7 @@ export function principalFromConnection(
     clientId: connection.clientId,
     clientName: connection.clientName,
     scopes: connection.scopes,
+    requireConfirmation: connection.requireConfirmation,
   };
 }
 

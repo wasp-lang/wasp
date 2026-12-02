@@ -25,6 +25,7 @@ export type AuthCodePayload = {
   scopes: string[];
   requestedScopes: string[];
   resource: string;
+  requireConfirmation: boolean;
   exp: number;
 };
 
@@ -127,6 +128,7 @@ async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
     clientName: code.clientName,
     scopes: code.scopes,
     requestedScopes: code.requestedScopes,
+    requireConfirmation: code.requireConfirmation,
     createdAt: now,
   });
   if (!created) {

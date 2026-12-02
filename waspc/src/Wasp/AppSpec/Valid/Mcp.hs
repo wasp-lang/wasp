@@ -45,6 +45,7 @@ validateMcp spec app = case App.mcp app of
         validateConsentRoute spec mcp,
         validateScopes mcp,
         validateInitialScopes mcp,
+        validateConfirmations spec mcp exposedTools,
         validateToolNames mcp exposedTools,
         concatMap (uncurry (validateTool mcp)) exposedTools,
         maybe [] (validateEntitiesForMcp spec) (App.auth app),
@@ -63,6 +64,20 @@ validateInstructions mcp =
 validateConsentRoute :: AppSpec -> Mcp -> [ValidationError]
 validateConsentRoute spec mcp =
   validateLoggedInRoute spec "app.mcp.consentRoute" "it shows the consent form to a logged-in user, and it's the OAuth authorization endpoint" (Mcp.consentRoute mcp)
+
+-- | Destructive tools wait on the confirm page.
+validateConfirmations :: AppSpec -> Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateConfirmations spec mcp tools =
+  [ GenericValidationError $
+      "The MCP tool '"
+        ++ AS.Operation.getMcpToolName op tool
+        ++ "' is destructive, so it waits for the user's approval: set app.mcp.confirmRoute (the page with <McpConfirmAction />)."
+  | (op, tool) <- take 1 destructiveTools,
+    isNothing (Mcp.confirmRoute mcp)
+  ]
+    ++ maybe [] (validateLoggedInRoute spec "app.mcp.confirmRoute" "it shows a destructive tool call to the logged-in user who approves it") (Mcp.confirmRoute mcp)
+  where
+    destructiveTools = filter (Expose.isDestructive . snd) tools
 
 validateLoggedInRoute :: AppSpec -> String -> String -> Ref Route.Route -> [ValidationError]
 validateLoggedInRoute spec fieldName why routeRef =
@@ -186,6 +201,12 @@ validateTool mcp op tool =
              ++ "', which isn't declared in app.mcp.scopes."
        | Just scopeName <- [Expose.scope tool],
          scopeName `notElem` map Mcp.name (Mcp.getScopes mcp)
+       ]
+    ++ [ GenericValidationError $
+           describeOperation op
+             ++ " sets expose.mcp.destructive, but queries are read-only. Make it an action if it changes data."
+       | AS.Operation.isQuery op,
+         Expose.isDestructive tool
        ]
     ++ [ GenericValidationError $
            "The MCP tool '"

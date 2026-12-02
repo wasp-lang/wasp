@@ -34,7 +34,7 @@ import Wasp.Util.Js (makeJsStringLiteral)
 mcpAppRouteInRootRouter :: String
 mcpAppRouteInRootRouter = "mcp-app"
 
--- | Seals OAuth codes and tokens.
+-- | Seals OAuth codes and tokens and signs `requestState`.
 mcpSecretEnvVarName :: String
 mcpSecretEnvVarName = "MCP_SECRET"
 
@@ -70,6 +70,7 @@ genMcpIndex spec mcp auth =
           "consentPathLiteral" .= makeJsStringLiteral (AS.Route.path consentRoute),
           "userIdFromString" .= userIdFromString "userId",
           "scopesLiteral" .= scopesLiteral (AS.Mcp.getScopes mcp),
+          "confirmPathLiteral" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
           "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
           "initialScopesLiteral" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
@@ -99,7 +100,9 @@ toolData (op, tool) =
       -- Queries are read-only; actions aren't.
       "readOnly" .= jsBool (AS.Operation.isQuery op),
       "idempotent" .= jsBool (fromMaybe False $ AS.Expose.idempotent tool),
-      "openWorld" .= jsBool (fromMaybe False $ AS.Expose.openWorld tool)
+      "openWorld" .= jsBool (fromMaybe False $ AS.Expose.openWorld tool),
+      "destructive" .= jsBool (AS.Expose.isDestructive tool),
+      "describe" .= schemaImport "Describe" (AS.Expose.describe tool)
     ]
   where
     operationName = AS.Operation.getName op

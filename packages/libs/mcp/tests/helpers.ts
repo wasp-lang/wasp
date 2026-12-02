@@ -3,6 +3,9 @@
 import {
   Client,
   StreamableHTTPClientTransport,
+  type ClientCapabilities,
+  type ElicitRequest,
+  type ElicitResult,
 } from "@modelcontextprotocol/client";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -85,6 +88,12 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
       scope: "notes:write",
+      destructive: {
+        describe: ({ id }) => ({
+          title: `Delete note ${id}`,
+          details: notes.find((n) => n.id === id)?.text,
+        }),
+      },
       operation: async ({ id }, context: { user: User }) => {
         const index = notes.findIndex(
           (n) => n.id === id && n.userId === context.user.id,
@@ -129,6 +138,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       serverUrl: SERVER_URL,
       frontendUrl: FRONTEND_URL,
       consentPath: "/mcp/connect",
+      confirmPath: (id) => `/mcp/confirm?action=${id}`,
     },
     store,
     getUser: async (id) => users.get(id)!,
@@ -140,6 +150,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       redirect_uris: [REDIRECT_URI],
     }),
     log: () => {},
+    confirmation: { waitMs: 300, pollMs: 10, maxWaits: 3 },
     ...overrides,
   };
   const mcp = createWaspMcp(config);
@@ -155,6 +166,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     opts: {
       scopes?: string[];
       requested?: string[];
+      requireConfirmation?: boolean;
     } = {},
   ) {
     const verifier = randomBytes(32).toString("base64url");
@@ -171,6 +183,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     const { redirectTo } = await mcp.user.approveAuthorization(userId, {
       params,
       scopes: opts.scopes ?? ["notes:write"],
+      requireConfirmation: opts.requireConfirmation ?? true,
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     const res = await send("/mcp/oauth/token", {
@@ -193,6 +206,10 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
   }
 
   type ConnectOptions = {
+    capabilities?: ClientCapabilities;
+    onElicit?: (
+      params: ElicitRequest["params"],
+    ) => ElicitResult | Promise<ElicitResult>;
     era?: "modern" | "legacy";
   };
 
@@ -214,10 +231,15 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     const client = new Client(
       { name: "test", version: "1.0.0" },
       {
-        capabilities: {},
+        capabilities: opts.capabilities ?? {},
         versionNegotiation: { mode: opts.era === "legacy" ? "legacy" : "auto" },
       },
     );
+    if (opts.onElicit && opts.capabilities?.elicitation) {
+      client.setRequestHandler("elicitation/create", (request) =>
+        opts.onElicit!(request.params),
+      );
+    }
     await client.connect(transport);
     return {
       client,

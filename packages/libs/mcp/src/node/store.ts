@@ -18,6 +18,7 @@ export type ConnectionRecord = {
   scopes: string[];
   /** The ceiling for later edits on the connections page. */
   requestedScopes: string[];
+  requireConfirmation: boolean;
   /**
    * Bumped each time a code is exchanged or a refresh token is used. Codes
    * and refresh tokens carry the generation they expect, so each works once.
@@ -27,6 +28,27 @@ export type ConnectionRecord = {
   lastUsedAt: Date | null;
   revokedAt: Date | null;
 };
+
+export type PendingActionRecord = {
+  id: string;
+  /** The connection's user. Prisma stores read it from the connection. */
+  userId: string;
+  connectionId: string;
+  toolName: string;
+  args: unknown;
+  /** SHA-256 of the args' canonical JSON: finds an identical earlier call. */
+  argsKey: string;
+  summary: { title: string; details?: string };
+  outcome: unknown;
+  expiresAt: Date;
+  approvedAt: Date | null;
+  deniedAt: Date | null;
+  /** When the agent was told the outcome. Each outcome is reported once. */
+  reportedAt: Date | null;
+  createdAt: Date;
+};
+
+type New<T extends { id: string }> = Omit<T, "id">;
 
 export interface ConnectionStore {
   getConnection(id: string): Promise<ConnectionRecord | null>;
@@ -52,7 +74,11 @@ export interface ConnectionStore {
     patch: Partial<
       Pick<
         ConnectionRecord,
-        "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
+        | "clientName"
+        | "scopes"
+        | "requestedScopes"
+        | "requireConfirmation"
+        | "lastUsedAt"
       >
     >,
   ): Promise<void>;
@@ -66,6 +92,43 @@ export interface ConnectionStore {
   revokeConnection(id: string, now: Date): Promise<void>;
 }
 
+export interface PendingActionStore {
+  createPendingAction(
+    record: Omit<
+      New<PendingActionRecord>,
+      "outcome" | "approvedAt" | "deniedAt" | "reportedAt" | "createdAt"
+    >,
+  ): Promise<PendingActionRecord>;
+  getPendingAction(id: string): Promise<PendingActionRecord | null>;
+  /**
+   * The oldest action for the same call whose outcome the agent hasn't heard
+   * yet: unexpired, or approved (its outcome is still owed). Oldest, so
+   * concurrent identical calls all settle on the same one.
+   */
+  findOpenPendingAction(
+    connectionId: string,
+    toolName: string,
+    argsKey: string,
+    now: Date,
+  ): Promise<PendingActionRecord | null>;
+  markPendingActionReported(id: string, now: Date): Promise<void>;
+  /**
+   * Records the decision if the action is still undecided and unexpired, in
+   * one update. False otherwise: a double click can't run a tool twice, and an
+   * expired action can't be approved.
+   */
+  decidePendingAction(
+    id: string,
+    decision: "approved" | "denied",
+    now: Date,
+  ): Promise<boolean>;
+  setPendingActionOutcome(id: string, outcome: unknown): Promise<void>;
+  deletePendingAction(id: string): Promise<void>;
+  /** Deletes every action that expired before `before`. */
+  deleteExpiredPendingActions(before: Date): Promise<void>;
+}
+
 export type McpStore = {
   connections: ConnectionStore;
+  pendingActions: PendingActionStore;
 };
