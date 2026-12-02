@@ -7,6 +7,13 @@ module Wasp.Cli.Command
     getConsole,
     CommandError (..),
     commandError,
+    compileCommandError,
+    errorMessage,
+    reportCommandError,
+    reportErrorsIfAny,
+    reportWarningsIfAny,
+    compilationWarningsTitle,
+    formatErrorOrWarningMessages,
 
     -- * Requirements
 
@@ -29,7 +36,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (guard)
+import Control.Monad (guard, unless)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -37,12 +44,14 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
+import Data.List (intercalate)
 import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Util.IO.Process (OutputStream (Stdout))
+import Wasp.Project.Common (CompileError, CompileWarning)
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -59,7 +68,7 @@ runCommand console cmd =
       console.writeRawOutput Stdout "Aborted.\n"
       exitFailure
     Right (Left cmdError) -> do
-      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
+      reportCommandError console.reporter cmdError
       exitFailure
     Right (Right _) -> return ()
 
@@ -68,10 +77,64 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
+data CommandError = CommandError
+  { _errorTitle :: !String,
+    _errors :: ![String],
+    _warnings :: ![String],
+    -- | A failed compile is printed in its own way: the errors and the
+    -- warnings come first, each under their own title, and the headline comes
+    -- last, with this text under it. 'Nothing' for all the other errors.
+    _compileSummary :: !(Maybe String)
+  }
 
 commandError :: String -> String -> CommandError
-commandError title message = CommandError {_errorTitle = title, _errorMsg = message}
+commandError headline message =
+  CommandError
+    { _errorTitle = headline,
+      _errors = [message],
+      _warnings = [],
+      _compileSummary = Nothing
+    }
+
+compileCommandError :: String -> [CompileError] -> [CompileWarning] -> String -> CommandError
+compileCommandError headline errors warnings summary =
+  CommandError
+    { _errorTitle = headline,
+      _errors = errors,
+      _warnings = warnings,
+      _compileSummary = Just summary
+    }
+
+errorMessage :: CommandError -> String
+errorMessage = intercalate "\n" . _errors
+
+reportCommandError :: Reporter -> CommandError -> IO ()
+reportCommandError reporter cmdError = case _compileSummary cmdError of
+  Nothing -> reporter.send $ Msg.Failure (_errorTitle cmdError) (errorMessage cmdError)
+  Just compileSummary -> do
+    reportErrorsIfAny reporter $ _errors cmdError
+    reportWarningsIfAny reporter $ _warnings cmdError
+    reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
+
+reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
+reportWarningsIfAny reporter warns = do
+  unless (null warns)
+    $ reporter.send
+    $ Msg.Warning compilationWarningsTitle
+    $ formatErrorOrWarningMessages warns
+
+reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
+reportErrorsIfAny reporter errs = do
+  unless (null errs)
+    $ reporter.send
+    $ Msg.Failure "Your wasp project failed to compile"
+    $ formatErrorOrWarningMessages errs
+
+formatErrorOrWarningMessages :: [String] -> String
+formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
+
+compilationWarningsTitle :: String
+compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
