@@ -26,8 +26,8 @@ Use a pooled connection for the server's queries when:
 
 Your database provider gives you two connection strings. You'll put each one in its own env variable in your production environment:
 
-- The **pooled** connection string (usually `DATABASE_URL`). The Wasp server uses it for all its queries.
-- The **direct** connection string (usually `DIRECT_URL`). Only the command that applies migrations uses it, by running with `DATABASE_URL` set to the value of `DIRECT_URL`.
+- The **pooled** connection string (usually `DATABASE_URL`). The Wasp server uses it for all its queries. Copy it from your provider's Prisma instructions, since some poolers need extra parameters. For example, [Supabase's transaction-mode pooler](https://supabase.com/docs/guides/database/prisma) needs `?pgbouncer=true` at the end.
+- The **direct** connection string (usually `DIRECT_URL`). Only the command that applies migrations uses it, by running with `DATABASE_URL` set to the value of `DIRECT_URL`. If your host can't reach the direct connection (for example, Supabase's is IPv6-only unless you enable their IPv4 add-on), use the provider's session-mode pooler connection string here instead: it also supports migrations.
 
 :::caution Don't add `directUrl` to your Prisma schema
 
@@ -67,6 +67,10 @@ Some platforms let you run your own command when you deploy, for example a build
 cd .wasp/out/server && DATABASE_URL=$DIRECT_URL npm run db-migrate-prod
 ```
 
-Make sure the platform then starts the server without `npm run start-production`, since that script would apply the migrations again with the pooled `DATABASE_URL`.
+Then, if your platform has a start command, change it too. The usual one, `npm run start-production`, will try to apply migrations again. Instead, you should use this, which only starts the server:
 
-Our [Vercel guide](./cloud-providers/vercel.md) uses this approach, with `POSTGRES_URL_NON_POOLING` (which Vercel's Supabase integration provides) as the direct connection string.
+```bash
+cd .wasp/out/server && NODE_ENV=production npm run start
+```
+
+Our [Vercel guide](./cloud-providers/vercel.md) uses this approach, with `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler, which Vercel's Supabase integration provides) as the connection string for migrations.

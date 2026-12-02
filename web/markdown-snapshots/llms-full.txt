@@ -13749,9 +13749,13 @@ Many managed PostgreSQL services (for example Supabase, Neon, or Prisma Postgres
 
 Wasp has a single env variable for the database connection, `DATABASE_URL`, and uses it for both your runtime queries and running your migrations when the server starts.
 
-Migrations need a direct connection: **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
+Migrations need a direct connection, or a pooler in session mode; **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
 
 Until then, **use the direct connection string for everything**: set `DATABASE_URL` to it and ignore the pooled one. This works with every deployment method, including Wasp Deploy and the generated `Dockerfile`.
+
+:::note[If your host only supports IPv4]
+Some providers only offer their direct connection over IPv6. For example, [Supabase's direct connection](https://supabase.com/docs/guides/database/connecting-to-postgres) needs IPv6 unless you enable their IPv4 add-on. If your server's host only supports IPv4, use the provider's **session-mode** pooler connection string instead: it works over IPv4 and supports migrations.
+:::
 
 The trade-off is that the server's queries bypass the pooler too. Each server instance keeps its own pool of open connections, and managed services cap the number of direct connections. Check your provider's limit before you run several server instances. To make each instance use fewer connections, add the [`connection_limit`](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool) parameter to the connection string, for example `?connection_limit=5`.
 
@@ -20915,8 +20919,8 @@ Use a pooled connection for the server's queries when:
 
 Your database provider gives you two connection strings. You'll put each one in its own env variable in your production environment:
 
-- The **pooled** connection string (usually `DATABASE_URL`). The Wasp server uses it for all its queries.
-- The **direct** connection string (usually `DIRECT_URL`). Only the command that applies migrations uses it, by running with `DATABASE_URL` set to the value of `DIRECT_URL`.
+- The **pooled** connection string (usually `DATABASE_URL`). The Wasp server uses it for all its queries. Copy it from your provider's Prisma instructions, since some poolers need extra parameters. For example, [Supabase's transaction-mode pooler](https://supabase.com/docs/guides/database/prisma) needs `?pgbouncer=true` at the end.
+- The **direct** connection string (usually `DIRECT_URL`). Only the command that applies migrations uses it, by running with `DATABASE_URL` set to the value of `DIRECT_URL`. If your host can't reach the direct connection (for example, Supabase's is IPv6-only unless you enable their IPv4 add-on), use the provider's session-mode pooler connection string here instead: it also supports migrations.
 
 :::caution[Don't add directUrl to your Prisma schema]
 Many providers' Prisma guides also tell you to add `directUrl = env("DIRECT_URL")` to the `datasource` block in `schema.prisma`. Skip that step. Wasp doesn't set `DIRECT_URL` in development, so `wasp start` and the `wasp db` commands would fail.
@@ -20954,9 +20958,13 @@ Some platforms let you run your own command when you deploy, for example a build
 cd .wasp/out/server && DATABASE_URL=$DIRECT_URL npm run db-migrate-prod
 ```
 
-Make sure the platform then starts the server without `npm run start-production`, since that script would apply the migrations again with the pooled `DATABASE_URL`.
+Then, if your platform has a start command, change it too. The usual one, `npm run start-production`, will try to apply migrations again. Instead, you should use this, which only starts the server:
 
-Our [Vercel guide](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel) uses this approach, with `POSTGRES_URL_NON_POOLING` (which Vercel's Supabase integration provides) as the direct connection string.
+```bash
+cd .wasp/out/server && NODE_ENV=production npm run start
+```
+
+Our [Vercel guide](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel) uses this approach, with `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler, which Vercel's Supabase integration provides) as the connection string for migrations.
 
 
 ## Deployment / Self-Hosted / CapRover
