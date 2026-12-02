@@ -13,7 +13,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 This guide shows you how to send your Wasp server's database queries through a connection pooler, while migrations keep using a direct connection to the database.
 
-Wasp doesn't have built-in support for a separate migration URL yet, so this setup needs a few manual steps. Before you follow it, read [Connection poolers](../../deployment/database.md#connection-poolers) in the database docs: for most apps, using the direct connection string for everything is simpler and works just as well for most apps.
+Wasp doesn't have built-in support for a separate migration URL yet, so this setup needs a few manual steps. Before you follow it, read [Connection poolers](../../deployment/database.md#connection-poolers) in the database docs: for most apps, using the direct connection string for everything is simpler and works just as well.
 
 ## When you need this
 
