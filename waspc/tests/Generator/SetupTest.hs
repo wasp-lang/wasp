@@ -36,3 +36,25 @@ spec_prerequisites =
     transitivePrerequisites step =
       iterate (\steps -> nub $ steps ++ concatMap prerequisites steps) (prerequisites step)
         !! length allSetupSteps
+
+spec_setupContext :: Spec
+spec_setupContext =
+  describe "SetupContext" $ do
+    it "records the steps that ran" $
+      let context =
+            recordStepOutcome GeneratePrismaClient StepSkipped
+              . recordStepOutcome InstallNpmDeps StepRan
+              $ initialSetupContext []
+       in (didStepRun InstallNpmDeps context, didStepRun GeneratePrismaClient context)
+            `shouldBe` (True, False)
+
+spec_isPrismaSchemaFormatNeeded :: Spec
+spec_isPrismaSchemaFormatNeeded =
+  describe "isPrismaSchemaFormatNeeded" $ do
+    it "skips formatting a schema that is unchanged since it was last formatted" $
+      isPrismaSchemaFormatNeeded (initialSetupContext []) True `shouldBe` False
+    it "formats a schema that changed since it was last formatted" $
+      isPrismaSchemaFormatNeeded (initialSetupContext []) False `shouldBe` True
+    it "formats the schema again after npm install ran" $
+      isPrismaSchemaFormatNeeded (recordStepOutcome InstallNpmDeps StepRan $ initialSetupContext []) True
+        `shouldBe` True

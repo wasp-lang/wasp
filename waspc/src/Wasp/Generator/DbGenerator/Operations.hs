@@ -2,6 +2,7 @@ module Wasp.Generator.DbGenerator.Operations
   ( migrateDevAndCopyToSource,
     generatePrismaClient,
     formatSchema,
+    formatSchemaAndRecordChecksum, -- Exported for testing.
     checkIfSchemaMatchesDb,
     SchemaDbMatch (..),
     writeDbSchemaChecksumToFile,
@@ -14,10 +15,12 @@ module Wasp.Generator.DbGenerator.Operations
   )
 where
 
+import Control.Monad (when)
 import Control.Monad.Catch (catch)
 import Control.Monad.Except (ExceptT (..), runExceptT)
 import Control.Monad.Extra (whenM)
 import Control.Monad.IO.Class (liftIO)
+import Data.Either (isRight)
 import qualified Data.Text as T
 import qualified Path as P
 import StrongPath (Abs, Dir, File, Path', Rel, (</>))
@@ -34,6 +37,7 @@ import Wasp.Generator.DbGenerator.Common
     dbMigrationsDirInDbRootDir,
     dbRootDirInGeneratedAppDir,
     dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir,
+    dbSchemaChecksumOnLastFormatFileInGeneratedAppDir,
     dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
     dbSchemaFileInGeneratedAppDir,
     getOnLastDbConcurrenceChecksumFileRefreshAction,
@@ -176,11 +180,25 @@ generatePrismaClient generatedAppDir = runExceptT $ do
 
 -- | Formats schema.prisma in place, without printing Prisma's output unless it fails.
 formatSchema :: Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
-formatSchema generatedAppDir = do
-  (exitCode, output) <- Job.run $ Job.captureOutput $ DbJobs.formatSchema generatedAppDir
-  return $ case exitCode of
-    ExitSuccess -> Right ()
-    ExitFailure code -> Left $ "Prisma schema formatting failed with exit code " ++ show code ++ ":\n" ++ T.unpack output
+formatSchema generatedAppDir = formatSchemaAndRecordChecksum runPrismaFormat generatedAppDir
+  where
+    runPrismaFormat = do
+      (exitCode, output) <- Job.run $ Job.captureOutput $ DbJobs.formatSchema generatedAppDir
+      return $ case exitCode of
+        ExitSuccess -> Right ()
+        ExitFailure code -> Left $ "Prisma schema formatting failed with exit code " ++ show code ++ ":\n" ++ T.unpack output
+
+-- | Runs the given formatting of schema.prisma, and records the checksum of the
+-- formatted schema if it succeeds.
+formatSchemaAndRecordChecksum :: IO (Either String ()) -> Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
+formatSchemaAndRecordChecksum format generatedAppDir = do
+  -- We remove the checksum file first, so if formatting fails or gets interrupted,
+  -- the next compile formats the schema again.
+  removeDbSchemaChecksumFile generatedAppDir dbSchemaChecksumOnLastFormatFileInGeneratedAppDir
+  result <- format
+  when (isRight result) $
+    writeDbSchemaChecksumToFile generatedAppDir dbSchemaChecksumOnLastFormatFileInGeneratedAppDir
+  return result
 
 data SchemaDbMatch
   = SchemaMatchesDb

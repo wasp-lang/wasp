@@ -3,6 +3,7 @@ module Wasp.Generator.DbGenerator.Common
     dbSchemaFileFromGeneratedAppComponentDir,
     dbRootDirInGeneratedAppDir,
     dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir,
+    dbSchemaChecksumOnLastFormatFileInGeneratedAppDir,
     dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
     dbSchemaFileInDbTemplatesDir,
     dbTemplatesDirInTemplatesDir,
@@ -12,6 +13,7 @@ module Wasp.Generator.DbGenerator.Common
     ResetArgs (..),
     RefreshOnLastDbConcurrenceChecksumFile (..),
     DbSchemaChecksumOnLastDbConcurrenceFile,
+    DbSchemaChecksumOnLastFormatFile,
     DbSchemaChecksumOnLastGenerateFile,
     PrismaDbSchema,
     dbSchemaFileInGeneratedAppDir,
@@ -46,6 +48,13 @@ instance DbSchemaChecksumFile DbSchemaChecksumOnLastDbConcurrenceFile
 data DbSchemaChecksumOnLastGenerateFile
 
 instance DbSchemaChecksumFile DbSchemaChecksumOnLastGenerateFile
+
+-- | This file represents the checksum of the Prisma db schema
+-- at the point at which `prisma format` last formatted it. It is used
+-- to know if we need to format schema.prisma again during web app generation or not.
+data DbSchemaChecksumOnLastFormatFile
+
+instance DbSchemaChecksumFile DbSchemaChecksumOnLastFormatFile
 
 dbRootDirInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (Dir DbRootDir)
 dbRootDirInGeneratedAppDir = [reldir|db|]
@@ -85,6 +94,12 @@ dbSchemaChecksumOnLastGenerateFileInDbRootDir = [relfile|schema.prisma.wasp-gene
 
 dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (File DbSchemaChecksumOnLastGenerateFile)
 dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir = dbRootDirInGeneratedAppDir </> dbSchemaChecksumOnLastGenerateFileInDbRootDir
+
+dbSchemaChecksumOnLastFormatFileInDbRootDir :: Path' (Rel DbRootDir) (File DbSchemaChecksumOnLastFormatFile)
+dbSchemaChecksumOnLastFormatFileInDbRootDir = [relfile|schema.prisma.wasp-format-checksum|]
+
+dbSchemaChecksumOnLastFormatFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (File DbSchemaChecksumOnLastFormatFile)
+dbSchemaChecksumOnLastFormatFileInGeneratedAppDir = dbRootDirInGeneratedAppDir </> dbSchemaChecksumOnLastFormatFileInDbRootDir
 
 data MigrateArgs = MigrateArgs
   { _migrationName :: Maybe String,
