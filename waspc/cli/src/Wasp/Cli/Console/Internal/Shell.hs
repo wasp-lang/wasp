@@ -13,6 +13,7 @@ module Wasp.Cli.Console.Internal.Shell
     writeRawOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
+    getShell,
     isOutputTerminal,
     isPromptInputEOF,
     putStrFlush,
@@ -64,6 +65,9 @@ getInteractiveTerminal shell = do
       then Just $ InteractiveTerminal shell
       else Nothing
 
+getShell :: InteractiveTerminal -> Shell
+getShell (InteractiveTerminal shell) = shell
+
 isOutputTerminal :: Shell -> IO Bool
 isOutputTerminal Shell = hIsTerminalDevice stdout
 
@@ -74,10 +78,10 @@ isPromptInputEOF :: IOError -> Bool
 isPromptInputEOF e = isEOFError e && ioeGetHandle e == Just stdin
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: InteractiveTerminal -> String -> IO ()
-putStrFlush (InteractiveTerminal _) msg = do
+putStrFlush :: Shell -> String -> IO ()
+putStrFlush Shell msg = do
   putStr msg
   hFlush stdout
 
-readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal _) = getLine
+readLine :: Shell -> IO String
+readLine Shell = getLine
