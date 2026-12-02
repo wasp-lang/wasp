@@ -362,22 +362,19 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
 
 .docs-wrapper .markdown h3,
 .blog-wrapper .markdown h3 {
-  font-size: 18px;
+  font-size: 20px;
   margin-top: calc(1.2em * var(--lh));
   margin-bottom: calc(0.4em * var(--lh));
 }
 
-.docs-wrapper .markdown h4,
-.blog-wrapper .markdown h4 {
-  font-size: 16px;
-}
-
+/* Deeper headings stay at body size, so they never look smaller than the text under them. */
 .docs-wrapper .markdown h4,
 .docs-wrapper .markdown h5,
 .docs-wrapper .markdown h6,
 .blog-wrapper .markdown h4,
 .blog-wrapper .markdown h5,
 .blog-wrapper .markdown h6 {
+  font-size: 1em;
   margin-top: calc(1em * var(--lh));
   margin-bottom: calc(0.4em * var(--lh));
 }
