@@ -13749,7 +13749,7 @@ Many managed PostgreSQL services (for example Supabase, Neon, or Prisma Postgres
 
 Wasp has a single env variable for the database connection, `DATABASE_URL`, and uses it for both your runtime queries and running your migrations when the server starts.
 
-Since migrations need a direct connection; **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
+Migrations need a direct connection: **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
 
 Until then, **use the direct connection string for everything**: set `DATABASE_URL` to it and ignore the pooled one. This works with every deployment method, including Wasp Deploy and the generated `Dockerfile`.
 
@@ -20902,7 +20902,7 @@ This guide depends on external libraries or services, so it may become outdated 
 
 This guide shows you how to send your Wasp server's database queries through a connection pooler, while migrations keep using a direct connection to the database.
 
-Wasp doesn't have built-in support for a separate migration URL yet, so this setup needs a few manual steps. Before you follow it, read [Connection poolers](https://wasp.sh/docs/deployment/database#connection-poolers) in the database docs: for most apps, using the direct connection string for everything is simpler and works just as well for most apps.
+Wasp doesn't have built-in support for a separate migration URL yet, so this setup needs a few manual steps. Before you follow it, read [Connection poolers](https://wasp.sh/docs/deployment/database#connection-poolers) in the database docs: for most apps, using the direct connection string for everything is simpler and works just as well.
 
 ### When you need this
 
