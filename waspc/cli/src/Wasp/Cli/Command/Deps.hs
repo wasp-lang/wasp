@@ -9,6 +9,7 @@ import qualified Data.Set as Set
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (defaultCompileOptions)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
@@ -32,7 +33,7 @@ deps = do
       return
       appSpecOrAnalyzerErrors
 
-  liftIO $ putStrLn $ depsMessage appSpec
+  cliWriteLineC $ depsMessage appSpec
 
 depsMessage :: AppSpec -> String
 depsMessage appSpec =
