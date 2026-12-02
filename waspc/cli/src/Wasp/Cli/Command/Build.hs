@@ -13,7 +13,7 @@ import Data.Aeson (Value)
 import qualified Data.Aeson.Key as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, commandError, compileCommandError, getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -72,11 +72,11 @@ build = ProjectLock.acquireExclusive $ do
 
   console <- getConsole
   (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-  liftIO $ reportCompilationResult console.reporter (warnings, errors)
   unless (null errors)
     $ throwError
-    $ commandError "Building of wasp project failed"
+    $ compileCommandError "Building of wasp project failed" errors warnings
     $ show (length errors) ++ " errors found."
+  liftIO $ reportCompilationResult console.reporter (warnings, errors)
 
   liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
     Left err -> throwError $ commandError "Failed to prepare files necessary for docker build" err

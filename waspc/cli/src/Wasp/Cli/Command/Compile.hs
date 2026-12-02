@@ -20,13 +20,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import System.Exit (exitFailure)
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -95,12 +94,13 @@ compileWithOptions options = do
   let (warnings, errors) = compileResultWarningsAndErrors compileResult
 
   console <- getConsole
-  liftIO $ reportCompilationResult console.reporter (warnings, errors)
   case _compileOutcome compileResult of
-    Right appSpec -> return (warnings, appSpec)
+    Right appSpec -> do
+      liftIO $ reportCompilationResult console.reporter (warnings, errors)
+      return (warnings, appSpec)
     Left compileErrors ->
       throwError
-        $ commandError "Compilation of wasp project failed"
+        $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
         $ show (length compileErrors) ++ " errors found"
 
 -- | Given any compile warnings and errors, prints information about how compilation went:
@@ -119,26 +119,6 @@ reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
-
-reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter warns = do
-  unless (null warns)
-    $ reporter.send
-    $ Msg.Warning compilationWarningsTitle
-    $ formatErrorOrWarningMessages warns
-
-reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter errs = do
-  unless (null errs)
-    $ reporter.send
-    $ Msg.Failure "Your wasp project failed to compile"
-    $ formatErrorOrWarningMessages errs
-
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 analysisErrorsTitle :: [CompileError] -> String
 analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
