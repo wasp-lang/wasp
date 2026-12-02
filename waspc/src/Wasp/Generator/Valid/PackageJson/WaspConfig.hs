@@ -25,12 +25,12 @@ overriddenDepsValidator spec =
     overridableDeps = getAllWaspDependencies spec
 
     getValidationForDep (depName, actualVersion) =
-      overridenVersionValidator
+      overriddenVersionValidator
         (depName `M.lookup` overridableDeps)
         actualVersion
 
-    overridenVersionValidator Nothing _ = unrecognizedDepError
-    overridenVersionValidator (Just expectedVersion) actualVersion
+    overriddenVersionValidator Nothing _ = unrecognizedDepError
+    overriddenVersionValidator (Just expectedVersion) actualVersion
       | actualVersion == expectedVersion = V.success
       | otherwise = incorrectDepVersionError expectedVersion actualVersion
 

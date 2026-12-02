@@ -1,6 +1,6 @@
 module Wasp.Generator.FileDraft
   ( FileDraft (..),
-    Writeable (..),
+    Writable (..),
     createTemplateFileDraft,
     createCopyFileDraft,
     createCopyFileDraftIfExists,
@@ -23,7 +23,7 @@ import qualified Wasp.Generator.FileDraft.CopyFileDraft as CopyFD
 import qualified Wasp.Generator.FileDraft.CopyLibDraft as CopyLibFD
 import qualified Wasp.Generator.FileDraft.TemplateFileDraft as TmplFD
 import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
-import Wasp.Generator.FileDraft.Writeable
+import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Generator.WaspLibs.Common (LibsSourceDir)
 
@@ -42,7 +42,7 @@ data FileDraft
   | FileDraftCopyAndModifyTextFd CMTextFD.CopyAndModifyTextFileDraft
   | FileDraftCopyLibFd CopyLibFD.CopyLibDraft
 
-instance Writeable FileDraft where
+instance Writable FileDraft where
   write dstDir (FileDraftTemplateFd draft) = write dstDir draft
   write dstDir (FileDraftCopyFd draft) = write dstDir draft
   write dstDir (FileDraftCopyDirFd draft) = write dstDir draft

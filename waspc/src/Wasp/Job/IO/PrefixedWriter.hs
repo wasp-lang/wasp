@@ -78,7 +78,7 @@ printOutput (PrefixedWriter stateVar) maybeJobType outputStream content =
 --   Some other output!
 --   Server: Second line
 --
--- We additionaly check if the last message (before the current message) was from the same output.
+-- We additionally check if the last message (before the current message) was from the same output.
 -- If not, or there was no previous message, then we ensure there is prefix at the start of
 -- the message. This helps with situations where output from one job was interrupted by the
 -- output from another job, or when message is the very first message.
