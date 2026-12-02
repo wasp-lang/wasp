@@ -61,6 +61,20 @@ You can try resolving the error e.g. if you tried adding a `@unique` constraint 
 You can't use the `wasp db studio` command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
 :::
 
+### Connection poolers {#connection-poolers}
+
+Many managed PostgreSQL services (for example Supabase, Neon, or Prisma Postgres) give you two connection strings: a **pooled** one that goes through a connection pooler like PgBouncer, and a **direct** one. The pooler lets many server instances share a few database connections, which matters most when your server runs on a serverless platform or as many instances.
+
+Wasp has a single env variable for the database connection, `DATABASE_URL`, and uses it for both your runtime queries and running your migrations when the server starts.
+
+Since migrations need a direct connection; **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
+
+Until then, **use the direct connection string for everything**: set `DATABASE_URL` to it and ignore the pooled one. This works with every deployment method, including Wasp Deploy and the generated `Dockerfile`.
+
+The trade-off is that the server's queries bypass the pooler too. Each server instance keeps its own pool of open connections, and managed services cap the number of direct connections. Check your provider's limit before you run several server instances. To make each instance use fewer connections, add the [`connection_limit`](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool) parameter to the connection string, for example `?connection_limit=5`.
+
+If your server does need the pooler (for example, it runs on a serverless platform, or you run more instances than your provider allows direct connections for), follow the [Connection poolers guide](../guides/deployment/connection-poolers.md). It shows how to send the server's queries through the pooler while migrations keep using the direct connection.
+
 ## Connect to the production database
 
 **In development**, you can use the `wasp db studio` command to open a web-based database management tool that allows you to inspect the database.
