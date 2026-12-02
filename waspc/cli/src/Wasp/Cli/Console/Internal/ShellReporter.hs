@@ -4,12 +4,16 @@ module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
     renderMessage,
     renderTaskStart,
+    renderTaskFailure,
   )
 where
 
+import Control.Exception (SomeAsyncException, fromException)
+import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
+import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Internal.Shell (Shell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
@@ -25,15 +29,24 @@ makeShellReporter :: Shell -> OutputStyle -> Reporter
 makeShellReporter shell outputStyle =
   Reporter
     { send = Shell.writeLine shell . renderMessage outputStyle,
-      runTaskWithStatusReport = runTaskByWritingStartAndSuccessLines
+      runTaskWithStatusReport = runTask
     }
   where
-    runTaskByWritingStartAndSuccessLines :: (MonadIO m) => String -> String -> m a -> m a
-    runTaskByWritingStartAndSuccessLines runningText successText task = do
-      liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText
-      result <- task
-      liftIO $ Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
-      return result
+    runTask :: (MonadIO m, MonadMask m) => String -> String -> String -> m a -> m a
+    runTask runningText successText failedText task =
+      fst
+        <$> generalBracket
+          (liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText)
+          (\_ taskExitCase -> liftIO $ reportTaskEnd successText failedText taskExitCase)
+          (const task)
+
+    reportTaskEnd :: String -> String -> ExitCase a -> IO ()
+    reportTaskEnd successText failedText = \case
+      ExitCaseSuccess _ -> Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
+      ExitCaseException exception
+        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
+      _failed -> Shell.writeLine shell $ renderTaskFailure outputStyle failedText
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
@@ -48,6 +61,9 @@ renderMessage outputStyle =
 
 renderTaskStart :: OutputStyle -> String -> String
 renderTaskStart outputStyle runningText = renderInOutputStyle outputStyle $ "▶ " ++ runningText
+
+renderTaskFailure :: OutputStyle -> String -> String
+renderTaskFailure outputStyle failedText = renderInOutputStyle outputStyle $ TextStyle.styleError "✖" ++ " " ++ failedText
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
