@@ -12,16 +12,20 @@ import System.Directory (doesPathExist)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..), ProjectRootDir)
 import Wasp.Node.PackageManager.Detection.PackageJson (hasWorkspacesField, parseDevEnginesField, parsePackageManagerField, readPackageJsonIfValid)
 import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util.IO (doesFileExist)
 
--- | Checks the given directory, and then its parent directories that are
--- workspace roots.
-detectPackageManagerFromProjectFiles :: Path' Abs (Dir ProjectRootDir) -> IO (Maybe Detection)
-detectPackageManagerFromProjectFiles startDir =
-  firstJustM id [detectInStartDir, detectInParentWorkspaceRoots]
+-- | Checks the Wasp project directory, and then its parent directories that
+-- are workspace roots.
+detectPackageManagerFromProjectFiles :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe Detection)
+detectPackageManagerFromProjectFiles waspProjectDir =
+  firstJustM id [detectInWaspProjectDir, detectInParentWorkspaceRoots]
   where
-    detectInStartDir = readPackageJsonIfValid startDir >>= detectInDir startDir
-    detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot startDir >>= firstJustM detectInWorkspaceRoot
+    detectInWaspProjectDir = readPackageJsonIfValid projectRootDir >>= detectInDir projectRootDir
+    detectInParentWorkspaceRoots = getParentDirsUpToRepositoryRoot projectRootDir >>= firstJustM detectInWorkspaceRoot
+
+    projectRootDir :: Path' Abs (Dir ProjectRootDir)
+    projectRootDir = SP.castDir waspProjectDir
 
 -- | Stops at the root dir (`/`) or at the git repository root dir.
 getParentDirsUpToRepositoryRoot :: Path' Abs (Dir ProjectRootDir) -> IO [Path' Abs (Dir ProjectRootDir)]

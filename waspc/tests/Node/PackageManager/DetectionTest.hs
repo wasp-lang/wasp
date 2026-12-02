@@ -12,6 +12,7 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import Wasp.Node.PackageManager
 import qualified Wasp.Node.PackageManager as PM
+import Wasp.Project.Common (WaspProjectDir)
 
 spec_PackageManager_Detection :: Spec
 spec_PackageManager_Detection = do
@@ -57,7 +58,7 @@ spec_PackageManager_Detection = do
         repositoryRoot <- fromJust . SP.parseAbsDir <$> canonicalizePath tempDir
         -- The @.git@ keeps detection out of the parent directories of the temporary one.
         _ <- writeEmptyFile repositoryRoot [relfile|.git|]
-        check (repositoryRoot :: SP.Path' SP.Abs SP.Dir')
+        check (repositoryRoot :: SP.Path' SP.Abs (SP.Dir WaspProjectDir))
 
     writeEmptyFile dir file = do
       let absFile = dir </> file
