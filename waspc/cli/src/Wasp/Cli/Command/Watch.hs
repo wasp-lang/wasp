@@ -19,7 +19,6 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
 import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
 import qualified Wasp.Message as Msg
@@ -44,17 +43,17 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- @makeProjectRunConfig@ makes for the compiled 'AppSpec'.
 --
 -- It assumes the project was successfully compiled just before calling it, so
--- it starts as 'UpToDate', and from then on it uses the given @projectLock@ to
--- keep other Wasp processes posted about the state of the generated app.
+-- it starts as 'UpToDate', and from then on it reports the state of the
+-- generated app to @onWatcherStatus@.
 watch ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
-  ProjectLock ->
+  (WatcherStatus -> IO ()) ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
   (ServerEvent -> IO ()) ->
   IO ()
-watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -62,7 +61,7 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
-    setWatcherStatus projectLock UpToDate
+    onWatcherStatus UpToDate
     listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
@@ -99,7 +98,7 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
           -- Even though we wait for 1s before triggering the recompile, the app
           -- is already out of date, so we set the status to Compiling
           -- immediately.
-          setWatcherStatus projectLock Compiling
+          onWatcherStatus Compiling
           -- Recompile, but only after a 1s period of no new events.
           events <- collectEventsUntilQuiet chan lastCompileTime 1 event
           currentTime <- getCurrentTime
@@ -168,7 +167,7 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
         Left _ -> do
           cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           return FailedCompile
-      setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
+      onWatcherStatus $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
 

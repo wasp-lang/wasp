@@ -182,6 +182,7 @@ printUsage =
         cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",
         cmd   "    show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.",
         cmd   "    show build [--json]   Prints information about your app's current build.",
+        cmd   "    show status [--json]  Prints the status of the running `wasp start` session.",
         cmd   "    studio [--port <port>]",
               "                          (experimental) GUI for inspecting your Wasp app.",
               "                          If the port is not specified, Wasp picks a free port.",

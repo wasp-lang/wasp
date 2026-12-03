@@ -2,6 +2,7 @@ module Wasp.Cli.ProjectLock
   ( acquireExclusive,
     acquireWatcher,
     acquire,
+    isProjectLocked,
     WaspProcessId,
     describeLockHolder,
     WaspProjectLockfile,
@@ -19,6 +20,7 @@ import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
     acquireProjectLock,
+    isProjectLocked,
     projectLockFileInWaspProjectDir,
     releaseProjectLock,
   )

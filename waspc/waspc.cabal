@@ -503,6 +503,7 @@ library cli-lib
     Wasp.Cli.Command.Show
     Wasp.Cli.Command.Show.Build
     Wasp.Cli.Command.Show.Spec
+    Wasp.Cli.Command.Show.Status
     Wasp.Cli.Command.Show.Subcommand
     Wasp.Cli.Command.Show.Table
     Wasp.Cli.Command.Start
@@ -519,6 +520,9 @@ library cli-lib
     Wasp.Cli.Compile
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
+    Wasp.Cli.DevStatus.Data
+    Wasp.Cli.DevStatus.File
+    Wasp.Cli.DevStatus.Handle
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
@@ -669,14 +673,18 @@ test-suite wasp-cli-tests
     tasty-discover:tasty-discover
 
   build-depends:
+    aeson,
     base,
     cli-lib,
+    directory,
     hspec,
     network,
     network-uri,
     QuickCheck ^>=2.15.0,
+    strong-path,
     tasty,
     tasty-hspec,
+    temporary,
     time,
     waspc,
 
@@ -686,7 +694,11 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.DevStatus.DataTest
+    Wasp.Cli.DevStatus.FileTest
+    Wasp.Cli.DevStatus.HandleTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ProjectLock.HandleTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
