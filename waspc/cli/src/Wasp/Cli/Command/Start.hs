@@ -17,7 +17,7 @@ import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
-import Wasp.Cli.Command.Watch (watch)
+import Wasp.Cli.Command.Watch (ProjectDiagnostics (..), watch)
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -30,7 +30,6 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -69,7 +68,6 @@ start = withArguments startArgsParser $ \args ->
 
       throwIfDbConnectionNotEstablished projectRunConfig
       runtimeCheckWarnings <- liftIO $ runRuntimeChecks appSpec outDir
-      let warnings = compileWarnings ++ runtimeCheckWarnings
 
       cliSendMessageC $ Msg.Start "Listening for file changes..."
       cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -81,10 +79,10 @@ start = withArguments startArgsParser $ \args ->
         -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
         -- This way we can show newest Wasp compile warnings and errors (produced by recompilation from
         -- 'watch') once jobs from 'start' quiet down a bit.
-        ongoingCompilationResultMVar <- newMVar (warnings, [])
+        ongoingProjectDiagnosticsMVar <- newMVar ProjectDiagnostics {compileWarnings, compileErrors = [], runtimeCheckWarnings}
         serverInbox <- ServerGenerator.Start.newServerInbox
-        let watchWaspProjectSource = watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig $ ServerGenerator.Start.notifyServer serverInbox
-        let startGeneratedWebApp = Wasp.Generator.start projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown ongoingCompilationResultMVar)
+        let watchWaspProjectSource = watch waspProjectDir outDir projectLock ongoingProjectDiagnosticsMVar makeProjectRunConfig $ ServerGenerator.Start.notifyServer serverInbox
+        let startGeneratedWebApp = Wasp.Generator.start projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown ongoingProjectDiagnosticsMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
         --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -99,20 +97,20 @@ start = withArguments startArgsParser $ \args ->
           Left startError -> throwError $ CommandError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
-    onJobsQuietDown :: MVar ([CompileWarning], [CompileError]) -> IO ()
-    onJobsQuietDown ongoingCompilationResultMVar = do
+    onJobsQuietDown :: MVar ProjectDiagnostics -> IO ()
+    onJobsQuietDown ongoingProjectDiagnosticsMVar = do
       -- Once jobs from generated web app quiet down a bit, we print any warnings / errors from the
       -- latest (re)compile that haven't yet been printed in this situation.
       -- This way we ensure that even if web app jobs print a lot of output, users
       -- won't miss wasp compiler warnings and errors, since they will be again printed after all
       -- of that output.
-      maybeOngoingCompilationResult <- tryTakeMVar ongoingCompilationResultMVar
-      case maybeOngoingCompilationResult of
+      maybeOngoingProjectDiagnostics <- tryTakeMVar ongoingProjectDiagnosticsMVar
+      case maybeOngoingProjectDiagnostics of
         Nothing -> return ()
-        Just ([], []) -> return ()
-        Just (warnings, errors) -> do
+        Just (ProjectDiagnostics [] [] []) -> return ()
+        Just ProjectDiagnostics {compileWarnings, compileErrors, runtimeCheckWarnings} -> do
           putStrLn ""
-          printWarningsAndErrorsIfAny (warnings, errors)
+          printWarningsAndErrorsIfAny (compileWarnings ++ runtimeCheckWarnings, compileErrors)
           putStrLn ""
 
 -- | The web app and server have their own logic for reading environment
