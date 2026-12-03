@@ -49,7 +49,6 @@ depends on all three.
 
 The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
 dependencies of its own. npm installs these peers into the project, where that code finds them.
-`waspc` reads them from the project's installed packages.
 
 TODO: The three packages only list the peer dependencies for now. Move the code that imports
 them there, and make the ones only Wasp imports regular dependencies.
