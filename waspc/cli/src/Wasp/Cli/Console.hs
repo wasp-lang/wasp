@@ -5,7 +5,6 @@ module Wasp.Cli.Console
   )
 where
 
-import Control.Monad.Except (catchError)
 import Wasp.Cli.Console.Internal.Shell (isPromptInputEOF)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
@@ -23,18 +22,17 @@ data Console = Console
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
     -- | Whether what Wasp writes ends up in a terminal.
-    isOutputAttended :: Bool
+    checkIfOutputIsAttended :: IO Bool
   }
 
 initConsole :: IO Console
 initConsole = do
   shell <- Shell.newShell
   interactiveTerminal <- Shell.getInteractiveTerminal shell
-  isStdoutATerminal <- Shell.isStdoutATerminal shell `catchError` const (return True)
   return
     Console
       { reporter = makeShellReporter shell,
         writeRawOutput = Shell.writeRawOutput shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        isOutputAttended = isStdoutATerminal
+        checkIfOutputIsAttended = Shell.isStdoutATerminal shell
       }

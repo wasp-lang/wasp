@@ -9,6 +9,7 @@ module Wasp.Cli.Command.Telemetry.Project
 where
 
 import Control.Monad (void, when)
+import Control.Monad.Except (catchError)
 import Crypto.Hash (SHA256 (..), hashWith)
 import Data.Aeson ((.=))
 import qualified Data.Aeson as Aeson
@@ -78,10 +79,11 @@ getTelemetryContext console = do
     <$> sequence
       [ fromMaybe "" <$> ENV.lookupEnv "WASP_TELEMETRY_CONTEXT",
         checkIfOnCi <&> \case True -> "CI"; False -> "",
-        -- NOTE(martin): We are not 100% sure how correctly does `isOutputAttended` detect
+        -- NOTE(martin): We are not 100% sure how correctly does `hIsTerminalDevice` detect
         --   if shell is non-interactive or not, so let's use this info with regard to that and
         --   revise this in the future once we have more data.
-        return $ if console.isOutputAttended then "" else "NON_INTERACTIVE_SHELL"
+        (console.checkIfOutputIsAttended `catchError` const (return True))
+          <&> \case True -> ""; False -> "NON_INTERACTIVE_SHELL"
       ]
 
 -- * Project hash.
