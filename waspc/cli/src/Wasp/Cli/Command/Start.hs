@@ -19,7 +19,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
 import Wasp.Cli.Command.Watch (watch)
-import Wasp.Cli.DevStatus.Data (makeDevUrls, makeInitialDevStatus, recordDevUrls, recordWatcherStatus)
+import Wasp.Cli.DevStatus.Data (makeDevUrls, makeInitialDevStatus, recordCompileOutcome, recordDevUrls, recordServerStatus, recordWatcherStatus)
 import Wasp.Cli.DevStatus.Handle (DevStatusHandle, updateDevStatus, withDevStatusHandle)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -84,8 +84,8 @@ start = withArguments startArgsParser $ \args ->
       -- 'watch') once jobs from 'start' quiet down a bit.
       ongoingCompilationResultMVar <- newMVar (warnings, [])
       serverInbox <- ServerGenerator.Start.newServerInbox
-      let watchWaspProjectSource = watch waspProjectDir outDir (reportWatcherStatus projectLock devStatusHandle) ongoingCompilationResultMVar makeProjectRunConfig $ ServerGenerator.Start.notifyServer serverInbox
-      let startGeneratedWebApp = Wasp.Generator.start projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown ongoingCompilationResultMVar)
+      let watchWaspProjectSource = watch waspProjectDir outDir (reportWatcherStatus projectLock devStatusHandle) ongoingCompilationResultMVar makeProjectRunConfig $ reportServerEvent serverInbox devStatusHandle
+      let startGeneratedWebApp = Wasp.Generator.start projectRunConfig waspProjectDir outDir serverInbox (updateDevStatus devStatusHandle . recordServerStatus) (onJobsQuietDown ongoingCompilationResultMVar)
       -- In parallel:
       -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
       --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -126,6 +126,13 @@ reportWatcherStatus :: ProjectLock -> DevStatusHandle -> WatcherStatus -> IO ()
 reportWatcherStatus projectLock devStatusHandle watcherStatus = do
   setWatcherStatus projectLock watcherStatus
   updateDevStatus devStatusHandle $ recordWatcherStatus watcherStatus
+
+reportServerEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> ServerGenerator.Start.ServerEvent -> IO ()
+reportServerEvent serverInbox devStatusHandle serverEvent = do
+  ServerGenerator.Start.notifyServer serverInbox serverEvent
+  case serverEvent of
+    ServerGenerator.Start.Compiled compileOutcome -> updateDevStatus devStatusHandle $ recordCompileOutcome compileOutcome
+    ServerGenerator.Start.FilesChanged _ -> return ()
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

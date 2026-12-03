@@ -166,10 +166,12 @@ watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makePro
                 }
         Left _ -> do
           cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          return FailedCompile
+          return $ FailedCompile compileStartTime
+      -- Before the generated app is reported up to date, so that the server
+      -- from the previous compile isn't reported up to date meanwhile.
+      onServerEvent $ Compiled compileOutcome
       onWatcherStatus $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
-      onServerEvent $ Compiled compileOutcome
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

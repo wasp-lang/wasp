@@ -283,6 +283,7 @@ library
     Wasp.Generator.ServerGenerator.OperationsRoutesG
     Wasp.Generator.ServerGenerator.RunConfig
     Wasp.Generator.ServerGenerator.ServerEffect
+    Wasp.Generator.ServerGenerator.ServerStatus
     Wasp.Generator.ServerGenerator.Start
     Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG
     Wasp.Generator.ServerGenerator.WebSocketG

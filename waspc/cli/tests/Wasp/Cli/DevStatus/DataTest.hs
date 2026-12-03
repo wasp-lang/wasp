@@ -2,19 +2,62 @@ module Wasp.Cli.DevStatus.DataTest where
 
 import qualified Data.Aeson as Aeson
 import Data.Maybe (fromJust)
+import Data.Time.Calendar (fromGregorian)
+import Data.Time.Clock (UTCTime (..), addUTCTime)
 import Network.URI (parseURI)
+import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data
+import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
   it "encodes to the JSON that `wasp show status --json` prints" $ do
-    Aeson.decode "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"Compiling\"}"
+    let devStatus =
+          recordServerStatus (ServerRunning compileTime)
+            $ recordWatcherStatus UpToDate
+            $ recordDevUrls devUrls
+            $ makeInitialDevStatus 42
+    Aeson.decode
+      "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"UpToDate\",\
+      \\"server\":{\"status\":\"Running\",\"compileStartedAt\":\"2026-01-01T00:00:00Z\",\"upToDate\":true},\"lastCompileStartedAt\":null}"
       `shouldBe` Just (Aeson.toJSON devStatus)
+
+  describe "decodes what it encodes, for each server status" $
+    mapM_
+      ( \serverStatus -> it (show serverStatus) $ do
+          let devStatus = recordServerStatus serverStatus $ recordCompileOutcome (FailedCompile compileTime) $ makeInitialDevStatus 42
+          Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+      )
+      [ ServerRunning compileTime,
+        ServerUpdating Nothing,
+        ServerUpdating $ Just compileTime,
+        ServerDown CompileFailed,
+        ServerDown BundleFailed,
+        ServerDown $ ProcessExited ExitSuccess,
+        ServerDown $ ProcessExited $ ExitFailure 1
+      ]
+
+  describe "isServerUpToDate" $ do
+    it "is true for a running server before the first recompile" $
+      isServerUpToDate (upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` True
+    it "is true for a running server built for the latest compile" $
+      isServerUpToDate (recordCompileOutcome (FailedCompile compileTime) $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` True
+    it "is false for a running server built for an older compile" $
+      isServerUpToDate (recordCompileOutcome (FailedCompile laterCompileTime) $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` False
+    it "is false while the generated app isn't up to date" $
+      isServerUpToDate (recordWatcherStatus Compiling $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` False
+    it "is false while an older server runs during an update" $
+      isServerUpToDate (upToDateAppWithServer $ ServerUpdating $ Just compileTime) `shouldBe` False
   where
-    devStatus = recordDevUrls devUrls $ makeInitialDevStatus 42
     devUrls =
       DevUrls
         { client = fromJust $ parseURI "http://localhost:3000",
           server = fromJust $ parseURI "http://localhost:3001"
         }
+    compileTime = UTCTime (fromGregorian 2026 1 1) 0
+    laterCompileTime = addUTCTime 1 compileTime
+    upToDateAppWithServer serverStatus =
+      recordServerStatus serverStatus $ recordWatcherStatus UpToDate $ makeInitialDevStatus 42
