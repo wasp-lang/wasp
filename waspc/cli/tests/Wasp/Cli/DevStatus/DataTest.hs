@@ -8,7 +8,9 @@ import Network.URI (parseURI)
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data
+import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
@@ -17,7 +19,7 @@ spec_DevStatusData = do
   it "encodes to the JSON that `wasp show status --json` prints" $ do
     let devStatus =
           recordServerStatus (ServerRunning compileTime)
-            $ recordWatcherStatus UpToDate
+            $ recordWatcherEvent WatchStarted
             $ recordDevUrls devUrls
             $ makeInitialDevStatus 42
     Aeson.decode
@@ -28,7 +30,7 @@ spec_DevStatusData = do
   describe "decodes what it encodes, for each server status" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = recordServerStatus serverStatus $ recordCompileOutcome (FailedCompile compileTime) $ makeInitialDevStatus 42
+          let devStatus = recordServerStatus serverStatus $ recordWatcherEvent (Compiled $ FailedCompile compileTime) $ makeInitialDevStatus 42
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -42,15 +44,15 @@ spec_DevStatusData = do
 
   describe "isServerUpToDate" $ do
     it "is true for a running server before the first recompile" $
-      isServerUpToDate (upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` True
+      isServerUpToDate (devStatusWith UpToDate Nothing $ ServerRunning compileTime) `shouldBe` True
     it "is true for a running server built for the latest compile" $
-      isServerUpToDate (recordCompileOutcome (FailedCompile compileTime) $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` True
+      isServerUpToDate (devStatusWith UpToDate (Just compileTime) $ ServerRunning compileTime) `shouldBe` True
     it "is false for a running server built for an older compile" $
-      isServerUpToDate (recordCompileOutcome (FailedCompile laterCompileTime) $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` False
+      isServerUpToDate (devStatusWith UpToDate (Just laterCompileTime) $ ServerRunning compileTime) `shouldBe` False
     it "is false while the generated app isn't up to date" $
-      isServerUpToDate (recordWatcherStatus Compiling $ upToDateAppWithServer $ ServerRunning compileTime) `shouldBe` False
+      isServerUpToDate (devStatusWith Compiling Nothing $ ServerRunning compileTime) `shouldBe` False
     it "is false while an older server runs during an update" $
-      isServerUpToDate (upToDateAppWithServer $ ServerUpdating $ Just compileTime) `shouldBe` False
+      isServerUpToDate (devStatusWith UpToDate Nothing $ ServerUpdating $ Just compileTime) `shouldBe` False
   where
     devUrls =
       DevUrls
@@ -59,5 +61,5 @@ spec_DevStatusData = do
         }
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
-    upToDateAppWithServer serverStatus =
-      recordServerStatus serverStatus $ recordWatcherStatus UpToDate $ makeInitialDevStatus 42
+    devStatusWith generatedApp lastCompileStartedAt serverStatus =
+      recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastCompileStartedAt}

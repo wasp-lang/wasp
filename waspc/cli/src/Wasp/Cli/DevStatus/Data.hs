@@ -1,15 +1,11 @@
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.Cli.DevStatus.Data
   ( DevStatus (..),
-    DevUrls (..),
-    makeDevUrls,
     makeInitialDevStatus,
     recordDevUrls,
-    recordWatcherStatus,
-    recordCompileOutcome,
+    recordWatcherEvent,
     recordServerStatus,
     isServerUpToDate,
   )
@@ -18,15 +14,14 @@ where
 import Data.Aeson (FromJSON, ToJSON (..), defaultOptions, genericToJSON)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
-import Network.URI (URI)
 import System.Exit (ExitCode (..))
+import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..), startingWatcherStatus)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..), watcherStatusAfter)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
-import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util (jsonSet)
-import Wasp.Util.Network.URI (showUri)
 
 -- | Describes the running `wasp start` session.
 data DevStatus = DevStatus
@@ -79,28 +74,6 @@ instance Inspectable DevStatus where
       showYesNo True = "Yes"
       showYesNo False = "No"
 
-data DevUrls = DevUrls
-  { client :: URI,
-    server :: URI
-  }
-  deriving (Show, Eq, Generic, FromJSON, ToJSON)
-
-instance Inspectable DevUrls where
-  inspect devUrls =
-    [ InspectionEntry
-        "URLs"
-        [ ("Client", showUri devUrls.client),
-          ("Server", showUri devUrls.server)
-        ]
-    ]
-
-makeDevUrls :: ProjectRunConfig -> DevUrls
-makeDevUrls projectRunConfig =
-  DevUrls
-    { client = projectRunConfig.clientUrl,
-      server = projectRunConfig.serverUrl
-    }
-
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
   DevStatus
@@ -114,21 +87,22 @@ makeInitialDevStatus pid =
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
 recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
-recordWatcherStatus :: WatcherStatus -> DevStatus -> DevStatus
-recordWatcherStatus watcherStatus devStatus = devStatus {generatedApp = watcherStatus}
-
-recordCompileOutcome :: CompileOutcome -> DevStatus -> DevStatus
-recordCompileOutcome compileOutcome devStatus = devStatus {lastCompileStartedAt = Just compileStartTime}
+recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
+recordWatcherEvent watcherEvent devStatus = case watcherEvent of
+  Compiled compileOutcome -> withGeneratedAppStatus {lastCompileStartedAt = Just $ compileStartTime compileOutcome}
+  _ -> withGeneratedAppStatus
   where
-    compileStartTime = case compileOutcome of
-      SuccessfulCompile _ compileChanges -> _compileStartTime compileChanges
-      FailedCompile failedCompileStartTime -> failedCompileStartTime
+    withGeneratedAppStatus = case watcherStatusAfter watcherEvent of
+      Just watcherStatus -> devStatus {generatedApp = watcherStatus}
+      Nothing -> devStatus
 
--- Rebuilds the record, because updating the 'server' field would be ambiguous
--- with 'DevUrls'.
+compileStartTime :: CompileOutcome -> UTCTime
+compileStartTime = \case
+  SuccessfulCompile _ compileChanges -> _compileStartTime compileChanges
+  FailedCompile failedCompileStartTime -> failedCompileStartTime
+
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
-recordServerStatus serverStatus DevStatus {pid, urls, generatedApp, lastCompileStartedAt} =
-  DevStatus {pid, urls, generatedApp, server = serverStatus, lastCompileStartedAt}
+recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}
 
 isServerUpToDate :: DevStatus -> Bool
 isServerUpToDate devStatus = case devStatus.server of

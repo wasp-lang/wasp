@@ -524,6 +524,7 @@ library cli-lib
     Wasp.Cli.DevStatus.Data
     Wasp.Cli.DevStatus.File
     Wasp.Cli.DevStatus.Handle
+    Wasp.Cli.DevStatus.Urls
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
@@ -541,6 +542,7 @@ library cli-lib
     Wasp.Cli.Util.Parser
     Wasp.Cli.Util.PathArgument
     Wasp.Cli.Util.PortArgument
+    Wasp.Cli.WatcherEvent
 
 executable wasp-cli
   import: common-all, common-exe
@@ -699,6 +701,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
+    Wasp.Cli.WatcherEventTest
 
 test-suite waspc-e2e-tests
   import: common-all, common-exe
