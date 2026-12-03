@@ -785,7 +785,7 @@ You now have a basic understanding of Wasp and are ready to start building your 
 
 Entities are one of the most important concepts in Wasp and are how you define what gets stored in the database.
 
-Wasp uses [Prisma](https://www.prisma.io/docs/orm?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
+Wasp uses Prisma to talk to the database, and you define Entities by defining [Prisma models](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#defining-models) in the `schema.prisma` file.
 
 Since our Todo app is all about tasks, we'll define a Task entity by adding a Task model in the `schema.prisma` file:
 
@@ -19682,7 +19682,7 @@ DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_ser
 
 ### Step 5: Run Database Studio
 
-Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to browse and edit your production data:
+Now you can run Prisma Studio through [`wasp db studio`](https://wasp.sh/docs/advanced/cli#database-commands) to browse and edit your production data:
 
 ```bash
 wasp db studio
