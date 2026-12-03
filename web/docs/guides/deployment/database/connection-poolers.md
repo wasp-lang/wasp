@@ -24,7 +24,7 @@ Use a pooled connection for the server's queries when:
 
 In this setup, your Wasp server will use the pooled connection string for all its queries and actions, while migrations will use the direct connection string. This allows you to benefit from connection pooling without affecting the migration process.
 
-Importantly, **nothing changes in development**: while using `wasp start`, you still use the single `DATABASE_URL` for both the server and migrations. The separation only applies in production.
+Importantly, **nothing changes in development**: while using <InlineWaspCommand command="wasp start" />, you still use the single `DATABASE_URL` for both the server and migrations. The separation only applies in production.
 
 ## Provider setup
 
@@ -39,7 +39,7 @@ If your provider has specific instructions for Prisma, make sure to follow those
 
 :::caution Don't add `directUrl` to your Prisma schema
 
-Many providers' Prisma guides also tell you to add `directUrl = env("DIRECT_URL")` to the `datasource` block in `schema.prisma`. Skip that step. Wasp doesn't set `DIRECT_URL` in development, so `wasp start` and the `wasp db` commands would fail.
+Many providers' Prisma guides also tell you to add `directUrl = env("DIRECT_URL")` to the `datasource` block in `schema.prisma`. Skip that step. Wasp doesn't set `DIRECT_URL` in development, so <InlineWaspCommand command="wasp start" /> and the `wasp db` commands would fail.
 
 :::
 
@@ -69,7 +69,7 @@ ENTRYPOINT ["sh", "-c", "DATABASE_URL=$DIRECT_URL npm run db-migrate-prod && exe
 This replaces the command that starts the server. It overrides the `DATABASE_URL` for the migrations, and then starts the server with the regular URL. If `DIRECT_URL` isn't set, the migrations will fail and the server won't start.
 
 :::note
-The generated Dockerfile can change in future Wasp versions. After you upgrade Wasp, run `wasp dockerfile` to check that your `ENTRYPOINT` still matches the generated one, apart from the `DATABASE_URL` override.
+The generated Dockerfile can change in future Wasp versions. After you upgrade Wasp, run <InlineWaspCommand command="wasp dockerfile" /> to check that your `ENTRYPOINT` still matches the generated one, apart from the `DATABASE_URL` override.
 :::
 
 ### With a build or release command you control
