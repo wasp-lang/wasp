@@ -46,6 +46,14 @@ const getPartnerLinks = (source: string): PartnerLinkParamsOptions => ({
         utm_campaign: "wasp",
       },
     },
+    {
+      matcher: { hostname: "{*.}?prisma.io" },
+      params: {
+        utm_source: "wasp",
+        utm_medium: source,
+        utm_campaign: "wasp_integration",
+      },
+    },
   ],
 });
 
