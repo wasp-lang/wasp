@@ -263,6 +263,10 @@ printDbUsage =
               "                               If the port is not specified, Wasp picks a free port."
         ],
               "",
+              "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as start for it:",
+              "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
+              "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp db migrate-dev",
               "  wasp db migrate-dev --name \"Added User entity\"",
