@@ -74,6 +74,6 @@
   },
   "//": [
     "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
-    "The `peerDependencies` are the packages Wasp needs in every app. See packages/README.md for details."
+    "The `peerDependencies` are the packages that the generated server, client build and SDK import in every app. They are here because that code is outside of `node_modules`. See \"The peer dependencies of `@wasp/wasp`\" in packages/README.md."
   ]
 }

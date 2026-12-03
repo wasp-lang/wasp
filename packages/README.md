@@ -40,11 +40,38 @@ Create a directory in this folder with a `build` script in `package.json` that c
 Give `@wasp/wasp` a run script for the package in `wasp/scripts/` (see `run-deploy.js`), export
 it from `wasp/package.json`, and add it to `WaspNpmPackageScript` in `Wasp.Project.WaspNpmPackage`.
 
-### Changing the peer dependencies of `@wasp/wasp`
+### The peer dependencies of `@wasp/wasp`
 
-The `peerDependencies` of `wasp/package.json` are the packages the generated code needs in every
-app (React, Express, Prisma and so on). No other place lists them: `waspc` reads them from the
-project's installed `@wasp/wasp`. When you change one:
+Wasp generates the server and the SDK into the project's `.wasp/out/`, not into `node_modules`.
+That code has no dependencies of its own, so it finds the packages it imports in the project's
+`node_modules`. The `peerDependencies` of `wasp/package.json` are what puts them there: npm
+installs the peers of `@wasp/wasp` into the project, and checks the version of any that the
+project lists itself.
+
+No other place lists them: `waspc` reads them from the project's installed `@wasp/wasp`.
+
+`peerDependencies` is one flat list, but the packages belong to three parts of an app:
+
+- The server (`waspc/data/Generator/templates/server/`): `cookie-parser`, `cors`, `dotenv`,
+  `helmet`, `morgan` and `@types/cors` at runtime. `rollup`, `@rollup/plugin-node-resolve`,
+  `rollup-plugin-esbuild` and `nf3` to bundle it.
+- The client build (`waspc/data/Generator/templates/sdk/wasp/client/vite/`): `vite`,
+  `@vitejs/plugin-react`, `react-dom` and `@types/react-dom`.
+- The SDK (the rest of `waspc/data/Generator/templates/sdk/wasp/`, and the libs):
+  `@tanstack/react-query`, `ky`, `react-hook-form` and `superjson`.
+
+More than one part uses the rest, and users import most of them in their own code too:
+
+- `express`, `@types/express` and `@types/express-serve-static-core`: the server and the SDK.
+- `@prisma/client` and `prisma`: the server, the SDK and the `wasp db` commands.
+- `react`, `@types/react` and `react-router`: the client build and the SDK.
+- `typescript`: compiles all three.
+
+TODO: Give each part its own package (`@wasp/server`, `@wasp/client`, `@wasp/sdk`) with the code
+that imports these packages. Then the ones only Wasp imports become regular dependencies of that
+package, and the peers shrink to the ones users share with Wasp.
+
+When you change a peer dependency:
 
 - `@prisma/client` and `prisma` must have the same version. Also update
   `waspc/data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts`.
@@ -53,6 +80,7 @@ project's installed `@wasp/wasp`. When you change one:
 - `@types/react` and `@types/react-dom` follow React's major version. Also update `@types/react`
   in the libs that list it.
 - `@types/express` and `@types/express-serve-static-core` must have the same range.
+- Add a new one to the list of its part above.
 
 ## CI builds and release
 
