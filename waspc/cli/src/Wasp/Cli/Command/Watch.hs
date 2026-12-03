@@ -16,9 +16,7 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (CommandError (CommandError))
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
-import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (checkWaspNpmPackageIsAvailable)
 import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
@@ -151,26 +149,13 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
       cliSendMessage $ Msg.Start "Recompiling on file change..."
-      (warnings, errors, compileOutcome) <-
-        findWaspNpmPackageError >>= \case
-          Just waspNpmPackageError -> return ([], [waspNpmPackageError], FailedCompile)
-          Nothing -> compile compileStartTime changedProjectFiles
-
-      printCompilationResult (warnings, errors)
-      cliSendMessage $
-        if null errors
-          then Msg.Success "Recompilation on file change succeeded."
-          else Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
-      setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
-      updateOngoingCompilationResultMVar (warnings, errors)
-      onServerEvent $ Compiled compileOutcome
-
-    compile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ([CompileWarning], [CompileError], CompileOutcome)
-    compile compileStartTime changedProjectFiles = do
       compileResult <- compileIO waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
+
+      printCompilationResult (warnings, errors)
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
+          cliSendMessage $ Msg.Success "Recompilation on file change succeeded."
           projectRunConfig <- makeProjectRunConfig appSpec
           return $
             SuccessfulCompile
@@ -180,17 +165,12 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
                   _changedProjectFiles = changedProjectFiles,
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
-        Left _ -> return FailedCompile
-      return (warnings, errors, compileOutcome)
-
-    -- Stops the compilation if the project's \@wasp/wasp stops matching the
-    -- running Wasp while Wasp is watching, e.g. after an upgrade.
-    findWaspNpmPackageError :: IO (Maybe CompileError)
-    findWaspNpmPackageError =
-      either (Just . toCompileError) (const Nothing) <$> checkWaspNpmPackageIsAvailable waspProjectDir
-      where
-        toCompileError (CommandError title message) =
-          title ++ ": " ++ message ++ "\nRestart Wasp once that is fixed."
+        Left _ -> do
+          cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          return FailedCompile
+      setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
+      updateOngoingCompilationResultMVar (warnings, errors)
+      onServerEvent $ Compiled compileOutcome
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

@@ -14,4 +14,5 @@ versionedWaspDocsUrl :: String -> String
 versionedWaspDocsUrl pagePath = waspDocsUrl ++ "/" ++ docsVersion ++ "/" ++ pagePath
   where
     -- The docs have one version per Wasp minor version, e.g. `0.27`.
+    -- Keep in sync with @web/README.md#whenhow-do-we-create-new-version-of-docs-from-current-docs@.
     docsVersion = show (SV.major waspVersion) ++ "." ++ show (SV.minor waspVersion)

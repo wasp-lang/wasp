@@ -114,7 +114,7 @@ Since we don't want our users to read `docs/next` ("current" docs), we don't pub
 
 When releasing new version of Wasp, what we do is run `pnpm run docusaurus docs:version {version}` to create new versioned docs from the current docs. We do this on every new Wasp release.
 
-The version should not be a full version (e.g. `0.21.0`), but valid for all the non-breaking changes in that range (e.g. `0.21`).
+The version should not be a full version (e.g. `0.21.0`), but valid for all the non-breaking changes in that range (e.g. `0.21`). Keep this format in sync with `versionedWaspDocsUrl` in `waspc/src/Wasp/Docs.hs`.
 
 Note: This means users can't access docs for a specific patch version (e.g., `0.21.2`) - they always see the docs for the latest patch in that minor version (e.g., `0.21.4`). This could lead to users reading about features not yet available in their exact version. We consider this an acceptable trade-off for now, since upgrading within the same minor version has no breaking changes. We may revisit this approach in the future if needed.
 
