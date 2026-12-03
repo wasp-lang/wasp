@@ -4,7 +4,7 @@ import Data.Aeson (Value, eitherDecode, encode, object, toJSON, (.=))
 import Test.Hspec
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Node.PackageManager.Detection.PackageJson (packageManagerFromDevEnginesField, packageManagerFromPackageManagerField)
-import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Detection_PackageJson "Avoid npm and npx" -}
 
@@ -12,17 +12,17 @@ spec_Node_PackageManager_Detection_PackageJson :: Spec
 spec_Node_PackageManager_Detection_PackageJson = do
   describe "packageManagerFromPackageManagerField" $ do
     it "reads the name before the version" $ do
-      packageManagerField "pnpm@9.12.1+sha512.abc" `shouldBe` Just Pnpm
-      packageManagerField "yarn@4.5.0" `shouldBe` Just Yarn
-      packageManagerField "npm@11.0.0" `shouldBe` Just Npm
-      packageManagerField "bun@1.3.2" `shouldBe` Just Bun
+      packageManagerField "pnpm@9.12.1+sha512.abc" `shouldBe` Just pnpmPackageManager
+      packageManagerField "yarn@4.5.0" `shouldBe` Just yarnPackageManager
+      packageManagerField "npm@11.0.0" `shouldBe` Just npmPackageManager
+      packageManagerField "bun@1.3.2" `shouldBe` Just bunPackageManager
 
     it "reads a name without a version" $ do
-      packageManagerField "pnpm" `shouldBe` Just Pnpm
-      packageManagerField "pnpm@" `shouldBe` Just Pnpm
+      packageManagerField "pnpm" `shouldBe` Just pnpmPackageManager
+      packageManagerField "pnpm@" `shouldBe` Just pnpmPackageManager
 
     it "ignores anything after the name" $
-      packageManagerField "pnpm@not a version " `shouldBe` Just Pnpm
+      packageManagerField "pnpm@not a version " `shouldBe` Just pnpmPackageManager
 
     it "returns Nothing for an empty value" $
       packageManagerField "" `shouldBe` Nothing
@@ -38,11 +38,11 @@ spec_Node_PackageManager_Detection_PackageJson = do
 
   describe "packageManagerFromDevEnginesField" $ do
     it "reads a single package manager" $
-      devEnginesField (object ["name" .= ("bun" :: String)]) `shouldBe` Just Bun
+      devEnginesField (object ["name" .= ("bun" :: String)]) `shouldBe` Just bunPackageManager
 
     it "reads the first of several alternatives" $
       devEnginesField (toJSON [object ["name" .= ("pnpm" :: String)], object ["name" .= ("npm" :: String)]])
-        `shouldBe` Just Pnpm
+        `shouldBe` Just pnpmPackageManager
 
     it "returns Nothing when the name isn't a known package manager" $ do
       devEnginesField (object ["name" .= ("pnpm@10" :: String)]) `shouldBe` Nothing

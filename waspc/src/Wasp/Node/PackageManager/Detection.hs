@@ -12,7 +12,7 @@ import StrongPath (Abs, Dir, Path', fromAbsFile)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFromProjectFiles)
 import Wasp.Node.PackageManager.Detection.UserAgent (detectPackageManagerFromUserAgent)
-import Wasp.Node.PackageManager.PackageManager (PackageManager, defaultPackageManager, packageManagerName, supportedPackageManagers)
+import Wasp.Node.PackageManager.PackageManager (PackageManager (..), defaultPackageManager, supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
 
 -- | A package manager that was detected, but that Wasp can't use.
@@ -50,16 +50,17 @@ choosePackageManagerToUse = \case
 getUnsupportedPackageManagerErrorMessage :: UnsupportedPackageManager -> String
 getUnsupportedPackageManagerErrorMessage (UnsupportedPackageManager detection) =
   "Wasp detected "
-    ++ packageManagerName detection.packageManager
+    ++ detection.packageManager.name
     ++ " from "
     ++ describeSource detection.source
     ++ ", but doesn't support it yet. Wasp supports "
-    ++ intercalate ", " (packageManagerName <$> supportedPackageManagers)
+    ++ intercalate ", " ((.name) <$> supportedPackageManagers)
     ++ "."
   where
     describeSource = \case
       PackageManagerField file -> "the packageManager field in " ++ fromAbsFile file
       DevEnginesField file -> "the devEngines field in " ++ fromAbsFile file
-      LockfileOrWorkspaceFile file -> fromAbsFile file
+      ConfigFile file -> fromAbsFile file
+      Lockfile file -> fromAbsFile file
       InstallMetadata file -> fromAbsFile file
       UserAgent -> "the command that started it"

@@ -1,32 +1,91 @@
 module Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
+    ProjectRootDir,
+    npmPackageManager,
+    pnpmPackageManager,
+    yarnPackageManager,
+    bunPackageManager,
+    packageManagersByDetectionPriority,
     defaultPackageManager,
     supportedPackageManagers,
-    packageManagerName,
     parsePackageManagerName,
   )
 where
 
 import Data.List (find)
+import StrongPath (File', Path', Rel, relfile)
 
-data PackageManager = Npm | Pnpm | Yarn | Bun
-  deriving (Eq, Show, Enum, Bounded)
+-- | A directory that can be the root of a Node project, the directory package
+-- management operates from. For a standalone package this is the package's
+-- own directory. For a package inside a monorepo it is the workspace root.
+data ProjectRootDir
+
+data PackageManager = PackageManager
+  { name :: String,
+    lockfiles :: [Path' (Rel ProjectRootDir) File'],
+    configFiles :: [Path' (Rel ProjectRootDir) File'],
+    installMetadataFiles :: [Path' (Rel ProjectRootDir) File']
+  }
+  deriving (Eq, Show)
+
+{- HLINT ignore npmPackageManager "Avoid npm and npx" -}
+
+npmPackageManager :: PackageManager
+npmPackageManager =
+  PackageManager
+    { name = "npm",
+      lockfiles = [[relfile|package-lock.json|], [relfile|npm-shrinkwrap.json|]],
+      configFiles = [],
+      installMetadataFiles = [[relfile|node_modules/.package-lock.json|]]
+    }
+
+pnpmPackageManager :: PackageManager
+pnpmPackageManager =
+  PackageManager
+    { name = "pnpm",
+      lockfiles = [[relfile|pnpm-lock.yaml|]],
+      configFiles = [[relfile|pnpm-workspace.yaml|]],
+      installMetadataFiles = [[relfile|node_modules/.modules.yaml|]]
+    }
+
+yarnPackageManager :: PackageManager
+yarnPackageManager =
+  PackageManager
+    { name = "yarn",
+      lockfiles = [[relfile|yarn.lock|]],
+      configFiles = [[relfile|.yarnrc.yml|]],
+      installMetadataFiles =
+        [ [relfile|node_modules/.yarn-state.yml|],
+          [relfile|node_modules/.yarn-integrity|],
+          [relfile|.pnp.cjs|]
+        ]
+    }
+
+bunPackageManager :: PackageManager
+bunPackageManager =
+  PackageManager
+    { name = "bun",
+      lockfiles = [[relfile|bun.lock|], [relfile|bun.lockb|]],
+      configFiles = [],
+      installMetadataFiles = []
+    }
+
+-- | When files of several package managers exist, the earlier one wins.
+packageManagersByDetectionPriority :: [PackageManager]
+packageManagersByDetectionPriority =
+  [ pnpmPackageManager,
+    yarnPackageManager,
+    bunPackageManager,
+    npmPackageManager
+  ]
 
 -- | Used when nothing tells us which package manager the user wants.
 defaultPackageManager :: PackageManager
-defaultPackageManager = Npm
+defaultPackageManager = npmPackageManager
 
 supportedPackageManagers :: [PackageManager]
-supportedPackageManagers = [Npm]
-
-{- HLINT ignore packageManagerName "Avoid npm and npx" -}
-
-packageManagerName :: PackageManager -> String
-packageManagerName = \case
-  Npm -> "npm"
-  Pnpm -> "pnpm"
-  Yarn -> "yarn"
-  Bun -> "bun"
+supportedPackageManagers = [npmPackageManager]
 
 parsePackageManagerName :: String -> Maybe PackageManager
-parsePackageManagerName name = find ((== name) . packageManagerName) [minBound .. maxBound]
+parsePackageManagerName packageManagerName =
+  find ((== packageManagerName) . (.name)) packageManagersByDetectionPriority

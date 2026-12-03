@@ -13,10 +13,8 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFromProjectFiles)
-import Wasp.Node.PackageManager.PackageManager (PackageManager (..))
+import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnPackageManager)
 import Wasp.Project.Common (WaspProjectDir)
-
-{- HLINT ignore spec_Node_PackageManager_Detection_ProjectFiles "Avoid npm and npx" -}
 
 spec_Node_PackageManager_Detection_ProjectFiles :: Spec
 spec_Node_PackageManager_Detection_ProjectFiles = do
@@ -33,7 +31,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (PackageManagerField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found pnpmPackageManager (PackageManagerField $ waspProjectDir </> [relfile|package.json|])
 
       it "detects the devEngines field"
         $ withProject
@@ -42,7 +40,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Bun (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found bunPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
 
       it "takes the first devEngines alternative as the project's preference"
         $ withProject
@@ -52,7 +50,25 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Yarn (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found yarnPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
+
+      it "detects the pnpm config file"
+        $ withProject
+          [reldir|.|]
+          [ "pnpm-workspace.yaml" ~> ""
+          ]
+        $ \_ waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found pnpmPackageManager (ConfigFile $ waspProjectDir </> [relfile|pnpm-workspace.yaml|])
+
+      it "detects the yarn config file"
+        $ withProject
+          [reldir|.|]
+          [ ".yarnrc.yml" ~> ""
+          ]
+        $ \_ waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found yarnPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
 
       it "detects the pnpm lockfile"
         $ withProject
@@ -61,7 +77,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|pnpm-lock.yaml|])
+            `shouldReturn` found pnpmPackageManager (Lockfile $ waspProjectDir </> [relfile|pnpm-lock.yaml|])
 
       it "detects the yarn lockfile"
         $ withProject
@@ -70,7 +86,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Yarn (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|yarn.lock|])
+            `shouldReturn` found yarnPackageManager (Lockfile $ waspProjectDir </> [relfile|yarn.lock|])
 
       it "detects the bun lockfile"
         $ withProject
@@ -79,7 +95,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Bun (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|bun.lock|])
+            `shouldReturn` found bunPackageManager (Lockfile $ waspProjectDir </> [relfile|bun.lock|])
 
       it "detects the npm lockfile"
         $ withProject
@@ -88,7 +104,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ waspProjectDir </> [relfile|package-lock.json|])
 
       it "detects install metadata"
         $ withProject
@@ -97,7 +113,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.modules.yaml|])
+            `shouldReturn` found pnpmPackageManager (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.modules.yaml|])
 
       it "detects Yarn 1's install metadata"
         $ withProject
@@ -106,7 +122,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Yarn (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.yarn-integrity|])
+            `shouldReturn` found yarnPackageManager (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.yarn-integrity|])
 
       it "prefers the packageManager field over the devEngines field"
         $ withProject
@@ -121,7 +137,17 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (PackageManagerField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found pnpmPackageManager (PackageManagerField $ waspProjectDir </> [relfile|package.json|])
+
+      it "prefers the devEngines field over the config file"
+        $ withProject
+          [reldir|.|]
+          [ "package.json" ~> [trimming|{ "devEngines": { "packageManager": { "name": "bun" } } }|],
+            "pnpm-workspace.yaml" ~> ""
+          ]
+        $ \_ waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found bunPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
 
       it "prefers the devEngines field over the lockfile"
         $ withProject
@@ -131,17 +157,27 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Bun (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found bunPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
 
-      it "prefers pnpm-lock.yaml over package-lock.json"
+      it "prefers the config file over the lockfile of the same package manager"
         $ withProject
           [reldir|.|]
-          [ "package-lock.json" ~> "{}",
-            "pnpm-lock.yaml" ~> ""
+          [ "pnpm-lock.yaml" ~> "",
+            "pnpm-workspace.yaml" ~> ""
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|pnpm-lock.yaml|])
+            `shouldReturn` found pnpmPackageManager (ConfigFile $ waspProjectDir </> [relfile|pnpm-workspace.yaml|])
+
+      it "prefers a config file over the lockfile of another package manager"
+        $ withProject
+          [reldir|.|]
+          [ ".yarnrc.yml" ~> "",
+            "package-lock.json" ~> "{}"
+          ]
+        $ \_ waspProjectDir ->
+          detectPackageManagerFromProjectFiles waspProjectDir
+            `shouldReturn` found yarnPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
 
       it "prefers the lockfile over install metadata"
         $ withProject
@@ -151,7 +187,23 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ waspProjectDir </> [relfile|package-lock.json|])
+
+      forM_
+        [ ("pnpm-lock.yaml", pnpmPackageManager),
+          ("yarn.lock", yarnPackageManager),
+          ("bun.lock", bunPackageManager)
+        ]
+        $ \(lockfile, packageManager) ->
+          it ("prefers " ++ lockfile ++ " over package-lock.json")
+            $ withProject
+              [reldir|.|]
+              [ "package-lock.json" ~> "{}",
+                lockfile ~> ""
+              ]
+            $ \_ waspProjectDir ->
+              detectPackageManagerFromProjectFiles waspProjectDir
+                `shouldReturn` found packageManager (Lockfile $ waspProjectDir </> fromJust (SP.parseRelFile lockfile))
 
       it "ignores an invalid package.json"
         $ withProject
@@ -161,7 +213,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Bun (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|bun.lock|])
+            `shouldReturn` found bunPackageManager (Lockfile $ waspProjectDir </> [relfile|bun.lock|])
 
       it "ignores the whole package.json when one of its fields is wrongly typed"
         $ withProject
@@ -171,10 +223,10 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ waspProjectDir </> [relfile|package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ waspProjectDir </> [relfile|package-lock.json|])
 
-    describe "when a parent directory is a workspace root" $ do
-      it "finds the pnpm workspace root's lockfile from a package"
+    describe "in the parent directories" $ do
+      it "finds the pnpm workspace root's config file from a package"
         $ withProject
           [reldir|apps/web|]
           [ "pnpm-workspace.yaml" ~> "",
@@ -183,7 +235,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|pnpm-lock.yaml|])
+            `shouldReturn` found pnpmPackageManager (ConfigFile $ repositoryRoot </> [relfile|pnpm-workspace.yaml|])
 
       it "finds the npm workspace root's lockfile from a package"
         $ withProject
@@ -194,7 +246,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ repositoryRoot </> [relfile|package-lock.json|])
 
       it "finds the workspace root declared with the object form"
         $ withProject
@@ -205,7 +257,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Bun (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|bun.lock|])
+            `shouldReturn` found bunPackageManager (Lockfile $ repositoryRoot </> [relfile|bun.lock|])
 
       it "finds the workspace root declared with empty workspaces"
         $ withProject
@@ -216,9 +268,9 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ repositoryRoot </> [relfile|package-lock.json|])
 
-      it "keeps going up when a workspace root has no package manager markers"
+      it "keeps going up when a workspace root has no package manager files"
         $ withProject
           [reldir|nested/apps/web|]
           [ "pnpm-workspace.yaml" ~> "",
@@ -228,7 +280,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|pnpm-lock.yaml|])
+            `shouldReturn` found pnpmPackageManager (ConfigFile $ repositoryRoot </> [relfile|pnpm-workspace.yaml|])
 
       it "lets the nearest project win"
         $ withProject
@@ -238,7 +290,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Npm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|apps/web/package-lock.json|])
+            `shouldReturn` found npmPackageManager (Lockfile $ repositoryRoot </> [relfile|apps/web/package-lock.json|])
 
       it "ignores a lockfile in a parent directory that isn't a workspace root"
         $ withProject
@@ -269,7 +321,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \repositoryRoot waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found Pnpm (LockfileOrWorkspaceFile $ repositoryRoot </> [relfile|pnpm-lock.yaml|])
+            `shouldReturn` found pnpmPackageManager (ConfigFile $ repositoryRoot </> [relfile|pnpm-workspace.yaml|])
 
       it "ignores an invalid package.json in a parent directory"
         $ withProject

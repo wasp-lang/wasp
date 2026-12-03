@@ -10,7 +10,6 @@ import System.Directory (canonicalizePath)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
-import Wasp.Node.PackageManager
 import qualified Wasp.Node.PackageManager as PM
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -20,10 +19,10 @@ spec_Node_PackageManager_Detection = do
   -- environment variable.
   it "prefers the project files over the user agent, defaults to npm, and fails on an unsupported user agent" $ do
     withUserAgent (Just "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false") $ do
-      PM.detectInvokingPackageManager `shouldReturn` Right Npm
+      PM.detectInvokingPackageManager `shouldReturn` Right PM.npmPackageManager
 
       withWaspProject $ \waspProjectDir ->
-        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
     withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
       PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
@@ -33,13 +32,13 @@ spec_Node_PackageManager_Detection = do
 
       withWaspProject $ \waspProjectDir -> do
         _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]
-        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
     withUserAgent Nothing $ do
-      PM.detectInvokingPackageManager `shouldReturn` Right Npm
+      PM.detectInvokingPackageManager `shouldReturn` Right PM.npmPackageManager
 
       withWaspProject $ \waspProjectDir ->
-        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right Npm
+        PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
   -- This never gets to the user agent, so it can run next to the previous test.
   it "fails when Wasp doesn't support the project's package manager" $

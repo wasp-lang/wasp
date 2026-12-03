@@ -13,5 +13,8 @@ import Wasp.Node.PackageManager.Detection
   )
 import Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
-    packageManagerName,
+    bunPackageManager,
+    npmPackageManager,
+    pnpmPackageManager,
+    yarnPackageManager,
   )
