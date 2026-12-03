@@ -3,7 +3,7 @@ module Tests.WaspDbMigrateDevTest (waspDbMigrateDevTest) where
 import Control.Monad.Reader (MonadReader (ask))
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext (..), appendToPrismaFile, createTestWaspProject, inTestWaspProjectDir, setWaspDbToPSQL, skipIfDockerDisabled, waitUntil, waspCliDbMigrateDev, (~&&), (~|))
+import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext (..), appendToPrismaFile, createTestWaspProject, inTestWaspProjectDir, removeReportedDevDbVolume, setWaspDbToPSQL, skipIfDockerDisabled, waitUntilReportedDevDbContainerIsRemoved, waspCliDbMigrateDev, (~&&), (~|))
 import StrongPath (fromAbsDir, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
@@ -15,7 +15,6 @@ import Wasp.Project.Common
   ( dotWaspDirInWaspProjectDir,
     generatedAppDirInDotWaspDir,
   )
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
 -- | TODO: Test on all databases (e.g. Postgresql)
@@ -61,11 +60,10 @@ waspDbMigrateDevTest =
                       ++ " 2>&1",
                   return $ "grep -q 'Starting a PostgreSQL dev database' " ++ migrateDevLogFile,
                   return $
-                    waitUntil
-                      30
-                      ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName ++ ")\" ]")
+                    waitUntilReportedDevDbContainerIsRemoved
+                      migrateDevLogFile
                       "The dev database container was left behind after the command finished.",
-                  return $ "docker volume rm \"" ++ reportedDevDbVolumeName ++ "\"",
+                  removeReportedDevDbVolume migrateDevLogFile,
                   assertMigrationDirsExist "yes_migration"
                 ]
             ]
@@ -117,12 +115,6 @@ waspDbMigrateDevTest =
     -- Outside the project dir, so that it doesn't end up in the project.
     migrateDevLogFile :: FilePath
     migrateDevLogFile = "../wasp-db-migrate-dev.log"
-
-    -- Shell substitution that extracts the volume name the command reported
-    -- when it started the dev database.
-    reportedDevDbVolumeName :: String
-    reportedDevDbVolumeName =
-      "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ migrateDevLogFile ++ ")"
 
     taskPrismaModel :: T.Text
     taskPrismaModel =

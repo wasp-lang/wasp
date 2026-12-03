@@ -7,10 +7,11 @@ import ShellCommands
     WaspProjectContext (..),
     createTestWaspProject,
     inTestWaspProjectDir,
-    reportedDevDbVolumeName,
+    removeReportedDevDbVolume,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
+    waitUntilReportedDevDbContainerIsRemoved,
     waspCliCompile,
     waspCliStart,
     (~&&),
@@ -86,13 +87,12 @@ waspStartTest =
               inTestWaspProjectDir $
                 setWaspDbToPSQL
                   : runWaspStartAndStopIt "INT" (makeTestPorts 31060)
-                  ++ [ return $ "grep -q 'Starting a PostgreSQL dev database' " ++ waspStartLogFile,
+                  ++ [ return assertWaspStartedDevDb,
                        return $
-                         waitUntil
-                           30
-                           ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName waspStartLogFile ++ ")\" ]")
+                         waitUntilReportedDevDbContainerIsRemoved
+                           waspStartLogFile
                            "The dev database container was left behind after Wasp stopped.",
-                       return $ "docker volume rm \"" ++ reportedDevDbVolumeName waspStartLogFile ++ "\""
+                       removeReportedDevDbVolume waspStartLogFile
                      ]
             ]
         ),
@@ -124,6 +124,9 @@ waspStartTest =
 
     terminalHangupTestPorts :: TestPorts
     terminalHangupTestPorts = makeTestPorts 31050
+
+    assertWaspStartedDevDb :: ShellCommand
+    assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspStartLogFile
 
     -- Kills the Vite dev server of this test case's project.
     crashWebApp :: ShellCommand
