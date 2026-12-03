@@ -115,8 +115,9 @@ repeatUntil terminal predicate errorMessage action = do
 -- recognizes.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
-  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
-  T.unpack . T.strip . T.pack <$> readLine (getShell terminal)
+  let shell = getShell terminal
+  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()
 putPromptLine terminal line = putStrFlush (getShell terminal) $ line <> "\n"
