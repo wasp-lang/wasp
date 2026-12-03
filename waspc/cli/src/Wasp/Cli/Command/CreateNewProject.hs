@@ -141,8 +141,8 @@ printGettingStartedInstructionsForProject console projectDescription = do
 
 printExtraInstructionsForProject :: WriteOutput -> [String] -> IO ()
 printExtraInstructionsForProject _ [] = return ()
-printExtraInstructionsForProject writeRawOutput steps =
-  writeRawOutput Stdout
+printExtraInstructionsForProject writeOutput steps =
+  writeOutput Stdout
     . T.pack
     $ (++ "\n")
     $ TextStyle.applyStyles [TextStyle.Yellow]
