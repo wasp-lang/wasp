@@ -14,8 +14,6 @@ import Wasp.Cli.DevStatus.Data (DevStatus)
 import Wasp.Cli.DevStatus.File (removeDevStatusFile, writeDevStatusFile)
 import Wasp.Project.Common (WaspProjectDir)
 
--- | The 'DevStatus' of the current `wasp start` session, mirrored to the dev
--- status file.
 data DevStatusHandle = DevStatusHandle
   { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
     devStatusMVar :: MVar DevStatus
@@ -38,13 +36,11 @@ withDevStatusHandle waspProjectDir initialDevStatus =
 
 -- | Holding the 'MVar' while writing the file keeps concurrent updates from
 -- overwriting each other's changes, in the value and in the file.
---
--- The file is only a mirror for other processes, so failing to write it must
--- not stop `wasp start`. We ignore the error, since the next update rewrites
--- the whole file anyway.
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =
   modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
     let updatedDevStatus = updateStatus devStatus
+    -- A failed write must not stop `wasp start`, and the next update rewrites
+    -- the whole file anyway.
     writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus `catch` \(_ :: IOException) -> return ()
     return updatedDevStatus

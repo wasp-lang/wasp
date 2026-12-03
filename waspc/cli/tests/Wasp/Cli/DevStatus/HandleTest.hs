@@ -2,11 +2,11 @@ module Wasp.Cli.DevStatus.HandleTest where
 
 import qualified StrongPath as SP
 import System.Directory (createDirectory)
-import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordWatcherStatus)
 import Wasp.Cli.DevStatus.File (readDevStatusFile)
 import Wasp.Cli.DevStatus.Handle (updateDevStatus, withDevStatusHandle)
+import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
@@ -34,7 +34,6 @@ spec_DevStatusHandle = do
 
 withWaspProjectDir :: (SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withWaspProjectDir action =
-  withSystemTempDirectory "wasp-dev-status-test" $ \tempDir -> do
-    waspProjectDir <- SP.parseAbsDir tempDir
+  withTempDir $ \waspProjectDir -> do
     createDirectory $ SP.fromAbsDir $ waspProjectDir SP.</> dotWaspDirInWaspProjectDir
     action waspProjectDir

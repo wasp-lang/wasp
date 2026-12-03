@@ -2,7 +2,6 @@ module Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     acquireProjectLock,
     releaseProjectLock,
-    isProjectLocked,
     setWatcherStatus,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
@@ -17,7 +16,7 @@ import qualified Lukko
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import qualified StrongPath as SP
 import qualified System.Directory as Directory
-import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
+import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile)
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
@@ -96,23 +95,3 @@ releaseProjectLock :: ProjectLock -> IO ()
 releaseProjectLock (ProjectLock lockFileHandle) = do
   Lukko.hUnlock lockFileHandle
   hClose lockFileHandle
-
--- | Whether some process holds the project lock right now. Unlike
--- 'acquireProjectLock', it never creates the lock file nor writes to it.
---
--- NOTE: Lock holders always take an exclusive lock, so we probe with a shared
--- one, which only needs the file opened for reading. While we hold it, which
--- is only for a moment, another process trying to acquire the project lock
--- would find it locked.
-isProjectLocked :: Path' Abs (Dir WaspProjectDir) -> IO Bool
-isProjectLocked waspProjectDir =
-  try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockedByOthers) >>= \case
-    Left (_ :: IOException) -> return False
-    Right isLocked -> return isLocked
-  where
-    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
-
-    isLockedByOthers lockFileHandle =
-      Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
-        True -> Lukko.hUnlock lockFileHandle >> return False
-        False -> return True

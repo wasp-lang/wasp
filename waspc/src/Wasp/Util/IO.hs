@@ -19,6 +19,7 @@ module Wasp.Util.IO
     writeFileFromText,
     readFileBytes,
     writeFileBytes,
+    writeFileBytesAtomically,
   )
 where
 
@@ -131,6 +132,15 @@ writeFile = P.writeFile . SP.fromAbsFile
 
 writeFileBytes :: Path' Abs (File f) -> B.ByteString -> IO ()
 writeFileBytes = B.writeFile . SP.fromAbsFile
+
+-- | Writes to a temporary file next to the target and renames it into place,
+-- so the target is never seen half-written.
+writeFileBytesAtomically :: Path' Abs (File f) -> B.ByteString -> IO ()
+writeFileBytesAtomically filePath contents = do
+  B.writeFile tmpFilePath contents
+  SD.renameFile tmpFilePath $ SP.fromAbsFile filePath
+  where
+    tmpFilePath = SP.fromAbsFile filePath ++ ".tmp"
 
 writeFileFromText :: Path' Abs (File f) -> Text -> IO ()
 writeFileFromText = T.IO.writeFile . SP.fromAbsFile

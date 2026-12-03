@@ -11,11 +11,10 @@ module Wasp.Cli.DevStatus.Data
   )
 where
 
-import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
-import Data.Aeson.Types (Parser)
+import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
-import Network.URI (URI, parseURI)
-import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..))
+import Network.URI (URI)
+import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..), startingWatcherStatus)
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.Network.URI (showUri)
@@ -25,50 +24,35 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     -- | 'Nothing' until the initial compile finishes.
     urls :: Maybe DevUrls,
-    compiler :: WatcherStatus
+    generatedApp :: WatcherStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 instance Inspectable DevStatus where
   inspect devStatus =
-    [ InspectionEntry
-        "Dev session"
-        [ ("PID", show devStatus.pid),
-          ("Compiler", showWatcherStatus devStatus.compiler),
-          ("Client URL", showDevUrl (.client)),
-          ("Server URL", showDevUrl (.server))
-        ]
+    [ InspectionEntry "wasp start" [("PID", show devStatus.pid)],
+      InspectionEntry "Generated app" [("Status", showWatcherStatus devStatus.generatedApp)]
     ]
+      ++ maybe [] inspect devStatus.urls
     where
-      showDevUrl getUrl = maybe "(not known yet)" (showUri . getUrl) devStatus.urls
-
-showWatcherStatus :: WatcherStatus -> String
-showWatcherStatus Compiling = "Compiling"
-showWatcherStatus UpToDate = "Up to date"
-showWatcherStatus CompilationFailed = "Compilation failed"
+      showWatcherStatus Compiling = "Compiling"
+      showWatcherStatus UpToDate = "Up to date"
+      showWatcherStatus CompilationFailed = "Compilation failed"
 
 data DevUrls = DevUrls
   { client :: URI,
     server :: URI
   }
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-instance ToJSON DevUrls where
-  toJSON devUrls =
-    object
-      [ "client" .= showUri devUrls.client,
-        "server" .= showUri devUrls.server
-      ]
-
-instance FromJSON DevUrls where
-  parseJSON = withObject "DevUrls" $ \devUrls ->
-    DevUrls
-      <$> (parseUri =<< devUrls .: "client")
-      <*> (parseUri =<< devUrls .: "server")
-
-parseUri :: String -> Parser URI
-parseUri uriString =
-  maybe (fail $ "Invalid URL: " ++ uriString) return $ parseURI uriString
+instance Inspectable DevUrls where
+  inspect devUrls =
+    [ InspectionEntry
+        "URLs"
+        [ ("Client", showUri devUrls.client),
+          ("Server", showUri devUrls.server)
+        ]
+    ]
 
 makeDevUrls :: ProjectRunConfig -> DevUrls
 makeDevUrls projectRunConfig =
@@ -77,17 +61,16 @@ makeDevUrls projectRunConfig =
       server = projectRunConfig.serverUrl
     }
 
--- | `wasp start` begins with the initial compile, so it starts as 'Compiling'.
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
   DevStatus
     { pid,
       urls = Nothing,
-      compiler = Compiling
+      generatedApp = startingWatcherStatus
     }
 
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
 recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
 recordWatcherStatus :: WatcherStatus -> DevStatus -> DevStatus
-recordWatcherStatus watcherStatus devStatus = devStatus {compiler = watcherStatus}
+recordWatcherStatus watcherStatus devStatus = devStatus {generatedApp = watcherStatus}
