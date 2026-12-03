@@ -11,7 +11,7 @@ import { TutorialAction } from './TutorialAction';
 
 Entities are one of the most important concepts in Wasp and are how you define what gets stored in the database.
 
-Wasp uses Prisma to talk to the database, and you define Entities by defining [Prisma models](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models#defining-models) in the `schema.prisma` file.
+Wasp uses [Prisma](https://www.prisma.io/docs/orm/v6) to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
 
 Since our Todo app is all about tasks, we'll define a Task entity by adding a Task model in the `schema.prisma` file:
 
