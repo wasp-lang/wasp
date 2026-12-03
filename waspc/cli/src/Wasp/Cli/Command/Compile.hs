@@ -149,8 +149,8 @@ compileIO ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   IO CompileResult
-compileIO writeJobOutput waspProjectDir outDir =
-  compileIOWithOptions (defaultCompileOptions writeJobOutput waspProjectDir) waspProjectDir outDir
+compileIO writeOutput waspProjectDir outDir =
+  compileIOWithOptions (defaultCompileOptions writeOutput waspProjectDir) waspProjectDir outDir
 
 compileIOWithOptions ::
   CompileOptions ->
@@ -161,12 +161,12 @@ compileIOWithOptions options waspProjectDir outDir =
   Wasp.Project.compile waspProjectDir outDir options
 
 defaultCompileOptions :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
-defaultCompileOptions writeJobOutput waspProjectDir =
+defaultCompileOptions writeOutput waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
       sendMessage = cliSendMessage,
-      writeJobOutput,
+      writeJobOutput = writeOutput,
       setupGoals = allSetupGoals
     }
 
