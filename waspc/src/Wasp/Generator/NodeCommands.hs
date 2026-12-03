@@ -15,6 +15,7 @@ import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir)
 --
 -- We don't use `--build` here, because in build mode `tsc` doesn't notice
 -- changes in `node_modules` (e.g. the SDK's types).
+-- See https://github.com/wasp-lang/wasp/issues/5516.
 typeCheckUserCode :: Path' (Rel WaspProjectDir) (File SrcTsConfigFile) -> NodeCommand WaspProjectDir
 typeCheckUserCode srcTsConfigPath =
   NodeCommand "tsc" ["--project", SP.fromRelFile srcTsConfigPath]
