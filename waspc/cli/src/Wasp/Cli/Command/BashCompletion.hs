@@ -44,7 +44,6 @@ bashCompletion = do
         "build",
         "deploy",
         "telemetry",
-        "deps",
         "dockerfile",
         "show",
         "studio"

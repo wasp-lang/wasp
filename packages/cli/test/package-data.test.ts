@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { CliPackageData } from "wasp-cli-package-data-types";
 import {
   findSubPackageInfo,
   UNDEFINED_LIBC_NAME,
+  type CliPackageData,
 } from "../src/package-data.js";
 
 const packageData: CliPackageData = {

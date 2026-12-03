@@ -39,7 +39,7 @@ import Wasp.Generator.DbGenerator.Common
     getOnLastDbConcurrenceChecksumFileRefreshAction,
   )
 import qualified Wasp.Generator.DbGenerator.Jobs as DbJobs
-import Wasp.Generator.FileDraft.WriteableMonad (WriteableMonad (copyDirectoryRecursive, doesDirectoryExist))
+import Wasp.Generator.FileDraft.WritableMonad (WritableMonad (copyDirectoryRecursive, doesDirectoryExist))
 import qualified Wasp.Generator.WriteFileDrafts as Generator.WriteFileDrafts
 import qualified Wasp.Job as Job
 import Wasp.Project.Db.Migrations (DbMigrationsDir)

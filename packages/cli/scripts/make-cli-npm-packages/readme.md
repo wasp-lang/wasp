@@ -46,7 +46,6 @@ node src/index.ts \
 - `-h, --help` - Show help and exit
 - `--input-dir` (required) - Directory containing `data.json` and tarballs
 - `--output-dir` (required) - Directory where packages will be created
-- `--cli-package-name` - Name of the CLI package (default: `@wasp/cli`)
 - `--sub-package-name` - Template for sub-package names (default: `@wasp/cli-$os-$cpu-$libc`)
   - Must include placeholders: `$os`, `$cpu`, `$libc`
 

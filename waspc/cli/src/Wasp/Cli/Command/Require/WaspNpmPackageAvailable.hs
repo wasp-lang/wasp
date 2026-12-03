@@ -31,6 +31,8 @@ import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 -- * That Node resolves an installed \@wasp/wasp from the project.
 -- * That the installed \@wasp/wasp satisfies the declared version.
 -- * That the installed \@wasp/wasp and this CLI have the same version.
+--
+-- For CLI flow details, see @packages/cli/src/bin.ts@.
 data WaspNpmPackageAvailable = WaspNpmPackageAvailable deriving (Typeable)
 
 instance Requirable WaspNpmPackageAvailable where

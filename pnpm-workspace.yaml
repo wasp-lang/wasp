@@ -5,6 +5,9 @@
 packages:
   - packages/auth
   - packages/cli
+  - packages/client
+  - packages/sdk
+  - packages/server
   - packages/deploy
   - packages/sdk-core
   - packages/spec
@@ -17,8 +20,6 @@ packages:
   - web
   - web/sdk-api-docs
   - web/tutorial-actions-executor
-  - packages/cli/package-data-types
-  - packages/cli/scripts/make-cli-npm-packages
   - waspc/starters-e2e-tests
   - waspc/tools
   - mise-tasks

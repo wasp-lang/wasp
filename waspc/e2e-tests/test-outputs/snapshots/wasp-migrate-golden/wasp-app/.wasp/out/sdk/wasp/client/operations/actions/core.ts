@@ -39,7 +39,7 @@ export function createAction<BackendAction extends GenericBackendOperation>(
   // into our system (e.g., through the `useAction` hook) without needing a
   // lookup table.
   //
-  // While it does technically allow our users to access the interal API, it
+  // While it does technically allow our users to access the internal API, it
   // shouldn't be a problem in practice. Still, if it turns out to be a problem,
   // we can always hide it using a Symbol.
   const action = (args: unknown) => internalAction(args, [])

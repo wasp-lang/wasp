@@ -275,10 +275,10 @@ genMiddleware spec =
     globalMiddlewareConfigFnTmplData =
       let maybeGlobalMiddlewareConfigFn = AS.App.server (getApp spec) >>= AS.App.Server.middlewareConfigFn
           globalMiddlewareConfigFnAlias = "_waspGlobalMiddlewareConfigFn"
-          maybeGlobalMidlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
+          maybeGlobalMiddlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
        in object
-            [ "isDefined" .= isJust maybeGlobalMidlewareConfigFnImports,
-              "importStatement" .= maybe "" fst maybeGlobalMidlewareConfigFnImports,
+            [ "isDefined" .= isJust maybeGlobalMiddlewareConfigFnImports,
+              "importStatement" .= maybe "" fst maybeGlobalMiddlewareConfigFnImports,
               "importAlias" .= globalMiddlewareConfigFnAlias
             ]
 

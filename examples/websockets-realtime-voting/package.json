@@ -40,8 +40,11 @@
   "overrides": {
     "@wasp/auth": "file:../../waspc/.dev-packages/wasp-auth-0.27.0.tgz",
     "@wasp/cli": "file:../../waspc/.dev-packages/wasp-cli-0.27.0.tgz",
+    "@wasp/client": "file:../../waspc/.dev-packages/wasp-client-0.27.0.tgz",
     "@wasp/deploy": "file:../../waspc/.dev-packages/wasp-deploy-0.27.0.tgz",
     "@wasp/sdk-core": "file:../../waspc/.dev-packages/wasp-sdk-core-0.27.0.tgz",
+    "@wasp/sdk": "file:../../waspc/.dev-packages/wasp-sdk-0.27.0.tgz",
+    "@wasp/server": "file:../../waspc/.dev-packages/wasp-server-0.27.0.tgz",
     "@wasp/spec": "file:../../waspc/.dev-packages/wasp-spec-0.27.0.tgz",
     "@wasp/studio": "file:../../waspc/.dev-packages/wasp-studio-0.27.0.tgz",
     "@wasp/test-utils": "file:../../waspc/.dev-packages/wasp-test-utils-0.27.0.tgz",

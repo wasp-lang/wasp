@@ -179,7 +179,6 @@ library
     Wasp.CompileOptions
     Wasp.Data
     Wasp.Db.Postgres
-    Wasp.Docs
     Wasp.Env
     Wasp.ExternalConfig.Npm.Dependency
     Wasp.ExternalConfig.Npm.PackageJson
@@ -207,8 +206,8 @@ library
     Wasp.Generator.FileDraft.CopyFileDraft
     Wasp.Generator.FileDraft.TemplateFileDraft
     Wasp.Generator.FileDraft.TextFileDraft
-    Wasp.Generator.FileDraft.Writeable
-    Wasp.Generator.FileDraft.WriteableMonad
+    Wasp.Generator.FileDraft.Writable
+    Wasp.Generator.FileDraft.WritableMonad
     Wasp.Generator.InstalledNpmDeps
     Wasp.Generator.JsImport
     Wasp.Generator.Monad
@@ -579,7 +578,7 @@ test-suite waspc-tests
     Generator.FileDraft.TemplateFileDraftTest
     Generator.InstalledNpmDepsTest
     Generator.JsImportTest
-    Generator.MockWriteableMonad
+    Generator.MockWritableMonad
     Generator.ServerGenerator.ServerEffectTest
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest
@@ -722,9 +721,7 @@ test-suite waspc-e2e-tests
     Tests.WaspDbSeedTest
     Tests.WaspDbStartTest
     Tests.WaspDbStudioTest
-    Tests.WaspDepsTest
     Tests.WaspDockerfileTest
-    Tests.WaspInstallTest
     Tests.WaspNewTest
     Tests.WaspNpmPackageAvailableTest
     Tests.WaspProjectLockTest

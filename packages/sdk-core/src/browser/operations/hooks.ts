@@ -212,7 +212,7 @@ function translateToInternalDefinition<Item, CachedData>(
  * optimistic updates it caused.
  *
  * @param actionFn The Wasp Action.
- * @param optimisticUpdateDefinitions The optimisitc updates the action causes.
+ * @param optimisticUpdateDefinitions The optimistic updates the action causes.
  * @returns An decorated action which performs optimistic updates.
  */
 function makeOptimisticUpdateMutationFn<Input, Output, CachedData>(

@@ -30,22 +30,36 @@
   },
   "exports": {
     "./internal/run-wasp-cli": "./dist/run-wasp-cli.js",
+    "./internal/run-deploy": "./dist/run-deploy.js",
+    "./internal/run-studio": "./dist/run-studio.js",
     "./package.json": "./package.json"
   },
+  "files": [
+    "data.json",
+    "dist"
+  ],
   "scripts": {
     "build": "pnpm run remove:dist && tsc",
     "remove:dist": "node -e \"require('fs').rmSync('./dist', { recursive: true, force: true });\"",
-    "test": "vitest run"
+    "test": "pnpm run test:types && vitest run",
+    "test:types": "tsc --project scripts/make-cli-npm-packages"
   },
   "dependencies": {
+    "@wasp/deploy": "workspace:*",
+    "@wasp/studio": "workspace:*",
     "semver": "^7.7.3"
   },
   "devDependencies": {
+    "@sindresorhus/slugify": "^3.0.0",
+    "@types/fs-extra": "^11.0.4",
     "@types/node": "catalog:",
     "@types/semver": "catalog:",
+    "execa": "catalog:",
+    "fs-extra": "^11.3.2",
+    "type-fest": "^5.3.1",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "wasp-cli-package-data-types": "workspace:*"
+    "zod": "^4.3.6"
   },
   "//": [
     "Other Wasp CLI versions hand over to this one through the `./internal/run-wasp-cli` and `./package.json` exports (see src/wasp-cli-install.ts and src/find-project-wasp-cli.ts), so renaming or removing them breaks the hand-over."

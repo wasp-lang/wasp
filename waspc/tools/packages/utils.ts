@@ -12,10 +12,10 @@ const waspMainPackageJson = getPackageJson(
   getPackageDirPath(WASP_MAIN_PACKAGE_NAME),
 );
 
-// The packages `@wasp/wasp` always brings, e.g. `@wasp/cli` and `@wasp/spec`.
-const REQUIRED_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = Object.keys(
-  waspMainPackageJson.dependencies ?? {},
-).filter(isWaspPackageName);
+// The packages `@wasp/wasp` always brings, e.g. `@wasp/cli` and `@wasp/spec`,
+// and the packages those bring, e.g. `@wasp/deploy`.
+const REQUIRED_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] =
+  getWaspDependencyNames(WASP_MAIN_PACKAGE_NAME);
 
 // The packages a project can add next to `@wasp/wasp`, which lists them as
 // optional peer dependencies, e.g. `@wasp/test-utils`.
@@ -53,6 +53,24 @@ function isWaspPackageName(
   packageName: string,
 ): packageName is WaspPackageName {
   return packageName.startsWith(WASP_NPM_SCOPE);
+}
+
+/** Dependencies come before the packages that depend on them. */
+function getWaspDependencyNames(
+  packageName: WaspPackageName,
+): WaspPackageName[] {
+  const { dependencies } = getPackageJson(getPackageDirPath(packageName));
+  const directDependencyNames = Object.keys(dependencies ?? {}).filter(
+    isWaspPackageName,
+  );
+  return [
+    ...new Set(
+      directDependencyNames.flatMap((dependencyName) => [
+        ...getWaspDependencyNames(dependencyName),
+        dependencyName,
+      ]),
+    ),
+  ];
 }
 
 /**

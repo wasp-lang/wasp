@@ -20,17 +20,15 @@ export interface CliSubPackage {
 }
 
 export function makeCliPackage({
-  packageName,
   packageVersion,
   subPackages,
   outputDirPath,
 }: {
-  packageName: string;
   packageVersion: string;
   subPackages: { packageName: string; data: TarballData }[];
   outputDirPath: string;
 }) {
-  console.group(`Creating CLI package ${packageName}...`);
+  console.group("Creating CLI package...");
 
   console.log(`Preparing CLI package directory: ${outputDirPath}`);
   fs.emptyDirSync(outputDirPath);
@@ -41,11 +39,7 @@ export function makeCliPackage({
     outputDirPath,
   );
 
-  const packageJson = generatePackageJson(
-    packageName,
-    packageVersion,
-    subPackages,
-  );
+  const packageJson = generatePackageJson(packageVersion, subPackages);
   const outPackageJsonPath = path.join(outputDirPath, "package.json");
   fs.writeJsonSync(outPackageJsonPath, packageJson);
   console.log(`Wrote package.json to: ${outPackageJsonPath}`);
@@ -58,16 +52,12 @@ export function makeCliPackage({
 }
 
 function generatePackageJson(
-  packageName: string,
   packageVersion: string,
   subPackages: { packageName: string; data: TarballData }[],
 ): PackageJson {
   console.group("Generating package.json...");
 
-  const cliPackageJson = readCliPackageJsonForPublishing();
-
-  cliPackageJson.name = packageName;
-  cliPackageJson.version = packageVersion;
+  const cliPackageJson = readCliPackageJsonForPublishing(packageVersion);
 
   cliPackageJson.optionalDependencies = {};
   for (const subPkgName of subPackages) {
@@ -84,12 +74,28 @@ function generatePackageJson(
   return cliPackageJson;
 }
 
-export function readCliPackageJsonForPublishing(): PackageJson {
+/**
+ * `pnpm pack` resolves the `workspace:` and `catalog:` versions only inside of
+ * the workspace, and we pack this package outside of it.
+ */
+export function readCliPackageJsonForPublishing(
+  packageVersion?: string,
+): PackageJson {
   const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
   const cliPackageJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
   console.log(`Read package.json source: ${cliPackageJsonPath}`);
 
-  delete cliPackageJson.scripts;
+  cliPackageJson.version = packageVersion ?? cliPackageJson.version;
+
+  // The other Wasp packages, which we publish at the same version.
+  for (const [name, version] of Object.entries(
+    cliPackageJson.dependencies ?? {},
+  )) {
+    if (version?.startsWith("workspace:")) {
+      cliPackageJson.dependencies![name] = cliPackageJson.version;
+    }
+  }
+
   delete cliPackageJson.devDependencies;
 
   return cliPackageJson;

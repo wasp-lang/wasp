@@ -57,11 +57,11 @@ overrideKeyValuePairs :: [(String, Psl.Argument.Expression)] -> ConfigBlock -> C
 overrideKeyValuePairs
   overridePairs
   (ConfigBlock configBlockType name originalKeyValues) =
-    ConfigBlock configBlockType name overridenKeyValues
+    ConfigBlock configBlockType name overriddenKeyValues
     where
       configBlockPairs =
         originalKeyValues
           <&> (\(KeyValuePair key value) -> (key, value))
-      overridenKeyValues =
+      overriddenKeyValues =
         nubBy ((==) `on` fst) (overridePairs ++ configBlockPairs)
           <&> uncurry KeyValuePair

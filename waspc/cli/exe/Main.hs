@@ -110,7 +110,7 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
     Command.Call.Deploy deployArgs -> runCommand $ deploy deployArgs
     Command.Call.Help -> printUsage
     Command.Call.Unknown _ -> printUsage >> exitFailure
-  -- If sending of telemetry data is still not done 1 second since commmand finished, abort it.
+  -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
   where
@@ -180,7 +180,6 @@ printUsage =
         cmd   "    build start [args]    Previews the built production app locally.",
         cmd   "    deploy                Deploys your Wasp app to cloud hosting providers.",
         cmd   "    telemetry             Prints telemetry status.",
-        cmd   "    deps                  Prints the dependencies that Wasp uses in your project.",
         cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",
         cmd   "    show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.",
         cmd   "    show build [--json]   Prints information about your app's current build.",

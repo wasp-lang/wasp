@@ -1,0 +1,44 @@
+{
+  "name": "@wasp/sdk",
+  "version": "0.27.0",
+  "description": "The packages that the SDK Wasp generates imports in every app.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wasp-lang/wasp.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://wasp.sh/",
+  "bugs": {
+    "url": "https://github.com/wasp-lang/wasp/issues"
+  },
+  "author": {
+    "name": "Wasp, Inc.",
+    "url": "https://wasp.sh"
+  },
+  "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
+  "license": "MIT",
+  "files": [],
+  "peerDependencies": {
+    "@prisma/client": "6.19.3",
+    "@tanstack/react-query": "~4.42.0",
+    "@types/express": "^5.0.0",
+    "@types/express-serve-static-core": "^5.0.0",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.2.7",
+    "express": "~5.1.0",
+    "ky": "^2.0.0",
+    "prisma": "6.19.3",
+    "react": "^19.2.1",
+    "react-hook-form": "^7.45.4",
+    "react-router": "^8.0.1",
+    "superjson": "^2.2.1",
+    "typescript": "6.0.3",
+    "zod": "^4.3.6"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "//": [
+    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+  ]
+}

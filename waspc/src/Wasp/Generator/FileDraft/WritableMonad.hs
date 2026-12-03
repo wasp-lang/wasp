@@ -1,5 +1,5 @@
-module Wasp.Generator.FileDraft.WriteableMonad
-  ( WriteableMonad (..),
+module Wasp.Generator.FileDraft.WritableMonad
+  ( WritableMonad (..),
   )
 where
 
@@ -20,7 +20,7 @@ import qualified Wasp.Generator.Templates as Templates
 --   https://news.ycombinator.com/item?id=10392044
 
 -- | Describes effects needed by File Drafts.
-class (MonadIO m) => WriteableMonad m where
+class (MonadIO m) => WritableMonad m where
   createDirectoryIfMissing ::
     -- | True if parents should also be created.
     Bool ->
@@ -72,7 +72,7 @@ class (MonadIO m) => WriteableMonad m where
 
   throwIO :: (Exception e) => e -> m a
 
-instance WriteableMonad IO where
+instance WritableMonad IO where
   createDirectoryIfMissing = System.Directory.createDirectoryIfMissing
 
   -- TODO(matija): we should rename this function to make it clear it won't throw an exception when

@@ -3,14 +3,15 @@
 TypeScript packages of the Wasp monorepo:
 
 - `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins every other package here, except `wasp-app-runner`, to its own version, which is the Wasp compiler's version (e.g. `0.27.0`). Published to npm.
-- `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
+- `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. It brings `@wasp/deploy` and `@wasp/studio`. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
+- `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. See [below](#the-peer-dependencies-of-wasp). Published to npm.
 - `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts`. Published to npm.
 - `deploy/`, `studio/` -> `@wasp/deploy` and `@wasp/studio`, the implementations of `wasp deploy` and `wasp studio`. Published to npm.
 - `test-utils/` -> `@wasp/test-utils`, the Vitest helpers that a Wasp app with tests installs. Published to npm.
 - `wasp-app-runner/` -> CLI for running Wasp apps in e2e tests. Published to npm.
 - The rest -> the code that the generated app imports (see [below](#packages-the-generated-code-imports)). Published to npm.
 
-Together with `packages/cli/scripts/make-cli-npm-packages` and `waspc/tools`, these form the repo's pnpm workspace
+Together with `waspc/tools`, these form the repo's pnpm workspace
 (`pnpm-workspace.yaml` at the repo root). Run `pnpm install` at the repo root once; the build scripts
 below do it for you.
 
@@ -42,20 +43,30 @@ and `mise run test:packages` run it.
 Then add the package to:
 
 - `pnpm-workspace.yaml`
-- the `dependencies` of `wasp/package.json`, or its optional `peerDependencies` if only some
-  apps need the package, like `@wasp/test-utils`. The repo's TS tooling reads the package list
-  from there (see `waspc/tools/packages/utils.ts`).
+- the `dependencies` of `wasp/package.json`, of `cli/package.json` if it is a CLI command, or the
+  optional `peerDependencies` of `wasp/package.json` if only some apps need the package, like
+  `@wasp/test-utils`. The repo's TS tooling reads the package list from there (see
+  `waspc/tools/packages/utils.ts`).
 - the `overrides` of the example apps
 
-If `waspc` runs the package, give `@wasp/wasp` a run script for it in `wasp/scripts/` (see
-`run-deploy.js`), export it from `wasp/package.json`, and add it to `WaspNpmPackageScript` in
+If `waspc` runs the package, give `@wasp/cli` a run script for it in `cli/src/` (see
+`run-deploy.ts`), export it from `cli/package.json`, and add it to `WaspNpmPackageScript` in
 `Wasp.Project.WaspNpmPackage`.
 
-### Changing the peer dependencies of `@wasp/wasp`
+### The peer dependencies of Wasp
 
-The `peerDependencies` of `wasp/package.json` are the packages the generated code needs in every
-app (React, Express, Prisma and so on). No other place lists them: `waspc` reads them from the
-project's installed `@wasp/wasp`. When you change one:
+`server/`, `client/` and `sdk/` (`@wasp/server`, `@wasp/client` and `@wasp/sdk`) each list the
+packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp`
+depends on all three.
+
+The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
+dependencies of its own. npm installs these peers into the project, where that code finds them.
+`waspc` reads them from the project's installed packages.
+
+TODO: The three packages only list the peer dependencies for now. Move the code that imports
+them there, and make the ones only Wasp imports regular dependencies.
+
+When you change a peer dependency:
 
 - `@prisma/client` and `prisma` must have the same version. Also update
   `waspc/data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts`.
@@ -65,8 +76,9 @@ project's installed `@wasp/wasp`. When you change one:
   in the packages that list it.
 - `@types/express` and `@types/express-serve-static-core` must have the same range.
 - `@types/node` follows the Node.js major version that Wasp supports.
+- Add a new one to the package of each part that imports it, with the same range.
 
-The optional ones (`peerDependenciesMeta.<package>.optional: true`) are the packages that only a certain feature needs,
+The optional `peerDependencies` of `wasp/package.json` are the packages that only a certain feature needs,
 like `lucia` for auth. A project lists them itself once its app uses the feature. `waspc` knows
 which feature needs which package from `Wasp.Generator.OptionalFeatureNpmDeps`, so change both. Keep
 the docs in sync too.
