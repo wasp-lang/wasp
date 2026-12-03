@@ -49,10 +49,10 @@ newtype InteractiveTerminal = InteractiveTerminal Terminal
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Terminal -> IO (Maybe InteractiveTerminal)
 getInteractiveTerminal terminal = do
+  -- If you change the terminal here, change it in `isPromptInputEOF` too.
   isTerminal <- hIsTerminalDevice stdin
   return $
     if isTerminal
-      -- If you change the terminal here, change it in `isPromptInputEOF` too.
       then Just $ InteractiveTerminal terminal
       else Nothing
 
