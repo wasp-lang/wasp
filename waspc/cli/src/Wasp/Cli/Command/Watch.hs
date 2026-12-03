@@ -18,9 +18,9 @@ import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
 import Wasp.Cli.Message (cliSendMessage)
-import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
+import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import qualified Wasp.Message as Msg
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
@@ -39,21 +39,18 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- stores the result (warnings, errors) of the latest (re)compile whenever it
 -- happens. If there is already something in the MVar, it will get overwritten.
 -- It reports file changes as they happen, and compiles once they finish, to
--- 'onServerEvent'. Each successful compile comes with the run config that
+-- 'onWatcherEvent'. Each successful compile comes with the run config that
 -- @makeProjectRunConfig@ makes for the compiled 'AppSpec'.
 --
--- It assumes the project was successfully compiled just before calling it, so
--- it starts as 'UpToDate', and from then on it reports the state of the
--- generated app to @onWatcherStatus@.
+-- It assumes the project was successfully compiled just before calling it.
 watch ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
-  (WatcherStatus -> IO ()) ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
-  (ServerEvent -> IO ()) ->
+  (WatcherEvent -> IO ()) ->
   IO ()
-watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig onWatcherEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -61,7 +58,7 @@ watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makePro
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
-    onWatcherStatus UpToDate
+    onWatcherEvent WatchStarted
     listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
@@ -79,7 +76,7 @@ watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makePro
 
     onEvent :: Chan FSN.Event -> FSN.Event -> IO ()
     onEvent chan event = do
-      onServerEvent $ FilesChanged $ FSN.eventTime event
+      onWatcherEvent $ FileChanged $ FSN.eventTime event
       writeChan chan event
 
     -- TODO: Might be valuable to also filter out files from .gitignore.
@@ -96,9 +93,8 @@ watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makePro
           listenForEvents canonicalWaspProjectDir chan lastCompileTime
         else do
           -- Even though we wait for 1s before triggering the recompile, the app
-          -- is already out of date, so we set the status to Compiling
-          -- immediately.
-          onWatcherStatus Compiling
+          -- is already out of date, so we report the change immediately.
+          onWatcherEvent ChangeDetected
           -- Recompile, but only after a 1s period of no new events.
           events <- collectEventsUntilQuiet chan lastCompileTime 1 event
           currentTime <- getCurrentTime
@@ -167,9 +163,8 @@ watch waspProjectDir outDir onWatcherStatus ongoingCompilationResultMVar makePro
         Left _ -> do
           cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           return FailedCompile
-      onWatcherStatus $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
-      onServerEvent $ Compiled compileOutcome
+      onWatcherEvent $ Compiled compileOutcome
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

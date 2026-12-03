@@ -7,6 +7,7 @@ where
 
 import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
 import Control.Exception (IOException, catch)
+import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import StrongPath (Abs, Dir, Path')
@@ -40,7 +41,9 @@ updateDevStatus devStatusHandle updateStatus =
   -- overwriting each other's changes, in the value and in the file.
   modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
     let updatedDevStatus = updateStatus devStatus
-    -- A failed write must not stop `wasp start`, and the next update rewrites
-    -- the whole file anyway.
-    writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus `catch` \(_ :: IOException) -> return ()
+    -- Updates come for every file change, and most of them change nothing.
+    when (updatedDevStatus /= devStatus) $
+      -- A failed write must not stop `wasp start`, and the next update rewrites
+      -- the whole file anyway.
+      writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus `catch` \(_ :: IOException) -> return ()
     return updatedDevStatus

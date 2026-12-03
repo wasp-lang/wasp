@@ -7,7 +7,7 @@ module Wasp.Cli.DevStatus.Data
     makeDevUrls,
     makeInitialDevStatus,
     recordDevUrls,
-    recordWatcherStatus,
+    recordWatcherEvent,
   )
 where
 
@@ -15,6 +15,7 @@ import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
 import Network.URI (URI)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..), startingWatcherStatus)
+import Wasp.Cli.WatcherEvent (WatcherEvent, watcherStatusAfter)
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.Network.URI (showUri)
@@ -72,5 +73,7 @@ makeInitialDevStatus pid =
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
 recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
-recordWatcherStatus :: WatcherStatus -> DevStatus -> DevStatus
-recordWatcherStatus watcherStatus devStatus = devStatus {generatedApp = watcherStatus}
+recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
+recordWatcherEvent watcherEvent devStatus = case watcherStatusAfter watcherEvent of
+  Just watcherStatus -> devStatus {generatedApp = watcherStatus}
+  Nothing -> devStatus
