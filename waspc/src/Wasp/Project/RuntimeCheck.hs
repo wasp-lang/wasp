@@ -16,7 +16,6 @@ import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
 
 type RuntimeCheckWarning = String
 
--- | Needs 'PrismaCliReady'.
 runRuntimeChecks :: AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [RuntimeCheckWarning]
 runRuntimeChecks = warnIfDbNeedsMigration
 
