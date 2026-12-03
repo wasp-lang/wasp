@@ -160,12 +160,12 @@ watch waspProjectDir outDir projectLock ongoingProjectDiagnosticsMVar makeProjec
     recompile compileStartTime changedProjectFiles = do
       cliSendMessage $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO waspProjectDir outDir
-      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+      let (compileWarnings, compileErrors) = compileResultWarningsAndErrors compileResult
       runtimeCheckWarnings <- case _compileOutcome compileResult of
         Right appSpec -> runRuntimeChecks appSpec outDir
         Left _ -> return []
 
-      printCompilationResult (compileWarnings, errors)
+      printCompilationResult (compileWarnings, compileErrors)
       printRuntimeCheckWarningsIfAny runtimeCheckWarnings
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
@@ -180,10 +180,10 @@ watch waspProjectDir outDir projectLock ongoingProjectDiagnosticsMVar makeProjec
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
         Left _ -> do
-          cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length compileErrors) ++ " errors found")
           return FailedCompile
-      setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
-      updateOngoingProjectDiagnosticsMVar ProjectDiagnostics {compileWarnings, compileErrors = errors, runtimeCheckWarnings}
+      setWatcherStatus projectLock $ if null compileErrors then UpToDate else CompilationFailed
+      updateOngoingProjectDiagnosticsMVar ProjectDiagnostics {compileWarnings, compileErrors, runtimeCheckWarnings}
       onServerEvent $ Compiled compileOutcome
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
