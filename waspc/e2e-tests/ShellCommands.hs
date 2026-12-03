@@ -46,6 +46,8 @@ module ShellCommands
     assertCommandOutputContainsAll,
     skipIfDockerDisabled,
     reportedDevDbVolumeName,
+    waitUntilReportedDevDbContainerIsRemoved,
+    removeReportedDevDbVolume,
     createSeedFile,
     replaceMainWaspTsFile,
     waspCliDockerfile,
@@ -356,6 +358,18 @@ skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
 reportedDevDbVolumeName :: FilePath -> String
 reportedDevDbVolumeName outputFile =
   "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Waits until no container uses the dev database volume Wasp printed to the
+-- given file, and fails with the given message if one still does after 30
+-- seconds.
+waitUntilReportedDevDbContainerIsRemoved :: FilePath -> String -> ShellCommand
+waitUntilReportedDevDbContainerIsRemoved outputFile =
+  waitUntil 30 ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\" ]")
+
+-- | Removes the dev database volume Wasp printed to the given file.
+removeReportedDevDbVolume :: FilePath -> ShellCommandBuilder context ShellCommand
+removeReportedDevDbVolume outputFile =
+  return $ "docker volume rm \"" ++ reportedDevDbVolumeName outputFile ++ "\""
 
 -- 'Test' specific commands
 
