@@ -61,25 +61,33 @@ You can try resolving the error e.g. if you tried adding a `@unique` constraint 
 You can't use the `wasp db studio` command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
 :::
 
-### Connection poolers {#connection-poolers}
+## Connection poolers {#connection-poolers}
 
-Many managed PostgreSQL services (for example Supabase, Neon, or Prisma Postgres) give you two connection strings: a **pooled** one that goes through a connection pooler like PgBouncer, and a **direct** one. The pooler lets many server instances share a few database connections, which matters most when your server runs on a serverless platform or as many instances.
+Many managed PostgreSQL services (for example Supabase, Neon, or Prisma Postgres) give you more than one connection string:
+
+- A **pooled** connection string. Might also be called `DATABASE_URL` or a _transaction-mode pooled_ connection string.
+
+  This connection goes through a connection pooler like PgBouncer. The pooler lets many server instances share a few database connections, which matters most when your server runs on a serverless platform or as many instances. However, it can't be used to run migrations.
+
+- A **direct** connection string. Might also be called `DIRECT_URL`. _Session-mode pooled_ connection strings can also be used as the direct connection string.
+
+  This connection connects straight to the database, bypassing any pooler. It is suitable for running migrations directly, but might overload your database if you have many concurrent connections.
 
 Wasp has a single env variable for the database connection, `DATABASE_URL`, and uses it for both your runtime queries and running your migrations when the server starts.
 
-Migrations need a direct connection, or a pooler in session mode; **they can't run through a pooler in transaction mode**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
+Migrations need a direct or session-mode pooled connection; **they can't run through a transaction-mode pooler**. Wasp doesn't yet have a separate setting for the URL that migrations should use. We are tracking this in [#5582](https://github.com/wasp-lang/wasp/issues/5582).
 
 Until then, **use the direct connection string for everything**: set `DATABASE_URL` to it and ignore the pooled one. This works with every deployment method, including Wasp Deploy and the generated `Dockerfile`.
 
-:::note If your host only supports IPv4
+The trade-off is that the server's queries bypass the pooler too. Each server instance keeps its own pool of open connections, and managed services cap the number of direct connections. Check your provider's limit before you run several server instances. If your server does need the pooler (for example, it runs on a serverless platform, or you run more instances than your provider allows direct connections for), follow the [Connection poolers guide](../guides/deployment/database/connection-poolers.md). It shows how to send the server's queries through the pooler while migrations keep using the direct connection.
 
-Some providers only offer their direct connection over IPv6. For example, [Supabase's direct connection](https://supabase.com/docs/guides/database/connecting-to-postgres) needs IPv6 unless you enable their IPv4 add-on. If your server's host only supports IPv4, use the provider's **session-mode** pooler connection string instead: it works over IPv4 and supports migrations.
+### Use fewer connections
 
-:::
+Prisma can be configured to use fewer connections by setting the [`connection_limit` parameter](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool) in the connection string. For example, you can set it to 5 like this:
 
-The trade-off is that the server's queries bypass the pooler too. Each server instance keeps its own pool of open connections, and managed services cap the number of direct connections. Check your provider's limit before you run several server instances. To make each instance use fewer connections, add the [`connection_limit`](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool) parameter to the connection string, for example `?connection_limit=5`.
-
-If your server does need the pooler (for example, it runs on a serverless platform, or you run more instances than your provider allows direct connections for), follow the [Connection poolers guide](../guides/deployment/connection-poolers.md). It shows how to send the server's queries through the pooler while migrations keep using the direct connection.
+```
+DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
+```
 
 ## Connect to the production database
 
@@ -102,3 +110,11 @@ That's why we recommend setting the `DATABASE_URL` env variable in the terminal 
 If you are looking how to connect to a Fly.io production database, we wrote a guide on how to do that:
 
 <CardLink to="../guides/debugging/db-studio-fly-io" kind="guide" title="Database Studio with Fly.io" description="Connect to your Fly.io production database and run wasp db studio" />
+
+## Troubleshooting
+
+### Supabase IPv4/IPv6 considerations
+
+Supabase's direct connections _only_ work over IPv6 by default. At the same time, in your server environment, some hosting providers and self-hosting options may _not_ support IPv6.
+
+If your server's host can't connect over IPv6, look for your database's **session-mode pooled** connection string, and use that as your `DATABASE_URL`. It goes through the pooler and supports IPv4, but still supports migrations, unlike the transaction-mode one.
