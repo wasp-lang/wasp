@@ -51,7 +51,10 @@ studio args = makeDbCommand [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   cliSendMessageC $ Msg.Start "Running studio..."
 
   console <- getConsole
-  _ <- Job.run console.writeRawOutput $ Job.prefixWith Job.Db $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
+  _ <-
+    Job.run console.writeRawOutput
+      $ Job.prefixWith Job.Db
+      $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
 
   error "This should never happen, studio should never stop."
 
