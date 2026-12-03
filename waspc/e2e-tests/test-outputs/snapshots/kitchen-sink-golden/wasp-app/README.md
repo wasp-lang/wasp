@@ -49,7 +49,7 @@ The `kitchen-sink` app runs like any other Wasp application.
 1. Start the database:
 
 ```sh
-wasp start db
+wasp db start
 ```
 
 2. Migrate the database (if needed, in a separate terminal):
@@ -61,7 +61,7 @@ wasp db migrate-dev
 3. Start the app (in a separate terminal):
 
 ```sh
-wasp start
+wasp dev
 ```
 
 4. Open `localhost:3000` in the browser to see the app!
@@ -74,10 +74,10 @@ For example:
 
 ```sh
 # From inside the kitchen-sink directory:
-mise run wasp-cli start db
+mise run wasp-cli db start
 
 # Or if you installed the development `waspc` binary globally:
-wasp-cli start db
+wasp-cli db start
 ```
 
 ## Testing

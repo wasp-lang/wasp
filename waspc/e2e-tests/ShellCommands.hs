@@ -30,8 +30,7 @@ module ShellCommands
     waspCliDbMigrateDev,
     waspCliBuild,
     waspCliBuildStart,
-    waspCliStart,
-    waspCliStartDb,
+    waspCliDev,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -75,7 +74,7 @@ import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirI
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
--- TODO: In future, find a good way to test `wasp-cli start`.
+-- TODO: In future, find a good way to test `wasp-cli dev`.
 
 type ShellCommand = String
 
@@ -189,11 +188,8 @@ data WaspProjectContext = WaspProjectContext
 waspCliCompile :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliCompile = return "$WASP_CLI_CMD compile"
 
-waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStart = return "$WASP_CLI_CMD start"
-
-waspCliStartDb :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartDb = return "$WASP_CLI_CMD start db"
+waspCliDev :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliDev = return "$WASP_CLI_CMD dev"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"

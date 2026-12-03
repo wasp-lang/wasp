@@ -483,8 +483,11 @@ library cli-lib
     Wasp.Cli.Command.Db.Migrate
     Wasp.Cli.Command.Db.Reset
     Wasp.Cli.Command.Db.Seed
+    Wasp.Cli.Command.Db.Start
     Wasp.Cli.Command.Db.Studio
     Wasp.Cli.Command.Deploy
+    Wasp.Cli.Command.Dev
+    Wasp.Cli.Command.Dev.ArgumentsParser
     Wasp.Cli.Command.Deps
     Wasp.Cli.Command.Dockerfile
     Wasp.Cli.Command.Doctor
@@ -505,9 +508,6 @@ library cli-lib
     Wasp.Cli.Command.Show.Spec
     Wasp.Cli.Command.Show.Subcommand
     Wasp.Cli.Command.Show.Table
-    Wasp.Cli.Command.Start
-    Wasp.Cli.Command.Start.ArgumentsParser
-    Wasp.Cli.Command.Start.Db
     Wasp.Cli.Command.Studio
     Wasp.Cli.Command.Telemetry
     Wasp.Cli.Command.Telemetry.Common
@@ -746,6 +746,7 @@ test-suite waspc-e2e-tests
     Tests.WaspDbStartTest
     Tests.WaspDbStudioTest
     Tests.WaspDepsTest
+    Tests.WaspDevTest
     Tests.WaspDockerfileTest
     Tests.WaspInstallTest
     Tests.WaspNewTest
@@ -753,7 +754,6 @@ test-suite waspc-e2e-tests
     Tests.WaspShowTest
     Tests.WaspSpecAvailableTest
     Tests.WaspSpecEntityTypesTest
-    Tests.WaspStartTest
     Tests.WaspStudioTest
     Tests.WaspTelemetryTest
     Tests.WaspTsSpecNodeEnvTest

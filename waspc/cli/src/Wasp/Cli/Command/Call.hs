@@ -2,8 +2,9 @@ module Wasp.Cli.Command.Call where
 
 data Call
   = New Arguments
-  | Start Arguments
-  | StartDb Arguments
+  | Dev Arguments
+  | DeprecatedStart Arguments -- old name of 'Dev'
+  | DeprecatedStartDb Arguments -- old name of `wasp db start`
   | Clean
   | Install
   | Uninstall Arguments

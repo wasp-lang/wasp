@@ -35,7 +35,12 @@ export function waspMigrateDb({
   });
 }
 
-export function waspStart({
+/**
+ * Wasp 0.27.0 renamed `wasp start` to `wasp dev`, and kept `wasp start` as a
+ * deprecated alias. We use the new command when available, and the old one for
+ * older Wasp versions.
+ */
+export async function waspDev({
   waspCliCmd,
   pathToApp,
   extraEnv,
@@ -44,10 +49,14 @@ export function waspStart({
   pathToApp: PathToApp;
   extraEnv: EnvVars;
 }): Promise<{ exitCode: number | null }> {
+  const { waspVersion } = await getWaspVersion({ waspCliCmd, pathToApp });
+  // `-0` makes the 0.27.0 prereleases count too.
+  const devCommand = semver.gte(waspVersion, "0.27.0-0") ? "dev" : "start";
+
   return spawnWithLog({
-    name: "wasp-start",
+    name: `wasp-${devCommand}`,
     cmd: waspCliCmd.cmd,
-    args: [...waspCliCmd.args, "start"],
+    args: [...waspCliCmd.args, devCommand],
     cwd: pathToApp,
     extraEnv,
   });

@@ -70,7 +70,7 @@ wasp db migrate-dev
 If you are using PostgreSQL, it needs to be running. Start the Wasp dev database in one terminal:
 
 ```bash
-wasp start db
+wasp db start
 ```
 
 Then apply the migrations from another terminal:
@@ -90,14 +90,14 @@ If your app needs to seed scaffold data, you can apply it with the `wasp db seed
 After the setup, the app should start successfully:
 
 ```bash
-wasp start
+wasp dev
 ```
 
 ## Running worktrees at the same time
 
-`wasp start` picks free ports for your app automatically, starting from `3000` for the client and `3001` for the server, so apps from different worktrees can run at the same time. Wasp derives your app's dev URLs from those ports and sets them for you, so overriding them in `.env.server` or `.env.client` fails. If you need specific ports, use [`--client-port` and `--server-port`](./cli.md#project-commands).
+`wasp dev` picks free ports for your app automatically, starting from `3000` for the client and `3001` for the server, so apps from different worktrees can run at the same time. Wasp derives your app's dev URLs from those ports and sets them for you, so overriding them in `.env.server` or `.env.client` fails. If you need specific ports, use [`--client-port` and `--server-port`](./cli.md#project-commands).
 
-`wasp start db` does the same for the dev database: it starts on port `5432` or the first free port after it, and `wasp start` finds the port on its own. Each worktree gets its own database, so you can run them side by side. If you need a specific port, use [`--db-port`](./cli.md#project-commands).
+`wasp db start` does the same for the dev database: it starts on port `5432` or the first free port after it, and `wasp dev` finds the port on its own. Each worktree gets its own database, so you can run them side by side. If you need a specific port, use [`--db-port`](./cli.md#project-commands).
 
 ## Extra resources
 

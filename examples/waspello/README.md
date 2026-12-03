@@ -22,7 +22,7 @@ Run `wasp install` before using the project.
 
 Wasp needs the Postgres database running.
 
-Easiest way to do this is to use `wasp start db` to start a PostgreSQL locally using Docker.
+Easiest way to do this is to use `wasp db start` to start a PostgreSQL locally using Docker.
 Then run `wasp db migrate-dev` in another terminal.
 
 ### Env variables
@@ -31,7 +31,7 @@ Copy `env.server` to `.env.server` and fill in the values.
 
 ### Running
 
-`wasp start`
+`wasp dev`
 
 ## Testing
 

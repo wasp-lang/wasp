@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink'
 
 # Database
 
-In this section, we'll discuss what happens with the database when your app goes live. When you develop your app locally, you probably use a local dev database (started with `wasp start db` or some other way). However, when it's time to deploy your app, you'll need to set up a production database.
+In this section, we'll discuss what happens with the database when your app goes live. When you develop your app locally, you probably use a local dev database (started with `wasp db start` or some other way). However, when it's time to deploy your app, you'll need to set up a production database.
 
 ### Production database requirements
 
@@ -36,7 +36,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 ### Applying migrations
 
-**In development**, the migrations are applied as soon as you run the `wasp start` command.
+**In development**, the migrations are applied as soon as you run the `wasp dev` command.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 
@@ -103,7 +103,7 @@ DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
 
 :::caution Be careful with the `DATABASE_URL` env variable
 
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run `wasp start` in development.
+Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run `wasp dev` in development.
 
 That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
 

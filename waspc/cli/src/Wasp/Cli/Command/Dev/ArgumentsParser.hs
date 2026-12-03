@@ -1,6 +1,6 @@
-module Wasp.Cli.Command.Start.ArgumentsParser
-  ( StartArgs (..),
-    startArgsParser,
+module Wasp.Cli.Command.Dev.ArgumentsParser
+  ( DevArgs (..),
+    devArgsParser,
   )
 where
 
@@ -11,7 +11,7 @@ import Wasp.Cli.Util.HttpUrlArgument (httpUrlParser)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
 
-data StartArgs = StartArgs
+data DevArgs = DevArgs
   { clientPort :: Maybe PortNumber,
     serverPort :: Maybe PortNumber,
     clientUrl :: Maybe URI,
@@ -19,10 +19,10 @@ data StartArgs = StartArgs
   }
   deriving (Eq, Show)
 
-startArgsParser :: ArgsParser StartArgs
-startArgsParser =
-  ArgsParser "wasp start" $
-    StartArgs
+devArgsParser :: ArgsParser DevArgs
+devArgsParser =
+  ArgsParser "wasp dev" $
+    DevArgs
       <$> Opt.optional (portParser "client-port" "Port to run the client on")
       <*> Opt.optional (portParser "server-port" "Port to run the server on")
       <*> Opt.optional (httpUrlParser "client-url" "URL at which the client is reachable")

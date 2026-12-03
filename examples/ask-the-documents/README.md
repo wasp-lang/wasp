@@ -31,7 +31,7 @@ This is an example Wasp app that supports:
 3. Start the database with:
 
    ```bash
-   wasp start db --db-image pgvector/pgvector:pg18
+   wasp db start --db-image pgvector/pgvector:pg18
    ```
 
 4. Copy `.env.server.example` to `.env.server` and fill out the environment variables.
@@ -51,5 +51,5 @@ This is an example Wasp app that supports:
 6. Start the server with:
 
    ```bash
-   wasp start
+   wasp dev
    ```

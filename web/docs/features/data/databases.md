@@ -1,7 +1,7 @@
 ---
 title: "Databases: PostgreSQL, SQLite and seeding in Wasp"
 sidebar_label: Databases
-description: Wasp uses SQLite by default and needs PostgreSQL in production. Run a dev database with wasp start db, move from SQLite to PostgreSQL and seed your data.
+description: Wasp uses SQLite by default and needs PostgreSQL in production. Run a dev database with wasp db start, move from SQLite to PostgreSQL and seed your data.
 ---
 
 import { CardLink } from '@site/src/components/CardLink'
@@ -60,7 +60,7 @@ datasource db {
   Read more about how Wasp uses the Prisma schema file in the [Prisma schema file](./prisma-file.md) section.
 </small>
 
-You'll have to ensure a database instance is running during development to use PostgreSQL. Wasp needs access to your database for commands such as `wasp start` or `wasp db migrate-dev`.
+You'll have to ensure a database instance is running during development to use PostgreSQL. Wasp needs access to your database for commands such as `wasp dev` or `wasp db migrate-dev`.
 
 We cover all supported ways of connecting to a database in [the next section](#connecting-to-a-database).
 
@@ -79,15 +79,15 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 #### Using the Dev Database provided by Wasp
 
-The command `wasp start db` will start a default PostgreSQL dev database for you.
+The command `wasp db start` will start a default PostgreSQL dev database for you.
 
-Your Wasp app will automatically connect to it, just keep `wasp start db` running in the background.
+Your Wasp app will automatically connect to it, just keep `wasp db start` running in the background.
 Also, make sure that you have [Docker installed](https://www.docker.com/get-started/) and it's available in your `PATH`.
 
-By default, `wasp start db` runs the dev database on port `5432`, or the next free port if `5432` is taken. If you specify a port with `--db-port <port>`, Wasp won't look for another available port.
+By default, `wasp db start` runs the dev database on port `5432`, or the next free port if `5432` is taken. If you specify a port with `--db-port <port>`, Wasp won't look for another available port.
 
 ```bash
-wasp start db --db-port 8080
+wasp db start --db-port 8080
 ```
 
 :::tip
@@ -114,18 +114,18 @@ Here are some examples of customising the development database:
 
 ```bash
 # Use default PostgreSQL image:
-wasp start db
+wasp db start
 # Same as:
-wasp start db --db-image postgres:18
+wasp db start --db-image postgres:18
 
 # Use PostgreSQL with PostGIS extension for geographic data:
-wasp start db --db-image postgis/postgis:18-3.6 
+wasp db start --db-image postgis/postgis:18-3.6 
 
 # Use PostgreSQL with pgvector extension for AI embeddings:
-wasp start db --db-image pgvector/pgvector:pg18
+wasp db start --db-image pgvector/pgvector:pg18
 
 # Use PostgreSQL version 15 (requires different volume path):
-wasp start db --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
+wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
 ```
 
 :::note

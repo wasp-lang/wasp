@@ -44,6 +44,10 @@ Wasp logs every unexpected error in the same format and says where it happened. 
 
 The new `server.onError` and `client.onError` functions receive those unexpected errors, so you can send them to an error tracking service. Read more in the [server config](./advanced/server-customization/server-config.md#handling-unexpected-errors) and [client config](./advanced/client-customization/client-config.md#handling-unexpected-errors) docs.
 
+### `wasp dev`
+
+`wasp start` is now called `wasp dev`, like the development command of most other tools. `wasp start db` is now `wasp db start`, which already existed. The old commands still work, but are deprecated and will be removed in a future version.
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -409,7 +413,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp start` running in another terminal:
+   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
 
    ```bash
    wasp compile
@@ -669,6 +673,10 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 16. Enjoy your updated Wasp app
+### 16. Use `wasp dev` instead of `wasp start`
+
+Run your app with `wasp dev` from now on, and your dev database with `wasp db start`. If you have scripts, READMEs, or AI agent instructions that mention `wasp start` or `wasp start db`, update them too. The old commands keep working for now, but they print a deprecation warning.
+
+### 17. Enjoy your updated Wasp app
 
 That's it!
