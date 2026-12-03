@@ -1,6 +1,5 @@
 module Wasp.Cli.DevDb
   ( startPostgresDevDb,
-    withRunningPostgresDevDb,
     throwCustomDatabaseInUseError,
   )
 where
@@ -34,7 +33,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
   liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
     Just runningDb -> noteDbIsAlreadyRunningAndExit runningDb
     Nothing ->
-      withStartedPostgresDevDb waspProjectDir appName devDbOptions $ \waitForDbExit -> do
+      withNewPostgresDevDbContainer waspProjectDir appName devDbOptions $ \waitForDbExit -> do
         cliSendMessageC $ Msg.Info "PostgreSQL dev database is ready. Press Ctrl+C to stop it."
         waitForDbExit
   where
@@ -45,22 +44,11 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
           : additionalInfoLines devDbSpec
       liftIO exitFailure
 
--- | Runs the action with the project's PostgreSQL dev database: the one that's
--- already running, or a new one that is stopped and removed when the action
--- finishes.
-withRunningPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command a -> Command a
-withRunningPostgresDevDb waspProjectDir appName devDbOptions action =
-  liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> do
-      throwUnlessDevDbAcceptsConnections =<< liftIO (Dev.Postgres.waitUntilDevDbAcceptsConnections runningDb)
-      action
-    Nothing -> withStartedPostgresDevDb waspProjectDir appName devDbOptions $ const action
-
 -- | Starts the project's PostgreSQL dev database, and runs the action once the
 -- database accepts connections. The action gets a way to wait for the database
 -- to exit. The database is stopped and removed when the action finishes.
-withStartedPostgresDevDb :: forall a. Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> (Command () -> Command a) -> Command a
-withStartedPostgresDevDb waspProjectDir appName devDbOptions action = do
+withNewPostgresDevDbContainer :: forall a. Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> (Command () -> Command a) -> Command a
+withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
   throwIfDockerIsNotAvailable
   startDbOnPort =<< resolveDevDbPort
   where
