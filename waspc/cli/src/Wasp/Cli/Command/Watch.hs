@@ -1,5 +1,6 @@
 module Wasp.Cli.Command.Watch
   ( watch,
+    ProjectDiagnostics (..),
   )
 where
 
@@ -16,7 +17,7 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult, printRuntimeCheckWarningsIfAny)
 import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
@@ -26,7 +27,15 @@ import qualified Wasp.Message as Msg
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Project.RuntimeCheck (runRuntimeChecks)
+import Wasp.Project.RuntimeCheck (RuntimeCheckWarning, runRuntimeChecks)
+
+-- | Warnings and errors from the latest (re)compile and the runtime checks
+-- that followed it.
+data ProjectDiagnostics = ProjectDiagnostics
+  { compileWarnings :: [CompileWarning],
+    compileErrors :: [CompileError],
+    runtimeCheckWarnings :: [RuntimeCheckWarning]
+  }
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -37,8 +46,8 @@ import Wasp.Project.RuntimeCheck (runRuntimeChecks)
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- compiles Wasp source files in @waspProjectDir@ and regenerates files in
 -- @outDir@. It will defer recompilation until no new change was detected in the
--- last second. It also takes 'ongoingCompilationResultMVar' MVar, into which it
--- stores the result (warnings, errors) of the latest (re)compile whenever it
+-- last second. It also takes 'ongoingProjectDiagnosticsMVar' MVar, into which it
+-- stores the 'ProjectDiagnostics' of the latest (re)compile whenever it
 -- happens. If there is already something in the MVar, it will get overwritten.
 -- It reports file changes as they happen, and compiles once they finish, to
 -- 'onServerEvent'. Each successful compile comes with the run config that
@@ -51,11 +60,11 @@ watch ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
-  MVar ([CompileWarning], [CompileError]) ->
+  MVar ProjectDiagnostics ->
   (AppSpec -> IO ProjectRunConfig) ->
   (ServerEvent -> IO ()) ->
   IO ()
-watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch waspProjectDir outDir projectLock ongoingProjectDiagnosticsMVar makeProjectRunConfig onServerEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -107,16 +116,16 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
 
-    updateOngoingCompilationResultMVar :: ([CompileWarning], [CompileError]) -> IO ()
-    updateOngoingCompilationResultMVar (warnings, errors) =
+    updateOngoingProjectDiagnosticsMVar :: ProjectDiagnostics -> IO ()
+    updateOngoingProjectDiagnosticsMVar projectDiagnostics =
       -- Here we first ensure that MVar is empty, by taking from it if there is anything in it,
-      -- and then we put into it the new compilation result.
+      -- and then we put into it the new project diagnostics.
       -- This is not atomic so in theory somebody could interject and put their own value
       -- just before we put the new value, but there is nobody else putting stuff into it
       -- at this moment so it will always be ok. We still use `tryPut` to avoid blocking in such
       -- case, even if only theoretical.
-      tryTakeMVar ongoingCompilationResultMVar
-        >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
+      tryTakeMVar ongoingProjectDiagnosticsMVar
+        >> tryPutMVar ongoingProjectDiagnosticsMVar projectDiagnostics
         >> return ()
 
     -- Collects events until no new events are received for a duration of `secondsToDelay`.
@@ -155,9 +164,9 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
       runtimeCheckWarnings <- case _compileOutcome compileResult of
         Right appSpec -> runRuntimeChecks appSpec outDir
         Left _ -> return []
-      let warnings = compileWarnings ++ runtimeCheckWarnings
 
-      printCompilationResult (warnings, errors)
+      printCompilationResult (compileWarnings, errors)
+      printRuntimeCheckWarningsIfAny runtimeCheckWarnings
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
           cliSendMessage $ Msg.Success "Recompilation on file change succeeded."
@@ -174,7 +183,7 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
           cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           return FailedCompile
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
-      updateOngoingCompilationResultMVar (warnings, errors)
+      updateOngoingProjectDiagnosticsMVar ProjectDiagnostics {compileWarnings, compileErrors = errors, runtimeCheckWarnings}
       onServerEvent $ Compiled compileOutcome
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors

@@ -11,6 +11,7 @@ module Wasp.Cli.Command.Compile
     withSetupGoals,
     printCompilationResult,
     printWarningsAndErrorsIfAny,
+    printRuntimeCheckWarningsIfAny,
     analyze,
     analyzeWithOptions,
     analyzeWithDiagnosticsOnStderr,
@@ -42,6 +43,7 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Project.RuntimeCheck (RuntimeCheckWarning)
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
@@ -123,6 +125,13 @@ printWarningsIfAny warns = do
     $ Msg.Warning compilationWarningsTitle
     $ formatErrorOrWarningMessages warns
 
+printRuntimeCheckWarningsIfAny :: [RuntimeCheckWarning] -> IO ()
+printRuntimeCheckWarningsIfAny warns = do
+  unless (null warns)
+    $ cliSendMessage
+    $ Msg.Warning runtimeCheckWarningsTitle
+    $ formatErrorOrWarningMessages warns
+
 printErrorsIfAny :: [CompileError] -> IO ()
 printErrorsIfAny errs = do
   unless (null errs)
@@ -135,6 +144,9 @@ formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
 
 compilationWarningsTitle :: String
 compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
+
+runtimeCheckWarningsTitle :: String
+runtimeCheckWarningsTitle = "Your wasp project reported the following runtime warnings"
 
 analysisErrorsTitle :: [CompileError] -> String
 analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
