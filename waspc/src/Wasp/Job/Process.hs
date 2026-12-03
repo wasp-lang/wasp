@@ -17,9 +17,10 @@ import System.Exit (ExitCode)
 import System.IO (Handle, hClose)
 import qualified System.Process as P
 import System.Timeout (timeout)
-import Wasp.Job.Common (Job (..), OutputType (..))
+import Wasp.Job.Common (Job (..))
 import Wasp.Job.CreateProcess (CreateJobProcess, asCreateProcess)
 import Wasp.Util (secondsToMicroSeconds)
+import Wasp.Util.IO.Process (OutputStream (..))
 
 -- | Runs the process to completion, emitting its stdout and stderr as the job's
 -- output, and returns its exit code once all of it has been emitted.
@@ -29,39 +30,35 @@ fromProc jobProcess = Job $ do
   sink <- ask
   liftIO $ run (sink Nothing) process
 
--- | Runs the process to completion, passing its output to the given function,
--- and returns its exit code once all of its output has been passed on.
---
--- If this is stopped before the process finishes, it terminates the process
--- (SIGTERM on *nix), and returns once it exits, so that whatever runs next,
--- e.g. a restarted server, doesn't find the resources it held still in use. If
--- the process takes too long to exit, it stops waiting for it. The same happens
--- if emitting the output fails. We only signal the process itself, and rely on
--- it to stop the processes it started.
-run :: (OutputType -> Text -> IO ()) -> P.CreateProcess -> IO ExitCode
+-- | Runs the process while forwarding its output to the given function.
+-- Returns its exit code once the process has exited and all of its output has
+-- been forwarded.
+-- In case of exception, tries to ensure both process termination and all
+-- output forwarding happens, with a reasonable timeout.
+run :: (OutputStream -> Text -> IO ()) -> P.CreateProcess -> IO ExitCode
 run emit process =
   P.withCreateProcess process {P.std_out = P.CreatePipe, P.std_err = P.CreatePipe} $
-    \stdinHandle stdoutHandle stderrHandle processHandle ->
-      -- Forwarded outside of `concurrently`, so that it keeps going if the job
-      -- is stopped, and the output can be drained.
-      Async.withAsync
-        ( Async.concurrently_
-            (forwardOutput (emit Stdout) stdoutHandle)
-            (forwardOutput (emit Stderr) stderrHandle)
-        )
-        $ \outputForwarding -> do
-          mapM_ hClose stdinHandle
-          (fst <$> Async.concurrently (P.waitForProcess processHandle) (Async.wait outputForwarding))
-            `onException` stopProcess processHandle outputForwarding
+    \stdinHandle stdoutHandle stderrHandle processHandle -> do
+      mapM_ hClose stdinHandle
+      -- Waiting for the process to exit and forwarding its output each run in
+      -- their own thread, so that they keep going if this thread is stopped,
+      -- since the handler below still waits for them.
+      -- The exit waiting one is never cancelled (`async`, not `withAsync`),
+      -- because cancelling `waitForProcess` just as the process exits loses
+      -- the exit code.
+      processExitWaitingThread <- Async.async $ P.waitForProcess processHandle
+      Async.withAsync (forwardAllOutput stdoutHandle stderrHandle) $ \processOutputForwardingThread ->
+        (fst <$> Async.waitBoth processExitWaitingThread processOutputForwardingThread) `onException` do
+          P.terminateProcess processHandle
+          waitAtMost maxProcessExitWaitMicroseconds processExitWaitingThread
+          waitAtMost outputDrainTimeoutMicroseconds processOutputForwardingThread
   where
-    -- Once the process exited, the rest of its output, e.g. a crash's stack
-    -- trace, is about to be emitted. If it doesn't exit in time, we leave it to
-    -- `withCreateProcess`, which signals it again and doesn't wait for it.
-    stopProcess processHandle outputForwarding = do
-      P.terminateProcess processHandle
-      timeout maxProcessExitWaitMicroseconds (P.waitForProcess processHandle) >>= \case
-        Just _ -> void $ timeout outputDrainTimeoutMicroseconds $ Async.waitCatch outputForwarding
-        Nothing -> return ()
+    forwardAllOutput stdoutHandle stderrHandle =
+      Async.concurrently_
+        (forwardOutput (emit Stdout) stdoutHandle)
+        (forwardOutput (emit Stderr) stderrHandle)
+
+    waitAtMost microseconds thread = void $ timeout microseconds $ Async.waitCatch thread
 
 -- | The longest a job that is stopped waits for its process to exit. Usually it
 -- exits much sooner, and the job stops right then. The wait is bounded because
@@ -69,9 +66,8 @@ run emit process =
 maxProcessExitWaitMicroseconds :: Int
 maxProcessExitWaitMicroseconds = secondsToMicroSeconds 5
 
--- | How long a job that is stopped still emits the output of its exited
--- process for. It's bounded because the process's children can keep
--- its output open.
+-- | How long a job that is stopped still emits the output of its process
+-- for. It's bounded because the process's children can keep its output open.
 outputDrainTimeoutMicroseconds :: Int
 outputDrainTimeoutMicroseconds = secondsToMicroSeconds 1
 

@@ -36,6 +36,8 @@ Wasp now expects `vitest` to be in your project's `devDependencies` because `was
 
 The `api` export from `wasp/client/api` is now a [ky](https://github.com/sindresorhus/ky) instance instead of Axios. Ky is a tiny HTTP client built on `fetch` that provides a cleaner API with method shortcuts, automatic JSON handling, and hooks.
 
+Ky gives up on requests after 10 seconds by default, while Axios waited indefinitely. Wasp uses this `api` for Queries, Actions, and auth requests too, so any of them that takes longer than 10 seconds now fails on the client. A timed out call doesn't cancel the operation in the server, which might continue running.
+
 ## How to migrate?
 
 ### Use an agent to do it for you
@@ -56,8 +58,8 @@ My app currently uses the Wasp DSL in main.wasp. Please convert the config to th
 Use these docs:
 
 - 0.23 to 0.24 migration guide: https://wasp.sh/docs/0.24/migration-guide.md
-- Wasp DSL to Wasp Spec conversion guide: https://wasp.sh/docs/guides/legacy/wasp-dsl.md
-- Wasp Spec docs: https://wasp.sh/docs/general/spec.md
+- Wasp DSL to Wasp Spec conversion guide: https://wasp.sh/docs/0.24/guides/legacy/wasp-dsl.md
+- Wasp Spec docs: https://wasp.sh/docs/0.24/general/spec.md
 - Wasp Spec API constructors: https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/packages/spec/src/spec/publicApi/constructors.ts
 - Wasp Spec API types: https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/packages/spec/src/spec/publicApi/tsAppSpec.ts
 
@@ -86,8 +88,8 @@ My app currently uses the old class-based Wasp TS Config in \`main.wasp.ts\`. Pl
 Use these docs:
 
 - 0.23 to 0.24 migration guide: https://wasp.sh/docs/0.24/migration-guide.md
-- Wasp TS Config to Wasp Spec conversion guide: https://wasp.sh/docs/guides/legacy/wasp-ts-config.md
-- Wasp Spec docs: https://wasp.sh/docs/general/spec.md
+- Wasp TS Config to Wasp Spec conversion guide: https://wasp.sh/docs/0.24/guides/legacy/wasp-ts-config.md
+- Wasp Spec docs: https://wasp.sh/docs/0.24/general/spec.md
 - Wasp Spec API constructors: https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/packages/spec/src/spec/publicApi/constructors.ts
 - Wasp Spec API types: https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/packages/spec/src/spec/publicApi/waspSpec.ts
 

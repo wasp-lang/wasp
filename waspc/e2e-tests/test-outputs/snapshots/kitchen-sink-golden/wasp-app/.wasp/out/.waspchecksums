@@ -32,14 +32,14 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "3074a952f57ccad596b6a24ff9646ef2fbab39e22b313ae06b884324f47bcd92"
+        "7b8dbe34826c68d2a7ee6033546d43987df419d802838f5a1b55c27b01bb2d0e"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "788424dae8b5e452959d23f7ba31bf55230f376d250254d097cff1717d5920f9"
+        "923301fa869112abfebb91313824dba6a59c0f63742a2f95a4c1008f5f0eb14a"
     ],
     [
         [
@@ -53,7 +53,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "df16313ed5f0aea191f51b631556c568c009bc55a16525ef39bfd9ec02bcbb5c"
+        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
     ],
     [
         [
@@ -298,7 +298,7 @@
             "file",
             "sdk/wasp/client/app/pages/OAuthCallback.tsx"
         ],
-        "b8f628b0f8ea9fab0eaf60439826d9b32514d8f7891c79649fb4c5c3c20dfeba"
+        "b65497273b4c3e2801b0a859baeee7830528d0d8988a1a5749eb8bfedc0013c6"
     ],
     [
         [
@@ -424,7 +424,7 @@
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "cbfa54fc151cb8357bc554dbb1c3b7bb50b1bd9cad5afa307373f3e6b1b600bf"
+        "e0e457e08d551ddf48b50f3b20a9ecdace9995774d472e50cc73d7b893cdde6c"
     ],
     [
         [
@@ -564,7 +564,7 @@
             "file",
             "sdk/wasp/client/webSocket/index.ts"
         ],
-        "a56613e84d1aad09e452b56263899a46d5627ccc4fd7ffd675496b5eff36f1da"
+        "eac6aa06b1b16a386675f438d35c23be6e5cc015ebc6ef6a5d03b7b2c49e4f52"
     ],
     [
         [
@@ -886,7 +886,7 @@
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBossJob.ts"
         ],
-        "e18a2ff185707ed949dfdce9959492a35055f7be83bb7abc701983494084ccfb"
+        "4d8da99720a86f68d10ec39424e9ad2c858933e22db3049cde3a98ec3d00ec8d"
     ],
     [
         [
@@ -1306,7 +1306,7 @@
             "file",
             "server/src/auth/providers/email/signup.ts"
         ],
-        "2c5077a2dc8959b2d600c175d682a5ae0a3ceb2ad724c3770498dcc733e32f3d"
+        "8f727cad5a398727c2dba7428f9b3900fa1e60d1b4fbcf28a32fbd6b64ed4144"
     ],
     [
         [

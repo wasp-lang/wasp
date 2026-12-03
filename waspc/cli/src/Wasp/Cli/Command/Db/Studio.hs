@@ -1,17 +1,22 @@
 module Wasp.Cli.Command.Db.Studio
   ( studio,
+    StudioArgs (..),
     studioArgsParser,
   )
 where
 
+import Network.Socket (PortNumber)
+import qualified Options.Applicative as Opt
 import StrongPath ((</>))
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
-import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, devDbOptionsParser)
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
+import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
+import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Generator.DbGenerator.Jobs (runStudio)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
@@ -19,17 +24,37 @@ import qualified Wasp.Job as Job
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
-studio :: DevDbOptions -> Command ()
-studio devDbOptions = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
+newtype StudioArgs = StudioArgs
+  { port :: Maybe PortNumber
+  }
+
+studioArgsParser :: ArgsParser (StudioArgs, DevDbOptions)
+studioArgsParser =
+  withDevDbOptions
+    $ ArgsParser "wasp db studio"
+    $ StudioArgs
+      <$> Opt.optional (portParser "port" ("Port to run the database studio on (default: " ++ show defaultPrismaStudioPort ++ ")"))
+
+studio :: (StudioArgs, DevDbOptions) -> Command ()
+studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndNpm <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
+  studioPort <-
+    resolvePort
+      args.port
+      defaultPrismaStudioPort
+      []
+      "Choose a different port with --port, or free up this one."
+      "Free at least one of those ports by exiting the program listening on it, or choose the port yourself with --port."
+
   cliSendMessageC $ Msg.Start "Running studio..."
 
-  _ <- Job.run $ Job.prefixWith Job.Db $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir
+  _ <- Job.run $ Job.prefixWith Job.Db $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
 
   error "This should never happen, studio should never stop."
 
-studioArgsParser :: ArgsParser DevDbOptions
-studioArgsParser = ArgsParser "wasp db studio" devDbOptionsParser
+-- | The port Prisma Studio uses when it isn't given one.
+defaultPrismaStudioPort :: PortNumber
+defaultPrismaStudioPort = 5555

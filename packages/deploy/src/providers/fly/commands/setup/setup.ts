@@ -96,7 +96,7 @@ We tried modifying your server fly.toml to set ${chalk.bold(
       "min_machines_running = 1",
     )}, but couldn't find the option ${chalk.bold("min_machines_running")} in the fly.toml.
 
-We advise that you additionaly check what is the value for "minimal number of machines running" on Fly
+We advise that you additionally check what is the value for "minimal number of machines running" on Fly
 for this server app and confirm that it is set to the value you are OK with.
 
 Be aware that if it is set to 0, your server will shut down when there are no requests from the client,
