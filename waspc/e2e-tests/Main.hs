@@ -28,9 +28,7 @@ import Tests.WaspDbMigrateDevTest (waspDbMigrateDevTest)
 import Tests.WaspDbResetTest (waspDbResetTest)
 import Tests.WaspDbSeedTest (waspDbSeedTest)
 import Tests.WaspDbStartTest (waspDbStartTest)
-import Tests.WaspDepsTest (waspDepsTest)
 import Tests.WaspDockerfileTest (waspDockerfileTest)
-import Tests.WaspInstallTest (waspInstallTest)
 import Tests.WaspNewTest (waspNewTest)
 import Tests.WaspNpmPackageAvailableTest (waspNpmPackageAvailableTest)
 import Tests.WaspProjectLockTest (waspProjectLockTest)
@@ -118,8 +116,6 @@ e2eTests = do
         waspProjectLockTest,
         waspNpmPackageAvailableTest,
         waspShowTest,
-        waspInstallTest,
-        waspDepsTest,
         waspDockerfileTest,
         -- FIXME: waspStudioTest,
         -- Wasp project db commands

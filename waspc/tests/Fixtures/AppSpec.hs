@@ -24,6 +24,7 @@ basicAppSpec =
           { Npm.PackageJson.name = "testApp",
             Npm.PackageJson.dependencies = M.empty,
             Npm.PackageJson.devDependencies = M.empty,
+            Npm.PackageJson.version = Nothing,
             Npm.PackageJson.workspaces = Just $ S.toList NW.requiredWorkspaceGlobs,
             Npm.PackageJson.wasp = Nothing
           },

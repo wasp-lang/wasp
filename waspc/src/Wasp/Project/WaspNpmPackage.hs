@@ -2,7 +2,6 @@ module Wasp.Project.WaspNpmPackage
   ( -- * Versions
     InstalledWaspNpmPackageError (..),
     tryGettingInstalledWaspNpmPackageVersion,
-    tryGettingInstalledWaspNpmPackagePeerDeps,
     doesVersionMatchDeclaredVersion,
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
@@ -15,7 +14,6 @@ module Wasp.Project.WaspNpmPackage
 where
 
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
-import Data.Aeson ((.!=), (.:), (.:?))
 import qualified Data.Aeson as Aeson
 import Data.Bifunctor (first)
 import Data.List (find, isInfixOf)
@@ -25,7 +23,6 @@ import StrongPath (Abs, Dir, File', Path', fromAbsDir)
 import qualified StrongPath as SP
 import System.Exit (ExitCode (..))
 import qualified System.Process as P
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.NodeCommand (NodeCommand (..))
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
@@ -41,27 +38,14 @@ data InstalledWaspNpmPackageError
 
 tryGettingInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError SV.Version)
 tryGettingInstalledWaspNpmPackageVersion waspProjectDir =
-  (>>= parseVersion . _version) <$> readInstalledWaspNpmPackageJson waspProjectDir
+  (>>= parseVersion . PJ.version) <$> readInstalledWaspNpmPackageJson waspProjectDir
   where
-    parseVersion = first (BrokenWaspNpmPackage . show) . SV.parseVersion
+    parseVersion =
+      maybe
+        (Left $ BrokenWaspNpmPackage "Its package.json has no `version` field.")
+        (first (BrokenWaspNpmPackage . show) . SV.parseVersion)
 
-tryGettingInstalledWaspNpmPackagePeerDeps :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError [Npm.Dependency.Dependency])
-tryGettingInstalledWaspNpmPackagePeerDeps waspProjectDir =
-  fmap (Npm.Dependency.fromList . M.toList . _peerDependencies) <$> readInstalledWaspNpmPackageJson waspProjectDir
-
--- | The fields of the installed \@wasp/wasp's package.json that the CLI reads.
-data InstalledWaspNpmPackageJson = InstalledWaspNpmPackageJson
-  { _version :: String,
-    _peerDependencies :: PJ.DependenciesMap
-  }
-
-instance Aeson.FromJSON InstalledWaspNpmPackageJson where
-  parseJSON = Aeson.withObject "package.json" $ \v ->
-    InstalledWaspNpmPackageJson
-      <$> v .: "version"
-      <*> v .:? "peerDependencies" .!= M.empty
-
-readInstalledWaspNpmPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError InstalledWaspNpmPackageJson)
+readInstalledWaspNpmPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError PJ.PackageJson)
 readInstalledWaspNpmPackageJson waspProjectDir = runExceptT $ do
   packageJsonFile <- ExceptT $ resolveWaspNpmPackageJsonPath waspProjectDir
   ExceptT $ first BrokenWaspNpmPackage . Aeson.eitherDecode <$> IOUtil.readFileBytes packageJsonFile

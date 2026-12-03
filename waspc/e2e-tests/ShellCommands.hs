@@ -39,7 +39,6 @@ module ShellCommands
     waspCliShowSpecJson,
     waspCliShowBuild,
     waspCliShowBuildJson,
-    waspCliDeps,
     waspCliDeploy,
     npmInstall,
     useDevWaspNpmPackages,
@@ -282,9 +281,6 @@ waspCliShowBuild = return "$WASP_CLI_CMD show build"
 waspCliShowBuildJson :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliShowBuildJson =
   return $ "$WASP_CLI_CMD show build --json" ~| "jq ."
-
-waspCliDeps :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliDeps = return "$WASP_CLI_CMD deps"
 
 waspCliDeploy :: [String] -> ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliDeploy deployArgs = return $ unwords ("$WASP_CLI_CMD deploy" : deployArgs)

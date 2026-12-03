@@ -207,7 +207,6 @@ Last time we attempted to send telemetry data for this project: 2021-05-27 09:21
 Our telemetry is anonymized and very limited in its scope: check https://wasp.sh/docs/telemetry for more details.
 
 ```
-- `wasp deps` lists the dependencies that Wasp uses in your project.
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
 - `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.

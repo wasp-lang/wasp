@@ -11234,7 +11234,7 @@ You will notice that `package.json` already lists some packages, like `@wasp/was
 
 #### Using Packages that are Already Used by Wasp Internally
 
-Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm run wasp -- deps` to see them.
+Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm ls <package>` to see which version of a package is installed and what requires it.
 
 :::warning
 Wasp brings these packages as peer dependencies of `@wasp/wasp`, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
@@ -13468,7 +13468,6 @@ Last time we attempted to send telemetry data for this project: 2021-05-27 09:21
 Our telemetry is anonymized and very limited in its scope: check https://wasp.sh/docs/telemetry for more details.
 ```
 
-- `wasp deps` lists the dependencies that Wasp uses in your project.
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
 - `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
@@ -15711,7 +15710,7 @@ Each of these pieces is production-ready on its own, and Wasp just makes it easy
 
 Your project now depends on Wasp through the `@wasp/wasp` npm package, which brings the Wasp CLI and the Wasp Spec.
 
-The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp with the rest of your dependencies, so the `wasp install` command is gone too.
+The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
 
 The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
 

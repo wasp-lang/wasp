@@ -31,6 +31,7 @@ validPackageJson =
     { P.name = "test-app",
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
+      P.version = Nothing,
       P.workspaces = Nothing,
       P.wasp = Nothing
     }

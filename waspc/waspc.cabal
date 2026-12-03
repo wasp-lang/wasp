@@ -181,7 +181,6 @@ library
     Wasp.CompileOptions
     Wasp.Data
     Wasp.Db.Postgres
-    Wasp.Docs
     Wasp.Env
     Wasp.ExternalConfig.Npm.Dependency
     Wasp.ExternalConfig.Npm.PackageJson
@@ -737,9 +736,7 @@ test-suite waspc-e2e-tests
     Tests.WaspDbSeedTest
     Tests.WaspDbStartTest
     Tests.WaspDbStudioTest
-    Tests.WaspDepsTest
     Tests.WaspDockerfileTest
-    Tests.WaspInstallTest
     Tests.WaspNewTest
     Tests.WaspNpmPackageAvailableTest
     Tests.WaspProjectLockTest
