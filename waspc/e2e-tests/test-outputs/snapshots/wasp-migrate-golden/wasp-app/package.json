@@ -23,7 +23,10 @@
   "name": "wasp-app",
   "overrides": {
     "@wasp/cli": "file:<dev-packages-dir>/wasp-cli-0.27.0.tgz",
+    "@wasp/client": "file:<dev-packages-dir>/wasp-client-0.27.0.tgz",
     "@wasp/deploy": "file:<dev-packages-dir>/wasp-deploy-0.27.0.tgz",
+    "@wasp/sdk": "file:<dev-packages-dir>/wasp-sdk-0.27.0.tgz",
+    "@wasp/server": "file:<dev-packages-dir>/wasp-server-0.27.0.tgz",
     "@wasp/spec": "file:<dev-packages-dir>/wasp-spec-0.27.0.tgz",
     "@wasp/studio": "file:<dev-packages-dir>/wasp-studio-0.27.0.tgz"
   },

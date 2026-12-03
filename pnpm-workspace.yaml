@@ -4,6 +4,9 @@
 # - examples/ and the e2e test apps: Wasp apps require npm.
 packages:
   - packages/cli
+  - packages/client
+  - packages/sdk
+  - packages/server
   - packages/deploy
   - packages/spec
   - packages/studio

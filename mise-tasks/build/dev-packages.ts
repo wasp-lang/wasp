@@ -78,7 +78,15 @@ function buildDevPackages(): void {
     console.log(`Building ${packageName}`);
     runCmd(
       "pnpm",
-      ["--filter", packageName, "--fail-if-no-match", "run", "build"],
+      [
+        "--filter",
+        packageName,
+        "--fail-if-no-match",
+        "run",
+        // Some packages only list dependencies, and have nothing to build.
+        "--if-present",
+        "build",
+      ],
       { cwd: getRepoRootPath() },
     );
     dependencyTarballs[packageName] =

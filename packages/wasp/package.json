@@ -32,37 +32,11 @@
     "bin.js",
     "scripts"
   ],
-  "peerDependencies": {
-    "@prisma/client": "6.19.3",
-    "@rollup/plugin-node-resolve": "^16.0.0",
-    "@tanstack/react-query": "~4.42.0",
-    "@types/cors": "^2.8.5",
-    "@types/express": "^5.0.0",
-    "@types/express-serve-static-core": "^5.0.0",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
-    "cookie-parser": "~1.4.6",
-    "cors": "^2.8.5",
-    "dotenv": "^16.6.1",
-    "express": "~5.1.0",
-    "helmet": "^6.0.0",
-    "ky": "^2.0.0",
-    "morgan": "~1.12.1",
-    "nf3": "0.4.2",
-    "prisma": "6.19.3",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
-    "react-hook-form": "^7.45.4",
-    "react-router": "^8.0.1",
-    "rollup": "^4.9.6",
-    "rollup-plugin-esbuild": "^6.1.1",
-    "superjson": "^2.2.1",
-    "typescript": "6.0.3",
-    "vite": "^8.1.0"
-  },
   "dependencies": {
     "@wasp/cli": "workspace:*",
+    "@wasp/client": "workspace:*",
+    "@wasp/sdk": "workspace:*",
+    "@wasp/server": "workspace:*",
     "@wasp/spec": "workspace:*"
   },
   "publishConfig": {
@@ -70,51 +44,5 @@
   },
   "//": [
     "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over."
-  ],
-  "//peerDependencies": {
-    "//": "Which part of a Wasp app imports each required peer dependency. See \"The peer dependencies of `@wasp/wasp`\" in packages/README.md.",
-    "server": [
-      "@prisma/client",
-      "@rollup/plugin-node-resolve",
-      "@types/cors",
-      "@types/express",
-      "@types/express-serve-static-core",
-      "cookie-parser",
-      "cors",
-      "dotenv",
-      "express",
-      "helmet",
-      "morgan",
-      "nf3",
-      "prisma",
-      "rollup",
-      "rollup-plugin-esbuild",
-      "typescript"
-    ],
-    "client": [
-      "@types/react",
-      "@types/react-dom",
-      "@vitejs/plugin-react",
-      "react",
-      "react-dom",
-      "react-router",
-      "typescript",
-      "vite"
-    ],
-    "sdk": [
-      "@prisma/client",
-      "@tanstack/react-query",
-      "@types/express",
-      "@types/express-serve-static-core",
-      "@types/react",
-      "express",
-      "ky",
-      "prisma",
-      "react",
-      "react-hook-form",
-      "react-router",
-      "superjson",
-      "typescript"
-    ]
-  }
+  ]
 }

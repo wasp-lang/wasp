@@ -2,8 +2,9 @@
 
 TypeScript packages of the Wasp monorepo:
 
-- `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins `@wasp/cli` and `@wasp/spec` to the same version. Published to npm.
+- `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins the other Wasp packages to the same version. Published to npm.
 - `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. It brings `@wasp/deploy` and `@wasp/studio`. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
+- `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. See [below](#the-peer-dependencies-of-wasp). Published to npm.
 - `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts`. Published to npm.
 - `deploy/`, `studio/` -> `@wasp/deploy` and `@wasp/studio`, the implementations of `wasp deploy` and `wasp studio`. Published to npm.
 - `libs/` -> Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
@@ -40,18 +41,18 @@ Create a directory in this folder with a `build` script in `package.json` that c
 Give `@wasp/cli` a run script for the package in `cli/src/` (see `run-deploy.ts`), export it from
 `cli/package.json`, and add it to `WaspNpmPackageScript` in `Wasp.Project.WaspNpmPackage`.
 
-### The peer dependencies of `@wasp/wasp`
+### The peer dependencies of Wasp
 
-The `peerDependencies` of `wasp/package.json` are the packages that Wasp (generated server,
-client build and SDK) imports in every app. `//peerDependencies` in the same file says which part
-imports which.
+`server/`, `client/` and `sdk/` (`@wasp/server`, `@wasp/client` and `@wasp/sdk`) each list the
+packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp`
+depends on all three.
 
 The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
-dependencies of its own. npm installs the peers of `@wasp/wasp` into the project, where that code
-finds them. `waspc` reads them from the project's installed `@wasp/wasp`.
+dependencies of its own. npm installs these peers into the project, where that code finds them.
+`waspc` reads them from the project's installed packages.
 
-TODO: Give each part its own package (`@wasp/server`, `@wasp/client`, `@wasp/sdk`) with the code
-that imports these packages.
+TODO: The three packages only list the peer dependencies for now. Move the code that imports
+them there, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -62,7 +63,7 @@ When you change a peer dependency:
 - `@types/react` and `@types/react-dom` follow React's major version. Also update `@types/react`
   in the libs that list it.
 - `@types/express` and `@types/express-serve-static-core` must have the same range.
-- Add a new one to `//peerDependencies`, for each part that imports it.
+- Add a new one to the package of each part that imports it, with the same range.
 
 ## CI builds and release
 
