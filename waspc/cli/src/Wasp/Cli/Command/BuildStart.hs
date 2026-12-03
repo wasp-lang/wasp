@@ -47,15 +47,15 @@ buildStart = withArguments buildStartArgsParser $ \args -> do
 
 buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
 buildAndStartServerAndClient appSpec config = do
-  writeRawOutput <- (.writeRawOutput) <$> getConsole
+  console <- getConsole
 
   cliSendMessageC $ Msg.Start "Building client..."
-  Job.run writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
+  Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
     >>= throwOnExitFailure "Building client failed." "Building the client"
   cliSendMessageC $ Msg.Success "Client built."
 
   cliSendMessageC $ Msg.Start "Building server..."
-  Job.run writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
+  Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
     >>= throwOnExitFailure "Building server failed." "Building the server"
   cliSendMessageC $ Msg.Success "Server built."
 
@@ -65,7 +65,7 @@ buildAndStartServerAndClient appSpec config = do
     $ showRunConfigUrls appSpec config.projectRunConfig
 
   clientOrServerExitCode <-
-    Job.run writeRawOutput $
+    Job.run console.writeRawOutput $
       Job.race
         (Job.prefixWith Job.WebApp $ startClient config)
         (Job.prefixWith Job.Server $ startServer config)
