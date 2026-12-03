@@ -74,4 +74,4 @@ Since the result of building is just a bunch of static files, you can now deploy
 
 ### 4. Deploying the Database
 
-Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server.
+Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server. If your database provider gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.

@@ -26,12 +26,12 @@ overriddenDepsValidator spec =
     overridableDeps = getGeneratedServerDeps spec
 
     getValidationForDep (depName, actualVersion) =
-      overridenVersionValidator
+      overriddenVersionValidator
         (depName `M.lookup` overridableDeps)
         actualVersion
 
-    overridenVersionValidator Nothing _ = notOverridableDepError
-    overridenVersionValidator (Just expectedVersion) actualVersion
+    overriddenVersionValidator Nothing _ = notOverridableDepError
+    overriddenVersionValidator (Just expectedVersion) actualVersion
       | actualVersion == expectedVersion = V.success
       | otherwise = incorrectDepVersionError expectedVersion actualVersion
 

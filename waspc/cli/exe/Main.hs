@@ -110,7 +110,7 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
     Command.Call.Deploy deployArgs -> runCommand $ deploy deployArgs
     Command.Call.Help -> printUsage
     Command.Call.Unknown _ -> printUsage >> exitFailure
-  -- If sending of telemetry data is still not done 1 second since commmand finished, abort it.
+  -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
   where

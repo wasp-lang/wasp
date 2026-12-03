@@ -32,7 +32,7 @@ export function createJobDefinition<
   // jobName - The user-defined job name in their .wasp file.
   jobName: PgBossJob<Input, Output, Entities>['jobName']
   // defaultJobOptions - pg-boss specific options for `boss.send()` applied to every `submit()` invocation,
-  // which can overriden in that call.
+  // which can be overridden in that call.
   defaultJobOptions: PgBossJob<Input, Output, Entities>['defaultJobOptions']
   jobSchedule: PgBossJob<Input, Output, Entities>['jobSchedule']
   // Entities used by job, passed into callback context.
@@ -99,7 +99,7 @@ export function registerJob<
 }
 
 /**
- * This is an interface repesenting a job that can be submitted to pg-boss.
+ * This is an interface representing a job that can be submitted to pg-boss.
  * It is not yet submitted until the caller invokes `submit()` on an instance.
  * The caller can make as many calls to `submit()` as they wish.
  */

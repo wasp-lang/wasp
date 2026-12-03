@@ -55,7 +55,7 @@ describe("Wasp TS spec pipeline", () => {
     );
     project.writeProjectFile(
       "src/features/faq/FaqPage.ts",
-      [`export defautl function FaqPage() { return null; }`].join("\n"),
+      [`export default function FaqPage() { return null; }`].join("\n"),
     );
 
     const result = project.analyzeSpec(

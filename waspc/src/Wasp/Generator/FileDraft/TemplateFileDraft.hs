@@ -9,8 +9,8 @@ import Data.Text
 import StrongPath (Abs, File', Path', Rel, (</>))
 import qualified StrongPath as SP
 import Wasp.Generator.Common (GeneratedAppDir)
-import Wasp.Generator.FileDraft.Writeable
-import Wasp.Generator.FileDraft.WriteableMonad
+import Wasp.Generator.FileDraft.Writable
+import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Util (checksumFromByteString, checksumFromText)
 
@@ -25,7 +25,7 @@ data TemplateFileDraft = TemplateFileDraft
   }
   deriving (Show, Eq)
 
-instance Writeable TemplateFileDraft where
+instance Writable TemplateFileDraft where
   write absDstDirPath draft = do
     createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
     processBasedOnTmplDataExistence
@@ -46,7 +46,7 @@ instance Writeable TemplateFileDraft where
 
   getDstPath draft = Left $ _dstPath draft
 
-processBasedOnTmplDataExistence :: (WriteableMonad m) => TemplateFileDraft -> (Path' Abs File' -> m b) -> (Text -> m b) -> m b
+processBasedOnTmplDataExistence :: (WritableMonad m) => TemplateFileDraft -> (Path' Abs File' -> m b) -> (Text -> m b) -> m b
 processBasedOnTmplDataExistence draft onNoTmplData onTmplData = case _tmplData draft of
   Nothing -> do
     absDraftSrcPath <- getTemplateFileAbsPath (_srcPathInTmplDir draft)

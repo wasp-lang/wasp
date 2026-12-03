@@ -280,7 +280,7 @@ validateDeclarationNames spec =
     [ declNameIsNotAValidIdentifierErrorMessage,
       capitalizedOperationsErrorMessage,
       capitalizedJobsErrorMessage,
-      nonCapitalizedEntitesErrorMessage
+      nonCapitalizedEntitiesErrorMessage
     ]
   where
     capitalizedOperationsErrorMessage =
@@ -305,14 +305,14 @@ validateDeclarationNames spec =
                     ++ "."
               ]
 
-    nonCapitalizedEntitesErrorMessage =
-      let nonCapitalizedEntitieNames = filter (not . isCapitalized) $ map Entity.getName $ AS.getEntities spec
-       in case nonCapitalizedEntitieNames of
+    nonCapitalizedEntitiesErrorMessage =
+      let nonCapitalizedEntityNames = filter (not . isCapitalized) $ map Entity.getName $ AS.getEntities spec
+       in case nonCapitalizedEntityNames of
             [] -> []
             _ ->
               [ GenericValidationError $
                   "Entity names must start with an uppercase letter. Please rename entities: "
-                    ++ intercalate ", " nonCapitalizedEntitieNames
+                    ++ intercalate ", " nonCapitalizedEntityNames
                     ++ "."
               ]
 

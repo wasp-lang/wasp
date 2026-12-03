@@ -55,7 +55,7 @@ spec_envVarHelpers = do
 spec_envVarCombining :: Spec
 spec_envVarCombining = do
   describe "nubEnvVars" $ do
-    it "should keep the first occurence of each env var name" $
+    it "should keep the first occurrence of each env var name" $
       nubEnvVars [("A", "1"), ("B", "2"), ("A", "3")]
         `shouldBe` [("A", "1"), ("B", "2")]
 

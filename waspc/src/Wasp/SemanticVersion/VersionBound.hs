@@ -90,7 +90,7 @@ vi = quasiQuoterFromParser parseInterval
 
 class HasVersionBounds a where
   -- | Returns lower and upper version bounds of the interval of valid versions.
-  -- Interval of valid versions defined by these bounds may or may not be discontinous.
+  -- Interval of valid versions defined by these bounds may or may not be discontinuous.
   -- Pre-release versions inside the bounds may still be invalid, see `isVersionInRangeExpression`.
   versionBounds :: a -> VersionInterval
 
