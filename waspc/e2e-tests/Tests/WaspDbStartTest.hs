@@ -7,10 +7,12 @@ import ShellCommands
     assertCommandOutputContains,
     createTestWaspProject,
     inTestWaspProjectDir,
+    removeReportedDevDbVolume,
     reportedDevDbVolumeName,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
+    waitUntilReportedDevDbContainerIsRemoved,
     waspCliDbMigrateDev,
     waspCliDbStart,
     (~&&),
@@ -84,7 +86,7 @@ waspDbStartTest =
                     (return "! $WASP_CLI_CMD db start --db-image nginx:alpine")
                     "Unable to check the database connection",
                   -- Test 10: Can the user remove the volume reported by `wasp db start`?
-                  removeReportedDevDbVolume
+                  removeReportedDevDbVolume devDbOutputFile
                 ]
             ]
         )
@@ -118,9 +120,8 @@ stopWaspCliDbStartWithSignal signal =
         60
         "! kill -0 \"$(cat db-start.pid)\" 2>/dev/null"
         ("Wasp didn't stop after SIG" ++ signal ++ ".")
-      ~&& waitUntil
-        30
-        ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName devDbOutputFile ++ ")\" ]")
+      ~&& waitUntilReportedDevDbContainerIsRemoved
+        devDbOutputFile
         ("The dev database container was left behind after SIG" ++ signal ++ ".")
 
 -- | Opens a database session that stays open, like the app's server's.
@@ -176,10 +177,6 @@ occupyDefaultDevDbPort =
 
 removeDefaultDevDbPortHolder :: ShellCommandBuilder WaspProjectContext ShellCommand
 removeDefaultDevDbPortHolder = return $ "docker rm -f " ++ devDbPortHolderContainerName
-
-removeReportedDevDbVolume :: ShellCommandBuilder WaspProjectContext ShellCommand
-removeReportedDevDbVolume =
-  return $ "docker volume rm \"" ++ reportedDevDbVolumeName devDbOutputFile ++ "\""
 
 devDbPortHolderContainerName :: String
 devDbPortHolderContainerName = "wasp-e2e-tests-db-port-holder"
