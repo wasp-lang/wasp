@@ -1,8 +1,10 @@
 module Tests.WaspDbSeedTest (waspDbSeedTest) where
 
+import Control.Monad.Reader (ask)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext, appendToFile, appendToPrismaFile, createSeedFile, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliCompile, waspCliDbMigrateDev, waspCliDbSeed, waspCliDbSeedWithoutName, waspCliDbSeedWithoutNameFailsNonInteractively, (~&&))
+import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext (..), appendToFile, appendToPrismaFile, createSeedFile, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliCompile, waspCliDbMigrateDev, waspCliDbSeed, waspCliDbSeedWithoutName, waspCliDbSeedWithoutNameFailsNonInteractively, writeToFile, (~&&))
+import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Version (waspVersion)
@@ -65,6 +67,28 @@ waspDbSeedTest =
                   waspCliDbMigrateDev "foo",
                   return replaceRootDotenvWithDecoy,
                   waspCliDbSeed $ T.unpack seedScriptThatAssertsServerEnvName
+                ]
+            ]
+        ),
+      -- The seed's `tsc --build` doesn't notice changes in the SDK, so after a
+      -- successful seed it would treat the user's code as up to date.
+      TestCase
+        "fail-when-spec-change-breaks-user-code-types"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ waspCliCompile,
+                  appendToPrismaFile taskPrismaModel,
+                  waspCliDbMigrateDev "foo",
+                  createSeedFile
+                    (T.unpack seedScriptThatDoesNothingName <> ".ts")
+                    seedScriptThatDoesNothing,
+                  writeGetTasksQueryFile,
+                  replaceMainWaspTsFile $ mainWaspTsWithGetTasksQuery "[\"Task\"]",
+                  waspCliDbSeed $ T.unpack seedScriptThatDoesNothingName,
+                  -- Without access to `Task`, `getTasks` no longer type checks.
+                  replaceMainWaspTsFile $ mainWaspTsWithGetTasksQuery "[]",
+                  ("! " ++) <$> waspCliDbSeed (T.unpack seedScriptThatDoesNothingName)
                 ]
             ]
         )
@@ -234,6 +258,47 @@ waspDbSeedTest =
             route("RootRoute", "/", page(MainPage)),
           ]
         })
+      |]
+
+    writeGetTasksQueryFile :: ShellCommandBuilder WaspProjectContext ShellCommand
+    writeGetTasksQueryFile = do
+      context <- ask
+      writeToFile
+        (context.waspProjectDir </> [relfile|src/getTasks.ts|])
+        [trimming|
+          import type { GetTasks } from "wasp/server/operations";
+
+          export const getTasks: GetTasks = (_args, context) => context.entities.Task.findMany();
+        |]
+
+    mainWaspTsWithGetTasksQuery :: T.Text -> T.Text
+    mainWaspTsWithGetTasksQuery getTasksEntities =
+      [trimming|
+        import { app, page, query, route } from "@wasp/spec";
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+        import { getTasks } from "./src/getTasks" with { type: "ref" };
+        import { $seedScriptThatDoesNothingName } from "./src/db/$seedScriptThatDoesNothingName" with { type: "ref" };
+
+        export default app({
+          name: "waspDbSeedTest",
+          title: "waspDbSeedTest",
+          wasp: { version: "$textWaspVersion" },
+          head: ["<link rel='icon' href='/favicon.ico' />"],
+          db: {
+            seeds: [$seedScriptThatDoesNothingName]
+          },
+          spec: [
+            route("RootRoute", "/", page(MainPage)),
+            query(getTasks, { entities: $getTasksEntities }),
+          ]
+        })
+      |]
+
+    seedScriptThatDoesNothingName :: T.Text
+    seedScriptThatDoesNothingName = "doNothing"
+    seedScriptThatDoesNothing =
+      [trimming|
+        export async function $seedScriptThatDoesNothingName() {}
       |]
 
     seedScriptThatAssertsServerEnvName :: T.Text
