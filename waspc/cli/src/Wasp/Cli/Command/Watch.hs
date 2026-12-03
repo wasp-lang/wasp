@@ -188,4 +188,6 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
 -- Changes that arrive later, or during a recompile, trigger one more recompile
 -- right after it.
 quietPeriodBeforeRecompileInMicroseconds :: Int
-quietPeriodBeforeRecompileInMicroseconds = 200 * 1000
+quietPeriodBeforeRecompileInMicroseconds = 200 * microsecondsInAMillisecond
+  where
+    microsecondsInAMillisecond = 1000
