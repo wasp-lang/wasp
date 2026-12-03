@@ -23,8 +23,8 @@ import System.IO (Handle, hFlush, hIsTerminalDevice, stderr, stdin, stdout)
 import System.IO.Error (ioeGetHandle, isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
--- | The shell that Wasp runs in. There should only be a single one, created
--- at startup. It stands for the process's stdin, stdout and stderr.
+-- | Access to the Wasp process's stdin, stdout and stderr. There should only
+-- be a single one, created at startup.
 data Shell = Shell
 
 newShell :: IO Shell
