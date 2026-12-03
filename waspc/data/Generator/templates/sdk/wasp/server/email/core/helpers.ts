@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { EmailFromField } from '@wasp/sdk-core/node'
+import type { EmailFromField } from '@wasp/sdk/node'
 
 {=# isDefaultFromFieldDefined =}
 // PRIVATE API

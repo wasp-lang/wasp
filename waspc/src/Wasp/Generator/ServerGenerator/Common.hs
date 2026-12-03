@@ -118,7 +118,7 @@ serverUrlEnvVarName :: String
 serverUrlEnvVarName = "WASP_SERVER_URL"
 
 serverPackageName :: String
-serverPackageName = "@wasp/server"
+serverPackageName = "@wasp/generated-server"
 
 serverPortEnvVarName :: String
 serverPortEnvVarName =

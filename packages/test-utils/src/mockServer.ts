@@ -1,4 +1,4 @@
-import { stripTrailingSlash, type Query, type Route } from "@wasp/sdk-core";
+import { stripTrailingSlash, type Query, type Route } from "@wasp/sdk";
 import { http, type HttpResponseResolver } from "msw";
 import { setupServer, type SetupServer } from "msw/node";
 import { serialize } from "superjson";

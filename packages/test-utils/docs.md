@@ -28,6 +28,6 @@ npm install -D @wasp/test-utils vitest msw @testing-library/react @testing-libra
 - [`@testing-library/jest-dom`](https://testing-library.com/docs/ecosystem-jest-dom/) adds the DOM matchers the examples use, like `toBeInTheDocument()`. It is not a peer dependency, so you can leave it out.
 - [`jsdom`](https://github.com/jsdom/jsdom) is the browser environment that `waspTestConfig` sets by default. You can leave it out if you set another `environment`.
 
-The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk-core`) are already in your project, because they come with `@wasp/wasp`.
+The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk`) are already in your project, because they come with `@wasp/wasp`.
 
 The [testing guide](/docs/advanced/testing) has the full setup.

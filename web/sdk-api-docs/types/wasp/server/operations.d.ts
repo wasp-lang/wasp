@@ -26,7 +26,7 @@
  * @module
  */
 
-import type { Payload } from "@wasp/sdk-core";
+import type { Payload } from "@wasp/sdk";
 import type { AuthUser } from "../auth";
 
 /**

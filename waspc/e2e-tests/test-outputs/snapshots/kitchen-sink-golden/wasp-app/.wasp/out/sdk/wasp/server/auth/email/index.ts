@@ -1,4 +1,4 @@
-export { type GetPasswordResetEmailContentFn, type GetVerificationEmailContentFn } from '@wasp/sdk-core/node'
+export { type GetPasswordResetEmailContentFn, type GetVerificationEmailContentFn } from '@wasp/sdk/node'
 
 export {
     createEmailVerificationLink,
@@ -7,4 +7,4 @@ export {
     sendPasswordResetEmail,
     isEmailResendAllowed,
 } from './utils.js'
-export { ensureValidEmail } from '@wasp/sdk-core'
+export { ensureValidEmail } from '@wasp/sdk'

@@ -1,7 +1,7 @@
 import { getDefaultFromField } from "../helpers.js";
 import type { DummyEmailProvider, EmailSender } from "../types";
 
-import { colorize } from "@wasp/sdk-core";
+import { colorize } from "@wasp/sdk";
 
 // PRIVATE API
 export function initDummyEmailSender(

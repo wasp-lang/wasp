@@ -14,7 +14,7 @@
  * @module
  */
 
-import type { Job, JSONObject, JSONValue, SubmittedJob } from "@wasp/sdk-core";
+import type { Job, JSONObject, JSONValue, SubmittedJob } from "@wasp/sdk";
 
 /**
  * The type of a Job's worker function: an `async` function that performs the

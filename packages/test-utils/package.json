@@ -39,7 +39,7 @@
   "peerDependencies": {
     "@tanstack/react-query": "~4.42.0",
     "@testing-library/react": "^16.3.1",
-    "@wasp/sdk-core": "workspace:^",
+    "@wasp/sdk": "workspace:^",
     "jsdom": "*",
     "msw": "^3.0.0",
     "react": "^19.2.1",
@@ -59,7 +59,7 @@
     "@types/node": "catalog:",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "@wasp/sdk-core": "workspace:*",
+    "@wasp/sdk": "workspace:*",
     "msw": "^3.0.3",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",

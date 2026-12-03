@@ -1,5 +1,5 @@
 import { env } from './env.js'
-import { getOrigin, stripTrailingSlash } from '@wasp/sdk-core'
+import { getOrigin, stripTrailingSlash } from '@wasp/sdk'
 
 type NodeEnv = typeof env.NODE_ENV
 

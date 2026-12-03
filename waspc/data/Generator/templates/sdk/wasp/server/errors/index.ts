@@ -9,4 +9,4 @@ export {
   reportFatalServerError,
   reportUnexpectedServerError,
   sendErrorResponse,
-} from "@wasp/sdk-core/node";
+} from "@wasp/sdk/node";

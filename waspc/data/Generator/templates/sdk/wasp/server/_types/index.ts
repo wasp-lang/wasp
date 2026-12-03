@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { Expand } from '@wasp/sdk-core'
+import type { Expand } from '@wasp/sdk'
 import type { Request, Response } from 'express'
 import type {
   ParamsDictionary as ExpressParams,

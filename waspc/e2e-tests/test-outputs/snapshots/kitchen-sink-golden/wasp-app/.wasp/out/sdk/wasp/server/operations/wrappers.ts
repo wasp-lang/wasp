@@ -1,4 +1,4 @@
-import type { IfAny, _Awaited, _Parameters, _ReturnType } from '@wasp/sdk-core'
+import type { IfAny, _Awaited, _Parameters, _ReturnType } from '@wasp/sdk'
 
 import type { AuthUser } from '../../auth/user.js'
 import type {

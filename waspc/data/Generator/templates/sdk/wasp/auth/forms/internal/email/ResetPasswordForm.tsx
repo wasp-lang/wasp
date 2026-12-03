@@ -4,7 +4,7 @@ import { useLocation } from 'react-router'
 
 import { resetPassword } from '../../../email/actions/passwordReset.js'
 import { passwordValidationSchema } from '../../../validation.js'
-import { Form, FormItemGroup, FormLabel, FormPasswordInput, SubmitButton, FormError, getAuthErrorMessage, newPasswordFieldRules } from '@wasp/sdk-core/browser'
+import { Form, FormItemGroup, FormLabel, FormPasswordInput, SubmitButton, FormError, getAuthErrorMessage, newPasswordFieldRules } from '@wasp/sdk/browser'
 
 type ResetPasswordFormFields = { password: string; passwordConfirmation: string };
 

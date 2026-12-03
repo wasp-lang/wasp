@@ -1,5 +1,5 @@
 import Auth from './Auth'
-import type { CustomizationOptions } from '@wasp/sdk-core/browser'
+import type { CustomizationOptions } from '@wasp/sdk/browser'
 import { State } from './types'
 
 // PUBLIC API

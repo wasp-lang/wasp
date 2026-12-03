@@ -11,7 +11,7 @@
     "@types/node": "^26.0.0",
     "@types/react": "^19.2.7",
     "@wasp/auth": "workspace:*",
-    "@wasp/sdk-core": "workspace:*",
+    "@wasp/sdk": "workspace:*",
     "react-router": "^8.0.1",
     "socket.io": "^4.6.1",
     "socket.io-client": "^4.6.1",

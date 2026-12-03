@@ -1,4 +1,4 @@
-import { stripTrailingSlash, type ClientConfig } from '@wasp/sdk-core'
+import { stripTrailingSlash, type ClientConfig } from '@wasp/sdk'
 import { env } from './env.js'
 
 const apiUrl = stripTrailingSlash(env["REACT_APP_API_URL"])

@@ -10,7 +10,7 @@ import {
   getProviderData,
   isNotNull,
   type Expand,
-} from '@wasp/sdk-core'
+} from '@wasp/sdk'
 
 // PUBLIC API
 export function getEmail(user: UserEntityWithAuth): string | null {

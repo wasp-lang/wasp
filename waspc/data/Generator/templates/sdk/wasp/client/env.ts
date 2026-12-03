@@ -1,5 +1,5 @@
 import type * as z from "zod";
-import { ensureEnvSchema } from "@wasp/sdk-core";
+import { ensureEnvSchema } from "@wasp/sdk";
 import { type CompleteClientEnvSchema, clientEnvSchema } from "./env/schema";
 
 // PUBLIC API

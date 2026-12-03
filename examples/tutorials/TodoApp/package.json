@@ -33,7 +33,6 @@
     "@wasp/cli": "file:../../../waspc/.dev-packages/wasp-cli-0.27.0.tgz",
     "@wasp/client": "file:../../../waspc/.dev-packages/wasp-client-0.27.0.tgz",
     "@wasp/deploy": "file:../../../waspc/.dev-packages/wasp-deploy-0.27.0.tgz",
-    "@wasp/sdk-core": "file:../../../waspc/.dev-packages/wasp-sdk-core-0.27.0.tgz",
     "@wasp/sdk": "file:../../../waspc/.dev-packages/wasp-sdk-0.27.0.tgz",
     "@wasp/server": "file:../../../waspc/.dev-packages/wasp-server-0.27.0.tgz",
     "@wasp/spec": "file:../../../waspc/.dev-packages/wasp-spec-0.27.0.tgz",

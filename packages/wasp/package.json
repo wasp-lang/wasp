@@ -85,14 +85,11 @@
     }
   },
   "dependencies": {
-    "@wasp/auth": "workspace:*",
     "@wasp/cli": "workspace:*",
     "@wasp/client": "workspace:*",
     "@wasp/sdk": "workspace:*",
-    "@wasp/sdk-core": "workspace:*",
     "@wasp/server": "workspace:*",
-    "@wasp/spec": "workspace:*",
-    "@wasp/vite-ssr": "workspace:*"
+    "@wasp/spec": "workspace:*"
   },
   "publishConfig": {
     "access": "public"

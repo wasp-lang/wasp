@@ -4,7 +4,7 @@ TypeScript packages of the Wasp monorepo:
 
 - `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins every other package here, except `wasp-app-runner`, to its own version, which is the Wasp compiler's version (e.g. `0.27.0`). Published to npm.
 - `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. It brings `@wasp/deploy` and `@wasp/studio`. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
-- `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. See [below](#the-peer-dependencies-of-wasp). Published to npm.
+- `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. `@wasp/wasp` brings the rest of the packages that the generated code imports through them. See [below](#the-peer-dependencies-of-wasp). Published to npm.
 - `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts`. Published to npm.
 - `deploy/`, `studio/` -> `@wasp/deploy` and `@wasp/studio`, the implementations of `wasp deploy` and `wasp studio`. Published to npm.
 - `test-utils/` -> `@wasp/test-utils`, the Vitest helpers that a Wasp app with tests installs. Published to npm.
@@ -61,10 +61,13 @@ depends on all three.
 
 The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
 dependencies of its own. npm installs these peers into the project, where that code finds them.
-`waspc` reads them from the project's installed packages.
 
-TODO: The three packages only list the peer dependencies for now. Move the code that imports
-them there, and make the ones only Wasp imports regular dependencies.
+`@wasp/sdk` also has the SDK code that is the same in every app, and brings `@wasp/auth`.
+`@wasp/client` brings `@wasp/vite-ssr`.
+
+TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still
+lists the packages that only the generated SDK imports. Move the code that imports them into
+the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -88,7 +91,7 @@ the docs in sync too.
 There are two ways to add code to the generated Wasp apps:
 
 - by writing Mustache templates in the `waspc/data/Generator/templates` folder
-- by working on the packages in this folder that the generated code imports, e.g. `sdk-core/`
+- by working on the packages in this folder that the generated code imports, e.g. `sdk/`
 
 Templates are not a real JS project, since they include Mustache syntax. You can't write tests
 for them or type-check them. The packages are real JS projects, with tests and type checks.

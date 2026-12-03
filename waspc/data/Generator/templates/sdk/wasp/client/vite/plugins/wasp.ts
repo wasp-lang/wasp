@@ -7,7 +7,7 @@ import {
   typescriptCheck,
   validateEnv,
   type WaspPluginOptions,
-} from "@wasp/sdk-core/node/vite";
+} from "@wasp/sdk/node/vite";
 import ssr from "@wasp/vite-ssr";
 import { virtualWaspModules } from "./virtualWaspModules.js";
 import { virtualUserModules } from "./virtualUserModules.js";

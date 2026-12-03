@@ -1,6 +1,6 @@
 {{={= =}=}}
 import { api, handleApiError } from '../../../api/index.js';
-import { SuccessResponseSchema } from '@wasp/sdk-core';
+import { SuccessResponseSchema } from '@wasp/sdk';
 {=# isEmailUserSignupFieldsDefined =}
 import type { UserEmailSignupFields } from '../../providers'
 {=/ isEmailUserSignupFieldsDefined =}

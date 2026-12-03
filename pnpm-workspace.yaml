@@ -9,7 +9,6 @@ packages:
   - packages/sdk
   - packages/server
   - packages/deploy
-  - packages/sdk-core
   - packages/spec
   - packages/studio
   - packages/studio/client

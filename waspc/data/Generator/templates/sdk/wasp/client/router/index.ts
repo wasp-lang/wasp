@@ -5,7 +5,7 @@ import {
   type OptionalRouteOptions,
   type ParamValue,
   type ExpandRouteOnOptionalStaticSegments,
-} from '@wasp/sdk-core'
+} from '@wasp/sdk'
 
 // PUBLIC API
 export const routes = {

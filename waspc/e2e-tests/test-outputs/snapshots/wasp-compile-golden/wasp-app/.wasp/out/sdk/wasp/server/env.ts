@@ -1,5 +1,5 @@
 import * as z from "zod"
-import { ensureEnvSchema } from "@wasp/sdk-core"
+import { ensureEnvSchema } from "@wasp/sdk"
 import type { FromRegister } from "../types/register";
 
 export type RegisteredServerEnvValidationSchema = FromRegister<"serverEnvValidationSchema", z.ZodObject<{}>>;
