@@ -30,10 +30,11 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
+import Wasp.Project.RuntimeCheck (runRuntimeChecks)
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
@@ -67,8 +68,8 @@ start = withArguments startArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
-      let warnings = compileWarnings ++ dbWarnings
+      runtimeCheckWarnings <- liftIO $ runRuntimeChecks appSpec outDir
+      let warnings = compileWarnings ++ runtimeCheckWarnings
 
       cliSendMessageC $ Msg.Start "Listening for file changes..."
       cliSendMessageC $ Msg.Start "Starting up generated project..."

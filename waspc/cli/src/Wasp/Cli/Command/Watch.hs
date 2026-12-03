@@ -23,9 +23,10 @@ import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
+import Wasp.Project.RuntimeCheck (runRuntimeChecks)
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -151,10 +152,10 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
       cliSendMessage $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
+      runtimeCheckWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> runRuntimeChecks appSpec outDir
         Left _ -> return []
-      let warnings = compileWarnings ++ dbWarnings
+      let warnings = compileWarnings ++ runtimeCheckWarnings
 
       printCompilationResult (warnings, errors)
       compileOutcome <- case _compileOutcome compileResult of
