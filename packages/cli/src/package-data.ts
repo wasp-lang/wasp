@@ -2,15 +2,36 @@
 // run this file with Node's type stripping, so it's best to keep the
 // imports to types and Node.js built-ins.
 
-// TODO: See if we can eventually move the runtime into `wasp-cli-package-data-types` too.
-//       We would need to either bundle `@wasp/cli` or publish `wasp-cli-package-data-types`.
-
 import { report as processReport } from "node:process";
-import type {
-  CliPackageData,
-  CliSubPackageInfo,
-  PlatformTarget,
-} from "wasp-cli-package-data-types";
+
+// The format of `data.json`, which lists the sub-packages that hold the Wasp
+// binary (one per platform), and the API each sub-package exports.
+
+export interface CliSubPackageInfo {
+  packageName: string;
+}
+
+export interface CliPackageData {
+  subPackages: {
+    [os: string]: {
+      [arch: string]: {
+        // `UNDEFINED_LIBC_NAME` where libc doesn't apply.
+        [libc: string]: CliSubPackageInfo;
+      };
+    };
+  };
+}
+
+export interface CliSubPackageAPI {
+  waspBinPath: string;
+  dataDirPath: string;
+}
+
+export interface PlatformTarget {
+  os: string;
+  cpu: string;
+  libc: string;
+}
 
 // This can be any string representing a lack of a defined libc for the build
 // (e.g. macOS or Windows don't use libc in the same way Linux does).

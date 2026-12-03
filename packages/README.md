@@ -9,7 +9,7 @@ TypeScript packages of the Wasp monorepo:
 - `libs/` -> Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
 - `wasp-app-runner/` -> CLI for running Wasp apps in e2e tests. Published to npm.
 
-Together with `packages/cli/scripts/make-cli-npm-packages` and `waspc/tools`, these form the repo's pnpm workspace
+Together with `waspc/tools`, these form the repo's pnpm workspace
 (`pnpm-workspace.yaml` at the repo root). Run `pnpm install` at the repo root once; the build scripts
 below do it for you.
 

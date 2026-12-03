@@ -159,13 +159,9 @@ function packDevCliPackage(devPackagesDir: string): string {
       ),
     );
 
-    const packageJson = {
-      ...readCliPackageJsonForPublishing(),
-      files: [...CLI_PACKAGE_STATIC_FILES, "data.json"],
-    };
     writeFileSync(
       join(tmpDir, "package.json"),
-      JSON.stringify(packageJson, null, 2) + "\n",
+      JSON.stringify(readCliPackageJsonForPublishing(), null, 2) + "\n",
     );
 
     // Only this machine's platform. `dist/load-sub-package.js` imports `packageName`, a
