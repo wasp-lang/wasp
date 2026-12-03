@@ -63,7 +63,9 @@
         - print
         - putChar
         - getLine
+        - readLn
         - getContents
+        - System.IO.getContents'
         - getChar
         - interact
         - Data.Text.IO.putStr
