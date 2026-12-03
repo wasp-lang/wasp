@@ -33,7 +33,7 @@ import Wasp.Cli.Command.News.LocalNewsState
     wasNewsEntrySeen,
   )
 import qualified Wasp.Util.Interactive as Interactive
-import Wasp.Util.Terminal (styleCode)
+import Wasp.Util.TextStyle (styleCode)
 
 shouldWaspListMustSeeNews :: LocalNewsState -> IO Bool
 shouldWaspListMustSeeNews = wasLastListingMoreThanNHoursAgo 24
@@ -94,7 +94,7 @@ listNews localState listing = do
         Just terminal ->
           Interactive.tryGettingConfirmationWithTimeout
             terminal
-            "\nThere are critical annoucements above. Please confirm you've read them by typing 'y'"
+            "\nThere are critical announcements above. Please confirm you've read them by typing 'y'"
             "y"
             10
             <&> either (const False) (const True)

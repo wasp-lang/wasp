@@ -125,7 +125,7 @@ assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = d
   implicitClientEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvClient
   implicitServerEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvServer
 
-  -- We only use this to check for env vars being overriden. We throw away the
+  -- We only use this to check for env vars being overridden. We throw away the
   -- merged env vars, because the generated apps will read the .env files and
   -- inherited environment themselves.
   _ <- implicitClientEnvVars `addEnvVarsUniqueC` waspClientEnvVars

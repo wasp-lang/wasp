@@ -36,12 +36,11 @@ import Wasp.Cli.Command.Start (start)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Terminal (title)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Util (indent)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import qualified Wasp.Util.Terminal as Term
+import qualified Wasp.Util.TextStyle as TextStyle
 import Wasp.Version (waspVersion)
 
 main :: IO ()
@@ -75,7 +74,7 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
         ["dockerfile"] -> Command.Call.Dockerfile
         ("show" : showArgs) -> Command.Call.Show showArgs
         ["news"] -> Command.Call.News
-        ["studio"] -> Command.Call.Studio
+        ("studio" : studioArgs) -> Command.Call.Studio studioArgs
         ["completion"] -> Command.Call.PrintBashCompletionInstruction
         ["completion:list"] -> Command.Call.BashCompletionListCommands
         ("deploy" : deployArgs) -> Command.Call.Deploy deployArgs
@@ -94,7 +93,7 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
     Command.Call.Db dbArgs -> dbCli dbArgs
     Command.Call.Version -> printVersion
     Command.Call.Doctor -> doctor
-    Command.Call.Studio -> runCommand studio
+    Command.Call.Studio studioArgs -> runCommand $ studio studioArgs
     Command.Call.Uninstall uninstallArgs -> runCommand $ uninstall uninstallArgs
     Command.Call.Build -> runCommand build
     Command.Call.BuildStart buildStartArgs -> runCommand $ buildStart buildStartArgs
@@ -108,7 +107,7 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
     Command.Call.Deploy deployArgs -> runCommand $ deploy deployArgs
     Command.Call.Help -> printUsage
     Command.Call.Unknown _ -> printUsage >> exitFailure
-  -- If sending of telemetry data is still not done 1 second since commmand finished, abort it.
+  -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
   where
@@ -142,11 +141,11 @@ printUsage :: IO ()
 printUsage =
   putStrLn $
     unlines
-      [ title "USAGE",
+      [ TextStyle.styleTitle "USAGE",
               "  wasp <command> [command-args]",
               "",
-        title "COMMANDS",
-        title "  GENERAL",
+        TextStyle.styleTitle "COMMANDS",
+        TextStyle.styleTitle "  GENERAL",
         cmd   "    new [<name>] [args]   Creates a new Wasp project. Run it without arguments for interactive mode.",
               "      OPTIONS:",
               "        -t|--template <template-name>",
@@ -157,7 +156,7 @@ printUsage =
         cmd   "    doctor                Checks your machine for Wasp requirements (Node.js, Docker, ...).",
         cmd   "    completion            Prints help on bash completion.",
         cmd   "    uninstall [--force]   Removes Wasp from your system.",
-        title "  IN PROJECT",
+        TextStyle.styleTitle "  IN PROJECT",
         cmd   "    start [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
               "          [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                          Runs Wasp app in development mode, watching for file changes.",
@@ -179,17 +178,19 @@ printUsage =
         cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",
         cmd   "    show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.",
         cmd   "    show build [--json]   Prints information about your app's current build.",
-        cmd   "    studio                (experimental) GUI for inspecting your Wasp app.",
+        cmd   "    studio [--port <port>]",
+              "                          (experimental) GUI for inspecting your Wasp app.",
+              "                          If the port is not specified, Wasp picks a free port.",
         cmd   "    news                  Read the latest Wasp-related news.",
               "",
-        title "EXAMPLES",
+        TextStyle.styleTitle "EXAMPLES",
               "  wasp new MyApp",
               "  wasp start",
               "  wasp db migrate-dev",
               "",
-        Term.applyStyles [Term.Green]   "Docs:" ++ " https://wasp.sh/docs",
-        Term.applyStyles [Term.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        Term.applyStyles [Term.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
+        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
+        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
@@ -227,10 +228,10 @@ printDbUsage :: IO ()
 printDbUsage =
   putStrLn $
     unlines
-      [ title "USAGE",
+      [ TextStyle.styleTitle "USAGE",
               "  wasp db <command> [command-args]",
               "",
-        title "COMMANDS",
+        TextStyle.styleTitle "COMMANDS",
         cmd $ intercalate "\n" [
               "  start [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                               Starts managed development database for you.",
@@ -250,13 +251,16 @@ printDbUsage =
               "      --name [migration-name]",
               "      --create-only"
         ],
-        cmd   "  studio                       GUI for inspecting your database.",
+        cmd $ intercalate "\n" [
+              "  studio [--port <port>]       GUI for inspecting your database.",
+              "                               If the port is not specified, Wasp picks a free port."
+        ],
               "",
               "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
               "  and stop it when they finish. They accept the same options as start for it:",
               "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
-        title "EXAMPLES",
+        TextStyle.styleTitle "EXAMPLES",
               "  wasp db migrate-dev",
               "  wasp db migrate-dev --name \"Added User entity\"",
               "  wasp db migrate-dev --create-only",
@@ -266,7 +270,7 @@ printDbUsage =
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
-cmd = mapFirstWord (Term.applyStyles [Term.Yellow, Term.Bold])
+cmd = mapFirstWord (TextStyle.applyStyles [TextStyle.Yellow, TextStyle.Bold])
 
 mapFirstWord :: (String -> String) -> String -> String
 mapFirstWord f s = beforeFirstWord ++ f firstWord ++ afterFirstWord

@@ -203,7 +203,7 @@ genNpmrc spec
   -- In dev mode, we already check the Node.js version ourselves before running any `npm` commands,
   -- so we don't need this there.
   --
-  -- We do expect users to manually go into the generated directories when bundling the built ouput.
+  -- We do expect users to manually go into the generated directories when bundling the built output.
   -- So we do add the `.npmrc` there to help them avoid using an incompatible Node.js version.
   | AS.isProduction spec =
       return
@@ -357,10 +357,10 @@ genMiddleware spec =
     globalMiddlewareConfigFnTmplData =
       let maybeGlobalMiddlewareConfigFn = AS.App.server (getApp spec) >>= AS.App.Server.middlewareConfigFn
           globalMiddlewareConfigFnAlias = "_waspGlobalMiddlewareConfigFn"
-          maybeGlobalMidlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
+          maybeGlobalMiddlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
        in object
-            [ "isDefined" .= isJust maybeGlobalMidlewareConfigFnImports,
-              "importStatement" .= maybe "" fst maybeGlobalMidlewareConfigFnImports,
+            [ "isDefined" .= isJust maybeGlobalMiddlewareConfigFnImports,
+              "importStatement" .= maybe "" fst maybeGlobalMiddlewareConfigFnImports,
               "importAlias" .= globalMiddlewareConfigFnAlias
             ]
 

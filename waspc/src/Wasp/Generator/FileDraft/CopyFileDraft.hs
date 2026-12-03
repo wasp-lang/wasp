@@ -9,8 +9,8 @@ import StrongPath (Abs, File', Path', Rel, (</>))
 import qualified StrongPath as SP
 import System.IO.Error (doesNotExistErrorType, mkIOError)
 import Wasp.Generator.Common (GeneratedAppDir)
-import Wasp.Generator.FileDraft.Writeable
-import Wasp.Generator.FileDraft.WriteableMonad
+import Wasp.Generator.FileDraft.Writable
+import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Util (checksumFromByteString)
 
 -- | File draft based purely on another file, that is just copied.
@@ -23,7 +23,7 @@ data CopyFileDraft = CopyFileDraft
   }
   deriving (Show, Eq)
 
-instance Writeable CopyFileDraft where
+instance Writable CopyFileDraft where
   write absDstDirPath draft = do
     srcFileExists <- doesFileExist srcFilePath
     if srcFileExists
