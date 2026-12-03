@@ -118,7 +118,8 @@
 - [Railway](https://wasp.sh/docs/guides/deployment/cloud-providers/railway.md)
 - [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render.md)
 - [Vercel](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel.md)
-- [Connection Poolers](https://wasp.sh/docs/guides/deployment/connection-poolers.md)
+#### Database
+- [Connection Poolers](https://wasp.sh/docs/guides/deployment/database/connection-poolers.md)
 #### Self-Hosted
 - [CapRover](https://wasp.sh/docs/guides/deployment/self-hosted/caprover.md)
 - [Coolify](https://wasp.sh/docs/guides/deployment/self-hosted/coolify.md)

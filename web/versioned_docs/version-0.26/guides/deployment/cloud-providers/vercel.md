@@ -80,7 +80,7 @@ npx vercel env add --no-sensitive DATABASE_URL production
 # Paste it when prompted
 ```
 
-Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead. Read the [Connection poolers guide](../connection-poolers.md) to learn more about this setup.
+Prisma migrations can't run through the transaction-mode pooler, so the build command in the next section runs them against `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead. Read the [Connection poolers guide](../database/connection-poolers.md) to learn more about this setup.
 
 You can also use the Supabase dashboard to manage your database, run queries, and view logs. You can access it from the **Storage** tab of your Vercel project: click the database, then the **Open in Supabase** button.
 
