@@ -27,11 +27,9 @@ writeDevStatusFile waspProjectDir =
 
 readDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
 readDevStatusFile waspProjectDir =
-  try (B.readFile $ SP.fromAbsFile filePath) >>= \case
+  try (B.readFile $ SP.fromAbsFile $ waspProjectDir </> devStatusFileInWaspProjectDir) >>= \case
     Left (_ :: IOException) -> return Nothing
     Right contents -> return $ Aeson.decodeStrict contents
-  where
-    filePath = waspProjectDir </> devStatusFileInWaspProjectDir
 
 removeDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO ()
 removeDevStatusFile waspProjectDir =

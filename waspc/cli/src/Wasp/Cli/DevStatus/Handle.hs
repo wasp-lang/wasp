@@ -34,10 +34,10 @@ withDevStatusHandle waspProjectDir initialDevStatus =
       writeDevStatusFile waspProjectDir initialDevStatus
       DevStatusHandle waspProjectDir <$> newMVar initialDevStatus
 
--- | Holding the 'MVar' while writing the file keeps concurrent updates from
--- overwriting each other's changes, in the value and in the file.
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =
+  -- Holding the 'MVar' while writing the file keeps concurrent updates from
+  -- overwriting each other's changes, in the value and in the file.
   modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
     let updatedDevStatus = updateStatus devStatus
     -- A failed write must not stop `wasp start`, and the next update rewrites

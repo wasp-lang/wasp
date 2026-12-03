@@ -24,6 +24,7 @@ data ProjectLockData = ProjectLockData
 data WatcherStatus = Compiling | UpToDate | CompilationFailed
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
--- | Watchers are expected to start by compiling the project.
+-- | The first thing a watcher does is compile the project, so it starts out
+-- as 'Compiling'.
 startingWatcherStatus :: WatcherStatus
 startingWatcherStatus = Compiling
