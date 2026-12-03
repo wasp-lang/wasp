@@ -16,18 +16,19 @@ import System.IO.Temp (withSystemTempDirectory)
 import qualified System.Info
 import System.Timeout (timeout)
 import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldThrow)
-import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitUntil)
+import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitShortlyUntil)
 import qualified Wasp.Job as Job
 import Wasp.Util (secondsToMicroSeconds)
+import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_Job :: Spec
 spec_Job = do
   describe "captureOutput" $ do
     it "collects stdout and stderr in the order they were emitted" $ do
       let job = do
-            Job.emitOutput Job.Stdout "first "
-            Job.emitOutput Job.Stderr "second "
-            Job.emitOutput Job.Stdout "last"
+            Job.emitOutput Stdout "first "
+            Job.emitOutput Stderr "second "
+            Job.emitOutput Stdout "last"
       Job.run (Job.captureOutput job) `shouldReturn` ((), "first second last")
 
     it "doesn't pass the output on" $ do
@@ -35,7 +36,7 @@ spec_Job = do
       let job =
             Job.observeOutput (\_ _ -> modifyIORef' outputCount (+ 1))
               $ Job.captureOutput
-              $ Job.emitOutput Job.Stdout "captured"
+              $ Job.emitOutput Stdout "captured"
       _ <- Job.run job
       readIORef outputCount `shouldReturn` 0
 
@@ -44,11 +45,11 @@ spec_Job = do
       tappedOutputs <- newIORef []
       let job =
             Job.captureOutput $
-              Job.observeOutput (\outputType output -> modifyIORef' tappedOutputs ((outputType, output) :)) $ do
-                Job.emitOutput Job.Stdout "first"
-                Job.emitOutput Job.Stderr "second"
+              Job.observeOutput (\outputStream output -> modifyIORef' tappedOutputs ((outputStream, output) :)) $ do
+                Job.emitOutput Stdout "first"
+                Job.emitOutput Stderr "second"
       Job.run job `shouldReturn` ((), "firstsecond")
-      reverse <$> readIORef tappedOutputs `shouldReturn` [(Job.Stdout, "first"), (Job.Stderr, "second")]
+      reverse <$> readIORef tappedOutputs `shouldReturn` [(Stdout, "first"), (Stderr, "second")]
 
   describe "race" $ do
     it "returns the result of the job that finishes first" $ do
@@ -64,7 +65,7 @@ spec_Job = do
         -- The process exits by itself after a while, so that the test fails
         -- instead of hanging if stopping it doesn't work.
         let slowProcess = nodeWithArgs (writePidFileScript <> "setTimeout(() => {}, 10000);") [pidPath]
-            jobThatFinishesOnceProcessStarts = liftIO $ waitUntil "the process starts" $ doesFileExist pidPath
+            jobThatFinishesOnceProcessStarts = liftIO $ waitShortlyUntil "the process starts" $ doesFileExist pidPath
         ( do
             result <-
               timeout (secondsToMicroSeconds 5)
@@ -73,7 +74,7 @@ spec_Job = do
             case result of
               Just (Right ()) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the race to finish, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -81,14 +82,14 @@ spec_Job = do
   describe "andThen" $ do
     it "runs the second job if the first one succeeds" $ do
       let job =
-            (Job.emitOutput Job.Stdout "first " >> return ExitSuccess)
-              `Job.andThen` (Job.emitOutput Job.Stdout "second" >> return (ExitFailure 2))
+            (Job.emitOutput Stdout "first " >> return ExitSuccess)
+              `Job.andThen` (Job.emitOutput Stdout "second" >> return (ExitFailure 2))
       Job.run (Job.captureOutput job) `shouldReturn` (ExitFailure 2, "first second")
 
     it "doesn't run the second job if the first one fails" $ do
       let job =
-            (Job.emitOutput Job.Stdout "first" >> return (ExitFailure 1))
-              `Job.andThen` (Job.emitOutput Job.Stdout " second" >> return ExitSuccess)
+            (Job.emitOutput Stdout "first" >> return (ExitFailure 1))
+              `Job.andThen` (Job.emitOutput Stdout " second" >> return ExitSuccess)
       Job.run (Job.captureOutput job) `shouldReturn` (ExitFailure 1, "first")
 
   describe "fromProc" $ do
@@ -125,7 +126,7 @@ spec_Job = do
             -- process exits.
             passOutputOnSlowly = Job.observeOutput (\_ _ -> threadDelay 50000)
             waitForProcessExit = do
-              waitUntil "the process starts" $ doesFileExist pidPath
+              waitShortlyUntil "the process starts" $ doesFileExist pidPath
               pid <- readProcessId pidPath
               let pollUntilExited = isProcessAlive pid >>= \alive -> when alive $ threadDelay 10000 >> pollUntilExited
               pollUntilExited
@@ -173,7 +174,7 @@ spec_Job = do
             case result of
               Just (Left _) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the job to fail, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -185,7 +186,7 @@ spec_Job = do
         withRunningProcess "" $ \first firstPid ->
           withRunningProcess "" $ \second secondPid -> do
             Async.cancel first
-            waitUntil "the first process exits" $ not <$> isProcessAlive firstPid
+            waitShortlyUntil "the first process exits" $ not <$> isProcessAlive firstPid
             Async.poll second >>= \case
               Nothing -> isProcessAlive secondPid `shouldReturn` True
               Just _ -> expectationFailure "Stopping one job stopped another job's process"
@@ -241,7 +242,7 @@ withRunningProcess script action = do
   Async.withAsync
     (Job.run $ Job.fromProc process)
     ( \running -> do
-        waitUntil "the process starts" $ doesFileExist pidPath
+        waitShortlyUntil "the process starts" $ doesFileExist pidPath
         pid <- readProcessId pidPath
         action running pid `finally` killProcess pid
     )

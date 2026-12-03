@@ -28,7 +28,7 @@ export function useSocketListener<Event extends keyof ServerToClientEvents>(
     // reports the handler function as incompatible with the event type.
     // See https://github.com/wasp-lang/wasp/pull/1203#discussion_r1232068898
 
-    // We are wrapping it in `Extract<...>` due to Typescript infering string | number
+    // We are wrapping it in `Extract<...>` due to TypeScript inferring string | number
     // in the case of default events being used.
     type AllowedEvents = Extract<keyof ServerToClientEvents, string>;
     socket.on(event as AllowedEvents, handler)
