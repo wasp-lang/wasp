@@ -57,9 +57,7 @@ function generatePackageJson(
 ): PackageJson {
   console.group("Generating package.json...");
 
-  const cliPackageJson = readCliPackageJsonForPublishing();
-
-  cliPackageJson.version = packageVersion;
+  const cliPackageJson = readCliPackageJsonForPublishing(packageVersion);
 
   cliPackageJson.optionalDependencies = {};
   for (const subPkgName of subPackages) {
@@ -76,12 +74,28 @@ function generatePackageJson(
   return cliPackageJson;
 }
 
-export function readCliPackageJsonForPublishing(): PackageJson {
+/**
+ * `pnpm pack` resolves the `workspace:` and `catalog:` versions only inside of
+ * the workspace, and we pack this package outside of it.
+ */
+export function readCliPackageJsonForPublishing(
+  packageVersion?: string,
+): PackageJson {
   const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
   const cliPackageJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
   console.log(`Read package.json source: ${cliPackageJsonPath}`);
 
-  // `pnpm pack` can't resolve their `catalog:` versions outside of the workspace.
+  cliPackageJson.version = packageVersion ?? cliPackageJson.version;
+
+  // The other Wasp packages, which we publish at the same version.
+  for (const [name, version] of Object.entries(
+    cliPackageJson.dependencies ?? {},
+  )) {
+    if (version?.startsWith("workspace:")) {
+      cliPackageJson.dependencies![name] = cliPackageJson.version;
+    }
+  }
+
   delete cliPackageJson.devDependencies;
 
   return cliPackageJson;

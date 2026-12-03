@@ -28,7 +28,7 @@ import qualified System.Process as P
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.NodeCommand (NodeCommand (..))
-import Wasp.NpmPackageNames (waspNpmPackageName)
+import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import qualified Wasp.SemanticVersion as SV
@@ -109,25 +109,40 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
 
--- | The scripts \@wasp/wasp exports for the CLI to run.
+-- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript
   = WaspSpecAnalyzerScript
   | WaspDeployScript
   | WaspStudioScript
 
--- | Runs the project's \@wasp/wasp script.
+-- | Runs the script from the project's \@wasp/wasp, or from the \@wasp/cli it brings.
 -- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
 waspNpmPackageScriptCommand :: WaspNpmPackageScript -> [String] -> NodeCommand WaspProjectDir
 waspNpmPackageScriptCommand script args =
-  NodeCommand "node" $ ["--input-type=module", "--eval", "import " ++ show scriptImport ++ ";", "--"] ++ args
+  NodeCommand "node" $ ["--input-type=module", "--eval", scriptImport, "--"] ++ args
   where
-    scriptImport = waspNpmPackageName ++ "/" ++ scriptExportName
+    scriptImport :: String
+    scriptImport = case script of
+      WaspSpecAnalyzerScript -> importFromWaspNpmPackage "internal/run-spec"
+      WaspDeployScript -> importFromWaspCliNpmPackage "internal/run-deploy"
+      WaspStudioScript -> importFromWaspCliNpmPackage "internal/run-studio"
 
-    scriptExportName :: String
-    scriptExportName = case script of
-      WaspSpecAnalyzerScript -> "internal/run-spec"
-      WaspDeployScript -> "internal/run-deploy"
-      WaspStudioScript -> "internal/run-studio"
+    importFromWaspNpmPackage :: String -> String
+    importFromWaspNpmPackage exportName =
+      "import " ++ show (waspNpmPackageName ++ "/" ++ exportName) ++ ";"
+
+    -- The project doesn't depend on \@wasp/cli itself, so we resolve it from
+    -- where the project's \@wasp/wasp is.
+    -- Keep in sync with `findWaspCliFromWaspPackageJson` in @packages/cli/src/find-project-wasp-cli.ts@.
+    importFromWaspCliNpmPackage :: String -> String
+    importFromWaspCliNpmPackage exportName =
+      unwords
+        [ "import { createRequire } from \"node:module\";",
+          "import { pathToFileURL } from \"node:url\";",
+          "const requireFromProject = createRequire(process.cwd() + \"/\");",
+          "const requireFromWasp = createRequire(requireFromProject.resolve(" ++ show (waspNpmPackageName ++ "/package.json") ++ "));",
+          "await import(pathToFileURL(requireFromWasp.resolve(" ++ show (waspCliNpmPackageName ++ "/" ++ exportName) ++ ")).href);"
+        ]
 
 runWaspNpmPackageScript :: Path' Abs (Dir WaspProjectDir) -> WaspNpmPackageScript -> [String] -> IO ExitCode
 runWaspNpmPackageScript waspProjectDir script args =

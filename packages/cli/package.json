@@ -30,6 +30,8 @@
   },
   "exports": {
     "./internal/run-wasp-cli": "./dist/run-wasp-cli.js",
+    "./internal/run-deploy": "./dist/run-deploy.js",
+    "./internal/run-studio": "./dist/run-studio.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -43,6 +45,8 @@
     "test:types": "tsc --project scripts/make-cli-npm-packages"
   },
   "dependencies": {
+    "@wasp/deploy": "workspace:*",
+    "@wasp/studio": "workspace:*",
     "semver": "^7.7.3"
   },
   "devDependencies": {

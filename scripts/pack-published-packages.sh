@@ -6,20 +6,22 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages_dir="$repo_root/packages"
 
 # The packages this script packs, by their dir in `packages/`.
-# It packs all the `@wasp/*` packages published at the Wasp version, except
-# `@wasp/cli`, which `packages/cli/scripts/make-cli-npm-packages` packs.
+# It packs all the `@wasp/*` packages published at the Wasp version, which are
+# `@wasp/wasp` and the packages that it and its subpackages bring. Not `@wasp/cli`
+# itself, which `packages/cli/scripts/make-cli-npm-packages` packs.
 # Keep in sync with `waspc/tools/packages/utils.ts`.
 publish_packages=()
 while IFS= read -r package; do publish_packages+=("$package"); done < <(
-  jq -r '
+  jq -r --slurp '
     [
-      .name,
-      (.dependencies // {} | keys[]),
-      (.peerDependenciesMeta // {} | to_entries[] | select(.value.optional) | .key)
+      .[]
+      | .name,
+        (.dependencies // {} | keys[]),
+        (.peerDependenciesMeta // {} | to_entries[] | select(.value.optional) | .key)
     ]
     | map(select(startswith("@wasp/") and . != "@wasp/cli") | ltrimstr("@wasp/"))
     | unique[]
-  ' "$packages_dir/wasp/package.json"
+  ' "$packages_dir/wasp/package.json" "$packages_dir/cli/package.json"
 )
 
 # The packages that get the publish version, which also includes `cli`.

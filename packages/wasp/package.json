@@ -26,9 +26,7 @@
   },
   "exports": {
     "./package.json": "./package.json",
-    "./internal/run-spec": "./scripts/run-spec.js",
-    "./internal/run-deploy": "./scripts/run-deploy.js",
-    "./internal/run-studio": "./scripts/run-studio.js"
+    "./internal/run-spec": "./scripts/run-spec.js"
   },
   "files": [
     "bin.js",
@@ -65,15 +63,58 @@
   },
   "dependencies": {
     "@wasp/cli": "workspace:*",
-    "@wasp/deploy": "workspace:*",
-    "@wasp/spec": "workspace:*",
-    "@wasp/studio": "workspace:*"
+    "@wasp/spec": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
   },
   "//": [
-    "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
-    "The `peerDependencies` are the packages that the generated server, client build and SDK import in every app. They are here because that code is outside of `node_modules`. See \"The peer dependencies of `@wasp/wasp`\" in packages/README.md."
-  ]
+    "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over."
+  ],
+  "//peerDependencies": {
+    "//": "Which part of a Wasp app imports each required peer dependency. See \"The peer dependencies of `@wasp/wasp`\" in packages/README.md.",
+    "server": [
+      "@prisma/client",
+      "@rollup/plugin-node-resolve",
+      "@types/cors",
+      "@types/express",
+      "@types/express-serve-static-core",
+      "cookie-parser",
+      "cors",
+      "dotenv",
+      "express",
+      "helmet",
+      "morgan",
+      "nf3",
+      "prisma",
+      "rollup",
+      "rollup-plugin-esbuild",
+      "typescript"
+    ],
+    "client": [
+      "@types/react",
+      "@types/react-dom",
+      "@vitejs/plugin-react",
+      "react",
+      "react-dom",
+      "react-router",
+      "typescript",
+      "vite"
+    ],
+    "sdk": [
+      "@prisma/client",
+      "@tanstack/react-query",
+      "@types/express",
+      "@types/express-serve-static-core",
+      "@types/react",
+      "express",
+      "ky",
+      "prisma",
+      "react",
+      "react-hook-form",
+      "react-router",
+      "superjson",
+      "typescript"
+    ]
+  }
 }
