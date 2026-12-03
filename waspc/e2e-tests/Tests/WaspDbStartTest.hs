@@ -7,9 +7,12 @@ import ShellCommands
     assertCommandOutputContains,
     createTestWaspProject,
     inTestWaspProjectDir,
+    removeReportedDevDbVolume,
+    reportedDevDbVolumeName,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
+    waitUntilReportedDevDbContainerIsRemoved,
     waspCliDbMigrateDev,
     waspCliDbStart,
     (~&&),
@@ -17,7 +20,6 @@ import ShellCommands
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Db.Postgres (defaultPostgresPort)
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 
 waspDbStartTest :: Test
 waspDbStartTest =
@@ -96,7 +98,7 @@ waspDbStartTest =
                     (return "! $WASP_CLI_CMD db start --db-image nginx:alpine")
                     "Unable to check the database connection",
                   -- Test 10: Can the user remove the volume reported by `wasp db start`?
-                  removeReportedDevDbVolume
+                  removeReportedDevDbVolume devDbOutputFile
                 ]
             ]
         )
@@ -127,15 +129,14 @@ waspCliDbStartInBackground =
 stopWaspCliDbStartWithSignal :: String -> ShellCommandBuilder WaspProjectContext ShellCommand
 stopWaspCliDbStartWithSignal signal =
   return $
-    ("docker ps --format '{{.Names}}' --filter volume=" ++ reportedDevDbVolumeName ++ " > " ++ devDbContainerNameFile)
+    ("docker ps --format '{{.Names}}' --filter volume=" ++ reportedDevDbVolumeName devDbOutputFile ++ " > " ++ devDbContainerNameFile)
       ~&& ("kill -" ++ signal ++ " $(ps -o ppid= -p \"$(pgrep -f \"docker run --name $(cat " ++ devDbContainerNameFile ++ ") \")\")")
       ~&& waitUntil
         60
         "! kill -0 \"$(cat db-start.pid)\" 2>/dev/null"
         ("Wasp didn't stop after SIG" ++ signal ++ ".")
-      ~&& waitUntil
-        30
-        ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName ++ ")\" ]")
+      ~&& waitUntilReportedDevDbContainerIsRemoved
+        devDbOutputFile
         ("The dev database container was left behind after SIG" ++ signal ++ ".")
 
 -- | Opens a database session that stays open, like the app's server's.
@@ -153,7 +154,7 @@ holdDevDbSessionOpen =
         )
         "The database session didn't open."
   where
-    devDbContainerId = "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName ++ ")\""
+    devDbContainerId = "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName devDbOutputFile ++ ")\""
     psqlInDevDbContainer sql = "sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -tAc \"" ++ sql ++ "\"'"
 
 -- | Creates a stopped container with the name of the dev db container that
@@ -191,16 +192,6 @@ occupyDefaultDevDbPort =
 
 removeDefaultDevDbPortHolder :: ShellCommandBuilder WaspProjectContext ShellCommand
 removeDefaultDevDbPortHolder = return $ "docker rm -f " ++ devDbPortHolderContainerName
-
-removeReportedDevDbVolume :: ShellCommandBuilder WaspProjectContext ShellCommand
-removeReportedDevDbVolume =
-  return $ "docker volume rm \"" ++ reportedDevDbVolumeName ++ "\""
-
--- | Shell substitution that extracts the volume name `wasp db start` reported
--- because it's the same place users learn it from.
-reportedDevDbVolumeName :: String
-reportedDevDbVolumeName =
-  "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ devDbOutputFile ++ ")"
 
 devDbPortHolderContainerName :: String
 devDbPortHolderContainerName = "wasp-e2e-tests-db-port-holder"
