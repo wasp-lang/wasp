@@ -82,7 +82,7 @@ data TsConfigPaths = TsConfigPaths
     rootTsConfig :: Maybe (Path' (Rel WaspProjectDir) (File RootTsConfigFile))
   }
 
--- TODO: SHould this be renamed to include word "root"?
+-- TODO: Should this be renamed to include word "root"?
 dotWaspDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir DotWaspDir)
 dotWaspDirInWaspProjectDir = [reldir|.wasp|]
 

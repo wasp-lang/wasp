@@ -52,7 +52,9 @@ COMMANDS
     dockerfile            Prints the contents of the Wasp generated Dockerfile.
     show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.
     show build [--json]   Prints information about your app's current build.
-    studio                (experimental) GUI for inspecting your Wasp app.
+    studio [--port <port>]
+                          (experimental) GUI for inspecting your Wasp app.
+                          If the port is not specified, Wasp picks a free port.
     news                  Read the latest Wasp-related news.
 
 EXAMPLES
@@ -136,7 +138,7 @@ $ wasp clean
 
 - `wasp deploy` makes it easy to get your app hosted on the web.
 
-Currently, Wasp offers support for [Fly.io](https://fly.io) and [Railway](https://railway.com/?utm_medium=integration&utm_source=docs&utm_campaign=wasp). If you prefer a different hosting provider, you can [let us know on Discord](https://discord.gg/rzdnErX) or [contribute the code yourself](https://github.com/wasp-lang/wasp/tree/main/packages/deploy).
+Currently, Wasp offers support for [Fly.io](https://fly.io) and [Railway](https://railway.com/). If you prefer a different hosting provider, you can [let us know on Discord](https://discord.gg/rzdnErX) or [contribute the code yourself](https://github.com/wasp-lang/wasp/tree/main/packages/deploy).
 
 Read more about [automatic deployment](../deployment/methods/wasp-deploy/overview.md).
 
@@ -155,16 +157,16 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 - `wasp deps` lists the dependencies that Wasp uses in your project.
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
-- `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc.
+- `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
 ### Database Commands
-Wasp provides a suite of commands for managing the database. These commands all begin with `db` and primarily execute Prisma commands behind the scenes.
+Wasp provides a suite of commands for managing the database. These commands all begin with `db` and primarily execute [Prisma commands](https://www.prisma.io/docs/orm/v6/reference/prisma-cli-reference) behind the scenes.
 
 - `wasp db start` starts the development database in the foreground and fails if it is already running. Keep it running in a separate terminal to use it across commands.
 - `wasp db migrate-dev` synchronizes the development database with the current schema (entities), generates a migration for schema changes, and applies pending migrations. Use `--name foo` to name the migration or `--create-only` to create a migration without applying it.
 - `wasp db reset` deletes all data and reapplies migrations.
 - `wasp db seed [seed-name]` runs a seed function. If you omit the name and have several seed functions, Wasp asks you to choose one.
-- `wasp db studio` opens the GUI for inspecting your database.
+- `wasp db studio` opens the GUI for inspecting your database. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
 `migrate-dev`, `reset`, `seed`, and `studio` start the development database if needed. All commands above accept `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>` when starting a development database. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp).
 
