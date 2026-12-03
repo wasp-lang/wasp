@@ -51,7 +51,8 @@ start = withArguments startArgsParser $ \args ->
     -- Therefore, it's best to keep the periodic news check contained and
     -- expected. This way we know exactly which workflows it could possibly
     -- interrupt (LLMs, CIs, people...).
-    liftIO . fetchAndListMustSeeNewsIfDue . (.prompter) =<< getConsole
+    console <- getConsole
+    liftIO $ fetchAndListMustSeeNewsIfDue console.prompter
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
@@ -72,7 +73,6 @@ start = withArguments startArgsParser $ \args ->
     cliSendMessageC $ Msg.Start "Starting up generated project..."
     cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
 
-    console <- getConsole
     watchOrStartResult <- liftIO $ do
       -- This MVar is used to exchange information between the two processes below running in
       -- parallel, specifically to allow us to pass the results of re-compilation done by 'watch'
