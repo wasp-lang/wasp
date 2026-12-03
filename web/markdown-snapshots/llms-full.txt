@@ -596,7 +596,7 @@ Many other files (e.g., `tsconfig.json`, `tsconfig.src.json`, `tsconfig.wasp.jso
 
 The `vite.config.ts` file is used to configure [Vite](https://vitejs.dev/guide/), Wasp's build tool of choice. We won't be customizing the Vite setup in this tutorial, so you can safely ignore the file. Still, if you ever end up wanting more control over Vite, you'll find everything you need to know in [custom Vite config docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config).
 
-The `schema.prisma` file is where you define your database schema using [Prisma](https://www.prisma.io/). We'll cover this a bit later in the tutorial.
+The `schema.prisma` file is where you define your database schema using [Prisma](https://www.prisma.io/?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). We'll cover this a bit later in the tutorial.
 
 The most important file in the project is `main.wasp.ts`. Wasp uses the configuration within it to perform its magic. Based on what you write, it generates a bunch of code for your database, server-client communication, React routing, and more.
 
@@ -785,7 +785,7 @@ You now have a basic understanding of Wasp and are ready to start building your 
 
 Entities are one of the most important concepts in Wasp and are how you define what gets stored in the database.
 
-Wasp uses Prisma to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
+Wasp uses [Prisma](https://www.prisma.io/docs/orm?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
 
 Since our Todo app is all about tasks, we'll define a Task entity by adding a Task model in the `schema.prisma` file:
 
@@ -899,7 +899,7 @@ The arguments the caller passes to the Query.
 
   An object with extra information injected by Wasp. Its type depends on the Query specification.
 
-Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
+Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
 
 :::info
 Queries and Actions are NodeJS functions executed on the server.
@@ -1407,7 +1407,7 @@ You might notice some extra Prisma models like `Auth`, `AuthIdentity` and `Sessi
 
 ### Defining a User-Task Relation
 
-First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/prisma-schema/data-model/relations)):
+First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/prisma-schema/data-model/relations?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)):
 
 ```prisma title="schema.prisma"
 // ...
@@ -2219,7 +2219,7 @@ Wasp defines the routes for you, so there's no way to attach React Router [loade
 
 Entities are the foundation of your app's data model. In short, an Entity defines a model in your database.
 
-Wasp uses the excellent [Prisma ORM](https://www.prisma.io/) to implement all database functionality and occasionally enhances it with a thin abstraction layer. This means that you use the `schema.prisma` file to define your database models and relationships. Wasp understands the Prisma schema file and picks up all the models you define there. You can read more about this in the [Prisma schema file](https://wasp.sh/docs/features/data/prisma-file) section of the docs.
+Wasp uses the excellent [Prisma ORM](https://www.prisma.io/?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to implement all database functionality and occasionally enhances it with a thin abstraction layer. This means that you use the `schema.prisma` file to define your database models and relationships. Wasp understands the Prisma schema file and picks up all the models you define there. You can read more about this in the [Prisma schema file](https://wasp.sh/docs/features/data/prisma-file) section of the docs.
 
 In your project, you'll find a `schema.prisma` file in the root directory:
 
@@ -2239,8 +2239,8 @@ In your project, you'll find a `schema.prisma` file in the root directory:
 
 Prisma uses the *Prisma Schema Language*, a simple definition language explicitly created for defining models. The language is declarative and very intuitive. We'll also go through an example later in the text, so there's no need to go and thoroughly learn it right away. Still, if you're curious, look no further than Prisma's official documentation:
 
-- [Basic intro and examples](https://www.prisma.io/docs/orm/prisma-schema/overview)
-- [A more exhaustive language specification](https://www.prisma.io/docs/orm/reference/prisma-schema-reference)
+- [Basic intro and examples](https://www.prisma.io/docs/orm/prisma-schema/overview?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
+- [A more exhaustive language specification](https://www.prisma.io/docs/orm/reference/prisma-schema-reference?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
 
 ### Defining an Entity
 
@@ -2322,7 +2322,7 @@ Most of the time, you will be working with Entities within the context of [Opera
 
 ##### Using Entities directly
 
-If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
+If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
 
 You can only use the Prisma Client in your Wasp server code. You can import it like this:
 
@@ -2467,7 +2467,7 @@ export const getFilteredTasks: GetFilteredTasks<
 :::info[Payload constraints]
 Wasp uses [superjson](https://github.com/flightcontrolhq/superjson) under the hood. This means you're not limited to only sending and receiving JSON payloads.
 
-Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types#working-with-decimal).
+Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
 
 As long as you're annotating your Operations with the correct automatically generated types, TypeScript ensures your payloads are valid (i.e., Wasp knows how to serialize and deserialize them).
 :::
@@ -2692,7 +2692,7 @@ export const getFilteredTasks: GetFilteredTasks<
 
 Again, annotating the Queries is optional, but greatly improves **full-stack type safety**.
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### API Reference
 
@@ -2928,7 +2928,7 @@ export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = (
 :::info[Payload constraints]
 Wasp uses [superjson](https://github.com/flightcontrolhq/superjson) under the hood. This means you're not limited to only sending and receiving JSON payloads.
 
-Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types#working-with-decimal).
+Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
 
 As long as you're annotating your Operations with the correct automatically generated types, TypeScript ensures your payloads are valid (i.e., Wasp knows how to serialize and deserialize them).
 :::
@@ -3139,7 +3139,7 @@ export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = async (
 
 Again, annotating the Actions is optional, but greatly improves **full-stack type safety**.
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### Cache Invalidation
 
@@ -3922,7 +3922,7 @@ export default app({
 })
 ```
 
-Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud) instance used to interact with the database. This is the same Prisma Client instance that Wasp uses internally.
+Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) instance used to interact with the database. This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
 
@@ -4002,7 +4002,7 @@ You'll often want to call `wasp db seed` right after you run `wasp db reset`, as
 
 ### Customising the Prisma Client
 
-Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions):
+Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration):
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp.sh/spec"
@@ -4086,7 +4086,7 @@ Use one of the following commands to run the seed functions:
 
 ## Features / Data / Prisma schema file
 
-Wasp uses [Prisma](https://www.prisma.io/) to interact with the database. Prisma is a "Next-generation Node.js and TypeScript ORM" that provides a type-safe API for working with your database.
+Wasp uses [Prisma](https://www.prisma.io/?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to interact with the database. Prisma is a "Next-generation Node.js and TypeScript ORM" that provides a type-safe API for working with your database.
 
 With Prisma, you define your application's data model in a `schema.prisma` file. Read more about how Wasp Entities relate to Prisma models on the [Entities](https://wasp.sh/docs/features/data/entities) page.
 
@@ -4231,7 +4231,7 @@ You can define your models in any way you like, if it's valid Prisma schema code
 
 #### The `enum` blocks
 
-As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/prisma-schema/data-model/models#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
+As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/prisma-schema/data-model/models?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
 
 ```prisma title="schema.prisma"
 enum TaskStatus {
@@ -4246,7 +4246,7 @@ model Task {
 }
 ```
 
-Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/reference/database-features#misc). If it works with Prisma, it will work with Wasp.
+Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/reference/database-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#misc). If it works with Prisma, it will work with Wasp.
 
 ##### How to use `enum`s in your code
 
@@ -4327,7 +4327,7 @@ generator client {
 // ...
 ```
 
-Read more about [Prisma preview features](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions).
+Read more about [Prisma preview features](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 
 ## Features / Auth / Overview
@@ -11275,7 +11275,7 @@ export const fooBar: FooBar = async (req, res, context) => {
 };
 ```
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### Streaming Responses
 
@@ -13485,7 +13485,7 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 
 #### Database Commands
 
-Wasp provides a suite of commands for managing the database. These commands all begin with `db` and primarily execute Prisma commands behind the scenes.
+Wasp provides a suite of commands for managing the database. These commands all begin with `db` and primarily execute [Prisma commands](https://www.prisma.io/docs/orm/v6/reference/prisma-cli-reference?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) behind the scenes.
 
 - `wasp db migrate-dev` synchronizes the development database with the current state of the schema (entities). If there are any changes in the schema, it generates a new migration and applies any pending migrations to the database.
 
@@ -13699,7 +13699,9 @@ In this section, we'll discuss what happens with the database when your app goes
 
 The server app that Wasp generates uses a PostgreSQL database. The only requirement from Wasp's point of view is that the database is accessible from the server via the `DATABASE_URL` server env variable.
 
-It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://fly.io/docs/postgres/), [AWS RDS](https://aws.amazon.com/rds/), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
+It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://fly.io/docs/postgres/), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
+
+If your provider gives you a pooled and a direct connection string, read [Connection poolers](#connection-poolers) to choose which one to use.
 
 ### Migrations
 
@@ -13765,7 +13767,7 @@ The trade-off is that the server's queries bypass the pooler too. Each server in
 
 #### Use fewer connections
 
-Prisma can be configured to use fewer connections by setting the [`connection_limit` parameter](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool) in the connection string. For example, you can set it to 5 like this:
+Prisma can be configured to use fewer connections by setting the [`connection_limit` parameter](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/databases-connections/connection-pool?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) in the connection string. For example, you can set it to 5 like this:
 
 ```
 DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
@@ -13952,7 +13954,7 @@ To make deploying as smooth as possible, Wasp also offers a single-command deplo
 
 [One-command deployment & redeployment](https://wasp.sh/docs/deployment/methods/wasp-deploy/overview)
 
-But even when not using Wasp Deploy, you can deploy each part **anywhere** where you can usually deploy Node.js apps or static apps. For example, you can deploy your client on [Netlify](https://www.netlify.com/), the server on [Fly.io](https://fly.io/), and the database on [Neon](https://neon.tech/).
+But even when not using Wasp Deploy, you can deploy each part **anywhere** where you can usually deploy Node.js apps or static apps. For example, you can deploy your client on [Netlify](https://www.netlify.com/), the server on [Fly.io](https://fly.io/), and the database on [Neon](https://neon.tech/) or [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 You can read our guides on how to deploy your Wasp app to different platforms, both from cloud providers and on your own infrastructure:
 
@@ -19680,7 +19682,7 @@ DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_ser
 
 ### Step 5: Run Database Studio
 
-Now you can run Prisma Studio to browse and edit your production data:
+Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to browse and edit your production data:
 
 ```bash
 wasp db studio
