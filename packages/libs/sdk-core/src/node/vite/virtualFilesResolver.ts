@@ -2,16 +2,19 @@ import * as path from "node:path";
 
 export type VirtualFiles = {
   ids: ReadonlyMap<string, string>;
-  loaders: ReadonlyMap<string, () => Promise<string> | string>;
+  files: ReadonlyMap<string, VirtualFileDefinition>;
 };
 
-type VirtualFilesDefinition = {
+export type VirtualFileDefinition = {
+  /** Module ID that the virtual module is imported by. */
   id: string;
-  load: () => Promise<string> | string;
+  /** Path of the file on disk that the virtual module's content comes from. */
+  path: string;
+  getContent: () => Promise<string>;
 };
 
 export const makeVirtualFilesResolver =
-  (files: VirtualFilesDefinition[]) =>
+  (files: VirtualFileDefinition[]) =>
   (rootPath: string): VirtualFiles => {
     const filesWithAbsPath = files.map((d) => ({
       ...d,
@@ -29,7 +32,7 @@ export const makeVirtualFilesResolver =
       ),
     );
 
-    const loaders = new Map(filesWithAbsPath.map((d) => [d.absPath, d.load]));
+    const filesById = new Map(filesWithAbsPath.map((d) => [d.absPath, d]));
 
-    return { ids, loaders };
+    return { ids, files: filesById };
   };
