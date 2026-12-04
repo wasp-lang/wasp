@@ -31,7 +31,6 @@ module ShellCommands
     waspCliBuild,
     waspCliBuildStart,
     waspCliStart,
-    waspCliStartDb,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -48,6 +47,9 @@ module ShellCommands
     assertCommandFails,
     assertCommandFailsWith,
     skipIfDockerDisabled,
+    reportedDevDbVolumeName,
+    waitUntilReportedDevDbContainerIsRemoved,
+    removeReportedDevDbVolume,
     createSeedFile,
     replaceMainWaspTsFile,
     waspCliDockerfile,
@@ -78,6 +80,7 @@ import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirI
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, npmInstallCommands)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
+import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
 -- TODO: In future, find a good way to test `wasp-cli start`.
@@ -196,9 +199,6 @@ waspCliCompile = return "$WASP_CLI_CMD compile"
 
 waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliStart = return "$WASP_CLI_CMD start"
-
-waspCliStartDb :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartDb = return "$WASP_CLI_CMD start db"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"
@@ -391,6 +391,23 @@ isDockerEnabledCondition = "[ -z \"$" ++ skipDockerEnvVarName ++ "\" ]"
 
 skipDockerEnvVarName :: String
 skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
+
+-- | Shell substitution for the dev database volume name Wasp printed to the given file.
+reportedDevDbVolumeName :: FilePath -> String
+reportedDevDbVolumeName outputFile =
+  "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Waits until no container uses the dev database volume Wasp printed to the
+-- given file, and fails with the given message if one still does after 30
+-- seconds.
+waitUntilReportedDevDbContainerIsRemoved :: FilePath -> String -> ShellCommand
+waitUntilReportedDevDbContainerIsRemoved outputFile =
+  waitUntil 30 ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\" ]")
+
+-- | Removes the dev database volume Wasp printed to the given file.
+removeReportedDevDbVolume :: FilePath -> ShellCommandBuilder context ShellCommand
+removeReportedDevDbVolume outputFile =
+  return $ "docker volume rm \"" ++ reportedDevDbVolumeName outputFile ++ "\""
 
 -- 'Test' specific commands
 
