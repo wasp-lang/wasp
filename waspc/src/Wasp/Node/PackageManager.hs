@@ -8,6 +8,7 @@ where
 
 import Wasp.Node.PackageManager.Command
   ( DependencyType (..),
+    PackageManagerCommand (..),
     makeAddPackagesCommand,
     makeInstallCommand,
     makeLockedInstallCommand,
@@ -25,6 +26,5 @@ import Wasp.Node.PackageManager.PackageManager
     defaultPackageManager,
     npmPackageManager,
     pnpmPackageManager,
-    supportedPackageManagers,
     yarnBerryPackageManager,
   )

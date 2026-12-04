@@ -8,11 +8,13 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.Except (ExceptT (..), runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Data (Typeable)
+import Data.Either (fromRight)
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Node.PackageManager
   ( PackageManager,
     UnsupportedPackageManager,
+    defaultPackageManager,
     detectInvokingPackageManager,
     detectProjectPackageManager,
     getUnsupportedPackageManagerErrorMessage,
@@ -35,12 +37,19 @@ instance Requirable ValidNodeAndProjectPackageManager where
 
 -- | Like 'ValidNodeAndProjectPackageManager', but for commands that run
 -- outside of a Wasp project, e.g. `wasp new`. There the package manager is
--- the one that started Wasp.
+-- the one that started Wasp, or the default one when Wasp doesn't support it.
 newtype ValidNodeAndInvokingPackageManager = ValidNodeAndInvokingPackageManager PackageManager deriving (Typeable)
 
 instance Requirable ValidNodeAndInvokingPackageManager where
   checkRequirement =
-    ValidNodeAndInvokingPackageManager <$> (liftIO detectInvokingPackageManager >>= validateNodeAndPackageManager)
+    ValidNodeAndInvokingPackageManager
+      <$> (liftIO detectInvokingSupportedPackageManager >>= validateNodeAndPackageManager)
+    where
+      -- TODO: Temporary. Fail on an unsupported invoking package manager once
+      -- Wasp supports more than npm. Until then that would also fail for
+      -- anything that runs Wasp from a script of another package manager.
+      detectInvokingSupportedPackageManager =
+        Right . fromRight defaultPackageManager <$> detectInvokingPackageManager
 
 validateNodeAndPackageManager :: Either UnsupportedPackageManager PackageManager -> Command PackageManager
 validateNodeAndPackageManager = \case

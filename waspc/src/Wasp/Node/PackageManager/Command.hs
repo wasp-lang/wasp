@@ -1,5 +1,6 @@
 module Wasp.Node.PackageManager.Command
-  ( DependencyType (..),
+  ( PackageManagerCommand (..),
+    DependencyType (..),
     makeInstallCommand,
     makeLockedInstallCommand,
     makeAddPackagesCommand,
@@ -14,21 +15,32 @@ import Wasp.Node.PackageManager.PackageManager
     yarnBerryPackageManager,
   )
 
-makeInstallCommand :: PackageManager -> String
-makeInstallCommand packageManager = unwords [packageManager.executableName, "install"]
+data PackageManagerCommand = PackageManagerCommand
+  { executable :: String,
+    arguments :: [String]
+  }
+  deriving (Eq, Show)
 
-makeLockedInstallCommand :: PackageManager -> String
+-- | The command that installs the project's packages.
+makeInstallCommand :: PackageManager -> PackageManagerCommand
+makeInstallCommand packageManager = makeCommand packageManager ["install"]
+
+-- | The command that installs exactly what the lockfile says, and fails when
+-- the lockfile doesn't match the package.json.
+makeLockedInstallCommand :: PackageManager -> PackageManagerCommand
 makeLockedInstallCommand packageManager
-  | packageManager == npmPackageManager = unwords [packageManager.executableName, "ci"]
-  | packageManager == yarnBerryPackageManager = unwords [makeInstallCommand packageManager, "--immutable"]
-  | otherwise = unwords [makeInstallCommand packageManager, "--frozen-lockfile"]
+  | packageManager == npmPackageManager = makeCommand packageManager ["ci"]
+  | packageManager == yarnBerryPackageManager = makeCommand packageManager ["install", "--immutable"]
+  | otherwise = makeCommand packageManager ["install", "--frozen-lockfile"]
 
 data DependencyType = RuntimeDependency | DevelopmentDependency
   deriving (Eq, Show)
 
-makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> String
+-- | The command that adds the packages, given like @name\@version@, to the
+-- project's package.json and installs them.
+makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> PackageManagerCommand
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
-  unwords $ [packageManager.executableName, subcommand] ++ developmentFlag ++ packageSpecifiers
+  makeCommand packageManager $ [subcommand] ++ developmentFlag ++ packageSpecifiers
   where
     subcommand
       | packageManager == npmPackageManager = "install"
@@ -40,9 +52,15 @@ makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
         | packageManager `elem` [npmPackageManager, pnpmPackageManager] -> ["--save-dev"]
         | otherwise -> ["--dev"]
 
-makeRunScriptCommand :: PackageManager -> String -> [String] -> String
+-- | The command that runs a script of the project's package.json with the
+-- arguments.
+makeRunScriptCommand :: PackageManager -> String -> [String] -> PackageManagerCommand
 makeRunScriptCommand packageManager scriptName scriptArgs =
-  unwords $ [packageManager.executableName, "run", scriptName] ++ argsSeparator ++ scriptArgs
+  makeCommand packageManager $ ["run", scriptName] ++ argsSeparator ++ scriptArgs
   where
     -- npm keeps the flags that come before `--` for itself.
     argsSeparator = ["--" | packageManager == npmPackageManager && not (null scriptArgs)]
+
+makeCommand :: PackageManager -> [String] -> PackageManagerCommand
+makeCommand packageManager arguments =
+  PackageManagerCommand {executable = packageManager.executableName, arguments}

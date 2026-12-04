@@ -8,7 +8,7 @@ import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageMan
 spec_Node_PackageManager_PackageManager :: Spec
 spec_Node_PackageManager_PackageManager = do
   describe "parsePackageManagerExecutableName" $ do
-    it "reads the name of every package manager" $ do
+    it "reads the executable name of every package manager" $ do
       parsePackageManagerExecutableName "npm" `shouldBe` Just npmPackageManager
       parsePackageManagerExecutableName "pnpm" `shouldBe` Just pnpmPackageManager
       parsePackageManagerExecutableName "yarn" `shouldBe` Just yarnBerryPackageManager
