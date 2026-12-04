@@ -1,6 +1,8 @@
 module Wasp.Cli.ProjectLock
   ( acquireExclusive,
     acquire,
+    isHeld,
+    readHolder,
     WaspProcessId,
     describeLockHolder,
     WaspProjectLockfile,
@@ -18,7 +20,9 @@ import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
     acquireProjectLock,
+    isProjectLockHeld,
     projectLockFileInWaspProjectDir,
+    readProjectLockData,
     releaseProjectLock,
   )
 
@@ -43,6 +47,16 @@ acquire action = do
     (liftIO $ acquireProjectLock waspProjectDir)
     (liftIO . mapM_ releaseProjectLock)
     action
+
+isHeld :: Command Bool
+isHeld = do
+  InWaspProject waspProjectDir <- require
+  liftIO $ isProjectLockHeld waspProjectDir
+
+readHolder :: Command (Maybe ProjectLockData)
+readHolder = do
+  InWaspProject waspProjectDir <- require
+  liftIO $ readProjectLockData waspProjectDir
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =

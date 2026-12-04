@@ -2,6 +2,8 @@ module Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     acquireProjectLock,
     releaseProjectLock,
+    isProjectLockHeld,
+    readProjectLockData,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
   )
@@ -15,7 +17,7 @@ import qualified Lukko
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import qualified StrongPath as SP
 import qualified System.Directory as Directory
-import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile)
+import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
@@ -61,18 +63,20 @@ acquireProjectLock waspProjectDir = do
       return $ Right projectLock
     False -> do
       hClose lockFileHandle
-      Left <$> readProjectLockData
+      Left <$> readProjectLockData waspProjectDir
   where
     lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
 
-    -- NOTE: We treat the data as unknown if we can't read or parse the file.
-    -- That can happen if the owner is in the middle of rewriting it, or on
-    -- Windows, where the lock stops other processes from reading the file.
-    readProjectLockData :: IO (Maybe ProjectLockData)
-    readProjectLockData =
-      try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
-        Left (_ :: IOException) -> return Nothing
-        Right contents -> return $ Aeson.decodeStrict contents
+-- NOTE: We treat the data as unknown if we can't read or parse the file.
+-- That can happen if the owner is in the middle of rewriting it, or on
+-- Windows, where the lock stops other processes from reading the file.
+readProjectLockData :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe ProjectLockData)
+readProjectLockData waspProjectDir =
+  try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
+    Left (_ :: IOException) -> return Nothing
+    Right contents -> return $ Aeson.decodeStrict contents
+  where
+    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
 
 writeProjectLockData :: ProjectLock -> IO ()
 writeProjectLockData (ProjectLock lockFileHandle) = do
@@ -88,3 +92,19 @@ releaseProjectLock :: ProjectLock -> IO ()
 releaseProjectLock (ProjectLock lockFileHandle) = do
   Lukko.hUnlock lockFileHandle
   hClose lockFileHandle
+
+isProjectLockHeld :: Path' Abs (Dir WaspProjectDir) -> IO Bool
+isProjectLockHeld waspProjectDir =
+  try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockHeldByOthers) >>= \case
+    Left (_ :: IOException) -> return False
+    Right isHeld -> return isHeld
+  where
+    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
+
+    -- The OS can't tell us if the lock is held. In order to find out, we try a
+    -- shared lock instead of the exclusive one because it leaves the lock file
+    -- untouched.
+    isLockHeldByOthers lockFileHandle =
+      Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
+        True -> Lukko.hUnlock lockFileHandle >> return False
+        False -> return True

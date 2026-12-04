@@ -23,11 +23,14 @@ statusShowSubcommand =
 getDevStatus :: Command DevStatus
 getDevStatus = do
   InWaspProject waspProjectDir <- require
-  ProjectLock.acquire $ \case
-    -- A crashed `wasp start` leaves its file behind, so we only read the file
-    -- while something holds the project lock.
-    Right _unlockedProject -> throwError noDevSessionError
-    Left maybeLockHolder -> liftIO (readDevStatus waspProjectDir maybeLockHolder) >>= maybe (throwError noDevSessionError) return
+  -- A crashed `wasp start` leaves its file behind, so we only read the file
+  -- while something holds the project lock.
+  isProjectLockHeld <- ProjectLock.isHeld
+  maybeDevStatus <-
+    if isProjectLockHeld
+      then ProjectLock.readHolder >>= liftIO . readDevStatus waspProjectDir
+      else return Nothing
+  maybe (throwError noDevSessionError) return maybeDevStatus
   where
     -- We can't tell who holds the lock on Windows, where a locked file can't
     -- be read.
