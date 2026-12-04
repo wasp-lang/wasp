@@ -17,6 +17,7 @@ import qualified Wasp.Generator.NpmDependencies as N
 import qualified Wasp.Generator.ServerGenerator as ServerGenerator
 import qualified Wasp.Generator.WaspLibs.AvailableLibs as AvailableLibs
 import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
+import Wasp.Problem (Problem (..))
 import Wasp.Project (analyzeWaspProject)
 import qualified Wasp.Util.TextStyle as TextStyle
 
@@ -29,7 +30,7 @@ deps = do
     liftIO $ analyzeWaspProject waspProjectDir (defaultCompileOptions console waspProjectDir)
   appSpec <-
     either
-      (throwError . commandError "Determining dependencies failed due to a compilation error in your Wasp project" . unwords)
+      (throwError . commandError "Determining dependencies failed due to a compilation error in your Wasp project" . unwords . map (.description))
       return
       appSpecOrAnalyzerErrors
 

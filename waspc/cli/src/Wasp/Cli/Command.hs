@@ -52,6 +52,7 @@ import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Problem (Problem (..), problem)
 import Wasp.Project.Common (CompileError, CompileWarning)
 import Wasp.Util (indent, trim)
 import Wasp.Util.IO.Process (OutputStream (..))
@@ -139,8 +140,8 @@ getConsole = Command ask
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
 data CommandError = CommandError
   { _errorTitle :: !String,
-    _errors :: ![String],
-    _warnings :: ![String],
+    _errors :: ![Problem],
+    _warnings :: ![Problem],
     -- | A failed compile is printed in its own way: every error and every
     -- warning is a message of its own, and the headline comes last, with this
     -- text under it. 'Nothing' for all the other errors.
@@ -151,7 +152,7 @@ commandError :: String -> String -> CommandError
 commandError headline message =
   CommandError
     { _errorTitle = headline,
-      _errors = [message],
+      _errors = [problem message],
       _warnings = [],
       _compileSummary = Nothing
     }
@@ -166,7 +167,7 @@ compileCommandError headline errors warnings summary =
     }
 
 errorMessage :: CommandError -> String
-errorMessage = intercalate "\n" . _errors
+errorMessage = intercalate "\n" . map (.description) . _errors
 
 reportCommandError :: Reporter -> CommandError -> IO ()
 reportCommandError reporter cmdError = case _compileSummary cmdError of
@@ -177,10 +178,10 @@ reportCommandError reporter cmdError = case _compileSummary cmdError of
     reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails
+reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails . (.description)
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
+reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails . (.description)
 
 -- | The compiler describes an error or a warning with a single text, whose
 -- first line says what it is about.
