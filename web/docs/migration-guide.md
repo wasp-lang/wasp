@@ -88,21 +88,24 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 The global Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package. It doesn't hand commands over to your project's Wasp, so `wasp start` would keep running Wasp 0.26 on your migrated project:
 
-<PackageManagerCommand npm="npm uninstall -g @wasp.sh/wasp-cli" />
+```sh
+npm uninstall -g @wasp.sh/wasp-cli
+```
 
 **If you don't want a global Wasp CLI, you can skip the rest of this step.** Your project's `@wasp/wasp` dependency brings the Wasp CLI, and you run it through npm (see [Running Wasp commands](./advanced/cli.md#running-wasp-commands)).
 
 To keep typing `wasp <command>`, install the new package. If you skipped the uninstall above, npm fails here with an `EEXIST` error:
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@0.27" />
+```sh
+npm i -g @wasp/cli@0.27
+```
 
 ### 3. Update your `package.json` {#depend-on-wasp}
 
 Make these changes:
 
-- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field. Wasp's generated code is no longer a package in `node_modules`. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency.
-- Remove the `wasp` dependency. Wasp's generated code is no longer a package in `node_modules`. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Update the Prisma packages to 6.19.3, Vite to 8.4, and `@types/node` to 26. Wasp requires `@types/node` to match the Node.js major version.
 - Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
 - Add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands).
@@ -118,10 +121,8 @@ Make these changes:
       ],
       // highlight-end
       "dependencies": {
-        // highlight-start
-        "@prisma/client": "5.19.1", // if already present
-        "wasp": "file:.wasp/out/sdk/wasp"
-        // highlight-end
+        // highlight-next-line
+        "@prisma/client": "5.19.1" // if already present
       },
       "devDependencies": {
         // highlight-start

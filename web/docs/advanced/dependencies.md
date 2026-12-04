@@ -35,7 +35,7 @@ In an existing project, Wasp looks for the package manager in this order:
 
 If none of them say anything, Wasp uses npm. If they name a package manager that Wasp doesn't support, Wasp stops with an error.
 
-Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp never installs packages itself, so you run the install command after you change `package.json` or pull your teammates' changes.
+Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
 
 When you build your app, <InlineWaspCommand command="wasp build" /> copies the lockfile and the settings files of your package manager into the build. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
 

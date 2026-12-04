@@ -95,6 +95,7 @@ interface PackageManagerSpelling {
   /** Runs a package without installing it, like `npx`. */
   runPackage: string;
   devFlag: string;
+  exactFlag: string;
   /** How it runs the `test` script with arguments. */
   test: string;
 }
@@ -103,6 +104,7 @@ const toPnpmCommandLine = makeCommandLineTranslator({
   name: "pnpm",
   runPackage: "pnpm dlx",
   devFlag: "--save-dev",
+  exactFlag: "--save-exact",
   test: "pnpm test",
 });
 
@@ -110,6 +112,7 @@ const toBunCommandLine = makeCommandLineTranslator({
   name: "bun",
   runPackage: "bunx",
   devFlag: "--dev",
+  exactFlag: "--exact",
   test: "bun run test",
 });
 
@@ -138,9 +141,11 @@ function fromNpmArgs(
     case "install":
     case "i": {
       const packageSpecifiers = npmArgs.filter((arg) => !arg.startsWith("-"));
-      return packageSpecifiers.length === 0
-        ? [spelling.name, "install"]
-        : [spelling.name, "add", ...fromNpmInstallArgs(spelling, npmArgs)];
+      return [
+        spelling.name,
+        packageSpecifiers.length === 0 ? "install" : "add",
+        ...fromNpmInstallArgs(spelling, npmArgs),
+      ];
     }
     case "uninstall":
       return [
@@ -170,6 +175,9 @@ function fromNpmInstallArgs(
       case "-D":
       case "--save-dev":
         return spelling.devFlag;
+      case "-E":
+      case "--save-exact":
+        return spelling.exactFlag;
       case "-g":
         return "--global";
       default:

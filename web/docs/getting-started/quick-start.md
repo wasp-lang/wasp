@@ -153,7 +153,9 @@ You don't need a global install to use Wasp. If you prefer shorter commands, lik
 
 <Trackable event="Install Command: Copy">
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 </Trackable>
 

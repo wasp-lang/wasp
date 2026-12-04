@@ -46,7 +46,9 @@ The `wasp` package on npm is not Wasp. In a project with installed dependencies,
 
 The global Wasp CLI is optional. Install it if you prefer typing `wasp <command>` directly, from any directory:
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 Inside a project, the global CLI hands each command over to the project's own Wasp, so it always runs the `@wasp/wasp` version from your `package.json`.
 
@@ -78,6 +80,8 @@ COMMANDS
            Available starter templates are: basic, minimal, saas.
         --install|--no-install
            Installs the project's dependencies, or doesn't, without asking.
+        --package-manager <name>
+           Package manager of the new project: npm, pnpm, bun. Defaults to the one that ran Wasp.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
