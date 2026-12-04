@@ -8,11 +8,13 @@ where
 import Network.Socket (PortNumber)
 import qualified Options.Applicative as Opt
 import StrongPath ((</>))
-import Wasp.Cli.Command (Command, require)
+import Wasp.Cli.Command (Command, getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
@@ -27,14 +29,15 @@ newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber
   }
 
-studioArgsParser :: ArgsParser StudioArgs
+studioArgsParser :: ArgsParser (StudioArgs, DevDbOptions)
 studioArgsParser =
-  ArgsParser "wasp db studio" $
-    StudioArgs
+  withDevDbOptions
+    $ ArgsParser "wasp db studio"
+    $ StudioArgs
       <$> Opt.optional (portParser "port" ("Port to run the database studio on (default: " ++ show defaultPrismaStudioPort ++ ")"))
 
-studio :: StudioArgs -> Command ()
-studio args = makeDbCommand [PrismaCliReady] $ \_appSpec projectRunConfig -> do
+studio :: (StudioArgs, DevDbOptions) -> Command ()
+studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndNpm <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -49,7 +52,11 @@ studio args = makeDbCommand [PrismaCliReady] $ \_appSpec projectRunConfig -> do
 
   cliSendMessageC $ Msg.Start "Running studio..."
 
-  _ <- Job.run $ Job.prefixWith Job.Db $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
+  console <- getConsole
+  _ <-
+    Job.run console.writeRawOutput
+      $ Job.prefixWith Job.Db
+      $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
 
   error "This should never happen, studio should never stop."
 

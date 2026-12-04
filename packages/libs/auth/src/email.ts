@@ -1,6 +1,6 @@
 /**
  * Our current email validation is a compromise between complexity
- * and corectness. This allows for both the server and the client
+ * and correctness. This allows for both the server and the client
  * to validate the email in the same manner.
  *
  * If we want to have more complete email validation (like RFC 6531),
@@ -56,10 +56,10 @@ const HTML5_EMAIL_WITH_UNICODE_REGEX = new RegExp(
 );
 
 /**
- * Blocks possibily malicious email address patterns.
+ * Blocks possibly malicious email address patterns.
  *
  * A large number of Unicode characters are not safe to display,
- * either by themsleves or in combination with surrounding text.
+ * either by themselves or in combination with surrounding text.
  *
  * @see {@link https://github.com/JoshData/python-email-validator#unsafe-unicode-characters-are-rejected}
  *      for more details, and is also what we were inspired by.

@@ -32,7 +32,7 @@ import qualified Wasp.Util as Util
 A bit of explanation on how auth works in Wasp:
 
 If developers want to use Wasp's auth, they have to define the user entity.
-Their user entity represents the buisness logic user. Which means, it doesn't need to have
+Their user entity represents the business logic user. Which means, it doesn't need to have
 any auth related fields e.g. email, password, etc. The user entity can have any fields that
 the developer wants.
 

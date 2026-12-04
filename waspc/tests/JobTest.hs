@@ -15,21 +15,34 @@ import System.Exit (ExitCode (..))
 import System.IO.Temp (withSystemTempDirectory)
 import qualified System.Info
 import System.Timeout (timeout)
-import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldThrow)
-import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitUntil)
+import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldSatisfy, shouldThrow)
+import Test.Job.Util (writeOutput)
+import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitShortlyUntil)
 import qualified Wasp.Job as Job
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_Job :: Spec
 spec_Job = do
+  describe "run" $ do
+    it "writes each output to the stream it was emitted on, prefixed if its job has a type" $ do
+      writtenOutputs <- newIORef []
+      let recordOutput outputStream output = modifyIORef' writtenOutputs ((outputStream, output) :)
+      Job.run recordOutput $ do
+        Job.emitOutput Stdout "plain\n"
+        Job.prefixWith Job.Server $ Job.emitOutput Stderr "prefixed\n"
+      outputs <- reverse <$> readIORef writtenOutputs
+      map fst outputs `shouldBe` [Stdout, Stderr]
+      head (map snd outputs) `shouldBe` "plain\n"
+      last (map snd outputs) `shouldSatisfy` \output -> "Server" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
+
   describe "captureOutput" $ do
     it "collects stdout and stderr in the order they were emitted" $ do
       let job = do
             Job.emitOutput Stdout "first "
             Job.emitOutput Stderr "second "
             Job.emitOutput Stdout "last"
-      Job.run (Job.captureOutput job) `shouldReturn` ((), "first second last")
+      Job.run writeOutput (Job.captureOutput job) `shouldReturn` ((), "first second last")
 
     it "doesn't pass the output on" $ do
       outputCount <- newIORef (0 :: Int)
@@ -37,7 +50,7 @@ spec_Job = do
             Job.observeOutput (\_ _ -> modifyIORef' outputCount (+ 1))
               $ Job.captureOutput
               $ Job.emitOutput Stdout "captured"
-      _ <- Job.run job
+      _ <- Job.run writeOutput job
       readIORef outputCount `shouldReturn` 0
 
   describe "observeOutput" $ do
@@ -48,13 +61,13 @@ spec_Job = do
               Job.observeOutput (\outputStream output -> modifyIORef' tappedOutputs ((outputStream, output) :)) $ do
                 Job.emitOutput Stdout "first"
                 Job.emitOutput Stderr "second"
-      Job.run job `shouldReturn` ((), "firstsecond")
+      Job.run writeOutput job `shouldReturn` ((), "firstsecond")
       reverse <$> readIORef tappedOutputs `shouldReturn` [(Stdout, "first"), (Stderr, "second")]
 
   describe "race" $ do
     it "returns the result of the job that finishes first" $ do
       let slowJob = liftIO $ threadDelay $ secondsToMicroSeconds 10
-      timeout (secondsToMicroSeconds 5) (Job.run $ Job.race slowJob (return ("fast" :: String)))
+      timeout (secondsToMicroSeconds 5) (Job.run writeOutput $ Job.race slowJob (return ("fast" :: String)))
         `shouldReturn` Just (Right "fast")
 
     -- On Windows, stopping a job waits for its process to exit by itself,
@@ -65,16 +78,16 @@ spec_Job = do
         -- The process exits by itself after a while, so that the test fails
         -- instead of hanging if stopping it doesn't work.
         let slowProcess = nodeWithArgs (writePidFileScript <> "setTimeout(() => {}, 10000);") [pidPath]
-            jobThatFinishesOnceProcessStarts = liftIO $ waitUntil "the process starts" $ doesFileExist pidPath
+            jobThatFinishesOnceProcessStarts = liftIO $ waitShortlyUntil "the process starts" $ doesFileExist pidPath
         ( do
             result <-
               timeout (secondsToMicroSeconds 5)
-                $ Job.run
+                $ Job.run writeOutput
                 $ Job.race (Job.fromProc slowProcess) jobThatFinishesOnceProcessStarts
             case result of
               Just (Right ()) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the race to finish, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -84,13 +97,13 @@ spec_Job = do
       let job =
             (Job.emitOutput Stdout "first " >> return ExitSuccess)
               `Job.andThen` (Job.emitOutput Stdout "second" >> return (ExitFailure 2))
-      Job.run (Job.captureOutput job) `shouldReturn` (ExitFailure 2, "first second")
+      Job.run writeOutput (Job.captureOutput job) `shouldReturn` (ExitFailure 2, "first second")
 
     it "doesn't run the second job if the first one fails" $ do
       let job =
             (Job.emitOutput Stdout "first" >> return (ExitFailure 1))
               `Job.andThen` (Job.emitOutput Stdout " second" >> return ExitSuccess)
-      Job.run (Job.captureOutput job) `shouldReturn` (ExitFailure 1, "first")
+      Job.run writeOutput (Job.captureOutput job) `shouldReturn` (ExitFailure 1, "first")
 
   describe "fromProc" $ do
     it "returns the exit code of the process" $ do
@@ -126,14 +139,14 @@ spec_Job = do
             -- process exits.
             passOutputOnSlowly = Job.observeOutput (\_ _ -> threadDelay 50000)
             waitForProcessExit = do
-              waitUntil "the process starts" $ doesFileExist pidPath
+              waitShortlyUntil "the process starts" $ doesFileExist pidPath
               pid <- readProcessId pidPath
               let pollUntilExited = isProcessAlive pid >>= \alive -> when alive $ threadDelay 10000 >> pollUntilExited
               pollUntilExited
         ( do
             result <-
               timeout (secondsToMicroSeconds 10)
-                $ Job.run
+                $ Job.run writeOutput
                 $ Job.captureOutput
                 $ Job.race (passOutputOnSlowly $ Job.fromProc process) (liftIO waitForProcessExit)
             T.length . snd <$> result `shouldBe` Just 200000
@@ -170,11 +183,11 @@ spec_Job = do
         let process = nodeWithArgs (writePidFileScript <> "process.stdout.write('out'); setTimeout(() => {}, 10000);") [pidPath]
             failOnOutput = Job.observeOutput $ \_ _ -> throwIO $ userError "Emitting output failed"
         ( do
-            result <- timeout (secondsToMicroSeconds 5) $ tryIOException $ Job.run $ failOnOutput $ Job.fromProc process
+            result <- timeout (secondsToMicroSeconds 5) $ tryIOException $ Job.run writeOutput $ failOnOutput $ Job.fromProc process
             case result of
               Just (Left _) -> do
                 pid <- readProcessId pidPath
-                waitUntil "the process exits" $ not <$> isProcessAlive pid
+                waitShortlyUntil "the process exits" $ not <$> isProcessAlive pid
               _ -> expectationFailure $ "Expected the job to fail, but got: " <> show result
           )
           `finally` removePidFile pidPath
@@ -186,7 +199,7 @@ spec_Job = do
         withRunningProcess "" $ \first firstPid ->
           withRunningProcess "" $ \second secondPid -> do
             Async.cancel first
-            waitUntil "the first process exits" $ not <$> isProcessAlive firstPid
+            waitShortlyUntil "the first process exits" $ not <$> isProcessAlive firstPid
             Async.poll second >>= \case
               Nothing -> isProcessAlive secondPid `shouldReturn` True
               Just _ -> expectationFailure "Stopping one job stopped another job's process"
@@ -211,12 +224,12 @@ spec_Job = do
     it "fails if the executable isn't in any node_modules/.bin directory or the PATH" $
       withSystemTempDirectory "wasp-job-test" $ \tempDir -> do
         let dir = fromJust $ SP.parseAbsDir tempDir
-        Job.run (Job.fromProc $ Job.setCwd dir $ Job.proc "missing-tool" [])
+        Job.run writeOutput (Job.fromProc $ Job.setCwd dir $ Job.proc "missing-tool" [])
           `shouldThrow` anyIOException
 
 -- | Fails the test instead of hanging it if the process doesn't finish.
 runProcessJob :: Job.Job a -> IO (Maybe a)
-runProcessJob = timeout (secondsToMicroSeconds 10) . Job.run
+runProcessJob = timeout (secondsToMicroSeconds 10) . Job.run writeOutput
 
 node :: String -> Job.CreateJobProcess
 node script = nodeWithArgs script []
@@ -240,9 +253,9 @@ withRunningProcess script action = do
           )
           [pidPath]
   Async.withAsync
-    (Job.run $ Job.fromProc process)
+    (Job.run writeOutput $ Job.fromProc process)
     ( \running -> do
-        waitUntil "the process starts" $ doesFileExist pidPath
+        waitShortlyUntil "the process starts" $ doesFileExist pidPath
         pid <- readProcessId pidPath
         action running pid `finally` killProcess pid
     )

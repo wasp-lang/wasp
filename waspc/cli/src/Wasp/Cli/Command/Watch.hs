@@ -16,14 +16,15 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, printCompilationResult)
-import Wasp.Cli.Message (cliSendMessage)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
+import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 
@@ -35,10 +36,10 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- @waspProjectDir@, and also for any changes at any depth in the
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- compiles Wasp source files in @waspProjectDir@ and regenerates files in
--- @outDir@. It will defer recompilation until no new change was detected in the
--- last second. It also takes 'ongoingCompilationResultMVar' MVar, into which it
--- stores the result (warnings, errors) of the latest (re)compile whenever it
--- happens. If there is already something in the MVar, it will get overwritten.
+-- @outDir@. It will defer recompilation until no new change was detected for
+-- a short while (see 'quietPeriodBeforeRecompileInMicroseconds'). It also
+-- takes 'ongoingCompilationResultMVar' MVar, into which it stores the result
+-- (warnings, errors) of the latest (re)compile whenever it happens. If there is already something in the MVar, it will get overwritten.
 -- It reports file changes as they happen, and compiles once they finish, to
 -- 'onServerEvent'. Each successful compile comes with the run config that
 -- @makeProjectRunConfig@ makes for the compiled 'AppSpec'.
@@ -47,6 +48,7 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- it starts as 'UpToDate', and from then on it uses the given @projectLock@ to
 -- keep other Wasp processes posted about the state of the generated app.
 watch ::
+  Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
@@ -54,7 +56,7 @@ watch ::
   (AppSpec -> IO ProjectRunConfig) ->
   (ServerEvent -> IO ()) ->
   IO ()
-watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -96,12 +98,11 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
         then -- Ignore delayed/stale events older than our last compile time.
           listenForEvents canonicalWaspProjectDir chan lastCompileTime
         else do
-          -- Even though we wait for 1s before triggering the recompile, the app
-          -- is already out of date, so we set the status to Compiling
-          -- immediately.
+          -- Even though we wait for a quiet period before triggering the
+          -- recompile, the app is already out of date, so we set the status to
+          -- Compiling immediately.
           setWatcherStatus projectLock Compiling
-          -- Recompile, but only after a 1s period of no new events.
-          events <- collectEventsUntilQuiet chan lastCompileTime 1 event
+          events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
@@ -118,15 +119,15 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
         >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
         >> return ()
 
-    -- Collects events until no new events are received for a duration of `secondsToDelay`.
-    -- If a stale event arrives during an active timer window, we immediately
-    -- return control to the caller.
-    collectEventsUntilQuiet :: Chan FSN.Event -> UTCTime -> Int -> FSN.Event -> IO [FSN.Event]
-    collectEventsUntilQuiet chan lastCompileTime secondsToDelay firstEvent =
+    -- Collects events until no new events are received for
+    -- 'quietPeriodBeforeRecompileInMicroseconds'. If a stale event arrives during an active
+    -- timer window, we immediately return control to the caller.
+    collectEventsUntilQuiet :: Chan FSN.Event -> UTCTime -> FSN.Event -> IO [FSN.Event]
+    collectEventsUntilQuiet chan lastCompileTime firstEvent =
       collectEvents [firstEvent]
       where
         collectEvents events = do
-          eventOrDelay <- race (readChan chan) (threadDelaySeconds secondsToDelay)
+          eventOrDelay <- race (readChan chan) (threadDelay quietPeriodBeforeRecompileInMicroseconds)
           case eventOrDelay of
             Left event
               | isStaleEvent event lastCompileTime -> return events
@@ -141,21 +142,21 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
 
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
-    threadDelaySeconds :: Int -> IO ()
-    threadDelaySeconds =
-      let microsecondsInASecond = 1000000
-       in threadDelay . (* microsecondsInASecond)
 
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
-      cliSendMessage $ Msg.Start "Recompiling on file change..."
-      compileResult <- compileIO waspProjectDir outDir
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
+      console.reporter.send $ Msg.Start "Recompiling on file change..."
+      compileResult <- compileIO console waspProjectDir outDir
+      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+      dbWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        Left _ -> return []
+      let warnings = compileWarnings ++ dbWarnings
 
-      printCompilationResult (warnings, errors)
+      reportCompilationResult console.reporter (warnings, errors)
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
-          cliSendMessage $ Msg.Success "Recompilation on file change succeeded."
+          console.reporter.send $ Msg.Success "Recompilation on file change succeeded."
           projectRunConfig <- makeProjectRunConfig appSpec
           return $
             SuccessfulCompile
@@ -166,7 +167,7 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
         Left _ -> do
-          cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          console.reporter.send (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           return FailedCompile
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
@@ -185,3 +186,14 @@ watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProject
           "." `isPrefixOf` filename && ".swp" `isSuffixOf` filename, -- Vim swp files.
           "." `isPrefixOf` filename && ".un~" `isSuffixOf` filename -- Vim undo files.
         ]
+
+-- | How long the watcher waits without new file changes before it recompiles.
+-- Editors write a saved file in a few milliseconds (also when they write a temp
+-- file and rename it), and tools like `git checkout` write their files in one
+-- continuous burst, so this is long enough to catch those in one recompile.
+-- Changes that arrive later, or during a recompile, trigger one more recompile
+-- right after it.
+quietPeriodBeforeRecompileInMicroseconds :: Int
+quietPeriodBeforeRecompileInMicroseconds = 200 * microsecondsInAMillisecond
+  where
+    microsecondsInAMillisecond = 1000

@@ -1,6 +1,6 @@
 import styles from "./Loader.module.css";
 
-// Spans a accross the whole screen and displays a spinner in the very middle.
+// Spans across the whole screen and displays a spinner in the very middle.
 export function Loader() {
   const loaderClassName = ["wasp-loader", styles.loader].join(" ");
   return (
