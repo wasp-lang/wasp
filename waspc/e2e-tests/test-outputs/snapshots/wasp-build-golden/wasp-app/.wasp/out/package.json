@@ -20,6 +20,11 @@
     "typescript": "6.0.3",
     "vite": "^8.4.0"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
+  },
   "name": "wasp-app",
   "overrides": {
     "@wasp/cli": "file:.wasp/out/libs/wasp/wasp-cli-0.27.0.tgz",

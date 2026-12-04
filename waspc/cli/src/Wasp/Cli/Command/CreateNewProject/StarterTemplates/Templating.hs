@@ -8,6 +8,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, File, Path')
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), NewProjectName)
+import Wasp.Node.PackageManager (PackageManager (..))
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspFile (findWaspFile)
@@ -15,11 +16,11 @@ import Wasp.Util (camelToKebabCase)
 import qualified Wasp.Util.IO as IOUtil
 import Wasp.Version (getWaspCliNpmPackageVersion)
 
-replaceTemplatePlaceholdersInTemplateFiles :: NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInTemplateFiles appName projectName projectDir = do
+replaceTemplatePlaceholdersInTemplateFiles :: NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInTemplateFiles appName projectName packageManager projectDir = do
   waspNpmPackageVersion <- show <$> getWaspCliNpmPackageVersion
   replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir
-  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName projectDir
+  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir
 
 replaceTemplatePlaceholdersInWaspSpec ::
   NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
@@ -34,15 +35,16 @@ replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir =
         absMainTsFile
 
 replaceTemplatePlaceholdersInPackageJson ::
-  String -> NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName projectDir =
+  String -> NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir =
   findUserPackageJsonFile projectDir >>= \case
     Nothing -> return ()
     Just absPackageJsonFile ->
       replaceTemplatePlaceholdersInFileOnDisk
         [ ("__waspNpmPackageVersion__", waspNpmPackageVersion),
           ("__waspAppName__", camelToKebabCase $ show appName),
-          ("__waspProjectName__", show projectName)
+          ("__waspProjectName__", show projectName),
+          ("__waspPackageManagerExecutableName__", packageManager.executableName)
         ]
         absPackageJsonFile
 
