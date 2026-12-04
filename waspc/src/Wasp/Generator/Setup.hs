@@ -10,13 +10,12 @@ module Wasp.Generator.Setup
   )
 where
 
-import Control.Monad (forM_, when)
+import Control.Monad (forM_)
 import Control.Monad.Except (ExceptT, runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
-import Control.Monad.Writer.Strict (WriterT, runWriterT, tell)
+import Control.Monad.Writer.Strict (WriterT, runWriterT)
 import Data.Either (fromLeft)
 import Data.List (nub)
-import Data.Maybe (maybeToList)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
 import Wasp.AppSpec (AppSpec)
@@ -29,14 +28,12 @@ import qualified Wasp.Generator.NodeCommands as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
 import qualified Wasp.Job as J
-import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
 import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
 data SetupGoal
   = PrismaCliReady
-  | DbMigrationsChecked
   | SdkReady
   | UserCodeTypeChecked
   deriving (Eq, Show, Enum, Bounded)
@@ -49,7 +46,6 @@ allSetupGoals = [minBound .. maxBound]
 data SetupStep
   = InstallNpmDeps
   | FormatPrismaSchema
-  | WarnIfDbNeedsMigration
   | GeneratePrismaClient
   | BuildSdk
   | TypeCheckUserCode
@@ -66,7 +62,6 @@ allSetupSteps = [minBound .. maxBound]
 prerequisites :: SetupStep -> [SetupStep]
 prerequisites InstallNpmDeps = []
 prerequisites FormatPrismaSchema = [InstallNpmDeps]
-prerequisites WarnIfDbNeedsMigration = [InstallNpmDeps, FormatPrismaSchema]
 prerequisites GeneratePrismaClient = [InstallNpmDeps, FormatPrismaSchema]
 -- Runs `tsc`, and the SDK imports the Prisma client.
 prerequisites BuildSdk = [InstallNpmDeps, GeneratePrismaClient]
@@ -93,7 +88,6 @@ resolveSetupSteps = withPrerequisites . concatMap stepsForGoal
 
 stepsForGoal :: SetupGoal -> [SetupStep]
 stepsForGoal PrismaCliReady = [InstallNpmDeps, FormatPrismaSchema]
-stepsForGoal DbMigrationsChecked = [WarnIfDbNeedsMigration]
 stepsForGoal SdkReady = [BuildSdk]
 stepsForGoal UserCodeTypeChecked = [TypeCheckUserCode]
 
@@ -108,9 +102,6 @@ runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> TaskR
 runSetupStep step spec generatedAppDir taskRunner writeOutput = case step of
   InstallNpmDeps -> installDependencies spec generatedAppDir taskRunner writeOutput
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
-  -- A production build is deployed elsewhere, so there is no local database
-  -- to check for pending migrations.
-  WarnIfDbNeedsMigration -> when (AS.isDevelopment spec) $ warnIfDbNeedsMigration spec generatedAppDir writeOutput
   GeneratePrismaClient -> generatePrismaClient spec generatedAppDir taskRunner writeOutput
   -- todo(filip): Should we consider building SDK as part of code generation?
   -- todo(filip): Avoid building on each setup if we don't need to.
@@ -122,13 +113,6 @@ installDependencies spec generatedAppDir taskRunner writeOutput =
   runTask taskRunner "Installing dependencies" "Installed dependencies" $ do
     result <- liftIO $ installNpmDependenciesWithInstallRecord writeOutput spec generatedAppDir
     either (throwError . pure) return result
-
-warnIfDbNeedsMigration :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> WriteOutput -> Setup ()
-warnIfDbNeedsMigration spec generatedAppDir writeOutput = do
-  warning <- liftIO $ do
-    envVars <- devDatabaseEnvVars <$> findDevDatabaseUrl spec
-    DbGenerator.warnIfDbNeedsMigration writeOutput envVars spec generatedAppDir
-  tell $ maybeToList warning
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
 formatPrismaSchema generatedAppDir = do
