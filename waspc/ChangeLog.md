@@ -18,7 +18,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp no longer runs `npm install` after compiling a project. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp now requires Node.js >=26.13.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329))
-- The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
+- The Wasp Spec is now imported from `wasp/spec` (previously `@wasp.sh/spec`), and `tsconfig.wasp.json` extends `@wasp/wasp/tsconfig.paths.json` too. ([#5159](https://github.com/wasp-lang/wasp/pull/5159), [#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))
 - Wasp now uses Prisma 6. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
 - Running `npx prisma db seed` manually was unsupported and no longer works. Use `wasp db seed` instead. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))

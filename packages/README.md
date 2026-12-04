@@ -5,7 +5,7 @@ TypeScript packages of the Wasp monorepo:
 - `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins every other package here, except `wasp-app-runner`, to its own version, which is the Wasp compiler's version (e.g. `0.27.0`). Published to npm.
 - `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. It brings `@wasp/deploy` and `@wasp/studio`. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
 - `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. `@wasp/wasp` brings the rest of the packages that the generated code imports through them. See [below](#the-peer-dependencies-of-wasp). Published to npm.
-- `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts`. Published to npm.
+- `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts` as `wasp/spec`. Published to npm.
 - `deploy/`, `studio/` -> `@wasp/deploy` and `@wasp/studio`, the implementations of `wasp deploy` and `wasp studio`. Published to npm.
 - `test-utils/` -> `@wasp/test-utils`, the Vitest helpers that a Wasp app with tests installs. Published to npm.
 - `wasp-app-runner/` -> CLI for running Wasp apps in e2e tests. Published to npm.
