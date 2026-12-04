@@ -1,0 +1,41 @@
+module Wasp.Node.PackageManager.Command
+  ( DependencyType (..),
+    makeInstallCommand,
+    makeAddPackagesCommand,
+    makeRunScriptCommand,
+  )
+where
+
+import Wasp.Node.PackageManager.PackageManager (PackageManager (..), bunPackageManager, npmPackageManager)
+
+-- | The command that installs the project's packages.
+makeInstallCommand :: PackageManager -> String
+makeInstallCommand packageManager = unwords [packageManager.name, "install"]
+
+data DependencyType = Runtime | Development
+  deriving (Eq, Show)
+
+-- | The command that adds the packages, given like @name\@version@, to the
+-- project's package.json and installs them.
+makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> String
+makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
+  unwords $ [packageManager.name, subcommand] ++ developmentFlag ++ packageSpecifiers
+  where
+    subcommand
+      | packageManager == npmPackageManager = "install"
+      | otherwise = "add"
+
+    developmentFlag = case dependencyType of
+      Runtime -> []
+      Development
+        | packageManager == bunPackageManager -> ["--dev"]
+        | otherwise -> ["--save-dev"]
+
+-- | The command that runs a script of the project's package.json with the
+-- arguments.
+makeRunScriptCommand :: PackageManager -> String -> [String] -> String
+makeRunScriptCommand packageManager scriptName scriptArgs =
+  unwords $ [packageManager.name, "run", scriptName] ++ argsSeparator ++ scriptArgs
+  where
+    -- npm keeps the flags that come before `--` for itself.
+    argsSeparator = ["--" | packageManager == npmPackageManager && not (null scriptArgs)]

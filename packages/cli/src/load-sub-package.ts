@@ -42,7 +42,7 @@ export async function loadSubPackageForCurrentPlatform(): Promise<CliSubPackageA
       packageJson.engines.node,
     );
     throw new CLIError(
-      "Can't locate the correct executable for your platform. Try running `npm install` again.",
+      "Can't locate the correct executable for your platform. Try installing the project's packages again.",
       { cause: error },
     );
   }

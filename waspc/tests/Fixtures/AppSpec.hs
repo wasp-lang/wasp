@@ -8,6 +8,7 @@ import qualified StrongPath as SP
 import qualified Util.Prisma as Util
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.ExternalConfig.Npm.PackageJson as Npm.PackageJson
+import Wasp.Node.PackageManager (npmPackageManager)
 import qualified Wasp.Project.BuildType as BuildType
 import qualified Wasp.Psl.Ast.Schema as Psl.Schema
 
@@ -27,6 +28,7 @@ basicAppSpec =
             Npm.PackageJson.devEngines = Nothing,
             Npm.PackageJson.version = Nothing
           },
+      AS.packageManager = npmPackageManager,
       AS.buildType = BuildType.Development,
       AS.migrationsDir = Nothing,
       AS.devEnvVarsClient = [],

@@ -25,11 +25,11 @@ spec_Node_PackageManager_Detection = do
       withWaspProject $ \waspProjectDir ->
         PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
-    withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
-      PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
+    withUserAgent (Just "yarn/4.5.3 npm/? node/v22.6.0 darwin arm64") $ do
+      PM.detectInvokingPackageManager >>= shouldFailMentioning ["yarn"]
 
       withWaspProject $
-        PM.detectProjectPackageManager >=> shouldFailMentioning ["bun"]
+        PM.detectProjectPackageManager >=> shouldFailMentioning ["yarn"]
 
       withWaspProject $ \waspProjectDir -> do
         _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]
@@ -44,9 +44,9 @@ spec_Node_PackageManager_Detection = do
   -- This never gets to the user agent, so it can run next to the previous test.
   it "fails when Wasp doesn't support the project's package manager" $
     withWaspProject $ \waspProjectDir -> do
-      lockfile <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
+      lockfile <- writeEmptyFile waspProjectDir [relfile|yarn.lock|]
       PM.detectProjectPackageManager waspProjectDir
-        >>= shouldFailMentioning ["pnpm", SP.fromAbsFile lockfile]
+        >>= shouldFailMentioning ["yarn", SP.fromAbsFile lockfile]
   where
     withUserAgent maybeUserAgent action =
       bracket

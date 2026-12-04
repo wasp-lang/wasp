@@ -29,6 +29,7 @@ import qualified Wasp.Generator.NodeCommands as NodeCommands
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
 import qualified Wasp.Job as J
 import qualified Wasp.Message as Msg
+import Wasp.Node.PackageManager (makeInstallCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.WaspNpmPackage (WaspNpmPackageScript (WaspDependencyLinksScript), waspNpmPackageScriptCommand)
 import Wasp.Util.IO.Process (WriteOutput)
@@ -124,7 +125,9 @@ checkNpmDepsInstalled spec = do
       [ GenericGeneratorError $
           "Your project lists these packages, but they are not installed: "
             ++ intercalate ", " notInstalledPackageNames
-            ++ ". Run `npm install`."
+            ++ ". Run `"
+            ++ makeInstallCommand (AS.packageManager spec)
+            ++ "`."
       ]
 
 -- | The generated code imports the packages that come with \@wasp/wasp. Only
