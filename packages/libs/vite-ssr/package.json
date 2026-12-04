@@ -32,6 +32,6 @@
     "@types/node": "catalog:",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
-    "vite": "^8.3.5"
+    "vite": "^8.1.0"
   }
 }
