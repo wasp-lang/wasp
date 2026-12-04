@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "c4ade1f4b7553a6e37eb349c7305b84184b485b7cb42f0c939efb641d6589607"
+        "f3339e6c6fd3199ee1ccca8322c914f6067314a26dd21864404c65d56af8832f"
     ],
     [
         [
@@ -711,7 +711,7 @@
             "file",
             "sdk/wasp/server/core/auth.ts"
         ],
-        "4db532302e97390970f4ef7f74b79ccc8380819fcfcf6e74404c0dd36d1d1063"
+        "8fdcd7b8419a937dbb4685ad310fdf4c8677b5cdf24b4c46cbbec91fc7e86c48"
     ],
     [
         [
@@ -1299,7 +1299,7 @@
             "file",
             "server/src/createRollupBundle.js"
         ],
-        "d64df089f5997c540812d37bce5f672911b0e3f680728ffc6331c771fa9b5f18"
+        "0310a686462fe238f53f63ec478d63226c004a96d7ebd9c1bc8c5e59704f856a"
     ],
     [
         [
