@@ -23,10 +23,13 @@ statusShowSubcommand =
 getDevStatus :: Command DevStatus
 getDevStatus = do
   InWaspProject waspProjectDir <- require
-  ProjectLock.acquire Nothing $ \case
-    -- A crashed `wasp start` leaves its file behind, so we only read the file
-    -- while something holds the project lock.
-    Right _unlockedProject -> throwError noDevSessionError
-    Left _lockHolder -> liftIO (readDevStatusFile waspProjectDir) >>= maybe (throwError noDevSessionError) return
+  -- A crashed `wasp start` leaves its file behind, so we only read the file
+  -- while something holds the project lock.
+  isProjectLockHeld <- ProjectLock.isHeld
+  maybeDevStatus <-
+    if isProjectLockHeld
+      then liftIO $ readDevStatusFile waspProjectDir
+      else return Nothing
+  maybe (throwError noDevSessionError) return maybeDevStatus
   where
     noDevSessionError = CommandError "No dev session running" "`wasp start` is not running for this project."

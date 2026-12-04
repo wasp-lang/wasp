@@ -714,6 +714,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.DevStatus.DataTest
     Wasp.Cli.DevStatus.HandleTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ProjectLock.HandleTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
