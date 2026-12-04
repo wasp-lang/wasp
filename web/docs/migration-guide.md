@@ -248,7 +248,7 @@ If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace i
   </TabItem>
 </Tabs>
 
-### 8. Upgrade to Prisma 6
+### 8. Upgrade to Prisma 6 and Vite 8.4
 
 Update the Prisma packages in your `package.json`:
 
@@ -284,6 +284,31 @@ Update the Prisma packages in your `package.json`:
 </Tabs>
 
 Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6) to see if any of them affect your app.
+
+Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "devDependencies": {
+        // highlight-next-line
+        "vite": "^8.1.0"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "devDependencies": {
+        // highlight-next-line
+        "vite": "^8.4.0"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
 
 ### 9. Reinstall your dependencies {#reinstall-dependencies}
 
@@ -353,7 +378,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
          "devDependencies": {
            // highlight-next-line
            "vitest": "^4.1.9",
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```
@@ -362,7 +387,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
        ```json title="package.json"
        {
          "devDependencies": {
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```

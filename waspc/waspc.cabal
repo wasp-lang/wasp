@@ -311,6 +311,13 @@ library
     Wasp.JsImport
     Wasp.Message
     Wasp.Node.Internal
+    Wasp.Node.PackageManager
+    Wasp.Node.PackageManager.Detection
+    Wasp.Node.PackageManager.Detection.Common
+    Wasp.Node.PackageManager.Detection.PackageJson
+    Wasp.Node.PackageManager.Detection.ProjectFiles
+    Wasp.Node.PackageManager.Detection.UserAgent
+    Wasp.Node.PackageManager.PackageManager
     Wasp.Node.Version
     Wasp.NpmPackageNames
     Wasp.Project
@@ -580,6 +587,7 @@ test-suite waspc-tests
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
     ExternalConfig.Npm.PackageJson.DepValidatorsTest
+    ExternalConfig.Npm.PackageJsonTest
     ExternalConfig.Npm.TarballTest
     Fixtures.AppSpec
     Fixtures.Paths
@@ -606,6 +614,11 @@ test-suite waspc-tests
     JobTest
     JsImportTest
     Node.InternalTest
+    Node.PackageManager.Detection.PackageJsonTest
+    Node.PackageManager.Detection.ProjectFilesTest
+    Node.PackageManager.Detection.UserAgentTest
+    Node.PackageManager.DetectionTest
+    Node.PackageManager.PackageManagerTest
     Node.VersionTest
     Paths_waspc
     Project.Db.DevTest

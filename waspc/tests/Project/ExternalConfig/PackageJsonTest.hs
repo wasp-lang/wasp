@@ -28,11 +28,13 @@ assertReturnsValidationErrorMentioningField fieldName packageJson =
 validPackageJson :: P.PackageJson
 validPackageJson =
   P.PackageJson
-    { P.name = "test-app",
+    { P.name = Just "test-app",
+      P.version = Nothing,
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
-      P.version = Nothing,
       P.workspaces = Nothing,
+      P.packageManager = Nothing,
+      P.devEngines = Nothing,
       P.wasp = Nothing
     }
 
