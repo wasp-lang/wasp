@@ -15,6 +15,7 @@ Listening for file changes...
 Starting the app...
   Client: http://localhost:31100/
   Server: http://localhost:31101/
+  Managed dev database: file:./dev.db
 <cut off: the app is running>
 [stderr]
 [  Wasp !] <output>
