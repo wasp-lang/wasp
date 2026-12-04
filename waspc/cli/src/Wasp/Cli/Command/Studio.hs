@@ -174,7 +174,7 @@ studio = withArguments studioArgsParser $ \args -> do
   result <- liftIO $ do
     Wasp.Project.Studio.startStudio (SP.toFilePath waspStudioDataJsonFilePath) studioPort
 
-  either (throwError . commandError "Studio command failed") return result
+  either (throwError . commandError "Wasp Studio failed") return result
   where
     getLinkedEntitiesData spec entityRefs =
       map
