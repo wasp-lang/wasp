@@ -499,6 +499,7 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.Project
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
+    Wasp.Cli.Command.Version
     Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console

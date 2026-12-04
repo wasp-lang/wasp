@@ -3,6 +3,7 @@ module Wasp.Node.PackageManager.Command
     makeInstallCommand,
     makeLockedInstallCommand,
     makeAddPackagesCommand,
+    makeAddExactPackagesCommand,
     makeRunScriptCommand,
   )
 where
@@ -27,17 +28,28 @@ data DependencyType = Runtime | Development
 -- project's package.json and installs them.
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> String
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
-  unwords $ [packageManager.name, subcommand] ++ developmentFlag ++ packageSpecifiers
+  unwords $ [packageManager.name, getAddSubcommand packageManager] ++ developmentFlag ++ packageSpecifiers
   where
-    subcommand
-      | packageManager == npmPackageManager = "install"
-      | otherwise = "add"
-
     developmentFlag = case dependencyType of
       Runtime -> []
       Development
         | packageManager == bunPackageManager -> ["--dev"]
         | otherwise -> ["--save-dev"]
+
+-- | Like 'makeAddPackagesCommand' for runtime dependencies, but the
+-- package.json gets the exact versions instead of ranges.
+makeAddExactPackagesCommand :: PackageManager -> [String] -> String
+makeAddExactPackagesCommand packageManager packageSpecifiers =
+  unwords $ [packageManager.name, getAddSubcommand packageManager, exactFlag] ++ packageSpecifiers
+  where
+    exactFlag
+      | packageManager == bunPackageManager = "--exact"
+      | otherwise = "--save-exact"
+
+getAddSubcommand :: PackageManager -> String
+getAddSubcommand packageManager
+  | packageManager == npmPackageManager = "install"
+  | otherwise = "add"
 
 -- | The command that runs a script of the project's package.json with the
 -- arguments.

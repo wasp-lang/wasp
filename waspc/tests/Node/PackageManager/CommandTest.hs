@@ -1,7 +1,7 @@
 module Node.PackageManager.CommandTest where
 
 import Test.Hspec
-import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand)
+import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddExactPackagesCommand, makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand)
 import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Command "Avoid npm and npx" -}
@@ -30,6 +30,12 @@ spec_Node_PackageManager_Command = do
       makeAddPackagesCommand npmPackageManager Development ["vitest", "jsdom"] `shouldBe` "npm install --save-dev vitest jsdom"
       makeAddPackagesCommand pnpmPackageManager Development ["vitest", "jsdom"] `shouldBe` "pnpm add --save-dev vitest jsdom"
       makeAddPackagesCommand bunPackageManager Development ["vitest", "jsdom"] `shouldBe` "bun add --dev vitest jsdom"
+
+  describe "makeAddExactPackagesCommand" $ do
+    it "pins the exact version" $ do
+      makeAddExactPackagesCommand npmPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` "npm install --save-exact @wasp/wasp@0.27.0"
+      makeAddExactPackagesCommand pnpmPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` "pnpm add --save-exact @wasp/wasp@0.27.0"
+      makeAddExactPackagesCommand bunPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` "bun add --exact @wasp/wasp@0.27.0"
 
   describe "makeRunScriptCommand" $ do
     it "separates the script's arguments from npm's own" $ do

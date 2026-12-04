@@ -56,7 +56,7 @@ export function envFile(envFileName: string): Plugin {
 }
 
 // Based on: https://github.com/vitejs/vite/blob/8bb32036792a6f522f5c947112f3d688add755a0/packages/vite/src/node/env.ts
-export async function loadEnvVars({
+async function loadEnvVars({
   rootDir,
   envFileName,
   envPrefix,

@@ -66,6 +66,8 @@ If `waspc` runs the package:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
+Under pnpm, the generated code in `.wasp/out/` can't see packages that the project doesn't list itself. So Wasp links the three packages and what they bring into `.wasp/out/node_modules` on every compile. See `sdk/src/node/sdk/dependencyLinks.ts`.
+
 `@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
 
 TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.

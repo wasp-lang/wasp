@@ -8,6 +8,7 @@ where
 
 import Wasp.Node.PackageManager.Command
   ( DependencyType (..),
+    makeAddExactPackagesCommand,
     makeAddPackagesCommand,
     makeInstallCommand,
     makeLockedInstallCommand,
