@@ -49,7 +49,7 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.List (intercalate)
 import Data.Maybe (mapMaybe)
-import qualified Data.Text as T
+import Data.String (fromString)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -78,8 +78,8 @@ runCommand console cmd =
     Aborted stream -> do
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
-    HitInternalError internalError -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show internalError)
+    HitInternalError e -> do
+      console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
       exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
