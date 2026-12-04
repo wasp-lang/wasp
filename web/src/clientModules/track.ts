@@ -1,10 +1,12 @@
 import ExecutionEnvironment from "@docusaurus/ExecutionEnvironment";
 
 import {
+  AnalyticsEventName,
+  CopyMethod,
+  GitHubTarget,
   track,
   trackDeclaredClick,
   trackDeclaredCopy,
-  type GitHubTarget,
   type TrackOptions,
 } from "../lib/analytics";
 
@@ -38,7 +40,7 @@ function handleCopy(): void {
     return;
   }
 
-  trackDeclaredCopy(selectionStart, "selection");
+  trackDeclaredCopy(selectionStart, CopyMethod.Selection);
 }
 
 // These links are in hundreds of Markdown files, so the URL decides the event.
@@ -50,11 +52,16 @@ function trackLinkClick(link: HTMLAnchorElement): void {
 
   const options: TrackOptions = { leavesPage: leavesThisPage(url, link) };
   if (isDiscordUrl(url)) {
-    track(link, "Discord: Click", {}, options);
+    track(link, AnalyticsEventName.DiscordClick, {}, options);
   } else if (isWaspGitHubUrl(url)) {
-    track(link, "GitHub: Click", { target: getGitHubTarget(url) }, options);
+    track(
+      link,
+      AnalyticsEventName.GitHubClick,
+      { target: getGitHubTarget(url) },
+      options,
+    );
   } else if (isOpenSaasUrl(url)) {
-    track(link, "Open SaaS: Click", {}, options);
+    track(link, AnalyticsEventName.OpenSaasClick, {}, options);
   }
 }
 
@@ -116,18 +123,18 @@ function getGitHubTarget(url: URL): GitHubTarget {
   const path = url.pathname.toLowerCase();
   const [, , repo, section] = path.split("/");
   if (repo !== "wasp") {
-    return "other_repo";
+    return GitHubTarget.OtherRepo;
   }
   if (section === "edit") {
-    return "edit_page";
+    return GitHubTarget.EditPage;
   }
   if (section === "issues") {
-    return "issues";
+    return GitHubTarget.Issues;
   }
   if (path.includes("/examples")) {
-    return "examples";
+    return GitHubTarget.Examples;
   }
-  return "repo";
+  return GitHubTarget.Repo;
 }
 
 function hostWithoutWww(url: URL): string {

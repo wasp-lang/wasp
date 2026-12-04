@@ -3,6 +3,9 @@ import { useState } from "react";
 import { BookOpen, Check, Copy, Terminal } from "react-feather";
 
 import {
+  AnalyticsEventName,
+  CopyMethod,
+  Placement,
   trackDeclaredCopy,
   trackEventAttributes,
   trackPlacementAttributes,
@@ -17,7 +20,7 @@ const InstallCommand = () => {
 
   const handleCopy = (event) => {
     navigator.clipboard.writeText(installCmd);
-    trackDeclaredCopy(event.currentTarget, "button");
+    trackDeclaredCopy(event.currentTarget, CopyMethod.Button);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -26,7 +29,9 @@ const InstallCommand = () => {
     <button
       type="button"
       onClick={handleCopy}
-      {...trackEventAttributes({ event: "Install Command: Copy" })}
+      {...trackEventAttributes({
+        event: AnalyticsEventName.InstallCommandCopy,
+      })}
       className="group flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-[var(--wasp-code-bg)] px-3 py-2 text-left font-mono text-xs text-wasp-g7 transition hover:text-wasp-black hover:brightness-95"
       title="Click to copy"
       aria-label={`Copy install command: ${installCmd}`}
@@ -45,7 +50,7 @@ const ActionButtons = () => (
   <div className="flex items-center gap-2">
     <Link
       to="/docs/quick-start"
-      {...trackEventAttributes({ event: "Get Started: Click" })}
+      {...trackEventAttributes({ event: AnalyticsEventName.GetStartedClick })}
       className="inline-flex items-center space-x-2 border-2 border-wasp-black bg-wasp-yellow px-3 py-2 text-sm font-semibold leading-4 text-wasp-black transition duration-200 ease-out hover:bg-wasp-yellow-dark hover:text-wasp-black"
     >
       <Terminal size={16} />
@@ -194,7 +199,7 @@ const Hero = () => {
     <SectionContainer className="xl:pt-24">
       <div
         className="xl:grid xl:grid-cols-12 xl:gap-16"
-        {...trackPlacementAttributes("hero")}
+        {...trackPlacementAttributes(Placement.Hero)}
       >
         <div className="z-10 flex flex-col justify-between gap-12 xl:col-span-6 xl:min-w-0">
           {/* Hero title and subtitle */}

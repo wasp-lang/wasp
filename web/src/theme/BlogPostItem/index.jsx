@@ -3,7 +3,7 @@ import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import BlogPostItem from "@theme-original/BlogPostItem";
 
 import SubscribeForm from "../../components/SubscribeForm";
-import { trackPlacementAttributes } from "../../lib/analytics";
+import { Placement, trackPlacementAttributes } from "../../lib/analytics";
 
 export default function BlogPostItemWrapper(props) {
   return (
@@ -12,7 +12,7 @@ export default function BlogPostItemWrapper(props) {
 
       <div
         className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2"
-        {...trackPlacementAttributes("post_card")}
+        {...trackPlacementAttributes(Placement.PostCard)}
       >
         <JoinOurCommunityCard />
         <JoinNewsletterCard />
