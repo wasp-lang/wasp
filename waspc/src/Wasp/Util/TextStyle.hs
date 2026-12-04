@@ -18,10 +18,11 @@ module Wasp.Util.TextStyle
     styleAccent,
     styleCommand,
     styleDate,
+    stripStyles,
   )
 where
 
-import Data.List (foldl')
+import Data.List (foldl', stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string.
 styleCode :: String -> String
@@ -74,6 +75,17 @@ styleCommand = applyStyles [Yellow, Bold]
 
 styleDate :: String -> String
 styleDate = applyStyles [Bold, Yellow]
+
+-- | Removes everything that the functions in this module add, so that only
+-- the text is left. For output that isn't shown in a terminal.
+stripStyles :: String -> String
+stripStyles "" = ""
+stripStyles text@(character : afterCharacter) = case stripPrefix ansiControlSequenceIntroducer text of
+  Just afterIntroducer -> stripStyles $ drop 1 $ dropWhile (not . isFinalCharacter) afterIntroducer
+  Nothing -> character : stripStyles afterCharacter
+  where
+    ansiControlSequenceIntroducer = ansiEscapeCode ++ "["
+    isFinalCharacter c = c >= '@' && c <= '~'
 
 data Style
   = Black
