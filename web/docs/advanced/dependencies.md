@@ -23,7 +23,7 @@ You will notice that `package.json` already lists some packages, like `@wasp/was
 Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm ls <package>` to see which version of a package is installed and what requires it.
 
 :::warning
-Wasp brings these packages as peer dependencies of `@wasp/wasp`, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
+Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
 :::
 
 The same goes for a few dependencies the generated server lists, like `socket.io` when you use WebSockets.

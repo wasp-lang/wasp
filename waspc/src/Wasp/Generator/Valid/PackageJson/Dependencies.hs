@@ -24,8 +24,9 @@ dependenciesValidator spec =
       forbiddenDepsValidator
     ]
   where
-    -- npm checks the versions of @wasp/wasp's peer dependencies (react,
-    -- vite, express, ...), so this only checks the generated server's.
+    -- npm checks the versions of the peer dependencies that @wasp/wasp
+    -- brings (react, vite, express, ...), so this only checks the generated
+    -- server's.
     generatedServerDepsValidator :: V.Validator P.PackageJson
     generatedServerDepsValidator =
       V.all $

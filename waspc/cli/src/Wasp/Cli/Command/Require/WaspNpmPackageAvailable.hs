@@ -1,7 +1,5 @@
 module Wasp.Cli.Command.Require.WaspNpmPackageAvailable
   ( WaspNpmPackageAvailable (WaspNpmPackageAvailable),
-    notInstalledError,
-    brokenInstallError,
   )
 where
 
@@ -134,16 +132,16 @@ getInstalledWaspNpmPackageVersion waspProjectDir =
     Right version -> return version
     Left WaspNpmPackageNotInstalled -> throwError notInstalledError
     Left (BrokenWaspNpmPackage reason) -> throwError $ brokenInstallError reason
+  where
+    notInstalledError :: CommandError
+    notInstalledError =
+      CommandError "Wasp is not installed" $
+        "Run " ++ styleCode "npm install" ++ " to install it."
 
-notInstalledError :: CommandError
-notInstalledError =
-  CommandError "Wasp is not installed" $
-    "Run " ++ styleCode "npm install" ++ " to install it."
-
-brokenInstallError :: String -> CommandError
-brokenInstallError reason =
-  CommandError "The installed Wasp is broken" $
-    "Run "
-      ++ styleCode "npm install"
-      ++ " to reinstall it.\nDetails: "
-      ++ reason
+    brokenInstallError :: String -> CommandError
+    brokenInstallError reason =
+      CommandError "The installed Wasp is broken" $
+        "Run "
+          ++ styleCode "npm install"
+          ++ " to reinstall it.\nDetails: "
+          ++ reason

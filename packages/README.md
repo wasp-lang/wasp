@@ -20,8 +20,8 @@ below do it for you.
 depend on the dev tarballs under `waspc/.dev-packages/`. Both are build outputs (gitignored):
 
 - `mise run build:libs` builds each lib and packs it into `waspc/data/Generator/libs/<name>/`.
-- `mise run build:dev-packages` builds and packs `spec`, `deploy`, `studio`, `cli` and `wasp`
-  into `waspc/.dev-packages/`.
+- `mise run build:dev-packages` builds and packs `wasp` and the packages it brings into
+  `waspc/.dev-packages/`.
 
 Then use `mise run wasp-cli` as normal, or `mise run install` and then `wasp-cli`. A globally
 installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` for `wasp-cli new`,

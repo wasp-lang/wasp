@@ -45,7 +45,7 @@ overriddenDepsValidator spec =
 
     notOverridableDepError =
       V.failure $
-        "`wasp.overriddenDeps` only takes the dependencies of the generated server, which `wasp deps` lists. For a package that comes with "
+        "`wasp.overriddenDeps` only takes the dependencies of the generated server. For a package that comes with "
           ++ waspNpmPackageName
           ++ ", use npm's `overrides` field in package.json instead."
 
