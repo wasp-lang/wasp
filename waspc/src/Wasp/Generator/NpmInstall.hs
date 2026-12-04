@@ -27,11 +27,11 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 -- Installs the npm deps of the user's project and its workspaces (the generated server and the
 -- Wasp SDK). Skips the install if `node_modules` exists and the installed npm deps log matches
--- the current deps. Saves the log after a successful install.
+-- the current deps. Saves the log after a successful install. Returns whether it installed.
 installNpmDependenciesWithInstallRecord ::
   AppSpec ->
   Path' Abs (Dir GeneratedAppDir) ->
-  IO (Either GeneratorError ())
+  IO (Either GeneratorError Bool)
 installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
   let allNpmDeps = getAllNpmDeps spec
 
@@ -54,6 +54,8 @@ installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
       >>= onLeftThrowError
 
     liftIO $ saveInstalledNpmDepsLog allNpmDeps dstDir
+
+  return shouldInstallNpmDeps
   where
     onLeftThrowError =
       either (\e -> throwError $ GenericGeneratorError $ "npm install failed: " ++ e) pure

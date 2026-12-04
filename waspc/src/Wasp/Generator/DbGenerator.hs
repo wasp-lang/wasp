@@ -8,6 +8,7 @@ module Wasp.Generator.DbGenerator
 where
 
 import Data.Aeson (object, (.=))
+import Data.Bifunctor (bimap)
 import Data.List (find)
 import Data.Maybe (maybeToList)
 import qualified Data.Text as T
@@ -222,12 +223,14 @@ warnIfProjectDoesNotMatchDb envVars generatedAppDir = do
         "Wasp was unable to verify your database is up to date."
           <> " Running `wasp db migrate-dev` may fix this and will provide more info."
 
-generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorError)
+-- | Generates the Prisma client, unless it is up to date or there are no entities.
+-- Returns whether it generated it.
+generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Either GeneratorError Bool)
 generatePrismaClient spec generatedAppDir = do
   isGeneratedPrismaClientValid <- and <$> sequence [isCurrentSchemaUpToDate, isNodeModulesSchemaSameAsProjectSchema]
-  if not isGeneratedPrismaClientValid
-    then generatePrismaClientIfEntitiesExist
-    else return Nothing
+  if isGeneratedPrismaClientValid || not entitiesExist
+    then return $ Right False
+    else bimap GenericGeneratorError (const True) <$> DbOps.generatePrismaClient generatedAppDir
   where
     isCurrentSchemaUpToDate :: IO Bool
     isCurrentSchemaUpToDate =
@@ -243,12 +246,6 @@ generatePrismaClient spec generatedAppDir = do
       checksumFileExistsAndMatchesSchema
         generatedAppDir
         Wasp.Generator.DbGenerator.Common.dbSchemaFileInNodeModulesDir
-
-    generatePrismaClientIfEntitiesExist :: IO (Maybe GeneratorError)
-    generatePrismaClientIfEntitiesExist
-      | entitiesExist =
-          either (Just . GenericGeneratorError) (const Nothing) <$> DbOps.generatePrismaClient generatedAppDir
-      | otherwise = return Nothing
 
     entitiesExist = hasEntities spec
 

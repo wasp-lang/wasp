@@ -3,14 +3,19 @@
 module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
+    buildSdkAndRecordSuccess, -- Exported for testing.
+    isSdkBuilt,
+    forgetSdkBuild,
     npmDepsForSdk,
   )
 where
 
+import Control.Monad (when)
 import Data.Aeson (object)
 import Data.Aeson.Types ((.=))
+import Data.Either (isRight)
 import Data.Maybe (isJust, maybeToList)
-import StrongPath (Abs, Dir, Path', relfile, (</>))
+import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
@@ -81,17 +86,47 @@ import qualified Wasp.Node.Version as NodeVersion
 import qualified Wasp.Project.Db as Db
 import qualified Wasp.SemanticVersion.Version as SV
 import Wasp.Util (checkExitSuccess, (<++>))
+import qualified Wasp.Util.IO as IOUtil
 
+-- | Compiles the SDK and copies its assets, and records whether it succeeded
+-- (see 'isSdkBuilt').
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
-buildSdk generatedAppDir = do
-  exitCode <-
-    Job.run . Job.prefixWith Job.Wasp $
-      Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.compileSdk)
-        `Job.andThen` Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.copySdkAssets)
-
-  return $ checkExitSuccess "SDK build" exitCode
+buildSdk generatedAppDir = buildSdkAndRecordSuccess runBuild generatedAppDir
   where
+    runBuild = do
+      exitCode <-
+        Job.run . Job.prefixWith Job.Wasp $
+          Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.compileSdk)
+            `Job.andThen` Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.copySdkAssets)
+      return $ checkExitSuccess "SDK build" exitCode
+
     sdkRootDir = generatedAppDir </> C.sdkRootDirInGeneratedAppDir
+
+-- | Runs the given SDK build, and records that the SDK is built if it succeeds.
+buildSdkAndRecordSuccess :: IO (Either String ()) -> Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
+buildSdkAndRecordSuccess build generatedAppDir = do
+  -- We forget the previous build first, so if this one fails or gets interrupted,
+  -- the next compile builds the SDK again (and reports its errors again).
+  forgetSdkBuild generatedAppDir
+  result <- build
+  when (isRight result) $
+    IOUtil.writeFile (generatedAppDir </> sdkBuildRecordFileInGeneratedAppDir) ""
+  return result
+
+-- | Whether the SDK's last build succeeded, and 'forgetSdkBuild' wasn't called since.
+--
+-- The record lives in the SDK's output dir, so deleting the output also
+-- forgets the build.
+isSdkBuilt :: Path' Abs (Dir GeneratedAppDir) -> IO Bool
+isSdkBuilt generatedAppDir = IOUtil.doesFileExist $ generatedAppDir </> sdkBuildRecordFileInGeneratedAppDir
+
+-- | Makes the next compile build the SDK again. Call it whenever something the
+-- SDK build depends on changes.
+forgetSdkBuild :: Path' Abs (Dir GeneratedAppDir) -> IO ()
+forgetSdkBuild generatedAppDir = IOUtil.deleteFileIfExists $ generatedAppDir </> sdkBuildRecordFileInGeneratedAppDir
+
+sdkBuildRecordFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) File'
+sdkBuildRecordFileInGeneratedAppDir = C.sdkRootDirInGeneratedAppDir </> [relfile|dist/.wasp-build-succeeded|]
 
 genSdk :: AppSpec -> Generator [FileDraft]
 genSdk spec =

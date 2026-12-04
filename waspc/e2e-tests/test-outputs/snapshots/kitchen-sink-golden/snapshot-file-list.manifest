@@ -98,6 +98,7 @@ wasp-app/.wasp/out/sdk/wasp/client/webSocket/WebSocketProvider.tsx
 wasp-app/.wasp/out/sdk/wasp/client/webSocket/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/prisma.ts
+wasp-app/.wasp/out/sdk/wasp/dist/.wasp-build-succeeded
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.js

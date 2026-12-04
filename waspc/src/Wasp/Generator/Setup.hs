@@ -7,16 +7,18 @@ module Wasp.Generator.Setup
     allSetupSteps, -- Exported for testing.
     resolveSetupSteps, -- Exported for testing.
     prerequisites, -- Exported for testing.
+    isSdkBuildInput, -- Exported for testing.
   )
 where
 
-import Control.Monad (forM_)
+import Control.Monad (forM_, when)
 import Control.Monad.Except (ExceptT, runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Writer.Strict (WriterT, runWriterT)
 import Data.Either (fromLeft)
-import Data.List (nub)
+import Data.List (isPrefixOf, nub)
 import StrongPath (Abs, Dir, Path')
+import qualified StrongPath as SP
 import System.Exit (ExitCode (..))
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
@@ -27,6 +29,8 @@ import qualified Wasp.Generator.NodeCommand as NodeCommand
 import qualified Wasp.Generator.NodeCommands as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
+import qualified Wasp.Generator.SdkGenerator.Common as SdkGenerator.Common
+import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import qualified Wasp.Job as J
 import qualified Wasp.Message as Msg
 
@@ -71,10 +75,31 @@ type Setup = ExceptT [GeneratorError] (WriterT [GeneratorWarning] IO)
 
 -- | Runs the setup steps the goals need, each after its prerequisites.
 -- Stops at the first step that fails.
-setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> Setup ()
-setUpGeneratedApp goals spec generatedAppDir sendMessage =
+--
+-- The SDK build is skipped while nothing it depends on changed since it last
+-- succeeded (see 'SdkGenerator.isSdkBuilt'). We forget it as soon as one of its
+-- inputs changes (SDK code here, packages in 'installDependencies' and
+-- 'generatePrismaClient'), instead of checking for changes in 'buildSdk',
+-- because this setup might not reach that step (e.g., `wasp db migrate-dev`
+-- doesn't build the SDK, or an earlier step fails). The next setup wouldn't see
+-- these changes anymore.
+setUpGeneratedApp ::
+  [SetupGoal] ->
+  AppSpec ->
+  Path' Abs (Dir GeneratedAppDir) ->
+  [ChangedGeneratedAppPath] ->
+  Msg.SendMessage ->
+  Setup ()
+setUpGeneratedApp goals spec generatedAppDir changedGeneratedAppPaths sendMessage = do
+  liftIO $ when (any isSdkBuildInput changedGeneratedAppPaths) $ SdkGenerator.forgetSdkBuild generatedAppDir
   forM_ (resolveSetupSteps goals) $ \step ->
     runSetupStep step spec generatedAppDir sendMessage
+
+-- | Whether the SDK build depends on the generated app path, i.e. it is SDK code.
+isSdkBuildInput :: ChangedGeneratedAppPath -> Bool
+isSdkBuildInput path = SP.fromRelDir SdkGenerator.Common.sdkRootDirInGeneratedAppDir `isPrefixOf` pathString
+  where
+    pathString = either SP.fromRelFile SP.fromRelDir path
 
 runSetup :: Setup a -> IO ([GeneratorWarning], [GeneratorError])
 runSetup setupAction = do
@@ -103,7 +128,6 @@ runSetupStep step spec generatedAppDir sendMessage = case step of
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
   GeneratePrismaClient -> generatePrismaClient spec generatedAppDir sendMessage
   -- todo(filip): Should we consider building SDK as part of code generation?
-  -- todo(filip): Avoid building on each setup if we don't need to.
   BuildSdk -> buildSdk generatedAppDir sendMessage
   TypeCheckUserCode -> typeCheckUserCode spec sendMessage
 
@@ -112,7 +136,10 @@ installDependencies spec generatedAppDir sendMessage = do
   result <- liftIO $ installNpmDependenciesWithInstallRecord spec generatedAppDir
   case result of
     Left npmInstallError -> throwError [npmInstallError]
-    Right () -> liftIO $ sendMessage $ Msg.Success "Successfully completed npm install."
+    Right didInstall -> liftIO $ do
+      -- The SDK compiles against the installed packages.
+      when didInstall $ SdkGenerator.forgetSdkBuild generatedAppDir
+      sendMessage $ Msg.Success "Successfully completed npm install."
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
 formatPrismaSchema generatedAppDir = do
@@ -127,17 +154,26 @@ generatePrismaClient spec generatedAppDir sendMessage = do
     sendMessage $ Msg.Start "Generating Prisma client..."
     DbGenerator.generatePrismaClient spec generatedAppDir
   case result of
-    Just generatorError -> throwError [generatorError]
-    Nothing -> liftIO $ sendMessage $ Msg.Success "Prisma client is up to date."
+    Left generatorError -> throwError [generatorError]
+    Right didGenerate -> liftIO $ do
+      -- The SDK compiles against the Prisma client.
+      when didGenerate $ SdkGenerator.forgetSdkBuild generatedAppDir
+      sendMessage $ Msg.Success "Prisma client is up to date."
 
+-- | Builds the SDK, unless it is already built and its inputs didn't change
+-- since (see 'setUpGeneratedApp').
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> Setup ()
 buildSdk generatedAppDir sendMessage = do
-  result <- liftIO $ do
-    sendMessage $ Msg.Start "Building SDK..."
-    SdkGenerator.buildSdk generatedAppDir
-  case result of
-    Left errorMessage -> throwError [GenericGeneratorError errorMessage]
-    Right () -> liftIO $ sendMessage $ Msg.Success "SDK built successfully."
+  isBuilt <- liftIO $ SdkGenerator.isSdkBuilt generatedAppDir
+  if isBuilt
+    then liftIO $ sendMessage $ Msg.Success "SDK is up to date."
+    else do
+      result <- liftIO $ do
+        sendMessage $ Msg.Start "Building SDK..."
+        SdkGenerator.buildSdk generatedAppDir
+      case result of
+        Left errorMessage -> throwError [GenericGeneratorError errorMessage]
+        Right () -> liftIO $ sendMessage $ Msg.Success "SDK built successfully."
 
 typeCheckUserCode :: AppSpec -> Msg.SendMessage -> Setup ()
 typeCheckUserCode spec sendMessage = do

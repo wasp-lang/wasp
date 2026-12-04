@@ -55,7 +55,7 @@ writeWebAppCode spec dstDir sendMessage setupGoals = do
         Right fileDrafts -> do
           changedGeneratedAppPaths <- synchronizeFileDraftsWithDisk dstDir fileDrafts
           WaspInfo.persist dstDir $ AS.buildType spec
-          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir sendMessage
+          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir changedGeneratedAppPaths sendMessage
           return (generatorWarnings ++ setupGeneratorWarnings, setupGeneratorErrors, changedGeneratedAppPaths)
 
 genApp :: AppSpec -> Generator [FileDraft]

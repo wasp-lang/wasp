@@ -37,6 +37,7 @@ wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/routes.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
+wasp-app/.wasp/out/sdk/wasp/dist/.wasp-build-succeeded
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/api/index.js
