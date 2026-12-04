@@ -41,5 +41,5 @@
     "@wasp/test-utils": "file:../../waspc/.dev-packages/wasp-test-utils-0.27.0.tgz",
     "@wasp/vite-ssr": "file:../../waspc/.dev-packages/wasp-vite-ssr-0.27.0.tgz"
   },
-  "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Install with `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, since plain `npm install` fails on the tarballs' stale lockfile entries. Switch to a plain version once the examples join the pnpm workspace."
+  "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Install with `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, since plain `npm install` fails on the tarballs' stale lockfile entries. Switch to `workspace:*` once the examples join the pnpm workspace."
 }

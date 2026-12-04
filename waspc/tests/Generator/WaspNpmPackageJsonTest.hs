@@ -11,9 +11,10 @@ import Wasp.Generator.OptionalFeatureNpmDeps (allOptionalFeaturesNpmDeps)
 spec_waspNpmPackageJson :: Spec
 spec_waspNpmPackageJson = do
   describe "packages/wasp/package.json" $ do
-    -- A third-party package must be a peer dependency. npm can nest a regular
-    -- dependency under node_modules/@wasp/wasp, where the generated code and
-    -- the user's code don't find it.
+    -- A third-party package must not be a regular dependency. npm can nest it
+    -- under node_modules/@wasp/wasp, where the generated code and the user's
+    -- code don't find it. It goes into the peer dependencies of @wasp/server,
+    -- @wasp/client or @wasp/sdk.
     it "has only @wasp packages as regular dependencies" $ do
       packageJson <- readWaspNpmPackageJson
       M.keys (dependencies packageJson) `shouldSatisfy` all isWaspPackage
@@ -26,8 +27,11 @@ spec_waspNpmPackageJson = do
       -- The other optional peer dependencies are the Wasp packages that a
       -- project adds on its own, like @wasp/test-utils.
       let optionalFeaturePeerDeps = M.filterWithKey (\name _ -> not $ isWaspPackage name) optionalPeerDeps
-      sort (M.toList optionalFeaturePeerDeps) `shouldBe` sort (Npm.Dependency.toPair <$> allOptionalFeaturesNpmDeps)
+      sort (M.toList optionalFeaturePeerDeps) `shouldBe` sort (toNameAndVersion <$> allOptionalFeaturesNpmDeps)
   where
+    toNameAndVersion :: Npm.Dependency.Dependency -> (String, String)
+    toNameAndVersion dep = (Npm.Dependency.name dep, Npm.Dependency.version dep)
+
     isWaspPackage :: String -> Bool
     isWaspPackage = ("@wasp/" `isPrefixOf`)
 
