@@ -43,10 +43,11 @@ and `mise run test:packages` run it.
 Then add the package to:
 
 - `pnpm-workspace.yaml`
-- the `dependencies` of `wasp/package.json`, of `cli/package.json` if it is a CLI command, or the
-  optional `peerDependencies` of `wasp/package.json` if only some apps need the package, like
-  `@wasp/test-utils`. The repo's TS tooling reads the package list from there (see
-  `waspc/tools/packages/utils.ts`).
+- the `dependencies` of the package that brings it: `cli/package.json` for a CLI command, and
+  `sdk/package.json`, `client/package.json` or `server/package.json` for code that the generated
+  app imports. If only some apps need the package, like `@wasp/test-utils`, add it to the optional
+  `peerDependencies` of `wasp/package.json` instead. The repo's TS tooling reads the package list
+  from these, starting at `wasp/package.json` (see `waspc/tools/packages/utils.ts`).
 - the `overrides` of the example apps
 
 If `waspc` runs the package, give `@wasp/cli` a run script for it in `cli/src/` (see

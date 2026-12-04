@@ -27,7 +27,7 @@ One of them is `wasp`, with the value `file:.wasp/out/sdk/wasp`. It points at th
 Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm ls <package>` to see which version of a package is installed and what requires it.
 
 :::warning
-Wasp brings these packages as peer dependencies of `@wasp/wasp`, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
+Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
 :::
 
 ### Packages that Wasp features need {#feature-packages}
