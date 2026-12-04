@@ -163,6 +163,31 @@ Update the version field in your Wasp config to `^0.27.0`.
   </TabItem>
 </Tabs>
 
+Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "devDependencies": {
+        // highlight-next-line
+        "vite": "^8.1.0"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "devDependencies": {
+        // highlight-next-line
+        "vite": "^8.4.0"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
 And run the following command to update the Wasp libraries in your project:
 
 ```bash
@@ -220,7 +245,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
          "devDependencies": {
            // highlight-next-line
            "vitest": "^4.1.9",
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```
@@ -229,7 +254,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
        ```json title="package.json"
        {
          "devDependencies": {
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```
