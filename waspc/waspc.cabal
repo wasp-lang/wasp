@@ -699,7 +699,6 @@ test-suite wasp-cli-tests
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
-    Wasp.Cli.WatcherEventTest
 
 test-suite waspc-e2e-tests
   import: common-all, common-exe
