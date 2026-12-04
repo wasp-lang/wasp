@@ -11,12 +11,12 @@ import qualified Control.Monad.Except as E
 import Control.Monad.IO.Class (liftIO)
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
-import System.Exit (ExitCode, exitFailure)
+import System.Exit (ExitCode)
 import Text.Printf (printf)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, commandError, getConsole)
+import Wasp.Cli.Command (Command, commandError, failCommandWithoutError, getConsole)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -48,7 +48,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
       cliSendMessageC . Msg.Info . unlines $
         ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port ++ ".")
           : additionalInfoLines devDbSpec
-      liftIO exitFailure
+      failCommandWithoutError
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.

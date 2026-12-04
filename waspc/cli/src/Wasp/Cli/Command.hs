@@ -4,6 +4,7 @@
 module Wasp.Cli.Command
   ( Command,
     runCommand,
+    runCommandSilently,
     getConsole,
     CommandError (..),
     commandError,
@@ -14,6 +15,8 @@ module Wasp.Cli.Command
     reportWarningsIfAny,
     compilationWarningsTitle,
     formatErrorOrWarningMessages,
+    abortCommand,
+    failCommandWithoutError,
 
     -- * Requirements
 
@@ -36,7 +39,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (guard, unless)
+import Control.Monad (unless, void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -46,12 +49,14 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.List (intercalate)
 import Data.Maybe (mapMaybe)
+import Data.String (fromString)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (CompileError, CompileWarning)
-import Wasp.Util.IO.Process (OutputStream (Stdout))
+import Wasp.Util (indent)
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -60,17 +65,61 @@ newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement
 instance MonadRetry Command where
   rThreadDelay = liftIO . threadDelay
 
+-- | Runs the command and ends the program if it didn't succeed. This is the
+-- only place that prints a command's error and picks the exit code.
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  E.tryJust (guard . isPromptInputEOF) (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
-    Left () -> do
-      -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-      console.writeRawOutput Stdout "Aborted.\n"
-      exitFailure
-    Right (Left cmdError) -> do
+  tryRunningCommand console cmd >>= \case
+    Succeeded _ -> return ()
+    Failed cmdError -> do
       reportCommandError console.reporter cmdError
       exitFailure
-    Right (Right _) -> return ()
+    FailedWithoutError -> exitFailure
+    Aborted stream -> do
+      console.writeRawOutput stream "Aborted.\n"
+      exitFailure
+    HitInternalError e -> do
+      console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+      exitFailure
+
+-- | Runs the command for its effects only: it never prints an error and never
+-- ends the program, whatever happens in the command.
+runCommandSilently :: Console -> Command a -> IO ()
+runCommandSilently console cmd = void $ tryRunningCommand console cmd
+
+data CommandOutcome a
+  = Succeeded a
+  | Failed CommandError
+  | FailedWithoutError
+  | -- | The user stopped the command. Holds the stream that gets told about it.
+    Aborted OutputStream
+  | HitInternalError E.ErrorCall
+
+tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
+tryRunningCommand console cmd =
+  (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
+    `E.catches` [ E.Handler $ \(stop :: CommandStop) -> return $ case stop of
+                    AbortedByUser -> Aborted Stderr
+                    StoppedWithoutError -> FailedWithoutError,
+                  -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
+                  E.Handler $ \(e :: IOError) -> if isPromptInputEOF e then return (Aborted Stdout) else E.throwIO e,
+                  E.Handler $ return . HitInternalError
+                ]
+
+-- | Stops a command from anywhere in its code, without it being an error that
+-- 'runCommand' prints.
+data CommandStop = AbortedByUser | StoppedWithoutError
+  deriving (Show)
+
+instance E.Exception CommandStop
+
+-- | For when the user decides not to go on with the command.
+abortCommand :: (MonadIO m) => m a
+abortCommand = liftIO $ E.throwIO AbortedByUser
+
+-- | For a command that fails after it has already said why.
+failCommandWithoutError :: (MonadIO m) => m a
+failCommandWithoutError = liftIO $ E.throwIO StoppedWithoutError
 
 getConsole :: Command Console
 getConsole = Command ask
