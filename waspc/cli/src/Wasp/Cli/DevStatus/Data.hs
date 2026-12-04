@@ -18,7 +18,7 @@ import System.Exit (ExitCode (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..), startingWatcherStatus)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..), watcherStatusAfter)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), initialServerStatus)
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Util (jsonSet)
@@ -30,8 +30,8 @@ data DevStatus = DevStatus
     urls :: Maybe DevUrls,
     generatedApp :: WatcherStatus,
     server :: ServerStatus,
-    -- | 'Nothing' until the first recompile.
-    lastCompileStartedAt :: Maybe UTCTime
+    -- | 'Nothing' until the first successful recompile.
+    lastSuccessfulCompileStartedAt :: Maybe UTCTime
   }
   deriving (Show, Eq, Generic, FromJSON)
 
@@ -80,8 +80,8 @@ makeInitialDevStatus pid =
     { pid,
       urls = Nothing,
       generatedApp = startingWatcherStatus,
-      server = ServerUpdating Nothing,
-      lastCompileStartedAt = Nothing
+      server = initialServerStatus,
+      lastSuccessfulCompileStartedAt = Nothing
     }
 
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
@@ -89,17 +89,12 @@ recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
 recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
 recordWatcherEvent watcherEvent devStatus = case watcherEvent of
-  Compiled compileOutcome -> withGeneratedAppStatus {lastCompileStartedAt = Just $ compileStartTime compileOutcome}
+  Compiled (SuccessfulCompile _ compileChanges) -> withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
   _ -> withGeneratedAppStatus
   where
     withGeneratedAppStatus = case watcherStatusAfter watcherEvent of
       Just watcherStatus -> devStatus {generatedApp = watcherStatus}
       Nothing -> devStatus
-
-compileStartTime :: CompileOutcome -> UTCTime
-compileStartTime = \case
-  SuccessfulCompile _ compileChanges -> _compileStartTime compileChanges
-  FailedCompile failedCompileStartTime -> failedCompileStartTime
 
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
 recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}
@@ -108,5 +103,5 @@ isServerUpToDate :: DevStatus -> Bool
 isServerUpToDate devStatus = case devStatus.server of
   ServerRunning serverCompileStartTime ->
     devStatus.generatedApp == UpToDate
-      && maybe True (serverCompileStartTime >=) devStatus.lastCompileStartedAt
+      && maybe True (serverCompileStartTime >=) devStatus.lastSuccessfulCompileStartedAt
   _ -> False

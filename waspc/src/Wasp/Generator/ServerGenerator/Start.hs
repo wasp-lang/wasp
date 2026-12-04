@@ -28,7 +28,7 @@ import qualified Wasp.Generator.ServerGenerator.Common as Common
 import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), initialServerStatus)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import qualified Wasp.Job as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
@@ -46,7 +46,7 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- starts with the run config of the latest compile.
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
-  serverStatusVar <- liftIO $ newMVar $ ServerUpdating Nothing
+  serverStatusVar <- liftIO $ newMVar initialServerStatus
   let updateServerStatus nextServerStatus =
         liftIO $ modifyMVar_ serverStatusVar $ \serverStatus -> do
           let newServerStatus = nextServerStatus serverStatus
@@ -83,7 +83,7 @@ controlServer updateServerStatus initialProjectRunConfig generatedAppDir inbox =
         (False, ApplyServerEffect compileStartTime projectRunConfig _) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
         (True, ApplyServerEffect compileStartTime projectRunConfig RebundleAndRestartServer) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
         (True, ApplyServerEffect compileStartTime projectRunConfig RestartServer) -> restartServer compileStartTime projectRunConfig
-        (True, ApplyServerEffect compileStartTime _ NoChange) -> updateServerStatus (const $ ServerRunning compileStartTime) >> produceNextServerJob server isBundleUpToDate
+        (True, ApplyServerEffect compileStartTime _ NoChange) -> updateServerStatus (advanceRunningServer compileStartTime) >> produceNextServerJob server isBundleUpToDate
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
@@ -136,11 +136,11 @@ controlServer updateServerStatus initialProjectRunConfig generatedAppDir inbox =
     runServerProcess :: ProjectRunConfig -> J.Job ()
     runServerProcess projectRunConfig =
       J.fromProc (serverProcess projectRunConfig)
-        >>= handleServerExit
+        >>= recordAndReportServerExit
         >> printWaitingForChanges
 
-    handleServerExit :: ExitCode -> J.Job ()
-    handleServerExit exitCode = updateServerStatus (afterServerExit exitCode) >> reportServerExit exitCode
+    recordAndReportServerExit :: ExitCode -> J.Job ()
+    recordAndReportServerExit exitCode = updateServerStatus (afterServerExit exitCode) >> reportServerExit exitCode
 
     printUpdatingServer :: J.Job ()
     printUpdatingServer =
@@ -167,14 +167,14 @@ controlServer updateServerStatus initialProjectRunConfig generatedAppDir inbox =
 -- require of the server.
 serverUpdateFor :: NonEmpty CompileOutcome -> ServerUpdate
 serverUpdateFor compiles@(latestCompile :| _) = case latestCompile of
-  FailedCompile _ -> StopServer
+  FailedCompile -> StopServer
   SuccessfulCompile projectRunConfig changes -> ApplyServerEffect (_compileStartTime changes) projectRunConfig $ maximum $ compileServerEffect <$> compiles
   where
     compileServerEffect :: CompileOutcome -> ServerEffect
     compileServerEffect = \case
       -- Handled on its own, a failed compile would have stopped the server, and
       -- the next successful one would have bundled it again.
-      FailedCompile _ -> RebundleAndRestartServer
+      FailedCompile -> RebundleAndRestartServer
       SuccessfulCompile _ changes -> classifyServerEffect (_changedProjectFiles changes) (_changedGeneratedAppPaths changes)
 
 newServerInbox :: IO ServerInbox
@@ -202,6 +202,13 @@ startUpdating = \case
   ServerUpdating maybeCompileStartTime -> ServerUpdating maybeCompileStartTime
   ServerDown _ -> ServerUpdating Nothing
 
+-- | The controller still sees a server whose exit was just reported as
+-- running, so only a running status moves on to the newer compile.
+advanceRunningServer :: UTCTime -> ServerStatus -> ServerStatus
+advanceRunningServer compileStartTime = \case
+  ServerRunning _ -> ServerRunning compileStartTime
+  otherServerStatus -> otherServerStatus
+
 -- | Only a running server's own exit takes it down. While the server is being
 -- replaced, its exit only means that no older server runs meanwhile.
 afterServerExit :: ExitCode -> ServerStatus -> ServerStatus
@@ -224,8 +231,7 @@ data ServerEvent
 
 data CompileOutcome
   = SuccessfulCompile ProjectRunConfig CompileChanges
-  | -- | With the compile's start time.
-    FailedCompile UTCTime
+  | FailedCompile
 
 data CompileChanges = CompileChanges
   { -- | Changes from this time on aren't part of the compile.

@@ -162,7 +162,7 @@ watch waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig on
                 }
         Left _ -> do
           cliSendMessage (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          return $ FailedCompile compileStartTime
+          return FailedCompile
       updateOngoingCompilationResultMVar (warnings, errors)
       onWatcherEvent $ Compiled compileOutcome
 

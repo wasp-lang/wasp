@@ -17,7 +17,7 @@ spec_watcherStatusAfter = do
   it "is up to date after a successful compile" $
     watcherStatusAfter (Compiled successfulCompile) `shouldBe` Just UpToDate
   it "is compilation failed after a failed compile" $
-    watcherStatusAfter (Compiled $ FailedCompile time) `shouldBe` Just CompilationFailed
+    watcherStatusAfter (Compiled FailedCompile) `shouldBe` Just CompilationFailed
   it "doesn't change on a file change alone" $
     watcherStatusAfter (FileChanged time) `shouldBe` Nothing
   where

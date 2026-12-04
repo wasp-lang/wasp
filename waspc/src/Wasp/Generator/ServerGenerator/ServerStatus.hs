@@ -1,6 +1,7 @@
 module Wasp.Generator.ServerGenerator.ServerStatus
   ( ServerStatus (..),
     ServerDownReason (..),
+    initialServerStatus,
   )
 where
 
@@ -20,6 +21,11 @@ data ServerStatus
 
 data ServerDownReason = CompileFailed | BundleFailed | ProcessExited ExitCode
   deriving (Show, Eq)
+
+-- | The first thing the controller does is bundle and start the server, so it
+-- starts out as updating.
+initialServerStatus :: ServerStatus
+initialServerStatus = ServerUpdating Nothing
 
 instance ToJSON ServerStatus where
   toJSON = \case

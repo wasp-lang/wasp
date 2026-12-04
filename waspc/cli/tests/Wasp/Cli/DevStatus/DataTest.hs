@@ -12,7 +12,6 @@ import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
-import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
@@ -24,13 +23,13 @@ spec_DevStatusData = do
             $ makeInitialDevStatus 42
     Aeson.decode
       "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"UpToDate\",\
-      \\"server\":{\"status\":\"Running\",\"compileStartedAt\":\"2026-01-01T00:00:00Z\",\"upToDate\":true},\"lastCompileStartedAt\":null}"
+      \\"server\":{\"status\":\"Running\",\"compileStartedAt\":\"2026-01-01T00:00:00Z\",\"upToDate\":true},\"lastSuccessfulCompileStartedAt\":null}"
       `shouldBe` Just (Aeson.toJSON devStatus)
 
   describe "decodes what it encodes, for each server status" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = recordServerStatus serverStatus $ recordWatcherEvent (Compiled $ FailedCompile compileTime) $ makeInitialDevStatus 42
+          let devStatus = recordServerStatus serverStatus (makeInitialDevStatus 42) {lastSuccessfulCompileStartedAt = Just compileTime}
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -61,5 +60,5 @@ spec_DevStatusData = do
         }
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
-    devStatusWith generatedApp lastCompileStartedAt serverStatus =
-      recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastCompileStartedAt}
+    devStatusWith generatedApp lastSuccessfulCompileStartedAt serverStatus =
+      recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastSuccessfulCompileStartedAt}

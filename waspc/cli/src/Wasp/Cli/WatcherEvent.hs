@@ -23,4 +23,4 @@ watcherStatusAfter = \case
   FileChanged _ -> Nothing
   ChangeDetected -> Just Compiling
   Compiled (SuccessfulCompile _ _) -> Just UpToDate
-  Compiled (FailedCompile _) -> Just CompilationFailed
+  Compiled FailedCompile -> Just CompilationFailed
