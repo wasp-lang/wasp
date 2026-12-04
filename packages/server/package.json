@@ -1,0 +1,45 @@
+{
+  "name": "@wasp/server",
+  "version": "0.27.0",
+  "description": "The npm packages that the server of every Wasp app needs.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wasp-lang/wasp.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://wasp.sh/",
+  "bugs": {
+    "url": "https://github.com/wasp-lang/wasp/issues"
+  },
+  "author": {
+    "name": "Wasp, Inc.",
+    "url": "https://wasp.sh"
+  },
+  "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
+  "license": "MIT",
+  "files": [],
+  "peerDependencies": {
+    "@prisma/client": "6.19.3",
+    "@rollup/plugin-node-resolve": "^16.0.0",
+    "@types/cors": "^2.8.5",
+    "@types/express": "^5.0.0",
+    "@types/express-serve-static-core": "^5.0.0",
+    "cookie-parser": "~1.4.6",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "~5.1.0",
+    "helmet": "^6.0.0",
+    "morgan": "~1.12.1",
+    "nf3": "0.4.2",
+    "prisma": "6.19.3",
+    "rollup": "^4.9.6",
+    "rollup-plugin-esbuild": "^6.1.1",
+    "typescript": "6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "//": [
+    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+  ]
+}

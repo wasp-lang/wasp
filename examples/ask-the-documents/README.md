@@ -16,19 +16,13 @@ This is an example Wasp app that supports:
 
 ## Running it locally
 
-1. Make sure you have the latest version of Wasp installed.
+1. Install the project dependencies, which include Wasp:
 
    ```bash
-   npm i -g @wasp/cli@latest
+   npm install
    ```
 
-2. Install the project dependencies:
-
-   ```bash
-   wasp install
-   ```
-
-3. Copy `.env.server.example` to `.env.server` and fill out the environment variables.
+2. Copy `.env.server.example` to `.env.server` and fill out the environment variables.
 
    ```bash
    OPENAI_API_KEY="<your_openai_key>"
@@ -36,16 +30,27 @@ This is an example Wasp app that supports:
    GOOGLE_CLIENT_SECRET="<your_google_client_secret>"
    ```
 
-4. Migrate the database:
+3. Migrate the database:
 
    ```bash
-   wasp db migrate-dev --db-image pgvector/pgvector:pg18
+   npm run wasp -- db migrate-dev --db-image pgvector/pgvector:pg18
    ```
 
-5. Start the server with:
+4. Start the server with:
 
    ```bash
-   wasp start --db-image pgvector/pgvector:pg18
+   npm run dev -- --db-image pgvector/pgvector:pg18
    ```
 
 Wasp starts the development database automatically. Pass `--db-image pgvector/pgvector:pg18` to each command that starts the database.
+
+### Installing with the development version of Wasp
+
+<!-- TODO(#2262): Remove this section once the examples join the pnpm workspace. -->
+
+In this repo, the example depends on the development version of Wasp, which isn't on npm, so `npm install` fails. Build Wasp from source instead (see [`waspc/README.md`](../../waspc/README.md)), and then install against it from this directory:
+
+```sh
+mise run build
+mise run reinstall-dev-wasp-app-deps
+```

@@ -4,6 +4,7 @@ import Control.Concurrent (threadDelay)
 import qualified Control.Concurrent.Async as Async
 import qualified Control.Exception as E
 import Control.Monad (void)
+import Control.Monad.IO.Class (liftIO)
 import Data.Char (isSpace)
 import Data.List (intercalate)
 import Data.String (fromString)
@@ -40,11 +41,12 @@ import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (Console (..), initConsole)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
+import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
-import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
+import Wasp.Util.InstallMethod (getGlobalInstallationCommand, getProjectInstallationCommand, legacyVersionsNote)
 import qualified Wasp.Util.TextStyle as TextStyle
-import Wasp.Version (waspVersion)
+import Wasp.Version (getWaspCliNpmPackageVersion)
 
 main :: IO ()
 main = withUtf8 $ do
@@ -169,7 +171,6 @@ printUsage =
               "                          Optionally specify the URLs the client and the server are reachable at,",
               "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
         cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
-        cmd   "    install               Sets up all internal Wasp npm dependencies and runs npm install.",
         cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
               "                          Wasp equivalent of 'have you tried closing and opening it again?'.",
         cmd   "    compile               Compiles your Wasp project and reports any errors, without running it.",
@@ -177,7 +178,6 @@ printUsage =
         cmd   "    build start [args]    Previews the built production app locally.",
         cmd   "    deploy                Deploys your Wasp app to cloud hosting providers.",
         cmd   "    telemetry             Prints telemetry status.",
-        cmd   "    deps                  Prints the dependencies that Wasp uses in your project.",
         cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",
         cmd   "    show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.",
         cmd   "    show build [--json]   Prints information about your app's current build.",
@@ -199,15 +199,15 @@ printUsage =
 
 printVersion :: Command ()
 printVersion = do
-  cliWriteLineC $ show waspVersion
+  liftIO getWaspCliNpmPackageVersion >>= cliWriteLineC . show
   cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
-        "If you wish to install/switch to the latest version of Wasp, do:",
-        indent 2 $ getInstallationCommand Nothing,
+        "Each project runs the Wasp version of its `" ++ waspNpmPackageName ++ "` dependency. To switch a project to Wasp x.y.z, run this in the project directory:",
+        indent 2 $ getProjectInstallationCommand "x.y.z",
         "",
-        "If you want a specific x.y.z version of Wasp, do:",
-        indent 2 $ getInstallationCommand $ Just "x.y.z",
+        "To instead install the latest Wasp CLI globally, run:",
+        indent 2 $ getGlobalInstallationCommand Nothing,
         legacyVersionsNote,
         "",
         "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one."

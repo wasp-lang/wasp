@@ -10,7 +10,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.24", "Fly CLI": "0.4.11" }} />
 
-This guide shows you how to connect to your production database on Fly.io and run `wasp db studio` to inspect or modify your data.
+This guide shows you how to connect to your production database on Fly.io and run <InlineWaspCommand command="wasp db studio" /> to inspect or modify your data.
 
 :::warning Working with production data
 You are about to point your local tooling at the live production database. Make sure to understand the [Security Considerations](#security-considerations) before proceeding.
@@ -29,7 +29,7 @@ To connect to your production database, you'll need to:
 2. Get the database password
 3. Open a tunnel to the database
 4. Configure your local environment
-5. Run `wasp db studio`
+5. Run <InlineWaspCommand command="wasp db studio" />
 
 ## Step 1: Get the Database Name
 
@@ -67,7 +67,7 @@ Copy this password and type `exit` to leave the SSH session.
 
 ## Step 3: Open a Database Tunnel
 
-Stop `wasp start` first. It runs the development database on port `5432`, which the tunnel needs, and after Step 4 your local server would connect to the production database.
+Stop <InlineWaspCommand command="wasp start" /> first. It runs the development database on port `5432`, which the tunnel needs, and after Step 4 your local server would connect to the production database.
 
 The tunnel below needs local port `5432` to be free. Stop any other database or process using that port.
 
@@ -99,9 +99,7 @@ DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_ser
 
 Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio) to browse and edit your production data:
 
-```bash
-wasp db studio
-```
+<WaspCommand command="wasp db studio" />
 
 This will open a web interface where you can view and modify your database records.
 

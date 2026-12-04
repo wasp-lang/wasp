@@ -1,47 +1,81 @@
 # Packages
 
-TypeScript packages of the Wasp monorepo:
+TypeScript packages of the Wasp monorepo.
+The most important ones are:
 
-- `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
-- `spec/` -> `@wasp/spec`, the package users import in `main.wasp.ts`. Published to npm.
-- `deploy/`, `studio/` -> packages `waspc` runs as separate processes (see `Wasp.NodePackageFFI`).
-- `libs/` -> Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
-- `wasp-app-runner/` -> CLI for running Wasp apps in e2e tests. Published to npm.
+- `@wasp/wasp`
+  - The package Wasp projects depend on. It pins every other core Wasp package to its own version, which is also the Wasp compiler's version.
+- `@wasp/cli`
+  - The `wasp` executable wrapper. It also brings `@wasp/deploy` and `@wasp/studio`.
+  - `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
+- `@wasp/server`, `@wasp/client` and `@wasp/sdk`
+  - They each list the packages that a part of every Wasp app needs. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
+- `@wasp/spec`
+  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
+- `libs/`
+  - The Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
 
-Together with `cli/scripts/make-cli-npm-packages` and `waspc/tools`, these form the repo's pnpm workspace
-(`pnpm-workspace.yaml` at the repo root). Run `pnpm install` at the repo root once; the build scripts
-below do it for you.
+Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
-## Packages `waspc` ships in its data dir
+## Build outputs
 
-`waspc` expects `spec`, `deploy` and `studio` under `waspc/data/packages/` and the libs
-under `waspc/data/Generator/libs/`. Those directories are build outputs (gitignored):
+`waspc` expects the libs under `waspc/data/Generator/libs/`, and Wasp projects in this repo depend on the dev tarballs under `waspc/.dev-packages/`. Both are gitignored build outputs:
 
-- `mise run build:packages` builds each package and copies `dist/` and `package.json` into
-  `waspc/data/packages/<name>/`. `deploy` and `studio` get a `package-lock.json` generated
-  there too, since `waspc` installs their dependencies with npm on first use. Their versions
-  are therefore resolved at build time, not committed (TODO: goes away with
-  [#4434](https://github.com/wasp-lang/wasp/issues/4434), when they ship with the Wasp npm package).
 - `mise run build:libs` builds each lib and packs it into `waspc/data/Generator/libs/<name>/`.
+- `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into `waspc/.dev-packages/`.
 
-Then use `mise run wasp-cli` as normal, or `mise run install` and then `wasp-cli`.
+> [!WARNING]
+> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It forces `npm` to reinstall the dev tarballs.
 
-### Adding a new package that `waspc` runs
+### Using the dev Wasp through mise
 
-Create a directory in this folder with a `build` script in `package.json` that compiles to
-`dist/`, add it to `pnpm-workspace.yaml` and to `WASPC_PACKAGES` in
-`waspc/tools/packages/utils.ts` (as `runnable` if `waspc` runs it from the data dir, which
-gets it a generated npm lockfile there), and add its files to `data-files` in `waspc.cabal`:
+Run `mise run wasp-cli <args>`. It finds the dev packages by itself.
 
-```
-packages/<package-name>/package.json
-packages/<package-name>/dist/**/*.js
-```
+### Installing the dev Wasp globally
 
-Adjust the last line if the package emits other file extensions.
+Run `mise run install`, then use `wasp-cli`.
+
+A globally installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` for:
+
+- `wasp-cli new`, so that the new project depends on the dev packages.
+- `wasp-cli build`, so that the Docker build gets them.
+
+`mise run install` prints the exact value.
+
+### Creating a new `@wasp/` package that `waspc` runs
+
+To add a new package:
+
+1. Create a directory in this folder, named like the package without the `@wasp/` scope.
+2. Write the package itself.
+3. Make sure the package's `package.json` has a `build` script that compiles to `dist/`.
+
+Then add the package to:
+
+- `pnpm-workspace.yaml`.
+- The `dependencies` of `cli/package.json`.
+- The `overrides` of the example apps (dev tarballs).
+
+So that `waspc` can run it:
+
+- Give `@wasp/cli` a run script for it in `cli/src/` (see `run-deploy.ts`).
+- Export it from `cli/package.json`.
+- Add it to `WaspNpmPackageScript` in `Wasp.Project.WaspNpmPackage`.
+
+### The peer dependencies of Wasp
+
+`@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
+
+TODO: The three packages only list the peer dependencies for now. Move the code that imports them there, and make the ones only Wasp imports regular dependencies.
+
+When you change a peer dependency:
+
+- `@prisma/client` and `prisma` must have the same version. Also update `waspc/data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts`.
+- `react` and `react-dom` must have the same range.
+- `@types/react` and `@types/react-dom` follow React's major version.
+- `@types/express` and `@types/express-serve-static-core` must have the same range.
+- Always remember to update the package in ALL `@wasp/` packages and libs that list it.
 
 ## CI builds and release
 
-CI runs the same build scripts, and `waspc/tools/make_binary_package.sh` copies the data files
-into the release archive. `scripts/pack-published-packages.sh` packs the packages that get
-published to npm with the same version as the Wasp CLI.
+CI runs the same build scripts, and `waspc/tools/make_binary_package.sh` copies the data files into the release archive. `scripts/pack-published-packages.sh` packs the packages that get published to npm with the same version as the Wasp CLI.

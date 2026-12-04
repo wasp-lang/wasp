@@ -42,7 +42,7 @@ minimalStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    wasp start"
+                  styleCode $ "    npm run dev"
                 ]
           }
     }
@@ -62,7 +62,7 @@ basicStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    wasp start",
+                  styleCode $ "    npm run dev",
                   styleText $ "",
                   styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
                 ]
@@ -100,14 +100,14 @@ openSaasStarterTemplate =
                     styleCode $ "    cd " <> projectDirName FP.</> "app",
                     styleText $ "",
                     styleText $ "  2. Apply initial database migrations:",
-                    styleCode $ "    wasp db migrate-dev",
+                    styleCode $ "    npm run wasp -- db migrate-dev",
                     styleText $ "",
                     styleText $
                       "  3. Create initial dot env file from the template:",
                     styleCode $ "    cp .env.server.example .env.server",
                     styleText $ "",
                     styleText $ "  4. Last step: run the app!",
-                    styleCode $ "    wasp start",
+                    styleCode $ "    npm run dev",
                     styleText $ "",
                     styleText $
                       "Check the README for additional guidance and the link to docs!"

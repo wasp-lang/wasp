@@ -1,43 +1,48 @@
 import fs from "fs-extra";
 import * as path from "node:path";
 import type { PackageJson } from "type-fest";
-import { copyStaticFiles } from "../common.ts";
+import {
+  CLI_PACKAGE_SOURCE_DIR,
+  CLI_PACKAGE_STATIC_FILES,
+  copyStaticFiles,
+} from "../common.ts";
 import type { TarballData } from "../schema/input-data.ts";
 import {
   UNDEFINED_LIBC_NAME,
   type CliPackageData,
+  type PlatformTarget,
 } from "../schema/output-data.ts";
 
-// The CLI package (`@wasp/cli`) is a workspace package. This script turns it
-// into the published one: it copies these files as they are and adds the
-// version and the platform sub-packages to the package.json.
-const CLI_PACKAGE_SOURCE_DIR = path.resolve(import.meta.dirname, "../../../..");
-const COPIED_FILES = ["dist", "readme.md"];
-
-const unique = <T>(array: Iterable<T>): T[] => Array.from(new Set(array));
+/** A platform package and the platform it holds the Wasp binary for. */
+export interface CliSubPackage {
+  packageName: string;
+  target: PlatformTarget;
+}
 
 export function makeCliPackage({
-  packageName,
   packageVersion,
   subPackages,
   outputDirPath,
 }: {
-  packageName: string;
   packageVersion: string;
   subPackages: { packageName: string; data: TarballData }[];
   outputDirPath: string;
 }) {
-  console.group(`Creating CLI package ${packageName}...`);
+  console.group("Creating CLI package...");
 
   console.log(`Preparing CLI package directory: ${outputDirPath}`);
   fs.emptyDirSync(outputDirPath);
 
-  copyStaticFiles(COPIED_FILES, CLI_PACKAGE_SOURCE_DIR, outputDirPath);
+  copyStaticFiles(
+    CLI_PACKAGE_STATIC_FILES,
+    CLI_PACKAGE_SOURCE_DIR,
+    outputDirPath,
+  );
 
-  const pkgJson = generatePackageJson(packageName, packageVersion, subPackages);
-  const outPkgFilePath = path.join(outputDirPath, "package.json");
-  fs.writeJsonSync(outPkgFilePath, pkgJson);
-  console.log(`Wrote package.json to: ${outPkgFilePath}`);
+  const packageJson = generatePackageJson(packageVersion, subPackages);
+  const outPackageJsonPath = path.join(outputDirPath, "package.json");
+  fs.writeJsonSync(outPackageJsonPath, packageJson);
+  console.log(`Wrote package.json to: ${outPackageJsonPath}`);
 
   writeDataFile(subPackages, outputDirPath);
 
@@ -47,34 +52,53 @@ export function makeCliPackage({
 }
 
 function generatePackageJson(
-  packageName: string,
   packageVersion: string,
   subPackages: { packageName: string; data: TarballData }[],
-) {
+): PackageJson {
   console.group("Generating package.json...");
 
-  const pkgSourceFilePath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
-  const pkg = fs.readJsonSync(pkgSourceFilePath) as PackageJson;
-  console.log(`Read package.json source: ${pkgSourceFilePath}`);
+  const cliPackageJson = readCliPackageJsonForPublishing(packageVersion);
 
-  pkg.name = packageName;
-  pkg.version = packageVersion;
-  // Only needed to build the package from source.
-  delete pkg.scripts;
-  delete pkg.devDependencies;
-
-  pkg.optionalDependencies = {};
+  cliPackageJson.optionalDependencies = {};
   for (const subPkgName of subPackages) {
-    pkg.optionalDependencies[subPkgName.packageName] = packageVersion;
+    cliPackageJson.optionalDependencies[subPkgName.packageName] =
+      packageVersion;
   }
 
-  pkg.os = unique(subPackages.map((subPackage) => subPackage.data.target.os));
-  pkg.cpu = unique(subPackages.map((subPackage) => subPackage.data.target.cpu));
+  // `os` and `cpu` stay on the platform sub-packages, or npm would refuse to
+  // install any Wasp project on other platforms.
 
   console.log("Filled out package.json fields");
   console.groupEnd();
 
-  return pkg;
+  return cliPackageJson;
+}
+
+/**
+ * `pnpm pack` resolves the `workspace:` and `catalog:` versions only inside of
+ * the workspace, and we pack this package outside of it.
+ */
+export function readCliPackageJsonForPublishing(
+  packageVersion?: string,
+): PackageJson {
+  const cliPackageJsonPath = path.join(CLI_PACKAGE_SOURCE_DIR, "package.json");
+  const cliPackageJson = fs.readJsonSync(cliPackageJsonPath) as PackageJson;
+  console.log(`Read package.json source: ${cliPackageJsonPath}`);
+
+  cliPackageJson.version = packageVersion ?? cliPackageJson.version;
+
+  // The other Wasp packages, which we publish at the same version.
+  for (const [name, version] of Object.entries(
+    cliPackageJson.dependencies ?? {},
+  )) {
+    if (version?.startsWith("workspace:")) {
+      cliPackageJson.dependencies![name] = cliPackageJson.version;
+    }
+  }
+
+  delete cliPackageJson.devDependencies;
+
+  return cliPackageJson;
 }
 
 function writeDataFile(
@@ -83,18 +107,30 @@ function writeDataFile(
 ) {
   console.group("Writing data file for CLI package...");
 
-  const pkgPaths = { subPackages: {} } as CliPackageData;
-  for (const subPackage of subPackages) {
-    const { os, cpu, libc = UNDEFINED_LIBC_NAME } = subPackage.data.target;
-    pkgPaths.subPackages[os] ??= {};
-    pkgPaths.subPackages[os][cpu] ??= {};
-    pkgPaths.subPackages[os][cpu][libc] = {
-      packageName: subPackage.packageName,
-    };
-  }
+  const cliPackageData = makeCliPackageData(
+    subPackages.map(({ packageName, data }) => {
+      const { os, cpu, libc = UNDEFINED_LIBC_NAME } = data.target;
+      return { packageName, target: { os, cpu, libc } };
+    }),
+  );
 
-  fs.writeJsonSync(path.join(outputDirPath, "data.json"), pkgPaths);
+  fs.writeJsonSync(path.join(outputDirPath, "data.json"), cliPackageData);
   console.log("Wrote data.json");
 
   console.groupEnd();
+}
+
+export function makeCliPackageData(
+  subPackages: CliSubPackage[],
+): CliPackageData {
+  const cliPackageData: CliPackageData = { subPackages: {} };
+  for (const {
+    packageName,
+    target: { os, cpu, libc },
+  } of subPackages) {
+    cliPackageData.subPackages[os] ??= {};
+    cliPackageData.subPackages[os][cpu] ??= {};
+    cliPackageData.subPackages[os][cpu][libc] = { packageName };
+  }
+  return cliPackageData;
 }
