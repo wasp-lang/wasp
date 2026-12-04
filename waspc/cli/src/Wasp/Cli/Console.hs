@@ -20,7 +20,9 @@ data Console = Console
     writeRawOutput :: WriteOutput,
     -- | Missing when there is nobody to answer the questions. The code that
     -- wants to ask one decides what to do then.
-    prompter :: Maybe Prompter
+    prompter :: Maybe Prompter,
+    -- | Whether what Wasp writes ends up in a terminal.
+    checkIfOutputIsAttended :: IO Bool
   }
 
 initConsole :: IO Console
@@ -31,5 +33,6 @@ initConsole = do
     Console
       { reporter = makeShellReporter shell,
         writeRawOutput = Shell.writeRawOutput shell,
-        prompter = makeTerminalPrompter <$> interactiveTerminal
+        prompter = makeTerminalPrompter <$> interactiveTerminal,
+        checkIfOutputIsAttended = Shell.isStdoutATerminal shell
       }
