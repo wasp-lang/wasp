@@ -21,6 +21,7 @@ import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..), requireInteractiveTerminal)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
@@ -34,8 +35,8 @@ import qualified Wasp.Util.Interactive as Interactive
 -- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
 -- changes in the SDK (https://github.com/wasp-lang/wasp/issues/5516), so we also
 -- need the user code type check.
-seed :: SeedArgs -> Command ()
-seed SeedArgs {_seedName = maybeUserProvidedSeedName} = makeDbCommand [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
+seed :: (SeedArgs, DevDbOptions) -> Command ()
+seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndNpm <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -52,10 +53,11 @@ newtype SeedArgs = SeedArgs
   { _seedName :: Maybe String
   }
 
-seedArgsParser :: ArgsParser SeedArgs
+seedArgsParser :: ArgsParser (SeedArgs, DevDbOptions)
 seedArgsParser =
-  ArgsParser "wasp db seed" $
-    SeedArgs
+  withDevDbOptions
+    $ ArgsParser "wasp db seed"
+    $ SeedArgs
       <$> Opt.optional
         ( Opt.strArgument $
             Opt.metavar "SEED_NAME"
