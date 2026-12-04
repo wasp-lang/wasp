@@ -39,6 +39,7 @@
 
  ℹ Client: http://localhost:31110/
  ℹ Server: http://localhost:31111/
+ ℹ Managed dev database: file:./dev.db
 [stderr]
 [  Wasp !] <output>
 [exit code]
