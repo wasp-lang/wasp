@@ -5,28 +5,6 @@ set -euxo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 packages_dir="$repo_root/packages"
 
-# The packages this script packs, by their dir in `packages/`.
-# It packs all the `@wasp/*` packages published at the Wasp version, which are
-# `@wasp/wasp` and the packages that it and its subpackages bring. Not `@wasp/cli`
-# itself, which `packages/cli/scripts/make-cli-npm-packages` packs.
-# Keep in sync with `waspc/tools/packages/utils.ts`.
-publish_packages=()
-while IFS= read -r package; do publish_packages+=("$package"); done < <(
-  jq -r --slurp '
-    [
-      .[]
-      | .name,
-        (.dependencies // {} | keys[]),
-        (.peerDependencies // {} | keys[])
-    ]
-    | map(select(startswith("@wasp/") and . != "@wasp/cli") | ltrimstr("@wasp/"))
-    | unique[]
-  ' "$packages_dir/wasp/package.json" "$packages_dir/cli/package.json"
-)
-
-# The packages that get the publish version, which also includes `cli`.
-versioned_packages=(cli "${publish_packages[@]}")
-
 publish_version="$1"
 if [ -z "$publish_version" ]; then
   echo "Error: publish_version is not provided."
@@ -40,6 +18,29 @@ if [ -z "$output_dir" ]; then
 fi
 
 (cd "$repo_root" && pnpm install)
+
+# The packages this script packs, by their dir in `packages/`.
+# It packs all the `@wasp/*` packages published at the Wasp version, which are
+# `@wasp/wasp` and the packages that it and its subpackages bring. Not `@wasp/cli`
+# itself, which `packages/cli/scripts/make-cli-npm-packages` packs.
+publish_packages=()
+while IFS= read -r package; do publish_packages+=("$package"); done < <(
+  cd "$repo_root" && node --input-type=module --eval '
+    import { WASP_PACKAGE_DIR_NAMES } from "./waspc/tools/packages/utils.ts";
+    const publishedPackageDirNames = WASP_PACKAGE_DIR_NAMES.filter(
+      (packageDirName) => packageDirName !== "cli",
+    );
+    console.log(publishedPackageDirNames.join("\n"));
+  '
+)
+
+if [ "${#publish_packages[@]}" -eq 0 ]; then
+  echo "Error: found no packages to pack."
+  exit 1
+fi
+
+# The packages that get the publish version, which also includes `cli`.
+versioned_packages=(cli "${publish_packages[@]}")
 
 # Override the package versions with the one from the workflow.
 for package in "${versioned_packages[@]}"; do
