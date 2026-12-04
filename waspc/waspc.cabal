@@ -325,6 +325,13 @@ library
     Wasp.JsImport
     Wasp.Message
     Wasp.Node.Internal
+    Wasp.Node.PackageManager
+    Wasp.Node.PackageManager.Detection
+    Wasp.Node.PackageManager.Detection.Common
+    Wasp.Node.PackageManager.Detection.PackageJson
+    Wasp.Node.PackageManager.Detection.ProjectFiles
+    Wasp.Node.PackageManager.Detection.UserAgent
+    Wasp.Node.PackageManager.PackageManager
     Wasp.Node.Version
     Wasp.NodePackageFFI
     Wasp.Project
@@ -397,7 +404,6 @@ library
     Wasp.Util.GitRev
     Wasp.Util.Glob
     Wasp.Util.InstallMethod
-    Wasp.Util.Interactive
     Wasp.Util.IO
     Wasp.Util.IO.Process
     Wasp.Util.IO.Retry
@@ -455,6 +461,8 @@ library cli-lib
     build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
+    Wasp.Cli.Console.Internal.Shell
+    Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:
     Wasp.Cli.Archive
@@ -515,21 +523,22 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
     Wasp.Cli.Command.Watch
-    Wasp.Cli.Common
     Wasp.Cli.Compile
+    Wasp.Cli.Console
+    Wasp.Cli.Console.Internal.ShellReporter
+    Wasp.Cli.Console.Prompter
+    Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
-    Wasp.Cli.Message
     Wasp.Cli.Port
     Wasp.Cli.ProjectLock
     Wasp.Cli.ProjectLock.Data
     Wasp.Cli.ProjectLock.Handle
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
-    Wasp.Cli.Terminal
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
@@ -592,6 +601,7 @@ test-suite waspc-tests
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
     ExternalConfig.Npm.PackageJson.DepValidatorsTest
+    ExternalConfig.Npm.PackageJsonTest
     ExternalConfig.Npm.TarballTest
     Fixtures.AppSpec
     Fixtures.Paths
@@ -616,6 +626,11 @@ test-suite waspc-tests
     JobTest
     JsImportTest
     Node.InternalTest
+    Node.PackageManager.Detection.PackageJsonTest
+    Node.PackageManager.Detection.ProjectFilesTest
+    Node.PackageManager.Detection.UserAgentTest
+    Node.PackageManager.DetectionTest
+    Node.PackageManager.PackageManagerTest
     Node.VersionTest
     Paths_waspc
     Project.Db.DevTest
@@ -647,6 +662,7 @@ test-suite waspc-tests
     SemanticVersion.RangeTest
     SemanticVersion.VersionBoundTest
     SemanticVersion.VersionTest
+    Test.Job.Util
     Test.Process.Util
     Util.Control.MonadTest
     Util.DockerTest
@@ -682,7 +698,6 @@ test-suite wasp-cli-tests
 
   other-modules:
     Paths_waspc
-    TerminalTest
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
