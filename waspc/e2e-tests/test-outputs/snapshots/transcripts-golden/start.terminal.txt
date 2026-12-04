@@ -40,5 +40,6 @@
 <ESC>[0m
 <ESC>[33m ℹ Client: http://localhost:31100/
  ℹ Server: http://localhost:31101/
+ ℹ Managed dev database: file:./dev.db
 <ESC>[0m
 <cut off: the app is running>
