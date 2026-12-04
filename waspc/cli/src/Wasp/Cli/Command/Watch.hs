@@ -18,8 +18,8 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (CommandError (..), compileCommandError, reportCommandError)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportSuccessfulCompile)
+import Wasp.Cli.Command (CommandError (..), compileCommandError, reportCommandError, reportWarningsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
@@ -158,9 +158,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
                 Left _ -> return []
               let warnings = compileWarnings ++ dbWarnings
               case _compileOutcome compileResult of
-                Right appSpec -> do
-                  liftIO $ reportSuccessfulCompile console.reporter warnings
-                  return (compileResult, appSpec, warnings)
+                Right appSpec -> return (compileResult, appSpec, warnings)
                 Left _ ->
                   throwError
                     $ compileCommandError "Recompilation on file change failed." errors warnings
@@ -168,6 +166,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
 
       (compileOutcome, warnings, errors) <- case recompileResult of
         Right (compileResult, appSpec, successWarnings) -> do
+          reportWarningsIfAny console.reporter successWarnings
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 CompileChanges
