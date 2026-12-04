@@ -38,7 +38,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (void)
+import Control.Monad (unless, void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -53,7 +53,7 @@ import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (CompileError, CompileWarning)
-import Wasp.Util (indent, trim)
+import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
@@ -141,9 +141,9 @@ data CommandError = CommandError
   { _errorTitle :: !String,
     _errors :: ![String],
     _warnings :: ![String],
-    -- | A failed compile is printed in its own way: every error and every
-    -- warning is a message of its own, and the headline comes last, with this
-    -- text under it. 'Nothing' for all the other errors.
+    -- | A failed compile is printed in its own way: the errors and the
+    -- warnings come first, each under their own title, and the headline comes
+    -- last, with this text under it. 'Nothing' for all the other errors.
     _compileSummary :: !(Maybe String)
   }
 
@@ -177,17 +177,18 @@ reportCommandError reporter cmdError = case _compileSummary cmdError of
     reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails
+reportWarningsIfAny reporter warns = do
+  unless (null warns)
+    $ reporter.send
+    $ Msg.Warning compilationWarningsTitle
+    $ formatErrorOrWarningMessages warns
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
-
--- | The compiler describes an error or a warning with a single text, whose
--- first line says what it is about.
-splitIntoHeadlineAndDetails :: String -> (String, String)
-splitIntoHeadlineAndDetails text = (headline, dropWhile (== '\n') details)
-  where
-    (headline, details) = break (== '\n') $ trim text
+reportErrorsIfAny reporter errs = do
+  unless (null errs)
+    $ reporter.send
+    $ Msg.Failure "Your wasp project failed to compile"
+    $ formatErrorOrWarningMessages errs
 
 formatErrorOrWarningMessages :: [String] -> String
 formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
