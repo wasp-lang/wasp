@@ -69,7 +69,7 @@ showRunConfigUrls appSpec config =
           if url /= localUrl then " (local: " ++ styleLiteral (showUrl localUrl) ++ ")" else ""
         ]
 
-    showDatabaseUrl url = " ℹ Managed dev database: " ++ url
+    showDatabaseUrl url = "  Managed dev database: " ++ styleLiteral url
 
     -- The server and client URLs have different expectations for trailing
     -- slashes, so for display consistency we just ensure they both have it.
