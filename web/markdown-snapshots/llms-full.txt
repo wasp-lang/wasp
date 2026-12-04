@@ -407,22 +407,8 @@ Wasp installs as a dependency of each project, the `@wasp/wasp` package, with th
 
 You don't need a global install to use Wasp. If you prefer shorter commands, like `wasp start` instead of `npm run dev`, install the Wasp CLI globally:
 
-**npm**
-
-```shell
+```sh
 npm i -g @wasp/cli@latest
-```
-
-**pnpm**
-
-```shell
-pnpm add --global @wasp/cli@latest
-```
-
-**Bun**
-
-```shell
-bun add --global @wasp/cli@latest
 ```
 
 Inside a project, it runs the project's own Wasp version. Read more in [Global CLI](https://wasp.sh/docs/advanced/cli#global-cli).
@@ -450,7 +436,7 @@ pnpm add --save-exact @wasp/wasp@x.y.z
 **Bun**
 
 ```shell
-bun add --save-exact @wasp/wasp@x.y.z
+bun add --exact @wasp/wasp@x.y.z
 ```
 
 Check the [migration guide](https://wasp.sh/docs/migration-guide) before upgrading to a new minor version.
@@ -12028,7 +12014,7 @@ In an existing project, Wasp looks for the package manager in this order:
 
 If none of them say anything, Wasp uses npm. If they name a package manager that Wasp doesn't support, Wasp stops with an error.
 
-Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp never installs packages itself, so you run the install command after you change `package.json` or pull your teammates' changes.
+Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
 
 When you build your app, `npm run build` copies the lockfile and the settings files of your package manager into the build. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
 
@@ -14295,22 +14281,8 @@ The `wasp` package on npm is not Wasp. In a project with installed dependencies,
 
 The global Wasp CLI is optional. Install it if you prefer typing `wasp <command>` directly, from any directory:
 
-**npm**
-
-```shell
+```sh
 npm i -g @wasp/cli@latest
-```
-
-**pnpm**
-
-```shell
-pnpm add --global @wasp/cli@latest
-```
-
-**Bun**
-
-```shell
-bun add --global @wasp/cli@latest
 ```
 
 Inside a project, the global CLI hands each command over to the project's own Wasp, so it always runs the `@wasp/wasp` version from your `package.json`.
@@ -14357,6 +14329,8 @@ COMMANDS
            Available starter templates are: basic, minimal, saas.
         --install|--no-install
            Installs the project's dependencies, or doesn't, without asking.
+        --package-manager <name>
+           Package manager of the new project: npm, pnpm, bun. Defaults to the one that ran Wasp.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -17594,53 +17568,24 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 The global Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package. It doesn't hand commands over to your project's Wasp, so `wasp start` would keep running Wasp 0.26 on your migrated project:
 
-**npm**
-
-```shell
+```sh
 npm uninstall -g @wasp.sh/wasp-cli
-```
-
-**pnpm**
-
-```shell
-pnpm remove --global @wasp.sh/wasp-cli
-```
-
-**Bun**
-
-```shell
-bun remove --global @wasp.sh/wasp-cli
 ```
 
 **If you don't want a global Wasp CLI, you can skip the rest of this step.** Your project's `@wasp/wasp` dependency brings the Wasp CLI, and you run it through npm (see [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands)).
 
 To keep typing `wasp <command>`, install the new package. If you skipped the uninstall above, npm fails here with an `EEXIST` error:
 
-**npm**
-
-```shell
+```sh
 npm i -g @wasp/cli@0.27
-```
-
-**pnpm**
-
-```shell
-pnpm add --global @wasp/cli@0.27
-```
-
-**Bun**
-
-```shell
-bun add --global @wasp/cli@0.27
 ```
 
 #### 3. Update your `package.json` {#depend-on-wasp}
 
 Make these changes:
 
-- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field. Wasp's generated code is no longer a package in `node_modules`. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency.
-- Remove the `wasp` dependency. Wasp's generated code is no longer a package in `node_modules`. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Update the Prisma packages to 6.19.3, Vite to 8.4, and `@types/node` to 26. Wasp requires `@types/node` to match the Node.js major version.
 - Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
 - Add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands).
@@ -17654,8 +17599,7 @@ Make these changes:
     ".wasp/out/sdk/wasp"
   ],
   "dependencies": {
-    "@prisma/client": "5.19.1", // if already present
-    "wasp": "file:.wasp/out/sdk/wasp"
+    "@prisma/client": "5.19.1" // if already present
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -31464,7 +31408,7 @@ Mocks the response of one of your app's [custom APIs](https://wasp.sh/docs/featu
 
 ###### route
 
-[`Route`](https://wasp.sh/docs/api/wasp/client#route)
+[`Route`](#route-1)
 
 The HTTP method and path of the API.
 
@@ -31506,7 +31450,7 @@ Wasp registers an [MSW](https://mswjs.io/) request handler that responds to all 
 
 ###### query
 
-[`Query`](https://wasp.sh/docs/api/wasp/client/auth#query)<`Input`, `Output`>
+[`Query`](#query)<`Input`, `Output`>
 
 The Query to mock. It can be one from `wasp/client/operations`, or `getMe` from `wasp/client/auth`.
 
@@ -31663,6 +31607,158 @@ const { result } = renderHook(() => useTaskCount(), {
   wrapper: WaspTestWrapper,
 });
 ```
+
+### Referenced Types
+
+#### HttpMethod
+
+##### Enumeration Members
+
+###### Delete
+
+> **Delete**: `"DELETE"`
+
+###### Get
+
+> **Get**: `"GET"`
+
+###### Head
+
+> **Head**: `"HEAD"`
+
+###### Patch
+
+> **Patch**: `"PATCH"`
+
+###### Post
+
+> **Post**: `"POST"`
+
+###### Put
+
+> **Put**: `"PUT"`
+
+---
+
+#### ClientOperation
+
+> **ClientOperation**<`Input`, `Output`> = [`IfAny`](#ifany)<`Input`, (`args?`) => `Promise`<`Output`>, [`ClientOperationWithNonAnyInput`](#clientoperationwithnonanyinput)<`Input`, `Output`>>
+
+##### Type Parameters
+
+###### Input {#input}
+
+`Input`
+
+###### Output {#output}
+
+`Output`
+
+---
+
+#### ClientOperationWithNonAnyInput
+
+> **ClientOperationWithNonAnyInput**<`Input`, `Output`> = \[`Input`] *extends* \[`never`] ? (`args?`) => `Promise`<`Output`> : \[`Input`] *extends* \[`void`] ? () => `Promise`<`Output`> : (`args`) => `Promise`<`Output`>
+
+##### Type Parameters
+
+###### Input {#input-1}
+
+`Input`
+
+###### Output {#output-1}
+
+`Output`
+
+---
+
+#### IfAny
+
+> **IfAny**<`Value`, `Then`, `Else`> = `0` *extends* `1` & `Value` ? `Then` : `Else`
+
+##### Type Parameters
+
+###### Value
+
+`Value`
+
+###### Then
+
+`Then`
+
+###### Else
+
+`Else`
+
+---
+
+#### Query {#query}
+
+> **Query**<`Input`, `Output`> = [`QueryFunction`](#queryfunction)<`Input`, `Output`> & [`QueryMetadata`](#querymetadata)
+
+The client Query object type. It's a callable Query function with some extra properties (metadata).
+
+##### Type Parameters
+
+###### Input {#input-2}
+
+`Input`
+
+###### Output {#output-2}
+
+`Output`
+
+---
+
+#### QueryFunction
+
+> **QueryFunction**<`Input`, `Output`> = [`ClientOperation`](#clientoperation)<`Input`, `Output`>
+
+The client Query function type.
+
+##### Type Parameters
+
+###### Input {#input-3}
+
+`Input`
+
+###### Output {#output-3}
+
+`Output`
+
+---
+
+#### QueryMetadata
+
+> **QueryMetadata** = `object`
+
+All extra properties (metadata) found on a Query object type.
+
+##### Properties
+
+###### queryCacheKey
+
+> **queryCacheKey**: `string`\[]
+
+###### route {#route}
+
+> **route**: [`Route`](#route-1)
+
+---
+
+#### Route {#route-1}
+
+> **Route** = `object`
+
+##### Properties
+
+###### method
+
+> **method**: [`HttpMethod`](#httpmethod)
+
+###### path
+
+> **path**: `string`
 
 
 ## @wasp/test-utils/config
