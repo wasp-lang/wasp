@@ -7,6 +7,7 @@
     "prisma": true
   },
   "dependencies": {
+    "@prisma/client": "6.19.3",
     "@wasp/wasp": "file:<dev-packages-dir>/wasp-wasp-0.27.0.tgz",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
