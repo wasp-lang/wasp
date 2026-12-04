@@ -39,6 +39,7 @@
 
  ℹ Client: http://localhost:31100/
  ℹ Server: http://localhost:31101/
+ ℹ Managed dev database: file:./dev.db
 <cut off: the app is running>
 [stderr]
 [  Wasp !] <output>
