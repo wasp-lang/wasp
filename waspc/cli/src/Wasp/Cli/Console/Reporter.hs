@@ -12,9 +12,9 @@ import qualified Wasp.Message as Msg
 data Reporter = Reporter
   { send :: Msg.Message -> IO (),
     -- | Runs a step of work and tells the user how it goes. It takes the text
-    -- to show while the step runs and the text to show once it succeeds. A
-    -- step that fails says nothing of its own, and its error passes on
-    -- unchanged.
+    -- to show while the step runs and the text to show once it succeeds. With
+    -- an empty running text, nothing is shown while the step runs. A step
+    -- that fails says nothing of its own, and its error passes on unchanged.
     --
     -- Record dot syntax doesn't work on this field, so call it as
     -- @runTaskWithStatusReport reporter@.
