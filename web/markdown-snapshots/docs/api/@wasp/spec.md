@@ -1916,7 +1916,7 @@ export default app({
 
 Function that sets up and returns a configured Prisma Client instance. Use this to add Prisma logging or client extensions.
 
-See Prisma's [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging) and [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions) docs.
+See Prisma's [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) and [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) docs.
 
 ###### Example
 
