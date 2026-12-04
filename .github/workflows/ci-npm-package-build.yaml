@@ -97,7 +97,7 @@ jobs:
           cat "$PACKAGES_INPUT_DATA_FILE_PATH" # For debugging purposes
 
       - name: Install dependencies for script
-        run: pnpm install --filter "@wasp/cli..."
+        run: pnpm install
 
       - name: Build the CLI package
         run: pnpm --filter "@wasp/cli..." run build
