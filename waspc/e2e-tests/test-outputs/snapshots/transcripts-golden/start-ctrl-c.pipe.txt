@@ -1,7 +1,6 @@
 [stdout]
 Starting compilation and setup phase. Hold tight...
 ▶ Compiling wasp project...
-▶ 
 
 [  Wasp  ] <output>
 ✔ Successfully completed npm install.

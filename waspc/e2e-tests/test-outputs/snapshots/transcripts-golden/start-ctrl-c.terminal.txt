@@ -1,7 +1,6 @@
 [terminal]
 Starting compilation and setup phase. Hold tight...
 ▶ Compiling wasp project...
-▶ 
 
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m  <ESC>[33m]<ESC>[0m <output>
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m <ESC>[1m<ESC>[31m!<ESC>[0m<ESC>[33m]<ESC>[0m <output>
@@ -17,5 +16,6 @@ Listening for file changes...
 Starting up generated project...
  ℹ Client: http://localhost:31110/
  ℹ Server: http://localhost:31111/
+ ℹ Managed dev database: file:./dev.db
 [exit code]
 130
