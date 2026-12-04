@@ -36,9 +36,15 @@ makeShellReporter shell outputStyle =
     runTask runningText successText failedText task =
       fst
         <$> generalBracket
-          (liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText)
-          (\_ taskExitCase -> liftIO $ reportTaskEnd successText failedText taskExitCase)
+          (liftIO $ announceTask runningText)
+          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd successText failedText taskExitCase)
           (const task)
+
+    -- The interactive reporter shows a running task on the live line, which
+    -- leaves nothing behind. The plain one writes a line that stays.
+    (announceTask, concludeTask) = case outputStyle of
+      Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
+      Plain -> (Shell.writeLine shell . renderTaskStart outputStyle, return ())
 
     reportTaskEnd :: String -> String -> ExitCase a -> IO ()
     reportTaskEnd successText failedText = \case
