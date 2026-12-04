@@ -39,7 +39,7 @@ Install the Sentry SDKs:
 Wasp calls the `onError` functions with every unexpected error on the [server](../../advanced/server-customization/server-config.md#handling-unexpected-errors) and the [client](../../advanced/client-customization/client-config.md#handling-unexpected-errors). Add both to your `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { onClientError } from "./src/clientSentry" with { type: "ref" };
 import { onServerError } from "./src/serverSentry" with { type: "ref" };
 
@@ -145,7 +145,7 @@ REACT_APP_SENTRY_CLIENT_DSN=https://your-client-dsn@sentry.io/your-project-id
 Create an API endpoint that throws an error:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec";
+import { api, app } from "wasp/spec";
 import { testError } from "./src/apis" with { type: "ref" };
 
 export default app({

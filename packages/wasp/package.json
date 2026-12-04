@@ -26,11 +26,19 @@
   },
   "exports": {
     "./package.json": "./package.json",
-    "./internal/run-spec": "./scripts/run-spec.js"
+    "./internal/run-spec": "./scripts/run-spec.js",
+    "./internal/link-dependencies": "./scripts/link-dependencies.js",
+    "./vite": {
+      "types": "./lib/vite.d.ts",
+      "default": "./lib/vite.js"
+    },
+    "./tsconfig.paths.json": "./tsconfig.paths.json"
   },
   "files": [
     "bin.js",
-    "scripts"
+    "lib",
+    "scripts",
+    "tsconfig.paths.json"
   ],
   "peerDependencies": {
     "@sendgrid/mail": "^7.7.0",
@@ -96,7 +104,7 @@
   },
   "//": [
     "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
-    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that npm installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions. See \"The peer dependencies of Wasp\" in packages/README.md.",
+    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that the package manager installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions. See \"The peer dependencies of Wasp\" in packages/README.md.",
     "The optional `peerDependencies` are the packages that only a certain feature needs. A project lists them itself once its app uses the feature. See packages/README.md for details."
   ]
 }

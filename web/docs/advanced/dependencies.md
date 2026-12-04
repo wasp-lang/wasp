@@ -1,7 +1,7 @@
 ---
-title: "Dependencies: npm packages and overrides in Wasp"
+title: "Dependencies: npm packages, package managers and overrides in Wasp"
 sidebar_label: Dependencies
-description: Add npm packages to a Wasp project in package.json, install the packages Wasp features need, override a version Wasp manages with npm overrides, and change the 7-day min-release-age.
+description: Add npm packages to a Wasp project in package.json, use npm, pnpm, or Bun, install the packages Wasp features need, override a version Wasp manages, and change the 7-day minimum release age.
 ---
 
 import FeaturePackages from '../_feature-packages.md';
@@ -12,7 +12,7 @@ In a Wasp project, dependencies are defined in a standard way for JavaScript pro
 
 ### Adding a New Dependency
 
-To add a new package, like `date-fns` (a great date handling library), you use `npm`:
+To add a new package, like `date-fns` (a great date handling library), you use your package manager:
 
 <PackageManagerCommand npm="npm install date-fns" />
 
@@ -20,12 +20,57 @@ This command will add the package in the `dependencies` section of your `package
 
 You will notice that `package.json` already lists some packages, like `@wasp/wasp` and `react`. The `@wasp/wasp` version sets your project's Wasp version, so change it only when you upgrade Wasp. Wasp uses the other packages internally, so don't remove them.
 
+### Package managers {#package-managers}
+
+Wasp works with npm, pnpm, and Bun. It doesn't work with Yarn.
+
+When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`.
+
+In an existing project, Wasp looks for the package manager in this order:
+
+1. The `packageManager` and `devEngines.packageManager` fields of your `package.json`.
+2. The files of a package manager in your project, like `pnpm-workspace.yaml`, `package-lock.json`, `pnpm-lock.yaml`, or `bun.lock`.
+3. The same fields and files in the workspace root, if your project is part of a monorepo.
+4. The package manager that ran Wasp, e.g. pnpm for `pnpm run dev`.
+
+If none of them say anything, Wasp uses npm. If they name a package manager that Wasp doesn't support, Wasp stops with an error.
+
+Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
+
+When you build your app, <InlineWaspCommand command="wasp build" /> copies the lockfile and the settings files of your package manager into the build. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
+
+To move an existing project to another package manager:
+
+1. Delete `node_modules` and the old lockfile.
+2. If your `package.json` has a `packageManager` or `devEngines.packageManager` field, change it to the new package manager. Wasp reads these fields first.
+3. Move the settings of the old package manager. New npm projects come with an `.npmrc` file and an `allowScripts` field in `package.json`. In pnpm, both go into `pnpm-workspace.yaml`:
+
+   ```yaml title="pnpm-workspace.yaml"
+   minimumReleaseAge: 10080
+   minimumReleaseAgeExclude:
+     - "@wasp/*"
+   allowBuilds:
+     "@prisma/client": true
+     "@prisma/engines": true
+     esbuild: true
+     fsevents: true
+     prisma: true
+   strictDepBuilds: false
+   ```
+
+   Bun needs neither of them to run Wasp.
+
+4. Add `@prisma/client` to your `package.json`, in the version of your `prisma` package, if it isn't there yet.
+5. Install the packages with the new package manager, and commit its lockfile.
+
 ### Using Packages that are Already Used by Wasp Internally
 
-Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm ls <package>` to see which version of a package is installed and what requires it.
+Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. Your project gets them through `@wasp/wasp`, so your package manager installs them.
+
+To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, or the same command of your package manager, to see which version of a package is installed and what requires it.
 
 :::warning
-Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
+Wasp brings these packages as peer dependencies. With npm, don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`. With pnpm, keep `autoInstallPeers` on, which is its default.
 :::
 
 ### Packages that Wasp features need {#feature-packages}
@@ -34,7 +79,7 @@ Some Wasp features need extra packages, like `lucia` for auth. You install them 
 
 <FeaturePackages />
 
-If you forget one, Wasp stops with an error that names the package and the command:
+If you forget one, Wasp stops with an error that names the package and the command of your package manager:
 
 ```
 Your app uses jobs, so it needs pg-boss. Run `npm install "pg-boss@^8.4.2"`.
@@ -65,7 +110,7 @@ If you find the need to override any dependency, we'd appreciate for you to [pos
 
 :::
 
-To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field. If you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
+To override a dependency that Wasp uses, use the overrides of your package manager. npm and Bun read the [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field of `package.json`, and pnpm reads [`overrides`](https://pnpm.io/settings#overrides) in `pnpm-workspace.yaml`. With npm, if you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
 
 <Tabs>
   <TabItem value="before" label="Before">
@@ -97,12 +142,14 @@ To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.np
 
 ### Supply Chain Protection
 
-New Wasp projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default. This prevents npm from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
+New npm projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default, and new pnpm projects have the same setting, [`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage), in `pnpm-workspace.yaml`. This prevents the package manager from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
 
-The same `.npmrc` excludes Wasp's own `@wasp/*` packages with `min-release-age-exclude[]=@wasp/*`, so you can upgrade Wasp on the day a release comes out. Keep this line when you edit the file.
+The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on the day a release comes out. Keep that setting when you edit the file.
 
-If you need to install a recently published package, you can temporarily override this by passing the flag directly:
+New Bun projects don't get this setting.
 
-<PackageManagerCommand npm="npm install some-package --min-release-age=0" />
+If you need to install a recently published package, adjust the value in that file. With npm, you can also override it for one command by passing the flag directly:
 
-Or you can adjust the value in your project's `.npmrc` file.
+```sh
+npm install some-package --min-release-age=0
+```

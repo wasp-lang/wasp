@@ -20,10 +20,10 @@ getUsedOptionalFeaturesWithNpmDeps spec = filter (`isFeatureUsed` spec) optional
 getNpmDepsOfUsedOptionalFeatures :: AppSpec -> [Npm.Dependency.Dependency]
 getNpmDepsOfUsedOptionalFeatures = concatMap getAllNpmDepsOfOptionalFeature . getUsedOptionalFeaturesWithNpmDeps
 
--- | The optional peer dependencies of \@wasp/wasp. npm doesn't install them on
--- its own, so a project lists the ones its app's features need, and npm checks
--- their versions. A test keeps this list in sync with
--- @packages/wasp/package.json@.
+-- | The optional peer dependencies of \@wasp/wasp. The package manager doesn't
+-- install them on its own, so a project lists the ones its app's features need,
+-- and the package manager checks their versions. A test keeps this list in sync
+-- with @packages/wasp/package.json@.
 allOptionalFeaturesNpmDeps :: [Npm.Dependency.Dependency]
 allOptionalFeaturesNpmDeps = concatMap getAllNpmDepsOfOptionalFeature optionalFeaturesWithNpmDeps
 

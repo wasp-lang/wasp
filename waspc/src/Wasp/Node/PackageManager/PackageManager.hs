@@ -44,7 +44,7 @@ defaultPackageManager :: PackageManager
 defaultPackageManager = npmPackageManager
 
 supportedPackageManagers :: [PackageManager]
-supportedPackageManagers = [npmPackageManager]
+supportedPackageManagers = [npmPackageManager, pnpmPackageManager, bunPackageManager]
 
 parsePackageManagerExecutableName :: String -> Maybe PackageManager
 parsePackageManagerExecutableName packageManagerExecutableName =

@@ -3,17 +3,22 @@ import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 import { type ReactNode } from "react";
 import {
-  assertHasEveryPackageManagerCommand,
   getCommandFromChildren,
   PACKAGE_MANAGER_TAB_GROUP_ID,
   PACKAGE_MANAGERS,
   type PackageManagerCommands,
   type PackageManagerName,
 } from "./packageManagers";
+import { fromNpmCommand } from "./toPackageManagerCommands";
 
-/** Gets the command either as props or as children. */
+/**
+ * Gets the npm command either as a prop or as children. The commands of the
+ * other package managers follow from it. Pass another package manager's
+ * command only when it isn't what follows.
+ */
 export type PackageManagerCommandProps =
-  | (PackageManagerCommands & { children?: never })
+  | (Pick<PackageManagerCommands, "npm"> &
+      Partial<PackageManagerCommands> & { children?: never })
   | (Partial<Record<PackageManagerName, never>> & { children: string });
 
 /**
@@ -32,11 +37,19 @@ export default function PackageManagerCommand({
   children,
   ...commandProps
 }: PackageManagerCommandProps): ReactNode {
-  const commands = {
-    npm: getCommandFromChildren("PackageManagerCommand", children),
+  const npmCommand =
+    commandProps.npm ??
+    getCommandFromChildren("PackageManagerCommand", children);
+  // MDX props aren't type-checked, so a missing command only shows up here.
+  if (!npmCommand) {
+    throw new Error(
+      `PackageManagerCommand is missing the npm command in ${JSON.stringify(commandProps)}.`,
+    );
+  }
+  const commands: PackageManagerCommands = {
+    ...fromNpmCommand(npmCommand),
     ...commandProps,
-  } as PackageManagerCommands;
-  assertHasEveryPackageManagerCommand("PackageManagerCommand", commands);
+  };
 
   const distinctCommands = new Set(
     PACKAGE_MANAGERS.map(({ name }) => commands[name]),

@@ -11,6 +11,7 @@ import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Node.PackageManager (PackageManager, detectProjectPackageManagerOrDefault, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.WaspNpmPackage
@@ -39,59 +40,60 @@ instance Requirable WaspNpmPackageAvailable where
     ValidNodeAndProjectPackageManager <- require
 
     cliVersion <- liftIO getWaspCliNpmPackageVersion
-    declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion
-    installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir
+    packageManager <- liftIO $ detectProjectPackageManagerOrDefault waspProjectDir
+    declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir packageManager cliVersion
+    installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir packageManager
 
     unless (doesVersionMatchDeclaredVersion declaredVersion installedVersion)
       $ throwError
-      $ staleInstallError declaredVersion installedVersion
+      $ staleInstallError packageManager declaredVersion installedVersion
 
     when (cliVersion /= installedVersion) $ do
       isRunByNpmPackage <- liftIO isRunByWaspCliNpmPackage
       throwError $
         if isRunByNpmPackage
-          then waspNpmPackageVersionMismatchError installedVersion cliVersion
-          else directRunError cliVersion installedVersion
+          then waspNpmPackageVersionMismatchError packageManager installedVersion cliVersion
+          else directRunError packageManager cliVersion installedVersion
 
     return WaspNpmPackageAvailable
     where
-      staleInstallError :: String -> SV.Version -> CommandError
-      staleInstallError declaredVersion installedVersion =
-        outOfDateError $
+      staleInstallError :: PackageManager -> String -> SV.Version -> CommandError
+      staleInstallError packageManager declaredVersion installedVersion =
+        outOfDateError packageManager $
           "The package.json asks for "
             ++ styleCode (waspNpmPackageName ++ " " ++ declaredVersion)
             ++ ", but node_modules has "
             ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
             ++ "."
 
-      waspNpmPackageVersionMismatchError :: SV.Version -> SV.Version -> CommandError
-      waspNpmPackageVersionMismatchError installedVersion cliVersion =
-        outOfDateError $
+      waspNpmPackageVersionMismatchError :: PackageManager -> SV.Version -> SV.Version -> CommandError
+      waspNpmPackageVersionMismatchError packageManager installedVersion cliVersion =
+        outOfDateError packageManager $
           "node_modules has "
             ++ styleCode (waspNpmPackageName ++ " " ++ show installedVersion)
             ++ ", but "
             ++ styleCode (waspCliNpmPackageName ++ " " ++ show cliVersion)
             ++ "."
 
-      outOfDateError :: String -> CommandError
-      outOfDateError reason =
+      outOfDateError :: PackageManager -> String -> CommandError
+      outOfDateError packageManager reason =
         CommandError "The installed Wasp is out of date" $
-          reason ++ " Run " ++ styleCode "npm install" ++ " to update it."
+          reason ++ " Run " ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager) ++ " to update it."
 
       -- Only the \@wasp/cli npm package hands over to the project's Wasp.
-      directRunError :: SV.Version -> SV.Version -> CommandError
-      directRunError cliVersion installedVersion =
+      directRunError :: PackageManager -> SV.Version -> SV.Version -> CommandError
+      directRunError packageManager cliVersion installedVersion =
         CommandError "Wasp version mismatch" $
           "This project uses Wasp "
             ++ show installedVersion
             ++ ", but you ran the Wasp binary "
             ++ show cliVersion
             ++ " directly. Run "
-            ++ styleCode "npm run wasp -- <command>"
+            ++ styleCode (showPackageManagerCommand $ makeRunScriptCommand packageManager "wasp" ["<command>"])
             ++ " instead."
 
-getDeclaredWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> SV.Version -> Command String
-getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
+getDeclaredWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> PackageManager -> SV.Version -> Command String
+getDeclaredWaspNpmPackageVersion waspProjectDir packageManager cliVersion =
   liftIO (getWaspNpmPackageDeclaration waspProjectDir) >>= \case
     Left parseError -> throwError $ CommandError "Couldn't read package.json" parseError
     Right (DeclaredInDependencies version) -> return version
@@ -109,7 +111,7 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
           ++ " in your "
           ++ styleCode "package.json"
           ++ " and run "
-          ++ styleCode "npm install"
+          ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager)
           ++ ". If you're upgrading from Wasp 0.26, follow the migration guide: "
           ++ "https://wasp.sh/docs/0.27/migration-guide#depend-on-wasp"
 
@@ -126,8 +128,8 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
           ++ styleCode "package.json"
           ++ ". It brings your app's runtime dependencies."
 
-getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> Command SV.Version
-getInstalledWaspNpmPackageVersion waspProjectDir =
+getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> PackageManager -> Command SV.Version
+getInstalledWaspNpmPackageVersion waspProjectDir packageManager =
   liftIO (tryGettingInstalledWaspNpmPackageVersion waspProjectDir) >>= \case
     Right version -> return version
     Left WaspNpmPackageNotInstalled -> throwError notInstalledError
@@ -136,12 +138,12 @@ getInstalledWaspNpmPackageVersion waspProjectDir =
     notInstalledError :: CommandError
     notInstalledError =
       CommandError "Wasp is not installed" $
-        "Run " ++ styleCode "npm install" ++ " to install it."
+        "Run " ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager) ++ " to install it."
 
     brokenInstallError :: String -> CommandError
     brokenInstallError reason =
       CommandError "The installed Wasp is broken" $
         "Run "
-          ++ styleCode "npm install"
+          ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager)
           ++ " to reinstall it.\nDetails: "
           ++ reason

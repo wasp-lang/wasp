@@ -9,45 +9,19 @@ import qualified Data.Map as M
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
-  ( DependencyType (..),
-    inDependency,
-  )
 import Wasp.Generator.OptionalFeatureNpmDeps (getUsedOptionalFeaturesWithNpmDeps)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, npmInstallCommands)
+import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
 import qualified Wasp.Generator.OptionalFeatureNpmDeps.Common as OptionalFeatureNpmDeps
-import Wasp.Generator.SdkGenerator.Common (sdkPackageName, sdkPackageSpecifier)
+import Wasp.Node.PackageManager (PackageManager)
 import qualified Wasp.Validator as V
 
 dependenciesValidator :: AS.AppSpec -> V.Validator P.PackageJson
-dependenciesValidator spec =
-  V.all
-    [ sdkDepValidator,
-      usedOptionalFeaturesNpmDepsValidator
-    ]
-  where
-    -- The user's code and the generated code import the generated SDK as a
-    -- package, so the project has to depend on it.
-    sdkDepValidator :: V.Validator P.PackageJson
-    sdkDepValidator = inDependency Runtime sdkPackageName $ \case
-      Just specifier | specifier == sdkPackageSpecifier -> V.success
-      _ ->
-        V.failure $
-          "Your code imports the code Wasp generates as the "
-            ++ show sdkPackageName
-            ++ " package. Add `"
-            ++ show sdkPackageName
-            ++ ": "
-            ++ show sdkPackageSpecifier
-            ++ "` to \"dependencies\" and run `npm install`."
-
-    usedOptionalFeaturesNpmDepsValidator :: V.Validator P.PackageJson
-    usedOptionalFeaturesNpmDepsValidator = V.all $ optionalFeatureNpmDepsValidator <$> getUsedOptionalFeaturesWithNpmDeps spec
+dependenciesValidator spec = V.all $ optionalFeatureNpmDepsValidator (AS.packageManager spec) <$> getUsedOptionalFeaturesWithNpmDeps spec
 
 -- | Checks that the project lists the packages of a feature the app uses. The
 -- peer dependencies already take care of their versions.
-optionalFeatureNpmDepsValidator :: OptionalFeatureNpmDeps -> V.Validator P.PackageJson
-optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
+optionalFeatureNpmDepsValidator :: PackageManager -> OptionalFeatureNpmDeps -> V.Validator P.PackageJson
+optionalFeatureNpmDepsValidator packageManager optionalFeatureNpmDeps packageJson
   | null missingDeps && null missingDevDeps = V.success
   | otherwise =
       V.failure $
@@ -67,5 +41,6 @@ optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
       not $ any (M.member $ Npm.Dependency.name dep) [P.dependencies packageJson, P.devDependencies packageJson]
 
     installCommands =
-      npmInstallCommands
+      makeAddNpmDepsCommands
+        packageManager
         optionalFeatureNpmDeps {OptionalFeatureNpmDeps.dependencies = missingDeps, OptionalFeatureNpmDeps.devDependencies = missingDevDeps}

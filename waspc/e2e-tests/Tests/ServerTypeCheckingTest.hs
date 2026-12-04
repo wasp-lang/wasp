@@ -101,7 +101,7 @@ serverTypeCheckingTest =
     serverFeaturesWithoutAuthMainWaspTs :: T.Text
     serverFeaturesWithoutAuthMainWaspTs =
       [trimming|
-        import { action, api, apiNamespace, app, crud, job, page, query, route } from "@wasp/spec";
+        import { action, api, apiNamespace, app, crud, job, page, query, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import {
           cleanUpTasks,

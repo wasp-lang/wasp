@@ -11,18 +11,18 @@ The most important ones are:
 - `@wasp/server`, `@wasp/client` and `@wasp/sdk`
   - They each encapsulate a part of every Wasp app. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
 - `@wasp/spec`
-  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
+  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files as `wasp/spec`.
 
 Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
-Wasp projects in this repo depend on the gitignored dev tarballs under `waspc/.dev-packages/`.
+The Wasp projects in this repo, the examples, are part of the pnpm workspace and depend on `@wasp/wasp` through `workspace:*`.
 
-`mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
+Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on the gitignored dev tarballs under `waspc/.dev-packages/`. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
 
 > [!WARNING]
-> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It forces `npm` to reinstall the dev tarballs.
+> After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
 
 ### Using the dev Wasp through mise
 
@@ -55,7 +55,6 @@ Then add the package to:
   - For a CLI command, the `dependencies` of `cli/package.json`.
   - For code that the generated app imports in every app, the `dependencies` of `sdk/package.json`, `client/package.json` or `server/package.json`.
   - For code that only some apps need, like `@wasp/test-utils`, the optional `peerDependencies` of `wasp/package.json`. See [The optional peer dependencies of Wasp](#the-optional-peer-dependencies-of-wasp) below.
-- The `overrides` of the example apps (dev tarballs).
 
 If `waspc` runs the package:
 
@@ -67,7 +66,11 @@ If `waspc` runs the package:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still lists the packages that only the generated SDK imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+Under pnpm, the generated code in `.wasp/out/` can't see packages that the project doesn't list itself. So Wasp links the three packages and what they bring into `.wasp/out/node_modules` on every compile. See `sdk/src/node/sdk/dependencyLinks.ts`.
+
+`@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
+
+TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 

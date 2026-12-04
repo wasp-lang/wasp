@@ -94,23 +94,25 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
 
--- | TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps stop
--- depending on dev tarballs, and only projects that the dev CLI creates
--- outside the repo do.
---
--- Whether the project depends on \@wasp/wasp through a `file:` tarball. Only
+-- | Whether the project depends on the unreleased \@wasp/wasp: through a
+-- `file:` tarball, or through the pnpm workspace of the Wasp repo. Only
 -- projects that develop Wasp itself do (see @Wasp.Cli.DevWaspNpmPackages@).
 dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
 dependsOnDevWaspNpmPackages packageJson =
   any
-    (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
+    (maybe False (\specifier -> any (`isPrefixOf` specifier) devSpecifierPrefixes) . M.lookup waspNpmPackageName)
     [PJ.dependencies packageJson, PJ.devDependencies packageJson]
+  where
+    devSpecifierPrefixes = ["file:", "workspace:"]
 
 -- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript
   = WaspSpecAnalyzerScript
   | WaspDeployScript
   | WaspStudioScript
+  | -- | Links the packages that come with \@wasp/wasp into the generated app
+    -- dir, where the generated code finds them under any package manager.
+    WaspDependencyLinksScript
 
 -- | Runs the script from the project's \@wasp/wasp, or from the \@wasp/cli it brings.
 -- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
@@ -123,6 +125,7 @@ waspNpmPackageScriptCommand script args =
       WaspSpecAnalyzerScript -> importFromWaspNpmPackage "internal/run-spec"
       WaspDeployScript -> importFromWaspCliNpmPackage "internal/run-deploy"
       WaspStudioScript -> importFromWaspCliNpmPackage "internal/run-studio"
+      WaspDependencyLinksScript -> importFromWaspNpmPackage "internal/link-dependencies"
 
     importFromWaspNpmPackage :: String -> String
     importFromWaspNpmPackage exportName =

@@ -4,9 +4,11 @@ module Wasp.Project.ExternalConfig
   )
 where
 
+import Control.Arrow (left)
 import StrongPath (Abs, Dir, Path')
-import Validation (validationToEither)
+import Validation (eitherToValidation, validationToEither)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJson)
+import Wasp.Node.PackageManager (PackageManager, detectProjectPackageManager, getUnsupportedPackageManagerErrorMessage)
 import Wasp.Project.Common
   ( CompileError,
     TsConfigPaths (..),
@@ -18,8 +20,9 @@ import Wasp.Project.ExternalConfig.SrcTsConfig (parseAndValidateSrcTsConfig)
 import Wasp.Project.ExternalConfig.ViteConfig (validateViteConfig)
 import Wasp.Project.ExternalConfig.WaspTsConfig (parseAndValidateWaspTsConfig)
 
-newtype ExternalConfigs = ExternalConfigs
-  { _packageJson :: PackageJson
+data ExternalConfigs = ExternalConfigs
+  { _packageJson :: PackageJson,
+    _packageManager :: PackageManager
   }
   deriving (Show)
 
@@ -35,11 +38,13 @@ parseAndValidateExternalConfigs waspDir TsConfigPaths {srcTsConfig, waspTsConfig
   maybeWaspTsConfigOrErrors <- traverse (parseAndValidateWaspTsConfig waspDir) waspTsConfig
   maybeRootTsConfigOrErrors <- traverse (parseAndValidateRootTsConfig waspDir) rootTsConfig
   unitOrViteConfigErrors <- validateViteConfig waspDir
+  packageManagerOrErrors <- eitherToValidation . left (pure . getUnsupportedPackageManagerErrorMessage) <$> detectProjectPackageManager waspDir
 
   return
     $ validationToEither
     $ ExternalConfigs
       <$> packageJsonOrErrors
+      <*> packageManagerOrErrors
       <* srcTsConfigOrErrors
       <* sequenceA maybeWaspTsConfigOrErrors
       <* sequenceA maybeRootTsConfigOrErrors

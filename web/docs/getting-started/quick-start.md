@@ -145,7 +145,7 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
 
 ### Installation {#detailed-installation}
 
-Wasp installs as an npm dependency of each project, the `@wasp/wasp` package. Read how to run the CLI in [Running Wasp commands](../advanced/cli.md#running-wasp-commands).
+Wasp installs as a dependency of each project, the `@wasp/wasp` package, with the [package manager](../advanced/dependencies.md#package-managers) you use. Read how to run the CLI in [Running Wasp commands](../advanced/cli.md#running-wasp-commands).
 
 #### Installing Wasp globally {#global-cli}
 
@@ -153,7 +153,9 @@ You don't need a global install to use Wasp. If you prefer shorter commands, lik
 
 <Trackable event="Install Command: Copy">
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 </Trackable>
 

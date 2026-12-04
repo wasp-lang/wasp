@@ -138,7 +138,7 @@ waspDbSeedTest =
     mainWaspTsWithSingleSeed :: T.Text
     mainWaspTsWithSingleSeed =
       [trimming|
-        import { app, page, route } from "@wasp/spec";
+        import { app, page, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { $seedScriptThatPopulatesTasksTableName } from "./src/db/$seedScriptThatPopulatesTasksTableName" with { type: "ref" };
 
@@ -158,7 +158,7 @@ waspDbSeedTest =
     mainWaspTsWithMultipleSeeds :: T.Text
     mainWaspTsWithMultipleSeeds =
       [trimming|
-        import { app, page, route } from "@wasp/spec";
+        import { app, page, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { $seedScriptThatPopulatesTasksTableName } from "./src/db/$seedScriptThatPopulatesTasksTableName" with { type: "ref" };
         import { $seedScriptThatAssertsTasksTableIsEmptyName } from "./src/db/$seedScriptThatAssertsTasksTableIsEmptyName" with { type: "ref" };
@@ -240,7 +240,7 @@ waspDbSeedTest =
     mainWaspTsWithServerEnvSeed :: T.Text
     mainWaspTsWithServerEnvSeed =
       [trimming|
-        import { app, page, route } from "@wasp/spec";
+        import { app, page, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { $seedScriptThatAssertsServerEnvName } from "./src/db/$seedScriptThatAssertsServerEnvName" with { type: "ref" };
 
@@ -271,7 +271,7 @@ waspDbSeedTest =
     mainWaspTsWithGetTasksQuery :: T.Text -> T.Text
     mainWaspTsWithGetTasksQuery getTasksEntities =
       [trimming|
-        import { app, page, query, route } from "@wasp/spec";
+        import { app, page, query, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { getTasks } from "./src/getTasks" with { type: "ref" };
         import { $seedScriptThatDoesNothingName } from "./src/db/$seedScriptThatDoesNothingName" with { type: "ref" };

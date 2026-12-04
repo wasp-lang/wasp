@@ -19,15 +19,15 @@ This project uses the Wasp framework.
 ### Running Wasp
 
 - Prefer using `package.json` scripts.
-- Prefer `npm run wasp --` over `npx wasp`. In a fresh clone, `npx wasp` downloads an unrelated npm package named `wasp`.
+- Run Wasp with `pnpm run wasp <command>`. Don't run `wasp` with a package runner like `npx`. In a fresh clone, that downloads an unrelated package named `wasp`.
 
 ### Fresh checkout
 
-- Run `npm install` before other Wasp commands in a fresh clone or worktree.
+- Run `mise run build` before other Wasp commands in a fresh clone or worktree. The example is part of the repo's pnpm workspace, so this builds Wasp from source and installs the example's dependencies.
 - Set up `.env.server` and `.env.client` from the example files or the project README.
-- Run `npm run wasp -- db migrate-dev --db-image pgvector/pgvector:pg18`. Pass `--db-image pgvector/pgvector:pg18` to the other commands that automatically start the development database too, e.g. `npm run dev -- --db-image pgvector/pgvector:pg18`.
+- Run `pnpm run wasp db migrate-dev --db-image pgvector/pgvector:pg18`. Pass `--db-image pgvector/pgvector:pg18` to the other commands that automatically start the development database too, e.g. `npm run dev -- --db-image pgvector/pgvector:pg18`.
 
 ### Verification
 
-- Run `npm run wasp -- compile` to check if app is valid.
+- Run `pnpm run wasp compile` to check if app is valid.
 - Do not run `tsc` directly for validation.

@@ -15,7 +15,7 @@ Entry points:
 - `@wasp/sdk`
 - `@wasp/sdk/node`
 - `@wasp/sdk/browser`
-- `@wasp/sdk/node/vite`
+- `@wasp/sdk/node/sdk`
 
 Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
 

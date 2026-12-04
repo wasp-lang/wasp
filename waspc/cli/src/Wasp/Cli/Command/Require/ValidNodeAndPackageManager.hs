@@ -45,10 +45,8 @@ instance Requirable ValidNodeAndInvokingPackageManager where
     ValidNodeAndInvokingPackageManager
       <$> (liftIO detectInvokingSupportedPackageManager >>= validateNodeAndPackageManager)
     where
-      -- TODO: Temporary. Fail on an unsupported invoking package manager once
-      -- Wasp supports more than npm. Until then that would also fail for
-      -- anything that runs Wasp from a script of another package manager,
-      -- like our own CI.
+      -- TODO: Temporary. Fail on an unsupported invoking package manager,
+      -- unless `wasp new` got `--package-manager`, which decides instead.
       detectInvokingSupportedPackageManager =
         Right . fromRight defaultPackageManager <$> detectInvokingPackageManager
 
@@ -66,6 +64,5 @@ validateNodeAndPackageManager = \case
   where
     getVersionChecks packageManager =
       NodeVersion.checkUserNodeMeetsWaspRequirements
-        -- TODO: Decide the minimum versions of the other package managers
-        -- before Wasp supports them.
+        -- TODO: Decide the minimum versions of pnpm and Bun.
         : [NodeVersion.checkUserNpmMeetsWaspRequirements | packageManager == npmPackageManager]

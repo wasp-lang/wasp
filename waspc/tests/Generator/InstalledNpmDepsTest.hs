@@ -9,23 +9,26 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (Spec, describe, it, shouldReturn)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
+import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import qualified Wasp.AppSpec.Core.Decl as AS.Decl
+import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.InstalledNpmDeps (findNotInstalledNpmDeps)
+import Wasp.Generator.OptionalFeatureNpmDeps (getNpmDepsOfUsedOptionalFeatures)
 
 spec_findNotInstalledNpmDeps :: Spec
 spec_findNotInstalledNpmDeps =
   describe "findNotInstalledNpmDeps" $ do
-    it "finds the Wasp SDK in the project's node_modules" $
+    it "finds a feature's packages in the project's node_modules" $
       withWorkspace $ \_ projectDir -> do
-        installSdk projectDir
+        installFeaturePackages projectDir
         findNotInstalledNpmDeps (appSpecIn projectDir) `shouldReturn` []
-    it "finds the Wasp SDK hoisted to a parent dir's node_modules" $
+    it "finds a feature's packages hoisted to a parent dir's node_modules" $
       withWorkspace $ \workspaceDir projectDir -> do
-        installSdk workspaceDir
+        installFeaturePackages workspaceDir
         findNotInstalledNpmDeps (appSpecIn projectDir) `shouldReturn` []
-    it "reports the Wasp SDK when no node_modules has it" $
+    it "reports a feature's packages when no node_modules has them" $
       withWorkspace $ \_ projectDir ->
-        findNotInstalledNpmDeps (appSpecIn projectDir) `shouldReturn` ["wasp"]
+        findNotInstalledNpmDeps (appSpecIn projectDir) `shouldReturn` featurePackageNames
   where
     -- An npm workspace with the Wasp project in `apps/web`.
     withWorkspace test =
@@ -35,16 +38,19 @@ spec_findNotInstalledNpmDeps =
         createDirectoryIfMissing True projectDir
         test workspaceDir projectDir
 
-    installSdk dir = createDirectoryIfMissing True $ dir </> "node_modules" </> "wasp"
+    installFeaturePackages dir =
+      mapM_ (\packageName -> createDirectoryIfMissing True $ dir </> "node_modules" </> packageName) featurePackageNames
+
+    featurePackageNames = Npm.Dependency.name <$> getNpmDepsOfUsedOptionalFeatures (appSpecIn "/")
 
     appSpecIn projectDir =
       Fixtures.basicAppSpec
         { AS.waspProjectDir = fromJust $ SP.parseAbsDir projectDir,
-          -- No features, so the Wasp SDK is the only package it looks for.
-          AS.decls = [AS.Decl.makeDecl appWithoutFeatures]
+          AS.decls = [AS.Decl.makeDecl appWithEmailSender]
         }
 
-    appWithoutFeatures =
+    -- The email sender is the only feature, so its packages are the only ones it looks for.
+    appWithEmailSender =
       AS.App.App
         { AS.App.name = "TestApp",
           AS.App.title = "Test App",
@@ -54,6 +60,7 @@ spec_findNotInstalledNpmDeps =
           AS.App.client = Nothing,
           AS.App.auth = Nothing,
           AS.App.head = Nothing,
-          AS.App.emailSender = Nothing,
+          AS.App.emailSender =
+            Just AS.EmailSender.EmailSender {AS.EmailSender.provider = AS.EmailSender.SMTP, AS.EmailSender.defaultFrom = Nothing},
           AS.App.webSocket = Nothing
         }

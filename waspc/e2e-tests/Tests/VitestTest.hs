@@ -65,7 +65,7 @@ vitestTest =
     mainWaspTs :: T.Text
     mainWaspTs =
       [trimming|
-        import { app, page, query, route } from "@wasp/spec";
+        import { app, page, query, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -142,7 +142,7 @@ vitestTest =
       [trimming|
         import { waspTestConfig } from "@wasp/test-utils/config";
         import { defineConfig } from "vitest/config";
-        import { wasp } from "wasp/client/vite";
+        import { wasp } from "@wasp/wasp/vite";
 
         export default defineConfig({
           plugins: [wasp()],

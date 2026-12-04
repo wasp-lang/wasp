@@ -4,12 +4,15 @@ module Wasp.Node.PackageManager.Command
     makeInstallCommand,
     makeLockedInstallCommand,
     makeAddPackagesCommand,
+    makeAddExactPackagesCommand,
     makeRunScriptCommand,
+    showPackageManagerCommand,
   )
 where
 
 import Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
+    bunPackageManager,
     npmPackageManager,
     pnpmPackageManager,
     yarnBerryPackageManager,
@@ -20,6 +23,10 @@ data PackageManagerCommand = PackageManagerCommand
     arguments :: [String]
   }
   deriving (Eq, Show)
+
+-- | The command as the user would type it in a shell.
+showPackageManagerCommand :: PackageManagerCommand -> String
+showPackageManagerCommand command = unwords $ command.executable : command.arguments
 
 -- | The command that installs the project's packages.
 makeInstallCommand :: PackageManager -> PackageManagerCommand
@@ -40,17 +47,28 @@ data DependencyType = RuntimeDependency | DevelopmentDependency
 -- project's package.json and installs them.
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> PackageManagerCommand
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
-  makeCommand packageManager $ [subcommand] ++ developmentFlag ++ packageSpecifiers
+  makeCommand packageManager $ [getAddSubcommand packageManager] ++ developmentFlag ++ packageSpecifiers
   where
-    subcommand
-      | packageManager == npmPackageManager = "install"
-      | otherwise = "add"
-
     developmentFlag = case dependencyType of
       RuntimeDependency -> []
       DevelopmentDependency
         | packageManager `elem` [npmPackageManager, pnpmPackageManager] -> ["--save-dev"]
         | otherwise -> ["--dev"]
+
+-- | Like 'makeAddPackagesCommand' for runtime dependencies, but the
+-- package.json gets the exact versions instead of ranges.
+makeAddExactPackagesCommand :: PackageManager -> [String] -> PackageManagerCommand
+makeAddExactPackagesCommand packageManager packageSpecifiers =
+  makeCommand packageManager $ [getAddSubcommand packageManager, exactFlag] ++ packageSpecifiers
+  where
+    exactFlag
+      | packageManager == bunPackageManager = "--exact"
+      | otherwise = "--save-exact"
+
+getAddSubcommand :: PackageManager -> String
+getAddSubcommand packageManager
+  | packageManager == npmPackageManager = "install"
+  | otherwise = "add"
 
 -- | The command that runs a script of the project's package.json with the
 -- arguments.

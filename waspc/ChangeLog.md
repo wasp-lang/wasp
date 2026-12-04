@@ -12,11 +12,13 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp projects no longer use npm workspaces. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- `package.json` no longer lists the `wasp` dependency. `tsconfig.src.json` and `tsconfig.wasp.json` now extend `@wasp/wasp/tsconfig.paths.json` instead, and can't set `paths` of their own. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp projects now list the packages that only some features need, like `lucia` for auth or `pg-boss` for jobs, in their `package.json`. Wasp's compiler names the missing ones and the command that installs them. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp no longer runs `npm install` after compiling a project. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp now requires Node.js >=26.13.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329))
-- The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
+- The Wasp Spec is now imported from `wasp/spec` (previously `@wasp.sh/spec`). ([#5159](https://github.com/wasp-lang/wasp/pull/5159), [#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))
 - Wasp now uses Prisma 6. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
 - Running `npx prisma db seed` manually was unsupported and no longer works. Use `wasp db seed` instead. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
@@ -31,10 +33,11 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp start` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
 - Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
-- Wasp now fails loudly when it detectes pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
+- Wasp now fails loudly when it detects Yarn, which it doesn't support. ([#5623](https://github.com/wasp-lang/wasp/pull/5623), [#5408](https://github.com/wasp-lang/wasp/pull/5408))
 
 ### 🎉 New Features
 
+- Wasp projects can now use pnpm or Bun instead of npm. `wasp new` sets the project up for the package manager that ran it (e.g. pnpm for `pnpm dlx @wasp/cli new`), or for the one from `--package-manager`. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - The server and the client now share one `HttpError` class, exported from `wasp/errors`. Client code can check for it with `instanceof`, and read the response's headers from its `response`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s status code is now available as `status`. `statusCode` still works, but is deprecated. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))

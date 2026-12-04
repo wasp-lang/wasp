@@ -182,7 +182,6 @@ library
     Wasp.Env
     Wasp.ExternalConfig.Npm.Dependency
     Wasp.ExternalConfig.Npm.PackageJson
-    Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     Wasp.ExternalConfig.TsConfig
     Wasp.Generator
     Wasp.Generator.AuthProviders
@@ -208,6 +207,7 @@ library
     Wasp.Generator.FileDraft.TextFileDraft
     Wasp.Generator.FileDraft.Writable
     Wasp.Generator.FileDraft.WritableMonad
+    Wasp.Generator.ImportAliases
     Wasp.Generator.InstalledNpmDeps
     Wasp.Generator.JsImport
     Wasp.Generator.Monad
@@ -228,9 +228,8 @@ library
     Wasp.Generator.SdkGenerator.Client.OperationsGenerator
     Wasp.Generator.SdkGenerator.Client.RouterGenerator
     Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualUserModulesPluginG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFiles.VirtualRoutesG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFilesG
     Wasp.Generator.SdkGenerator.Client.VitePluginG
     Wasp.Generator.SdkGenerator.Common
     Wasp.Generator.SdkGenerator.CrudG
@@ -457,7 +456,9 @@ library cli-lib
     Wasp.Cli.Command.CreateNewProject.ArgumentsParser
     Wasp.Cli.Command.CreateNewProject.AvailableTemplates
     Wasp.Cli.Command.CreateNewProject.Common
-    Wasp.Cli.Command.CreateNewProject.NpmInstall
+    Wasp.Cli.Command.CreateNewProject.InstallDependencies
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
     Wasp.Cli.Command.CreateNewProject.ProjectDescription
     Wasp.Cli.Command.CreateNewProject.StarterTemplates
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled
@@ -498,6 +499,7 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.Project
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
+    Wasp.Cli.Command.Version
     Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
@@ -510,6 +512,7 @@ library cli-lib
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
+    Wasp.Cli.PnpmWorkspaceFile
     Wasp.Cli.Port
     Wasp.Cli.ProjectLock
     Wasp.Cli.ProjectLock.Data
@@ -576,7 +579,6 @@ test-suite waspc-tests
     AppSpec.FromJSONTest
     AppSpec.ValidTest
     EnvTest
-    ExternalConfig.Npm.PackageJson.DepValidatorsTest
     ExternalConfig.Npm.PackageJsonTest
     Fixtures.AppSpec
     Fixtures.Paths
@@ -587,6 +589,7 @@ test-suite waspc-tests
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest
+    Generator.ImportAliasesTest
     Generator.InstalledNpmDepsTest
     Generator.JsImportTest
     Generator.MockWritableMonad
@@ -671,14 +674,17 @@ test-suite wasp-cli-tests
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
+    text,
     time,
     waspc,
 
   other-modules:
     Paths_waspc
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.PnpmWorkspaceFileTest
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest

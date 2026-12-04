@@ -72,7 +72,7 @@ Let's start with the `main.wasp.ts` file: it is the central spec file of your ap
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "RecipeApp",
@@ -114,7 +114,7 @@ We do that by defining Operations, in this case, a Query `getRecipes` and Action
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "@wasp/spec"
+import { action, app, query } from "wasp/spec"
 import { getRecipes, addRecipe } from "./src/recipe/operations" with { type: "ref" }
 
 export default app({
@@ -152,7 +152,7 @@ For the end, let's create a home page of our app.
 First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { HomePage } from "./src/pages/HomePage" with { type: "ref" }
 
 export default app({
@@ -240,10 +240,24 @@ Let's create and run our first Wasp app in 2 short steps:
 
 1. **To create a new app on Linux / macOS / WSL (Windows), open your terminal and run:**
 
+   **Package manager**
+
    **npm**
 
    ```shell
    npx @wasp/cli@latest new
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm dlx @wasp/cli@latest new
+   ```
+
+   **Bun**
+
+   ```shell
+   bunx @wasp/cli@latest new
    ```
 
    **Global CLI**
@@ -256,11 +270,27 @@ Let's create and run our first Wasp app in 2 short steps:
 
 2. **Then, run the app:**
 
+   **Package manager**
+
    **npm**
 
    ```shell
    cd <my-project-name>
    npm run dev
+   ```
+
+   **pnpm**
+
+   ```shell
+   cd <my-project-name>
+   pnpm run dev
+   ```
+
+   **Bun**
+
+   ```shell
+   cd <my-project-name>
+   bun run dev
    ```
 
    **Global CLI**
@@ -289,8 +319,22 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
    **Other Agents (Cursor, Codex, Gemini, Copilot, OpenCode, etc.):**
 
+   **npm**
+
    ```shell
    npx skills add wasp-lang/wasp-agent-plugins
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm dlx skills add wasp-lang/wasp-agent-plugins
+   ```
+
+   **Bun**
+
+   ```shell
+   bunx skills add wasp-lang/wasp-agent-plugins
    ```
 
    **Initialize the plugin / skills:** Invoke the `/wasp-plugin-init` skill to add Wasp knowledge to your agent's memory file (e.g. `CLAUDE.md`, `AGENTS.md`):
@@ -357,13 +401,13 @@ Check NVM repo for more details: <https://github.com/nvm-sh/nvm>.
 
 #### Installation {#detailed-installation}
 
-Wasp installs as an npm dependency of each project, the `@wasp/wasp` package. Read how to run the CLI in [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands).
+Wasp installs as a dependency of each project, the `@wasp/wasp` package, with the [package manager](https://wasp.sh/docs/advanced/dependencies#package-managers) you use. Read how to run the CLI in [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands).
 
 ##### Installing Wasp globally {#global-cli}
 
 You don't need a global install to use Wasp. If you prefer shorter commands, like `wasp start` instead of `npm run dev`, install the Wasp CLI globally:
 
-```shell
+```sh
 npm i -g @wasp/cli@latest
 ```
 
@@ -377,8 +421,22 @@ Check out the **[Legacy installer guide](https://wasp.sh/docs/guides/legacy/inst
 
 To switch a project to another Wasp version, change its `@wasp/wasp` dependency:
 
+**npm**
+
 ```shell
 npm install --save-exact @wasp/wasp@x.y.z
+```
+
+**pnpm**
+
+```shell
+pnpm add --save-exact @wasp/wasp@x.y.z
+```
+
+**Bun**
+
+```shell
+bun add --exact @wasp/wasp@x.y.z
 ```
 
 Check the [migration guide](https://wasp.sh/docs/migration-guide) before upgrading to a new minor version.
@@ -460,10 +518,24 @@ Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments
 
 Use this template:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npx @wasp/cli@latest new <project-name> -t saas
+```
+
+**pnpm**
+
+```shell
+pnpm dlx @wasp/cli@latest new <project-name> -t saas
+```
+
+**Bun**
+
+```shell
+bunx @wasp/cli@latest new <project-name> -t saas
 ```
 
 **Global CLI**
@@ -482,10 +554,24 @@ When you run it for the first time, it opens on a welcome page that walks you th
 
 Use this template:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npx @wasp/cli@latest new <project-name> -t basic
+```
+
+**pnpm**
+
+```shell
+pnpm dlx @wasp/cli@latest new <project-name> -t basic
+```
+
+**Bun**
+
+```shell
+bunx @wasp/cli@latest new <project-name> -t basic
 ```
 
 **Global CLI**
@@ -502,10 +588,24 @@ A minimal starter template that features just a single page. Perfect for startin
 
 Use this template:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npx @wasp/cli@latest new <project-name> -t minimal
+```
+
+**pnpm**
+
+```shell
+pnpm dlx @wasp/cli@latest new <project-name> -t minimal
+```
+
+**Bun**
+
+```shell
+bunx @wasp/cli@latest new <project-name> -t minimal
 ```
 
 **Global CLI**
@@ -554,8 +654,22 @@ We recommend installing with `project` scope so the settings are committed to gi
 
 Run the following command and select all the skills:
 
+**npm**
+
 ```shell
 npx skills add wasp-lang/wasp-agent-plugins
+```
+
+**pnpm**
+
+```shell
+pnpm dlx skills add wasp-lang/wasp-agent-plugins
+```
+
+**Bun**
+
+```shell
+bunx skills add wasp-lang/wasp-agent-plugins
 ```
 
 ### Setup
@@ -603,10 +717,24 @@ You can find the complete code of the app we're about to build in [the TodoApp e
 
 To setup a new Wasp project, run the following command in your terminal:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npx @wasp/cli@latest new TodoApp -t minimal
+```
+
+**pnpm**
+
+```shell
+pnpm dlx @wasp/cli@latest new TodoApp -t minimal
+```
+
+**Bun**
+
+```shell
+bunx @wasp/cli@latest new TodoApp -t minimal
 ```
 
 **Global CLI**
@@ -619,11 +747,27 @@ We are using the `minimal` template because we're going to implement the app fro
 
 Enter the newly created directory and start the development server:
 
+**Package manager**
+
 **npm**
 
 ```shell
 cd TodoApp
 npm run dev
+```
+
+**pnpm**
+
+```shell
+cd TodoApp
+pnpm run dev
+```
+
+**Bun**
+
+```shell
+cd TodoApp
+bun run dev
 ```
 
 **Global CLI**
@@ -704,7 +848,7 @@ The file exports your app's top-level configuration and a collection of specific
 The default `main.wasp.ts` file generated with `wasp new` on the previous page looks like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 // This is a reference to your MainPage component.
 // Read more about how Wasp references your code in the section below.
 import { MainPage } from "./src/MainPage" with { type: "ref" }
@@ -748,7 +892,7 @@ In the next section, we'll explore how **route** and **page** work together to b
 In the default `main.wasp.ts` file created by `wasp new`, there is a **page** and a **route** spec:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 
 export default app({
@@ -800,7 +944,7 @@ This happens when the TypeScript Language Server gets out of sync with the curre
 To add more pages, you can add another route to your spec. You can even add parameters to the URL path, using [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments). Let's test this out by adding a new page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { HelloPage } from "./src/HelloPage" with { type: "ref" }
 
 export default app({
@@ -945,7 +1089,7 @@ Since `src/HelloPage.tsx` no longer exists, remove its route from the `main.wasp
 Your Wasp file should now look like this:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 
 export default app({
@@ -987,10 +1131,24 @@ Read more about how Wasp Entities work in the [Entities](https://wasp.sh/docs/fe
 
 To update the database schema to include this entity, run:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -1003,10 +1161,24 @@ You'll need to do this any time you change an entity's definition. It instructs 
 
 To take a look at the database and the new `Task` entity, run:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db studio
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db studio
+```
+
+**Bun**
+
+```shell
+bun run wasp db studio
 ```
 
 **Global CLI**
@@ -1044,7 +1216,7 @@ We'll create a new Query called `getTasks`. We'll need to declare the Query in t
 We need to add a **query** specification to `main.wasp.ts` so that Wasp knows it exists:
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec"
+import { app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { getTasks } from "./src/queries" with { type: "ref" }
 
@@ -1196,7 +1368,7 @@ Creating an Action is very similar to creating a Query.
 We must first declare the Action in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
+import { action, app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { getTasks } from "./src/queries" with { type: "ref" }
 import { createTask } from "./src/actions" with { type: "ref" }
@@ -1348,7 +1520,7 @@ Solution
 Declaring the Action in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
+import { action, app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { getTasks } from "./src/queries" with { type: "ref" }
 import { createTask, updateTask } from "./src/actions" with { type: "ref" }
@@ -1466,14 +1638,28 @@ model User {
 
 Auth needs the `lucia` package in your project, so install it:
 
+**npm**
+
 ```shell
 npm install lucia@3
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3
+```
+
+**Bun**
+
+```shell
+bun add lucia@3
 ```
 
 Next, tell Wasp to use full-stack [authentication](https://wasp.sh/docs/features/auth/overview):
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
+import { action, app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { getTasks } from "./src/queries" with { type: "ref" }
 import { createTask, updateTask } from "./src/actions" with { type: "ref" }
@@ -1501,10 +1687,24 @@ export default app({
 
 Don't forget to update the database schema by running:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -1529,7 +1729,7 @@ Wasp also supports authentication using [email](https://wasp.sh/docs/features/au
 Wasp creates the login and signup forms for us, but we still need to define the pages to display those forms on. We'll start by declaring the pages in the Wasp file:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
+import { action, app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { SignupPage } from "./src/SignupPage" with { type: "ref" }
 import { LoginPage } from "./src/LoginPage" with { type: "ref" }
@@ -1596,7 +1796,7 @@ Since you are using TypeScript, you can benefit from using Wasp's type-safe `Lin
 We don't want users who are not logged in to access the main page, because they won't be able to create any tasks. So let's make the page private by requiring the user to be logged in:
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
+import { action, app, page, query, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { SignupPage } from "./src/SignupPage" with { type: "ref" }
 import { LoginPage } from "./src/LoginPage" with { type: "ref" }
@@ -1635,10 +1835,24 @@ Since we just added users, you don't have an account yet. Go to the signup page 
 
 Let's check out what the database looks like. Start the Prisma Studio:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db studio
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db studio
+```
+
+**Bun**
+
+```shell
+bun run wasp db studio
 ```
 
 **Global CLI**
@@ -1678,10 +1892,24 @@ model Task {
 
 As always, you must migrate the database after changing the Entities:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -1762,10 +1990,24 @@ With these changes, each user should have a list of tasks that only they can see
 
 Try playing around, adding a few users and some tasks for each of them. Then open the Prisma Studio:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db studio
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db studio
+```
+
+**Bun**
+
+```shell
+bun run wasp db studio
 ```
 
 **Global CLI**
@@ -1838,7 +2080,7 @@ You write the Wasp Spec in TypeScript, so you get out-of-the-box support in all 
 ### A quick example
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec";
+import { app, page, query, route } from "wasp/spec";
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -1855,7 +2097,7 @@ export default app({
 
 You build your app by:
 
-1. Importing the building blocks (`app`, `page`, `route`, `query`, ...) from `@wasp/spec`.
+1. Importing the building blocks (`app`, `page`, `route`, `query`, ...) from `wasp/spec`.
 2. Importing your own components and functions adding the import attribute `with { type: "ref" }`.
 3. Calling `app({ ... })` with your app's configuration, listing all the pages, routes, queries, actions, etc. in the `spec` property.
 4. Exporting the result as the **default export** of the file.
@@ -1902,10 +2144,10 @@ The vast majority of Wasp apps won't run into these limitations, so we recommend
 
 #### `ref` helper {#reference-objects}
 
-Use `ref(...)` when a direct reference import is not practical. Import `ref` from `@wasp/spec`, then pass it an import object with `import` (or `importDefault`) and `from`:
+Use `ref(...)` when a direct reference import is not practical. Import `ref` from `wasp/spec`, then pass it an import object with `import` (or `importDefault`) and `from`:
 
 ```ts title="main.wasp.ts"
-import { ref } from "@wasp/spec";
+import { ref } from "wasp/spec";
 
 export default app({
   // ...
@@ -1921,7 +2163,7 @@ export default app({
 The `from` path is relative to the `*.wasp.ts` file where you call `ref(...)` and must resolve inside your project's `src` directory.
 
 :::note[Limitation]
-You can't re-export `ref` from `@wasp/spec` (`export { ref } from "@wasp/spec"`). Import it first, then re-export it if needed.
+You can't re-export `ref` from `wasp/spec` (`export { ref } from "wasp/spec"`). Import it first, then re-export it if needed.
 :::
 
 ### Useful patterns
@@ -1933,7 +2175,7 @@ For larger apps you don't have to keep everything in `main.wasp.ts`. You can mov
 Each feature file exports it's own `Spec`:
 
 ```ts title="src/auth/auth.wasp.ts"
-import { page, route, type Spec } from "@wasp/spec";
+import { page, route, type Spec } from "wasp/spec";
 
 import { LoginPage } from "./LoginPage" with { type: "ref" };
 import { SignupPage } from "./SignupPage" with { type: "ref" };
@@ -1949,7 +2191,7 @@ The `Spec` annotation gives TypeScript enough information to validate the specif
 Then `main.wasp.ts` imports it and joins in into the `spec`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
+import { app, page, route } from "wasp/spec";
 
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 import { authSpec } from "./src/auth/auth.wasp";
@@ -2006,7 +2248,7 @@ A **page** is a React component that Wasp renders as a full screen of your app. 
 To show a page at a URL, call `route` with a unique name, the URL path, and the page to render. Wrap your React component with `page` to turn it into a page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { AboutPage } from "./src/AboutPage" with { type: "ref" }
 
@@ -2045,7 +2287,7 @@ Most apps have pages whose content depends on the URL, like `/photo/42`. Instead
 Use `:paramName` in a route path to match any value in that segment. Access the matched value in your page component with the `useParams` hook from `react-router`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
 
 export default app({
@@ -2072,7 +2314,7 @@ Read more in the [React Router docs on dynamic segments](https://reactrouter.com
 Append `?` to a path segment to make it optional. The route matches whether or not the segment is present:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
 
 export default app({
@@ -2105,7 +2347,7 @@ Read more in the [React Router docs on optional segments](https://reactrouter.co
 Use `/*` at the end of a route path to match any remaining path segments. Access the matched portion with the `'*'` param:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { FilesPage } from "./src/FilesPage" with { type: "ref" }
 
 export default app({
@@ -2215,7 +2457,7 @@ export function Navigation() {
 If your app uses [authentication](https://wasp.sh/docs/features/auth/overview), you can mark a page with `authRequired: true`. Wasp then shows the page only to logged-in users and redirects everyone else to the path defined in `auth.onAuthFailedRedirectTo`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
 
 export default app({
@@ -2247,7 +2489,7 @@ While Wasp checks whether the user is logged in, it shows a loading indicator in
 By default, Wasp renders each page on its own. To give every page a shared header, footer, or set of providers, declare a **root component** in the `client` config and render React Router's `Outlet` where the current page should go:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { Root } from "./src/Root" with { type: "ref" }
 
 export default app({
@@ -2301,7 +2543,7 @@ Read more in the [React docs on `<meta>`](https://react.dev/reference/react-dom/
 When a visitor opens a URL that no route matches, Wasp shows a generic error screen. To show your own "not found" page instead, add a route with a path of `/*`. The router picks the most specific matching route, so this route only renders when nothing else matches:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { NotFoundPage } from "./src/NotFoundPage" with { type: "ref" }
 
 export default app({
@@ -2320,7 +2562,7 @@ By default, Wasp splits and lazy-loads all pages. This means that, for example, 
 In most apps, you won't notice lazy loading at all. The page's code is usually small and downloads quickly. But when a page has a lot of code, or your users are on slow connections, navigating to it can feel sluggish: the previous page stays on screen until the new page's code arrives. If a page needs to render instantly, like one users open right after landing on your app, set the `lazy: false` option on its `route` spec to include it in the initial bundle:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
 
 export default app({
@@ -2341,7 +2583,7 @@ Disabling lazy loading means that this page's code will always be downloaded by 
 You can prerender specific routes at build time by setting the `prerender` property. This generates static HTML that is served immediately, giving faster load times and better SEO.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 
 export default app({
@@ -2579,7 +2821,7 @@ To create a Query in Wasp, we begin with a `query` spec.
 Let's declare two Queries - one to fetch all tasks, and another to fetch tasks based on a filter, such as whether a task is done:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
 
 export default app({
@@ -2890,7 +3132,7 @@ When a Query fails, `useQuery` retries it a few times before giving up. Client e
 In most cases, resources used in Queries will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your Query, add it to the `query` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
 
 export default app({
@@ -3009,7 +3251,7 @@ Once these two steps are completed, you can use the Action from anywhere in your
 To create an Action in Wasp, we begin with an `action` spec. Let's declare two Actions - one for creating a task, and another for marking tasks as done:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
 
 export default app({
@@ -3309,7 +3551,7 @@ To look at the [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Requ
 In most cases, resources used in Actions will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your Action, add it to the `action` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { createTask, markTaskAsDone } from "./src/actions" with { type: "ref" }
 
 export default app({
@@ -3466,7 +3708,7 @@ We can then define a new `crud` called `Tasks`.
 We specify to use the `Task` entity and we enable the `getAll`, `get`, `create` and `update` operations (let's say we don't need the `delete` operation).
 
 ```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec"
+import { app, crud } from "wasp/spec"
 import { createTask } from "./src/tasks" with { type: "ref" }
 
 export default app({
@@ -3513,7 +3755,7 @@ We are building a simple tasks app with username based auth
 We can start by running `wasp new tasksCrudApp` and then adding the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/LoginPage" with { type: "ref" }
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { SignupPage } from "./src/SignupPage" with { type: "ref" }
@@ -3565,7 +3807,7 @@ We can then run `npm run wasp -- db migrate-dev` to create the database and run 
 Let's add the following `crud` spec to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec"
+import { app, crud } from "wasp/spec"
 import { createTask } from "./src/tasks" with { type: "ref" }
 
 export default app({
@@ -3830,11 +4072,27 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
 npm run dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+pnpm run dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
+bun run dev
 ```
 
 **Global CLI**
@@ -3852,10 +4110,24 @@ To keep the database running across commands, run `npm run wasp -- db start` in 
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev -- --db-port 8080
+```
+
+**pnpm**
+
+```shell
+pnpm run dev --db-port 8080
+```
+
+**Bun**
+
+```shell
+bun run dev --db-port 8080
 ```
 
 **Global CLI**
@@ -3886,6 +4158,8 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
+**Package manager**
+
 **npm**
 
 ```shell
@@ -3902,6 +4176,42 @@ npm run wasp -- db start --db-image pgvector/pgvector:pg18
 
 # Use PostgreSQL version 15 (requires different volume path):
 npm run wasp -- db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
+```
+
+**pnpm**
+
+```shell
+# Use default PostgreSQL image:
+pnpm run wasp db start
+# Same as:
+pnpm run wasp db start --db-image postgres:18
+
+# Use PostgreSQL with PostGIS extension for geographic data:
+pnpm run wasp db start --db-image postgis/postgis:18-3.6
+
+# Use PostgreSQL with pgvector extension for AI embeddings:
+pnpm run wasp db start --db-image pgvector/pgvector:pg18
+
+# Use PostgreSQL version 15 (requires different volume path):
+pnpm run wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
+```
+
+**Bun**
+
+```shell
+# Use default PostgreSQL image:
+bun run wasp db start
+# Same as:
+bun run wasp db start --db-image postgres:18
+
+# Use PostgreSQL with PostGIS extension for geographic data:
+bun run wasp db start --db-image postgis/postgis:18-3.6
+
+# Use PostgreSQL with pgvector extension for AI embeddings:
+bun run wasp db start --db-image pgvector/pgvector:pg18
+
+# Use PostgreSQL version 15 (requires different volume path):
+bun run wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
 ```
 
 **Global CLI**
@@ -3944,10 +4254,24 @@ DATABASE_URL=<my-db-url> wasp ...
 
 This trick is useful for running a certain `wasp` command on a specific database. For example, you could do:
 
+**Package manager**
+
 **npm**
 
 ```shell
 DATABASE_URL=<production-db-url> npm run wasp -- db seed myProductionSeed
+```
+
+**pnpm**
+
+```shell
+DATABASE_URL=<production-db-url> pnpm run wasp db seed myProductionSeed
+```
+
+**Bun**
+
+```shell
+DATABASE_URL=<production-db-url> bun run wasp db seed myProductionSeed
 ```
 
 **Global CLI**
@@ -3975,6 +4299,8 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 
 2. Delete the old migrations, because PostgreSQL can't use SQLite migrations, and delete the SQLite database by running [`npm run wasp -- clean`](https://wasp.sh/docs/advanced/cli#project-commands). `npm run wasp -- clean` also deletes `node_modules`, so install the dependencies again:
 
+   **Package manager**
+
    **npm**
 
    ```shell
@@ -3983,12 +4309,46 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    npm install
    ```
 
+   **pnpm**
+
+   ```shell
+   rm -r migrations/
+   pnpm run wasp clean
+   pnpm install
+   ```
+
+   **Bun**
+
+   ```shell
+   rm -r migrations/
+   bun run wasp clean
+   bun install
+   ```
+
    **Global CLI**
+
+   **npm**
 
    ```shell
    rm -r migrations/
    wasp clean
    npm install
+   ```
+
+   **pnpm**
+
+   ```shell
+   rm -r migrations/
+   wasp clean
+   pnpm install
+   ```
+
+   **Bun**
+
+   ```shell
+   rm -r migrations/
+   wasp clean
+   bun install
    ```
 
 3. Run `npm run wasp -- db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
@@ -4009,7 +4369,7 @@ Seeding is most commonly used for:
 You can define as many **seed functions** as you want in an array under the `db.seeds` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { devSeedSimple, prodSeed } from "./src/dbSeeds" with { type: "ref" }
 
 export default app({
@@ -4089,10 +4449,24 @@ Run the command `npm run wasp -- db seed` and Wasp will ask you which seed funct
 
 Alternatively, run the command `npm run wasp -- db seed <seed-name>` to choose a specific seed function right away, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db seed devSeedSimple
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db seed devSeedSimple
+```
+
+**Bun**
+
+```shell
+bun run wasp db seed devSeedSimple
 ```
 
 **Global CLI**
@@ -4112,7 +4486,7 @@ You'll often want to call `npm run wasp -- db seed` right after you run `npm run
 Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { setUpPrisma } from "./src/prisma" with { type: "ref" }
 
 export default app({
@@ -4181,7 +4555,7 @@ Use one of the following commands to run the seed functions:
   This command runs the seed function with the specified name. Wasp derives this name from the imported function name you list in `db.seeds`. For example, to run the seed function `devSeedSimple` which was defined like this:
 
   ```ts title="main.wasp.ts"
-  import { app } from "@wasp/spec"
+  import { app } from "wasp/spec"
   import { devSeedSimple } from "./src/dbSeeds" with { type: "ref" }
 
   export default app({
@@ -4198,10 +4572,24 @@ Use one of the following commands to run the seed functions:
 
   Use the following command:
 
+  **Package manager**
+
   **npm**
 
   ```shell
   npm run wasp -- db seed devSeedSimple
+  ```
+
+  **pnpm**
+
+  ```shell
+  pnpm run wasp db seed devSeedSimple
+  ```
+
+  **Bun**
+
+  ```shell
+  bun run wasp db seed devSeedSimple
   ```
 
   **Global CLI**
@@ -4278,7 +4666,7 @@ Relationship between Wasp file and Prisma file
 Finally, Prisma models become Wasp Entities which can be then used in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { api, app, job, query } from "@wasp/spec"
+import { api, app, job, query } from "wasp/spec"
 import { fooBar } from "./src/apis" with { type: "ref" }
 import { getTasks } from "./src/queries" with { type: "ref" }
 import { foo } from "./src/workers/bar" with { type: "ref" }
@@ -4465,8 +4853,22 @@ Enabling auth for your app is optional.
 
 Auth needs the `lucia` package in your project. Install it if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3
+```
+
+**Bun**
+
+```shell
+bun add lucia@3
 ```
 
 Social auth methods, like `google` and `gitHub` below, also need the `arctic` package.
@@ -4474,7 +4876,7 @@ Social auth methods, like `google` and `gitHub` below, also need the `arctic` pa
 Then configure the `auth` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "MyApp",
@@ -4579,7 +4981,7 @@ When declaring a page, you can set the `authRequired` property.
 If you set it to `true`, only authenticated users can access the page. Unauthenticated users are redirected to a route defined by the `auth.onAuthFailedRedirectTo` field.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import Main from "./src/pages/Main" with { type: "ref" }
 
 export default app({
@@ -4646,7 +5048,7 @@ There are two ways to access the `user` object on the client:
 If the page's spec sets `authRequired` to `true`, the page's React component receives the `user` object as a prop. This is the simplest way to access the user inside an authenticated page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import Account from "./src/pages/Account" with { type: "ref" }
 
 export default app({
@@ -4758,7 +5160,7 @@ When users log in, Wasp creates a session for them and stores it in the database
 If you are saving a user's password in the database, you should **never** save it as plain text. You can use Wasp's helper functions for serializing and deserializing provider data which will automatically hash the password for you:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { updatePassword } from "./src/auth" with { type: "ref" }
 
 export default app({
@@ -4833,7 +5235,7 @@ Since Wasp's definition of valid email addresses is wider than the HTML5 grammar
 You can replace the default password rules with your own [Zod](https://zod.dev) schema. Set the `passwordValidationSchema` field on the `email` or `usernameAndPassword` auth method:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" }
 
 export default app({
@@ -4914,7 +5316,7 @@ First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `mai
 For example, if you are using [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview), you would add the `auth.methods.usernameAndPassword.userSignupFields` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { userSignupFields } from "./src/auth/signup" with { type: "ref" }
 
 export default app({
@@ -5165,7 +5567,7 @@ After Wasp generates the UI components for your auth, you can use it as is, or c
 Based on the authentication providers you enabled in your `main.wasp.ts` file, the Auth UI will show the corresponding UI (form and buttons). For example, if you enabled e-mail authentication:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "MyApp",
@@ -5187,7 +5589,7 @@ You'll get the following UI:
 And then if you enable Google and Github:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "MyApp",
@@ -5229,7 +5631,7 @@ Used with [Username & Password](https://wasp.sh/docs/features/auth/username-and-
 You can use the `LoginForm` component to build your login page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/LoginPage" with { type: "ref" }
 
 export default app({
@@ -5260,7 +5662,7 @@ Used with [Username & Password](https://wasp.sh/docs/features/auth/username-and-
 You can use the `SignupForm` component to build your signup page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { SignupPage } from "./src/SignupPage" with { type: "ref" }
 
 export default app({
@@ -5295,7 +5697,7 @@ If users forget their password, they can use this form to reset it.
 You can use the `ForgotPasswordForm` component to build your own forgot password page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { ForgotPasswordPage } from "./src/ForgotPasswordPage" with { type: "ref" }
 
 export default app({
@@ -5330,7 +5732,7 @@ After users click on the link in the email they receive after submitting the for
 You can use the `ResetPasswordForm` component to build your reset password page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { ResetPasswordPage } from "./src/ResetPasswordPage" with { type: "ref" }
 
 export default app({
@@ -5361,7 +5763,7 @@ After users sign up, they will receive an email with a link to this form where t
 You can use the `VerifyEmailForm` component to build your email verification page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { VerifyEmailPage } from "./src/VerifyEmailPage" with { type: "ref" }
 
 export default app({
@@ -5554,7 +5956,7 @@ To set up username authentication we need to:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { SignupPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring e-mail authentication
@@ -5577,14 +5979,28 @@ export default app({
 
 Auth needs the `lucia` package in your project. Install it if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3
+```
+
+**Bun**
+
+```shell
+bun add lucia@3
 ```
 
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -5627,7 +6043,7 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage, SignupPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -5898,7 +6314,7 @@ We'll need to take the following steps to set up email authentication:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { SignupPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring e-mail authentication
@@ -5924,14 +6340,28 @@ export default app({
 
 Auth needs the `lucia` package in your project. Install it if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3
+```
+
+**Bun**
+
+```shell
+bun add lucia@3
 ```
 
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -5988,7 +6418,7 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import {
   LoginPage,
   SignupPage,
@@ -6603,8 +7033,22 @@ Click on each provider for more details.
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 ### User Entity
@@ -6614,7 +7058,7 @@ Wasp requires you to declare a `userEntity` for all `auth` methods (social or ot
 Here's what the full setup looks like:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -6674,7 +7118,7 @@ model User {
 Declare an import under `auth.methods.google.userSignupFields` (the example assumes you're using Google):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { userSignupFields } from "./src/auth/google" with { type: "ref" }
 
 export default app({
@@ -6820,7 +7264,7 @@ Enabling GitHub Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -6842,14 +7286,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -6922,7 +7380,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -6984,7 +7442,7 @@ Running `npm run wasp -- db migrate-dev` and `npm run dev` should now give you a
 Add `gitHub: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7065,7 +7523,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/github" with { type: "ref" }
 
 export default app({
@@ -7160,7 +7618,7 @@ Enabling Google Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -7182,14 +7640,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7314,7 +7786,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -7376,7 +7848,7 @@ Running `npm run wasp -- db migrate-dev` and `npm run dev` should now give you a
 Add `google: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7444,7 +7916,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/google" with { type: "ref" }
 
 export default app({
@@ -7539,7 +8011,7 @@ Enabling Keycloak Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -7561,14 +8033,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7648,7 +8134,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -7708,7 +8194,7 @@ Running `npm run wasp -- db migrate-dev` and `npm run dev` should now give you a
 Add `keycloak: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7769,7 +8255,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/keycloak" with { type: "ref" }
 
 export default app({
@@ -7864,7 +8350,7 @@ Enabling Slack Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -7886,14 +8372,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Now let's properly configure the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -7969,7 +8469,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -8046,10 +8546,24 @@ After starting the tunnel, you will see your tunnel URL in the terminal. Go to t
 
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev -- --server-port 3001 --server-url https://<subdomain>.loca.lt
+```
+
+**pnpm**
+
+```shell
+pnpm run dev --server-port 3001 --server-url https://<subdomain>.loca.lt
+```
+
+**Bun**
+
+```shell
+bun run dev --server-port 3001 --server-url https://<subdomain>.loca.lt
 ```
 
 **Global CLI**
@@ -8063,7 +8577,7 @@ wasp start --server-port 3001 --server-url https://<subdomain>.loca.lt
 Add `slack: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -8147,7 +8661,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { config, userSignupFields } from "./src/auth/slack" with { type: "ref" }
 
 export default app({
@@ -8243,7 +8757,7 @@ Enabling Discord Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -8265,14 +8779,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -8339,7 +8867,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -8401,7 +8929,7 @@ Running `npm run wasp -- db migrate-dev` and `npm run dev` should now give you a
 Add `discord: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -8471,7 +8999,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/discord" with { type: "ref" }
 
 export default app({
@@ -8581,7 +9109,7 @@ Enabling Microsoft Authentication comes down to a series of steps:
 Here's a skeleton of what our `main.wasp.ts` should look like after we're done:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 // Configuring the social authentication
@@ -8603,14 +9131,28 @@ export default app({
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -8704,7 +9246,7 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LoginPage } from "./src/pages/auth" with { type: "ref" }
 
 export default app({
@@ -8766,7 +9308,7 @@ Running `npm run wasp -- db migrate-dev` and `npm run dev` should now give you a
 Add `microsoft: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -8828,7 +9370,7 @@ Wasp also lets you customize the configuration of the providers' settings using 
 Let's use this example to show both fields in action:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/microsoft" with { type: "ref" }
 
 export default app({
@@ -9235,7 +9777,7 @@ When you want to add authentication to your app, you need to specify the `userEn
 For example, you might set it to `User`:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -9396,7 +9938,7 @@ In the Advanced section you can see an example for [Email](https://wasp.sh/docs/
 Below is a simplified version of a custom signup action which you probably wouldn't use in your app but it shows you how you can use the `Auth` and `AuthIdentity` entities to create a custom signup action.
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { customSignup } from "./src/auth/signup" with { type: "ref" }
 
 export default app({
@@ -9562,7 +10104,7 @@ OAuth Flow with Hooks
 To use auth hooks, you must first declare them in the Wasp file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import {
   onBeforeSignup,
   onAfterSignup,
@@ -9607,7 +10149,7 @@ The `onBeforeSignup` hook can be useful if you want to reject a user based on so
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -9660,7 +10202,7 @@ Since the `onAfterSignup` hook receives the OAuth tokens, you can use this hook 
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onAfterSignup } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -9715,7 +10257,7 @@ The `onAfterEmailVerified` hook receives an `email` string and `user` object, th
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onAfterEmailVerified } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -9760,7 +10302,7 @@ The `onBeforeOAuthRedirect` hook can be useful if you want to save some data (e.
 Works with [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onBeforeOAuthRedirect } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -9805,7 +10347,7 @@ The `onBeforeLogin` hook can be useful if you want to reject a user based on som
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onBeforeLogin } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -9850,7 +10392,7 @@ Since the `onAfterLogin` hook receives the OAuth tokens, you can use it to updat
 Works with [Email](https://wasp.sh/docs/features/auth/email/overview) [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview) [Slack](https://wasp.sh/docs/features/auth/social-auth/slack) [Discord](https://wasp.sh/docs/features/auth/social-auth/discord) [Github](https://wasp.sh/docs/features/auth/social-auth/github) [Google](https://wasp.sh/docs/features/auth/social-auth/google) [Keycloak](https://wasp.sh/docs/features/auth/social-auth/keycloak) [Microsoft](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { onAfterLogin } from "./src/auth/hooks" with { type: "ref" }
 
 export default app({
@@ -10012,7 +10554,7 @@ Below you will find a starting point for creating your own actions. The given im
 #### Email
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
 import { customSignup } from "./src/auth/signup" with { type: "ref" }
 
@@ -10153,7 +10695,7 @@ export const customSignup: CustomSignup<
 #### Username and password
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
+import { action, app } from "wasp/spec"
 import { onBeforeSignup } from "./src/auth/hooks" with { type: "ref" }
 import { customSignup } from "./src/auth/signup" with { type: "ref" }
 
@@ -10271,7 +10813,7 @@ We suggest using the built-in field validators for your authentication flow. You
 With Wasp's email-sending feature, you can easily integrate email functionality into your web application.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10337,7 +10879,7 @@ To speed up development, Wasp offers a `Dummy` email sender that `console.log`s 
 Set the provider to `Dummy` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10352,15 +10894,31 @@ export default app({
 
 The SMTP provider needs the `nodemailer` and `@types/nodemailer` packages in your project:
 
+**npm**
+
 ```shell
 npm install nodemailer@8
 npm install --save-dev @types/nodemailer@8
 ```
 
+**pnpm**
+
+```shell
+pnpm add nodemailer@8
+pnpm add --save-dev @types/nodemailer@8
+```
+
+**Bun**
+
+```shell
+bun add nodemailer@8
+bun add --dev @types/nodemailer@8
+```
+
 First, set the provider to `SMTP` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10390,14 +10948,28 @@ Some hosting providers (for example, **Railway** on its free tier, or **Hetzner*
 
 The Mailgun provider needs the `mailgun.js` package in your project:
 
+**npm**
+
 ```shell
 npm install mailgun.js@10
+```
+
+**pnpm**
+
+```shell
+pnpm add mailgun.js@10
+```
+
+**Bun**
+
+```shell
+bun add mailgun.js@10
 ```
 
 Set the provider to `Mailgun` in the `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10439,14 +11011,28 @@ As of May 27, 2025, SendGrid has [retired its free plans](https://www.twilio.com
 
 The SendGrid provider needs the `@sendgrid/mail` package in your project:
 
+**npm**
+
 ```shell
 npm install @sendgrid/mail@7
+```
+
+**pnpm**
+
+```shell
+pnpm add @sendgrid/mail@7
+```
+
+**Bun**
+
+```shell
+bun add @sendgrid/mail@7
 ```
 
 Set the provider field to `SendGrid` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10473,14 +11059,28 @@ SENDGRID_API_KEY=
 
 The Resend provider needs the `resend` package in your project:
 
+**npm**
+
 ```shell
 npm install resend@6
+```
+
+**pnpm**
+
+```shell
+pnpm add resend@6
+```
+
+**Bun**
+
+```shell
+bun add resend@6
 ```
 
 Set the provider field to `Resend` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -10543,14 +11143,28 @@ Let's write an example Job that will print a message to the console and return a
 
 Jobs need the `pg-boss` package in your project, so install it first:
 
+**npm**
+
 ```shell
 npm install pg-boss@8
+```
+
+**pnpm**
+
+```shell
+pnpm add pg-boss@8
+```
+
+**Bun**
+
+```shell
+bun add pg-boss@8
 ```
 
 1. Start by creating a Job spec in your Wasp file:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
+import { app, job } from "wasp/spec"
 import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
 
 export default app({
@@ -10624,7 +11238,7 @@ In our example, `mySpecialJob` uses its argument, but your worker function doesn
 If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
+import { app, job } from "wasp/spec"
 import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
 
 export default app({
@@ -10769,14 +11383,28 @@ Let's go through setting up WebSockets step by step, starting with enabling WebS
 
 WebSockets need the Socket.IO packages in your project:
 
+**npm**
+
 ```shell
 npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
+
+**pnpm**
+
+```shell
+pnpm add socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
+
+**Bun**
+
+```shell
+bun add socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
 ```
 
 We specify that we are using WebSockets by adding `webSocket` to our `app` and providing the required `fn`. You can optionally change the auto-connect behavior.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { webSocketFn } from "./src/webSocket" with { type: "ref" }
 
 export default app({
@@ -10985,7 +11613,7 @@ After completing these two steps, you'll be able to call the API from the client
 First, we need to declare the API in the Wasp file and you can easily do this with the `api` function:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
+import { api, app } from "wasp/spec"
 import { fooBar } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -11046,7 +11674,7 @@ Let's say you wanted to create some `GET` route that would take an email address
 Define the API in Wasp:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
+import { api, app } from "wasp/spec"
 import { fooBar } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -11110,7 +11738,7 @@ You can do this by defining custom middleware for your APIs in the Wasp file.
 For example, an `apiNamespace` is a simple spec used to apply some `middlewareConfigFn` to all APIs under some specific path:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
+import { apiNamespace, app } from "wasp/spec"
 import { apiMiddleware } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -11139,7 +11767,7 @@ For more information about middleware configuration, please see: [Middleware Con
 In many cases, resources used in APIs will be [Entities](https://wasp.sh/docs/features/data/entities). To use an Entity in your API, add it to the `api` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
+import { api, app } from "wasp/spec"
 import { fooBar } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -11175,7 +11803,7 @@ You can use streaming responses to send data to the client in chunks as it becom
 To create a streaming API, write a function that uses Express response methods like `res.write()` and `res.end()`:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
+import { api, app } from "wasp/spec"
 import { getStreamingText } from "./src/streaming" with { type: "ref" }
 
 export default app({
@@ -11347,22 +11975,84 @@ In a Wasp project, dependencies are defined in a standard way for JavaScript pro
 
 #### Adding a New Dependency
 
-To add a new package, like `date-fns` (a great date handling library), you use `npm`:
+To add a new package, like `date-fns` (a great date handling library), you use your package manager:
+
+**npm**
 
 ```shell
 npm install date-fns
+```
+
+**pnpm**
+
+```shell
+pnpm add date-fns
+```
+
+**Bun**
+
+```shell
+bun add date-fns
 ```
 
 This command will add the package in the `dependencies` section of your `package.json` file.
 
 You will notice that `package.json` already lists some packages, like `@wasp/wasp` and `react`. The `@wasp/wasp` version sets your project's Wasp version, so change it only when you upgrade Wasp. Wasp uses the other packages internally, so don't remove them.
 
+#### Package managers
+
+Wasp works with npm, pnpm, and Bun. It doesn't work with Yarn.
+
+When you create a project, `npx @wasp/cli@latest new` sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`.
+
+In an existing project, Wasp looks for the package manager in this order:
+
+1. The `packageManager` and `devEngines.packageManager` fields of your `package.json`.
+2. The files of a package manager in your project, like `pnpm-workspace.yaml`, `package-lock.json`, `pnpm-lock.yaml`, or `bun.lock`.
+3. The same fields and files in the workspace root, if your project is part of a monorepo.
+4. The package manager that ran Wasp, e.g. pnpm for `pnpm run dev`.
+
+If none of them say anything, Wasp uses npm. If they name a package manager that Wasp doesn't support, Wasp stops with an error.
+
+Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
+
+When you build your app, `npm run build` copies the lockfile and the settings files of your package manager into the build. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
+
+To move an existing project to another package manager:
+
+1. Delete `node_modules` and the old lockfile.
+
+2. If your `package.json` has a `packageManager` or `devEngines.packageManager` field, change it to the new package manager. Wasp reads these fields first.
+
+3. Move the settings of the old package manager. New npm projects come with an `.npmrc` file and an `allowScripts` field in `package.json`. In pnpm, both go into `pnpm-workspace.yaml`:
+
+   ```yaml title="pnpm-workspace.yaml"
+   minimumReleaseAge: 10080
+   minimumReleaseAgeExclude:
+     - "@wasp/*"
+   allowBuilds:
+     "@prisma/client": true
+     "@prisma/engines": true
+     esbuild: true
+     fsevents: true
+     prisma: true
+   strictDepBuilds: false
+   ```
+
+   Bun needs neither of them to run Wasp.
+
+4. Add `@prisma/client` to your `package.json`, in the version of your `prisma` package, if it isn't there yet.
+
+5. Install the packages with the new package manager, and commit its lockfile.
+
 #### Using Packages that are Already Used by Wasp Internally
 
-Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. By default, you cannot specify a different version for these packages. If you try, you'll get an error telling you which version Wasp requires. Run `npm ls <package>` to see which version of a package is installed and what requires it.
+Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. Your project gets them through `@wasp/wasp`, so your package manager installs them.
+
+To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, or the same command of your package manager, to see which version of a package is installed and what requires it.
 
 :::warning
-Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
+Wasp brings these packages as peer dependencies. With npm, don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`. With pnpm, keep `autoInstallPeers` on, which is its default.
 :::
 
 #### Packages that Wasp features need {#feature-packages}
@@ -11380,7 +12070,7 @@ Some Wasp features need extra packages, like `lucia` for auth. You install them 
 | [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | `npm install @sendgrid/mail@7`                                              |
 | [Resend email sender](https://wasp.sh/docs/features/email#resend)      | `npm install resend@6`                                                      |
 
-If you forget one, Wasp stops with an error that names the package and the command:
+If you forget one, Wasp stops with an error that names the package and the command of your package manager:
 
 ```
 Your app uses jobs, so it needs pg-boss. Run `npm install "pg-boss@^8.4.2"`.
@@ -11406,7 +12096,7 @@ When you override dependencies, it's up to you to test your app thoroughly and v
 If you find the need to override any dependency, we'd appreciate for you to [post an issue on GitHub](https://github.com/wasp-lang/wasp/issues/new/choose), or a [message on our Discord](https://discord.gg/rzdnErX), explaining your usecase. This will make us aware of your needs, and helps us prioritize giving you a supported solution faster.
 :::
 
-To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field. If you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
+To override a dependency that Wasp uses, use the overrides of your package manager. npm and Bun read the [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field of `package.json`, and pnpm reads [`overrides`](https://pnpm.io/settings#overrides) in `pnpm-workspace.yaml`. With npm, if you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
 
 **Before**
 
@@ -11436,17 +12126,17 @@ To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.np
 
 #### Supply Chain Protection
 
-New Wasp projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default. This prevents npm from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
+New npm projects include an `.npmrc` file with [`min-release-age`](https://docs.npmjs.com/cli/v11/using-npm/config#min-release-age) set to **7 days** by default, and new pnpm projects have the same setting, [`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage), in `pnpm-workspace.yaml`. This prevents the package manager from installing any package version that was published less than 7 days ago, which helps protect against [supply chain attacks](https://en.wikipedia.org/wiki/Supply_chain_attack). Malicious packages are typically detected and removed within hours of publication, so by adding a short delay there's a much smaller chance of being targeted by these attacks.
 
-The same `.npmrc` excludes Wasp's own `@wasp/*` packages with `min-release-age-exclude[]=@wasp/*`, so you can upgrade Wasp on the day a release comes out. Keep this line when you edit the file.
+The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on the day a release comes out. Keep that setting when you edit the file.
 
-If you need to install a recently published package, you can temporarily override this by passing the flag directly:
+New Bun projects don't get this setting.
 
-```shell
+If you need to install a recently published package, adjust the value in that file. With npm, you can also override it for one command by passing the flag directly:
+
+```sh
 npm install some-package --min-release-age=0
 ```
-
-Or you can adjust the value in your project's `.npmrc` file.
 
 
 ## Advanced / Worktrees
@@ -11473,8 +12163,22 @@ Creating the worktree is only the first step. Each worktree is a fresh copy of t
 
 After you create a new worktree for your Wasp app, you must first run:
 
+**npm**
+
 ```shell
 npm install
+```
+
+**pnpm**
+
+```shell
+pnpm install
+```
+
+**Bun**
+
+```shell
+bun install
 ```
 
 It installs the app's dependencies.
@@ -11506,10 +12210,24 @@ See [Environment variables](https://wasp.sh/docs/advanced/env-vars) for Wasp's e
 
 If you are using SQLite, it doesn't need a separate database process. It's enough to apply the migrations:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -11522,10 +12240,24 @@ wasp db migrate-dev
 
 Apply the migrations. Wasp starts the development database automatically:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -11544,10 +12276,24 @@ If your app needs to seed scaffold data, you can apply it with the `npm run wasp
 
 After the setup, the app should start successfully:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev
+```
+
+**pnpm**
+
+```shell
+pnpm run dev
+```
+
+**Bun**
+
+```shell
+bun run dev
 ```
 
 **Global CLI**
@@ -11839,7 +12585,7 @@ export const clientEnvValidationSchema = defineEnvValidationSchema(
 The `defineEnvValidationSchema` function ensures your Zod schema is type-checked.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { clientEnvValidationSchema, serverEnvValidationSchema } from "./src/env" with { type: "ref" }
 
 export default app({
@@ -11919,8 +12665,22 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 
 Install Vitest, the libraries for testing React components, and Wasp's testing helpers:
 
+**npm**
+
 ```shell
 npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
+```
+
+**pnpm**
+
+```shell
+pnpm add --save-dev vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
+```
+
+**Bun**
+
+```shell
+bun add --dev vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
 ```
 
 - [`vitest`](https://vitest.dev/): the test runner.
@@ -11937,7 +12697,7 @@ Vitest reads its configuration from your `vite.config.ts`, so your tests use the
 ```ts title="vite.config.ts"
 import { waspTestConfig } from "@wasp/test-utils/config";
 import { defineConfig } from "vitest/config";
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 
 export default defineConfig({
   plugins: [wasp()],
@@ -12000,11 +12760,27 @@ Add a script for running your tests to your `package.json`:
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app. Keep `npm run dev` running in one terminal, and run your tests in another:
 
+**npm**
+
 ```shell
 npm test
 ```
 
+**pnpm**
+
+```shell
+pnpm test
+```
+
+**Bun**
+
+```shell
+bun run test
+```
+
 Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with `npm run wasp -- compile` before running the tests:
+
+**Package manager**
 
 **npm**
 
@@ -12013,20 +12789,66 @@ npm run wasp -- compile
 npm test
 ```
 
+**pnpm**
+
+```shell
+pnpm run wasp compile
+pnpm test
+```
+
+**Bun**
+
+```shell
+bun run wasp compile
+bun run test
+```
+
 **Global CLI**
+
+**npm**
 
 ```shell
 wasp compile
 npm test
 ```
 
+**pnpm**
+
+```shell
+wasp compile
+pnpm test
+```
+
+**Bun**
+
+```shell
+wasp compile
+bun run test
+```
+
 #### Running tests visually
 
 Vitest has a [UI](https://vitest.dev/guide/ui) that shows your test results in the browser. Install it and start Vitest with it:
 
+**npm**
+
 ```shell
 npm install -D @vitest/ui
 npm test -- --ui
+```
+
+**pnpm**
+
+```shell
+pnpm add --save-dev @vitest/ui
+pnpm test --ui
+```
+
+**Bun**
+
+```shell
+bun add --dev @vitest/ui
+bun run test --ui
 ```
 
 ### Writing client tests
@@ -12292,7 +13114,7 @@ Once `prerender` is enabled, Wasp will know to render this route's HTML on `npm 
 For routes with no [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments), you can just set `prerender: true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { AboutPage } from "./src/AboutPage" with { type: "ref" }
 import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 
@@ -12314,7 +13136,7 @@ export default app({
 If your route has [dynamic segments](https://wasp.sh/docs/features/pages-and-routes#dynamic-segments), you'll need to declare with which data you want to prerender them, by passing an array of concrete paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { CountryPage } from "./src/CountryPage" with { type: "ref" }
 
 export default app({
@@ -12334,7 +13156,7 @@ The prerendered paths must match the route's pattern, with all dynamic segments 
 If you have a lot of dynamic paths to prerender, you can generate the list of paths from your data or other sources. For example, if you want to prerender the routes for your Top 10 countries, you can fetch them from your analytics and generate the paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { CountryPage } from "./src/CountryPage" with { type: "ref" }
 
 async function getTopCountries(): Promise<string[]> {
@@ -12392,7 +13214,7 @@ You can learn more in our SEO guide, which explains exactly how prerendering hel
 Routes pointing to pages with `authRequired: true` cannot be prerendered, since the page content depends on the logged-in user.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { DashPage } from "./src/DashPage" with { type: "ref" }
 
 export default app({
@@ -12508,7 +13330,7 @@ For the full picture, including how to measure your app, where to apply each tec
 Each Wasp project can have only one `app` spec. It is used to configure your app and its components.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "todoApp",
@@ -12528,7 +13350,7 @@ We'll go through some common customizations you might want to do to your app. Fo
 You may want to change the title of your app, which appears in the browser tab, next to the favicon. You can change it by changing the `title` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -12544,7 +13366,7 @@ If you are looking to add additional style sheets or scripts to your app, you ca
 An example of adding extra style sheets and scripts:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "myApp",
@@ -12573,7 +13395,7 @@ export default app({
 You can configure the client using the `client` field inside the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import Root from "./src/Root" with { type: "ref" }
 import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" }
 
@@ -12601,7 +13423,7 @@ It can be used for a variety of purposes, but the most common ones are:
 Let's define a common layout for your application:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import Root from "./src/Root" with { type: "ref" }
 
 export default app({
@@ -12638,7 +13460,7 @@ You need to import the [`Outlet`](https://reactrouter.com/8.0.1/api/components/O
 This is how to set up various providers that your application needs:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import Root from "./src/Root" with { type: "ref" }
 
 export default app({
@@ -12746,7 +13568,7 @@ For the full description of the `setupFn` field, check the [`Client` API Referen
 `onError` declares a function that Wasp calls with every unexpected error on the client. Wasp logs the error to the browser console first, so use the function for anything on top of that, like sending the error to an error tracking service.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { onClientError } from "./src/clientErrors" with { type: "ref" };
 
 export default app({
@@ -12779,7 +13601,7 @@ For the full description of the `onError` field, check the [`Client` API Referen
 If you need to serve the client from a subdirectory, you can use the `baseDir` option:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "MyApp",
@@ -12875,7 +13697,7 @@ Wasp uses [Vite](https://vitejs.dev/) to serve the client during development and
 
 ### Required Configuration
 
-You have **full control** over your `vite.config.ts` file. Wasp doesn't manage this file internally. Instead, you must import and use the `wasp()` plugin from `wasp/client/vite` in your Vite configuration. This plugin provides all the essential Wasp features:
+You have **full control** over your `vite.config.ts` file. Wasp doesn't manage this file internally. Instead, you must import and use the `wasp()` plugin from `@wasp/wasp/vite` in your Vite configuration. This plugin provides all the essential Wasp features:
 
 - Configuration required for Wasp full-stack apps to work.
 - Environment variables validation.
@@ -12885,7 +13707,7 @@ You have **full control** over your `vite.config.ts` file. Wasp doesn't manage t
 Here's the minimal required configuration:
 
 ```ts title="vite.config.ts"
-import { wasp } from 'wasp/client/vite'
+import { wasp } from '@wasp/wasp/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
@@ -12925,7 +13747,7 @@ Vite config customization can be useful for things like:
 The `wasp()` plugin accepts options allowing you to customize the underlying React plugin behavior if needed:
 
 ```ts title="vite.config.ts"
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -12948,7 +13770,7 @@ Below are some examples of how you can customize the Vite config.
 If you want Vite to open the browser automatically when you run `npm run dev`, you can do that by customizing the `open` option.
 
 ```ts title="vite.config.ts"
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
@@ -12963,10 +13785,24 @@ export default defineConfig({
 
 `npm run dev` automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev -- --client-port 4000
+```
+
+**pnpm**
+
+```shell
+pnpm run dev --client-port 4000
+```
+
+**Bun**
+
+```shell
+bun run dev --client-port 4000
 ```
 
 **Global CLI**
@@ -12981,14 +13817,28 @@ Chrome DevTools support [mapping a page's resources to a folder](https://develop
 
 1. Install the plugin as a **dev dependency**:
 
+**npm**
+
 ```shell
 npm i -D vite-plugin-devtools-json
+```
+
+**pnpm**
+
+```shell
+pnpm add --save-dev vite-plugin-devtools-json
+```
+
+**Bun**
+
+```shell
+bun add --dev vite-plugin-devtools-json
 ```
 
 2. Extend your `vite.config.{ts,js}`:
 
 ```ts title="vite.config.ts"
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 import { defineConfig } from "vite";
 import devtoolsJson from "vite-plugin-devtools-json";
 
@@ -13005,11 +13855,11 @@ The latest version of `vite-plugin-devtools-json` includes Windows, WSL and Dock
 
 ### API Reference
 
-[API reference](https://wasp.sh/docs/api/wasp/client/vite#wasp)
+[API reference](https://wasp.sh/docs/api/@wasp/wasp#wasp)
 
-#### [wasp »](https://wasp.sh/docs/api/wasp/client/vite#wasp)
+#### [wasp »](https://wasp.sh/docs/api/@wasp/wasp#wasp)
 
-[The Wasp Vite plugin and all its options.](https://wasp.sh/docs/api/wasp/client/vite#wasp)
+[The Wasp Vite plugin and all its options.](https://wasp.sh/docs/api/@wasp/wasp#wasp)
 
 
 ## Advanced / Server customization / Server config
@@ -13017,7 +13867,7 @@ The latest version of `vite-plugin-devtools-json` includes Windows, WSL and Dock
 You can configure the behavior of the server via the `server` field of `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
 
 export default app({
@@ -13099,7 +13949,7 @@ For the full description of the `setupFn` field, check the [`Server` API Referen
 `onError` declares a function that Wasp calls with every unexpected error on the server. Wasp logs the error first, so use the function for anything on top of that, like sending the error to an error tracking service.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { onServerError } from "./src/serverErrors" with { type: "ref" };
 
 export default app({
@@ -13258,7 +14108,7 @@ const defaultGlobalMiddleware: MiddlewareConfig = new Map([
 If you would like to modify the middleware for *all* operations and APIs, you can do something like:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { serverMiddlewareFn } from "./src/serverSetup" with { type: "ref" }
 
 export default app({
@@ -13286,7 +14136,7 @@ export const serverMiddlewareFn: MiddlewareConfigFn = (middlewareConfig) => {
 If you would like to modify the middleware for a single API, you can do something like:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
+import { api, app } from "wasp/spec"
 import { webhookCallback, webhookCallbackMiddlewareFn } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -13332,7 +14182,7 @@ router.post("/webhook/callback", webhookCallbackMiddleware, ...)
 If you would like to modify the middleware for all API routes under some common path, you can define a `middlewareConfigFn` on an `apiNamespace`:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
+import { apiNamespace, app } from "wasp/spec"
 import { fooBarNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" }
 
 export default app({
@@ -13390,12 +14240,26 @@ This guide provides an overview of the Wasp CLI commands, arguments, and options
 
 ### Running Wasp commands
 
-Once you've [set up Wasp](https://wasp.sh/docs/quick-start), you can run Wasp commands through your project's [npm scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
+Once you've [set up Wasp](https://wasp.sh/docs/quick-start), you can run Wasp commands through your project's [`package.json` scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
+
+**Package manager**
 
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev --name init
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev --name init
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev --name init
 ```
 
 **Global CLI**
@@ -13404,11 +14268,11 @@ npm run wasp -- db migrate-dev --name init
 wasp db migrate-dev --name init
 ```
 
-#### npm scripts
+#### Package manager scripts {#npm-scripts}
 
 Each Wasp project has `@wasp/wasp` as a dependency, which brings the Wasp CLI.
 
-Each project also comes with npm scripts to run its Wasp CLI:
+Each project also comes with `package.json` scripts to run its Wasp CLI. With npm:
 
 | Script                      | Runs                                           |
 | --------------------------- | ---------------------------------------------- |
@@ -13421,6 +14285,10 @@ Each project also comes with npm scripts to run its Wasp CLI:
 npm reads the arguments after the script name as its own. Use `--` to pass the rest to Wasp:
 
 `npm run wasp -- db migrate-dev --name init`
+
+pnpm and Bun run the same scripts with `pnpm run` and `bun run`, and pass the arguments on without the `--`:
+
+`pnpm run wasp db migrate-dev --name init`
 :::
 
 :::caution[Don't run npx wasp]
@@ -13431,7 +14299,7 @@ The `wasp` package on npm is not Wasp. In a project with installed dependencies,
 
 The global Wasp CLI is optional. Install it if you prefer typing `wasp <command>` directly, from any directory:
 
-```shell
+```sh
 npm i -g @wasp/cli@latest
 ```
 
@@ -13441,8 +14309,22 @@ Outside of a project, there's no project Wasp to hand the command over to, so th
 
 To run a command outside of a project without installing the global CLI, run it through npx with the latest version, e.g. creating a new project:
 
+**npm**
+
 ```shell
 npx @wasp/cli@latest new
+```
+
+**pnpm**
+
+```shell
+pnpm dlx @wasp/cli@latest new
+```
+
+**Bun**
+
+```shell
+bunx @wasp/cli@latest new
 ```
 
 :::note[Looking for the old installer script?]
@@ -13465,6 +14347,8 @@ COMMANDS
            Available starter templates are: basic, minimal, saas.
         --install|--no-install
            Installs the project's dependencies, or doesn't, without asking.
+        --package-manager <name>
+           Package manager of the new project: npm, pnpm, bun. Defaults to the one that ran Wasp.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -13552,7 +14436,9 @@ To run your new app, do:
     npm run dev
 ```
 
-- `wasp new` asks if it should run `npm install` for you, which installs Wasp itself through the `@wasp/wasp` package. Pass `--install` or `--no-install` to answer up front. Without an interactive terminal, e.g. in a script, it installs unless you pass `--no-install`. If you skip the install, or in a fresh clone, run `npm install` yourself. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the npm scripts fail with `wasp: command not found`.
+- `wasp new` sets the project up for the package manager that ran it, e.g. pnpm for `pnpm dlx @wasp/cli@latest new MyFirstProject`, and for npm otherwise. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`, e.g. `wasp new MyFirstProject --package-manager pnpm`. Read more in [Package managers](https://wasp.sh/docs/advanced/dependencies#package-managers).
+
+- `wasp new` asks if it should install the project's dependencies for you, which installs Wasp itself through the `@wasp/wasp` package. Pass `--install` or `--no-install` to answer up front. Without an interactive terminal, e.g. in a script, it installs unless you pass `--no-install`. If you skip the install, or in a fresh clone, run your package manager's install command yourself, e.g. `npm install`. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the `package.json` scripts fail with `wasp: command not found`.
 
 #### Project Commands
 
@@ -13833,10 +14719,24 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -13907,10 +14807,24 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the `npm run wasp -- db studio` command:
 
+**Package manager**
+
 **npm**
 
 ```shell
 DATABASE_URL="postgresql://user:password@host:port/dbname" npm run wasp -- db studio
+```
+
+**pnpm**
+
+```shell
+DATABASE_URL="postgresql://user:password@host:port/dbname" pnpm run wasp db studio
+```
+
+**Bun**
+
+```shell
+DATABASE_URL="postgresql://user:password@host:port/dbname" bun run wasp db studio
 ```
 
 **Global CLI**
@@ -13958,6 +14872,8 @@ While it's not identical to a real production environment, it's the closest you 
 
 `npm run preview` doesn't start a database. Run `npm run wasp -- db start` in a separate terminal before previewing the production build.
 
+**Package manager**
+
 **npm**
 
 ```shell
@@ -13967,6 +14883,28 @@ npm run wasp -- db start
 # Start the local production build server
 # (this is an example, you'll probably need to add more environment variables)
 npm run preview -- --server-env DATABASE_URL=<your-database-url> --server-env JWT_SECRET=<your-jwt-secret>
+```
+
+**pnpm**
+
+```shell
+# Start a local database, copy the connection URL
+pnpm run wasp db start
+
+# Start the local production build server
+# (this is an example, you'll probably need to add more environment variables)
+pnpm run preview --server-env DATABASE_URL=<your-database-url> --server-env JWT_SECRET=<your-jwt-secret>
+```
+
+**Bun**
+
+```shell
+# Start a local database, copy the connection URL
+bun run wasp db start
+
+# Start the local production build server
+# (this is an example, you'll probably need to add more environment variables)
+bun run preview --server-env DATABASE_URL=<your-database-url> --server-env JWT_SECRET=<your-jwt-secret>
 ```
 
 **Global CLI**
@@ -14036,10 +14974,24 @@ The only exception is the environment variables that configure your app's ports 
 
 Example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --server-env-file .env.staging --client-env-file .env.client.staging
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --server-env-file .env.staging --client-env-file .env.client.staging
+```
+
+**Bun**
+
+```shell
+bun run preview --server-env-file .env.staging --client-env-file .env.client.staging
 ```
 
 **Global CLI**
@@ -14052,10 +15004,24 @@ wasp build start --server-env-file .env.staging --client-env-file .env.client.st
 
 Use `--server-env` to specify environment variables for the server:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --server-env DATABASE_URL=postgresql://localhost:5432/myapp
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --server-env DATABASE_URL=postgresql://localhost:5432/myapp
+```
+
+**Bun**
+
+```shell
+bun run preview --server-env DATABASE_URL=postgresql://localhost:5432/myapp
 ```
 
 **Global CLI**
@@ -14066,10 +15032,24 @@ wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp
 
 You can specify multiple server environment variables:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
+```
+
+**Bun**
+
+```shell
+bun run preview --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
 ```
 
 **Global CLI**
@@ -14080,10 +15060,24 @@ wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp --s
 
 You can also point to an `.env` file to load environment variables:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --server-env-file .env.production
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --server-env-file .env.production
+```
+
+**Bun**
+
+```shell
+bun run preview --server-env-file .env.production
 ```
 
 **Global CLI**
@@ -14100,10 +15094,24 @@ Do not commit your `.env` files with sensitive information to your version contr
 
 Use `--client-env` to specify environment variables for the client:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
+```
+
+**Bun**
+
+```shell
+bun run preview --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
 ```
 
 **Global CLI**
@@ -14114,10 +15122,24 @@ wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
 
 Multiple client environment variables:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
+```
+
+**Bun**
+
+```shell
+bun run preview --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
 ```
 
 **Global CLI**
@@ -14128,10 +15150,24 @@ wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-e
 
 You can also point to an `.env` file for client variables:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run preview -- --client-env-file .env.client.production
+```
+
+**pnpm**
+
+```shell
+pnpm run preview --client-env-file .env.client.production
+```
+
+**Bun**
+
+```shell
+bun run preview --client-env-file .env.client.production
 ```
 
 **Global CLI**
@@ -14226,10 +15262,24 @@ Read more in the official Docker docs on [multi-stage builds](https://docs.docke
 
 To see what your project's (potentially combined) Dockerfile will look like, run:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- dockerfile
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp dockerfile
+```
+
+**Bun**
+
+```shell
+bun run wasp dockerfile
 ```
 
 **Global CLI**
@@ -14247,10 +15297,24 @@ Wasp CLI can deploy your full-stack application with a single command. The comma
 
 It looks like this:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy <provider> launch my-wasp-app
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy <provider> launch my-wasp-app
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy <provider> launch my-wasp-app
 ```
 
 **Global CLI**
@@ -14290,10 +15354,24 @@ To deploy to Fly.io using Wasp CLI:
 
 Using the Wasp CLI, you can easily deploy a new app to [Fly.io](https://fly.io) with just a single command:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly launch my-wasp-app dfw
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly launch my-wasp-app dfw
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly launch my-wasp-app dfw
 ```
 
 **Global CLI**
@@ -14341,10 +15419,24 @@ Setting up a custom domain is a three-step process:
 
 1. You need to add your domain to your Fly client app. You can do this by running:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly cmd --context client certs create mycoolapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly cmd --context client certs create mycoolapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly cmd --context client certs create mycoolapp.com
 ```
 
 **Global CLI**
@@ -14379,10 +15471,24 @@ You can validate your ownership of mycoolapp.com by:
 
 3. You need to set your domain as the `WASP_WEB_CLIENT_URL` environment variable for your server app:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly cmd --context server secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly cmd --context server secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly cmd --context server secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com
 ```
 
 **Global CLI**
@@ -14399,10 +15505,24 @@ That's it, your app should be available at `https://mycoolapp.com`!
 
 If you'd also like to access your app at `https://www.mycoolapp.com`, you can generate certificates for the `www` subdomain.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly cmd --context client certs create www.mycoolapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly cmd --context client certs create www.mycoolapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly cmd --context client certs create www.mycoolapp.com
 ```
 
 **Global CLI**
@@ -14435,10 +15555,24 @@ If your app requires any other server-side environment variables (like social au
 
 2. After the app has already been deployed by using the `secrets set` command:
 
+   **Package manager**
+
    **npm**
 
    ```shell
    npm run wasp -- deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm run wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
+   ```
+
+   **Bun**
+
+   ```shell
+   bun run wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
    ```
 
    **Global CLI**
@@ -14451,10 +15585,24 @@ If your app requires any other server-side environment variables (like social au
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy fly launch my-wasp-app dfw
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy fly launch my-wasp-app dfw
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy fly launch my-wasp-app dfw
 ```
 
 **Global CLI**
@@ -14465,10 +15613,24 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
 
 or
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy fly deploy
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy fly deploy
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy fly deploy
 ```
 
 **Global CLI**
@@ -14505,10 +15667,24 @@ fly platform regions
 
 If you have multiple organizations, you can specify a `--org` option. For example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly launch my-wasp-app dfw --org hive
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly launch my-wasp-app dfw --org hive
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly launch my-wasp-app dfw --org hive
 ```
 
 **Global CLI**
@@ -14534,11 +15710,27 @@ We have crafted a small guide on [how to create a custom Docker image with PostG
 :::tip
 You only need to specify the Docker image once, when creating the database:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly create-db <region> --db-image <custom-postgres-image>
 npm run wasp -- deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly create-db <region> --db-image <custom-postgres-image>
+pnpm run wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly create-db <region> --db-image <custom-postgres-image>
+bun run wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 ```
 
 **Global CLI**
@@ -14555,10 +15747,24 @@ wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 
 `launch` is a convenience command that runs `setup`, `create-db`, and `deploy` in sequence.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly launch <app-name> <region>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly launch <app-name> <region>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly launch <app-name> <region>
 ```
 
 **Global CLI**
@@ -14579,12 +15785,30 @@ It accepts the following arguments:
 
 Running `npm run wasp -- deploy fly launch` is the same as running the following commands:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly setup <app-name> <region>
 npm run wasp -- deploy fly create-db <region>
 npm run wasp -- deploy fly deploy
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly setup <app-name> <region>
+pnpm run wasp deploy fly create-db <region>
+pnpm run wasp deploy fly deploy
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly setup <app-name> <region>
+bun run wasp deploy fly create-db <region>
+bun run wasp deploy fly deploy
 ```
 
 **Global CLI**
@@ -14623,10 +15847,24 @@ Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
 **Global CLI**
@@ -14639,10 +15877,24 @@ wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy fly launch my-wasp-app dfw
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy fly launch my-wasp-app dfw
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy fly launch my-wasp-app dfw
 ```
 
 **Global CLI**
@@ -14655,10 +15907,24 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly launch my-wasp-app dfw --custom-server-url https://api.myapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly launch my-wasp-app dfw --custom-server-url https://api.myapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly launch my-wasp-app dfw --custom-server-url https://api.myapp.com
 ```
 
 **Global CLI**
@@ -14671,10 +15937,24 @@ wasp deploy fly launch my-wasp-app dfw --custom-server-url https://api.myapp.com
 
 The `setup` command registers your client and server apps on Fly, and sets up needed environment variables. It only needs to be run once, when initially creating the app. It does *not* trigger a deploy for the client or server apps.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly setup <app-name> <region>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly setup <app-name> <region>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly setup <app-name> <region>
 ```
 
 **Global CLI**
@@ -14707,10 +15987,24 @@ You should only run `setup` once per app. If you run it multiple times, it creat
 
 The `create-db` command creates a new database for your app.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly create-db <region>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly create-db <region>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly create-db <region>
 ```
 
 **Global CLI**
@@ -14753,10 +16047,24 @@ You should only run `create-db` once per app. If you run it multiple times, it c
 
 #### `deploy`
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly deploy
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly deploy
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly deploy
 ```
 
 **Global CLI**
@@ -14769,10 +16077,24 @@ The `deploy` command pushes your built client and server live.
 
 Run this command whenever you want to **update your deployed app** with the latest changes:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly deploy
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly deploy
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly deploy
 ```
 
 **Global CLI**
@@ -14783,10 +16105,24 @@ wasp deploy fly deploy
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `deploy` command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy fly deploy
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy fly deploy
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy fly deploy
 ```
 
 **Global CLI**
@@ -14801,10 +16137,24 @@ You must specify your client-side environment variables every time you redeploy 
 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly deploy --custom-server-url https://api.myapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly deploy --custom-server-url https://api.myapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly deploy --custom-server-url https://api.myapp.com
 ```
 
 **Global CLI**
@@ -14817,10 +16167,24 @@ wasp deploy fly deploy --custom-server-url https://api.myapp.com
 
 If you want to run arbitrary Fly commands (for example `fly secrets list` for your server app), here's how to do it:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy fly cmd secrets list --context server
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy fly cmd secrets list --context server
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy fly cmd secrets list --context server
 ```
 
 **Global CLI**
@@ -14846,10 +16210,24 @@ To deploy to Railway using Wasp CLI:
 
 Using the Wasp CLI, you can easily deploy a new app to Railway with a single command:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch my-wasp-app
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch my-wasp-app
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch my-wasp-app
 ```
 
 **Global CLI**
@@ -14915,10 +16293,24 @@ That's it, your app should be available at `https://mycoolapp.com`!
 
 `launch` is a convenience command that runs `setup` and `deploy` in sequence.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch <project-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch <project-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch <project-name>
 ```
 
 **Global CLI**
@@ -14935,11 +16327,27 @@ It accepts the following arguments:
 
 Running `npm run wasp -- deploy railway launch` is the same as running the following commands:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway setup <project-name>
 npm run wasp -- deploy railway deploy <project-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway setup <project-name>
+pnpm run wasp deploy railway deploy <project-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway setup <project-name>
+bun run wasp deploy railway deploy <project-name>
 ```
 
 **Global CLI**
@@ -14959,11 +16367,27 @@ Use `--db-image <docker-image>` if your app needs another PostgreSQL image, for 
 You only need to specify the Docker image once, when first creating the app.
 :::
 
+**Package manager**
+
 **npm**
 
 ```shell
 # Use PostGIS:
 npm run wasp -- deploy railway launch my-wasp-app --db-image postgis/postgis:18-3.6
+```
+
+**pnpm**
+
+```shell
+# Use PostGIS:
+pnpm run wasp deploy railway launch my-wasp-app --db-image postgis/postgis:18-3.6
+```
+
+**Bun**
+
+```shell
+# Use PostGIS:
+bun run wasp deploy railway launch my-wasp-app --db-image postgis/postgis:18-3.6
 ```
 
 **Global CLI**
@@ -14979,10 +16403,24 @@ Railway's [Database View](https://docs.railway.com/databases/database-view?utm_m
 
 By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with `--existing-project-id` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch <project-name> --existing-project-id <railway-project-id>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch <project-name> --existing-project-id <railway-project-id>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch <project-name> --existing-project-id <railway-project-id>
 ```
 
 **Global CLI**
@@ -14995,10 +16433,24 @@ wasp deploy railway launch <project-name> --existing-project-id <railway-project
 
 By default, Wasp CLI will prompt you to select a Railway workspace for your project. If you want to skip the prompt and provide the workspace id or name directly, use the `--workspace` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch <project-name> --workspace <railway-workspace-id-or-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch <project-name> --workspace <railway-workspace-id-or-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch <project-name> --workspace <railway-workspace-id-or-name>
 ```
 
 **Global CLI**
@@ -15013,10 +16465,24 @@ wasp deploy railway launch <project-name> --workspace <railway-workspace-id-or-n
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch my-wasp-app --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch my-wasp-app --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch my-wasp-app --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
 **Global CLI**
@@ -15029,10 +16495,24 @@ wasp deploy railway launch my-wasp-app --server-secret GOOGLE_CLIENT_ID=<...> --
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy railway launch my-wasp-app
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy railway launch my-wasp-app
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy railway launch my-wasp-app
 ```
 
 **Global CLI**
@@ -15045,10 +16525,24 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway launch my-wasp-app --custom-server-url https://api.myapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway launch my-wasp-app --custom-server-url https://api.myapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway launch my-wasp-app --custom-server-url https://api.myapp.com
 ```
 
 **Global CLI**
@@ -15063,10 +16557,24 @@ The `deploy` command deploys your client and server apps to Railway.
 
 It expects the existing services to be named `<project-name>-client` and `<project-name>-server`. If you originally deployed these services manually, rename them in Railway to match before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service names.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway deploy <project-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway deploy <project-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway deploy <project-name>
 ```
 
 **Global CLI**
@@ -15083,10 +16591,24 @@ It accepts the following arguments:
 
 Run this command whenever you want to **update your deployed app** with the latest changes:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway deploy <project-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway deploy <project-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway deploy <project-name>
 ```
 
 **Global CLI**
@@ -15101,10 +16623,24 @@ When you run the `deploy` command, Wasp CLI will use the Railway project that's 
 
 If you are deploying your Railway app in the CI, you can pass the `--existing-project-id` option to tell Wasp CLI the Railway project ID to use for the deployment:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway deploy <project-name> --existing-project-id <railway-project-id>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway deploy <project-name> --existing-project-id <railway-project-id>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway deploy <project-name> --existing-project-id <railway-project-id>
 ```
 
 **Global CLI**
@@ -15120,10 +16656,24 @@ wasp deploy railway deploy <project-name> --existing-project-id <railway-project
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `deploy` command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy railway deploy <project-name>
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy railway deploy <project-name>
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy railway deploy <project-name>
 ```
 
 **Global CLI**
@@ -15138,10 +16688,24 @@ You must specify your client-side environment variables every time you redeploy 
 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway deploy my-wasp-app --custom-server-url https://api.myapp.com
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway deploy my-wasp-app --custom-server-url https://api.myapp.com
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway deploy my-wasp-app --custom-server-url https://api.myapp.com
 ```
 
 **Global CLI**
@@ -15154,10 +16718,24 @@ wasp deploy railway deploy my-wasp-app --custom-server-url https://api.myapp.com
 
 The `setup` command creates your client, server, and database services on Railway. It also configures environment variables. It does *not* deploy the client or server services.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway setup <project-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway setup <project-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway setup <project-name>
 ```
 
 **Global CLI**
@@ -15189,11 +16767,27 @@ Use `--db-image <docker-image>` if your app needs another PostgreSQL image, for 
 You only need to specify the Docker image once, when first creating the app.
 :::
 
+**Package manager**
+
 **npm**
 
 ```shell
 # Use PostGIS:
 npm run wasp -- deploy railway setup my-wasp-app --db-image postgis/postgis:18-3.6
+```
+
+**pnpm**
+
+```shell
+# Use PostGIS:
+pnpm run wasp deploy railway setup my-wasp-app --db-image postgis/postgis:18-3.6
+```
+
+**Bun**
+
+```shell
+# Use PostGIS:
+bun run wasp deploy railway setup my-wasp-app --db-image postgis/postgis:18-3.6
 ```
 
 **Global CLI**
@@ -15209,10 +16803,24 @@ Railway's [Database View](https://docs.railway.com/databases/database-view?utm_m
 
 By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with `--existing-project-id` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway setup <project-name> --existing-project-id <railway-project-id>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway setup <project-name> --existing-project-id <railway-project-id>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway setup <project-name> --existing-project-id <railway-project-id>
 ```
 
 **Global CLI**
@@ -15225,10 +16833,24 @@ wasp deploy railway setup <project-name> --existing-project-id <railway-project-
 
 By default, Wasp CLI will prompt you to select in which Railway workspace you want to create your project. If you want to skip the prompt and provide the workspace id or name directly, use the `--workspace` option:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- deploy railway setup <project-name> --workspace <railway-workspace-id-or-name>
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp deploy railway setup <project-name> --workspace <railway-workspace-id-or-name>
+```
+
+**Bun**
+
+```shell
+bun run wasp deploy railway setup <project-name> --workspace <railway-workspace-id-or-name>
 ```
 
 **Global CLI**
@@ -15254,10 +16876,24 @@ If your app requires any other server-side environment variables (like social au
 
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy railway launch my-wasp-app
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy railway launch my-wasp-app
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy railway launch my-wasp-app
 ```
 
 **Global CLI**
@@ -15268,10 +16904,24 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 
 or
 
+**Package manager**
+
 **npm**
 
 ```shell
 REACT_APP_ANOTHER_VAR=somevalue npm run wasp -- deploy railway deploy
+```
+
+**pnpm**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue pnpm run wasp deploy railway deploy
+```
+
+**Bun**
+
+```shell
+REACT_APP_ANOTHER_VAR=somevalue bun run wasp deploy railway deploy
 ```
 
 **Global CLI**
@@ -15319,6 +16969,8 @@ The workflow needs to include the following steps:
 2. Install Node.js and your project's dependencies
 3. Install any provider-specific dependencies
 4. Deploy the application using `npm run wasp -- deploy <provider> deploy`
+
+The examples on this page use npm. With pnpm or Bun, use their commands instead, e.g. `pnpm install --frozen-lockfile` for `npm ci`.
 
 To be able to deploy your apps to the deployment providers, you need to set **provider-specific API keys** in the environment variables. How you set environment variables depends on the CI/CD platform you are using. We'll show you how to do this for [Github Actions](#github-actions-workflow) in the next section.
 
@@ -15473,10 +17125,24 @@ Let's go through each of these steps.
 
 Running the command `npm run build` generates deployable code for the whole app in the `.wasp/out/` directory.
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run build
+```
+
+**pnpm**
+
+```shell
+pnpm run build
+```
+
+**Bun**
+
+```shell
+bun run build
 ```
 
 **Global CLI**
@@ -15631,6 +17297,8 @@ Setting up a CI/CD pipeline is an optional but highly recommended part of deploy
 **Continuous Deployment (CD)** refers to the automatic deployment of code changes to the production environment. This is commonly know as "push to deploy" and frees developers from having to manually deploy code changes.
 
 ### Running tests in CI
+
+The examples on this page use npm. With pnpm or Bun, use their commands instead, e.g. `pnpm install --frozen-lockfile` for `npm ci`.
 
 #### End to end tests
 
@@ -15854,9 +17522,19 @@ Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com
 
 Wasp projects no longer use npm workspaces, and Wasp no longer runs `npm install` when it compiles your project. Your `package.json` lists everything your app needs, including the packages of the Wasp features you use, like `lucia` for auth. You install them with `npm install`, like in any other project. Your `package-lock.json` no longer changes when Wasp regenerates its code.
 
+#### `wasp/*` imports without a dependency
+
+Your `package.json` no longer lists the `wasp` package. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
+
+You import the Wasp Spec from `wasp/spec` in `main.wasp.ts`, and the Wasp Vite plugin from `@wasp/wasp/vite` in `vite.config.ts`.
+
+#### pnpm and Bun
+
+Wasp now works with pnpm and Bun, next to npm. `wasp new` sets a new project up for the package manager that ran it. Wasp uses your project's package manager in the commands it tells you to run and in the Dockerfile it generates. Read more in [Package managers](https://wasp.sh/docs/advanced/dependencies#package-managers).
+
 #### New npm organization
 
-Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now published as `@wasp/cli`, and the Wasp Spec is `@wasp/spec`.
+Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now published as `@wasp/cli`.
 
 #### Prisma 6
 
@@ -15908,7 +17586,7 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 The global Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package. It doesn't hand commands over to your project's Wasp, so `wasp start` would keep running Wasp 0.26 on your migrated project:
 
-```shell
+```sh
 npm uninstall -g @wasp.sh/wasp-cli
 ```
 
@@ -15916,7 +17594,7 @@ npm uninstall -g @wasp.sh/wasp-cli
 
 To keep typing `wasp <command>`, install the new package. If you skipped the uninstall above, npm fails here with an `EEXIST` error:
 
-```shell
+```sh
 npm i -g @wasp/cli@0.27
 ```
 
@@ -15924,10 +17602,10 @@ npm i -g @wasp/cli@0.27
 
 Make these changes:
 
-- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field. Wasp's generated code is no longer a package in `node_modules`. Your `wasp/...` imports keep working, and [step 6](#extend-tsconfig) sets up how TypeScript finds them.
 - Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency.
-- Add the `wasp` dependency. It points at the code Wasp generates, and your `wasp/...` imports resolve to it.
 - Update the Prisma packages to 6.19.3, Vite to 8.4, and `@types/node` to 26. Wasp requires `@types/node` to match the Node.js major version.
+- Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
 - Add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands).
 
 **Before**
@@ -15961,9 +17639,8 @@ Make these changes:
     "preview": "wasp build start"
   },
   "dependencies": {
-    "@prisma/client": "6.19.3", // if already present
-    "@wasp/wasp": "0.27.0",
-    "wasp": "file:.wasp/out/sdk/wasp"
+    "@prisma/client": "6.19.3",
+    "@wasp/wasp": "0.27.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
@@ -16030,7 +17707,7 @@ min-release-age-exclude[]=@wasp/*
 
 #### 5. Update your `main.wasp.ts`
 
-Wasp now publishes the Wasp Spec as `@wasp/spec`, so update the imports in your `main.wasp.ts` and any other `*.wasp.ts` files. `package.json` now sets the Wasp version, so remove the `wasp` field too:
+You now import the Wasp Spec from `wasp/spec`, so update the imports in your `main.wasp.ts` and any other `*.wasp.ts` files. `package.json` now sets the Wasp version, so remove the `wasp` field too:
 
 **Before**
 
@@ -16047,7 +17724,7 @@ export default app({
 **After**
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
+import { app, page, route } from "wasp/spec";
 
 export default app({
   name: "myApp",
@@ -16057,7 +17734,51 @@ export default app({
 
 If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
 
-#### 6. Reinstall your dependencies {#reinstall-dependencies}
+#### 6. Extend the tsconfig that comes with `@wasp/wasp` {#extend-tsconfig}
+
+TypeScript now finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`. Extend it in `tsconfig.src.json` and in `tsconfig.wasp.json`:
+
+```json title="tsconfig.src.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    // ...
+  }
+}
+```
+
+```json title="tsconfig.wasp.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    // ...
+  }
+}
+```
+
+If either file sets `compilerOptions.paths`, remove it. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours would hide Wasp's.
+
+Your editor can't find the extended file until you install `@wasp/wasp` in [step 8](#reinstall-dependencies).
+
+#### 7. Import the Wasp Vite plugin from `@wasp/wasp/vite` {#vite-plugin-import}
+
+The Wasp Vite plugin moved from the generated code into the `@wasp/wasp` package. Update the import in your `vite.config.ts`:
+
+**Before**
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { wasp } from "wasp/client/vite";
+```
+
+**After**
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { wasp } from "@wasp/wasp/vite";
+```
+
+#### 8. Reinstall your dependencies {#reinstall-dependencies}
 
 :::caution[Back up your SQLite development database]
 If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
@@ -16070,7 +17791,7 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-#### 7. Install the packages of the features you use {#feature-packages}
+#### 9. Install the packages of the features you use {#feature-packages}
 
 **If your app uses none of the features in the table below, you can skip this step.**
 
@@ -16089,14 +17810,28 @@ Wasp used to install the packages that only some features need. Now you install 
 
 You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
 
-#### 8. Migrate your database
+#### 10. Migrate your database
 
 Prisma 6 changed how it stores some things in the database, so `npm run wasp -- db migrate-dev` creates a new migration if your app needs one:
+
+**Package manager**
 
 **npm**
 
 ```shell
 npm run wasp -- db migrate-dev
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db migrate-dev
+```
+
+**Bun**
+
+```shell
+bun run wasp db migrate-dev
 ```
 
 **Global CLI**
@@ -16105,15 +17840,9 @@ npm run wasp -- db migrate-dev
 wasp db migrate-dev
 ```
 
-Then run `npm install` once more. Wasp has generated its code by now, so npm removes the old workspace entries from your `package-lock.json`:
+Commit the migration, if there is one, and the `package-lock.json`.
 
-```sh
-npm install
-```
-
-Commit the `package-lock.json`.
-
-#### 9. Update your Vitest setup
+#### 11. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The testing helpers (`renderInContext` and `mockServer`) moved from `wasp/client/test` to the `@wasp/test-utils` package, which you now install yourself.
 
@@ -16129,7 +17858,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    ```ts title="vite.config.ts"
    import { defineConfig } from "vitest/config";
-   import { wasp } from "wasp/client/vite";
+   import { wasp } from "@wasp/wasp/vite";
 
    export default defineConfig({
      plugins: [wasp()],
@@ -16143,7 +17872,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    ```ts title="vite.config.ts"
    import { defineConfig } from "vite";
-   import { wasp } from "wasp/client/vite";
+   import { wasp } from "@wasp/wasp/vite";
 
    export default defineConfig({
      plugins: [wasp()],
@@ -16193,8 +17922,22 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 1. Install Vitest, the testing libraries your tests use, and Wasp's testing helpers:
 
+   **npm**
+
    ```shell
    npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm add --save-dev vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
+   ```
+
+   **Bun**
+
+   ```shell
+   bun add --dev vitest jsdom @testing-library/react @testing-library/jest-dom msw @wasp/test-utils
    ```
 
    Wasp's testing helpers need Vitest 5 and MSW 3, so this also upgrades Vitest if your project is on an older version. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
@@ -16205,7 +17948,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    ```ts title="vite.config.ts"
    import { defineConfig } from "vite";
-   import { wasp } from "wasp/client/vite";
+   import { wasp } from "@wasp/wasp/vite";
 
    export default defineConfig({
      plugins: [wasp()],
@@ -16217,7 +17960,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    ```ts title="vite.config.ts"
    import { waspTestConfig } from "@wasp/test-utils/config";
    import { defineConfig } from "vitest/config";
-   import { wasp } from "wasp/client/vite";
+   import { wasp } from "@wasp/wasp/vite";
 
    export default defineConfig({
      plugins: [wasp()],
@@ -16343,6 +18086,8 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    Your tests import the Wasp SDK, so generate it first with `npm run wasp -- compile`, or keep `npm run dev` running in another terminal:
 
+   **Package manager**
+
    **npm**
 
    ```shell
@@ -16350,22 +18095,52 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    npm test
    ```
 
+   **pnpm**
+
+   ```shell
+   pnpm run wasp compile
+   pnpm test
+   ```
+
+   **Bun**
+
+   ```shell
+   bun run wasp compile
+   bun run test
+   ```
+
    **Global CLI**
+
+   **npm**
 
    ```shell
    wasp compile
    npm test
    ```
 
+   **pnpm**
+
+   ```shell
+   wasp compile
+   pnpm test
+   ```
+
+   **Bun**
+
+   ```shell
+   wasp compile
+   bun run test
+   ```
+
 Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
 
-#### 10. Check relative paths in your server code
+#### 12. Check relative paths in your server code
 
 The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
 
 If your server code reads or writes files using relative paths, they now resolve from the project root. If you worked around the old behavior (e.g. with paths like `../../../src/data/countries.json`), remove the workaround. If you deploy with Docker and mount a volume at a path inside `/app/.wasp/out/server`, move it to the matching path inside `/app`.
 
-#### 11. Check the packages your server loads at runtime
+#### 13. Check the packages your server loads at runtime
 
 **If you didn't add any npm packages to your app yourself, you can skip this step.** The packages Wasp uses work out of the box.
 
@@ -16384,7 +18159,7 @@ export default app({
 })
 ```
 
-#### 12. Install the system dependencies your app needs
+#### 14. Install the system dependencies your app needs
 
 **If your app doesn't run Python on the server, you can skip this step.**
 
@@ -16394,7 +18169,7 @@ The generated Dockerfile no longer installs `python3` in the final image, becaus
 RUN apk add --no-cache python3
 ```
 
-#### 13. Update your custom Dockerfile
+#### 15. Update your custom Dockerfile
 
 **If you don't have a [`Dockerfile`](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile) in your project's dir, you can skip this step.**
 
@@ -16406,7 +18181,7 @@ The final stage (`server-production`) no longer contains the `/app/node_modules`
 COPY --from=server-builder /app/node_modules /app/node_modules
 ```
 
-#### 14. Import `HttpError` from `wasp/errors`
+#### 16. Import `HttpError` from `wasp/errors`
 
 The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`. Update your imports:
 
@@ -16422,7 +18197,7 @@ import { HttpError } from "wasp/server"
 import { HttpError } from "wasp/errors"
 ```
 
-#### 15. Update how you read errors on the client
+#### 17. Update how you read errors on the client
 
 On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
 
@@ -16455,7 +18230,7 @@ try {
 }
 ```
 
-#### 16. Pass `HttpError` data in the options
+#### 18. Pass `HttpError` data in the options
 
 `HttpError`'s third argument is now an options object, and the data is one of its options, next to `headers` and `cause`:
 
@@ -16475,7 +18250,7 @@ throw new HttpError(403, "Not allowed", {
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
 
-#### 17. Move your error tracking to `onError`
+#### 19. Move your error tracking to `onError`
 
 This step is only for apps that send errors to an error tracking service, like Sentry.
 
@@ -16529,7 +18304,7 @@ On the client, `client.onError` also receives the errors that an error tracker c
 
 If you use Sentry, follow the updated [Sentry guide](https://wasp.sh/docs/guides/integrations/sentry) for the full setup on both sides.
 
-#### 18. Pass raw values as route params
+#### 20. Pass raw values as route params
 
 **If you don't use `Link`, `NavLink`, or `routes.<name>.build()` with params, you can skip this step.**
 
@@ -16551,7 +18326,13 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 19. Enjoy your updated Wasp app
+#### 21. Switch to pnpm or Bun (optional)
+
+**If you want to stay on npm, you can skip this step.**
+
+Wasp 0.27 also works with pnpm and Bun. To move your project to one of them, follow the steps in [Package managers](https://wasp.sh/docs/advanced/dependencies#package-managers).
+
+#### 22. Enjoy your updated Wasp app
 
 That's it!
 
@@ -20743,7 +22524,7 @@ By default, Wasp configures CORS in production to allow requests only from your 
 Add the server middleware configuration:
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec"
+import { app, page, query, route } from "wasp/spec"
 import { getSomeData } from "./src/data" with { type: "ref" }
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 import { getGlobalMiddleware } from "./src/middleware" with { type: "ref" }
@@ -20994,10 +22775,24 @@ DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_ser
 
 Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to browse and edit your production data:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run wasp -- db studio
+```
+
+**pnpm**
+
+```shell
+pnpm run wasp db studio
+```
+
+**Bun**
+
+```shell
+bun run wasp db studio
 ```
 
 **Global CLI**
@@ -21037,10 +22832,24 @@ This guide shows you how to test your Wasp application on other devices (phones,
 
 Run your application normally:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev
+```
+
+**pnpm**
+
+```shell
+pnpm run dev
+```
+
+**Bun**
+
+```shell
+bun run dev
 ```
 
 **Global CLI**
@@ -21069,10 +22878,28 @@ If you have multiple network interfaces, you'll see multiple Network URLs. Note 
 
 By default, Wasp tells the client and the server that they live on `localhost`, which other devices can't reach. Stop the app and start it again with the URLs the other devices will use:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev -- \
+--client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
+--server-port 3001 --server-url http://192.168.1.39.nip.io:3001
+```
+
+**pnpm**
+
+```shell
+pnpm run dev \
+--client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
+--server-port 3001 --server-url http://192.168.1.39.nip.io:3001
+```
+
+**Bun**
+
+```shell
+bun run dev \
 --client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
 --server-port 3001 --server-url http://192.168.1.39.nip.io:3001
 ```
@@ -21100,7 +22927,7 @@ Add `allowedHosts` to the `server` section in your `vite.config.ts`:
 
 ```ts title="vite.config.ts"
 import { defineConfig } from "vite";
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 
 export default defineConfig({
   server: {
@@ -21173,8 +23000,22 @@ This guide shows you how to deploy your Wasp app's client to [Cloudflare](https:
 
 Make sure you are logged in with the Cloudflare's CLI called Wrangler. You can log in by running:
 
+**npm**
+
 ```shell
 npx wrangler login
+```
+
+**pnpm**
+
+```shell
+pnpm dlx wrangler login
+```
+
+**Bun**
+
+```shell
+bunx wrangler login
 ```
 
 Before you continue, make sure you have [built the Wasp app](https://wasp.sh/docs/deployment/methods/cloud-providers#1-generating-deployable-code). We'll build the client web app next.
@@ -21224,8 +23065,22 @@ Keeping these files in the project root ensures they are tracked in your reposit
 
 Finally, deploy from your project root:
 
+**npm**
+
 ```shell
 npx wrangler deploy
+```
+
+**pnpm**
+
+```shell
+pnpm dlx wrangler deploy
+```
+
+**Bun**
+
+```shell
+bunx wrangler deploy
 ```
 
 That is it! Your client should be live at `https://my-wasp-app-client.<subdomain>.workers.dev`.
@@ -21584,16 +23439,44 @@ The `build.publish` path should point from the directory containing `netlify.tom
 
 We can now deploy the client with:
 
+**npm**
+
 ```shell
 npx netlify-cli deploy --filter wasp --no-build
+```
+
+**pnpm**
+
+```shell
+pnpm dlx netlify-cli deploy --filter wasp --no-build
+```
+
+**Bun**
+
+```shell
+bunx netlify-cli deploy --filter wasp --no-build
 ```
 
 Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed etc. Netlify CLI detects Wasp's generated server and SDK packages as workspaces, so `--filter wasp` makes that selection explicit. The `build.publish` setting still determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
 
 The final step is to run:
 
+**npm**
+
 ```shell
 npx netlify-cli deploy --prod --filter wasp --no-build
+```
+
+**pnpm**
+
+```shell
+pnpm dlx netlify-cli deploy --prod --filter wasp --no-build
+```
+
+**Bun**
+
+```shell
+bunx netlify-cli deploy --prod --filter wasp --no-build
 ```
 
 That is it! Your client should be live at `https://<app-name>.netlify.app`.
@@ -22096,19 +23979,55 @@ To get started, follow these steps:
 
 We'll use [Supabase](https://supabase.com/) from the Vercel Marketplace. From your project root (which should now be linked to the server project), run:
 
+**npm**
+
 ```shell
 npx vercel integration add supabase
+```
+
+**pnpm**
+
+```shell
+pnpm dlx vercel integration add supabase
+```
+
+**Bun**
+
+```shell
+bunx vercel integration add supabase
 ```
 
 The first time, the CLI will ask you to accept the Marketplace terms in your browser. Open the link it prints, accept the terms and run the command again. Vercel creates a Supabase database, connects it to your server project and adds a set of `POSTGRES_*` and `SUPABASE_*` environment variables to it.
 
 Wasp expects the connection string in the `DATABASE_URL` environment variable, so we need to copy it over. Use the value of `POSTGRES_PRISMA_URL`: this is Supabase's transaction-mode pooler, which is the one [recommended for serverless](https://supabase.com/docs/guides/database/connecting-to-postgres#pooler-transaction-mode). You can use the CLI to copy the value from one environment variable to the other:
 
+**npm**
+
 ```shell
 npx vercel env run -- printenv POSTGRES_PRISMA_URL
 # Copy the line that starts with "postgres://"
 
 npx vercel env add --no-sensitive DATABASE_URL production
+# Paste it when prompted
+```
+
+**pnpm**
+
+```shell
+pnpm dlx vercel env run -- printenv POSTGRES_PRISMA_URL
+# Copy the line that starts with "postgres://"
+
+pnpm dlx vercel env add --no-sensitive DATABASE_URL production
+# Paste it when prompted
+```
+
+**Bun**
+
+```shell
+bunx vercel env run -- printenv POSTGRES_PRISMA_URL
+# Copy the line that starts with "postgres://"
+
+bunx vercel env add --no-sensitive DATABASE_URL production
 # Paste it when prompted
 ```
 
@@ -22164,8 +24083,22 @@ The Supabase database is linked to your Vercel account. If you remove the integr
 
 4. Deploy the server from your project root:
 
+   **npm**
+
    ```shell
    npx vercel deploy --prod
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm dlx vercel deploy --prod
+   ```
+
+   **Bun**
+
+   ```shell
+   bunx vercel deploy --prod
    ```
 
    Vercel uploads the project, runs the build command (including the database migrations) and turns the bundled server into a function. Once it finishes, your server is live at `https://my-wasp-app-server.vercel.app`.
@@ -22201,15 +24134,45 @@ The client is deployed as a static site from the `.wasp/out/web-app/build` direc
 
 3. Next, create the Vercel project for the client:
 
+   **npm**
+
    ```shell
    npx vercel project add my-wasp-app-client
    ```
 
+   **pnpm**
+
+   ```shell
+   pnpm dlx vercel project add my-wasp-app-client
+   ```
+
+   **Bun**
+
+   ```shell
+   bunx vercel project add my-wasp-app-client
+   ```
+
 4. Finally, deploy the build directory to the client project:
+
+   **npm**
 
    ```shell
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
+   ```
+
+   **pnpm**
+
+   ```shell
+   cd .wasp/out/web-app/build
+   pnpm dlx vercel deploy --prod --yes --project my-wasp-app-client
+   ```
+
+   **Bun**
+
+   ```shell
+   cd .wasp/out/web-app/build
+   bunx vercel deploy --prod --yes --project my-wasp-app-client
    ```
 
 That is it! Your app should be live at `https://my-wasp-app-client.vercel.app`.
@@ -22222,8 +24185,22 @@ When you make updates and need to redeploy:
 
 2. Deploy the server from the project root:
 
+   **npm**
+
    ```shell
    npx vercel deploy --prod
+   ```
+
+   **pnpm**
+
+   ```shell
+   pnpm dlx vercel deploy --prod
+   ```
+
+   **Bun**
+
+   ```shell
+   bunx vercel deploy --prod
    ```
 
 3. Rebuild the client from the project root:
@@ -22234,9 +24211,25 @@ When you make updates and need to redeploy:
 
    And then deploy the client with:
 
+   **npm**
+
    ```shell
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
+   ```
+
+   **pnpm**
+
+   ```shell
+   cd .wasp/out/web-app/build
+   pnpm dlx vercel deploy --prod --yes --project my-wasp-app-client
+   ```
+
+   **Bun**
+
+   ```shell
+   cd .wasp/out/web-app/build
+   bunx vercel deploy --prod --yes --project my-wasp-app-client
    ```
 
 
@@ -22924,9 +24917,25 @@ nvm install 26.13.1
 
 In your project directory, install dependencies and build the app:
 
+**npm**
+
 ```shell
 npm ci
 npm run build
+```
+
+**pnpm**
+
+```shell
+pnpm install --frozen-lockfile
+pnpm run build
+```
+
+**Bun**
+
+```shell
+bun install --frozen-lockfile
+bun run build
 ```
 
 #### Step 9: Start the Database
@@ -23139,14 +25148,28 @@ This guide shows you how to implement a custom OAuth provider in your Wasp appli
 
 Social auth needs the `lucia` and `arctic` packages in your project. Install them if you haven't already:
 
+**npm**
+
 ```shell
 npm install lucia@3 arctic@1
+```
+
+**pnpm**
+
+```shell
+pnpm add lucia@3 arctic@1
+```
+
+**Bun**
+
+```shell
+bun add lucia@3 arctic@1
 ```
 
 Set up the auth configuration and API routes:
 
 ```ts title="main.wasp.ts"
-import { api, app, page, route } from "@wasp/spec"
+import { api, app, page, route } from "wasp/spec"
 import { authWithSpotify, authWithSpotifyCallback } from "./src/auth" with { type: "ref" }
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 
@@ -23189,10 +25212,28 @@ GOOGLE_CLIENT_SECRET=x
 
 Spotify rejects `localhost`, so start Wasp with URLs that point at `127.0.0.1` instead. Wasp passes them to both the server and the client:
 
+**Package manager**
+
 **npm**
 
 ```shell
 npm run dev -- \
+--client-port 3000 --client-url http://127.0.0.1:3000 \
+--server-port 3001 --server-url http://127.0.0.1:3001
+```
+
+**pnpm**
+
+```shell
+pnpm run dev \
+--client-port 3000 --client-url http://127.0.0.1:3000 \
+--server-port 3001 --server-url http://127.0.0.1:3001
+```
+
+**Bun**
+
+```shell
+bun run dev \
 --client-port 3000 --client-url http://127.0.0.1:3000 \
 --server-port 3001 --server-url http://127.0.0.1:3001
 ```
@@ -23408,9 +25449,25 @@ This guide shows you how to implement file uploads in your Wasp application usin
 
 Install the Multer package and its types:
 
+**npm**
+
 ```shell
 npm install multer
 npm install --save-dev @types/multer
+```
+
+**pnpm**
+
+```shell
+pnpm add multer
+pnpm add --save-dev @types/multer
+```
+
+**Bun**
+
+```shell
+bun add multer
+bun add --dev @types/multer
 ```
 
 #### 2. Define the API endpoint in main.wasp.ts
@@ -23418,7 +25475,7 @@ npm install --save-dev @types/multer
 Create an API namespace with middleware configuration and the upload endpoint:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app, page, route } from "@wasp/spec"
+import { api, apiNamespace, app, page, route } from "wasp/spec"
 import { configureFileUploadMiddleware, uploadFile } from "./src/apis" with { type: "ref" }
 import { MainPage } from "./src/MainPage" with { type: "ref" }
 
@@ -23581,8 +25638,22 @@ After creating each project, you'll receive a unique DSN (Data Source Name) that
 
 Install the Sentry SDKs:
 
+**npm**
+
 ```shell
 npm install @sentry/node @sentry/react
+```
+
+**pnpm**
+
+```shell
+pnpm add @sentry/node @sentry/react
+```
+
+**Bun**
+
+```shell
+bun add @sentry/node @sentry/react
 ```
 
 #### 3. Configure your Wasp file
@@ -23590,7 +25661,7 @@ npm install @sentry/node @sentry/react
 Wasp calls the `onError` functions with every unexpected error on the [server](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) and the [client](https://wasp.sh/docs/advanced/client-customization/client-config#handling-unexpected-errors). Add both to your `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { onClientError } from "./src/clientSentry" with { type: "ref" };
 import { onServerError } from "./src/serverSentry" with { type: "ref" };
 
@@ -23694,7 +25765,7 @@ REACT_APP_SENTRY_CLIENT_DSN=https://your-client-dsn@sentry.io/your-project-id
 Create an API endpoint that throws an error:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec";
+import { api, app } from "wasp/spec";
 import { testError } from "./src/apis" with { type: "ref" };
 
 export default app({
@@ -23805,9 +25876,25 @@ This guide shows you how to add Swagger UI documentation to your Wasp APIs, maki
 
 Install the required packages:
 
+**npm**
+
 ```shell
 npm install swagger-jsdoc swagger-ui-express
 npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
+```
+
+**pnpm**
+
+```shell
+pnpm add swagger-jsdoc swagger-ui-express
+pnpm add --save-dev @types/swagger-jsdoc @types/swagger-ui-express
+```
+
+**Bun**
+
+```shell
+bun add swagger-jsdoc swagger-ui-express
+bun add --dev @types/swagger-jsdoc @types/swagger-ui-express
 ```
 
 #### 2. Configure the API namespace in main.wasp.ts
@@ -23815,7 +25902,7 @@ npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
 Add an API namespace for the Swagger UI endpoint. Swagger UI serves its assets from the `swagger-ui-dist` package's folder, so also list that package in [`server.traceDeps`](https://wasp.sh/docs/deployment/methods/overview#missing-files-in-the-docker-image). Otherwise the production Docker image leaves the assets out, and the UI stays blank:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "@wasp/spec"
+import { api, apiNamespace, app } from "wasp/spec"
 import { getStatus } from "./src/apis" with { type: "ref" }
 import { swaggerMiddleware } from "./src/swagger-ui" with { type: "ref" }
 
@@ -24134,7 +26221,7 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import Main from "./src/MainPage" with { type: "ref" }
 import { webSocketFn } from "./src/websocketSetup" with { type: "ref" }
 
@@ -24530,7 +26617,7 @@ page MainPage {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec";
+import { app, page, route } from "wasp/spec";
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
@@ -24564,7 +26651,7 @@ action createTask {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "@wasp/spec";
+import { action, app, query } from "wasp/spec";
 import { getTasks } from "./src/queries" with { type: "ref" };
 import { createTask } from "./src/actions" with { type: "ref" };
 
@@ -24600,7 +26687,7 @@ api barBaz {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "@wasp/spec";
+import { api, apiNamespace, app } from "wasp/spec";
 import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
@@ -24634,7 +26721,7 @@ job mySpecialJob {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec";
+import { app, job } from "wasp/spec";
 import { foo } from "./src/jobs/bar" with { type: "ref" };
 
 export default app({
@@ -24666,7 +26753,7 @@ crud tasks {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec";
+import { app, crud } from "wasp/spec";
 import { createTask } from "./src/actions" with { type: "ref" };
 
 export default app({
@@ -24708,7 +26795,7 @@ app todoApp {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import App from "./src/App" with { type: "ref" };
 
 export default app({
@@ -24873,7 +26960,7 @@ app.query("getTasks", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec";
+import { app, page, query, route } from "wasp/spec";
 import MainPage from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -24952,7 +27039,7 @@ export default app;
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "@wasp/spec";
+import { app, page, query, route } from "wasp/spec";
 import MainPage from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -24988,7 +27075,7 @@ app.api("barBaz", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "@wasp/spec";
+import { api, apiNamespace, app } from "wasp/spec";
 import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
@@ -25020,7 +27107,7 @@ app.job("mySpecialJob", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec";
+import { app, job } from "wasp/spec";
 import { foo } from "./src/jobs/bar" with { type: "ref" };
 
 export default app({
@@ -25052,7 +27139,7 @@ app.crud("tasks", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec";
+import { app, crud } from "wasp/spec";
 import { createTask } from "./src/actions" with { type: "ref" };
 
 export default app({
@@ -25099,7 +27186,7 @@ export default app;
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import App from "./src/App" with { type: "ref" };
 
 export default app({
@@ -25252,8 +27339,22 @@ This guide shows you how to integrate the [Radix Themes](https://www.radix-ui.co
 
 Install the Radix Themes package:
 
+**npm**
+
 ```shell
 npm install @radix-ui/themes
+```
+
+**pnpm**
+
+```shell
+pnpm add @radix-ui/themes
+```
+
+**Bun**
+
+```shell
+bun add @radix-ui/themes
 ```
 
 #### 2. Create a Root Component if it doesn't exist
@@ -25261,7 +27362,7 @@ npm install @radix-ui/themes
 Due to how Radix works, we'll need to have a single component that wraps all the pages in our app. In Wasp, this is done through the `rootComponent` configuration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { Layout } from "./src/Layout" with { type: "ref" }
 
 export default app({
@@ -25383,8 +27484,22 @@ Add a top-level `compilerOptions` block to your `tsconfig.json`:
 
 Go into your project directory and run:
 
+**npm**
+
 ```shell
 npx shadcn@latest init -b radix -p luma
+```
+
+**pnpm**
+
+```shell
+pnpm dlx shadcn@latest init -b radix -p luma
+```
+
+**Bun**
+
+```shell
+bunx shadcn@latest init -b radix -p luma
 ```
 
 This initializes Shadcn with the Radix component library and the Luma preset. You should see output like this:
@@ -25448,8 +27563,22 @@ In this example, we'll add the `Button` component.
 
 We'll add a button component with:
 
+**npm**
+
 ```shell
 npx shadcn@latest add button
+```
+
+**pnpm**
+
+```shell
+pnpm dlx shadcn@latest add button
+```
+
+**Bun**
+
+```shell
+bunx shadcn@latest add button
 ```
 
 #### 2. Adjust the `utils` import, if needed
@@ -25498,15 +27627,31 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 
 1. Install Tailwind and its Vite plugin.
 
+   **npm**
+
    ```shell
    npm install tailwindcss
    npm install -D @tailwindcss/vite
    ```
 
+   **pnpm**
+
+   ```shell
+   pnpm add tailwindcss
+   pnpm add --save-dev @tailwindcss/vite
+   ```
+
+   **Bun**
+
+   ```shell
+   bun add tailwindcss
+   bun add --dev @tailwindcss/vite
+   ```
+
 2. Add the Tailwind CSS Vite plugin to your `vite.config.ts` file:
 
    ```ts title="vite.config.ts"
-   import { wasp } from 'wasp/client/vite'
+   import { wasp } from '@wasp/wasp/vite'
    import tailwindcss from '@tailwindcss/vite'
    import { defineConfig } from 'vite'
 
@@ -25542,9 +27687,25 @@ Wasp doesn't require any special configuration to use Tailwind plugins. You can 
 
 For example, to add the [Tailwind Forms](https://github.com/tailwindlabs/tailwindcss-forms) and [Tailwind Typography](https://github.com/tailwindlabs/tailwindcss-typography) plugins, we can check the installation instructions on their respective documentation pages and follow them as usual:
 
+**npm**
+
 ```shell
 npm install -D @tailwindcss/forms
 npm install -D @tailwindcss/typography
+```
+
+**pnpm**
+
+```shell
+pnpm add --save-dev @tailwindcss/forms
+pnpm add --save-dev @tailwindcss/typography
+```
+
+**Bun**
+
+```shell
+bun add --dev @tailwindcss/forms
+bun add --dev @tailwindcss/typography
 ```
 
 ```css title="src/Main.css"
@@ -25574,7 +27735,7 @@ This guide shows you how to set up meta tags for your Wasp application to improv
 You can add meta tags to your application using the `head` property in your `app` spec. These tags will be included in the `<head>` section of your HTML.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "MyApp",
@@ -25734,6 +27895,8 @@ There are four main categories of issues (Performance, Accessibility, Best Pract
 
 A straightforward way to run Lighthouse is through the command line. The production build needs a PostgreSQL database and the server's environment variables. [Testing locally](https://wasp.sh/docs/deployment/local-testing) shows how to set them up:
 
+**Package manager**
+
 **npm**
 
 ```shell
@@ -25748,7 +27911,37 @@ npx lighthouse http://localhost:3000 --preset=desktop --view
 # Remove the --preset=desktop argument to test the mobile experience instead.
 ```
 
+**pnpm**
+
+```shell
+# First, build and start the production build of your app:
+pnpm run build
+pnpm run preview
+
+# While the server is running, open another terminal and run Lighthouse:
+pnpm dlx lighthouse http://localhost:3000 --preset=desktop --view
+
+# You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
+# Remove the --preset=desktop argument to test the mobile experience instead.
+```
+
+**Bun**
+
+```shell
+# First, build and start the production build of your app:
+bun run build
+bun run preview
+
+# While the server is running, open another terminal and run Lighthouse:
+bunx lighthouse http://localhost:3000 --preset=desktop --view
+
+# You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
+# Remove the --preset=desktop argument to test the mobile experience instead.
+```
+
 **Global CLI**
+
+**npm**
 
 ```shell
 # First, build and start the production build of your app:
@@ -25757,6 +27950,34 @@ wasp build start
 
 # While the server is running, open another terminal and run Lighthouse:
 npx lighthouse http://localhost:3000 --preset=desktop --view
+
+# You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
+# Remove the --preset=desktop argument to test the mobile experience instead.
+```
+
+**pnpm**
+
+```shell
+# First, build and start the production build of your app:
+wasp build
+wasp build start
+
+# While the server is running, open another terminal and run Lighthouse:
+pnpm dlx lighthouse http://localhost:3000 --preset=desktop --view
+
+# You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
+# Remove the --preset=desktop argument to test the mobile experience instead.
+```
+
+**Bun**
+
+```shell
+# First, build and start the production build of your app:
+wasp build
+wasp build start
+
+# While the server is running, open another terminal and run Lighthouse:
+bunx lighthouse http://localhost:3000 --preset=desktop --view
 
 # You can change the URL to a specific page or to point to your deployed app if you want to test that instead.
 # Remove the --preset=desktop argument to test the mobile experience instead.
@@ -25795,7 +28016,7 @@ Search engines and social platforms read `<meta>` tags from your HTML to decide 
 You can set tags for your whole app through the `head` field of your `app` declaration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   // ...
@@ -25860,7 +28081,7 @@ Most search engines (like Google) can also execute JavaScript when indexing a pa
 However, Wasp can **prerender** chosen routes to static HTML at build time, so the content is readable in the initial file even without JavaScript. Browsers will still download and execute the rest of the app, and present the same experience as with a pure SPA, so you get the best of both worlds. You can opt-in per route:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 
 export default app({
@@ -25876,7 +28097,7 @@ export default app({
 For routes with dynamic segments, pass an array of the concrete paths you want to prerender instead of `true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
 
 export default app({
@@ -26203,7 +28424,7 @@ You should read Google's guide on creating good content for more tips on what to
 The `@wasp/spec` package has everything you need to write your app's [Wasp Spec](https://wasp.sh/docs/features/spec): the `main.wasp.ts` file where you define your app's pages, routes, queries, actions, auth, and more.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 
 export default app({
   name: "todoApp",
@@ -26216,11 +28437,11 @@ export default app({
 
 #### In a Wasp app
 
-You don't need to install anything. `@wasp/spec` comes with `@wasp/wasp`, which your Wasp app depends on.
+You don't need to install anything. `@wasp/spec` comes with `@wasp/wasp`, which your Wasp app depends on, and you import it as `wasp/spec`.
 
 #### In a library
 
-If you are publishing a helper or library for the Wasp Spec, add `@wasp/spec` to both the `devDependencies` and the `peerDependencies` of your `package.json`. That way, you have a local copy during development, and your library uses the version installed in your users' Wasp projects:
+A library imports the package by its own name, `@wasp/spec`. If you are publishing a helper or library for the Wasp Spec, add `@wasp/spec` to both the `devDependencies` and the `peerDependencies` of your `package.json`. That way, you have a local copy during development, and your library uses the version installed in your users' Wasp projects:
 
 ```json title="package.json"
 {
@@ -26244,7 +28465,7 @@ Pass an `App` to the [app](#app-1) constructor and `export default` the result f
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   name: "todoApp",
@@ -26441,7 +28662,7 @@ Configuration for the app's WebSocket support.
 ##### Example
 
 ```ts
-import { app, page, route } from '@wasp/spec'
+import { app, page, route } from 'wasp/spec'
 import MainPage from './src/MainPage' with { type: 'ref' }
 
 export default app({
@@ -26503,7 +28724,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 ##### Example
 
 ```ts
-import { app, action } from "@wasp/spec"
+import { app, action } from "wasp/spec"
 import { createTask } from "./src/actions" with { type: "ref" }
 export default app({
   // ...
@@ -26580,7 +28801,7 @@ See [Configuring API middleware](https://wasp.sh/docs/advanced/server-customizat
 ##### Example
 
 ```ts
-import { api } from '@wasp/spec'
+import { api } from 'wasp/spec'
 import { barBaz } from './src/apis' with { type: 'ref' }
 
 api('GET', '/bar/baz', barBaz, { entities: ['Task'], auth: false })
@@ -26625,7 +28846,7 @@ Reference to an Express middleware config function for this namespace.
 ##### Example
 
 ```ts
-import { apiNamespace } from '@wasp/spec'
+import { apiNamespace } from 'wasp/spec'
 import { barMiddleware } from './src/apis' with { type: 'ref' }
 
 apiNamespace('/bar', { middlewareConfigFn: barMiddleware })
@@ -26672,7 +28893,7 @@ Use [reference imports](https://wasp.sh/docs/features/spec#reference-imports) wh
 ##### Example
 
 ```ts
-import { crud } from '@wasp/spec'
+import { crud } from 'wasp/spec'
 import { createTaskOverride } from './src/actions' with { type: 'ref' }
 
 crud('tasks', 'Task', {
@@ -26752,7 +28973,7 @@ Cron schedule that runs the job automatically.
 ##### Example
 
 ```ts
-import { job } from '@wasp/spec'
+import { job } from 'wasp/spec'
 import { foo } from './src/jobs/bar' with { type: 'ref' }
 
 job(foo, {
@@ -26809,7 +29030,7 @@ false
 ##### Example
 
 ```ts
-import { page } from '@wasp/spec'
+import { page } from 'wasp/spec'
 import MainPage from './src/MainPage' with { type: 'ref' }
 
 page(MainPage, { authRequired: true })
@@ -26864,7 +29085,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 ##### Example
 
 ```ts
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getTasks } from './src/queries' with { type: 'ref' }
 
 export default app({
@@ -26947,7 +29168,7 @@ false
 **Example**
 
 ```ts
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
 
@@ -26971,7 +29192,7 @@ export default app({
 ##### Example
 
 ```ts
-import { page, route } from '@wasp/spec'
+import { page, route } from 'wasp/spec'
 import MainPage from './src/MainPage' with { type: 'ref' }
 
 route('MainRoute', '/', page(MainPage))
@@ -27419,7 +29640,7 @@ false
 ###### Example
 
 ```ts
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { LandingPage } from "./src/LandingPage" with { type: "ref" }
 import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
 
@@ -27451,7 +29672,7 @@ This lets you define related elements separately (for example, one array per fea
 Nested arrays let you compose a spec from separate sub-specs:
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 const authSpec: Spec = [signupRoute, loginRoute];
 const tasksSpec: Spec = [tasksRoute, getTasks, createTask];
@@ -27541,7 +29762,7 @@ The expected TypeScript type for the value from your app. The field using `Refer
 ##### Example
 
 ```ts
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getTasks } from "./src/queries" with { type: "ref" }
 
 export default app({
@@ -27619,7 +29840,7 @@ The import path must be relative to the `*.wasp.ts` file where it is used and re
 ##### Example
 
 ```ts
-import { page, ref } from "@wasp/spec"
+import { page, ref } from "wasp/spec"
 
 const MainPage = ref({
   importDefault: "MainPage",
@@ -27642,7 +29863,7 @@ Throw it from your own spec helper libraries when you want to report a configura
 ##### Example
 
 ```ts
-import { WaspSpecUserError } from "@wasp/spec"
+import { WaspSpecUserError } from "wasp/spec"
 
 export function requireEnv(name: string): string {
   const value = process.env[name]
@@ -27714,7 +29935,7 @@ In TypeScript, you can type each hook implementation with its matching type from
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   // ...
@@ -27857,7 +30078,7 @@ See [Client Config](https://wasp.sh/docs/advanced/client-customization/client-co
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import Root from "./src/Root" with { type: "ref" }
 import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" }
 
@@ -28073,7 +30294,7 @@ See [Databases](https://wasp.sh/docs/features/data/databases) for seeding and Pr
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import devSeed from "./src/dbSeeds" with { type: "ref" }
 import { setUpPrisma } from "./src/prisma" with { type: "ref" }
 
@@ -28149,7 +30370,7 @@ See the [Email auth docs](https://wasp.sh/docs/features/auth/email/overview) for
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { userSignupFields } from "./src/auth" with { type: "ref" }
 import {
   getVerificationEmailContent,
@@ -28322,7 +30543,7 @@ See [Sending Emails](https://wasp.sh/docs/features/email).
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   // ...
@@ -28489,7 +30710,7 @@ See [Server Config](https://wasp.sh/docs/advanced/server-customization/server-co
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
 
 export default app({
@@ -28602,7 +30823,7 @@ By default, Wasp stores only the user's provider-specific ID. Use `userSignupFie
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { getConfig, userSignupFields } from "./src/auth/google" with { type: "ref" }
 
 export default app({
@@ -28681,7 +30902,7 @@ Username and password auth configuration.
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { userSignupFields } from "./src/auth" with { type: "ref" }
 
 export default app({
@@ -28755,7 +30976,7 @@ See [WebSockets](https://wasp.sh/docs/features/websockets) for handler shape and
 ##### Example
 
 ```ts
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { webSocketFn } from "./src/webSocket" with { type: "ref" }
 
 export default app({
@@ -29599,7 +31820,7 @@ Returns the Vitest options for the `test` section of your `vite.config.ts`, with
 ```ts
 import { waspTestConfig } from "@wasp/test-utils/config";
 import { defineConfig } from "vitest/config";
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 
 export default defineConfig({
   plugins: [wasp()],
@@ -29612,6 +31833,106 @@ export default defineConfig({
 ##### See
 
 [Testing](https://wasp.sh/docs/advanced/testing)
+
+
+## @wasp/wasp
+
+The `@wasp/wasp` package is what your project depends on to use Wasp. It brings the Wasp CLI and the packages your app needs. You import the Wasp Vite plugin from it in your `vite.config.ts`:
+
+```ts title="vite.config.ts"
+import { wasp } from "@wasp/wasp/vite";
+```
+
+The code you import from your app's source files is in the [`wasp`](https://wasp.sh/docs/api/wasp) package, and the Wasp Spec is in [`@wasp/spec`](https://wasp.sh/docs/api/@wasp/spec).
+
+### Getting the package
+
+Every Wasp app lists `@wasp/wasp` in the `dependencies` of its `package.json`, so you don't need to install anything else.
+
+The Vite plugin that your app's client needs.
+
+### Interfaces
+
+#### WaspPluginOptions
+
+The options of the [wasp](#wasp) Vite plugin.
+
+##### Properties
+
+###### reactOptions?
+
+> `optional` **reactOptions?**: `Options`
+
+Options for the underlying [`@vitejs/plugin-react`](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react) plugin.
+
+This allows you to configure React-specific options like which files the plugin processes, the JSX runtime and import source, and the Fast Refresh host.
+
+### Functions
+
+#### wasp()
+
+> **wasp**(`options?`): [`PluginOption`](#pluginoption)
+
+The Vite plugin that sets up your client:
+
+- The configuration that Wasp full-stack apps need to work.
+- Environment variable validation.
+- Prevention of server imports in client code.
+- TypeScript type checking during production builds.
+
+You must use it in your `vite.config.ts` (or `vite.config.js`), and it must be the **first** plugin in the `plugins` array. Add any other plugins (like Tailwind CSS) after it.
+
+The plugin merges the rest of your Vite config with Wasp's defaults, but it enforces some values that Wasp needs, and throws an error if you set them to anything else. See the [enforced options](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#enforced-options).
+
+##### Parameters
+
+###### options?
+
+[`WaspPluginOptions`](#wasppluginoptions)
+
+##### Returns
+
+[`PluginOption`](#pluginoption)
+
+##### Example
+
+```ts
+// vite.config.ts
+import { wasp } from "@wasp/wasp/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [
+    wasp({
+      reactOptions: {
+        // Pass any @vitejs/plugin-react options here
+      },
+    }),
+  ],
+});
+```
+
+##### See
+
+[Custom Vite config](https://wasp.sh/docs/advanced/client-customization/custom-vite-config)
+
+### Referenced Types
+
+#### PluginOption
+
+> **PluginOption** = [`VitePluginOptionValue`](#vitepluginoptionvalue) | `Promise`<[`VitePluginOptionValue`](#vitepluginoptionvalue)>
+
+A Vite plugin, or a (possibly nested, possibly async) array of them.
+
+This is a simplified version of Vite's [`PluginOption`](https://vite.dev/guide/api-plugin) type, which is what you pass in the `plugins` array of your Vite config.
+
+---
+
+#### VitePluginOptionValue
+
+> **VitePluginOptionValue** = { `name`: `string`; } | `false` | `null` | `undefined` | [`PluginOption`](#pluginoption)\[]
+
+A Vite plugin object (simplified to its required `name`), a falsy value (which Vite ignores), or an array of [PluginOption](#pluginoption)s.
 
 
 ## wasp
@@ -29641,7 +31962,6 @@ You don't need to install anything, and the package isn't published to npm. The 
 | [client/crud](https://wasp.sh/docs/api/wasp/client/crud)             | Client-side APIs for the Queries and Actions of your [Automatic CRUD](https://wasp.sh/docs/features/data/crud) specs.                                                                                                                                                                                                                                                                                                                               |
 | [client/operations](https://wasp.sh/docs/api/wasp/client/operations) | Client-side APIs for calling your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions).                                                                                                                                                                                                                                                                            |
 | [client/router](https://wasp.sh/docs/api/wasp/client/router)         | Type-safe links and URLs for the [routes](https://wasp.sh/docs/features/pages-and-routes) you declare in your Wasp Spec.                                                                                                                                                                                                                                                                                                                            |
-| [client/vite](https://wasp.sh/docs/api/wasp/client/vite)             | The Vite plugin that your app's client needs.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | [client/webSocket](https://wasp.sh/docs/api/wasp/client/webSocket)   | React hooks for using your app's [WebSocket](https://wasp.sh/docs/features/websockets) server from the client. Only available if your app sets the [`webSocket`](https://wasp.sh/docs/api/@wasp/spec#websocket-1) field of the app spec.                                                                                                                                                                                                            |
 | [entities](https://wasp.sh/docs/api/wasp/entities)                   | Types for your app's [Entities](https://wasp.sh/docs/features/data/entities), which you can use on both the server and the client.                                                                                                                                                                                                                                                                                                                  |
 | [env](https://wasp.sh/docs/api/wasp/env)                             | Helper for defining the validation schemas of your app's environment variables.                                                                                                                                                                                                                                                                                                                                                                     |
@@ -33045,94 +35365,6 @@ If the path has optional static segments, pass one of the paths that include or 
 > **Search** = `string`\[]\[] | `Record`<`string`, `string`> | `string` | `URLSearchParams`
 
 
-## wasp/client/vite
-
-The Vite plugin that your app's client needs.
-
-### Interfaces
-
-#### WaspPluginOptions
-
-The options of the [wasp](#wasp) Vite plugin.
-
-##### Properties
-
-###### reactOptions?
-
-> `optional` **reactOptions?**: `Options`
-
-Options for the underlying [`@vitejs/plugin-react`](https://github.com/vitejs/vite-plugin-react/tree/main/packages/plugin-react) plugin.
-
-This allows you to configure React-specific options like which files the plugin processes, the JSX runtime and import source, and the Fast Refresh host.
-
-### Functions
-
-#### wasp()
-
-> **wasp**(`options?`): [`PluginOption`](#pluginoption)
-
-The Vite plugin that sets up your client:
-
-- The configuration that Wasp full-stack apps need to work.
-- Environment variable validation.
-- Prevention of server imports in client code.
-- TypeScript type checking during production builds.
-
-You must use it in your `vite.config.ts` (or `vite.config.js`), and it must be the **first** plugin in the `plugins` array. Add any other plugins (like Tailwind CSS) after it.
-
-The plugin merges the rest of your Vite config with Wasp's defaults, but it enforces some values that Wasp needs, and throws an error if you set them to anything else. See the [enforced options](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#enforced-options).
-
-##### Parameters
-
-###### options?
-
-[`WaspPluginOptions`](#wasppluginoptions)
-
-##### Returns
-
-[`PluginOption`](#pluginoption)
-
-##### Example
-
-```ts
-// vite.config.ts
-import { wasp } from "wasp/client/vite";
-import { defineConfig } from "vite";
-
-export default defineConfig({
-  plugins: [
-    wasp({
-      reactOptions: {
-        // Pass any @vitejs/plugin-react options here
-      },
-    }),
-  ],
-});
-```
-
-##### See
-
-[Custom Vite config](https://wasp.sh/docs/advanced/client-customization/custom-vite-config)
-
-### Referenced Types
-
-#### PluginOption
-
-> **PluginOption** = [`VitePluginOptionValue`](#vitepluginoptionvalue) | `Promise`<[`VitePluginOptionValue`](#vitepluginoptionvalue)>
-
-A Vite plugin, or a (possibly nested, possibly async) array of them.
-
-This is a simplified version of Vite's [`PluginOption`](https://vite.dev/guide/api-plugin) type, which is what you pass in the `plugins` array of your Vite config.
-
----
-
-#### VitePluginOptionValue
-
-> **VitePluginOptionValue** = { `name`: `string`; } | `false` | `null` | `undefined` | [`PluginOption`](#pluginoption)\[]
-
-A Vite plugin object (simplified to its required `name`), a falsy value (which Vite ignores), or an array of [PluginOption](#pluginoption)s.
-
-
 ## wasp/client/webSocket
 
 React hooks for using your app's [WebSocket](https://wasp.sh/docs/features/websockets) server from the client. Only available if your app sets the [`webSocket`](https://wasp.sh/docs/api/@wasp/spec#websocket-1) field of the app spec.
@@ -33421,7 +35653,7 @@ export const clientEnvValidationSchema = defineEnvValidationSchema(
 
 ```ts
 // main.wasp.ts
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import {
   clientEnvValidationSchema,
   serverEnvValidationSchema,
@@ -35443,7 +37675,7 @@ The same `fields` object, typed.
 
 ```ts
 // main.wasp.ts
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { userSignupFields } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
@@ -37910,7 +40142,7 @@ An additional context object **passed into the Query by Wasp**. It contains the 
 With the Query `getFoo` declared like this:
 
 ```ts
-import { app, query } from "@wasp/spec";
+import { app, query } from "wasp/spec";
 import { getFoo } from "./src/queries" with { type: "ref" };
 
 export default app({

@@ -57,6 +57,7 @@ module ShellCommands
     TestContext (..),
     inTestWaspProjectDir,
     createTestWaspProject,
+    createTestWaspProjectWithPackageManager,
     SnapshotTestContext (..),
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
@@ -77,7 +78,11 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, npmInstallCommands)
+import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
+import Wasp.Node.PackageManager
+  ( PackageManager (..),
+    npmPackageManager,
+  )
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
@@ -173,6 +178,10 @@ waspCliNewWithPipedAnswersFails appName starterTemplate =
 waspCliNew :: String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
 waspCliNew appName starterTemplate =
   return $ unwords ["$WASP_CLI_CMD", "new", appName, "-t", show starterTemplate]
+
+waspCliNewWithPackageManager :: PackageManager -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
+waspCliNewWithPackageManager packageManager appName starterTemplate =
+  (++ " --package-manager " ++ packageManager.executableName) <$> waspCliNew appName starterTemplate
 
 waspCliCompletion :: ShellCommandBuilder context ShellCommand
 waspCliCompletion = return "$WASP_CLI_CMD completion"
@@ -300,16 +309,12 @@ npmInstall = return "npm install"
 -- | Installs the packages of the features, the way Wasp tells the user to.
 installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
 installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ concatMap npmInstallCommands optionalFeaturesNpmDeps
+  intercalate " && " $ concatMap (makeAddNpmDepsCommands npmPackageManager) optionalFeaturesNpmDeps
 
--- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
--- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir either.
--- Decide then how a copied example gets the dev packages.
---
--- Points the project at the dev Wasp npm package tarballs by their absolute
+-- | Points the project at the dev Wasp npm package tarballs by their absolute
 -- paths, also in the `devDependencies` that list a Wasp package (e.g.
--- \@wasp/test-utils). Projects copied from the repo, e.g. the examples, point at them
--- relative to their place in the repo, which doesn't hold in the test dir.
+-- \@wasp/test-utils). Projects copied from the repo, e.g. the examples, depend on the
+-- packages through the repo's pnpm workspace, which the test dir isn't part of.
 -- `wasp new` does the same for a new project (see "Wasp.Cli.DevWaspNpmPackages").
 useDevWaspNpmPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
 useDevWaspNpmPackages =
@@ -431,6 +436,11 @@ createTestWaspProject :: StarterTemplate -> ShellCommandBuilder TestContext Shel
 createTestWaspProject template = do
   context <- ask
   waspCliNew context.waspProjectContext.waspProjectName template
+
+createTestWaspProjectWithPackageManager :: PackageManager -> StarterTemplate -> ShellCommandBuilder TestContext ShellCommand
+createTestWaspProjectWithPackageManager packageManager template = do
+  context <- ask
+  waspCliNewWithPackageManager packageManager context.waspProjectContext.waspProjectName template
 
 assertCommandOutputContains ::
   ShellCommandBuilder context ShellCommand ->

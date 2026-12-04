@@ -1,13 +1,18 @@
 module Node.PackageManager.CommandTest where
 
 import Test.Hspec
-import Wasp.Node.PackageManager.Command (DependencyType (..), PackageManagerCommand (..), makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand)
+import Wasp.Node.PackageManager.Command (DependencyType (..), PackageManagerCommand (..), makeAddExactPackagesCommand, makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Command "Avoid npm and npx" -}
 
 spec_Node_PackageManager_Command :: Spec
 spec_Node_PackageManager_Command = do
+  describe "showPackageManagerCommand" $ do
+    it "joins the executable and its arguments" $ do
+      showPackageManagerCommand (command "pnpm" ["add", "--save-dev", "vitest"]) `shouldBe` "pnpm add --save-dev vitest"
+      showPackageManagerCommand (command "npm" []) `shouldBe` "npm"
+
   describe "makeInstallCommand" $ do
     it "uses the package manager's executable" $ do
       makeInstallCommand npmPackageManager `shouldBe` command "npm" ["install"]
@@ -34,6 +39,12 @@ spec_Node_PackageManager_Command = do
       makeAddPackagesCommand pnpmPackageManager DevelopmentDependency ["vitest", "jsdom"] `shouldBe` command "pnpm" ["add", "--save-dev", "vitest", "jsdom"]
       makeAddPackagesCommand yarnBerryPackageManager DevelopmentDependency ["vitest", "jsdom"] `shouldBe` command "yarn" ["add", "--dev", "vitest", "jsdom"]
       makeAddPackagesCommand bunPackageManager DevelopmentDependency ["vitest", "jsdom"] `shouldBe` command "bun" ["add", "--dev", "vitest", "jsdom"]
+
+  describe "makeAddExactPackagesCommand" $ do
+    it "adds the packages at their exact versions" $ do
+      makeAddExactPackagesCommand npmPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` command "npm" ["install", "--save-exact", "@wasp/wasp@0.27.0"]
+      makeAddExactPackagesCommand pnpmPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` command "pnpm" ["add", "--save-exact", "@wasp/wasp@0.27.0"]
+      makeAddExactPackagesCommand bunPackageManager ["@wasp/wasp@0.27.0"] `shouldBe` command "bun" ["add", "--exact", "@wasp/wasp@0.27.0"]
 
   describe "makeRunScriptCommand" $ do
     it "separates the script's arguments from npm's own" $ do

@@ -14,4 +14,4 @@ deps :: Command ()
 deps =
   throwError
     $ CommandError "The `wasp deps` command was removed"
-    $ "Run " ++ styleCode "npm ls" ++ " instead."
+    $ "Use your package manager instead, for example " ++ styleCode "npm ls" ++ "."
