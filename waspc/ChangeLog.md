@@ -21,6 +21,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp start` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
+- Wasp now rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. (FIXME PR LINK)
 
 ### 🎉 New Features
 
