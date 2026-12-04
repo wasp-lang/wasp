@@ -456,7 +456,9 @@ library cli-lib
     Wasp.Cli.Command.CreateNewProject.ArgumentsParser
     Wasp.Cli.Command.CreateNewProject.AvailableTemplates
     Wasp.Cli.Command.CreateNewProject.Common
-    Wasp.Cli.Command.CreateNewProject.NpmInstall
+    Wasp.Cli.Command.CreateNewProject.InstallDependencies
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
     Wasp.Cli.Command.CreateNewProject.ProjectDescription
     Wasp.Cli.Command.CreateNewProject.StarterTemplates
     Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled
@@ -671,11 +673,13 @@ test-suite wasp-cli-tests
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
+    text,
     time,
     waspc,
 
   other-modules:
     Paths_waspc
+    Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest

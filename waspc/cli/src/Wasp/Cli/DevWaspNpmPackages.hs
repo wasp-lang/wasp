@@ -157,15 +157,24 @@ instance Aeson.FromJSON DevWaspNpmPackagesManifest where
       <$> v .: "waspTarball"
       <*> v .: "dependencyTarballs"
 
--- | Only for a dev Wasp CLI ('isDevWaspCli'). Points the new project's
--- package.json at the dev tarballs: its dependency on \@wasp/wasp, and an
--- override for each package \@wasp/wasp brings, since the dev \@wasp/wasp still
--- pins their registry versions.
-pointProjectAtDevWaspNpmPackages :: Path' Abs (Dir WaspProjectDir) -> IO ()
-pointProjectAtDevWaspNpmPackages projectDir = do
+-- | Only for a dev Wasp CLI ('isDevWaspCli'). Points the new project at the
+-- dev tarballs: its dependency on \@wasp/wasp, and an override for each
+-- package \@wasp/wasp brings, since the dev \@wasp/wasp still pins their
+-- registry versions. The overrides go into package.json, except for pnpm,
+-- which only reads them from its workspace file.
+pointProjectAtDevWaspNpmPackages :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
+pointProjectAtDevWaspNpmPackages packageManager projectDir = do
   tarballs <- findDevWaspNpmPackageTarballs
   findUserPackageJsonFile projectDir
     >>= mapM_ (updateJsonFile (pointAtTarballs tarballs) >=> either (ioError . userError) return)
+  when (packageManager == pnpmPackageManager) $ do
+    let pnpmWorkspaceFile = projectDir </> [relfile|pnpm-workspace.yaml|]
+    doesWorkspaceFileExist <- IOUtil.doesFileExist pnpmWorkspaceFile
+    settings <- if doesWorkspaceFileExist then T.unpack <$> IOUtil.readFileStrict pnpmWorkspaceFile else return ""
+    IOUtil.writeFile pnpmWorkspaceFile $
+      PnpmWorkspaceFile.appendOverrides
+        [(name, absTarballFileSpecifier tarball) | (name, tarball) <- dependencyTarballs tarballs]
+        settings
   where
     pointAtTarballs :: DevWaspNpmPackageTarballs -> Value -> Value
     pointAtTarballs tarballs packageJson = foldl' pointFieldAtTarball packageJson (fieldsWithTarballs tarballs)
@@ -173,7 +182,10 @@ pointProjectAtDevWaspNpmPackages projectDir = do
     fieldsWithTarballs :: DevWaspNpmPackageTarballs -> [(DevTarballField, Path' Abs File')]
     fieldsWithTarballs tarballs =
       (DevTarballField "dependencies" waspNpmPackageName, waspTarball tarballs)
-        : [(DevTarballField "overrides" name, tarball) | (name, tarball) <- dependencyTarballs tarballs]
+        : [ (DevTarballField "overrides" name, tarball)
+          | packageManager /= pnpmPackageManager,
+            (name, tarball) <- dependencyTarballs tarballs
+          ]
 
     pointFieldAtTarball :: Value -> (DevTarballField, Path' Abs File') -> Value
     pointFieldAtTarball packageJson (field, tarball) =
