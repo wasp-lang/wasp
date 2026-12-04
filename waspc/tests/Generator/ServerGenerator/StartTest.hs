@@ -3,6 +3,7 @@
 module Generator.ServerGenerator.StartTest where
 
 import Control.Concurrent.Async (Async, cancel, withAsync)
+import Control.Concurrent.MVar (newEmptyMVar, putMVar, readMVar)
 import Control.Exception (SomeException, finally, try)
 import Control.Monad (unless, void, when)
 import Data.IORef (IORef, atomicModifyIORef', modifyIORef', newIORef, readIORef, writeIORef)
@@ -188,6 +189,22 @@ spec_startServer =
         newCompileTime <- readLatestCompileStartTime fixture
         takeServerStatuses fixture `shouldReturn` [ServerUpdating Nothing, ServerRunning newCompileTime]
 
+    it "keeps reporting a crashed server as down when a compile arrives while its job is still finishing" $ do
+      serverJobCanFinish <- newEmptyMVar
+      let holdServerJobAfterExitReport outputChunk =
+            when ("Server process exited" `T.isInfixOf` outputChunk) $ readMVar serverJobCanFinish
+      withServerFixtureObservingOutput holdServerJobAfterExitReport crashingServerScript $ \fixture -> do
+        waitShortlyUntil "the server exit is reported" $ (== 3) . length <$> readIORef (_serverStatuses fixture)
+        (_, statusesAfterStart) <- takeFirstStart fixture
+        statusesAfterStart `shouldBe` [ServerDown $ ProcessExited $ ExitFailure 1]
+
+        notifySuccessfulCompile fixture NoChange
+        waitUntilCompilesHandledOrFail fixture
+        readBundleCount fixture `shouldReturn` 1
+        takeServerStatuses fixture `shouldReturn` [ServerDown $ ProcessExited $ ExitFailure 1]
+
+        putMVar serverJobCanFinish ()
+
     it "restarts the server once the previous one releases its port, without another compile" $
       withServerFixture slowlyStoppingServerScript $ \fixture -> do
         initialPid <- waitForServerStart fixture
@@ -254,7 +271,12 @@ data ServerFixture = ServerFixture
 -- The server runs from the Wasp project dir, so the server scripts read and
 -- write their files there.
 withServerFixture :: String -> (ServerFixture -> IO ()) -> IO ()
-withServerFixture serverScript test = do
+withServerFixture = withServerFixtureObservingOutput (const $ return ())
+
+-- | Like 'withServerFixture', but also calls @onOutputChunk@ with every output
+-- chunk, on the thread that emitted it.
+withServerFixtureObservingOutput :: (Text -> IO ()) -> String -> (ServerFixture -> IO ()) -> IO ()
+withServerFixtureObservingOutput onOutputChunk serverScript test = do
   waspProjectDirPath <- makeTempPath "wasp-server-controller-test"
   inbox <- newServerInbox
   output <- newIORef ""
@@ -272,7 +294,7 @@ withServerFixture serverScript test = do
   let runController =
         Job.run
           $ Job.captureOutput
-          $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk))
+          $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk) >> onOutputChunk chunk)
           $ startServer reportServerStatus projectRunConfig generatedAppDir inbox
       reportServerStatus serverStatus =
         atomicModifyIORef' serverStatuses $ \statuses -> (statuses ++ [serverStatus], ())
