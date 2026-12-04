@@ -32,8 +32,8 @@ import Wasp.Cli.Command.News.LocalNewsState
     wasLastListingMoreThanNHoursAgo,
     wasNewsEntrySeen,
   )
-import qualified Wasp.Cli.Console.Internal.TerminalPrompter as Prompter
 import Wasp.Cli.Console.Prompter (Prompter)
+import qualified Wasp.Cli.Console.Prompter as Prompter
 import Wasp.Util.TextStyle (styleCode)
 
 shouldWaspListMustSeeNews :: LocalNewsState -> IO Bool

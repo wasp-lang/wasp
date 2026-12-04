@@ -1,11 +1,5 @@
 module Wasp.Cli.Console.Internal.TerminalPrompter
-  ( InteractiveTerminal,
-    getInteractiveTerminal,
-    isPromptInputEOF,
-    makeTerminalPrompter,
-    tryGettingConfirmation,
-    tryGettingConfirmationWithTimeout,
-    ConfirmationError (..),
+  ( makeTerminalPrompter,
   )
 where
 
@@ -13,40 +7,15 @@ import Control.Applicative ((<|>))
 import Data.Char (toLower)
 import Data.Foldable (find)
 import Data.Function ((&))
-import Data.Functor ((<&>))
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty ((:|)))
 import qualified Data.List.NonEmpty as NE
-import Data.Maybe (fromMaybe)
 import qualified Data.Text as T
-import System.IO (hFlush, hIsTerminalDevice, stdin, stdout)
-import System.IO.Error (ioeGetHandle, isEOFError)
-import System.Timeout (timeout)
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.Terminal (Terminal)
+import Wasp.Cli.Console.Internal.Terminal (InteractiveTerminal, putStrFlush)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import qualified Wasp.Util.TextStyle as TextStyle
-
--- This is the only way to get an interactive terminal.
--- The caller can decide what to do if they can't get one: fail with a way to
--- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Terminal -> IO (Maybe InteractiveTerminal)
-getInteractiveTerminal terminal = do
-  isTerminal <- hIsTerminalDevice stdin
-  return $
-    if isTerminal
-      -- If you change the terminal here, change it in `isPromptInputEOF` too.
-      then Just $ InteractiveTerminal terminal
-      else Nothing
-
--- | True for an error caused by the user ending an input (Ctrl+D) while a
--- prompt is waiting for an answer.
-isPromptInputEOF :: IOError -> Bool
--- If you change the terminal here, change it in `getInteractiveTerminal` too.
-isPromptInputEOF e = isEOFError e && ioeGetHandle e == Just stdin
-
-newtype InteractiveTerminal = InteractiveTerminal Terminal
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
 makeTerminalPrompter interactiveTerminal =
@@ -129,22 +98,6 @@ askForInput terminal question = do
   putStr $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
-tryGettingConfirmation :: Prompter -> String -> String -> IO (Either ConfirmationError ())
-tryGettingConfirmation prompter message requiredAnswer =
-  prompter.askForInput message <&> \actualAnswer ->
-    if actualAnswer == requiredAnswer
-      then Right ()
-      else Left $ WrongAnswer actualAnswer
-
-tryGettingConfirmationWithTimeout :: Prompter -> String -> String -> Int -> IO (Either ConfirmationError ())
-tryGettingConfirmationWithTimeout prompter message requiredAnswer timeoutSeconds =
-  timeout timeoutMicroseconds (tryGettingConfirmation prompter message requiredAnswer)
-    <&> fromMaybe (Left Timeout)
-  where
-    timeoutMicroseconds = timeoutSeconds * 10 ^ (6 :: Int)
-
-data ConfirmationError = Timeout | WrongAnswer String
-
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
 repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
 
@@ -164,9 +117,3 @@ prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   putStrFlush terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> getLine
-
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: InteractiveTerminal -> String -> IO ()
-putStrFlush (InteractiveTerminal _) msg = do
-  putStr msg
-  hFlush stdout

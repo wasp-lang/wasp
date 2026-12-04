@@ -10,12 +10,17 @@ module Wasp.Cli.Console.Internal.Terminal
     newTerminal,
     writeLine,
     writeRawOutput,
+    InteractiveTerminal,
+    getInteractiveTerminal,
+    isPromptInputEOF,
+    putStrFlush,
   )
 where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
-import System.IO (Handle, hFlush, stderr, stdout)
+import System.IO (Handle, hFlush, hIsTerminalDevice, stderr, stdin, stdout)
+import System.IO.Error (ioeGetHandle, isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 -- | The terminal that Wasp runs in. There should only be a single one, created
@@ -36,3 +41,29 @@ writeRawOutput Terminal outputStream output = T.IO.hPutStr outputHandle output >
 getOutputStreamHandle :: OutputStream -> Handle
 getOutputStreamHandle Stdout = stdout
 getOutputStreamHandle Stderr = stderr
+
+newtype InteractiveTerminal = InteractiveTerminal Terminal
+
+-- This is the only way to get an interactive terminal.
+-- The caller can decide what to do if they can't get one: fail with a way to
+-- pass the answers as arguments, skip the question, etc.
+getInteractiveTerminal :: Terminal -> IO (Maybe InteractiveTerminal)
+getInteractiveTerminal terminal = do
+  -- If you change the terminal here, change it in `isPromptInputEOF` too.
+  isTerminal <- hIsTerminalDevice stdin
+  return $
+    if isTerminal
+      then Just $ InteractiveTerminal terminal
+      else Nothing
+
+-- | True for an error caused by the user ending an input (Ctrl+D) while a
+-- prompt is waiting for an answer.
+isPromptInputEOF :: IOError -> Bool
+-- If you change the terminal here, change it in `getInteractiveTerminal` too.
+isPromptInputEOF e = isEOFError e && ioeGetHandle e == Just stdin
+
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
+putStrFlush :: InteractiveTerminal -> String -> IO ()
+putStrFlush (InteractiveTerminal _) msg = do
+  putStr msg
+  hFlush stdout
