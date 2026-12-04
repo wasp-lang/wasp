@@ -11,7 +11,6 @@ module Wasp.Cli.Command.Compile
     withSetupGoals,
     reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
-    makeCompileError,
     analyze,
     analyzeWithOptions,
     analyzeWithWarningsOnStderr,
@@ -21,12 +20,11 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, CommandError, compileCommandError, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -174,11 +172,8 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatWarnings warnings)
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
   throwIfAnalysisFailed appSpecOrErrors
-  where
-    compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
-    formatWarnings = intercalate "\n" . map ("- " ++)
 
 -- | The warnings are not a part of the error, because they have already been
 -- reported.
