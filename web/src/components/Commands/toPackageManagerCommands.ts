@@ -73,7 +73,7 @@ function toNpmCommand(waspArgs: string[]): string {
   if (command === "build") {
     return runNpmScript("build", waspArgs.slice(1));
   }
-  if (command === "start" && subcommand !== "db") {
+  if (command === "start") {
     return runNpmScript("dev", waspArgs.slice(1));
   }
   return runNpmScript("wasp", waspArgs);

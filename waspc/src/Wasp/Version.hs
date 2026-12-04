@@ -23,7 +23,7 @@ waspVersion = case Paths_waspc.version of
 getWaspCliNpmPackageVersion :: IO SV.Version
 getWaspCliNpmPackageVersion = fromMaybe waspVersion <$> lookupWaspCliNpmPackageVersion
 
--- | Ture if this binary was called by \@wasp/cli package.
+-- | True if this binary was called by \@wasp/cli package.
 isRunByWaspCliNpmPackage :: IO Bool
 isRunByWaspCliNpmPackage = isJust <$> lookupWaspCliNpmPackageVersion
 
