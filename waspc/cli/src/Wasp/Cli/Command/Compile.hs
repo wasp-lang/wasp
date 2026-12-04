@@ -9,7 +9,7 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportCompilationResult,
+    reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
@@ -25,7 +25,7 @@ import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, failCommandWithoutError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -79,40 +79,35 @@ compileWithOptions options = do
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
-  when (outDirExists && not generatedAppIsCompatible) $ do
-    cliSendMessageC
-      $ Msg.Start
-      $ "Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory..."
-    liftIO $ removeDirectory outDir
-    cliSendMessageC
-      $ Msg.Success
-      $ "Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
+  when (outDirExists && not generatedAppIsCompatible)
+    $ runTaskC
+      ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
+      ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    $ liftIO
+    $ removeDirectory outDir
 
-  cliSendMessageC $ Msg.Start "Compiling wasp project..."
-  compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-  let (warnings, errors) = compileResultWarningsAndErrors compileResult
-
+  (warnings, appSpec) <-
+    runTaskC "Compiling wasp project..." successfulCompileText $ do
+      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+      let (warnings, _errors) = compileResultWarningsAndErrors compileResult
+      case _compileOutcome compileResult of
+        Right appSpec -> return (warnings, appSpec)
+        Left compileErrors ->
+          throwError
+            $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
+            $ show (length compileErrors) ++ " errors found"
   console <- getConsole
-  case _compileOutcome compileResult of
-    Right appSpec -> do
-      liftIO $ reportCompilationResult console.reporter (warnings, errors)
-      return (warnings, appSpec)
-    Left compileErrors ->
-      throwError
-        $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
-        $ show (length compileErrors) ++ " errors found"
+  liftIO $ reportWarningsIfAny console.reporter warnings
+  return (warnings, appSpec)
 
--- | Given any compile warnings and errors, prints information about how compilation went:
--- reports it as success if there was no errors, or if a failure if there were errors,
--- also shows any warnings (and errors), ... .
--- Normally you will want to call this function after compile step is done and you want
--- to report to user how it went.
-reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportCompilationResult reporter (warns, errs) = do
-  if null errs
-    then reporter.send $ Msg.Success "Your wasp project has successfully compiled."
-    else reportErrorsIfAny reporter errs
-  reportWarningsIfAny reporter warns
+-- | Reports that the compilation went well, followed by any warnings it had.
+reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
+reportSuccessfulCompile reporter warnings = do
+  reporter.send $ Msg.Success successfulCompileText
+  reportWarningsIfAny reporter warnings
+
+successfulCompileText :: String
+successfulCompileText = "Your wasp project has successfully compiled."
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do

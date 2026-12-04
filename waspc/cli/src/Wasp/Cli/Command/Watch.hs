@@ -7,6 +7,8 @@ import Control.Concurrent (MVar, threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
 import Control.Concurrent.MVar (tryPutMVar, tryTakeMVar)
+import Control.Monad.Except (runExceptT, throwError)
+import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -16,15 +18,14 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (compileCommandError, reportCommandError)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
+import Wasp.Cli.Command (CommandError (..), compileCommandError, reportCommandError)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportSuccessfulCompile)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
-import qualified Wasp.Message as Msg
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -146,33 +147,39 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
 
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
-      console.reporter.send $ Msg.Start "Recompiling on file change..."
-      compileResult <- compileIO console waspProjectDir outDir
-      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        Left _ -> return []
-      let warnings = compileWarnings ++ dbWarnings
+      recompileResult <-
+        runExceptT $
+          runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $
+            do
+              compileResult <- liftIO $ compileIO console waspProjectDir outDir
+              let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+              dbWarnings <- case _compileOutcome compileResult of
+                Right appSpec -> liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+                Left _ -> return []
+              let warnings = compileWarnings ++ dbWarnings
+              case _compileOutcome compileResult of
+                Right appSpec -> do
+                  liftIO $ reportSuccessfulCompile console.reporter warnings
+                  return (compileResult, appSpec, warnings)
+                Left _ ->
+                  throwError
+                    $ compileCommandError "Recompilation on file change failed." errors warnings
+                    $ show (length errors) ++ " errors found"
 
-      compileOutcome <- case _compileOutcome compileResult of
-        Right appSpec -> do
-          reportCompilationResult console.reporter (warnings, errors)
-          console.reporter.send $ Msg.Success "Recompilation on file change succeeded."
+      (compileOutcome, warnings, errors) <- case recompileResult of
+        Right (compileResult, appSpec, successWarnings) -> do
           projectRunConfig <- makeProjectRunConfig appSpec
-          return $
-            SuccessfulCompile
-              projectRunConfig
-              CompileChanges
-                { _compileStartTime = compileStartTime,
-                  _changedProjectFiles = changedProjectFiles,
-                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
-                }
-        Left _ -> do
+          let compileChanges =
+                CompileChanges
+                  { _compileStartTime = compileStartTime,
+                    _changedProjectFiles = changedProjectFiles,
+                    _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                  }
+          return (SuccessfulCompile projectRunConfig compileChanges, successWarnings, [])
+        Left recompileError -> do
           -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError console.reporter
-            $ compileCommandError "Recompilation on file change failed." errors warnings
-            $ show (length errors) ++ " errors found"
-          return FailedCompile
+          reportCommandError console.reporter recompileError
+          return (FailedCompile, _warnings recompileError, _errors recompileError)
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
