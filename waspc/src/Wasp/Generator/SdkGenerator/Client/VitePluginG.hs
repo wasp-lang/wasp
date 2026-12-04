@@ -26,12 +26,12 @@ import Wasp.Project.Common
 import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
 
--- | The Vite plugin itself is static code in the \@wasp/sdk package. Here
+-- | The Vite plugin itself is static code in the \@wasp/client package. Here
 -- we generate what it reads from the app: its config and the virtual files.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec = sequence [genGeneratedViteConfig spec] <++> genVirtualFiles spec
 
--- | Keep in sync with the @GeneratedViteConfig@ type in \@wasp/sdk.
+-- | Keep in sync with the @GeneratedViteConfig@ type in \@wasp/client.
 genGeneratedViteConfig :: AppSpec -> Generator FileDraft
 genGeneratedViteConfig spec =
   return $

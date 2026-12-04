@@ -1,9 +1,9 @@
-import * as path from "node:path";
-import type { Plugin } from "vite";
 import {
   getImportedPackageName,
   isWaspDependencyImport,
-} from "../../sdk/index.js";
+} from "@wasp/sdk/node/sdk";
+import * as path from "node:path";
+import type { Plugin } from "vite";
 
 type NoExternal = true | string | RegExp | readonly (string | RegExp)[];
 

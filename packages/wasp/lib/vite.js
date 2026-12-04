@@ -1,1 +1,1 @@
-export { wasp } from "@wasp/sdk/node/vite";
+export { wasp } from "@wasp/client/node/vite";

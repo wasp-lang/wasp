@@ -1,7 +1,7 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
+import { getGeneratedAppDir, getSdkDir } from "@wasp/sdk/node/sdk";
 import ssr from "@wasp/vite-ssr";
 import type { PluginOption } from "vite";
-import { getGeneratedAppDir, getSdkDir } from "../../sdk/index.js";
 import {
   getGeneratedViteDir,
   readGeneratedViteConfig,

@@ -1,5 +1,5 @@
+import { readSdkExports, resolveSdkImport } from "@wasp/sdk/node/sdk";
 import type { Plugin } from "vite";
-import { readSdkExports, resolveSdkImport } from "../../sdk/index.js";
 
 /**
  * Resolves `wasp/*` imports to the generated SDK. The SDK isn't installed in

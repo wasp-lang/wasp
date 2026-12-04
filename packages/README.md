@@ -62,10 +62,11 @@ The generated code is in the project's `.wasp/out/`, outside of `node_modules`, 
 dependencies of its own. npm installs these peers into the project, where that code finds them.
 
 `@wasp/sdk` also has the SDK code that is the same in every app, and brings `@wasp/auth`.
-`@wasp/client` brings `@wasp/vite-ssr`.
+`@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`, and
+brings `@wasp/vite-ssr`.
 
-TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still
-lists the packages that only the generated SDK imports. Move the code that imports them into
+TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still
+list the packages that only the generated code imports. Move the code that imports them into
 the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:

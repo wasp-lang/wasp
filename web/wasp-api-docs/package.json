@@ -4,6 +4,6 @@
   "description": "The package your project depends on to use Wasp.",
   "private": true,
   "devDependencies": {
-    "@wasp/sdk": "workspace:*"
+    "@wasp/client": "workspace:*"
   }
 }
