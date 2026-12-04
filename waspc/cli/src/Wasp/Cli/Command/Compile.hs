@@ -62,7 +62,7 @@ compile = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   console <- getConsole
-  compileWithOptions $ defaultCompileOptions console.reporter waspProjectDir
+  compileWithOptions $ defaultCompileOptions console waspProjectDir
 
 -- | Compiles Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -124,12 +124,12 @@ makeCompileError headline errors warnings = compileCommandError headline errors 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
 compileIO ::
-  Reporter ->
+  Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   IO CompileResult
-compileIO reporter waspProjectDir outDir =
-  compileIOWithOptions (defaultCompileOptions reporter waspProjectDir) waspProjectDir outDir
+compileIO console waspProjectDir outDir =
+  compileIOWithOptions (defaultCompileOptions console waspProjectDir) waspProjectDir outDir
 
 compileIOWithOptions ::
   CompileOptions ->
@@ -139,12 +139,12 @@ compileIOWithOptions ::
 compileIOWithOptions options waspProjectDir outDir =
   Wasp.Project.compile waspProjectDir outDir options
 
-defaultCompileOptions :: Reporter -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
-defaultCompileOptions reporter waspProjectDir =
+defaultCompileOptions :: Console -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
+defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport reporter),
+      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
       setupGoals = allSetupGoals
     }
 
@@ -154,7 +154,7 @@ withSetupGoals goals options = options {setupGoals = goals}
 analyze :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
 analyze waspProjectDir = do
   console <- getConsole
-  analyzeWithOptions waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
+  analyzeWithOptions waspProjectDir $ defaultCompileOptions console waspProjectDir
 
 -- | Analyzes Wasp project that the current working directory is a part of and returns
 -- AppSpec. So same like compilation, but it stops before any code generation.
@@ -173,7 +173,7 @@ analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppS
 analyzeWithWarningsOnStderr waspProjectDir = do
   console <- getConsole
   (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
+    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
   liftIO
     $ unless (null warnings)
     $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map (.description) warnings)
