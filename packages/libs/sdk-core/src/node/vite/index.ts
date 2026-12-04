@@ -5,5 +5,6 @@ export { validateEnv } from "./plugins/validateEnv.js";
 export type { WaspPluginOptions } from "./plugins/wasp.js";
 export {
   makeVirtualFilesResolver,
+  type VirtualFileDefinition,
   type VirtualFiles,
 } from "./virtualFilesResolver.js";
