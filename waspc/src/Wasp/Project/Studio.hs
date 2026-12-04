@@ -3,6 +3,8 @@ module Wasp.Project.Studio
   )
 where
 
+import Control.Monad.Except (ExceptT (ExceptT), liftEither, runExceptT)
+import Control.Monad.IO.Class (liftIO)
 import Network.Socket (PortNumber)
 import qualified System.Process as P
 import Wasp.NodePackageFFI (RunnablePackage (WaspStudioPackage), getPackageProcessOptions)
@@ -14,10 +16,10 @@ startStudio ::
   -- | Port to run the studio on.
   PortNumber ->
   IO (Either String ())
-startStudio pathToDataFile port = do
+startStudio pathToDataFile port = runExceptT $ do
   let startStudioArgs = ["--data-file", pathToDataFile, "--port", show port]
 
-  cp <- getPackageProcessOptions WaspStudioPackage startStudioArgs
+  cp <- ExceptT $ getPackageProcessOptions WaspStudioPackage startStudioArgs
   -- Set up the process so that it:
   -- - Inherits handles from the waspc process (it will print and read from stdin/out/err)
   -- - Delegates Ctrl+C: when waspc receives Ctrl+C while this process is running,
@@ -30,5 +32,5 @@ startStudio pathToDataFile port = do
             P.std_err = P.Inherit,
             P.delegate_ctlc = True
           }
-  exitCode <- P.withCreateProcess cpInheritHandles $ \_ _ _ ph -> P.waitForProcess ph
-  return $ checkExitSuccess "Studio command" exitCode
+  exitCode <- liftIO $ P.withCreateProcess cpInheritHandles $ \_ _ _ ph -> P.waitForProcess ph
+  liftEither $ checkExitSuccess "Studio command" exitCode

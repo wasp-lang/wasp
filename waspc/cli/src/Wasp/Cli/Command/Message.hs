@@ -1,9 +1,27 @@
-module Wasp.Cli.Command.Message (cliSendMessageC) where
+module Wasp.Cli.Command.Message
+  ( cliSendMessageC,
+    cliWriteRawOutputC,
+    cliWriteLineC,
+  )
+where
 
 import Control.Monad.IO.Class (liftIO)
-import Wasp.Cli.Command (Command)
-import Wasp.Cli.Message (cliSendMessage)
+import qualified Data.Text as T
+import Wasp.Cli.Command (Command, getConsole)
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Util.IO.Process (OutputStream (..))
 
 cliSendMessageC :: Msg.Message -> Command ()
-cliSendMessageC = liftIO . cliSendMessage
+cliSendMessageC message = do
+  console <- getConsole
+  liftIO $ console.reporter.send message
+
+cliWriteRawOutputC :: OutputStream -> String -> Command ()
+cliWriteRawOutputC outputStream text = do
+  console <- getConsole
+  liftIO $ console.writeRawOutput outputStream $ T.pack text
+
+cliWriteLineC :: String -> Command ()
+cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
