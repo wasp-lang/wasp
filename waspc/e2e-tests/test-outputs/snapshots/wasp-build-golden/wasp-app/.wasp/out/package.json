@@ -21,6 +21,11 @@
     "typescript": "6.0.3",
     "vite": "^8.4.0"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
+  },
   "name": "wasp-app",
   "overrides": {
     "@wasp/auth": "file:.wasp/out/dev-packages/wasp-auth-0.27.0.tgz",

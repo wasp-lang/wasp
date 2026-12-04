@@ -181,7 +181,10 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
                   "tsconfig.src.tsbuildinfo",
                   "dist"
                 ]
-                ++ [ -- The project lock file persists by design and contains the PID
+                ++ [ -- What `tsc` emits for the user's code. Like the SDK's `dist`,
+                     -- it's TypeScript's output, not Wasp's.
+                     isSubpathOf ".wasp/out/user",
+                     -- The project lock file persists by design and contains the PID
                      -- of the last Wasp command, which is not deterministic.
                      isSubpathOf ".wasp/.projectlock",
                      isExtensionOf ".tgz"

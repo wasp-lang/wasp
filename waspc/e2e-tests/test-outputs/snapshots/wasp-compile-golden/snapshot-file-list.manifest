@@ -278,6 +278,10 @@ wasp-app/.wasp/out/server/src/uncaughtErrors.ts
 wasp-app/.wasp/out/server/src/views/wrong-port.ts
 wasp-app/.wasp/out/server/tsconfig.json
 wasp-app/.wasp/out/types/app/sdk/register.ts
+wasp-app/.wasp/out/user/.wasp/out/types/app/sdk/register.d.ts
+wasp-app/.wasp/out/user/.wasp/out/types/app/sdk/register.js
+wasp-app/.wasp/out/user/src/MainPage.d.ts
+wasp-app/.wasp/out/user/src/MainPage.jsx
 wasp-app/.wasp/out/user/tsconfig.src.tsbuildinfo
 wasp-app/.waspignore
 wasp-app/.wasproot

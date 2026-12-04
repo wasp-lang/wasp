@@ -283,6 +283,10 @@ wasp-app/.wasp/out/src/assets/wasp-logo-rounded.svg
 wasp-app/.wasp/out/src/vite-env.d.ts
 wasp-app/.wasp/out/tsconfig.src.json
 wasp-app/.wasp/out/types/app/sdk/register.ts
+wasp-app/.wasp/out/user/.wasp/out/types/app/sdk/register.d.ts
+wasp-app/.wasp/out/user/.wasp/out/types/app/sdk/register.js
+wasp-app/.wasp/out/user/src/MainPage.d.ts
+wasp-app/.wasp/out/user/src/MainPage.jsx
 wasp-app/.wasp/out/user/tsconfig.src.tsbuildinfo
 wasp-app/.wasp/out/web-app/build/200.html
 wasp-app/.wasp/out/web-app/build/assets/200.js

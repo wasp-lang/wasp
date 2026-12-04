@@ -10,7 +10,7 @@ import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.WaspNpmPackage
@@ -36,7 +36,7 @@ data WaspNpmPackageAvailable = WaspNpmPackageAvailable deriving (Typeable)
 instance Requirable WaspNpmPackageAvailable where
   checkRequirement = do
     InWaspProject waspProjectDir <- require
-    ValidNodeAndNpm <- require
+    ValidNodeAndProjectPackageManager <- require
 
     cliVersion <- liftIO getWaspCliNpmPackageVersion
     declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion

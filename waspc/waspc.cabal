@@ -299,6 +299,7 @@ library
     Wasp.Message
     Wasp.Node.Internal
     Wasp.Node.PackageManager
+    Wasp.Node.PackageManager.Command
     Wasp.Node.PackageManager.Detection
     Wasp.Node.PackageManager.Detection.Common
     Wasp.Node.PackageManager.Detection.PackageJson
@@ -482,7 +483,7 @@ library cli-lib
     Wasp.Cli.Command.News.LocalNewsState
     Wasp.Cli.Command.Require.GeneratedApp
     Wasp.Cli.Command.Require.InWaspProject
-    Wasp.Cli.Command.Require.ValidNodeAndNpm
+    Wasp.Cli.Command.Require.ValidNodeAndPackageManager
     Wasp.Cli.Command.Require.WaspNpmPackageAvailable
     Wasp.Cli.Command.Show
     Wasp.Cli.Command.Show.Build
@@ -602,6 +603,7 @@ test-suite waspc-tests
     JobTest
     JsImportTest
     Node.InternalTest
+    Node.PackageManager.CommandTest
     Node.PackageManager.Detection.PackageJsonTest
     Node.PackageManager.Detection.ProjectFilesTest
     Node.PackageManager.Detection.UserAgentTest
