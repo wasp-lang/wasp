@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "25bab8865816b4fb7aa518ff7d814b91f13405e6209257448d7103ef2e0d0451"
+        "c4ade1f4b7553a6e37eb349c7305b84184b485b7cb42f0c939efb641d6589607"
     ],
     [
         [
@@ -457,37 +457,9 @@
     [
         [
             "file",
-            "sdk/wasp/client/vite/index.ts"
+            "sdk/wasp/client/vite/config.json"
         ],
-        "10d54bb3d2981874ea90f94120c6d23c770a7d5d5c1ae4edab1950f65f056946"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/plugins/virtualUserModules.ts"
-        ],
-        "004edfbc13d8a60497c2632392ff892a50805aab968b9ae061fe0026147fb738"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/plugins/virtualWaspModules.ts"
-        ],
-        "a0fc42d76f848a74f13e20d4edee95c22369ca9aebdd9bbcbb3f8526da5559fe"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/plugins/wasp.ts"
-        ],
-        "1e1513390f623f7f296e4cfaab293e7e626ade2f5d7cf4972102e89990f4ee14"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/plugins/waspConfig.ts"
-        ],
-        "e9ed1fcd7c0ea7c2c64691f0a077173ac3138b28a6097795ad74fe16864fb0eb"
+        "e65ac79bdd2eda362d425692da1d137cd6aa608091e35b750a5a1da7d4fba909"
     ],
     [
         [
@@ -509,13 +481,6 @@
             "sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx"
         ],
         "d43a453792095d2970c506d6d463d79f02c5a6b23306bd1642466128ebfc0383"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/virtual-files/index.ts"
-        ],
-        "45783b889c15c45e14db5f4146ee69d22c4ec0c3db18464e1d7a47469febabd7"
     ],
     [
         [
@@ -571,7 +536,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "ea47bb3192824e5105ae50e2216038072502b78ab3753148ec6b315308cc5753"
+        "3818279a0a164d7b7d69a84c7bc0f4154b54e84a31a57605e6be119a87833f8e"
     ],
     [
         [
@@ -585,7 +550,7 @@
             "file",
             "sdk/wasp/scripts/copy-assets.js"
         ],
-        "2adba4b8fee21018494b854b81303df0e7ecbdc3cc1d75678732b25781c91837"
+        "b142d18b731ebec910e81f68e79e2ad8cd20c10d9be4c79a578405066309a7ea"
     ],
     [
         [
@@ -1334,7 +1299,7 @@
             "file",
             "server/src/createRollupBundle.js"
         ],
-        "071bf61d4b6bb94ddc5298669019d1955cad80d43a376ed57e22a5a95f7230c4"
+        "d64df089f5997c540812d37bce5f672911b0e3f680728ffc6331c771fa9b5f18"
     ],
     [
         [
@@ -1405,6 +1370,13 @@
             "server/src/middleware/operations.ts"
         ],
         "b7e2dc990c87a962e9ad624af77e4885f2915d4c0abceb9b7772d4d63ecceef3"
+    ],
+    [
+        [
+            "file",
+            "server/src/plugins/sdkImports.js"
+        ],
+        "cabf46e6d504bd3bfd3f8e32e3ba258bd7ed83fb5cd540b073eb0b87b2b5a045"
     ],
     [
         [
@@ -1831,7 +1803,7 @@
             "file",
             "server/tsconfig.json"
         ],
-        "df5b3824a792b60f3c6d94a6364fa0c9e1b64dfd64037662956bc669a90442fd"
+        "ca69bbbbea4ab1f3641bcdb82de1f315fb8db7aa1dff0b1b59444e26e0220b54"
     ],
     [
         [
@@ -1845,6 +1817,6 @@
             "file",
             "types/spec/register.ts"
         ],
-        "7c66b70387c4b193f7ec142b7e1f5085ab0b23fc80e398a19434c7925309f511"
+        "d9eb244796484726208151649e2d4bb06f96e4e0ac671d20810187d04de5e5c2"
     ]
 ]
