@@ -23,6 +23,8 @@ import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Handle (setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -60,6 +62,7 @@ start = withArguments startArgsParser $ \args ->
     cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
 
     (compileWarnings, appSpec) <- compile
+    liftIO $ setWatcherStatus projectLock PreparingDb
 
     withDevDbIfNeeded appSpec args.devDbOptions $ do
       ports <- findProjectPorts (args.clientPort, args.serverPort)

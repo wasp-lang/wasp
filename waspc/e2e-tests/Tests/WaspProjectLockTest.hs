@@ -90,6 +90,16 @@ waspProjectLockTest =
                   return $ setLockFileWatcherStatus UpToDate,
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
+                  -- While the watcher prepares the database, the db command
+                  -- keeps waiting for it, for longer than it waits for a compile.
+                  return $ setLockFileWatcherStatus PreparingDb,
+                  return startWaspDbMigrateDevInBackground,
+                  return $ waitUntil "grep -qF 'is preparing the database, waiting for it to finish' .wasp-e2e-db.log",
+                  return $ "sleep " ++ show secondsLongerThanWaitingForCompilation,
+                  return "kill -0 \"$WASP_E2E_DB_PID\"",
+                  return $ setLockFileWatcherStatus UpToDate,
+                  return "wait \"$WASP_E2E_DB_PID\"",
+                  return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
                   return releaseLockAndAwaitWaspInstall
                 ]
             ]
@@ -177,6 +187,10 @@ waspProjectLockTest =
 
     waitingForCompilationMessage :: String
     waitingForCompilationMessage = "'Waiting for compilation to finish'"
+
+    -- The db command gives up on a compile after 10 seconds.
+    secondsLongerThanWaitingForCompilation :: Int
+    secondsLongerThanWaitingForCompilation = 15
 
     releaseLockAndAwaitWaspInstall :: ShellCommand
     releaseLockAndAwaitWaspInstall =
