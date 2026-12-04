@@ -6,12 +6,12 @@ where
 
 import StrongPath (File', Path', Rel, reldir, relfile, (</>))
 import qualified StrongPath as SP
-import System.FilePath.Glob (Pattern, match)
+import System.FilePath.Glob (Pattern, compile, match)
 import Wasp.Generator.DbGenerator.Common (dbSchemaFileInGeneratedAppDir)
 import Wasp.Generator.SdkGenerator.Common (sdkRootDirInGeneratedAppDir)
 import Wasp.Generator.ServerGenerator.Common (serverRootDirInGeneratedAppDir, serverSrcDirInGeneratedAppDir)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
-import Wasp.Project.Common (WaspProjectDir, srcDirInWaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, srcDirInWaspProjectDir, waspTsFilesGlob)
 import Wasp.Util.Glob (descendantsGlob, dirGlob)
 
 -- | Effect of a successful compile on a healthy, running server. Without one,
@@ -39,7 +39,7 @@ classifyServerEffect changedProjectFiles changedGeneratedAppPaths =
   where
     changedProjectFileServerEffect :: Path' (Rel WaspProjectDir) File' -> ServerEffect
     changedProjectFileServerEffect file
-      | projectServerInputPatterns `matchesAny` file = RebundleAndRestartServer
+      | isProjectServerInput file = RebundleAndRestartServer
       | otherwise = NoChange
 
     generatedAppPathServerEffect :: ChangedGeneratedAppPath -> ServerEffect
@@ -62,6 +62,16 @@ classifyServerEffect changedProjectFiles changedGeneratedAppPaths =
     -- We don't know which of the user's files the server imports (rollup only
     -- bundles the ones reachable from the server's entry point), so we
     -- rebundle on a change to any user file the server could import.
+    --
+    -- Spec files are the exception: the user code type-check rejects imports
+    -- of them, as they are excluded from the user's tsconfig. A spec change
+    -- that matters to the server reaches it through the generated app paths.
+    isProjectServerInput path =
+      projectServerInputPatterns `matchesAny` path
+        && not (match waspTsFilesPattern $ SP.toFilePath path)
+
+    waspTsFilesPattern = compile waspTsFilesGlob
+
     projectServerInputPatterns =
       (descendantsGlob srcDirInWaspProjectDir <>) <$> serverRuntimeInputFileExtensions
 
