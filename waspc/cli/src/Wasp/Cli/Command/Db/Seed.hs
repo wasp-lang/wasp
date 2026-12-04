@@ -27,13 +27,16 @@ import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
-import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady))
+import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
--- | Seed functions import the SDK.
+-- | Seed functions import the SDK.--
+-- Seeding type-checks the user's code with `tsc --build`, which doesn't notice
+-- changes in the SDK (https://github.com/wasp-lang/wasp/issues/5516), so we also
+-- need the user code type check.
 seed :: (SeedArgs, DevDbOptions) -> Command ()
-seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady] $ \appSpec projectRunConfig -> do
+seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndNpm <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
