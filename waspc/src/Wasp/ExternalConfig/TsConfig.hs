@@ -51,7 +51,8 @@ data CompilerOptions = CompilerOptions
     paths :: !(Maybe (Map String [String])),
     allowJs :: !(Maybe Bool),
     outDir :: !(Maybe String),
-    noEmit :: !(Maybe Bool)
+    noEmit :: !(Maybe Bool),
+    noCheck :: !(Maybe Bool)
   }
   deriving (Show, Generic)
 
