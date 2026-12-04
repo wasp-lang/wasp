@@ -44,13 +44,13 @@ renderMessage (Msg.Warning title msg) =
   waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
 
 waspSays :: String -> String
-waspSays what = TextStyle.applyStyles [TextStyle.Yellow] what
+waspSays what = TextStyle.styleMessage what
 
 waspWarns :: String -> String
-waspWarns what = TextStyle.applyStyles [TextStyle.Magenta] what
+waspWarns what = TextStyle.styleNotice what
 
 waspScreams :: String -> String
-waspScreams what = TextStyle.applyStyles [TextStyle.Red] what
+waspScreams what = TextStyle.styleError what
 
 asWaspStartMessage :: String -> String
 asWaspStartMessage = waspMessageWithEmoji "🐝"

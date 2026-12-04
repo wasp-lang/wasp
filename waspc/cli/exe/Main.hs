@@ -181,9 +181,9 @@ printUsage =
               "  wasp start",
               "  wasp db migrate-dev",
               "",
-        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
-        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.styleSuccess   "Docs:" ++ " https://wasp.sh/docs",
+        TextStyle.styleNotice    "Discord (chat):" ++ " https://discord.gg/rzdnErX",
+        TextStyle.styleHighlight "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
@@ -263,7 +263,7 @@ printDbUsage =
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
-cmd = mapFirstWord (TextStyle.applyStyles [TextStyle.Yellow, TextStyle.Bold])
+cmd = mapFirstWord TextStyle.styleCommand
 
 mapFirstWord :: (String -> String) -> String -> String
 mapFirstWord f s = beforeFirstWord ++ f firstWord ++ afterFirstWord
