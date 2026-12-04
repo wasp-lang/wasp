@@ -1,7 +1,7 @@
 {
   "name": "@wasp/sdk",
   "version": "0.27.0",
-  "description": "The packages that the SDK Wasp generates imports in every app.",
+  "description": "The npm packages that the SDK of every Wasp app needs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",
