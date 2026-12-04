@@ -4,7 +4,6 @@ USAGE
 
 COMMANDS
   start [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]
-                               Alias for `wasp start db`.
                                Starts managed development database for you.
                                Optionally specify a custom port, Docker image, or Docker volume mount path.
                                If the port is not specified, Wasp picks the first free port when the default one is taken.
@@ -21,6 +20,10 @@ COMMANDS
       --create-only
   studio [--port <port>]       GUI for inspecting your database.
                                If the port is not specified, Wasp picks a free port.
+
+  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,
+  and stop it when they finish. They accept the same options as start for it:
+  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]
 
 EXAMPLES
   wasp db migrate-dev
