@@ -9,7 +9,7 @@ where
 import StrongPath (Abs, Dir, File, Path', Rel)
 import Validation (Validation (..))
 import qualified Wasp.ExternalConfig.TsConfig as T
-import Wasp.Project.Common (CompileError, WaspProjectDir, WaspTsConfigFile)
+import Wasp.Project.Common (CompileError, WaspProjectDir, WaspTsConfigFile, waspTsFilesGlob)
 import Wasp.Project.ExternalConfig.TsConfig (parseAndValidateTsConfigFile)
 import qualified Wasp.Validator as V
 
@@ -22,7 +22,7 @@ parseAndValidateWaspTsConfig = parseAndValidateTsConfigFile waspTsConfigValidato
 waspTsConfigValidator :: V.Validator T.TsConfig
 waspTsConfigValidator =
   V.all
-    [ V.inField ("include", T.include) $ V.required $ V.containsAll ["**/*.wasp.ts", ".wasp/out/types/spec"],
+    [ V.inField ("include", T.include) $ V.required $ V.containsAll [waspTsFilesGlob, ".wasp/out/types/spec"],
       V.inField ("compilerOptions", T.compilerOptions) $ V.required compilerOptionsValidator
     ]
   where
