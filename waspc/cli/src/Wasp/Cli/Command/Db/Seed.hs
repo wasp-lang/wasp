@@ -23,6 +23,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Console (Console (..))
 import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
@@ -31,8 +32,8 @@ import qualified Wasp.Message as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
 -- | Seed functions import the SDK.
-seed :: SeedArgs -> Command ()
-seed SeedArgs {_seedName = maybeUserProvidedSeedName} = makeDbCommand [PrismaCliReady, SdkReady] $ \appSpec projectRunConfig -> do
+seed :: (SeedArgs, DevDbOptions) -> Command ()
+seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndNpm <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -50,10 +51,11 @@ newtype SeedArgs = SeedArgs
   { _seedName :: Maybe String
   }
 
-seedArgsParser :: ArgsParser SeedArgs
+seedArgsParser :: ArgsParser (SeedArgs, DevDbOptions)
 seedArgsParser =
-  ArgsParser "wasp db seed" $
-    SeedArgs
+  withDevDbOptions
+    $ ArgsParser "wasp db seed"
+    $ SeedArgs
       <$> Opt.optional
         ( Opt.strArgument $
             Opt.metavar "SEED_NAME"
