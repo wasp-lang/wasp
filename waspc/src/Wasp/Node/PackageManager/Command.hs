@@ -7,43 +7,42 @@ module Wasp.Node.PackageManager.Command
   )
 where
 
-import Wasp.Node.PackageManager.PackageManager (PackageManager (..), bunPackageManager, npmPackageManager)
+import Wasp.Node.PackageManager.PackageManager
+  ( PackageManager (..),
+    npmPackageManager,
+    pnpmPackageManager,
+    yarnBerryPackageManager,
+  )
 
--- | The command that installs the project's packages.
 makeInstallCommand :: PackageManager -> String
-makeInstallCommand packageManager = unwords [packageManager.name, "install"]
+makeInstallCommand packageManager = unwords [packageManager.executableName, "install"]
 
--- | The command that installs exactly what the lockfile says, and fails when
--- the lockfile doesn't match the package.json.
 makeLockedInstallCommand :: PackageManager -> String
 makeLockedInstallCommand packageManager
-  | packageManager == npmPackageManager = unwords [packageManager.name, "ci"]
+  | packageManager == npmPackageManager = unwords [packageManager.executableName, "ci"]
+  | packageManager == yarnBerryPackageManager = unwords [makeInstallCommand packageManager, "--immutable"]
   | otherwise = unwords [makeInstallCommand packageManager, "--frozen-lockfile"]
 
-data DependencyType = Runtime | Development
+data DependencyType = RuntimeDependency | DevelopmentDependency
   deriving (Eq, Show)
 
--- | The command that adds the packages, given like @name\@version@, to the
--- project's package.json and installs them.
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> String
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
-  unwords $ [packageManager.name, subcommand] ++ developmentFlag ++ packageSpecifiers
+  unwords $ [packageManager.executableName, subcommand] ++ developmentFlag ++ packageSpecifiers
   where
     subcommand
       | packageManager == npmPackageManager = "install"
       | otherwise = "add"
 
     developmentFlag = case dependencyType of
-      Runtime -> []
-      Development
-        | packageManager == bunPackageManager -> ["--dev"]
-        | otherwise -> ["--save-dev"]
+      RuntimeDependency -> []
+      DevelopmentDependency
+        | packageManager `elem` [npmPackageManager, pnpmPackageManager] -> ["--save-dev"]
+        | otherwise -> ["--dev"]
 
--- | The command that runs a script of the project's package.json with the
--- arguments.
 makeRunScriptCommand :: PackageManager -> String -> [String] -> String
 makeRunScriptCommand packageManager scriptName scriptArgs =
-  unwords $ [packageManager.name, "run", scriptName] ++ argsSeparator ++ scriptArgs
+  unwords $ [packageManager.executableName, "run", scriptName] ++ argsSeparator ++ scriptArgs
   where
     -- npm keeps the flags that come before `--` for itself.
     argsSeparator = ["--" | packageManager == npmPackageManager && not (null scriptArgs)]

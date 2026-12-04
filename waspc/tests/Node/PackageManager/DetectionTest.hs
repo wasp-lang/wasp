@@ -26,10 +26,10 @@ spec_Node_PackageManager_Detection = do
         PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
     withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
-      PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
+      PM.detectInvokingPackageManager >>= shouldFailMentioning ["Bun"]
 
       withWaspProject $
-        PM.detectProjectPackageManager >=> shouldFailMentioning ["bun"]
+        PM.detectProjectPackageManager >=> shouldFailMentioning ["Bun"]
 
       withWaspProject $ \waspProjectDir -> do
         _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]
@@ -47,11 +47,6 @@ spec_Node_PackageManager_Detection = do
       lockfile <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
       PM.detectProjectPackageManager waspProjectDir
         >>= shouldFailMentioning ["pnpm", SP.fromAbsFile lockfile]
-
-  it "falls back to the default when Wasp doesn't support the project's package manager" $
-    withWaspProject $ \waspProjectDir -> do
-      _ <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
-      PM.detectProjectPackageManagerOrDefault waspProjectDir `shouldReturn` PM.defaultPackageManager
   where
     withUserAgent maybeUserAgent action =
       bracket

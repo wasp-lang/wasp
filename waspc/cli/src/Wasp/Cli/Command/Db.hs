@@ -12,7 +12,7 @@ import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, requi
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndPackageManager (ValidNodeAndPackageManager))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Compile (waitEnsureCompile)
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
@@ -49,7 +49,7 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   GeneratedAppIsDevelopment outDir <- require
   -- Testing the connection runs Prisma, so it requires Node.js and npm to be
   -- present.
-  ValidNodeAndPackageManager <- require
+  ValidNodeAndProjectPackageManager <- require
 
   dbIsRunning <- liftIO $ isDbConnectionPossible <$> testDbConnection (ServerGenerator.makeEnvVars projectRunConfig) outDir
 

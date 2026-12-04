@@ -17,7 +17,6 @@ import Wasp.Node.PackageManager.Detection
   ( UnsupportedPackageManager,
     detectInvokingPackageManager,
     detectProjectPackageManager,
-    detectProjectPackageManagerOrDefault,
     getUnsupportedPackageManagerErrorMessage,
   )
 import Wasp.Node.PackageManager.PackageManager
@@ -27,5 +26,5 @@ import Wasp.Node.PackageManager.PackageManager
     npmPackageManager,
     pnpmPackageManager,
     supportedPackageManagers,
-    yarnPackageManager,
+    yarnBerryPackageManager,
   )
