@@ -75,6 +75,9 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Auth UI reset password form now shows a password mismatch under the confirmation field. ([#5303](https://github.com/wasp-lang/wasp/pull/5303))
 - `wasp start` no longer rebundles and restarts the server after a change to a spec file (`*.wasp.ts`) that doesn't affect the server's code, like editing a comment or adding a client route. ([#5576](https://github.com/wasp-lang/wasp/pull/5576))
 - `wasp start` now starts recompiling 0.2 seconds after you save a file instead of 1 second. ([#5577](https://github.com/wasp-lang/wasp/pull/5577))
+- `package.json` parsing errors now say which field is wrong. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
+- The `workspaces` field in `package.json` can now use the object form (`{ "packages": [...] }`). ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
+- The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 
 ### 📖 Documentation
 
