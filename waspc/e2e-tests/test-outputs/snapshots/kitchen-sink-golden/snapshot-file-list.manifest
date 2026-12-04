@@ -941,6 +941,10 @@ wasp-app/.wasp/out/user/src/features/prerender/pages/PrerenderInstancesPage.d.ts
 wasp-app/.wasp/out/user/src/features/prerender/pages/PrerenderInstancesPage.jsx
 wasp-app/.wasp/out/user/src/features/prerender/pages/PrerenderPage.d.ts
 wasp-app/.wasp/out/user/src/features/prerender/pages/PrerenderPage.jsx
+wasp-app/.wasp/out/user/src/features/slow-calls/actions.d.ts
+wasp-app/.wasp/out/user/src/features/slow-calls/actions.js
+wasp-app/.wasp/out/user/src/features/slow-calls/pages/SlowCallsPage.d.ts
+wasp-app/.wasp/out/user/src/features/slow-calls/pages/SlowCallsPage.jsx
 wasp-app/.wasp/out/user/src/features/streaming/api.d.ts
 wasp-app/.wasp/out/user/src/features/streaming/api.js
 wasp-app/.wasp/out/user/src/features/streaming/pages/StreamingTestPage.d.ts
