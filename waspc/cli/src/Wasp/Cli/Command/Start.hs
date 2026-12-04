@@ -52,7 +52,8 @@ start = withArguments startArgsParser $ \args ->
     -- Therefore, it's best to keep the periodic news check contained and
     -- expected. This way we know exactly which workflows it could possibly
     -- interrupt (LLMs, CIs, people...).
-    liftIO fetchAndListMustSeeNewsIfDue
+    console <- getConsole
+    liftIO $ fetchAndListMustSeeNewsIfDue console.prompter
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
@@ -69,7 +70,6 @@ start = withArguments startArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      console <- getConsole
       dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
