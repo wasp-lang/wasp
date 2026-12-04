@@ -31,22 +31,44 @@ export default { waspBinPath, dataDirPath } satisfies CliSubPackageAPI;
 function findDevPackagesDir(): string {
   let dir = import.meta.dirname;
   while (true) {
-    const packageJsonPath = join(dir, "package.json");
-    if (existsSync(packageJsonPath)) {
-      const packageJson: { overrides?: Record<string, unknown> } = JSON.parse(
-        readFileSync(packageJsonPath, "utf8"),
-      );
-      const specifier = packageJson.overrides?.["@wasp/cli"];
-      if (typeof specifier === "string" && specifier.startsWith("file:")) {
-        return dirname(resolve(dir, specifier.slice("file:".length)));
-      }
+    const specifier = readWaspCliOverride(dir);
+    if (specifier?.startsWith("file:")) {
+      return dirname(resolve(dir, specifier.slice("file:".length)));
     }
     const parentDir = dirname(dir);
     if (parentDir === dir) {
       throw new Error(
-        "This is a development build of @wasp/cli, but no package.json above it overrides @wasp/cli with the dev tarball.",
+        "This is a development build of @wasp/cli, but no package.json or pnpm-workspace.yaml above it overrides @wasp/cli with the dev tarball.",
       );
     }
     dir = parentDir;
   }
+}
+
+/**
+ * npm and Bun keep the overrides in `package.json`, pnpm in
+ * `pnpm-workspace.yaml`. Keep in sync with `pointProjectAtDevWaspNpmPackages`
+ * in `Wasp.Cli.DevWaspNpmPackages`, which writes them.
+ */
+function readWaspCliOverride(dir: string): string | undefined {
+  const packageJsonPath = join(dir, "package.json");
+  if (existsSync(packageJsonPath)) {
+    const packageJson: { overrides?: Record<string, unknown> } = JSON.parse(
+      readFileSync(packageJsonPath, "utf8"),
+    );
+    const specifier = packageJson.overrides?.["@wasp/cli"];
+    if (typeof specifier === "string") {
+      return specifier;
+    }
+  }
+
+  const pnpmWorkspaceFilePath = join(dir, "pnpm-workspace.yaml");
+  if (existsSync(pnpmWorkspaceFilePath)) {
+    // This file can only use Node.js built-ins, so it has no YAML parser.
+    return readFileSync(pnpmWorkspaceFilePath, "utf8").match(
+      /^\s+["']?@wasp\/cli["']?:\s*["']?([^"'\s]+)/m,
+    )?.[1];
+  }
+
+  return undefined;
 }
