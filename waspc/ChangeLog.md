@@ -15,6 +15,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp projects now list the packages that only some features need, like `lucia` for auth or `pg-boss` for jobs, in their `package.json`. Wasp's compiler names the missing ones and the command that installs them. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp no longer runs `npm install` after compiling a project. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp now requires Node.js >=26.13.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329))
 - The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))

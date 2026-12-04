@@ -26,10 +26,15 @@
   },
   "exports": {
     "./package.json": "./package.json",
-    "./internal/run-spec": "./scripts/run-spec.js"
+    "./internal/run-spec": "./scripts/run-spec.js",
+    "./vite": {
+      "types": "./lib/vite.d.ts",
+      "default": "./lib/vite.js"
+    }
   },
   "files": [
     "bin.js",
+    "lib",
     "scripts"
   ],
   "peerDependencies": {

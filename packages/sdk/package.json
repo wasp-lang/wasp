@@ -78,6 +78,7 @@
   },
   "dependencies": {
     "@wasp/auth": "workspace:*",
+    "@wasp/vite-ssr": "workspace:*",
     "dotenv": "^16.6.1",
     "dotenv-expand": "^12.0.3",
     "mitt": "3.0.1"

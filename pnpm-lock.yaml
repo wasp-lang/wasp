@@ -400,6 +400,9 @@ importers:
       '@wasp/auth':
         specifier: workspace:*
         version: link:../auth
+      '@wasp/vite-ssr':
+        specifier: workspace:*
+        version: link:../vite-ssr
       dotenv:
         specifier: ^16.6.1
         version: 16.6.1
