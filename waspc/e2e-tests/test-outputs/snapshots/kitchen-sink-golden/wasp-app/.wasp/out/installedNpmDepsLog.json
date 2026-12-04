@@ -150,7 +150,7 @@
                 },
                 {
                     "name": "vite",
-                    "version": "^8.3.5"
+                    "version": "^8.4.0"
                 },
                 {
                     "name": "vitest",
@@ -207,10 +207,6 @@
                 "version": "^6.0.3"
             },
             {
-                "name": "@vitejs/devtools",
-                "version": "^0.8.3"
-            },
-            {
                 "name": "arctic",
                 "version": "^1.2.1"
             },
@@ -245,10 +241,6 @@
             {
                 "name": "@wasp/lib-auth",
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-devtools",
-                "version": "file:../../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-sdk-core",
@@ -296,7 +288,7 @@
         "peerDependencies": [
             {
                 "name": "vite",
-                "version": "^8.3.5"
+                "version": "^8.4.0"
             }
         ]
     },
@@ -309,10 +301,6 @@
             {
                 "name": "@wasp/lib-auth",
                 "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-devtools",
-                "version": "file:../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-sdk-core",

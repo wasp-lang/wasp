@@ -9,14 +9,20 @@ module Test.Process.Util
     makeTempPath,
     trim,
     waitUntil,
+    waitShortlyUntil,
+    writeExecutableFile,
   )
 where
 
-import Control.Monad (guard)
+import Control.Monad (guard, void)
 import Data.Int (Int32)
-import System.Directory (getTemporaryDirectory, removeFile)
+import Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.Text.IO as T.IO
+import System.Directory (getPermissions, getTemporaryDirectory, removeFile, setOwnerExecutable, setPermissions)
 import System.Exit (ExitCode (..))
 import System.IO (hClose, openTempFile, readFile')
+import System.Info (os)
 import qualified System.Process as P
 import Test.Hspec (expectationFailure)
 import Text.Read (readMaybe)
@@ -94,11 +100,34 @@ isPortAvailable port = do
 trim :: String -> String
 trim = unwords . words
 
-waitUntil :: String -> IO Bool -> IO ()
-waitUntil label condition =
-  retry (constPause 100000) 49 (boolToEither <$> condition) >>= \case
+waitUntil :: String -> Double -> IO Bool -> IO ()
+waitUntil label timeoutSeconds condition =
+  retry (constPause pauseMicroseconds) maxNumRetries (boolToEither <$> condition) >>= \case
     Right () -> return ()
     Left () -> expectationFailure $ "Timed out waiting for " <> label
   where
+    pauseMicroseconds = 250000 -- Still not a big delay, but also not too spammy.
+    maxNumRetries = ceiling $ timeoutSeconds * 1000000 / fromIntegral pauseMicroseconds
     boolToEither True = Right ()
     boolToEither False = Left ()
+
+waitShortlyUntil :: String -> IO Bool -> IO ()
+waitShortlyUntil label = waitUntil label 5
+
+-- | Writes an executable file with the given content, e.g. a shell script.
+--
+-- Using this instead of writing the file and then making it executable via
+-- normal methods avoids the problematic situation during running tests in
+-- parallel where file is opened during writing by one test thread but another
+-- test thread at that very moment creates a child process that inherits that
+-- file descriptor, keeping it open for writing, causing the first test thread
+-- to fail once it tries to run that same file (since it is now still open in
+-- that child process). We actually had this happening, causing flaky tests.
+writeExecutableFile :: FilePath -> Text -> IO ()
+writeExecutableFile path content
+  -- Windows has no `sh`, and it doesn't have this problem either.
+  | os == "mingw32" = do
+      T.IO.writeFile path content
+      getPermissions path >>= setPermissions path . setOwnerExecutable True
+  | otherwise =
+      void $ P.readCreateProcess (P.proc "sh" ["-c", "cat > \"$1\" && chmod u+x \"$1\"", "sh", path]) (T.unpack content)

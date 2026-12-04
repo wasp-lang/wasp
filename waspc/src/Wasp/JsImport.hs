@@ -34,7 +34,7 @@ data JsImport = JsImport
     _kind :: JsImportKind,
     -- | Path from which we are importing.
     _path :: JsImportPath,
-    -- | What is being imported. NOTE: We don't currenly support multiple names in one statement,
+    -- | What is being imported. NOTE: We don't currently support multiple names in one statement,
     --   that's why it's "name" and not "names".
     _name :: JsImportName,
     -- | Alias for the imported name.

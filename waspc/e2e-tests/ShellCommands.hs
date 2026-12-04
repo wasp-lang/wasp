@@ -31,7 +31,6 @@ module ShellCommands
     waspCliBuild,
     waspCliBuildStart,
     waspCliStart,
-    waspCliStartDb,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -44,7 +43,12 @@ module ShellCommands
     waspCliInstall,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
+    assertCommandFails,
+    assertCommandFailsWith,
     skipIfDockerDisabled,
+    reportedDevDbVolumeName,
+    waitUntilReportedDevDbContainerIsRemoved,
+    removeReportedDevDbVolume,
     createSeedFile,
     replaceMainWaspTsFile,
     waspCliDockerfile,
@@ -71,6 +75,7 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
+import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
 -- TODO: In future, find a good way to test `wasp-cli start`.
@@ -189,9 +194,6 @@ waspCliCompile = return "$WASP_CLI_CMD compile"
 
 waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliStart = return "$WASP_CLI_CMD start"
-
-waspCliStartDb :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartDb = return "$WASP_CLI_CMD start db"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"
@@ -350,6 +352,23 @@ isDockerEnabledCondition = "[ -z \"$" ++ skipDockerEnvVarName ++ "\" ]"
 skipDockerEnvVarName :: String
 skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
 
+-- | Shell substitution for the dev database volume name Wasp printed to the given file.
+reportedDevDbVolumeName :: FilePath -> String
+reportedDevDbVolumeName outputFile =
+  "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Waits until no container uses the dev database volume Wasp printed to the
+-- given file, and fails with the given message if one still does after 30
+-- seconds.
+waitUntilReportedDevDbContainerIsRemoved :: FilePath -> String -> ShellCommand
+waitUntilReportedDevDbContainerIsRemoved outputFile =
+  waitUntil 30 ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\" ]")
+
+-- | Removes the dev database volume Wasp printed to the given file.
+removeReportedDevDbVolume :: FilePath -> ShellCommandBuilder context ShellCommand
+removeReportedDevDbVolume outputFile =
+  return $ "docker volume rm \"" ++ reportedDevDbVolumeName outputFile ++ "\""
+
 -- 'Test' specific commands
 
 -- | Shell commands executed with this context are run from the 'FileSystem.TestCaseDir' directory.
@@ -396,6 +415,20 @@ assertCommandOutputContainsAll commandBuilder markers = do
     escapeSingleQuote '\'' = "'\\''"
     escapeSingleQuote c = [c]
 
+assertCommandFails ::
+  ShellCommandBuilder context ShellCommand ->
+  ShellCommandBuilder context ShellCommand
+assertCommandFails = fmap negateCommand
+  where
+    negateCommand command = "! { " ++ command ++ "; }"
+
+assertCommandFailsWith ::
+  String ->
+  ShellCommandBuilder context ShellCommand ->
+  ShellCommandBuilder context ShellCommand
+assertCommandFailsWith marker commandBuilder =
+  assertCommandOutputContains (assertCommandFails commandBuilder) marker
+
 -- | Asserts that a command that needs to prompt fails when stdin is not an
 -- interactive terminal, and prints its usage so the user can pass the answers
 -- as arguments instead.
@@ -405,7 +438,7 @@ assertCommandFailsWithoutInteractiveTerminal ::
   ShellCommandBuilder context ShellCommand
 assertCommandFailsWithoutInteractiveTerminal commandName commandBuilder =
   assertCommandOutputContainsAll
-    (("! " ++) <$> commandBuilder)
+    (assertCommandFails commandBuilder)
     ["stdin is not an interactive terminal", "Usage: " ++ commandName]
 
 -- 'SnapshotTest' specific commands

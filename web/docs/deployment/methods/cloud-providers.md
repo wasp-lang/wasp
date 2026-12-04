@@ -29,10 +29,8 @@ We have step-by-step guides for deploying your Wasp app to some of the most popu
 
 <CardLink to="../../guides/deployment/cloud-providers/render" kind="guide" title="Deploying Wasp on Render" description="Uses Render, Blueprint (IaC)" />
 
-<CardLink to="../../guides/deployment/cloud-providers/zerops" kind="guide" title="Deploying Wasp on Zerops" description="One-click recipe deploys client, server, and PostgreSQL" />
-
 If your desired provider isn't on the list, no worries, you can still deploy your app  - it just means we don't yet have a step-by-step guide for you to follow.
-Feel free to [open a PR](https://github.com/wasp-lang/wasp/new/release/web/docs/guides/deployment/cloud-providers) if you'd like to write one yourself :)
+Check the community guides in [awesome-wasp](https://github.com/wasp-lang/awesome-wasp), and feel free to add one there if you'd like to write it yourself :)
 
 ## Manual deployment
 
@@ -78,4 +76,4 @@ Since the result of building is just a bunch of static files, you can now deploy
 
 ### 4. Deploying the Database
 
-Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server.
+Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server. If your database provider gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.
