@@ -25,6 +25,7 @@ import qualified Wasp.Generator as Generator
 import qualified Wasp.Generator.DbGenerator as DbGenerator
 import qualified Wasp.Generator.DockerGenerator as DockerGenerator
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
+import Wasp.Problem (problem)
 import Wasp.Project.Analyze (analyzeWaspProject)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir)
 import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
@@ -74,8 +75,8 @@ generateCode appSpec outDir options = do
     Generator.writeWebAppCode appSpec outDir (taskRunner options) (writeJobOutput options) (setupGoals options)
   return
     CompileResult
-      { _compileWarnings = show <$> generatorWarnings,
-        _compileOutcome = if null generatorErrors then Right appSpec else Left $ show <$> generatorErrors,
+      { _compileWarnings = problem . show <$> generatorWarnings,
+        _compileOutcome = if null generatorErrors then Right appSpec else Left $ problem . show <$> generatorErrors,
         _compileChangedGeneratedAppPaths = changedGeneratedAppPaths
       }
 
@@ -84,7 +85,7 @@ generateCode appSpec outDir options = do
 warnIfDbNeedsMigration :: WriteOutput -> AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
 warnIfDbNeedsMigration writeOutput appSpec outDir = do
   envVars <- devDatabaseEnvVars <$> findDevDatabaseUrl appSpec
-  map show . maybeToList <$> DbGenerator.warnIfDbNeedsMigration writeOutput envVars appSpec outDir
+  map (problem . show) . maybeToList <$> DbGenerator.warnIfDbNeedsMigration writeOutput envVars appSpec outDir
 
 compileAndRenderDockerfile :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> IO (Either [CompileError] Text)
 compileAndRenderDockerfile waspDir compileOptions = do
@@ -93,4 +94,4 @@ compileAndRenderDockerfile waspDir compileOptions = do
     Left errors -> return $ Left errors
     Right appSpec -> do
       dockerfileOrGeneratorErrors <- DockerGenerator.compileAndRenderDockerfile appSpec
-      return $ Control.Arrow.left (map show . toList) dockerfileOrGeneratorErrors
+      return $ Control.Arrow.left (map (problem . show) . toList) dockerfileOrGeneratorErrors
