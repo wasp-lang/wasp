@@ -130,18 +130,19 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration migrationError = do
-      message <- case _compileSummary migrationError of
-        Nothing -> return $ errorMessage migrationError
-        Just compileSummary -> do
-          console <- getConsole
-          liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
-          liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
-          return compileSummary
+      (message, toolOutput) <-
+        if _isHeadlineLeftOut migrationError
+          then do
+            console <- getConsole
+            liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
+            liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
+            return (_errorTitle migrationError, Nothing)
+          else return (_errorTitle migrationError ++ ": " ++ errorMessage migrationError, errorToolOutput migrationError)
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (_errorTitle migrationError ++ ": " ++ message)
-          (errorToolOutput migrationError)
+          message
+          toolOutput
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
