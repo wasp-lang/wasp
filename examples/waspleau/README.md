@@ -10,9 +10,10 @@ The deployed version of this example can be found at https://waspleau-app-client
 ## Running in development
 
 1. `npm install` to install the project dependencies, which include Wasp.
-2. `npm run wasp -- start db` to run the development database.
-3. `npm run wasp -- db migrate-dev` to migrate the database.
-4. `npm run dev` to run the app.
+2. `npm run wasp -- db migrate-dev` to migrate the database.
+3. `npm run dev` to run the app.
+
+Wasp starts the development database automatically.
 
 This will start your background workers as Wasp Jobs and present a dashboard UI that will auto-refresh every minute.
 

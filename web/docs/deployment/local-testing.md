@@ -20,8 +20,10 @@ While it's not identical to a real production environment, it's the closest you 
 
 ## Usage
 
+<InlineWaspCommand command="wasp build start" /> doesn't start a database. Run <InlineWaspCommand command="wasp db start" /> in a separate terminal before previewing the production build.
+
 <WaspCommand command={`# Start a local database, copy the connection URL
-wasp start db
+wasp db start
 
 # Start the local production build server
 # (this is an example, you'll probably need to add more environment variables)
@@ -52,7 +54,7 @@ Your code might also depend on some development-only features in your libraries,
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 
-## Differences from `wasp start`
+## Differences from <InlineWaspCommand command="wasp start" />
 
 | Aspect                                   | <InlineWaspCommand command="wasp start" />        | <InlineWaspCommand command="wasp build start" />                                |
 | ---------------------------------------- | ------------------- | ------------------------------------------------- |

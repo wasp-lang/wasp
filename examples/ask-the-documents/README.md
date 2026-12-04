@@ -22,13 +22,7 @@ This is an example Wasp app that supports:
    npm install
    ```
 
-2. Start the database with:
-
-   ```bash
-   npm run wasp -- start db --db-image pgvector/pgvector:pg18
-   ```
-
-3. Copy `.env.server.example` to `.env.server` and fill out the environment variables.
+2. Copy `.env.server.example` to `.env.server` and fill out the environment variables.
 
    ```bash
    OPENAI_API_KEY="<your_openai_key>"
@@ -36,17 +30,19 @@ This is an example Wasp app that supports:
    GOOGLE_CLIENT_SECRET="<your_google_client_secret>"
    ```
 
-4. Migrate the database with:
+3. Migrate the database:
 
    ```bash
-   npm run wasp -- db migrate-dev
+   npm run wasp -- db migrate-dev --db-image pgvector/pgvector:pg18
    ```
 
-5. Start the server with:
+4. Start the server with:
 
    ```bash
-   npm run dev
+   npm run dev -- --db-image pgvector/pgvector:pg18
    ```
+
+Wasp starts the development database automatically. Pass `--db-image pgvector/pgvector:pg18` to each command that starts the database.
 
 ### Installing with the development version of Wasp
 

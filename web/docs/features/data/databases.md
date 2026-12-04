@@ -1,7 +1,7 @@
 ---
 title: "Databases: PostgreSQL, SQLite and seeding in Wasp"
 sidebar_label: Databases
-description: Wasp uses SQLite by default and needs PostgreSQL in production. Run a dev database with wasp start db, move from SQLite to PostgreSQL and seed your data.
+description: Wasp uses SQLite by default and needs PostgreSQL in production. Learn how Wasp runs a PostgreSQL dev database for you, how to move from SQLite to PostgreSQL, and how to seed your data.
 ---
 
 import { CardLink } from '@site/src/components/CardLink'
@@ -60,7 +60,7 @@ datasource db {
   Read more about how Wasp uses the Prisma schema file in the [Prisma schema file](./prisma-file.md) section.
 </small>
 
-You'll have to ensure a database instance is running during development to use PostgreSQL. Wasp needs access to your database for commands such as <InlineWaspCommand command="wasp start" /> or <InlineWaspCommand command="wasp db migrate-dev" />.
+Wasp can start a PostgreSQL development database for commands such as <InlineWaspCommand command="wasp start" /> or <InlineWaspCommand command="wasp db migrate-dev" />.
 
 We cover all supported ways of connecting to a database in [the next section](#connecting-to-a-database).
 
@@ -79,24 +79,28 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 #### Using the Dev Database provided by Wasp
 
-The command <InlineWaspCommand command="wasp start db" /> will start a default PostgreSQL dev database for you.
+Run migrations, then start the app. Wasp starts the development database automatically:
 
-Your Wasp app will automatically connect to it, just keep <InlineWaspCommand command="wasp start db" /> running in the background.
-Also, make sure that you have [Docker installed](https://www.docker.com/get-started/) and it's available in your `PATH`.
+<WaspCommand command={`wasp db migrate-dev
+wasp start`} />
 
-By default, <InlineWaspCommand command="wasp start db" /> runs the dev database on port `5432`, or the next free port if `5432` is taken. If you specify a port with `--db-port <port>`, Wasp won't look for another available port.
+Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
 
-<WaspCommand command="wasp start db --db-port 8080" />
+If the database is already running, Wasp uses it without stopping it afterward. This applies to <InlineWaspCommand command="wasp start" />, <InlineWaspCommand command="wasp db migrate-dev" />, <InlineWaspCommand command="wasp db reset" />, <InlineWaspCommand command="wasp db seed" />, and <InlineWaspCommand command="wasp db studio" />.
 
-:::tip
-In case you might want to connect to the dev database through the external tool like `psql` or [pgAdmin](https://www.pgadmin.org/), the credentials are printed in the console when you run <InlineWaspCommand command="wasp db start" />, at the very beginning.
-:::
+To keep the database running across commands, run <InlineWaspCommand command="wasp db start" /> in a separate terminal. This command fails if the development database is already running. It prints connection credentials for tools such as `psql` or [pgAdmin](https://www.pgadmin.org/).
+
+When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
+
+<WaspCommand command="wasp start --db-port 8080" />
 
 ##### Customising the dev database {#custom-database}
 
 The Wasp development database uses the [PostgreSQL 18 Docker image](https://hub.docker.com/_/postgres/tags?name=18) by default, and will set up its data volumes according to their guidance.
 
-If you need to customise the development database, you can use the following options:
+All the commands above accept these options when starting a development database:
+
+- `--db-port`: Specify the database port
 
 - `--db-image`: Specify a custom Docker image
     
@@ -108,21 +112,23 @@ If you need to customise the development database, you can use the following opt
   
   If the volume mount path is incorrect, the data won't be persisted in your development database.
 
+Pass these options each time you start the database. Wasp ignores them for SQLite, when `DATABASE_URL` is set, and when the development database is already running.
+
 Here are some examples of customising the development database:
 
 <WaspCommand command={`# Use default PostgreSQL image:
-wasp start db
+wasp db start
 # Same as:
-wasp start db --db-image postgres:18
+wasp db start --db-image postgres:18
 
 # Use PostgreSQL with PostGIS extension for geographic data:
-wasp start db --db-image postgis/postgis:18-3.6
+wasp db start --db-image postgis/postgis:18-3.6
 
 # Use PostgreSQL with pgvector extension for AI embeddings:
-wasp start db --db-image pgvector/pgvector:pg18
+wasp db start --db-image pgvector/pgvector:pg18
 
 # Use PostgreSQL version 15 (requires different volume path):
-wasp start db --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data`} />
+wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data`} />
 
 :::note
 
@@ -132,7 +138,7 @@ The custom Docker image you specify must use the `POSTGRES_DB`, `POSTGRES_USER`,
 
 #### Connecting to an existing database
 
-If you want to spin up your own dev database (or connect to an external one), you can tell Wasp about it using the `DATABASE_URL` environment variable. Wasp will use the value of `DATABASE_URL` as a connection string.
+If you want to spin up your own dev database (or connect to an external one), you can tell Wasp about it using the `DATABASE_URL` environment variable. Wasp will use the value of `DATABASE_URL` as a connection string. It does not start or stop that database.
 
 The easiest way to set the necessary `DATABASE_URL` environment variable is by adding it to the [.env.server](../../advanced/env-vars) file in the root dir of your Wasp project (if that file doesn't yet exist, create it):
 
@@ -177,11 +183,9 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    npm install
    `}</WaspCommand>
 
-3. Ensure your new database is running (check the [section on connecting to a database](#connecting-to-a-database) to see how). Leave it running, since we need it for the next step.
+3. Run <InlineWaspCommand command="wasp db migrate-dev" /> to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
 
-4. In a different terminal, run <InlineWaspCommand command="wasp db migrate-dev" /> to apply the changes and create a new initial migration.
-
-5. That is it, you are all done!
+4. Run <InlineWaspCommand command="wasp start" /> to start your app.
 
 ## Seeding the Database
 
