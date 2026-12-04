@@ -1,6 +1,5 @@
 module Wasp.Generator.SdkGenerator.EmailSender.Providers
   ( EmailSenderProvider (..),
-    ProvidersDir,
     getEmailSenderProvider,
     emailSendersNpmDeps,
   )
