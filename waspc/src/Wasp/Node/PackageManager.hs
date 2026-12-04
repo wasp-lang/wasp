@@ -10,6 +10,7 @@ import Wasp.Node.PackageManager.Command
   ( DependencyType (..),
     makeAddPackagesCommand,
     makeInstallCommand,
+    makeLockedInstallCommand,
     makeRunScriptCommand,
   )
 import Wasp.Node.PackageManager.Detection

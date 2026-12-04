@@ -28,9 +28,11 @@ import qualified StrongPath as SP
 import qualified System.Directory as SD
 import System.Environment (lookupEnv)
 import System.FilePath (isAbsolute)
+import qualified Wasp.Cli.PnpmWorkspaceFile as PnpmWorkspaceFile
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DockerGenerator (devWaspNpmPackagesDirInGeneratedAppDir)
+import Wasp.Node.PackageManager (PackageManager (..), npmPackageManager, pnpmPackageManager)
 import Wasp.NpmPackageNames (waspNpmPackageName, waspNpmScope)
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
@@ -202,19 +204,20 @@ devTarballFields packageJson =
 
 -- | Docker's build context is `.wasp/out/`, so we copy the tarballs into it,
 -- where the Dockerfile picks them up, and point the build's package.json and
--- lock at the copies. The copies have the same bytes, so `npm ci` still finds
--- the lock in sync.
+-- npm's lock at the copies. The copies have the same bytes, so `npm ci` still
+-- finds the lock in sync. We only know how to point npm's lock at the copies,
+-- so the other package managers install without one.
 --
 -- Only for a dev Wasp CLI ('isDevWaspCli'). Does nothing for a project that
 -- doesn't depend on the tarballs (see 'dependsOnDevWaspNpmPackages'). Reads
 -- them from the project's package.json.
 prepareDevWaspNpmPackagesForDockerBuild ::
+  PackageManager ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
   Path' Abs (File packageJson) ->
-  Path' Abs (File packageLockJson) ->
   IO (Either String ())
-prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageLockJsonInBuildDir = runExceptT $ do
+prepareDevWaspNpmPackagesForDockerBuild packageManager waspProjectDir buildDir packageJsonInBuildDir = runExceptT $ do
   packageJson <- maybe (throwError "Couldn't read package.json in the build dir.") return =<< liftIO (readJsonFile packageJsonInBuildDir)
   parsedPackageJson <- either (throwError . ("Couldn't read package.json in the build dir: " ++)) return $ parseEither parseJSON packageJson
   let fieldsWithTarballs =
@@ -226,8 +229,37 @@ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBui
     liftIO $ SD.createDirectoryIfMissing True $ SP.fromAbsDir tarballsDirInBuildDir
     copiedTarballs <- liftIO $ mapM (copyTarball tarballsDirInBuildDir) fieldsWithTarballs
     ExceptT $ updateJsonFile (\json -> foldl' pointFieldAtCopiedTarball json copiedTarballs) packageJsonInBuildDir
-    ExceptT $ updateJsonFile (pointLockAtCopiedTarballs (map snd copiedTarballs)) packageLockJsonInBuildDir
+    if packageManager == npmPackageManager
+      then ExceptT $ updateJsonFile (pointLockAtCopiedTarballs (map snd copiedTarballs)) npmLockfileInBuildDir
+      else liftIO $ mapM_ (IOUtil.deleteFileIfExists . (buildDir </>) . SP.castRel) packageManager.lockfiles
+    when (packageManager == pnpmPackageManager) $ liftIO $ pointPnpmOverridesAtCopiedTarballs tarballsDirInBuildDir
   where
+    npmLockfileInBuildDir :: Path' Abs File'
+    npmLockfileInBuildDir = buildDir </> [relfile|package-lock.json|]
+
+    -- pnpm only reads overrides from its workspace file, so that is where a
+    -- pnpm project points the packages that \@wasp/wasp brings at their
+    -- tarballs (see 'pointProjectAtDevWaspNpmPackages'). The build's workspace
+    -- file gets them from the manifest next to the project's tarballs.
+    pointPnpmOverridesAtCopiedTarballs :: Path' Abs (Dir d) -> IO ()
+    pointPnpmOverridesAtCopiedTarballs tarballsDirInBuildDir = do
+      tarballs <- findDevWaspNpmPackageTarballs
+      copiedTarballs <- mapM (traverse $ copyTarballFile tarballsDirInBuildDir) (dependencyTarballs tarballs)
+      doesWorkspaceFileExist <- IOUtil.doesFileExist pnpmWorkspaceFileInBuildDir
+      settings <- if doesWorkspaceFileExist then T.unpack <$> IOUtil.readFileStrict pnpmWorkspaceFileInBuildDir else return ""
+      IOUtil.writeFile pnpmWorkspaceFileInBuildDir
+        $ PnpmWorkspaceFile.appendOverrides [(name, tarballSpecifierInDocker tarball) | (name, tarball) <- copiedTarballs]
+        $ PnpmWorkspaceFile.removeTopLevelKey "overrides" settings
+
+    pnpmWorkspaceFileInBuildDir :: Path' Abs File'
+    pnpmWorkspaceFileInBuildDir = buildDir </> [relfile|pnpm-workspace.yaml|]
+
+    copyTarballFile :: Path' Abs (Dir d) -> Path' Abs File' -> IO (Path' Abs File')
+    copyTarballFile tarballsDirInBuildDir srcTarball = do
+      let dstTarball = tarballsDirInBuildDir </> basename srcTarball
+      copyFile srcTarball dstTarball
+      return dstTarball
+
     getField :: DevTarballField -> Value -> Maybe T.Text
     getField field json =
       json ^? key (Key.fromString $ section field) . key (Key.fromString $ packageName field) . _String
@@ -245,9 +277,7 @@ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBui
         if isAbsolute tarballPath
           then parseAbsFile tarballPath
           else (waspProjectDir </>) <$> parseRelFile tarballPath
-      let dstTarball = tarballsDirInBuildDir </> basename srcTarball
-      copyFile srcTarball dstTarball
-      return (field, dstTarball)
+      (,) field <$> copyTarballFile tarballsDirInBuildDir srcTarball
 
     pointFieldAtCopiedTarball :: Value -> (DevTarballField, Path' Abs File') -> Value
     pointFieldAtCopiedTarball json (field, tarball) =

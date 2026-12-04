@@ -1,7 +1,7 @@
 module Node.PackageManager.CommandTest where
 
 import Test.Hspec
-import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddPackagesCommand, makeInstallCommand, makeRunScriptCommand)
+import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand)
 import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Command "Avoid npm and npx" -}
@@ -13,6 +13,12 @@ spec_Node_PackageManager_Command = do
       makeInstallCommand npmPackageManager `shouldBe` "npm install"
       makeInstallCommand pnpmPackageManager `shouldBe` "pnpm install"
       makeInstallCommand bunPackageManager `shouldBe` "bun install"
+
+  describe "makeLockedInstallCommand" $ do
+    it "installs from the lockfile only" $ do
+      makeLockedInstallCommand npmPackageManager `shouldBe` "npm ci"
+      makeLockedInstallCommand pnpmPackageManager `shouldBe` "pnpm install --frozen-lockfile"
+      makeLockedInstallCommand bunPackageManager `shouldBe` "bun install --frozen-lockfile"
 
   describe "makeAddPackagesCommand" $ do
     it "adds runtime dependencies" $ do

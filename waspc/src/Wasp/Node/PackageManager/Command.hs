@@ -1,6 +1,7 @@
 module Wasp.Node.PackageManager.Command
   ( DependencyType (..),
     makeInstallCommand,
+    makeLockedInstallCommand,
     makeAddPackagesCommand,
     makeRunScriptCommand,
   )
@@ -11,6 +12,13 @@ import Wasp.Node.PackageManager.PackageManager (PackageManager (..), bunPackageM
 -- | The command that installs the project's packages.
 makeInstallCommand :: PackageManager -> String
 makeInstallCommand packageManager = unwords [packageManager.name, "install"]
+
+-- | The command that installs exactly what the lockfile says, and fails when
+-- the lockfile doesn't match the package.json.
+makeLockedInstallCommand :: PackageManager -> String
+makeLockedInstallCommand packageManager
+  | packageManager == npmPackageManager = unwords [packageManager.name, "ci"]
+  | otherwise = unwords [makeInstallCommand packageManager, "--frozen-lockfile"]
 
 data DependencyType = Runtime | Development
   deriving (Eq, Show)
