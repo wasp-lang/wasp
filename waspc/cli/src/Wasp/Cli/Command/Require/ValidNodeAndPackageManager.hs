@@ -47,7 +47,8 @@ instance Requirable ValidNodeAndInvokingPackageManager where
     where
       -- TODO: Temporary. Fail on an unsupported invoking package manager once
       -- Wasp supports more than npm. Until then that would also fail for
-      -- anything that runs Wasp from a script of another package manager.
+      -- anything that runs Wasp from a script of another package manager,
+      -- like our own CI.
       detectInvokingSupportedPackageManager =
         Right . fromRight defaultPackageManager <$> detectInvokingPackageManager
 
