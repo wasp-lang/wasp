@@ -12,12 +12,12 @@ const waspMainPackageJson = getPackageJson(
 
 // The dirs of the packages `@wasp/wasp` always brings, e.g. `cli` and `server`,
 // and the packages those bring, e.g. `deploy`.
-export const REQUIRED_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
+const REQUIRED_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
   getWaspDependenciesDirNames(WASP_MAIN_PACKAGE_DIR_NAME);
 
 // The dirs of the packages a project can add next to `@wasp/wasp`, which lists
 // them as optional peer dependencies. None yet.
-export const OPTIONAL_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
+const OPTIONAL_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
   getWaspPackageDirNames(
     Object.keys(waspMainPackageJson.peerDependencies ?? {}).filter(
       (packageName) =>
