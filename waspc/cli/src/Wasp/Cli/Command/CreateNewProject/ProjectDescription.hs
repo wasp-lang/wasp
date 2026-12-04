@@ -11,7 +11,6 @@ where
 
 import Control.Monad.IO.Class (liftIO)
 import Data.Char (isAlpha, isAlphaNum)
-import Data.Either (fromRight)
 import Data.List (find, intercalate)
 import Data.List.NonEmpty (fromList)
 import Path.IO (doesDirExist)
@@ -34,25 +33,20 @@ import Wasp.Cli.Console.Prompter (Prompter)
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
-import Wasp.Node.PackageManager
-  ( PackageManager (..),
-    defaultPackageManager,
-    detectInvokingPackageManager,
-    supportedPackageManagers,
-  )
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
 
 data NewProjectDescription = NewProjectDescription
-  { _projectName :: NewProjectName,
-    _appName :: NewProjectAppName,
-    _template :: StarterTemplate,
-    _packageManager :: PackageManager,
-    _absTemplateOutputDir :: Path' Abs (Dir TemplateOutputDir)
+  { projectName :: NewProjectName,
+    appName :: NewProjectAppName,
+    template :: StarterTemplate,
+    absTemplateOutputDir :: Path' Abs (Dir TemplateOutputDir),
+    packageManager :: PackageManager
   }
 
 getAbsWaspProjectDir :: NewProjectDescription -> Path' Abs (Dir WaspProjectDir)
-getAbsWaspProjectDir (NewProjectDescription {_absTemplateOutputDir = absTemplateOutputDir, _template = template}) =
+getAbsWaspProjectDir (NewProjectDescription {absTemplateOutputDir, template}) =
   absTemplateOutputDir </> waspProjectDirFromTemplateOutputDir template
 
 newtype NewProjectName = NewProjectName String
@@ -84,12 +78,12 @@ instance Show NewProjectAppName where
   provided, we use the one that ran Wasp (e.g. pnpm for
   `pnpm dlx @wasp/cli new`), or the default one.
 -}
-obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg, _packageManagerName = packageManagerNameArg} starterTemplates = do
+obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
+obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg, _packageManagerName = packageManagerNameArg} starterTemplates invokingPackageManager = do
   (projectName, appName, template) <- case projectNameArg of
     Just projectName -> obtainArgumentsFromCliCall projectName
     Nothing -> obtainArgumentsInteractively
-  packageManager <- maybe (liftIO findInvokingPackageManagerOrDefault) findPackageManagerOrThrow packageManagerNameArg
+  packageManager <- maybe (return invokingPackageManager) findPackageManagerOrThrow packageManagerNameArg
 
   absTemplateOutputDir <- obtainAvailableTemplateOutputDirPath projectName
   return $ mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager
@@ -151,19 +145,14 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
 findPackageManagerOrThrow :: String -> Command PackageManager
 findPackageManagerOrThrow packageManagerName =
   maybe (throwProjectCreationError invalidPackageManagerError) return $
-    find ((== packageManagerName) . (.name)) supportedPackageManagers
+    find ((== packageManagerName) . (.executableName)) supportedPackageManagers
   where
     invalidPackageManagerError =
       "Wasp doesn't work with the package manager '"
         <> packageManagerName
         <> "'. Choose one of: "
-        <> intercalate ", " ((.name) <$> supportedPackageManagers)
+        <> intercalate ", " ((.executableName) <$> supportedPackageManagers)
         <> "."
-
--- | E.g. pnpm for `pnpm dlx @wasp/cli new`. The default one when the user ran
--- a globally installed Wasp, or when Wasp doesn't support the one that ran it.
-findInvokingPackageManagerOrDefault :: IO PackageManager
-findInvokingPackageManagerOrDefault = fromRight defaultPackageManager <$> detectInvokingPackageManager
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))
 obtainAvailableTemplateOutputDirPath projectName = do
@@ -189,9 +178,9 @@ obtainAvailableTemplateOutputDirPath projectName = do
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription
 mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager =
   NewProjectDescription
-    { _projectName = NewProjectName projectName,
-      _appName = appName,
-      _template = template,
-      _packageManager = packageManager,
-      _absTemplateOutputDir = absTemplateOutputDir
+    { projectName = NewProjectName projectName,
+      appName,
+      template,
+      absTemplateOutputDir,
+      packageManager
     }

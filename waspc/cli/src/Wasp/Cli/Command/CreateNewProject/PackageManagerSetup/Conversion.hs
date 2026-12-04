@@ -100,5 +100,5 @@ useCommandsOfPackageManager packageManager =
         (npm ++ " install", name ++ " install")
       ]
 
-    npm = npmPackageManager.name
-    name = packageManager.name
+    npm = npmPackageManager.executableName
+    name = packageManager.executableName

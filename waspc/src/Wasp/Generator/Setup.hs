@@ -29,7 +29,7 @@ import qualified Wasp.Generator.NodeCommands as NodeCommands
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
 import qualified Wasp.Job as J
 import qualified Wasp.Message as Msg
-import Wasp.Node.PackageManager (makeInstallCommand)
+import Wasp.Node.PackageManager (makeInstallCommand, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.WaspNpmPackage (WaspNpmPackageScript (WaspDependencyLinksScript), waspNpmPackageScriptCommand)
 import Wasp.Util.IO.Process (WriteOutput)
@@ -126,7 +126,7 @@ checkNpmDepsInstalled spec = do
           "Your project lists these packages, but they are not installed: "
             ++ intercalate ", " notInstalledPackageNames
             ++ ". Run `"
-            ++ makeInstallCommand (AS.packageManager spec)
+            ++ showPackageManagerCommand (makeInstallCommand $ AS.packageManager spec)
             ++ "`."
       ]
 

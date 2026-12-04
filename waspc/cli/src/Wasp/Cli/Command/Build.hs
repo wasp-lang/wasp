@@ -18,7 +18,7 @@ import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndPackageManager (ValidNodeAndPackageManager))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -56,7 +56,7 @@ build :: Command ()
 build = ProjectLock.acquireExclusive $ do
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
-  ValidNodeAndPackageManager <- require
+  ValidNodeAndProjectPackageManager <- require
 
   let buildDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 

@@ -8,11 +8,13 @@ where
 
 import Wasp.Node.PackageManager.Command
   ( DependencyType (..),
+    PackageManagerCommand (..),
     makeAddExactPackagesCommand,
     makeAddPackagesCommand,
     makeInstallCommand,
     makeLockedInstallCommand,
     makeRunScriptCommand,
+    showPackageManagerCommand,
   )
 import Wasp.Node.PackageManager.Detection
   ( UnsupportedPackageManager,
@@ -28,5 +30,5 @@ import Wasp.Node.PackageManager.PackageManager
     npmPackageManager,
     pnpmPackageManager,
     supportedPackageManagers,
-    yarnPackageManager,
+    yarnBerryPackageManager,
   )

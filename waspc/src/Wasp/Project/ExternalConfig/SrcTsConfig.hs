@@ -68,6 +68,11 @@ srcTsConfigValidator =
           -- `outDir` and keep `noEmit` off.
           V.inField ("outDir", T.outDir) $ V.eqJust ".wasp/out/user",
           V.inField ("noEmit", T.noEmit) $ V.ifJust $ V.eq False,
+          -- Type errors must fail the compile. Wasp relies on the type check to
+          -- reject code the bundler would accept (e.g., importing a spec file
+          -- from `src/`, which `exclude` turns into a type error), and
+          -- `noCheck` would silence it.
+          V.inField ("noCheck", T.noCheck) $ V.ifJust $ V.eq False,
           -- The composite flag is required because Wasp uses project references
           -- (i.e., web app and server reference user code as a subproject)
           V.inField ("composite", T.composite) $ V.eqJust True,

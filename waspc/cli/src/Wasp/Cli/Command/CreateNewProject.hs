@@ -32,7 +32,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndPackageManager (ValidNodeAndPackageManager))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -41,7 +41,7 @@ import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDev
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
-import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand)
+import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -52,13 +52,13 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
-  ValidNodeAndPackageManager <- require
+  ValidNodeAndInvokingPackageManager invokingPackageManager <- require
   liftIO checkDirectlyRunWaspCanCreateProjects
     >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
-  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates
+  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates invokingPackageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
-      needsMigration = newProjectDescription._template.metadata._migratesDbOnCreation
-      packageManager = newProjectDescription._packageManager
+      needsMigration = newProjectDescription.template.metadata._migratesDbOnCreation
+      packageManager = newProjectDescription.packageManager
   ensurePackageManagerIsInstalled packageManager
 
   createProjectOnDisk newProjectDescription
@@ -76,22 +76,23 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   liftIO
     $ printExtraInstructionsForProject console.writeRawOutput
-    $ [makeInstallCommand packageManager | not areDepsInstalled]
-      ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
+    $ showPackageManagerCommand
+      <$> [makeInstallCommand packageManager | not areDepsInstalled]
+        ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
 
 -- | Every next step of a new project needs its package manager, so Wasp looks
 -- for it before it creates anything.
 ensurePackageManagerIsInstalled :: PackageManager -> Command ()
 ensurePackageManagerIsInstalled packageManager = do
-  isInstalled <- liftIO $ isJust <$> findExecutable packageManager.name
+  isInstalled <- liftIO $ isJust <$> findExecutable packageManager.executableName
   unless isInstalled
     $ throwError
     $ CommandError "Package manager not found"
-    $ "Couldn't find " ++ styleCode packageManager.name ++ ". Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
+    $ "Couldn't find " ++ styleCode packageManager.executableName ++ ". Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
-  newProjectDescription@(NewProjectDescription {_template = template}) = do
+  newProjectDescription@(NewProjectDescription {template}) = do
     cliSendMessageC $ Msg.Start $ "Creating your project from the \"" ++ show template ++ "\" template..."
     case template of
       GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName = archiveName', archivePath = archivePath'} ->
@@ -165,8 +166,8 @@ migrateDbForNewProject absWaspProjectDir =
 -- | This function assumes that the project dir was created inside the current working directory.
 printGettingStartedInstructionsForProject :: Console -> NewProjectDescription -> IO ()
 printGettingStartedInstructionsForProject console projectDescription = do
-  let projectDirName = init . SP.toFilePath . SP.basename $ _absTemplateOutputDir projectDescription
-  let instructions = getTemplateStartingInstructions (_packageManager projectDescription) projectDirName $ _template projectDescription
+  let projectDirName = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
+  let instructions = getTemplateStartingInstructions projectDescription.packageManager projectDirName projectDescription.template
   console.reporter.send $ Msg.Success $ "Created a new Wasp app in `./" ++ projectDirName ++ "`."
   console.writeRawOutput Stdout . T.pack $ instructions ++ "\n"
 

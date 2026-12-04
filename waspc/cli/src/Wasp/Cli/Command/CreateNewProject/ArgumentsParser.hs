@@ -51,4 +51,4 @@ newProjectArgsParser =
       Opt.strOption $
         Opt.long "package-manager"
           <> Opt.metavar "PACKAGE_MANAGER"
-          <> Opt.help ("Package manager of the new project: " ++ intercalate ", " ((.name) <$> supportedPackageManagers) ++ ". Defaults to the one that ran Wasp")
+          <> Opt.help ("Package manager of the new project: " ++ intercalate ", " ((.executableName) <$> supportedPackageManagers) ++ ". Defaults to the one that ran Wasp")

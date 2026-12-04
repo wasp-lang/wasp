@@ -13,7 +13,7 @@ import StrongPath (reldir)
 import qualified System.FilePath as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
 import qualified Wasp.Cli.GithubRepo as GhRepo
-import Wasp.Node.PackageManager (makeRunScriptCommand)
+import Wasp.Node.PackageManager (makeRunScriptCommand, showPackageManagerCommand)
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util.TextStyle (styleCode, styleText)
 import Wasp.Version (waspVersion)
@@ -43,7 +43,7 @@ minimalStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    " <> makeRunScriptCommand packageManager "dev" []
+                  styleCode $ "    " <> showPackageManagerCommand (makeRunScriptCommand packageManager "dev" [])
                 ]
           }
     }
@@ -63,7 +63,7 @@ basicStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    " <> makeRunScriptCommand packageManager "dev" [],
+                  styleCode $ "    " <> showPackageManagerCommand (makeRunScriptCommand packageManager "dev" []),
                   styleText $ "",
                   styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
                 ]
@@ -101,14 +101,14 @@ openSaasStarterTemplate =
                     styleCode $ "    cd " <> projectDirName FP.</> "app",
                     styleText $ "",
                     styleText $ "  2. Apply initial database migrations:",
-                    styleCode $ "    " <> makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"],
+                    styleCode $ "    " <> showPackageManagerCommand (makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"]),
                     styleText $ "",
                     styleText $
                       "  3. Create initial dot env file from the template:",
                     styleCode $ "    cp .env.server.example .env.server",
                     styleText $ "",
                     styleText $ "  4. Last step: run the app!",
-                    styleCode $ "    " <> makeRunScriptCommand packageManager "dev" [],
+                    styleCode $ "    " <> showPackageManagerCommand (makeRunScriptCommand packageManager "dev" []),
                     styleText $ "",
                     styleText $
                       "Check the README for additional guidance and the link to docs!"

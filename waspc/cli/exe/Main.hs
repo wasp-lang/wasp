@@ -156,7 +156,7 @@ printUsage =
               "        --install|--no-install",
               "           Installs the project's dependencies, or doesn't, without asking.",
               "        --package-manager <name>",
-              "           Package manager of the new project: " <> intercalate ", " ((.name) <$> supportedPackageManagers) <> ". Defaults to the one that ran Wasp.",
+              "           Package manager of the new project: " <> intercalate ", " ((.executableName) <$> supportedPackageManagers) <> ". Defaults to the one that ran Wasp.",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",

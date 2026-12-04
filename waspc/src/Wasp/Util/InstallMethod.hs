@@ -7,7 +7,7 @@ module Wasp.Util.InstallMethod
 where
 
 import Data.Maybe (fromMaybe)
-import Wasp.Node.PackageManager (PackageManager, makeAddExactPackagesCommand)
+import Wasp.Node.PackageManager (PackageManager, makeAddExactPackagesCommand, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 
 getGlobalInstallationCommand :: Maybe String -> String
@@ -18,7 +18,7 @@ getGlobalInstallationCommand version =
 
 getProjectInstallationCommand :: PackageManager -> String -> String
 getProjectInstallationCommand packageManager version =
-  makeAddExactPackagesCommand packageManager [waspNpmPackageName ++ "@" ++ version]
+  showPackageManagerCommand $ makeAddExactPackagesCommand packageManager [waspNpmPackageName ++ "@" ++ version]
 
 legacyVersionsNote :: String
 legacyVersionsNote = "Wasp versions before 0.27 are published under \"@wasp.sh/wasp-cli\" instead."

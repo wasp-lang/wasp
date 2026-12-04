@@ -35,10 +35,10 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
     >>= either throwProjectCreationError (const replaceTemplatePlaceholders)
   where
     fetchTemplateFromGhToTemplateOutputDir =
-      liftIO $ fetchFolderFromGithubReleaseArchiveToDisk ghRepoRef assetName templatePathInRepo (_absTemplateOutputDir newProjectDescription)
+      liftIO $ fetchFolderFromGithubReleaseArchiveToDisk ghRepoRef assetName templatePathInRepo newProjectDescription.absTemplateOutputDir
 
     replaceTemplatePlaceholders =
-      liftIO $ replaceTemplatePlaceholdersInTemplateFiles (_appName newProjectDescription) (_projectName newProjectDescription) (_packageManager newProjectDescription) absWaspProjectDir
+      liftIO $ replaceTemplatePlaceholdersInTemplateFiles newProjectDescription.appName newProjectDescription.projectName newProjectDescription.packageManager absWaspProjectDir
 
     throwOutdatedTagError =
       throwProjectCreationError $
@@ -58,5 +58,5 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
 
     releasesUrl = intercalate "/" ["https://github.com", _repoOwner ghRepoRef, _repoName ghRepoRef, "releases"]
 
-    templateName = show $ _template newProjectDescription
+    templateName = show newProjectDescription.template
     absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

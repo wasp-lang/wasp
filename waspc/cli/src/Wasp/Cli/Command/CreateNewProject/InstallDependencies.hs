@@ -12,7 +12,7 @@ import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
 import qualified Wasp.Job as Job
-import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand)
+import Wasp.Node.PackageManager (PackageManager, PackageManagerCommand (..), makeInstallCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
@@ -26,15 +26,17 @@ installProjectDependencies writeOutput packageManager projectDir =
 
 installDependenciesAndReport :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
 installDependenciesAndReport packageManager projectDir = do
-  Job.emitOutput Stdout $ T.pack $ "Starting " ++ makeInstallCommand packageManager ++ "\n"
+  Job.emitOutput Stdout $ T.pack $ "Starting " ++ showPackageManagerCommand installCommand ++ "\n"
 
   either absurd id
     <$> Job.race
       reportInstallationProgress
       ( Job.fromProc
           $ Job.setCwd projectDir
-          $ Job.proc packageManager.name ["install"]
+          $ Job.proc installCommand.executable installCommand.arguments
       )
+  where
+    installCommand = makeInstallCommand packageManager
 
 reportInstallationProgress :: Job.Job Void
 reportInstallationProgress =

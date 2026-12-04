@@ -1,6 +1,11 @@
 {
   "name": "__waspAppName__",
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "__waspPackageManagerExecutableName__"
+    }
+  },
   "scripts": {
     "wasp": "wasp",
     "dev": "wasp start",

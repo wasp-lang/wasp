@@ -7,7 +7,7 @@ where
 
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddPackagesCommand)
+import Wasp.Node.PackageManager.Command (DependencyType (..), makeAddPackagesCommand, showPackageManagerCommand)
 import Wasp.Node.PackageManager.PackageManager (PackageManager)
 
 -- | A Wasp feature and the npm packages that the generated code imports only
@@ -26,14 +26,14 @@ getAllNpmDepsOfOptionalFeature optionalFeatureNpmDeps = dependencies optionalFea
 -- | The commands that add the feature's packages to the project.
 makeAddNpmDepsCommands :: PackageManager -> OptionalFeatureNpmDeps -> [String]
 makeAddNpmDepsCommands packageManager optionalFeatureNpmDeps =
-  [makeAddDepsCommand Runtime deps | not (null deps)]
-    ++ [makeAddDepsCommand Development devDeps | not (null devDeps)]
+  [makeAddDepsCommand RuntimeDependency deps | not (null deps)]
+    ++ [makeAddDepsCommand DevelopmentDependency devDeps | not (null devDeps)]
   where
     deps = dependencies optionalFeatureNpmDeps
     devDeps = devDependencies optionalFeatureNpmDeps
 
     makeAddDepsCommand :: DependencyType -> [Npm.Dependency.Dependency] -> String
-    makeAddDepsCommand dependencyType = makeAddPackagesCommand packageManager dependencyType . map makePackageSpecifier
+    makeAddDepsCommand dependencyType = showPackageManagerCommand . makeAddPackagesCommand packageManager dependencyType . map makePackageSpecifier
 
     -- Some shells treat the `^` of a version range specially, so we quote it.
     makePackageSpecifier dep = "\"" ++ Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep ++ "\""

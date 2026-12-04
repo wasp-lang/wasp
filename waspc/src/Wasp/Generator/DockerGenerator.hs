@@ -38,6 +38,7 @@ import Wasp.Node.PackageManager
     makeInstallCommand,
     makeLockedInstallCommand,
     npmPackageManager,
+    showPackageManagerCommand,
   )
 import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages)
 
@@ -83,9 +84,9 @@ genDockerfile spec = do
       "if "
         ++ intercalate " || " (map (\lockfileName -> "[ -f " ++ lockfileName ++ " ]") lockfileNames)
         ++ "; then "
-        ++ unwords (makeLockedInstallCommand packageManager : flags)
+        ++ unwords (showPackageManagerCommand (makeLockedInstallCommand packageManager) : flags)
         ++ "; else "
-        ++ unwords (makeInstallCommand packageManager : flags)
+        ++ unwords (showPackageManagerCommand (makeInstallCommand packageManager) : flags)
         ++ "; fi"
 
 -- | The Node.js image only comes with npm. Installs the version that the
@@ -93,7 +94,7 @@ genDockerfile spec = do
 makeInstallPackageManagerCommand :: PackageManager -> PJ.PackageJson -> Maybe String
 makeInstallPackageManagerCommand packageManager packageJson
   | packageManager == npmPackageManager = Nothing
-  | otherwise = Just $ unwords [makeInstallCommand npmPackageManager, "--global", packageManager.name ++ maybe "" ("@" ++) pinnedVersion]
+  | otherwise = Just $ unwords [showPackageManagerCommand (makeInstallCommand npmPackageManager), "--global", packageManager.executableName ++ maybe "" ("@" ++) pinnedVersion]
   where
     pinnedVersion = packageJson.packageManager >>= getVersionPinnedFor
 
@@ -102,7 +103,7 @@ makeInstallPackageManagerCommand packageManager packageJson
     getVersionPinnedFor :: String -> Maybe String
     getVersionPinnedFor fieldValue = case break (== '@') fieldValue of
       (pinnedName, '@' : versionAndHash)
-        | pinnedName == packageManager.name -> Just $ takeWhile (/= '+') versionAndHash
+        | pinnedName == packageManager.executableName -> Just $ takeWhile (/= '+') versionAndHash
       _noVersionForThisPackageManager -> Nothing
 
 -- | Docker fails to copy a file that doesn't exist, unless its name is a

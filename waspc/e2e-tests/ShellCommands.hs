@@ -181,7 +181,7 @@ waspCliNew appName starterTemplate =
 
 waspCliNewWithPackageManager :: PackageManager -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
 waspCliNewWithPackageManager packageManager appName starterTemplate =
-  (++ " --package-manager " ++ packageManager.name) <$> waspCliNew appName starterTemplate
+  (++ " --package-manager " ++ packageManager.executableName) <$> waspCliNew appName starterTemplate
 
 waspCliCompletion :: ShellCommandBuilder context ShellCommand
 waspCliCompletion = return "$WASP_CLI_CMD completion"

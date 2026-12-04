@@ -11,7 +11,7 @@ import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import qualified Wasp.Message as Msg
-import Wasp.Node.PackageManager (detectProjectPackageManagerOrDefault, makeInstallCommand)
+import Wasp.Node.PackageManager (detectProjectPackageManagerOrDefault, makeInstallCommand, showPackageManagerCommand)
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Util.TextStyle (styleCode)
 
@@ -30,4 +30,4 @@ clean = ProjectLock.acquireExclusive $ do
 
   cliSendMessageC
     $ Msg.Info
-    $ "\nRun " ++ styleCode (makeInstallCommand packageManager) ++ " to reinstall dependencies."
+    $ "\nRun " ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager) ++ " to reinstall dependencies."

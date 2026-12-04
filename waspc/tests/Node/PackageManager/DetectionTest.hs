@@ -26,10 +26,10 @@ spec_Node_PackageManager_Detection = do
         PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
     withUserAgent (Just "yarn/4.5.3 npm/? node/v22.6.0 darwin arm64") $ do
-      PM.detectInvokingPackageManager >>= shouldFailMentioning ["yarn"]
+      PM.detectInvokingPackageManager >>= shouldFailMentioning ["Yarn"]
 
       withWaspProject $
-        PM.detectProjectPackageManager >=> shouldFailMentioning ["yarn"]
+        PM.detectProjectPackageManager >=> shouldFailMentioning ["Yarn"]
 
       withWaspProject $ \waspProjectDir -> do
         _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]
@@ -46,7 +46,7 @@ spec_Node_PackageManager_Detection = do
     withWaspProject $ \waspProjectDir -> do
       lockfile <- writeEmptyFile waspProjectDir [relfile|yarn.lock|]
       PM.detectProjectPackageManager waspProjectDir
-        >>= shouldFailMentioning ["yarn", SP.fromAbsFile lockfile]
+        >>= shouldFailMentioning ["Yarn", SP.fromAbsFile lockfile]
   where
     withUserAgent maybeUserAgent action =
       bracket
