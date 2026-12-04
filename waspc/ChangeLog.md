@@ -6,15 +6,15 @@
 
 Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-guide) for step-by-step documentation on how to upgrade.
 
-- Wasp projects now depend on the `@wasp/wasp` npm package, which brings `@wasp/spec` and the Wasp CLI. ([#5264](https://github.com/wasp-lang/wasp/pull/5264))
-- The custom `wasp install` is no longer needed. A regular `npm install` replaces it. ([#5266](https://github.com/wasp-lang/wasp/pull/5266))
+- Wasp projects now depend on the `@wasp/wasp` npm package, which brings `@wasp/spec` and the Wasp CLI. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- The custom `wasp install` is no longer needed. A regular `npm install` replaces it. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp deps` command. The packages Wasp uses are regular dependencies of your project now, so `npm ls` shows them. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5269](https://github.com/wasp-lang/wasp/pull/5269))
-- `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5268](https://github.com/wasp-lang/wasp/pull/5268), [#5387](https://github.com/wasp-lang/wasp/pull/5387))
-- React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5268](https://github.com/wasp-lang/wasp/pull/5268))
-- Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5388](https://github.com/wasp-lang/wasp/pull/5388))
-- Wasp projects now list the packages that only some features need, like `lucia` for auth or `pg-boss` for jobs, in their `package.json`. Wasp's compiler names the missing ones and the command that installs them. ([#5387](https://github.com/wasp-lang/wasp/pull/5387))
-- Wasp no longer runs `npm install` after compiling a project. ([#5389](https://github.com/wasp-lang/wasp/pull/5389))
+- `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- Wasp projects no longer use npm workspaces, and depend on the generated `wasp` package through `"wasp": "file:.wasp/out/sdk/wasp"` in `package.json` instead. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp projects now list the packages that only some features need, like `lucia` for auth or `pg-boss` for jobs, in their `package.json`. Wasp's compiler names the missing ones and the command that installs them. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- Wasp no longer runs `npm install` after compiling a project. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp now requires Node.js >=26.13.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329))
 - The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))
@@ -22,7 +22,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Running `npx prisma db seed` manually was unsupported and no longer works. Use `wasp db seed` instead. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
 - The Wasp server's Docker image now contains only the files the server needs at runtime, which makes it about half the size. Packages that need more files can be listed in `app.server.traceDeps`. ([#5115](https://github.com/wasp-lang/wasp/pull/5115))
 - Piping answers into Wasp's prompts (e.g. `echo my-app | wasp new`) no longer works. When stdin isn't an interactive terminal, `wasp new`, `wasp db seed` and `wasp uninstall` now fail with their `--help` text instead of prompting. Pass the answers as arguments instead. `wasp deploy` is not affected. ([#5005](https://github.com/wasp-lang/wasp/pull/5005))
-- Removed the `wasp test` command and moved the Vitest setup into your project. You now install Vitest and the testing libraries yourself and configure them in your `vite.config.ts` with the new `waspTestConfig` helper, where Wasp used to set them up behind the scenes. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) moved to the `@wasp/test-utils` package. ([#5060](https://github.com/wasp-lang/wasp/pull/5060), [#5424](https://github.com/wasp-lang/wasp/pull/5424))
+- Removed the `wasp test` command and moved the Vitest setup into your project. You now install Vitest and the testing libraries yourself and configure them in your `vite.config.ts` with the new `waspTestConfig` helper, where Wasp used to set them up behind the scenes. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) moved to the `@wasp/test-utils` package. ([#5060](https://github.com/wasp-lang/wasp/pull/5060), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The server now runs with the project root as its working directory, both in development and in production, so relative paths in server code resolve from the project root instead of `.wasp/out/server`. ([#5145](https://github.com/wasp-lang/wasp/pull/5145))
 - `HttpError` moved from `wasp/server` to `wasp/errors`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
@@ -32,7 +32,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 ### 🎉 New Features
 
-- A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5265](https://github.com/wasp-lang/wasp/pull/5265))
+- A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - The server and the client now share one `HttpError` class, exported from `wasp/errors`. Client code can check for it with `instanceof`, and read the response's headers from its `response`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s status code is now available as `status`. `statusCode` still works, but is deprecated. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `wasp start` now starts the managed PostgreSQL dev database when your app needs it and it isn't running yet, and stops it when you stop `wasp start`. You no longer have to run `wasp db start` in a separate terminal first. ([#4914](https://github.com/wasp-lang/wasp/pull/4914))
@@ -44,7 +44,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `HttpError` can now set response headers through its `headers` option. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#4816](https://github.com/wasp-lang/wasp/issues/4816))
-- New Wasp projects come with `dev`, `build`, `preview` and `wasp` npm scripts, which run the project's own Wasp. ([#5271](https://github.com/wasp-lang/wasp/pull/5271))
+- New Wasp projects come with `dev`, `build`, `preview` and `wasp` npm scripts, which run the project's own Wasp. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
@@ -82,7 +82,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - New projects approve the install scripts of Prisma, esbuild, and fsevents in their `package.json`, so `npm install` no longer warns about them and they keep running once npm starts skipping unapproved scripts. Existing projects can add the same `allowScripts` block. ([#5255](https://github.com/wasp-lang/wasp/pull/5255))
 - `wasp new` now creates and applies the initial database migration, so you can go straight to `wasp start`. ([#5298](https://github.com/wasp-lang/wasp/pull/5298))
 - The Auth UI reset password form now shows a password mismatch under the confirmation field. ([#5303](https://github.com/wasp-lang/wasp/pull/5303))
-- Removed the check for old Wasp installations from the installer script (Wasp <= 0.20). ([#5265](https://github.com/wasp-lang/wasp/pull/5265))
+- Removed the check for old Wasp installations from the installer script (Wasp <= 0.20). ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `wasp start` now starts recompiling 0.2 seconds after you save a file instead of 1 second. ([#5577](https://github.com/wasp-lang/wasp/pull/5577))
 
 ### 📖 Documentation

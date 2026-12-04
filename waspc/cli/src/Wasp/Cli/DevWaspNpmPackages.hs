@@ -70,9 +70,9 @@ it brings, so `overrides` point npm at their tarballs too:
 >   ...
 > }
 
-With the env var set, `wasp new` writes the tarballs into the new project. For
-a project that depends on the tarballs, `wasp build` copies them into Docker's
-build context.
+With the env var set, `wasp new` points the new project at the tarballs, and
+`wasp build` copies the tarballs that a project depends on into Docker's build
+context.
 -}
 
 data DevWaspNpmPackageTarballs = DevWaspNpmPackageTarballs
