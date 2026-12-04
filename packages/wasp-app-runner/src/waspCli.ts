@@ -50,8 +50,8 @@ export async function waspDev({
   extraEnv: EnvVars;
 }): Promise<{ exitCode: number | null }> {
   const { waspVersion } = await getWaspVersion({ waspCliCmd, pathToApp });
-  // `-0` makes the 0.27.0 prereleases count too.
-  const devCommand = semver.gte(waspVersion, "0.27.0-0") ? "dev" : "start";
+  // 0.27.0-rc.1 was released before the rename, so it only has `wasp start`.
+  const devCommand = semver.gt(waspVersion, "0.27.0-rc.1") ? "dev" : "start";
 
   return spawnWithLog({
     name: `wasp-${devCommand}`,
