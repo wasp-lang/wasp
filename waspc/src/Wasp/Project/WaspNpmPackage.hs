@@ -94,17 +94,16 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
 
--- | TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps stop
--- depending on dev tarballs, and only projects that the dev CLI creates
--- outside the repo do.
---
--- Whether the project depends on \@wasp/wasp through a `file:` tarball. Only
+-- | Whether the project depends on the unreleased \@wasp/wasp: through a
+-- `file:` tarball, or through the pnpm workspace of the Wasp repo. Only
 -- projects that develop Wasp itself do (see @Wasp.Cli.DevWaspNpmPackages@).
 dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
 dependsOnDevWaspNpmPackages packageJson =
   any
-    (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
+    (maybe False (\specifier -> any (`isPrefixOf` specifier) devSpecifierPrefixes) . M.lookup waspNpmPackageName)
     [PJ.dependencies packageJson, PJ.devDependencies packageJson]
+  where
+    devSpecifierPrefixes = ["file:", "workspace:"]
 
 -- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript

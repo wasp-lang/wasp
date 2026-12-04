@@ -17,7 +17,9 @@ below do it for you.
 
 ## Build outputs
 
-Wasp projects in this repo depend on the gitignored dev tarballs under `waspc/.dev-packages/`.
+The Wasp projects in this repo, the examples, are part of the pnpm workspace and depend on
+`@wasp/wasp` through `workspace:*`. Projects outside of the workspace, like the ones `wasp-cli new`
+creates, depend on the gitignored dev tarballs under `waspc/.dev-packages/`.
 `mise run build:dev-packages` builds and packs `wasp` and every package it depends on into it.
 
 Then use `mise run wasp-cli` as normal, or `mise run install` and then `wasp-cli`. A globally
@@ -25,14 +27,8 @@ installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` fo
 so that the new project depends on the dev packages, and for `wasp-cli build`, so that the Docker
 build gets them. `mise run install` prints the exact value.
 
-After you change a package, a Wasp app in this repo has to install it again. Run
-`mise run build:dev-packages`, then from the root of the app:
-
-```bash
-mise run reinstall-dev-wasp-app-deps
-```
-
-This command forces `npm` to reinstall the dev tarballs.
+After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`,
+which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
 
 ### Adding a new package
 

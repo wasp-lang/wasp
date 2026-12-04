@@ -21,7 +21,7 @@ import Data.Aeson.Lens (key, _Object, _String)
 import Data.Aeson.Types (parseEither)
 import Data.List (find, foldl', isPrefixOf, isSuffixOf, stripPrefix)
 import qualified Data.Map as M
-import Data.Maybe (isJust, mapMaybe)
+import Data.Maybe (catMaybes, isJust)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, File, File', Path', Rel, basename, fromAbsFile, fromRelFile, parseAbsDir, parseAbsFile, parseRelFile, relfile, (</>))
 import qualified StrongPath as SP
@@ -47,34 +47,32 @@ import Wasp.Version (isRunByWaspCliNpmPackage)
 Note: the code below is mostly unreviewed dark code. It's dev only plumbing
 that should mostly disappear in the future.
 
-TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps join the pnpm
-workspace and depend on \@wasp/wasp through `workspace:*`. Then this module is
-only needed for projects outside the workspace, which `wasp new` creates with
-the dev CLI, and for their Docker builds.
+Lets Wasp projects run against the Wasp in this repo, before its npm packages
+are published. Only the dev Wasp CLI (@waspc/tools/wasp-cli-dev@ and the dev
+\@wasp/cli) sets 'devWaspNpmPackagesDirEnvVarName', and only projects that
+develop Wasp depend on the unreleased packages, so this does nothing for Wasp
+users.
 
-Lets the Wasp apps in this repo run against the Wasp in this repo, before its
-npm packages are published. Only the dev Wasp CLI (@waspc/tools/wasp-cli-dev@
-and the dev \@wasp/cli, see @waspc/tools/devCliSubPackage.ts@) sets
-'devWaspNpmPackagesDirEnvVarName', and only projects in this repo depend on
-the tarballs, so this does nothing for Wasp users.
-
+The repo's own Wasp apps are part of its pnpm workspace and depend on
+\@wasp/wasp through `workspace:*`. A project outside of the workspace, which
+`wasp new` creates with the dev CLI, depends on tarballs instead.
 `mise run build:dev-packages` packs the packages into `waspc/.dev-packages/`
 (see @mise-tasks/build/dev-packages.ts@) and lists the tarballs in
-'devWaspNpmPackagesManifestFile' there. The repo's apps depend on the
-tarballs. The dev \@wasp/wasp still pins the registry versions of the packages
-it brings, so `overrides` point npm at their tarballs too:
+'devWaspNpmPackagesManifestFile' there. The dev \@wasp/wasp still pins the
+registry versions of the packages it brings, so overrides point the package
+manager at their tarballs too. For npm:
 
 > "dependencies": {
->   "@wasp/wasp": "file:../../waspc/.dev-packages/wasp-wasp-0.27.0.tgz"
+>   "@wasp/wasp": "file:/repo/waspc/.dev-packages/wasp-wasp-0.27.0.tgz"
 > },
 > "overrides": {
->   "@wasp/cli": "file:../../waspc/.dev-packages/wasp-cli-0.27.0.tgz",
+>   "@wasp/cli": "file:/repo/waspc/.dev-packages/wasp-cli-0.27.0.tgz",
 >   ...
 > }
 
-With the env var set, `wasp new` points the new project at the tarballs, and
-`wasp build` copies the tarballs that a project depends on into Docker's build
-context.
+With the env var set, `wasp new` points the new project at the tarballs. A
+Docker image can't reach the workspace or the tarballs, so for both kinds of
+projects `wasp build` copies the tarballs into Docker's build context.
 -}
 
 data DevWaspNpmPackageTarballs = DevWaspNpmPackageTarballs
@@ -221,8 +219,9 @@ devTarballFields packageJson =
 -- so the other package managers install without one.
 --
 -- Only for a dev Wasp CLI ('isDevWaspCli'). Does nothing for a project that
--- doesn't depend on the tarballs (see 'dependsOnDevWaspNpmPackages'). Reads
--- them from the project's package.json.
+-- doesn't depend on the unreleased packages (see 'dependsOnDevWaspNpmPackages').
+-- Reads the tarballs from the project's package.json. A project of the repo's
+-- pnpm workspace names none there, so it gets them from the dev packages dir.
 prepareDevWaspNpmPackagesForDockerBuild ::
   PackageManager ->
   Path' Abs (Dir WaspProjectDir) ->
@@ -232,12 +231,9 @@ prepareDevWaspNpmPackagesForDockerBuild ::
 prepareDevWaspNpmPackagesForDockerBuild packageManager waspProjectDir buildDir packageJsonInBuildDir = runExceptT $ do
   packageJson <- maybe (throwError "Couldn't read package.json in the build dir.") return =<< liftIO (readJsonFile packageJsonInBuildDir)
   parsedPackageJson <- either (throwError . ("Couldn't read package.json in the build dir: " ++)) return $ parseEither parseJSON packageJson
-  let fieldsWithTarballs =
-        mapMaybe
-          (\field -> (,) field <$> getTarballPath (getField field packageJson))
-          (devTarballFields packageJson)
   when (dependsOnDevWaspNpmPackages parsedPackageJson) $ do
     let tarballsDirInBuildDir = buildDir </> devWaspNpmPackagesDirInGeneratedAppDir
+    fieldsWithTarballs <- liftIO $ catMaybes <$> mapM (findFieldWithTarball packageJson) (devTarballFields packageJson)
     liftIO $ SD.createDirectoryIfMissing True $ SP.fromAbsDir tarballsDirInBuildDir
     copiedTarballs <- liftIO $ mapM (copyTarball tarballsDirInBuildDir) fieldsWithTarballs
     ExceptT $ updateJsonFile (\json -> foldl' pointFieldAtCopiedTarball json copiedTarballs) packageJsonInBuildDir
@@ -280,15 +276,30 @@ prepareDevWaspNpmPackagesForDockerBuild packageManager waspProjectDir buildDir p
     setField field specifier json =
       json & key (Key.fromString $ section field) . key (Key.fromString $ packageName field) . _String .~ specifier
 
-    getTarballPath :: Maybe T.Text -> Maybe FilePath
-    getTarballPath specifier = specifier >>= stripPrefix "file:" . T.unpack
+    findFieldWithTarball :: Value -> DevTarballField -> IO (Maybe (DevTarballField, Path' Abs File'))
+    findFieldWithTarball json field = do
+      tarball <- findTarball field json
+      return $ (,) field <$> tarball
 
-    copyTarball :: Path' Abs (Dir d) -> (DevTarballField, FilePath) -> IO (DevTarballField, Path' Abs File')
-    copyTarball tarballsDirInBuildDir (field, tarballPath) = do
-      srcTarball <-
-        if isAbsolute tarballPath
-          then parseAbsFile tarballPath
-          else (waspProjectDir </>) <$> parseRelFile tarballPath
+    findTarball :: DevTarballField -> Value -> IO (Maybe (Path' Abs File'))
+    findTarball field json = case T.unpack <$> getField field json of
+      Just specifier
+        | Just tarballPath <- stripPrefix "file:" specifier ->
+            Just
+              <$> if isAbsolute tarballPath
+                then parseAbsFile tarballPath
+                else (waspProjectDir </>) <$> parseRelFile tarballPath
+        | "workspace:" `isPrefixOf` specifier -> Just <$> findWorkspacePackageTarball (packageName field)
+      _notADevPackage -> return Nothing
+
+    findWorkspacePackageTarball :: PJ.PackageName -> IO (Path' Abs File')
+    findWorkspacePackageTarball name = do
+      tarballs <- findDevWaspNpmPackageTarballs
+      maybe (ioError $ userError $ "There is no dev tarball of " ++ name ++ ". Run `mise run build:dev-packages`.") return $
+        lookup name ((waspNpmPackageName, waspTarball tarballs) : dependencyTarballs tarballs)
+
+    copyTarball :: Path' Abs (Dir d) -> (DevTarballField, Path' Abs File') -> IO (DevTarballField, Path' Abs File')
+    copyTarball tarballsDirInBuildDir (field, srcTarball) =
       (,) field <$> copyTarballFile tarballsDirInBuildDir srcTarball
 
     pointFieldAtCopiedTarball :: Value -> (DevTarballField, Path' Abs File') -> Value

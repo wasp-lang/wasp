@@ -1,4 +1,7 @@
 import packageJson from "#/package.json" with { type: "json" };
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 import satisfies from "semver/functions/satisfies.js";
 import minVersion from "semver/ranges/min-version.js";
 import { CLIError } from "./cli-error.js";
@@ -11,9 +14,17 @@ import {
   type CliSubPackageAPI,
   type PlatformTarget,
 } from "./package-data.js";
+import { getRepoDevSubPackage } from "./repo-dev-sub-package.js";
 
 export async function loadSubPackageForCurrentPlatform(): Promise<CliSubPackageAPI> {
   const packageData = await readPackageData();
+  if (packageData === undefined) {
+    debug("No CLI package data, so this is the Wasp repo's own @wasp/cli.");
+    return getRepoDevSubPackage(
+      path.dirname(fileURLToPath(import.meta.resolve("#/package.json"))),
+    );
+  }
+
   const currentPlatform = getCurrentPlatformTarget();
 
   const subPackageInfo = findSubPackageInfo(packageData, currentPlatform);
@@ -48,10 +59,15 @@ export async function loadSubPackageForCurrentPlatform(): Promise<CliSubPackageA
   }
 }
 
-async function readPackageData(): Promise<CliPackageData> {
-  // Only the published package has `data.json`, so TypeScript must see a
-  // `string` instead of the path.
-  const { default: packageData } = await import("#/data.json" as string, {
+// Only the published package and the dev tarball have `data.json`.
+async function readPackageData(): Promise<CliPackageData | undefined> {
+  const packageDataImport = "#/data.json";
+  if (!fs.existsSync(fileURLToPath(import.meta.resolve(packageDataImport)))) {
+    return undefined;
+  }
+  // TypeScript must see a `string` instead of the path, since the file
+  // doesn't exist at dev time.
+  const { default: packageData } = await import(packageDataImport as string, {
     with: { type: "json" },
   });
   return packageData as CliPackageData;

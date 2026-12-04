@@ -89,13 +89,7 @@ This is to make it easier to differentiate between the development version of wa
 
 First, position yourself in the [`examples/kitchen-sink/`](../examples/kitchen-sink/) dir.
 
-<!-- TODO(#2262): Once the examples join the pnpm workspace, `pnpm install` at the repo root replaces this. -->
-
-Install its dependencies against the development Wasp npm packages you built with `mise run build`:
-
-```sh
-mise run reinstall-dev-wasp-app-deps
-```
+The example is part of the repo's pnpm workspace, so `mise run build` already installed its dependencies, against the Wasp npm packages it built.
 
 Then, run the dev database:
 
@@ -281,7 +275,7 @@ On any changes you do to the source code of Wasp, Wasp project gets recompiled, 
 
 `waspc`, while implemented in Haskell, relies on TypeScript for some of its functionality (e.g. for parsing TS code, or for deployment scripts). In these cases, the Haskell code runs these TS packages as separate processes and communicates through input/output streams. These packages are located in `<repo>/packages/` and are normal npm projects. See [`packages/README.md`](../packages/README.md) for how the projects are expected to be set up.
 
-The project's `@wasp/wasp` brings these packages, and `waspc` runs the project's copies of them. Wasp projects in this repo depend on dev tarballs of them under `waspc/.dev-packages/`. After you change a package, run `mise run build:dev-packages`, then run `mise run reinstall-dev-wasp-app-deps` from the project's directory to reinstall it.
+The project's `@wasp/wasp` brings these packages, and `waspc` runs the project's copies of them. The Wasp projects in this repo, the examples, get them through the repo's pnpm workspace. After you change a package, run `mise run build`, which also refreshes the copies that the examples use.
 
 ## Tests
 

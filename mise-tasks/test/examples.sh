@@ -30,14 +30,16 @@ copy_env_server_example_if_needed() {
 test_example() {
   cd "$EXAMPLES_DIR/$1" || return 1
   copy_env_server_example_if_needed || return 1
-  node "$REPOSITORY_ROOT/mise-tasks/reinstall-dev-wasp-app-deps.ts" || return 1
+  # The examples are in the repo's pnpm workspace. `...` also installs the
+  # workspace packages the example depends on.
+  (cd "$REPOSITORY_ROOT" && pnpm install --filter "./examples/$1...") || return 1
 
   if [ "${WASP_RUN_MODE:-}" = "build" ] && uses_sqlite; then
     echo -e "\033[33mSkipping examples/$1: it uses SQLite, which Wasp doesn't support in build mode\033[0m"
     return 0
   fi
 
-  "$WASP_CLI_CMD" compile && npm run test
+  "$WASP_CLI_CMD" compile && pnpm run test
 }
 
 # Tells if the Wasp app in the current directory uses SQLite. Needs its deps to be installed.
