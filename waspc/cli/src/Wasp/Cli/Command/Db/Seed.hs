@@ -20,7 +20,7 @@ import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, requi
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndPackageManager (ValidNodeAndPackageManager))
 import Wasp.Cli.Console (Console (..))
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
@@ -38,7 +38,7 @@ import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 seed :: (SeedArgs, DevDbOptions) -> Command ()
 seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec

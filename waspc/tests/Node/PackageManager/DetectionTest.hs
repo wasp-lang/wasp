@@ -47,6 +47,11 @@ spec_Node_PackageManager_Detection = do
       lockfile <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
       PM.detectProjectPackageManager waspProjectDir
         >>= shouldFailMentioning ["pnpm", SP.fromAbsFile lockfile]
+
+  it "falls back to the default when Wasp doesn't support the project's package manager" $
+    withWaspProject $ \waspProjectDir -> do
+      _ <- writeEmptyFile waspProjectDir [relfile|pnpm-lock.yaml|]
+      PM.detectProjectPackageManagerOrDefault waspProjectDir `shouldReturn` PM.defaultPackageManager
   where
     withUserAgent maybeUserAgent action =
       bracket

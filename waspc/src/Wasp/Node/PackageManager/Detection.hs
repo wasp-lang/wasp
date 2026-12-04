@@ -1,12 +1,14 @@
 module Wasp.Node.PackageManager.Detection
   ( UnsupportedPackageManager,
     detectProjectPackageManager,
+    detectProjectPackageManagerOrDefault,
     detectInvokingPackageManager,
     getUnsupportedPackageManagerErrorMessage,
   )
 where
 
 import Control.Monad.Extra (firstJustM)
+import Data.Either (fromRight)
 import Data.List (intercalate)
 import StrongPath (Abs, Dir, Path', fromAbsFile)
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
@@ -29,6 +31,12 @@ newtype UnsupportedPackageManager = UnsupportedPackageManager Detection
 detectProjectPackageManager :: Path' Abs (Dir WaspProjectDir) -> IO (Either UnsupportedPackageManager PackageManager)
 detectProjectPackageManager waspProjectDir =
   choosePackageManagerToUse <$> firstJustM id [detectPackageManagerFromProjectFiles waspProjectDir, detectPackageManagerFromUserAgent]
+
+-- | For telling the user which command to run, where a wrong guess does less
+-- harm than no command at all.
+detectProjectPackageManagerOrDefault :: Path' Abs (Dir WaspProjectDir) -> IO PackageManager
+detectProjectPackageManagerOrDefault waspProjectDir =
+  fromRight defaultPackageManager <$> detectProjectPackageManager waspProjectDir
 
 -- | Gives the package manager Wasp should use when there is no project yet,
 -- for example when using @wasp new@.

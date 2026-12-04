@@ -10,7 +10,7 @@ import qualified Data.Map as M
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndPackageManager (ValidNodeAndPackageManager))
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), tryGettingInstalledPackageVersion)
 import Wasp.Project.Common (WaspProjectDir)
@@ -27,7 +27,7 @@ instance Requirable WaspSpecAvailable where
     InWaspProject waspProjectDir <- require
     -- Reading the wasp spec runs Node.js (via the FFI), so it requires Node.js
     -- and npm to be present.
-    ValidNodeAndNpm <- require
+    ValidNodeAndPackageManager <- require
     ensureInstalledWaspSpecMatchesCliVersion waspProjectDir
     return WaspSpecAvailable
     where
