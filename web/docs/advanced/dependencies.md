@@ -24,7 +24,7 @@ You will notice that `package.json` already lists some packages, like `@wasp/was
 
 Wasp works with npm, pnpm, and Bun. It doesn't work with Yarn.
 
-When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`.
+When you create a project, <InlineWaspCommand command="wasp new" /> sets it up for the package manager that ran it. For example, `pnpm dlx @wasp/cli@latest new my-app` creates a pnpm project. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`. The new project names its package manager in the `devEngines.packageManager` field of `package.json`.
 
 In an existing project, Wasp looks for the package manager in this order:
 
@@ -42,7 +42,8 @@ When you build your app, <InlineWaspCommand command="wasp build" /> copies the l
 To move an existing project to another package manager:
 
 1. Delete `node_modules` and the old lockfile.
-2. Move the settings of the old package manager. New npm projects come with an `.npmrc` file and an `allowScripts` field in `package.json`. In pnpm, both go into `pnpm-workspace.yaml`:
+2. If your `package.json` has a `packageManager` or `devEngines.packageManager` field, change it to the new package manager. Wasp reads these fields first.
+3. Move the settings of the old package manager. New npm projects come with an `.npmrc` file and an `allowScripts` field in `package.json`. In pnpm, both go into `pnpm-workspace.yaml`:
 
    ```yaml title="pnpm-workspace.yaml"
    minimumReleaseAge: 10080
@@ -59,8 +60,8 @@ To move an existing project to another package manager:
 
    Bun needs neither of them to run Wasp.
 
-3. Add `@prisma/client` to your `package.json`, in the version of your `prisma` package, if it isn't there yet.
-4. Install the packages with the new package manager, and commit its lockfile.
+4. Add `@prisma/client` to your `package.json`, in the version of your `prisma` package, if it isn't there yet.
+5. Install the packages with the new package manager, and commit its lockfile.
 
 ### Using Packages that are Already Used by Wasp Internally
 
