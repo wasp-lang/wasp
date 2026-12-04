@@ -36,8 +36,8 @@ spec_optionalFeatureNpmDepsValidator = do
       OptionalFeatureNpmDeps
         { featureDescription = "email",
           isFeatureUsed = const True,
-          dependencies = Npm.Dependency.fromList [("mailer", "^1.0.0")],
-          devDependencies = Npm.Dependency.fromList [("@types/mailer", "^1.0.0")]
+          dependencies = [Npm.Dependency.make ("mailer", "^1.0.0")],
+          devDependencies = [Npm.Dependency.make ("@types/mailer", "^1.0.0")]
         }
 
     packageJsonWith deps devDeps =
