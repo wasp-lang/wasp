@@ -32,17 +32,20 @@
     "bin.js",
     "scripts"
   ],
-  "dependencies": {
-    "@wasp/cli": "workspace:*",
+  "peerDependencies": {
     "@wasp/client": "workspace:*",
     "@wasp/sdk": "workspace:*",
-    "@wasp/server": "workspace:*",
+    "@wasp/server": "workspace:*"
+  },
+  "dependencies": {
+    "@wasp/cli": "workspace:*",
     "@wasp/spec": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
   },
   "//": [
-    "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over."
+    "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
+    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that npm installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions. See \"The peer dependencies of Wasp\" in packages/README.md."
   ]
 }

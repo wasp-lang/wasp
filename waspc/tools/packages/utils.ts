@@ -10,7 +10,7 @@ const waspMainPackageJson = getPackageJson(
   getPackageDirPath(WASP_MAIN_PACKAGE_DIR_NAME),
 );
 
-// The dirs of the packages `@wasp/wasp` always brings, e.g. `cli` and `spec`,
+// The dirs of the packages `@wasp/wasp` always brings, e.g. `cli` and `server`,
 // and the packages those bring, e.g. `deploy`.
 export const REQUIRED_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
   getWaspDependenciesDirNames(WASP_MAIN_PACKAGE_DIR_NAME);
@@ -47,10 +47,15 @@ export function getPackageName(packageDirName: string): string {
 
 /** Dependencies come before the packages that depend on them. */
 function getWaspDependenciesDirNames(packageDirName: string): string[] {
-  const { dependencies } = getPackageJson(getPackageDirPath(packageDirName));
-  const directDependenciesDirNames = getWaspPackageDirNames(
-    Object.keys(dependencies ?? {}),
-  );
+  const { dependencies, peerDependencies, peerDependenciesMeta } =
+    getPackageJson(getPackageDirPath(packageDirName));
+  const requiredPeerDependencyNames = Object.keys(
+    peerDependencies ?? {},
+  ).filter((packageName) => !peerDependenciesMeta?.[packageName]?.optional);
+  const directDependenciesDirNames = getWaspPackageDirNames([
+    ...Object.keys(dependencies ?? {}),
+    ...requiredPeerDependencyNames,
+  ]);
   return [
     ...new Set(
       directDependenciesDirNames.flatMap((dependencyDirName) => [

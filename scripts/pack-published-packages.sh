@@ -17,7 +17,7 @@ while IFS= read -r package; do publish_packages+=("$package"); done < <(
       .[]
       | .name,
         (.dependencies // {} | keys[]),
-        (.peerDependenciesMeta // {} | to_entries[] | select(.value.optional) | .key)
+        (.peerDependencies // {} | keys[])
     ]
     | map(select(startswith("@wasp/") and . != "@wasp/cli") | ltrimstr("@wasp/"))
     | unique[]
