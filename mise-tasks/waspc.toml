@@ -5,7 +5,7 @@
 
 [build]
 description = "Builds the Haskell project + all sub-projects (i.e. TS packages). Run with the `BUILD_STATIC=1` env to build statically."
-# pnpm gives some of the example apps copies of the built TS packages, and
+# pnpm gives the example apps copies of the built TS packages, and
 # `pnpm install` refreshes them.
 run = [{ task = "build:dev-packages" }, "pnpm install", { task = "build:hs" }]
 

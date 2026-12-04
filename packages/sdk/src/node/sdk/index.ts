@@ -8,5 +8,4 @@ export {
   getSdkDir,
   readSdkExports,
   resolveSdkImport,
-  type SdkExports,
 } from "./sdkExports.js";

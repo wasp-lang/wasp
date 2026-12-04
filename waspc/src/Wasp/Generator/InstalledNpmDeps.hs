@@ -19,8 +19,8 @@ import Wasp.Generator.OptionalFeatureNpmDeps (getNpmDepsOfUsedOptionalFeatures)
 -- packages of the features the app uses.
 --
 -- It doesn't look for \@wasp/wasp and its required peer dependencies. The CLI
--- runs through \@wasp/wasp, so it's installed, and npm installs its required
--- peer dependencies with it.
+-- runs through \@wasp/wasp, so it's installed, and the package manager installs
+-- its required peer dependencies with it.
 findNotInstalledNpmDeps :: AppSpec -> IO [P.PackageName]
 findNotInstalledNpmDeps spec = filterM (fmap not . isInstalled) expectedPackageNames
   where

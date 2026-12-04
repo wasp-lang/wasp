@@ -79,8 +79,8 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     $ [makeInstallCommand packageManager | not areDepsInstalled]
       ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
 
--- | Wasp installs a new project's packages, so it needs the package manager
--- before it creates anything.
+-- | Every next step of a new project needs its package manager, so Wasp looks
+-- for it before it creates anything.
 ensurePackageManagerIsInstalled :: PackageManager -> Command ()
 ensurePackageManagerIsInstalled packageManager = do
   isInstalled <- liftIO $ isJust <$> findExecutable packageManager.name

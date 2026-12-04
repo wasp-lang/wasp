@@ -41,6 +41,7 @@ import Wasp.Cli.Command.Version (printVersion)
 import Wasp.Cli.Console (Console (..), initConsole)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import qualified Wasp.Util.TextStyle as TextStyle
@@ -154,6 +155,8 @@ printUsage =
               "           Available starter templates are: " <> intercalate ", " (map show availableStarterTemplates) <> ".",
               "        --install|--no-install",
               "           Installs the project's dependencies, or doesn't, without asking.",
+              "        --package-manager <name>",
+              "           Package manager of the new project: " <> intercalate ", " ((.name) <$> supportedPackageManagers) <> ". Defaults to the one that ran Wasp.",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",

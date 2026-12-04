@@ -68,6 +68,10 @@ spec_useCommandsOfPackageManager = do
     useCommandsOfPackageManager bunPackageManager "Run `npm run wasp -- compile`."
       `shouldBe` "Run `bun run wasp compile`."
 
+  it "drops the arguments separator when the arguments are a placeholder" $ do
+    useCommandsOfPackageManager pnpmPackageManager "Run Wasp with `npm run wasp -- <command>`."
+      `shouldBe` "Run Wasp with `pnpm run wasp <command>`."
+
   it "leaves the commands that create a project alone" $ do
     useCommandsOfPackageManager pnpmPackageManager "npx @wasp/cli@latest new <project-name>"
       `shouldBe` "npx @wasp/cli@latest new <project-name>"

@@ -10,8 +10,8 @@ type PackageManager = "npm" | "pnpm" | "bun";
  * The files that tell a dir is installed with a package manager. A project
  * that moved off npm often still has npm's lockfile around, so npm comes last.
  *
- * Wasp finds a project's package manager the same way, see
- * `Wasp.Node.PackageManager` in waspc.
+ * Wasp also reads the `packageManager` and `devEngines` fields of package.json
+ * first, see `Wasp.Node.PackageManager` in waspc.
  */
 const markerFileNamesByPackageManager: [PackageManager, string[]][] = [
   ["pnpm", ["pnpm-lock.yaml", "pnpm-workspace.yaml"]],
