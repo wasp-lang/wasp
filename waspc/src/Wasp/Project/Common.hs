@@ -11,6 +11,7 @@ module Wasp.Project.Common
     SrcTsConfigFile,
     WaspTsFile,
     mainWaspTsFileInWaspProjectDir,
+    waspTsFilesGlob,
     findFileInWaspProjectDir,
     dotWaspDirInWaspProjectDir,
     generatedAppDirInDotWaspDir,
@@ -64,6 +65,12 @@ data WaspTsFile
 
 mainWaspTsFileInWaspProjectDir :: Path' (Rel WaspProjectDir) (File WaspTsFile)
 mainWaspTsFileInWaspProjectDir = [relfile|main.wasp.ts|]
+
+-- | Matches the project's spec files (e.g. `main.wasp.ts`,
+-- `src/auth/auth.wasp.ts`), relative to the project dir. It is valid both as a
+-- tsconfig glob and as a "System.FilePath.Glob" pattern.
+waspTsFilesGlob :: String
+waspTsFilesGlob = "**/*.wasp.ts"
 
 data SrcTsConfigFile
 
