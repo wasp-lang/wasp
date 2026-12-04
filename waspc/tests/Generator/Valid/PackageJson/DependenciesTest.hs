@@ -42,9 +42,11 @@ spec_optionalFeatureNpmDepsValidator = do
 
     packageJsonWith deps devDeps =
       P.PackageJson
-        { P.name = "test-app",
+        { P.name = Just "test-app",
           P.dependencies = M.fromList deps,
           P.devDependencies = M.fromList devDeps,
           P.workspaces = Nothing,
+          P.packageManager = Nothing,
+          P.devEngines = Nothing,
           P.version = Nothing
         }

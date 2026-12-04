@@ -95,11 +95,13 @@ mockPackageJson =
 emptyPackageJson :: P.PackageJson
 emptyPackageJson =
   P.PackageJson
-    { P.name = "mock-package",
+    { P.name = Just "mock-package",
+      P.version = Nothing,
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
       P.workspaces = Nothing,
-      P.version = Nothing
+      P.packageManager = Nothing,
+      P.devEngines = Nothing
     }
 
 withDep :: P.PackageJson -> (DependencyType, (String, String)) -> P.PackageJson

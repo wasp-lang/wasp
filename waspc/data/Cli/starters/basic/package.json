@@ -33,7 +33,7 @@
     "prisma": "6.19.3",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.32.1",
-    "vite": "^8.1.0"
+    "vite": "^8.4.0"
   },
   "allowScripts": {
     "prisma": true,

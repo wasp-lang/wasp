@@ -1,6 +1,8 @@
 module Tests.WaspStartTest (waspStartTest) where
 
 import Control.Monad.Reader (asks)
+import qualified Data.Text as T
+import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
@@ -8,6 +10,7 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
+    replaceMainWaspTsFile,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
@@ -110,6 +113,21 @@ waspStartTest =
                   return $ waitUntilAppStopsListening crashTestPorts
                 ]
             ]
+        ),
+      TestCase
+        "serve-updated-routes-after-spec-change"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ startWaspInBackground specChangeTestPorts,
+                  return $ waitUntilAppIsListening specChangeTestPorts,
+                  -- Vite has to load the module before the change, so that
+                  -- we check that it doesn't keep serving the cached one.
+                  return $ waitUntilRoutesModuleHas "RootRoute",
+                  replaceMainWaspTsFile mainWaspTsWithSecondRoute,
+                  return $ waitUntilRoutesModuleHas "SecondRoute"
+                ]
+            ]
         )
     ]
   where
@@ -127,6 +145,36 @@ waspStartTest =
 
     assertWaspStartedDevDb :: ShellCommand
     assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspStartLogFile
+
+    specChangeTestPorts :: TestPorts
+    specChangeTestPorts = makeTestPorts 31080
+
+    waitUntilRoutesModuleHas :: String -> ShellCommand
+    waitUntilRoutesModuleHas routeName =
+      waitUntil
+        120
+        ( "curl -s http://localhost:"
+            ++ show (clientPort specChangeTestPorts)
+            ++ "/@wasp/routes.tsx | grep -q "
+            ++ routeName
+        )
+        ("The dev server didn't serve " ++ routeName ++ " in the routes module.")
+
+    mainWaspTsWithSecondRoute :: T.Text
+    mainWaspTsWithSecondRoute =
+      [trimming|
+        import { app, page, route } from "@wasp/spec";
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+
+        export default app({
+          name: "specChange",
+          title: "Spec change",
+          spec: [
+            route("RootRoute", "/", page(MainPage)),
+            route("SecondRoute", "/second", page(MainPage)),
+          ],
+        });
+      |]
 
     -- Kills the Vite dev server of this test case's project.
     crashWebApp :: ShellCommand

@@ -93,7 +93,7 @@ Make these changes:
 - Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
 - Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency.
 - Add the `wasp` dependency. It points at the code Wasp generates, and your `wasp/...` imports resolve to it.
-- Update the Prisma packages to 6.19.3 and `@types/node` to 26. Wasp requires `@types/node` to match the Node.js major version.
+- Update the Prisma packages to 6.19.3, Vite to 8.4, and `@types/node` to 26. Wasp requires `@types/node` to match the Node.js major version.
 - Add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands).
 
 <Tabs sideBySide>
@@ -114,7 +114,8 @@ Make these changes:
         // highlight-start
         "@types/node": "^24.0.0",
         "@wasp.sh/spec": "file:.wasp/spec",
-        "prisma": "5.19.1"
+        "prisma": "5.19.1",
+        "vite": "^8.1.0"
         // highlight-end
       }
     }
@@ -141,7 +142,8 @@ Make these changes:
       "devDependencies": {
         // highlight-start
         "@types/node": "^26.0.0",
-        "prisma": "6.19.3"
+        "prisma": "6.19.3",
+        "vite": "^8.4.0"
         // highlight-end
       }
     }
@@ -331,7 +333,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
          "devDependencies": {
            // highlight-next-line
            "vitest": "^4.1.9",
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```
@@ -340,7 +342,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
        ```json title="package.json"
        {
          "devDependencies": {
-           "vite": "^8.1.0"
+           "vite": "^8.4.0"
          }
        }
        ```
