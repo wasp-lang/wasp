@@ -6,6 +6,7 @@ module Wasp.Cli.Command
     runCommand,
     getConsole,
     CommandError (..),
+    commandError,
 
     -- * Requirements
 
@@ -68,6 +69,9 @@ getConsole = Command ask
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
 data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
+
+commandError :: String -> String -> CommandError
+commandError title message = CommandError {_errorTitle = title, _errorMsg = message}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
