@@ -48,7 +48,6 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.List (intercalate)
 import Data.Maybe (isJust, mapMaybe)
-import Data.String (fromString)
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -57,6 +56,7 @@ import Wasp.Project.Common (CompileError, CompileWarning)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
+import Wasp.Util.TextStyle (styleLiteral)
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
@@ -77,9 +77,10 @@ runCommand console cmd =
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
-      console.writeRawOutput Stdout . fromString . (++ "\n") $
-        "\nThis is a bug in Wasp. Please report it at "
-          ++ newIssueUrl
+      console.reporter.send
+        $ Msg.Failure "This is a bug in Wasp"
+        $ "Please report it at "
+          ++ styleLiteral newIssueUrl
           ++ " and include the following error:\n"
           ++ indent 2 (E.displayException unexpectedException)
       exitFailure
