@@ -19,6 +19,7 @@ import System.IO (readFile')
 import System.Info (os)
 import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldStartWith)
+import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
 import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
@@ -34,7 +35,7 @@ import Wasp.Generator.ServerGenerator.Start
     waitUntilCompilesHandled,
   )
 import qualified Wasp.Job as Job
-import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util (secondsToMicroSeconds)
 
@@ -96,6 +97,23 @@ spec_startServer =
         waitForServerExit recoveredPid
         void $ compileAndWaitForServer fixture RestartServer
         readBundleCount fixture `shouldReturn` 4
+
+    it "keeps the server running when a compile only changed spec files" $
+      withServerFixture loopingServerScript $ \fixture -> do
+        initialPid <- waitForServerStart fixture
+
+        notifySuccessfulCompileWithChangedProjectFiles fixture [[SP.relfile|main.wasp.ts|], [SP.relfile|src/feature/feature.wasp.ts|]]
+        waitUntilCompilesHandledOrFail fixture
+        readBundleCount fixture `shouldReturn` 1
+        readServerPid fixture `shouldReturn` initialPid
+        isProcessAlive initialPid `shouldReturn` True
+
+        -- Other user files can be imported by the server, so they are bundled.
+        clearServerPid fixture
+        notifySuccessfulCompileWithChangedProjectFiles fixture [[SP.relfile|src/feature/feature.ts|]]
+        restartedPid <- waitForServerStart fixture
+        restartedPid `shouldNotBe` initialPid
+        readBundleCount fixture `shouldReturn` 2
 
     it "stops the server after a failed bundle and recovers on the next successful compile" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -292,7 +310,7 @@ withServerFixtureObservingOutput onOutputChunk serverScript test = do
   writeServerStartScript fixture serverScript
   generatedAppDir <- SP.parseAbsDir $ generatedAppDirPath fixture
   let runController =
-        Job.run
+        Job.run writeOutput
           $ Job.captureOutput
           $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk) >> onOutputChunk chunk)
           $ startServer reportServerStatus projectRunConfig generatedAppDir inbox
@@ -475,6 +493,14 @@ notifySuccessfulCompileWithRunConfig fixture compiledProjectRunConfig serverEffe
   compileStartTime <- getCurrentTime
   writeIORef (_latestCompileStartTime fixture) $ Just compileStartTime
   notifyServer (_inbox fixture) $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ compileChangesWithEffect compileStartTime serverEffect
+
+notifySuccessfulCompileWithChangedProjectFiles :: ServerFixture -> [SP.Path' (SP.Rel WaspProjectDir) SP.File'] -> IO ()
+notifySuccessfulCompileWithChangedProjectFiles fixture changedProjectFiles = do
+  compileStartTime <- getCurrentTime
+  notifyServer (_inbox fixture)
+    $ Compiled
+    $ SuccessfulCompile projectRunConfig
+    $ (compileChangesWithEffect compileStartTime NoChange) {_changedProjectFiles = changedProjectFiles}
 
 -- | The changes of a compile that started at the given time, that have the
 -- given effect on the server.

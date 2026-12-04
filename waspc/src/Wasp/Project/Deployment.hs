@@ -4,7 +4,9 @@ module Wasp.Project.Deployment
   )
 where
 
+import Control.Monad.Except (ExceptT (ExceptT), liftEither, runExceptT)
 import Control.Monad.Extra (whenMaybeM)
+import Control.Monad.IO.Class (liftIO)
 import Data.Text (Text)
 import qualified Data.Text.IO as T.IO
 import StrongPath (Abs, Dir, Path', relfile, toFilePath, (</>))
@@ -26,9 +28,9 @@ deploy ::
   -- | All arguments from the Wasp CLI.
   [String] ->
   IO (Either String ())
-deploy waspExe waspDir cmdArgs = do
+deploy waspExe waspDir cmdArgs = runExceptT $ do
   let deployScriptArgs = concat [cmdArgs, ["--wasp-exe", waspExe, "--wasp-project-dir", toFilePath waspDir]]
-  cp <- getPackageProcessOptions DeployPackage deployScriptArgs
+  cp <- ExceptT $ getPackageProcessOptions DeployPackage deployScriptArgs
   -- Set up the process so that it:
   -- - Inherits handles from the waspc process (it will print and read from stdin/out/err)
   -- - Delegates Ctrl+C: when waspc receives Ctrl+C while this process is running,
@@ -41,5 +43,5 @@ deploy waspExe waspDir cmdArgs = do
             P.std_err = P.Inherit,
             P.delegate_ctlc = True
           }
-  exitCode <- P.withCreateProcess cpInheritHandles $ \_ _ _ ph -> P.waitForProcess ph
-  return $ checkExitSuccess "Deploy command" exitCode
+  exitCode <- liftIO $ P.withCreateProcess cpInheritHandles $ \_ _ _ ph -> P.waitForProcess ph
+  liftEither $ checkExitSuccess "Deploy command" exitCode
