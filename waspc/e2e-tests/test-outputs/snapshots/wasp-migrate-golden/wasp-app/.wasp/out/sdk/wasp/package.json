@@ -74,7 +74,7 @@
   "license": "ISC",
   "name": "wasp",
   "peerDependencies": {
-    "vite": "^8.1.0"
+    "vite": "^8.4.0"
   },
   "private": true,
   "scripts": {
