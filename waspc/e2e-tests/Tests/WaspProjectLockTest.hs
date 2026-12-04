@@ -15,6 +15,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.Compile (maxSecondsWaitingForCompile)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus (..))
 
 waspProjectLockTest :: Test
@@ -87,6 +88,16 @@ waspProjectLockTest =
                   return $ setLockFileWatcherStatus Compiling,
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
+                  return $ setLockFileWatcherStatus UpToDate,
+                  return "wait \"$WASP_E2E_DB_PID\"",
+                  return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
+                  -- While the watcher prepares the database, the db command
+                  -- keeps waiting for it, for longer than it waits for a compile.
+                  return $ setLockFileWatcherStatus PreparingDb,
+                  return startWaspDbMigrateDevInBackground,
+                  return $ waitUntil "grep -qF 'is preparing the database, waiting for it to finish' .wasp-e2e-db.log",
+                  return $ "sleep " ++ show (maxSecondsWaitingForCompile + 5),
+                  return "kill -0 \"$WASP_E2E_DB_PID\"",
                   return $ setLockFileWatcherStatus UpToDate,
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",

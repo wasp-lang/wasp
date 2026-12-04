@@ -20,5 +20,5 @@ data ProjectLockData = ProjectLockData
   }
   deriving (Generic, FromJSON, ToJSON)
 
-data WatcherStatus = Compiling | UpToDate | CompilationFailed
+data WatcherStatus = Compiling | PreparingDb | UpToDate | CompilationFailed
   deriving (Generic, FromJSON, ToJSON)

@@ -1,11 +1,15 @@
 module Wasp.Cli.Compile
   ( ensureCompile,
     waitEnsureCompile,
+    maxSecondsWaitingForCompile,
   )
 where
 
+import Control.Concurrent (threadDelay)
+import Control.Monad (when)
 import Control.Monad.Except (throwError)
-import Data.Functor ((<&>))
+import Control.Monad.IO.Class (liftIO)
+import Numeric.Natural (Natural)
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
@@ -34,19 +38,34 @@ ensureCompile :: CompileOptions -> Command AS.AppSpec
 ensureCompile options =
   attemptEnsureCompile options >>= \case
     GeneratedAppUpToDate appSpec -> return appSpec
+    WatcherPreparingDb pid -> throwError $ makeProjectBusyError $ Just pid
     ProjectBusy maybeProcessId -> throwError $ makeProjectBusyError maybeProcessId
 
 -- | Like 'ensureCompile', but if another Wasp command is working on the
--- project, it waits for it to finish and checks again.
+-- project, it waits for it to finish and checks again. It doesn't give up on a
+-- watcher that is preparing the database, because that can take a while (e.g.
+-- when Docker has to download the database image).
 waitEnsureCompile :: CompileOptions -> Command AS.AppSpec
 waitEnsureCompile options =
   retryWithCallback (constPause oneSecond) maxNumRetries printWaiting attempt
     >>= either (throwError . makeProjectBusyError) return
   where
-    attempt =
-      attemptEnsureCompile options <&> \case
-        GeneratedAppUpToDate appSpec -> Right appSpec
-        ProjectBusy maybeProcessId -> Left maybeProcessId
+    attempt = attemptOnceDbIsPrepared True
+
+    attemptOnceDbIsPrepared shouldPrintWaitingForDb =
+      attemptEnsureCompile options >>= \case
+        GeneratedAppUpToDate appSpec -> return $ Right appSpec
+        ProjectBusy maybeProcessId -> return $ Left maybeProcessId
+        WatcherPreparingDb pid -> do
+          when shouldPrintWaitingForDb $ printWaitingForDb pid
+          liftIO $ threadDelay $ secondsToMicroSeconds 1
+          attemptOnceDbIsPrepared False
+
+    printWaitingForDb pid =
+      cliSendMessageC
+        $ Msg.Start
+        $ ProjectLock.describeLockHolder (Just pid)
+          ++ " is preparing the database, waiting for it to finish..."
 
     printWaiting numFailedTries _ =
       cliSendMessageC
@@ -57,8 +76,12 @@ waitEnsureCompile options =
           ++ show maxNumRetries
           ++ ")"
 
-    maxNumRetries = 10
+    -- It tries again once a second.
+    maxNumRetries = maxSecondsWaitingForCompile
     oneSecond = fromIntegral $ secondsToMicroSeconds 1
+
+maxSecondsWaitingForCompile :: Natural
+maxSecondsWaitingForCompile = 10
 
 makeProjectBusyError :: Maybe WaspProcessId -> CommandError
 makeProjectBusyError maybeProcessId =
@@ -68,6 +91,7 @@ makeProjectBusyError maybeProcessId =
 
 data EnsureCompileResult
   = GeneratedAppUpToDate AS.AppSpec
+  | WatcherPreparingDb WaspProcessId
   | ProjectBusy (Maybe WaspProcessId)
 
 attemptEnsureCompile :: CompileOptions -> Command EnsureCompileResult
@@ -79,6 +103,8 @@ attemptEnsureCompile options =
       GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
     Left (Just ProjectLockData {pid, watcherStatus = Just CompilationFailed}) ->
       throwError $ makeCompilationFailedError pid
+    Left (Just ProjectLockData {pid, watcherStatus = Just PreparingDb}) ->
+      return $ WatcherPreparingDb pid
     Left maybeProjectLockData -> return $ ProjectBusy $ (.pid) <$> maybeProjectLockData
   where
     makeCompilationSkippedInfo pid =
