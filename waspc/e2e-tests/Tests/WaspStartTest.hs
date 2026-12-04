@@ -9,8 +9,12 @@ import ShellCommands
     WaspProjectContext (..),
     createTestWaspProject,
     inTestWaspProjectDir,
+    removeReportedDevDbVolume,
     replaceMainWaspTsFile,
+    setWaspDbToPSQL,
+    skipIfDockerDisabled,
     waitUntil,
+    waitUntilReportedDevDbContainerIsRemoved,
     waspCliCompile,
     waspCliStart,
     (~&&),
@@ -20,8 +24,6 @@ import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Version (waspVersion)
 
--- | Each test case uses its own (client, server) ports, so they can run in
--- parallel.
 waspStartTest :: Test
 waspStartTest =
   Test
@@ -34,7 +36,7 @@ waspStartTest =
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
-                runWaspStartAndStopIt "INT" (31000, 31001)
+                runWaspStartAndStopIt "INT" (makeTestPorts 31000)
                   ++ [ return $ assertDirectoryExists ".wasp",
                        return $ assertDirectoryExists "node_modules"
                      ]
@@ -46,21 +48,21 @@ waspStartTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
                 waspCliCompile
-                  : runWaspStartAndStopIt "INT" (31010, 31011)
+                  : runWaspStartAndStopIt "INT" (makeTestPorts 31010)
             ]
         ),
       TestCase
         "stop-on-sigterm"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
-              inTestWaspProjectDir $ runWaspStartAndStopIt "TERM" (31030, 31031)
+              inTestWaspProjectDir $ runWaspStartAndStopIt "TERM" (makeTestPorts 31030)
             ]
         ),
       TestCase
         "stop-on-sighup"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
-              inTestWaspProjectDir $ runWaspStartAndStopIt "HUP" (31040, 31041)
+              inTestWaspProjectDir $ runWaspStartAndStopIt "HUP" (makeTestPorts 31040)
             ]
         ),
       TestCase
@@ -80,6 +82,22 @@ waspStartTest =
                       "! ps -A -o pgid= | grep -qw \"$WASP_START_PID\""
                       "Some of the processes Wasp started kept running after SIGHUP."
                 ]
+            ]
+        ),
+      TestCase
+        "start-and-stop-postgresql-dev-db"
+        ( skipIfDockerDisabled . sequence $
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir $
+                setWaspDbToPSQL
+                  : runWaspStartAndStopIt "INT" (makeTestPorts 31060)
+                  ++ [ return assertWaspStartedDevDb,
+                       return $
+                         waitUntilReportedDevDbContainerIsRemoved
+                           waspStartLogFile
+                           "The dev database container was left behind after Wasp stopped.",
+                       removeReportedDevDbVolume waspStartLogFile
+                     ]
             ]
         ),
       TestCase
@@ -120,21 +138,24 @@ waspStartTest =
     assertDirectoryExists :: FilePath -> ShellCommand
     assertDirectoryExists dirFilePath = "[ -d '" ++ dirFilePath ++ "' ]"
 
-    crashTestPorts :: (Int, Int)
-    crashTestPorts = (31020, 31021)
+    crashTestPorts :: TestPorts
+    crashTestPorts = makeTestPorts 31020
 
-    terminalHangupTestPorts :: (Int, Int)
-    terminalHangupTestPorts = (31050, 31051)
+    terminalHangupTestPorts :: TestPorts
+    terminalHangupTestPorts = makeTestPorts 31050
 
-    specChangeTestPorts :: (Int, Int)
-    specChangeTestPorts = (31060, 31061)
+    assertWaspStartedDevDb :: ShellCommand
+    assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspStartLogFile
+
+    specChangeTestPorts :: TestPorts
+    specChangeTestPorts = makeTestPorts 31080
 
     waitUntilRoutesModuleHas :: String -> ShellCommand
     waitUntilRoutesModuleHas routeName =
       waitUntil
         120
         ( "curl -s http://localhost:"
-            ++ show (fst specChangeTestPorts)
+            ++ show (clientPort specChangeTestPorts)
             ++ "/@wasp/routes.tsx | grep -q "
             ++ routeName
         )
@@ -172,7 +193,7 @@ waspStartTest =
 -- We send the signal only to Wasp, and not to its whole process group like
 -- Ctrl+C in a terminal would, so that it's Wasp's job to stop the processes it
 -- started.
-runWaspStartAndStopIt :: String -> (Int, Int) -> [ShellCommandBuilder WaspProjectContext ShellCommand]
+runWaspStartAndStopIt :: String -> TestPorts -> [ShellCommandBuilder WaspProjectContext ShellCommand]
 runWaspStartAndStopIt signal ports =
   [ startWaspInBackground ports,
     return $ waitUntilAppIsListening ports,
@@ -187,8 +208,25 @@ runWaspStartAndStopIt signal ports =
       ("kill -" ++ signal ++ " \"$(jq .pid .wasp/.projectlock)\"")
         ~&& waitUntilWaspExits ("Wasp didn't stop after SIG" ++ signal ++ ".")
 
+-- | The ports of a test case. Each test case uses its own, so they can run in
+-- parallel.
+data TestPorts = TestPorts
+  { clientPort :: Int,
+    serverPort :: Int,
+    dbPort :: Int
+  }
+
+-- | Gives a test case the three consecutive ports starting at the given one.
+makeTestPorts :: Int -> TestPorts
+makeTestPorts firstPort =
+  TestPorts
+    { clientPort = firstPort,
+      serverPort = firstPort + 1,
+      dbPort = firstPort + 2
+    }
+
 -- | Stores the PID of the background process in `$WASP_START_PID`.
-startWaspInBackground :: (Int, Int) -> ShellCommandBuilder WaspProjectContext ShellCommand
+startWaspInBackground :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
 startWaspInBackground ports = do
   stopAppOnExit <- stopAppOnExitTrap ports
   startCommand <- waspCliStartWithPorts ports
@@ -199,7 +237,7 @@ startWaspInBackground ports = do
 
 -- | Like 'startWaspInBackground', but in a new process group, like a terminal
 -- would do. The process group's ID is the same as `$WASP_START_PID`.
-startWaspInBackgroundInOwnProcessGroup :: (Int, Int) -> ShellCommandBuilder WaspProjectContext ShellCommand
+startWaspInBackgroundInOwnProcessGroup :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
 startWaspInBackgroundInOwnProcessGroup ports = do
   stopAppOnExit <- stopAppOnExitTrap ports
   startCommand <- waspCliStartWithPorts ports
@@ -208,29 +246,31 @@ startWaspInBackgroundInOwnProcessGroup ports = do
       ~&& ("{ perl -e 'setpgrp(0, 0); exec @ARGV' " ++ startCommand ++ " > " ++ waspStartLogFile ++ " 2>&1 & }")
       ~&& "WASP_START_PID=$!"
 
-waspCliStartWithPorts :: (Int, Int) -> ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartWithPorts (clientPort, serverPort) = do
+waspCliStartWithPorts :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliStartWithPorts ports = do
   startCommand <- waspCliStart
   return $
     unwords
       [ startCommand,
         "--client-port",
-        show clientPort,
+        show ports.clientPort,
         "--server-port",
-        show serverPort
+        show ports.serverPort,
+        "--db-port",
+        show ports.dbPort
       ]
 
 -- | Registers an EXIT trap that stops whatever is left of the app when the
 -- test case ends, even if it fails.
-stopAppOnExitTrap :: (Int, Int) -> ShellCommandBuilder WaspProjectContext ShellCommand
-stopAppOnExitTrap (clientPort, serverPort) = do
+stopAppOnExitTrap :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
+stopAppOnExitTrap ports = do
   projectDir <- asks waspProjectDir
   let projectLockFile = fromAbsDir projectDir ++ ".wasp/.projectlock"
       stopApp =
         unwords
           [ "kill \"$WASP_START_PID\" 2>/dev/null;",
             "kill \"$(jq .pid " ++ projectLockFile ++ " 2>/dev/null)\" 2>/dev/null;",
-            "lsof -ti tcp:" ++ show clientPort ++ "," ++ show serverPort ++ " -sTCP:LISTEN | xargs kill 2>/dev/null"
+            "lsof -ti tcp:" ++ show ports.clientPort ++ "," ++ show ports.serverPort ++ " -sTCP:LISTEN | xargs kill 2>/dev/null"
           ]
   return $ "trap '" ++ stopApp ++ "' EXIT"
 
@@ -242,20 +282,20 @@ waspStartLogFile = "../wasp-start.log"
 waitUntilWaspExits :: String -> ShellCommand
 waitUntilWaspExits = waitUntil 60 "! kill -0 \"$WASP_START_PID\" 2>/dev/null"
 
-waitUntilAppIsListening :: (Int, Int) -> ShellCommand
-waitUntilAppIsListening (clientPort, serverPort) =
+waitUntilAppIsListening :: TestPorts -> ShellCommand
+waitUntilAppIsListening ports =
   waitUntil
     300
-    (isPortListening clientPort ~&& isPortListening serverPort)
+    (isPortListening ports.clientPort ~&& isPortListening ports.serverPort)
     "The app didn't start listening on its ports."
 
 -- | Returns as soon as nothing listens on the app's ports anymore, and fails
 -- if something still does after 30 seconds.
-waitUntilAppStopsListening :: (Int, Int) -> ShellCommand
-waitUntilAppStopsListening (clientPort, serverPort) =
+waitUntilAppStopsListening :: TestPorts -> ShellCommand
+waitUntilAppStopsListening ports =
   waitUntil
     30
-    (("! " ++ isPortListening clientPort) ~&& ("! " ++ isPortListening serverPort))
+    (("! " ++ isPortListening ports.clientPort) ~&& ("! " ++ isPortListening ports.serverPort))
     "Something kept listening on the app's ports after Wasp stopped."
 
 -- | Checks for a listening socket instead of making a request, so that it
