@@ -158,6 +158,5 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
         { waspProjectDir,
           buildType = BuildType.Production,
           taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
-          writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

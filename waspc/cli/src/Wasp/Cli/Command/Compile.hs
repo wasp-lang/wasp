@@ -38,6 +38,7 @@ import qualified Wasp.Generator
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
 import qualified Wasp.Message as Msg
+import Wasp.Problem (Problem (..))
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
@@ -144,7 +145,6 @@ defaultCompileOptions console waspProjectDir =
     { waspProjectDir,
       buildType = BuildType.Development,
       taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
-      writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
 
@@ -176,7 +176,7 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map (.description) warnings)
   throwIfAnalysisFailed appSpecOrErrors
 
 -- | The warnings are not a part of the error, because they have already been

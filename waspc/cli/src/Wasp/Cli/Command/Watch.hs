@@ -154,7 +154,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
               compileResult <- liftIO $ compileIO console waspProjectDir outDir
               let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
               dbWarnings <- case _compileOutcome compileResult of
-                Right appSpec -> liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+                Right appSpec -> liftIO $ warnIfDbNeedsMigration appSpec outDir
                 Left _ -> return []
               let warnings = compileWarnings ++ dbWarnings
               case _compileOutcome compileResult of

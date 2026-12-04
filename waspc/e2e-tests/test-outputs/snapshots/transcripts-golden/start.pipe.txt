@@ -1,8 +1,6 @@
 [stdout]
 ▶ Compiling the project
 ▶ Installing dependencies
-
-[  Wasp  ] <output>
 ✔ Installed dependencies
 ▶ Generating the Prisma client
 ✔ The Prisma client is up to date
@@ -18,5 +16,4 @@ Starting the app...
   Managed dev database: file:./dev.db
 <cut off: the app is running>
 [stderr]
-[  Wasp !] <output>
 <cut off: the app is running>

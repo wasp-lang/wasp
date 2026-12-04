@@ -68,7 +68,7 @@ start = withArguments startArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
