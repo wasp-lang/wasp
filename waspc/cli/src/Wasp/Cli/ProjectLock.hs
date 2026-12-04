@@ -1,6 +1,5 @@
 module Wasp.Cli.ProjectLock
   ( acquireExclusive,
-    acquireWatcher,
     acquire,
     WaspProcessId,
     describeLockHolder,
@@ -14,7 +13,7 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..), ProjectLockData (..), WaspProcessId, startingGeneratedAppStatus)
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
@@ -28,32 +27,20 @@ import Wasp.Cli.ProjectLock.Handle
 -- already holds the lock.
 acquireExclusive :: Command a -> Command a
 acquireExclusive action =
-  acquire Nothing $ \case
+  acquire $ \case
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right _ -> action
-
--- | Meant for commands that watch the project for changes and recompile on them
--- (e.g. `wasp start`). They are expected to start by compiling the project, so
--- they start as 'Compiling', and they get the 'ProjectLock' so they can keep
--- other processes posted from then on, via
--- 'Wasp.Cli.ProjectLock.Handle.setGeneratedAppStatus'.
-acquireWatcher :: (ProjectLock -> Command a) -> Command a
-acquireWatcher action =
-  acquire (Just startingGeneratedAppStatus) $ \case
-    Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
-    Right projectLock -> action projectLock
 
 -- | Runs the given action with the result of 'acquireProjectLock'. If we got
 -- the lock, it's released once the action finishes.
 acquire ::
-  Maybe GeneratedAppStatus ->
   (Either (Maybe ProjectLockData) ProjectLock -> Command b) ->
   Command b
-acquire initialGeneratedAppStatus action = do
+acquire action = do
   InWaspProject waspProjectDir <- require
 
   bracket
-    (liftIO $ acquireProjectLock waspProjectDir initialGeneratedAppStatus)
+    (liftIO $ acquireProjectLock waspProjectDir)
     (liftIO . mapM_ releaseProjectLock)
     action
 

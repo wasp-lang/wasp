@@ -534,6 +534,7 @@ library cli-lib
     Wasp.Cli.DevDb.ArgumentsParser
     Wasp.Cli.DevStatus.Data
     Wasp.Cli.DevStatus.File
+    Wasp.Cli.DevStatus.GeneratedAppStatus
     Wasp.Cli.DevStatus.Handle
     Wasp.Cli.DevStatus.Urls
     Wasp.Cli.EnvVarWithCtx
@@ -712,6 +713,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.DevStatus.DataTest
+    Wasp.Cli.DevStatus.FileTest
     Wasp.Cli.DevStatus.HandleTest
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
