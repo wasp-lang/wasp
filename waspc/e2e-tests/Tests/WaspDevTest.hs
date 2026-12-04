@@ -32,9 +32,6 @@ waspDevTest =
         "fail-outside-project"
         (return [waspCliDevFails]),
       TestCase
-        "warn-deprecated-start-alias"
-        (return [waspCliStartWarnsDeprecated]),
-      TestCase
         "succeed-uncompiled-project"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
@@ -137,9 +134,6 @@ waspDevTest =
   where
     waspCliDevFails :: ShellCommand
     waspCliDevFails = "! $WASP_CLI_CMD dev"
-
-    waspCliStartWarnsDeprecated :: ShellCommand
-    waspCliStartWarnsDeprecated = "$WASP_CLI_CMD start 2>&1 | grep -q 'Use .wasp dev. instead'"
 
     assertDirectoryExists :: FilePath -> ShellCommand
     assertDirectoryExists dirFilePath = "[ -d '" ++ dirFilePath ++ "' ]"

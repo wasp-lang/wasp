@@ -1,4 +1,4 @@
-:::tip Keep Wasp start running
+:::tip Keep `wasp dev` running
 
 `wasp dev` automatically picks up the changes you make, regenerates the code, and restarts the app. So keep it running in the background.
 
