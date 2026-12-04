@@ -111,6 +111,9 @@ data WaspNpmPackageScript
   = WaspSpecAnalyzerScript
   | WaspDeployScript
   | WaspStudioScript
+  | -- | Links the packages that come with \@wasp/wasp into the generated app
+    -- dir, where the generated code finds them under any package manager.
+    WaspDependencyLinksScript
 
 -- | Runs the script from the project's \@wasp/wasp, or from the \@wasp/cli it brings.
 -- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
@@ -123,6 +126,7 @@ waspNpmPackageScriptCommand script args =
       WaspSpecAnalyzerScript -> importFromWaspNpmPackage "internal/run-spec"
       WaspDeployScript -> importFromWaspCliNpmPackage "internal/run-deploy"
       WaspStudioScript -> importFromWaspCliNpmPackage "internal/run-studio"
+      WaspDependencyLinksScript -> importFromWaspNpmPackage "internal/link-dependencies"
 
     importFromWaspNpmPackage :: String -> String
     importFromWaspNpmPackage exportName =

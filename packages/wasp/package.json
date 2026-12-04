@@ -27,6 +27,7 @@
   "exports": {
     "./package.json": "./package.json",
     "./internal/run-spec": "./scripts/run-spec.js",
+    "./internal/link-dependencies": "./scripts/link-dependencies.js",
     "./vite": {
       "types": "./lib/vite.d.ts",
       "default": "./lib/vite.js"
