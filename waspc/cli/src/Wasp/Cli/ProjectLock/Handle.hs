@@ -2,6 +2,7 @@ module Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     acquireProjectLock,
     releaseProjectLock,
+    isProjectLockHeld,
     setGeneratedAppStatus,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
@@ -16,7 +17,7 @@ import qualified Lukko
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import qualified StrongPath as SP
 import qualified System.Directory as Directory
-import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile)
+import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus, ProjectLockData (..))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
@@ -95,3 +96,19 @@ releaseProjectLock :: ProjectLock -> IO ()
 releaseProjectLock (ProjectLock lockFileHandle) = do
   Lukko.hUnlock lockFileHandle
   hClose lockFileHandle
+
+isProjectLockHeld :: Path' Abs (Dir WaspProjectDir) -> IO Bool
+isProjectLockHeld waspProjectDir =
+  try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockHeldByOthers) >>= \case
+    Left (_ :: IOException) -> return False
+    Right isHeld -> return isHeld
+  where
+    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
+
+    -- The OS can't tell us if the lock is held. In order to find out, we try a
+    -- shared lock instead of the exclusive one because it leaves the lock file
+    -- untouched.
+    isLockHeldByOthers lockFileHandle =
+      Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
+        True -> Lukko.hUnlock lockFileHandle >> return False
+        False -> return True
