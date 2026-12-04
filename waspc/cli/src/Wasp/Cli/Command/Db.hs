@@ -22,6 +22,7 @@ import Wasp.Generator.DbGenerator.Operations (isDbConnectionPossible, testDbConn
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal)
 import Wasp.Project.RunConfig (ProjectRunConfig)
+import Wasp.Util.TextStyle (styleCode)
 
 -- | Prepares what a db command needs before it runs: a compile,
 --   post-compile setup, and a reachable database. Gives the command the
@@ -57,7 +58,9 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   where
     noDbError =
       commandError
-        "Can not connect to database"
+        "Cannot connect to the database"
         ( "The database needs to be running in order to execute this command."
-            ++ " If you set your own DATABASE_URL, make sure that database is running."
+            ++ " If you set your own "
+            ++ styleCode "DATABASE_URL"
+            ++ ", make sure that database is running."
         )

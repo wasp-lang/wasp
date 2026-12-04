@@ -1,8 +1,8 @@
 [stdout]
-▶ Compiling wasp project...
+▶ Compiling the project
 ! ERROR: You must have at least one route in your app. You can add it using the 'route' declaration.
 ! WARNING: Wasp .env files should be named .env.server or .env.client, depending on their use.
-! ERROR: Compilation of wasp project failed
+! ERROR: Compilation failed
   1 errors found
 [stderr]
 [exit code]
