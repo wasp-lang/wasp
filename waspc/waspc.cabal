@@ -486,9 +486,9 @@ library cli-lib
     Wasp.Cli.Command.Db.Start
     Wasp.Cli.Command.Db.Studio
     Wasp.Cli.Command.Deploy
+    Wasp.Cli.Command.Deps
     Wasp.Cli.Command.Dev
     Wasp.Cli.Command.Dev.ArgumentsParser
-    Wasp.Cli.Command.Deps
     Wasp.Cli.Command.Dockerfile
     Wasp.Cli.Command.Doctor
     Wasp.Cli.Command.Install
