@@ -43,7 +43,7 @@ updateDevStatus devStatusHandle updateStatus =
     let updatedDevStatus = updateStatus devStatus
     -- Updates come for every file change, and most of them change nothing.
     when (updatedDevStatus /= devStatus) $
-      -- A failed write must not stop `wasp start`, and the next update rewrites
+      -- A failed write must not stop `wasp start`, and the next change rewrites
       -- the whole file anyway.
       writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus `catch` \(_ :: IOException) -> return ()
     return updatedDevStatus
