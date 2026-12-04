@@ -30,7 +30,7 @@ The CLI package uses npm's `optionalDependencies` to install the correct platfor
 Build the CLI wrapper first, since the tool copies its `dist/` into the CLI package:
 
 ```bash
-pnpm --filter @wasp/cli run build
+pnpm --filter "@wasp/cli..." run build
 ```
 
 Then run the tool:

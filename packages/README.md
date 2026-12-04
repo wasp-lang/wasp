@@ -57,7 +57,9 @@ If `waspc` runs the package, give `@wasp/cli` a run script for it in `cli/src/` 
 
 `server/`, `client/` and `sdk/` (`@wasp/server`, `@wasp/client` and `@wasp/sdk`) each list the
 packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp`
-depends on all three.
+has all three as `peerDependencies` too. That way npm installs them next to `@wasp/wasp` and
+checks their peers against the versions the project lists. As regular dependencies, npm would
+install a second copy of a conflicting package under `@wasp/wasp`, without an error.
 
 The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
 dependencies of its own. npm installs these peers into the project, where that code finds them.

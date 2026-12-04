@@ -12,7 +12,7 @@ const waspMainPackageJson = getPackageJson(
   getPackageDirPath(WASP_MAIN_PACKAGE_NAME),
 );
 
-// The packages `@wasp/wasp` always brings, e.g. `@wasp/cli` and `@wasp/spec`,
+// The packages `@wasp/wasp` always brings, e.g. `@wasp/cli` and `@wasp/server`,
 // and the packages those bring, e.g. `@wasp/deploy`.
 const REQUIRED_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] =
   getWaspDependencyNames(WASP_MAIN_PACKAGE_NAME);
@@ -59,10 +59,15 @@ function isWaspPackageName(
 function getWaspDependencyNames(
   packageName: WaspPackageName,
 ): WaspPackageName[] {
-  const { dependencies } = getPackageJson(getPackageDirPath(packageName));
-  const directDependencyNames = Object.keys(dependencies ?? {}).filter(
-    isWaspPackageName,
-  );
+  const { dependencies, peerDependencies, peerDependenciesMeta } =
+    getPackageJson(getPackageDirPath(packageName));
+  const requiredPeerDependencyNames = Object.keys(
+    peerDependencies ?? {},
+  ).filter((peerName) => !peerDependenciesMeta?.[peerName]?.optional);
+  const directDependencyNames = [
+    ...Object.keys(dependencies ?? {}),
+    ...requiredPeerDependencyNames,
+  ].filter(isWaspPackageName);
   return [
     ...new Set(
       directDependencyNames.flatMap((dependencyName) => [
