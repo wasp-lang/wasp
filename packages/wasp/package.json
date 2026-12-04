@@ -30,12 +30,14 @@
     "./vite": {
       "types": "./lib/vite.d.ts",
       "default": "./lib/vite.js"
-    }
+    },
+    "./tsconfig.paths.json": "./tsconfig.paths.json"
   },
   "files": [
     "bin.js",
     "lib",
-    "scripts"
+    "scripts",
+    "tsconfig.paths.json"
   ],
   "peerDependencies": {
     "@sendgrid/mail": "^7.7.0",

@@ -182,7 +182,6 @@ library
     Wasp.Env
     Wasp.ExternalConfig.Npm.Dependency
     Wasp.ExternalConfig.Npm.PackageJson
-    Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     Wasp.ExternalConfig.TsConfig
     Wasp.Generator
     Wasp.Generator.AuthProviders
@@ -208,6 +207,7 @@ library
     Wasp.Generator.FileDraft.TextFileDraft
     Wasp.Generator.FileDraft.Writable
     Wasp.Generator.FileDraft.WritableMonad
+    Wasp.Generator.ImportAliases
     Wasp.Generator.InstalledNpmDeps
     Wasp.Generator.JsImport
     Wasp.Generator.Monad
@@ -574,7 +574,6 @@ test-suite waspc-tests
     AppSpec.FromJSONTest
     AppSpec.ValidTest
     EnvTest
-    ExternalConfig.Npm.PackageJson.DepValidatorsTest
     ExternalConfig.Npm.PackageJsonTest
     Fixtures.AppSpec
     Fixtures.Paths
@@ -585,6 +584,7 @@ test-suite waspc-tests
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest
+    Generator.ImportAliasesTest
     Generator.InstalledNpmDepsTest
     Generator.JsImportTest
     Generator.MockWritableMonad
