@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "ab640835c704543f252ab785c3e973983fada59502007a70ac9a82b9cd8b434f"
+        "337d7ee6b09aa32745089b197397d39ec3473d55c22d72cf81a9576a01c17cf6"
     ],
     [
         [
@@ -23,37 +23,9 @@
     [
         [
             "file",
-            "libs/auth/wasp-lib-auth-0.27.0.tgz"
-        ],
-        "7b8dbe34826c68d2a7ee6033546d43987df419d802838f5a1b55c27b01bb2d0e"
-    ],
-    [
-        [
-            "file",
-            "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
-        ],
-        "58b91a137082b1668c89b0b20dd137dee2624fb587c5e20b60820b43aa4db10b"
-    ],
-    [
-        [
-            "file",
-            "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-        ],
-        "f34e265ab908f4780e6290882eb0a47b8f5025fa2eaf09b33c56a2bdf425ccdc"
-    ],
-    [
-        [
-            "file",
-            "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-        ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
-    ],
-    [
-        [
-            "file",
             "sdk/wasp/api/index.ts"
         ],
-        "cee7e189c197b77391278e5fa20d9d1f0aa504e9a03a7e32b7ca1f17b7f19ea8"
+        "9ee61941182f77c177ee2d43694a3ddba5ea417e7018720e885f3ee14aca8f62"
     ],
     [
         [
@@ -67,7 +39,7 @@
             "file",
             "sdk/wasp/client/app/index.tsx"
         ],
-        "0ec92b5c425d1a31d81104f0a81c0924eab6f45e09d89932c028fb66237713d6"
+        "856ca8398d2fe74a77ea6ad78ab9cc1c23f1eebd9be0681b827d581ed311c0f2"
     ],
     [
         [
@@ -81,21 +53,21 @@
             "file",
             "sdk/wasp/client/app/router.tsx"
         ],
-        "d95311f4cd9617e3ba25a8532c8eb1b2f1df375bf87d860e23b0a4e167b788d0"
+        "43b1a02fc5a83f0d67244710edda4dd745dfd8ecadf52a1a0b495697407e8e68"
     ],
     [
         [
             "file",
             "sdk/wasp/client/config.ts"
         ],
-        "3e246a6705e555b4dc28f78505aa1c9cac939b86e9c5d7346557e766e55de600"
+        "96aa276c66b1d8c12b23605fe0bdc7dbf7cc6f8b8588c729ee178917d1315e47"
     ],
     [
         [
             "file",
             "sdk/wasp/client/env.ts"
         ],
-        "0264d437ba3c89c665c3cfbfb1c0a419fe25ab7557f55cfe9aaf76a0994e10c2"
+        "d1466e825fbf309acef83ca678f7dfd44bf94e32867936111484d40e8736c392"
     ],
     [
         [
@@ -109,84 +81,77 @@
             "file",
             "sdk/wasp/client/index.ts"
         ],
-        "d82116d1549af75c31a10b92c7d6c0fac03e582f15af23ccbd9e261347137f01"
+        "44dad92a9c960e56b0f241b77d7ea3845d45c9ebc480e757e6ebb36db5a359fe"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "e0e457e08d551ddf48b50f3b20a9ecdace9995774d472e50cc73d7b893cdde6c"
+        "2b2a6a6aa0acf83e4aeef57a8f0ac6b4f4b0fff3e26836410dd24abfa4dcb6ac"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/actions/index.ts"
         ],
-        "d244c998a809dd0b9cce7eaf6ec2e96c4d24756d33ddfc2ea8eea660a399ff7b"
+        "6fc89539cb2a8d091004cebbe03fb35dfaa0a6d25298d26c72a32ff50c82b311"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/index.ts"
         ],
-        "5f3a8475447ff24ffb2acbc74321658ce7fbad85be55689a7fb157e1673a2c01"
+        "58c181119c65218c93e86313899735a427e344c85409a69dfb0fac7b3a703ca5"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/internal/index.ts"
         ],
-        "8e200ad9429bd1fee633ea69539149a0705e2ab7e50241012fe241339750ab24"
+        "4a2b05c2c1cb5c594074b0d3a0b13206ccc3e5f0ab63e5fcd0bfe024744213d6"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/core.ts"
         ],
-        "7bee826afc1eb9ce793fb26fd67e684b7d0c375efae8db24e42f4bcbaab28fa8"
+        "9ad649ff4f66cecf330afb07c29b6aed4fc8231bbe51d7fcd868a217cbec9c8b"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/index.ts"
         ],
-        "7304a095ea89758e8572505c74e6adb87ed98a022a441e45067cfa9631f1d7e9"
+        "8b13edeb1b1326d0e696c250b364cfa2d0fee7007ec030026e48551739a21b3f"
     ],
     [
         [
             "file",
             "sdk/wasp/client/router/Link.tsx"
         ],
-        "c2ba2a3a4c79c6ad4bb07c71464ee1c3571523b8f56034949e672619092a5d50"
+        "04cbe52140a38d7de849b1612e7f86279e5bbabac4176c4db8026ff9af1278f4"
     ],
     [
         [
             "file",
             "sdk/wasp/client/router/NavLink.tsx"
         ],
-        "99235e47a6b3664bbe07e00e6ec42e61fbb6a3d1346496b9038e3a39403b06a9"
+        "d2f12f29226bf65fa9074937134ddd444bb145fe40ad6e8f18c5f80acef488fd"
     ],
     [
         [
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "910a2a57259c43f43c86ee13f827fbe56acd01ec014ee7e9f8ca9e60760d6a7f"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/test/index.ts"
-        ],
-        "1e11ec499f6ced0883b05c13691eb9a1623e7e86d96351fb9ad1e59dff9573ba"
+        "49d4b1e4d8507a8e5d98b8cb7778cc68ef9d99e9194ab443fc2bf9fda11d6ff8"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "798863095032767223d0d0e9a08572c4208093fad41f7f50c189929e7d744476"
+        "10d54bb3d2981874ea90f94120c6d23c770a7d5d5c1ae4edab1950f65f056946"
     ],
     [
         [
@@ -200,21 +165,21 @@
             "file",
             "sdk/wasp/client/vite/plugins/virtualWaspModules.ts"
         ],
-        "a52fb1f46d571b28803ece7c40f52389bb9df48dd42e8a941dc982161cc415de"
+        "a0fc42d76f848a74f13e20d4edee95c22369ca9aebdd9bbcbb3f8526da5559fe"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/wasp.ts"
         ],
-        "e4cf4041f7e3f367f45620de80815fa2d9dfff91a0da0feb3254a834fb994fce"
+        "66b6dadf7f6698882d9958dce2e8314cb4d430f262a443b47cc995b4977394ab"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "0cccd567e30ce1a8e3f3b24a19045066e3e0849547e319836bf133f0078363e4"
+        "e9ed1fcd7c0ea7c2c64691f0a077173ac3138b28a6097795ad74fe16864fb0eb"
     ],
     [
         [
@@ -235,21 +200,21 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx"
         ],
-        "5cb79570c9f97207991df3dcc9c73b49b308552dc0ed7dade2a8a95e058219d3"
+        "d43a453792095d2970c506d6d463d79f02c5a6b23306bd1642466128ebfc0383"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/virtual-files/index.ts"
         ],
-        "e49d87b9b6df60b1460d3b37196d76f6fca4b4a1bc124fe393b85534930189cc"
+        "45783b889c15c45e14db5f4146ee69d22c4ec0c3db18464e1d7a47469febabd7"
     ],
     [
         [
             "file",
             "sdk/wasp/core/serialization/index.ts"
         ],
-        "c68acd4573a0284cb5071edd073c8d2adb37fbe1e9194cc5c55253340c77eafc"
+        "08c4c201795a3cecc62468d61ef368096fb44cfb9d12298579bb92588104d2e1"
     ],
     [
         [
@@ -270,21 +235,21 @@
             "file",
             "sdk/wasp/env/index.ts"
         ],
-        "39d33e6dd23e1e7da5b3acdbe8d7d43277189b697f65af3561a316f5814c20e7"
+        "581dcc0a0aa6caaba0e3d674bc84e3c1a87626b737214115e1621791d07e816c"
     ],
     [
         [
             "file",
             "sdk/wasp/errors/index.ts"
         ],
-        "38311cca15110fc87b4ae93e7632491a41b3e19990c52d4906f991194fd265f5"
+        "4e334c61fd1b28aef0f303ff3cf2fd7c9f55a719f77cf05cb160a9f64114e467"
     ],
     [
         [
             "file",
             "sdk/wasp/package.json"
         ],
-        "39205a19fa55460d364916c56c1b30eaf4c3936563968f006bd938b5794d66a7"
+        "ea47bb3192824e5105ae50e2216038072502b78ab3753148ec6b315308cc5753"
     ],
     [
         [
@@ -312,7 +277,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "c2ca46151d64bc1a36ee90fd0d52d3714537b7e04188ec47fa777089ecea0a9b"
+        "c4ed56deafd35153a172a74a165186f36d819283e4aaeae197c26da3682d4488"
     ],
     [
         [
@@ -326,7 +291,7 @@
             "file",
             "sdk/wasp/server/config.ts"
         ],
-        "2a4d5e150c24daf8c9d48e539fd73b2a98e5d55900e19637e1d9767eb0b3a07d"
+        "89a94eb73d0530ca273e240ff7042e1e35c40dadee6c59f6c37902dd5b0dfbaa"
     ],
     [
         [
@@ -340,28 +305,28 @@
             "file",
             "sdk/wasp/server/env.ts"
         ],
-        "713b6423166de5c525d7c052cafdcfe249275a9002cb9d0f45e22980787bcabd"
+        "90f87b0337acb12cee8296e33cb31e85d4363d5cb466cb082525043e7d179976"
     ],
     [
         [
             "file",
             "sdk/wasp/server/errors/index.ts"
         ],
-        "2432cb67cb912d3e04e631e82eeae60c7ef89452e6c8bb656281f1f39f324bac"
+        "3937ca2b7f78d4de823bcf8c3cf45ce8875dd97c076bc4ba109823f4840652d2"
     ],
     [
         [
             "file",
             "sdk/wasp/server/index.ts"
         ],
-        "68855bdd0e06a7e6582e55c87b24b9e1d3fdeec3f85c475c6811848d3dc315ad"
+        "63ddd66287bc52a3126e88f3958857fe8cad0c07e8e834eaad2975e56ba0de54"
     ],
     [
         [
             "file",
             "sdk/wasp/server/middleware/index.ts"
         ],
-        "33bec76f6680882d06888dc071ff593f1dd25fff962cde3ce622fe60a97ce2db"
+        "d1ee08f32f369a37d9d0df1341aa620455e263d56fbb9c54bcd39fff2c3095de"
     ],
     [
         [
@@ -403,28 +368,21 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "8a17a0ef42fa7cf77470c212b9ee78e5e69ea18851099bd162ab2c4126f1c930"
+        "5b7cd77f8c7bd16147425a70405d551f7812d3ba6d9a0e37dac7ff2dbcd3ec06"
     ],
     [
         [
             "file",
             "sdk/wasp/server/types/index.ts"
         ],
-        "c1431a6c7c5aad05f31608d3d78c9cb097877baa3a966a36c7fbceb97b4b74b5"
+        "3b5f72552a5cc359d0e7ba2bfea56ff4e9ee818c9167394ad5e57897d06b2909"
     ],
     [
         [
             "file",
             "sdk/wasp/server/utils.ts"
         ],
-        "8e9169b321340c2c984b25b6a619b3be53eee746ffb0c2a9504ba320bf2203e8"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/test/index.ts"
-        ],
-        "3d3cb3d2032c2ea1c91cb0f6de7122fdb0544da764665cfccd8faf6a4daf4b4c"
+        "cdb69379e6244496bfbd2715fbbfa96df687eea2689db86ab0f9da3639c69fc9"
     ],
     [
         [
@@ -501,7 +459,7 @@
             "file",
             "server/package.json"
         ],
-        "1bcec09685bae89975522a8a9e0d3a72f65b20fc899b236d02d7f2bb164c5778"
+        "8be3ccd050f8feb52ee0d4256e08cea5c231a941c5d2293d3aade8358c9220df"
     ],
     [
         [
@@ -599,7 +557,7 @@
             "file",
             "server/tsconfig.json"
         ],
-        "aabaec15363fb0061d52769969e5a2e4f7389411f63f7f8d14fc31e5277975a1"
+        "df5b3824a792b60f3c6d94a6364fa0c9e1b64dfd64037662956bc669a90442fd"
     ],
     [
         [

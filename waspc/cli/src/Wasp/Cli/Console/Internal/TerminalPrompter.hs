@@ -23,6 +23,7 @@ makeTerminalPrompter interactiveTerminal =
     { Prompter.askForInput = askForInput interactiveTerminal,
       Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
       Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
+      Prompter.askForConfirmationDefaultingToYes = askForConfirmationDefaultingToYes interactiveTerminal,
       Prompter.askToChoose = askToChoose interactiveTerminal
     }
 
@@ -34,6 +35,13 @@ askForConfirmation :: InteractiveTerminal -> String -> IO Bool
 askForConfirmation terminal question = do
   answer <- askForInput terminal (question <> " [y/N]")
   return $ map toLower answer `elem` ["y", "yes"]
+
+-- | Asks a yes/no question that an empty answer confirms. Only "n" or "no"
+-- (case-insensitive) count as no.
+askForConfirmationDefaultingToYes :: InteractiveTerminal -> String -> IO Bool
+askForConfirmationDefaultingToYes terminal question = do
+  answer <- askForInput terminal (question <> " [Y/n]")
+  return $ map toLower answer `notElem` ["n", "no"]
 
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption

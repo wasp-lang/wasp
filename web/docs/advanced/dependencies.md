@@ -1,8 +1,10 @@
 ---
 title: "Dependencies: npm packages and overrides in Wasp"
 sidebar_label: Dependencies
-description: Add npm packages to a Wasp project in package.json, override a version Wasp manages with npm overrides or wasp.overriddenDeps, and change the 7-day min-release-age.
+description: Add npm packages to a Wasp project in package.json, install the packages Wasp features need, override a version Wasp manages with npm overrides, and change the 7-day min-release-age.
 ---
+
+import FeaturePackages from '../_feature-packages.md';
 
 # Dependencies
 
@@ -26,9 +28,19 @@ Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) wi
 Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
 :::
 
-The same goes for a few dependencies the generated server lists, like `socket.io` when you use WebSockets.
+### Packages that Wasp features need {#feature-packages}
 
-#### Overriding Wasp's Dependencies (Advanced)
+Some Wasp features need extra packages, like `lucia` for auth. You install them when you start using the feature:
+
+<FeaturePackages />
+
+If you forget one, Wasp stops with an error that names the package and the command:
+
+```
+Your app uses jobs, so it needs pg-boss. Run `npm install "pg-boss@^8.4.2"`.
+```
+
+### Overriding Wasp's Dependencies (Advanced)
 
 If you need to use a different version of a Wasp-managed dependency, you can override it. This is an advanced feature intended for:
 
@@ -53,7 +65,7 @@ If you find the need to override any dependency, we'd appreciate for you to [pos
 
 :::
 
-To override a dependency that comes with `@wasp/wasp`, use npm's [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field. If you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
+To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.npmjs.com/cli/v11/configuring-npm/package-json#overrides) field. If you also list the package in `dependencies`, both must use the exact same version string, or npm fails with `EOVERRIDE`:
 
 <Tabs>
   <TabItem value="before" label="Before">
@@ -82,23 +94,6 @@ To override a dependency that comes with `@wasp/wasp`, use npm's [`overrides`](h
     ```
   </TabItem>
 </Tabs>
-
-To override a dependency that the generated server lists, add the `wasp` field to your `package.json` with an `overriddenDeps` object. The keys are the package names, and the values are **what Wasp currently requires** (not your desired version):
-
-```json title="package.json"
-{
-  "dependencies": {
-    "socket.io": "^4.8.0"
-  },
-  "wasp": {
-    "overriddenDeps": {
-      "socket.io": "^4.6.1"
-    }
-  }
-}
-```
-
-By declaring this, you acknowledge you're deviating from Wasp's tested version. When Wasp updates its requirements in a new release, you'll need to update your `overriddenDeps` values to match. This ensures you consciously acknowledge each change.
 
 ### Supply Chain Protection
 

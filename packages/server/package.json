@@ -24,6 +24,7 @@
     "@types/cors": "^2.8.5",
     "@types/express": "^5.0.0",
     "@types/express-serve-static-core": "^5.0.0",
+    "@types/node": "^26.0.0",
     "cookie-parser": "~1.4.6",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",

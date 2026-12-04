@@ -15,8 +15,9 @@ import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
+import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (NewProjectArgs (..), newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
+import Wasp.Cli.Command.CreateNewProject.NpmInstall (installProjectNpmDependencies)
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription
   ( NewProjectDescription (..),
     getAbsWaspProjectDir,
@@ -33,12 +34,12 @@ import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
-import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
@@ -61,7 +62,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   isDev <- liftIO isDevWaspCli
   when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
-  areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
+  areDepsInstalled <- liftIO $ installDepsForNewProject console args._shouldInstallDeps absWaspProjectDir
 
   isDbMigrated <-
     if needsMigration && areDepsInstalled
@@ -85,15 +86,27 @@ createProjectOnDisk
       BundledStarterTemplate {bundledPath = bundledPath'} ->
         liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
 
--- | Returns whether the dependencies got installed.
-installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
-installDepsForNewProject console absWaspProjectDir =
-  installProjectNpmDependencies console.writeRawOutput absWaspProjectDir >>= \case
-    Right () -> return True
-    Left _err -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
-      return False
+-- | Installs the project's dependencies if the user wants it, and returns
+-- whether they got installed. Asks the user if they didn't say so with an
+-- argument. Without an interactive terminal there is nobody to ask, so it
+-- goes with the question's default answer and installs them.
+installDepsForNewProject :: Console -> Maybe Bool -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
+installDepsForNewProject console shouldInstallDepsArg absWaspProjectDir = do
+  shouldInstallDeps <- maybe askIfInteractive return shouldInstallDepsArg
+  if shouldInstallDeps then installDeps else return False
+  where
+    askIfInteractive = maybe (return True) askWhetherToInstallDeps console.prompter
+
+    askWhetherToInstallDeps prompter =
+      prompter.askForConfirmationDefaultingToYes "Install the dependencies with npm?"
+
+    installDeps =
+      installProjectNpmDependencies console.writeRawOutput absWaspProjectDir >>= \case
+        Right () -> return True
+        Left _err -> do
+          console.writeRawOutput Stdout . T.pack . (++ "\n") $
+            TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
+          return False
 
 -- | Creates and applies the project's initial migration, so users can run the
 -- app right away. Returns whether the database got migrated.
@@ -151,5 +164,5 @@ printExtraInstructionsForProject writeOutput steps =
     . T.pack
     $ (++ "\n")
     $ TextStyle.applyStyles [TextStyle.Yellow]
-    $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
+    $ "Note: Before running your project, run the following setup steps:\n"
       ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps

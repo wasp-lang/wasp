@@ -1,10 +1,10 @@
-import { PG_BOSS_EXECUTOR_NAME } from '@wasp/lib-sdk-core/node'
-export { PG_BOSS_EXECUTOR_NAME } from '@wasp/lib-sdk-core/node'
+import { PG_BOSS_EXECUTOR_NAME } from '@wasp/sdk/node'
+export { PG_BOSS_EXECUTOR_NAME } from '@wasp/sdk/node'
 import PgBoss from 'pg-boss';
 import type { JSONObject, JSONValue } from '../../../../core/serialization/index.js';
 import type { PrismaDelegate } from '../../../_types/index.js';
-import { reportUnexpectedServerError } from "@wasp/lib-sdk-core/node";
-import { Job, SubmittedJob } from '@wasp/lib-sdk-core';
+import { reportUnexpectedServerError } from "@wasp/sdk/node";
+import { Job, SubmittedJob } from '@wasp/sdk';
 import { pgBossStarted } from './pgBoss.js';
 import type { JobFn } from './types.js';
 

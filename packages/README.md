@@ -9,20 +9,17 @@ The most important ones are:
   - The `wasp` executable wrapper. It also brings `@wasp/deploy` and `@wasp/studio`.
   - `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
 - `@wasp/server`, `@wasp/client` and `@wasp/sdk`
-  - They each list the packages that a part of every Wasp app needs. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
+  - They each encapsulate a part of every Wasp app. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
 - `@wasp/spec`
   - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
-- `libs/`
-  - The Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
 
 Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
-`waspc` expects the libs under `waspc/data/Generator/libs/`, and Wasp projects in this repo depend on the dev tarballs under `waspc/.dev-packages/`. Both are gitignored build outputs:
+Wasp projects in this repo depend on the gitignored dev tarballs under `waspc/.dev-packages/`.
 
-- `mise run build:libs` builds each lib and packs it into `waspc/data/Generator/libs/<name>/`.
-- `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into `waspc/.dev-packages/`.
+`mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
 
 > [!WARNING]
 > After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It forces `npm` to reinstall the dev tarballs.
@@ -42,21 +39,25 @@ A globally installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-p
 
 `mise run install` prints the exact value.
 
-### Creating a new `@wasp/` package that `waspc` runs
+### Creating a new `@wasp/` package
 
 To add a new package:
 
 1. Create a directory in this folder, named like the package without the `@wasp/` scope.
 2. Write the package itself.
 3. Make sure the package's `package.json` has a `build` script that compiles to `dist/`.
+   `mise run build:dev-packages` and `mise run test:packages` run it.
 
 Then add the package to:
 
 - `pnpm-workspace.yaml`.
-- The `dependencies` of `cli/package.json`.
+- The package that brings it:
+  - For a CLI command, the `dependencies` of `cli/package.json`.
+  - For code that the generated app imports in every app, the `dependencies` of `sdk/package.json`, `client/package.json` or `server/package.json`.
+  - For code that only some apps need, like `@wasp/test-utils`, the optional `peerDependencies` of `wasp/package.json`. See [The optional peer dependencies of Wasp](#the-optional-peer-dependencies-of-wasp) below.
 - The `overrides` of the example apps (dev tarballs).
 
-So that `waspc` can run it:
+If `waspc` runs the package:
 
 - Give `@wasp/cli` a run script for it in `cli/src/` (see `run-deploy.ts`).
 - Export it from `cli/package.json`.
@@ -66,7 +67,7 @@ So that `waspc` can run it:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-TODO: The three packages only list the peer dependencies for now. Move the code that imports them there, and make the ones only Wasp imports regular dependencies.
+TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still lists the packages that only the generated SDK imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -74,7 +75,33 @@ When you change a peer dependency:
 - `react` and `react-dom` must have the same range.
 - `@types/react` and `@types/react-dom` follow React's major version.
 - `@types/express` and `@types/express-serve-static-core` must have the same range.
-- Always remember to update the package in ALL `@wasp/` packages and libs that list it.
+- `@types/node` follows the Node.js major version that Wasp supports.
+- Always remember to update the package in ALL `@wasp/` packages that list it.
+
+#### The optional peer dependencies of Wasp
+
+The optional `peerDependencies` of `wasp/package.json` are the packages that only an optional feature needs, like `lucia` for auth. A project lists them itself once its app uses the feature. `waspc` knows which feature needs which package from `Wasp.Generator.OptionalFeatureNpmDeps`, so change both. Keep the docs in sync too.
+
+## Packages the generated code imports
+
+There are two ways to add code to the generated Wasp apps:
+
+- by writing Mustache templates in the `waspc/data/Generator/templates` folder
+- by working on the packages in this folder that the generated code imports, e.g. `sdk/`
+
+Templates are not a real JS project, since they include Mustache syntax. You can't write tests for them or type-check them. The packages are real JS projects, with tests and type checks.
+
+Ideally, most of the logic should be in the packages, and the templates should produce config objects and orchestrate the use of the packages.
+
+### Exports naming convention
+
+The generated server, web app and Wasp SDK all use these packages, so each piece of code is for Node.js, for the browser, or for both.
+
+| Export Path | Node.js | Browser | Description                  |
+| ----------- | ------- | ------- | ---------------------------- |
+| `.`         | ✅      | ✅      | Code used in both runtimes   |
+| `./node`    | ✅      | ❌      | Code used in Node.js runtime |
+| `./browser` | ❌      | ✅      | Code used in browser runtime |
 
 ## CI builds and release
 
