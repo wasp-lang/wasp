@@ -22,6 +22,7 @@ basicAppSpec =
           { Npm.PackageJson.name = "testApp",
             Npm.PackageJson.dependencies = M.empty,
             Npm.PackageJson.devDependencies = M.empty,
+            Npm.PackageJson.workspaces = Nothing,
             Npm.PackageJson.version = Nothing
           },
       AS.buildType = BuildType.Development,

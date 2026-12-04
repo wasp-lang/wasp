@@ -45,5 +45,6 @@ spec_optionalFeatureNpmDepsValidator = do
         { P.name = "test-app",
           P.dependencies = M.fromList deps,
           P.devDependencies = M.fromList devDeps,
+          P.workspaces = Nothing,
           P.version = Nothing
         }

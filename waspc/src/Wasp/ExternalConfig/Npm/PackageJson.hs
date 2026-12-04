@@ -20,7 +20,8 @@ data PackageJson = PackageJson
   { name :: !String,
     version :: !(Maybe String),
     dependencies :: !DependenciesMap,
-    devDependencies :: !DependenciesMap
+    devDependencies :: !DependenciesMap,
+    workspaces :: !(Maybe [String])
   }
   deriving (Show)
 
@@ -34,6 +35,7 @@ instance FromJSON PackageJson where
       -- from dealing with two "empty" states (Nothing + an empty map).
       <*> v .:? "dependencies" .!= M.empty
       <*> v .:? "devDependencies" .!= M.empty
+      <*> v .:? "workspaces"
 
 type DependenciesMap = Map PackageName PackageVersion
 

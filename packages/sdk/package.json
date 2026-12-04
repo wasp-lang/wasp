@@ -2,7 +2,7 @@
   "name": "@wasp/sdk",
   "version": "0.27.0",
   "type": "module",
-  "description": "The parts of the Wasp SDK that are the same in every app, and the packages that the SDK imports in every app.",
+  "description": "App-independent code used by the generated Wasp SDK.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",

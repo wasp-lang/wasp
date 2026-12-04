@@ -98,6 +98,7 @@ emptyPackageJson =
     { P.name = "mock-package",
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
+      P.workspaces = Nothing,
       P.version = Nothing
     }
 
