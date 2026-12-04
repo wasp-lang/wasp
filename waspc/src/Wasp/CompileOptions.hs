@@ -20,8 +20,8 @@ data CompileOptions = CompileOptions
     -- invokes the compiler (such as the CLI) can then implement a way
     -- to display these messages.
     sendMessage :: SendMessage,
-    -- Where the jobs that the compiler runs (npm install, Prisma, the type
-    -- check, ...) write their output.
+    -- Where the jobs that the compiler runs (Prisma, the type check, ...)
+    -- write their output.
     --
     -- FIXME: The compiler shouldn't need this. Its jobs print their output as
     -- they run, so the caller has to tell them where to. Once they capture

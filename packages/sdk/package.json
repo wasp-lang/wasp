@@ -62,7 +62,7 @@
     "react-router": "^8.0.1",
     "superjson": "^2.2.1",
     "typescript": "6.0.3",
-    "vite": "^8.1.0",
+    "vite": "^8.4.0",
     "zod": "^4.3.6"
   },
   "peerDependenciesMeta": {
@@ -100,7 +100,7 @@
     "superjson": "^2.2.1",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
-    "vite": "^8.1.0",
+    "vite": "^8.4.0",
     "vitest": "catalog:",
     "zod": "^4.3.6"
   },

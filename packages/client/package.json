@@ -35,6 +35,6 @@
     "access": "public"
   },
   "//": [
-    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+    "TODO: This package has no code of its own yet. Move the code that imports its peer dependencies here, and make the ones only Wasp imports regular dependencies."
   ]
 }
