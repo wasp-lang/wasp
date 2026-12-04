@@ -20,11 +20,5 @@ data ProjectLockData = ProjectLockData
   }
   deriving (Generic, FromJSON, ToJSON)
 
-data WatcherStatus
-  = Compiling
-  | -- | The watcher compiled the project, and is now getting the database ready
-    -- (e.g. starting the dev database) before it starts watching.
-    PreparingDb
-  | UpToDate
-  | CompilationFailed
+data WatcherStatus = Compiling | PreparingDb | UpToDate | CompilationFailed
   deriving (Generic, FromJSON, ToJSON)

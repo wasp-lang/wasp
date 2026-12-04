@@ -1,6 +1,7 @@
 module Wasp.Cli.Compile
   ( ensureCompile,
     waitEnsureCompile,
+    maxSecondsWaitingForCompile,
   )
 where
 
@@ -8,6 +9,7 @@ import Control.Concurrent (threadDelay)
 import Control.Monad (when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
+import Numeric.Natural (Natural)
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
@@ -74,8 +76,12 @@ waitEnsureCompile options =
           ++ show maxNumRetries
           ++ ")"
 
-    maxNumRetries = 10
+    -- It tries again once a second.
+    maxNumRetries = maxSecondsWaitingForCompile
     oneSecond = fromIntegral $ secondsToMicroSeconds 1
+
+maxSecondsWaitingForCompile :: Natural
+maxSecondsWaitingForCompile = 10
 
 makeProjectBusyError :: Maybe WaspProcessId -> CommandError
 makeProjectBusyError maybeProcessId =
