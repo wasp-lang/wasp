@@ -8,7 +8,7 @@ import Control.Monad (unless)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -32,7 +32,8 @@ makeDbCommand :: DevDbOptions -> [SetupGoal] -> (AS.AppSpec -> ProjectRunConfig 
 makeDbCommand devDbOptions setupGoals cmd = do
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
-  appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions waspProjectDir
+  console <- getConsole
+  appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions console waspProjectDir
   withDevDbIfNeeded appSpec devDbOptions $ do
     projectRunConfig <- liftIO $ makeDefaultDevProjectRunConfig appSpec
     throwIfDbConnectionNotEstablished projectRunConfig

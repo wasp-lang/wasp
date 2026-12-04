@@ -13,6 +13,8 @@ import System.Directory (findExecutable)
 import System.IO.Error (tryIOError)
 import qualified System.Info
 import System.Process (readProcessWithExitCode)
+import Wasp.Cli.Command (Command)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import qualified Wasp.Node.Version as NodeVersion
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util (trim)
@@ -29,13 +31,13 @@ type Check a = ExceptT String IO a
 --
 -- It intentionally doesn't require a Wasp project and should never fail the
 -- process: each check just reports its own result.
-doctor :: IO ()
+doctor :: Command ()
 doctor = do
-  putStrLn $ TextStyle.applyStyles [TextStyle.Bold] "Checking your environment...\n"
+  cliWriteLineC $ TextStyle.applyStyles [TextStyle.Bold] "Checking your environment...\n"
 
   forM_ checks $ \(title, check) -> do
-    result <- runExceptT check
-    putStrLn $ renderCheckResult title result
+    result <- liftIO $ runExceptT check
+    cliWriteLineC $ renderCheckResult title result
 
 {- HLINT ignore checks "Avoid npm and npx" -}
 

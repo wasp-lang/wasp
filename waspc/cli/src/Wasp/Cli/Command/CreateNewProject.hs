@@ -9,10 +9,11 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.Maybe (isJust)
+import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -29,11 +30,12 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProjectOnDiskFromBundledTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
-import Wasp.Cli.Message (cliSendMessage)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
@@ -41,6 +43,7 @@ import qualified Wasp.Message as Msg
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.TextStyle (styleCode)
 import qualified Wasp.Util.TextStyle as TextStyle
 
@@ -57,17 +60,18 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   createProjectOnDisk newProjectDescription
   isDev <- liftIO isDevWaspCli
   when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
-  areDepsInstalled <- liftIO $ installDepsForNewProject absWaspProjectDir
+  console <- getConsole
+  areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
 
   isDbMigrated <-
     if needsMigration && areDepsInstalled
       then migrateDbForNewProject absWaspProjectDir
       else return False
 
-  liftIO $ printGettingStartedInstructionsForProject newProjectDescription
+  liftIO $ printGettingStartedInstructionsForProject console newProjectDescription
 
   liftIO
-    $ printExtraInstructionsForProject
+    $ printExtraInstructionsForProject console.writeRawOutput
     $ ["npm install" | not areDepsInstalled]
       ++ ["npm run wasp -- db migrate-dev" | needsMigration && not isDbMigrated]
 
@@ -82,12 +86,12 @@ createProjectOnDisk
         liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
 
 -- | Returns whether the dependencies got installed.
-installDepsForNewProject :: SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
-installDepsForNewProject absWaspProjectDir =
-  installProjectNpmDependencies absWaspProjectDir >>= \case
+installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
+installDepsForNewProject console absWaspProjectDir =
+  installProjectNpmDependencies console.writeRawOutput absWaspProjectDir >>= \case
     Right () -> return True
     Left _err -> do
-      putStrLn $
+      console.writeRawOutput Stdout . T.pack . (++ "\n") $
         TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
       return False
 
@@ -123,8 +127,7 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration commandError = do
-      liftIO
-        $ putStrLn
+      cliWriteLineC
         $ TextStyle.applyStyles [TextStyle.Yellow]
         $ "Warning: The project was created, but its database wasn't migrated.\n"
           ++ _errorTitle commandError
@@ -134,17 +137,19 @@ migrateDbForNewProject absWaspProjectDir =
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
-printGettingStartedInstructionsForProject :: NewProjectDescription -> IO ()
-printGettingStartedInstructionsForProject projectDescription = do
+printGettingStartedInstructionsForProject :: Console -> NewProjectDescription -> IO ()
+printGettingStartedInstructionsForProject console projectDescription = do
   let projectDirName = init . SP.toFilePath . SP.basename $ _absTemplateOutputDir projectDescription
   let instructions = getTemplateStartingInstructions projectDirName $ _template projectDescription
-  cliSendMessage $ Msg.Success $ "Created a new Wasp app in `./" ++ projectDirName ++ "`."
-  putStrLn instructions
+  console.reporter.send $ Msg.Success $ "Created a new Wasp app in `./" ++ projectDirName ++ "`."
+  console.writeRawOutput Stdout . T.pack $ instructions ++ "\n"
 
-printExtraInstructionsForProject :: [String] -> IO ()
-printExtraInstructionsForProject [] = return ()
-printExtraInstructionsForProject steps =
-  putStrLn
+printExtraInstructionsForProject :: WriteOutput -> [String] -> IO ()
+printExtraInstructionsForProject _ [] = return ()
+printExtraInstructionsForProject writeOutput steps =
+  writeOutput Stdout
+    . T.pack
+    $ (++ "\n")
     $ TextStyle.applyStyles [TextStyle.Yellow]
     $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
       ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
