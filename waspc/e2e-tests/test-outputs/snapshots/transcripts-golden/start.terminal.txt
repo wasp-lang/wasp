@@ -14,7 +14,7 @@ Starting compilation and setup phase. Hold tight...
 <ESC>[32m✔<ESC>[0m Your wasp project has successfully compiled.
 Listening for file changes...
 Starting up generated project...
- ℹ Client: http://localhost:31100/
- ℹ Server: http://localhost:31101/
- ℹ Managed dev database: file:./dev.db
+  Client: <ESC>[33mhttp://localhost:31100/<ESC>[39m
+  Server: <ESC>[33mhttp://localhost:31101/<ESC>[39m
+  Managed dev database: <ESC>[33mfile:./dev.db<ESC>[39m
 <cut off: the app is running>
