@@ -13,7 +13,7 @@ import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -123,12 +123,19 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration migrationError = do
+      message <- case _compileSummary migrationError of
+        Nothing -> return $ errorMessage migrationError
+        Just compileSummary -> do
+          console <- getConsole
+          liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
+          liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
+          return compileSummary
       cliWriteLineC
         $ TextStyle.applyStyles [TextStyle.Yellow]
         $ "Warning: The project was created, but its database wasn't migrated.\n"
           ++ _errorTitle migrationError
           ++ ": "
-          ++ errorMessage migrationError
+          ++ message
           ++ "\n"
       return False
 
