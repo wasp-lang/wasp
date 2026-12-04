@@ -1,15 +1,15 @@
 import type { Plugin } from "vite";
 import {
-  getClientEntryTsxContent,
-  getRoutesTsxContent,
-  getSsrEntryTsxContent,
+  getClientEntryTsxFile,
+  getRoutesTsxFile,
+  getSsrEntryTsxFile,
 } from "../virtual-files/index.js";
 import { makeVirtualFilesResolver, type VirtualFiles } from "@wasp/lib-sdk-core/node/vite";
 
 const resolveVirtualFiles = makeVirtualFilesResolver([
-  { id: "/@wasp/client-entry.tsx", load: getClientEntryTsxContent },
-  { id: "/@wasp/routes.tsx", load: getRoutesTsxContent },
-  { id: "/@wasp/ssr-entry.tsx", load: getSsrEntryTsxContent },
+  { id: "/@wasp/client-entry.tsx", ...getClientEntryTsxFile() },
+  { id: "/@wasp/routes.tsx", ...getRoutesTsxFile() },
+  { id: "/@wasp/ssr-entry.tsx", ...getSsrEntryTsxFile() },
 ]);
 
 export function virtualWaspModules(): Plugin {
@@ -22,9 +22,11 @@ export function virtualWaspModules(): Plugin {
       virtualFiles = resolveVirtualFiles(config.root);
     },
     resolveId: (id) => virtualFiles.ids.get(id),
-    load(id) {
-      const loader = virtualFiles.loaders.get(id);
-      return loader?.();
+    async load(id) {
+      const file = virtualFiles.files.get(id);
+      if (!file) return;
+      this.addWatchFile(file.path);
+      return await file.getContent();
     },
   };
 }

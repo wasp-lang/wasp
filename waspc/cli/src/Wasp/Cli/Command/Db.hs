@@ -15,6 +15,8 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Compile (waitEnsureCompile)
+import Wasp.Cli.DevDb (withDevDbIfNeeded)
+import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions)
 import Wasp.Cli.ProjectRunConfig (makeDefaultDevProjectRunConfig)
 import Wasp.Generator.DbGenerator.Operations (isDbConnectionPossible, testDbConnection)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
@@ -27,15 +29,16 @@ import Wasp.Util.TextStyle (styleCode)
 --   run config, which tells it how to connect to the database.
 --
 --   All the commands that operate on the db should be created using this function.
-makeDbCommand :: [SetupGoal] -> (AS.AppSpec -> ProjectRunConfig -> Command a) -> Command a
-makeDbCommand setupGoals cmd = do
+makeDbCommand :: DevDbOptions -> [SetupGoal] -> (AS.AppSpec -> ProjectRunConfig -> Command a) -> Command a
+makeDbCommand devDbOptions setupGoals cmd = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   console <- getConsole
   appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions console waspProjectDir
-  projectRunConfig <- liftIO $ makeDefaultDevProjectRunConfig appSpec
-  throwIfDbConnectionNotEstablished projectRunConfig
-  cmd appSpec projectRunConfig
+  withDevDbIfNeeded appSpec devDbOptions $ do
+    projectRunConfig <- liftIO $ makeDefaultDevProjectRunConfig appSpec
+    throwIfDbConnectionNotEstablished projectRunConfig
+    cmd appSpec projectRunConfig
 
 throwIfDbConnectionNotEstablished :: ProjectRunConfig -> Command ()
 throwIfDbConnectionNotEstablished projectRunConfig = do
@@ -57,7 +60,7 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
       commandError
         "Cannot connect to the database"
         ( "The database needs to be running in order to execute this command."
-            ++ " You can easily start a managed dev database with "
-            ++ styleCode "wasp start db"
-            ++ "."
+            ++ " If you set your own "
+            ++ styleCode "DATABASE_URL"
+            ++ ", make sure that database is running."
         )
