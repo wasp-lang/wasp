@@ -8,7 +8,6 @@ module Wasp.ExternalConfig.Npm.PackageJson
     DevEngines (..),
     DevEnginePackageManager (..),
     WaspConfig (..),
-    getWorkspaceGlobs,
     DependenciesMap,
     PackageName,
     PackageVersion,
@@ -22,9 +21,11 @@ where
 
 import Data.Aeson (FromJSON, (.!=), (.:), (.:?))
 import qualified Data.Aeson as Aeson
+import Data.Aeson.Types (Parser, explicitParseFieldMaybe)
 import Data.Bifunctor (first)
 import Data.Map (Map)
 import qualified Data.Map as M
+import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path')
 import Wasp.ExternalConfig.Npm.Dependency (Dependency)
@@ -60,15 +61,10 @@ instance FromJSON PackageJson where
 
 data Workspaces
   = -- | E.g. @"workspaces": ["apps/*"]@.
-    WorkspacesArray ![String]
+    WorkspacesArray {globs :: ![String]}
   | -- | E.g. @"workspaces": { "packages": ["apps/*"] }@.
-    WorkspacesObject ![String]
+    WorkspacesObject {globs :: ![String]}
   deriving (Show, Eq)
-
-getWorkspaceGlobs :: Workspaces -> [String]
-getWorkspaceGlobs = \case
-  WorkspacesArray globs -> globs
-  WorkspacesObject globs -> globs
 
 instance FromJSON Workspaces where
   parseJSON = \case
@@ -84,7 +80,7 @@ newtype DevEngines = DevEngines
 
 instance FromJSON DevEngines where
   parseJSON = Aeson.withObject "DevEngines" $ \v ->
-    DevEngines . maybe [] (\(OneOrMany packageManagers) -> packageManagers) <$> v .:? "packageManager"
+    DevEngines . fromMaybe [] <$> explicitParseFieldMaybe parseOneOrMany v "packageManager"
 
 newtype DevEnginePackageManager = DevEnginePackageManager
   { name :: String
@@ -95,14 +91,12 @@ instance FromJSON DevEnginePackageManager where
   parseJSON = Aeson.withObject "DevEnginePackageManager" $ \v ->
     DevEnginePackageManager <$> v .: "name"
 
--- | A field that holds either one value or a list of them.
+-- | Reads a field that holds either one value or a list of them.
 -- E.g. both @{ "name": "pnpm" }@ and @[{ "name": "pnpm" }, { "name": "npm" }]@ parse into a list.
-newtype OneOrMany a = OneOrMany [a]
-
-instance (FromJSON a) => FromJSON (OneOrMany a) where
-  parseJSON = \case
-    array@(Aeson.Array _) -> OneOrMany <$> Aeson.parseJSON array
-    single -> OneOrMany . (: []) <$> Aeson.parseJSON single
+parseOneOrMany :: (FromJSON a) => Aeson.Value -> Parser [a]
+parseOneOrMany = \case
+  array@(Aeson.Array _) -> Aeson.parseJSON array
+  single -> (: []) <$> Aeson.parseJSON single
 
 -- | Configuration for Wasp-specific features in package.json.
 data WaspConfig = WaspConfig

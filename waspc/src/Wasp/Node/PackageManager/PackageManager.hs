@@ -1,14 +1,14 @@
 module Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
     ProjectRootDir,
-    npmPackageManager,
-    pnpmPackageManager,
-    yarnPackageManager,
-    bunPackageManager,
     packageManagersByDetectionPriority,
     defaultPackageManager,
     supportedPackageManagers,
     parsePackageManagerName,
+    npmPackageManager,
+    pnpmPackageManager,
+    yarnPackageManager,
+    bunPackageManager,
   )
 where
 
@@ -20,6 +20,7 @@ import StrongPath (File', Path', Rel, relfile)
 -- own directory. For a package inside a monorepo it is the workspace root.
 data ProjectRootDir
 
+-- | Wasp detects a package manager by the files listed here.
 data PackageManager = PackageManager
   { name :: String,
     lockfiles :: [Path' (Rel ProjectRootDir) File'],
@@ -27,6 +28,26 @@ data PackageManager = PackageManager
     installMetadataFiles :: [Path' (Rel ProjectRootDir) File']
   }
   deriving (Eq, Show)
+
+-- | When files of several package managers exist, the earlier one wins.
+packageManagersByDetectionPriority :: [PackageManager]
+packageManagersByDetectionPriority =
+  [ pnpmPackageManager,
+    yarnPackageManager,
+    bunPackageManager,
+    npmPackageManager
+  ]
+
+-- | Used when nothing tells us which package manager the user wants.
+defaultPackageManager :: PackageManager
+defaultPackageManager = npmPackageManager
+
+supportedPackageManagers :: [PackageManager]
+supportedPackageManagers = [npmPackageManager]
+
+parsePackageManagerName :: String -> Maybe PackageManager
+parsePackageManagerName packageManagerName =
+  find ((== packageManagerName) . (.name)) packageManagersByDetectionPriority
 
 {- HLINT ignore npmPackageManager "Avoid npm and npx" -}
 
@@ -69,23 +90,3 @@ bunPackageManager =
       configFiles = [],
       installMetadataFiles = []
     }
-
--- | When files of several package managers exist, the earlier one wins.
-packageManagersByDetectionPriority :: [PackageManager]
-packageManagersByDetectionPriority =
-  [ pnpmPackageManager,
-    yarnPackageManager,
-    bunPackageManager,
-    npmPackageManager
-  ]
-
--- | Used when nothing tells us which package manager the user wants.
-defaultPackageManager :: PackageManager
-defaultPackageManager = npmPackageManager
-
-supportedPackageManagers :: [PackageManager]
-supportedPackageManagers = [npmPackageManager]
-
-parsePackageManagerName :: String -> Maybe PackageManager
-parsePackageManagerName packageManagerName =
-  find ((== packageManagerName) . (.name)) packageManagersByDetectionPriority

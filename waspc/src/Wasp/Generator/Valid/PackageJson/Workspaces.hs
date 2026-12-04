@@ -20,7 +20,7 @@ forbiddenWorkspaces = [".wasp/build/*"]
 
 workspacesValidator :: V.Validator P.PackageJson
 workspacesValidator =
-  V.inField ("workspaces", fmap P.getWorkspaceGlobs . P.workspaces)
+  V.inField ("workspaces", fmap (.globs) . P.workspaces)
     $ maybe noWorkspacesDefinedError
     $ V.all
       [ requiredWorkspaceValidator,

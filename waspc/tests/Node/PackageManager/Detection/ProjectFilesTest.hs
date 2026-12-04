@@ -230,7 +230,6 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
         $ withProject
           [reldir|apps/web|]
           [ "pnpm-workspace.yaml" ~> "",
-            "pnpm-lock.yaml" ~> "",
             "apps/web/package.json" ~> "{}"
           ]
         $ \repositoryRoot waspProjectDir ->
@@ -274,7 +273,6 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
         $ withProject
           [reldir|nested/apps/web|]
           [ "pnpm-workspace.yaml" ~> "",
-            "pnpm-lock.yaml" ~> "",
             "nested/package.json" ~> [trimming|{ "workspaces": ["apps/*"] }|],
             "nested/apps/web/package.json" ~> "{}"
           ]
@@ -315,7 +313,6 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
         $ withProject
           [reldir|apps/web|]
           [ "pnpm-workspace.yaml" ~> "",
-            "pnpm-lock.yaml" ~> "",
             "package.json" ~> "{ not json",
             "apps/web/package.json" ~> "{}"
           ]

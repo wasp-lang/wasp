@@ -44,10 +44,6 @@ spec_ExternalConfig_Npm_PackageJson = do
       (P.workspaces <$> parse [trimming|{ "workspaces": {} }|])
         `shouldReturn` Just (P.WorkspacesObject [])
 
-    it "gives the globs of both forms" $ do
-      P.getWorkspaceGlobs (P.WorkspacesArray ["apps/*"]) `shouldBe` ["apps/*"]
-      P.getWorkspaceGlobs (P.WorkspacesObject ["apps/*"]) `shouldBe` ["apps/*"]
-
     it "fails on other values" $ do
       parseError [trimming|{ "workspaces": "apps/*" }|] `shouldSatisfy` mentions "$.workspaces"
       parseError [trimming|{ "workspaces": [1] }|] `shouldSatisfy` mentions "$.workspaces"

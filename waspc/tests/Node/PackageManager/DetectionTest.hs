@@ -11,6 +11,7 @@ import System.Environment (lookupEnv, setEnv, unsetEnv)
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import qualified Wasp.Node.PackageManager as PM
+import Wasp.Node.PackageManager.Detection.UserAgent (userAgentEnvVarName)
 import Wasp.Project.Common (WaspProjectDir)
 
 spec_Node_PackageManager_Detection :: Spec
@@ -66,8 +67,6 @@ spec_Node_PackageManager_Detection = do
       let absFile = dir </> file
       writeFile (SP.fromAbsFile absFile) ""
       return (absFile :: SP.Path' SP.Abs SP.File')
-
-    userAgentEnvVarName = "npm_config_user_agent"
 
     shouldFailMentioning mentions = \case
       Right packageManager -> expectationFailure $ "Expected a failure, but got " ++ show packageManager
