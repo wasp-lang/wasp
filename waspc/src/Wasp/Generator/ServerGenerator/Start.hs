@@ -134,13 +134,11 @@ controlServer updateServerStatus initialProjectRunConfig generatedAppDir inbox =
       atomically $ readTVar (_lastFileChange inbox) >>= check . (>= Just time)
 
     runServerProcess :: ProjectRunConfig -> J.Job ()
-    runServerProcess projectRunConfig =
-      J.fromProc (serverProcess projectRunConfig)
-        >>= recordAndReportServerExit
-        >> printWaitingForChanges
-
-    recordAndReportServerExit :: ExitCode -> J.Job ()
-    recordAndReportServerExit exitCode = updateServerStatus (afterServerExit exitCode) >> reportServerExit exitCode
+    runServerProcess projectRunConfig = do
+      exitCode <- J.fromProc (serverProcess projectRunConfig)
+      updateServerStatus $ afterServerExit exitCode
+      reportServerExit exitCode
+      printWaitingForChanges
 
     printUpdatingServer :: J.Job ()
     printUpdatingServer =

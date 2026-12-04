@@ -244,7 +244,6 @@ data ServerFixture = ServerFixture
   { _waspProjectDirPath :: FilePath,
     _inbox :: ServerInbox,
     _output :: IORef Text,
-    -- | Newest first.
     _serverStatuses :: IORef [ServerStatus],
     _latestCompileStartTime :: IORef (Maybe UTCTime)
   }
@@ -276,7 +275,7 @@ withServerFixture serverScript test = do
           $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk))
           $ startServer reportServerStatus projectRunConfig generatedAppDir inbox
       reportServerStatus serverStatus =
-        atomicModifyIORef' serverStatuses $ \statuses -> (serverStatus : statuses, ())
+        atomicModifyIORef' serverStatuses $ \statuses -> (statuses ++ [serverStatus], ())
   withAsync
     runController
     (\controllerJob -> test fixture >> stopController fixture controllerJob)
@@ -490,9 +489,9 @@ takeFirstStartTime fixture = do
   statusesAfterStart `shouldBe` []
   return startTime
 
--- | The statuses the controller reported since the last call, oldest first.
+-- | The statuses the controller reported since the last call.
 takeServerStatuses :: ServerFixture -> IO [ServerStatus]
-takeServerStatuses fixture = reverse <$> atomicModifyIORef' (_serverStatuses fixture) ([],)
+takeServerStatuses fixture = atomicModifyIORef' (_serverStatuses fixture) ([],)
 
 -- | Waits until the controller has handled the compiles it was notified
 -- about, failing instead of hanging if it doesn't.
