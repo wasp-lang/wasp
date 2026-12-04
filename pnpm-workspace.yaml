@@ -18,6 +18,7 @@ packages:
   - packages/wasp-app-runner
   - web
   - web/sdk-api-docs
+  - web/wasp-api-docs
   - web/tutorial-actions-executor
   - waspc/starters-e2e-tests
   - waspc/tools

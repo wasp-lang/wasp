@@ -103,7 +103,7 @@ type UserSignupFields = { [field: string]: UserSignupFieldFn };
  * @example
  * ```ts
  * // main.wasp.ts
- * import { app } from "@wasp/spec";
+ * import { app } from "wasp/spec";
  * import { userSignupFields } from "./src/auth/signup" with { type: "ref" };
  *
  * export default app({
