@@ -23,6 +23,7 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTem
 import qualified Wasp.Cli.Command.Db.Migrate as Command.Db.Migrate
 import qualified Wasp.Cli.Command.Db.Reset as Command.Db.Reset
 import qualified Wasp.Cli.Command.Db.Seed as Command.Db.Seed
+import qualified Wasp.Cli.Command.Db.Start as Command.Db.Start
 import qualified Wasp.Cli.Command.Db.Studio as Command.Db.Studio
 import Wasp.Cli.Command.Deploy (deploy)
 import Wasp.Cli.Command.Deps (deps)
@@ -33,7 +34,6 @@ import Wasp.Cli.Command.Message (cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Start (start)
-import qualified Wasp.Cli.Command.Start.Db as Command.Start.Db
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
@@ -62,7 +62,6 @@ runWaspCli console = do
   let commandCall = case args of
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
         ("new" : newArgs) -> Command.Call.New newArgs
-        ("start" : "db" : startDbArgs) -> Command.Call.StartDb startDbArgs
         ("start" : startArgs) -> Command.Call.Start startArgs
         ["clean"] -> Command.Call.Clean
         ["install"] -> Command.Call.Install
@@ -91,7 +90,6 @@ runWaspCli console = do
   case commandCall of
     Command.Call.New newArgs -> runCommand console $ createNewProject newArgs
     Command.Call.Start startArgs -> runCommand console $ start startArgs
-    Command.Call.StartDb startDbArgs -> runCommand console $ Command.Start.Db.start startDbArgs
     Command.Call.Clean -> runCommand console clean
     Command.Call.Install -> runCommand console install
     Command.Call.Compile -> runCommand console compileCommand
@@ -163,15 +161,13 @@ printUsage =
         cmd   "    uninstall [--force]   Removes Wasp from your system.",
         TextStyle.styleTitle "  IN PROJECT",
         cmd   "    start [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
+              "          [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                          Runs Wasp app in development mode, watching for file changes.",
+              "                          Starts the managed development database if the app needs it and it isn't running.",
               "                          Optionally specify the ports the client and the server run on.",
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
               "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
-        cmd   "    start db [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
-              "                          Starts managed development database for you.",
-              "                          Optionally specify a custom port, Docker image, or Docker volume mount path.",
-              "                          If the port is not specified, Wasp picks the first free port when the default one is taken.",
         cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
         cmd   "    install               Sets up all internal Wasp npm dependencies and runs npm install.",
         cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
@@ -222,7 +218,7 @@ dbCli :: Console -> [String] -> IO ()
 dbCli console args = case args of
   [helpArg] | isHelpArg helpArg -> runCommand console printDbUsage
   -- These commands don't require an existing and running database.
-  "start" : optionalStartArgs -> runCommand console $ Command.Start.Db.start optionalStartArgs
+  "start" : optionalStartArgs -> runCommand console $ Command.Db.Start.start optionalStartArgs
   -- These commands require an existing and running database.
   "reset" : resetArgs -> runCommand console $ withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
@@ -241,7 +237,6 @@ printDbUsage =
         TextStyle.styleTitle "COMMANDS",
         cmd $ intercalate "\n" [
               "  start [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
-              "                               Alias for `wasp start db`.",
               "                               Starts managed development database for you.",
               "                               Optionally specify a custom port, Docker image, or Docker volume mount path.",
               "                               If the port is not specified, Wasp picks the first free port when the default one is taken."
@@ -263,6 +258,10 @@ printDbUsage =
               "  studio [--port <port>]       GUI for inspecting your database.",
               "                               If the port is not specified, Wasp picks a free port."
         ],
+              "",
+              "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as start for it:",
+              "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp db migrate-dev",
