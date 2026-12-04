@@ -473,7 +473,7 @@
             "file",
             "sdk/wasp/client/vite/plugins/virtualWaspModules.ts"
         ],
-        "c73227b9f409fc02b0906b696f6cb26a3b71fee0a37c25441530b12b3449ee20"
+        "a0fc42d76f848a74f13e20d4edee95c22369ca9aebdd9bbcbb3f8526da5559fe"
     ],
     [
         [
@@ -515,7 +515,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/index.ts"
         ],
-        "9156d597969303910044a116be7ccdc43ad102be6bc3eac93b9c4d091c589c55"
+        "45783b889c15c45e14db5f4146ee69d22c4ec0c3db18464e1d7a47469febabd7"
     ],
     [
         [

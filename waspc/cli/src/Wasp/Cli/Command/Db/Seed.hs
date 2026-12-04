@@ -16,19 +16,20 @@ import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.App.Db as AS.Db
 import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Console (Console (..))
+import qualified Wasp.Cli.Console.Prompter as Prompter
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
-import Wasp.Cli.Util.Parser (ArgsParser (..), requireInteractiveTerminal)
+import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady))
 import qualified Wasp.Message as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import qualified Wasp.Util.Interactive as Interactive
 
 -- | Seed functions import the SDK.
 seed :: (SeedArgs, DevDbOptions) -> Command ()
@@ -41,7 +42,8 @@ seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCo
 
   cliSendMessageC $ Msg.Start $ "Running database seed " <> nameOfSeedToRun <> "..."
 
-  liftIO (dbSeed (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun) >>= \case
+  console <- getConsole
+  liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun) >>= \case
     Left errorMsg -> E.throwError $ CommandError "Database seeding failed" errorMsg
     Right () -> cliSendMessageC $ Msg.Success "Database seeded successfully!"
 
@@ -72,8 +74,8 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
     Nothing -> case seedNames of
       seedName :| [] -> return seedName
       _seedNames -> do
-        terminal <- requireInteractiveTerminal seedArgsParser
-        liftIO $ Interactive.askToChoose terminal "Choose a seed to run" seedNames
+        prompter <- requirePrompter seedArgsParser
+        liftIO $ Prompter.askToChoose prompter "Choose a seed to run" seedNames
   where
     parseUserProvidedSeedName :: String -> NE.NonEmpty String -> Command String
     parseUserProvidedSeedName userProvidedSeedName seedNames =

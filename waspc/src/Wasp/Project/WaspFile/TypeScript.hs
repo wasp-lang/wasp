@@ -104,7 +104,7 @@ runWaspSpecAnalyzer ::
   IO (Either [CompileError] SpecAnalysisResult)
 runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath absSpecResultFile = do
   runExitCode <-
-    Job.run
+    Job.run compileOptions.writeJobOutput
       $ Job.prefixWith Job.Wasp
       $ Job.fromProc
       $ Job.addEnvVarsOverride

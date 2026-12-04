@@ -14,12 +14,12 @@ import System.Exit (ExitCode (..))
 import qualified Wasp.Job as Job
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
-import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Runs `npm install` in the project, and reports progress while it runs.
-installProjectNpmDependencies :: Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
-installProjectNpmDependencies projectDir =
-  Job.run (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
+installProjectNpmDependencies :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
+installProjectNpmDependencies writeOutput projectDir =
+  Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
     <&> checkExitSuccess "Project setup"
 
 {- HLINT ignore installNpmDependenciesAndReport "Avoid npm and npx" -}
