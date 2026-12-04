@@ -57,6 +57,7 @@ module ShellCommands
     TestContext (..),
     inTestWaspProjectDir,
     createTestWaspProject,
+    createTestWaspProjectWithPackageManager,
     SnapshotTestContext (..),
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
@@ -78,7 +79,10 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
-import Wasp.Node.PackageManager (npmPackageManager)
+import Wasp.Node.PackageManager
+  ( PackageManager (..),
+    npmPackageManager,
+  )
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
@@ -174,6 +178,10 @@ waspCliNewWithPipedAnswersFails appName starterTemplate =
 waspCliNew :: String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
 waspCliNew appName starterTemplate =
   return $ unwords ["$WASP_CLI_CMD", "new", appName, "-t", show starterTemplate]
+
+waspCliNewWithPackageManager :: PackageManager -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
+waspCliNewWithPackageManager packageManager appName starterTemplate =
+  (++ " --package-manager " ++ packageManager.name) <$> waspCliNew appName starterTemplate
 
 waspCliCompletion :: ShellCommandBuilder context ShellCommand
 waspCliCompletion = return "$WASP_CLI_CMD completion"
@@ -432,6 +440,11 @@ createTestWaspProject :: StarterTemplate -> ShellCommandBuilder TestContext Shel
 createTestWaspProject template = do
   context <- ask
   waspCliNew context.waspProjectContext.waspProjectName template
+
+createTestWaspProjectWithPackageManager :: PackageManager -> StarterTemplate -> ShellCommandBuilder TestContext ShellCommand
+createTestWaspProjectWithPackageManager packageManager template = do
+  context <- ask
+  waspCliNewWithPackageManager packageManager context.waspProjectContext.waspProjectName template
 
 assertCommandOutputContains ::
   ShellCommandBuilder context ShellCommand ->
