@@ -6,6 +6,7 @@ description: Actions create and update data in Wasp. Declare one in the spec, im
 
 import { CardLink } from '@site/src/components/CardLink';
 import SuperjsonNote from './_superjson-note.md';
+import NoTimeoutNote from './_no-timeout-note.md';
 import ReferencingCodeFromSrcNote from '../../../_referencing-code-from-src-note.md';
 
 # Actions
@@ -351,9 +352,7 @@ When using Actions on the client, you'll most likely want to use them inside a c
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
-:::note Long-running work
-There is no default timeout, so Action calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
-:::
+<NoTimeoutNote operation="Action" />
 
 #### Using Actions on the server
 

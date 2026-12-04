@@ -6,6 +6,7 @@ description: "Use Queries to fetch data in a Wasp app: declare a query in the sp
 
 import { CardLink } from '@site/src/components/CardLink';
 import SuperjsonNote from './_superjson-note.md';
+import NoTimeoutNote from './_no-timeout-note.md';
 import ReferencingCodeFromSrcNote from '../../../_referencing-code-from-src-note.md';
 
 # Queries
@@ -253,9 +254,7 @@ Wasp authenticates the logged-in user in the background.
   </TabItem>
 </Tabs>
 
-:::note Long-running work
-There is no default timeout, so Query calls will wait for the server's response for as long as the browser allows. However, for work that can take a long time, consider using a [Job](../../jobs.md) instead.
-:::
+<NoTimeoutNote operation="Query" />
 
 #### Using Queries on the server
 
