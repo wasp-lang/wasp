@@ -15,6 +15,7 @@ import Data.Functor ((<&>))
 import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
 import System.Timeout (timeout)
+import Wasp.Util (secondsToMicroSeconds)
 
 {-
   Why are we doing this?
@@ -77,6 +78,6 @@ tryGettingConfirmationWithTimeout prompter message requiredAnswer timeoutSeconds
   timeout timeoutMicroseconds (tryGettingConfirmation prompter message requiredAnswer)
     <&> fromMaybe (Left Timeout)
   where
-    timeoutMicroseconds = timeoutSeconds * 10 ^ (6 :: Int)
+    timeoutMicroseconds = secondsToMicroSeconds timeoutSeconds
 
 data ConfirmationError = Timeout | WrongAnswer String
