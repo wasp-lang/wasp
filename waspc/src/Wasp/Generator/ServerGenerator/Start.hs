@@ -70,14 +70,13 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
       isServerRunning <- isNothing <$> UnliftIO.poll server
       let runningServerRunConfig = if isServerRunning then upToDateServerRunConfig else Nothing
 
-      case (runningServerRunConfig, serverUpdate) of
-        (_, StopServer) -> waitForChanges
-        (Nothing, ApplyServerEffect compileStartTime projectRunConfig _) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (Just _, ApplyServerEffect compileStartTime projectRunConfig RebundleAndRestartServer) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (Just _, ApplyServerEffect _ projectRunConfig RestartServer) -> restartServer projectRunConfig
-        (Just serverRunConfig, ApplyServerEffect _ projectRunConfig NoChange)
-          | projectRunConfig /= serverRunConfig -> restartServer projectRunConfig
-          | otherwise -> produceNextServerJob server upToDateServerRunConfig
+      case serverUpdate of
+        StopServer -> waitForChanges
+        ApplyServerEffect compileStartTime projectRunConfig compileServerEffect ->
+          case serverEffectOnRunningServer runningServerRunConfig projectRunConfig compileServerEffect of
+            RebundleAndRestartServer -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
+            RestartServer -> restartServer projectRunConfig
+            NoChange -> produceNextServerJob server upToDateServerRunConfig
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
@@ -149,6 +148,19 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
 
     serverDir = generatedAppDir </> Common.serverRootDirInGeneratedAppDir
     waspProjectDir = generatedAppDir </> waspProjectDirFromGeneratedAppDir
+
+-- | What the running server needs, given the run config it started with (if
+-- it's up to date), for a compile with the given run config and effect.
+serverEffectOnRunningServer :: Maybe ProjectRunConfig -> ProjectRunConfig -> ServerEffect -> ServerEffect
+serverEffectOnRunningServer runningServerRunConfig compileRunConfig compileServerEffect =
+  case runningServerRunConfig of
+    -- No up-to-date server is running, so it needs a fresh bundle.
+    Nothing -> RebundleAndRestartServer
+    -- The server gets its env vars from the run config, so it has to restart to
+    -- get the new ones.
+    Just serverRunConfig
+      | serverRunConfig /= compileRunConfig -> max RestartServer compileServerEffect
+      | otherwise -> compileServerEffect
 
 -- | What the compiles that `startServer` hasn't handled yet, newest first,
 -- require of the server.
