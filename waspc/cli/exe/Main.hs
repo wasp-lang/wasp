@@ -62,7 +62,6 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
         ("new" : newArgs) -> Command.Call.New newArgs
         ("dev" : devArgs) -> Command.Call.Dev devArgs
-        ("start" : "db" : startDbArgs) -> Command.Call.DeprecatedStartDb startDbArgs
         ("start" : startArgs) -> Command.Call.DeprecatedStart startArgs
         ["clean"] -> Command.Call.Clean
         ["install"] -> Command.Call.Install
@@ -93,8 +92,6 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
     Command.Call.Dev devArgs -> runCommand $ dev devArgs
     Command.Call.DeprecatedStart startArgs ->
       runCommand $ warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
-    Command.Call.DeprecatedStartDb startDbArgs ->
-      runCommand $ warnDeprecatedCommand "wasp start db" "wasp db start" >> Command.Db.Start.start startDbArgs
     Command.Call.Clean -> runCommand clean
     Command.Call.Install -> runCommand install
     Command.Call.Compile -> runCommand compileCommand
@@ -172,7 +169,9 @@ printUsage =
         cmd   "    uninstall [--force]   Removes Wasp from your system.",
         TextStyle.styleTitle "  IN PROJECT",
         cmd   "    dev [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
+              "        [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                          Runs Wasp app in development mode, watching for file changes.",
+              "                          Starts the managed development database if the app needs it and it isn't running.",
               "                          Optionally specify the ports the client and the server run on.",
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
@@ -199,7 +198,6 @@ printUsage =
         TextStyle.styleTitle "EXAMPLES",
               "  wasp new MyApp",
               "  wasp dev",
-              "  wasp db start",
               "  wasp db migrate-dev",
               "",
         TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
@@ -250,8 +248,7 @@ printDbUsage =
               "  start [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                               Starts managed development database for you.",
               "                               Optionally specify a custom port, Docker image, or Docker volume mount path.",
-              "                               If the port is not specified, Wasp picks the first free port when the default one is taken.",
-              "                               `wasp start db` is a deprecated alias for this command."
+              "                               If the port is not specified, Wasp picks the first free port when the default one is taken."
         ],
         cmd   "  reset [args]                 Drops all data and tables from development database and re-applies all migrations.",
         cmd   "  seed [name]                  Executes a db seed function (specified via app.db.seeds).",
@@ -270,6 +267,10 @@ printDbUsage =
               "  studio [--port <port>]       GUI for inspecting your database.",
               "                               If the port is not specified, Wasp picks a free port."
         ],
+              "",
+              "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as start for it:",
+              "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp db migrate-dev",

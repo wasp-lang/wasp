@@ -46,7 +46,9 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 ### `wasp dev`
 
-`wasp start` is now called `wasp dev`, like the development command of most other tools. `wasp start db` is now `wasp db start`, which already existed. The old commands still work, but are deprecated and will be removed in a future version.
+`wasp start` is now called `wasp dev`, like the development command of most other tools. The old command still works, but is deprecated and will be removed in a future version.
+
+`wasp start db` is gone. `wasp dev` and the `wasp db` commands now start the development database for you when needed, and `wasp db start` still starts it on its own.
 
 ## How to migrate?
 
@@ -675,7 +677,9 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 ### 16. Use `wasp dev` instead of `wasp start`
 
-Run your app with `wasp dev` from now on, and your dev database with `wasp db start`. If you have scripts, READMEs, or AI agent instructions that mention `wasp start` or `wasp start db`, update them too. The old commands keep working for now, but they print a deprecation warning.
+Run your app with `wasp dev` from now on. If you have scripts, READMEs, or AI agent instructions that mention `wasp start`, update them too. `wasp start` keeps working for now, but it prints a deprecation warning.
+
+`wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
 
 ### 17. Enjoy your updated Wasp app
 

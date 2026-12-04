@@ -4,7 +4,6 @@ data Call
   = New Arguments
   | Dev Arguments
   | DeprecatedStart Arguments -- old name of 'Dev'
-  | DeprecatedStartDb Arguments -- old name of `wasp db start`
   | Clean
   | Install
   | Uninstall Arguments
