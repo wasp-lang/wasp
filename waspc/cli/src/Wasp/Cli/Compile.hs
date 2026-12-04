@@ -11,7 +11,7 @@ import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..), ProjectLockData (..), WaspProcessId)
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (secondsToMicroSeconds)

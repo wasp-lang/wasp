@@ -16,8 +16,8 @@ import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls)
-import Wasp.Cli.ProjectLock.Data (WaspProcessId, WatcherStatus (..), startingWatcherStatus)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..), watcherStatusAfter)
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..), WaspProcessId, startingGeneratedAppStatus)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), initialServerStatus)
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
@@ -28,7 +28,7 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     -- | 'Nothing' until the initial compile finishes.
     urls :: Maybe DevUrls,
-    generatedApp :: WatcherStatus,
+    generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
     -- | 'Nothing' until the first successful recompile.
     lastSuccessfulCompileStartedAt :: Maybe UTCTime
@@ -46,7 +46,7 @@ instance ToJSON DevStatus where
 instance Inspectable DevStatus where
   inspect devStatus =
     [ InspectionEntry "wasp start" [("PID", show devStatus.pid)],
-      InspectionEntry "Generated app" [("Status", showWatcherStatus devStatus.generatedApp)],
+      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
       InspectionEntry "Server" $
         [ ("Status", showServerStatus devStatus.server),
           ("Up to date", showYesNo $ isServerUpToDate devStatus)
@@ -55,9 +55,9 @@ instance Inspectable DevStatus where
     ]
       ++ maybe [] inspect devStatus.urls
     where
-      showWatcherStatus Compiling = "Compiling"
-      showWatcherStatus UpToDate = "Up to date"
-      showWatcherStatus CompilationFailed = "Compilation failed"
+      showGeneratedAppStatus Compiling = "Compiling"
+      showGeneratedAppStatus UpToDate = "Up to date"
+      showGeneratedAppStatus CompilationFailed = "Compilation failed"
 
       showServerStatus (ServerRunning _) = "Running"
       showServerStatus (ServerUpdating _) = "Updating"
@@ -79,7 +79,7 @@ makeInitialDevStatus pid =
   DevStatus
     { pid,
       urls = Nothing,
-      generatedApp = startingWatcherStatus,
+      generatedApp = startingGeneratedAppStatus,
       server = initialServerStatus,
       lastSuccessfulCompileStartedAt = Nothing
     }
@@ -92,8 +92,8 @@ recordWatcherEvent watcherEvent devStatus = case watcherEvent of
   Compiled (SuccessfulCompile _ compileChanges) -> withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
   _ -> withGeneratedAppStatus
   where
-    withGeneratedAppStatus = case watcherStatusAfter watcherEvent of
-      Just watcherStatus -> devStatus {generatedApp = watcherStatus}
+    withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
+      Just generatedAppStatus -> devStatus {generatedApp = generatedAppStatus}
       Nothing -> devStatus
 
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus

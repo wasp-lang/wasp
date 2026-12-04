@@ -3,8 +3,8 @@
 
 module Wasp.Cli.ProjectLock.Data
   ( ProjectLockData (..),
-    WatcherStatus (..),
-    startingWatcherStatus,
+    GeneratedAppStatus (..),
+    startingGeneratedAppStatus,
     WaspProcessId,
   )
 where
@@ -17,14 +17,14 @@ type WaspProcessId = Integer
 -- | Information for the other processes that find the project locked.
 data ProjectLockData = ProjectLockData
   { pid :: WaspProcessId,
-    watcherStatus :: Maybe WatcherStatus
+    watcherStatus :: Maybe GeneratedAppStatus
   }
   deriving (Generic, FromJSON, ToJSON)
 
-data WatcherStatus = Compiling | UpToDate | CompilationFailed
+data GeneratedAppStatus = Compiling | UpToDate | CompilationFailed
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 -- | The first thing a watcher does is compile the project, so it starts out
 -- as 'Compiling'.
-startingWatcherStatus :: WatcherStatus
-startingWatcherStatus = Compiling
+startingGeneratedAppStatus :: GeneratedAppStatus
+startingGeneratedAppStatus = Compiling

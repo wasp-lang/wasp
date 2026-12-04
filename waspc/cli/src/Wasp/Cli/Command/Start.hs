@@ -27,11 +27,11 @@ import Wasp.Cli.DevStatus.Urls (makeDevUrls)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, setGeneratedAppStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..), watcherStatusAfter)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
 import qualified Wasp.Generator
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
@@ -132,7 +132,7 @@ withDevStatus action = do
 
 reportWatcherEvent :: ProjectLock -> ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
 reportWatcherEvent projectLock serverInbox devStatusHandle watcherEvent = do
-  mapM_ (setWatcherStatus projectLock) $ watcherStatusAfter watcherEvent
+  mapM_ (setGeneratedAppStatus projectLock) $ generatedAppStatusAfter watcherEvent
   mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
   updateDevStatus devStatusHandle $ recordWatcherEvent watcherEvent
   where

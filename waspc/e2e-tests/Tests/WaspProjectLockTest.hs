@@ -15,7 +15,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..), ProjectLockData (..))
 
 waspProjectLockTest :: Test
 waspProjectLockTest =
@@ -80,14 +80,14 @@ waspProjectLockTest =
                   -- it to finish, and gives up after a while.
                   return $ assertWaspDbMigrateDevFailsWith "is working on this project right now.",
                   return $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setLockFileWatcherStatus CompilationFailed,
+                  return $ setLockFileGeneratedAppStatus CompilationFailed,
                   return $ assertWaspDbMigrateDevFailsWith "is running for this project, but it failed to compile it.",
                   -- While the watcher compiles, the db command waits for it, and
                   -- goes on without compiling once the watcher is done.
-                  return $ setLockFileWatcherStatus Compiling,
+                  return $ setLockFileGeneratedAppStatus Compiling,
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setLockFileWatcherStatus UpToDate,
+                  return $ setLockFileGeneratedAppStatus UpToDate,
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
                   return releaseLockAndAwaitWaspInstall
@@ -159,8 +159,8 @@ waspProjectLockTest =
     -- NOTE: The redirection rewrites the lock file in place. That's important
     -- because the OS-level lock is tied to the file itself, so replacing the
     -- file with a new one would leave us with an unlocked lock file.
-    setLockFileWatcherStatus :: WatcherStatus -> ShellCommand
-    setLockFileWatcherStatus watcherStatus =
+    setLockFileGeneratedAppStatus :: GeneratedAppStatus -> ShellCommand
+    setLockFileGeneratedAppStatus watcherStatus =
       ( "WASP_E2E_LOCK_FILE_CONTENTS=$(jq -c --argjson watcherStatus '"
           ++ BLC.unpack (Aeson.encode watcherStatus)
           ++ "' '.watcherStatus = $watcherStatus' .wasp/.projectlock)"
