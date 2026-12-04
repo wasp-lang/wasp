@@ -26,7 +26,7 @@ import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, compileCommandError, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -185,11 +185,8 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatWarnings warnings)
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map (.description) warnings)
   throwIfAnalysisFailed appSpecOrErrors
-  where
-    compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
-    formatWarnings = intercalate "\n" . map (("- " ++) . (.description))
 
 -- | The warnings are not a part of the error, because they have already been
 -- reported.

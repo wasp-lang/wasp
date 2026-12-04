@@ -14,7 +14,7 @@ import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, errorToolOutput, getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, errorToolOutput, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -130,11 +130,19 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration migrationError = do
+      (message, toolOutput) <-
+        if _isHeadlineLeftOut migrationError
+          then do
+            console <- getConsole
+            liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
+            liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
+            return (_errorTitle migrationError, Nothing)
+          else return (_errorTitle migrationError ++ ": " ++ errorMessage migrationError, errorToolOutput migrationError)
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (_errorTitle migrationError ++ ": " ++ errorMessage migrationError)
-          (errorToolOutput migrationError)
+          message
+          toolOutput
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
