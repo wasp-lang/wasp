@@ -124,7 +124,7 @@ function bumpPackageJsonVersion(dir: string, nextVersion: string): void {
 // `rebuildDevPackages` go away.
 //
 // The Wasp projects in this repo depend on the dev Wasp npm package tarballs
-// (see `tasks/build/dev-packages.ts`), whose file names carry the version.
+// (see `mise-tasks/build/dev-packages.ts`), whose file names carry the version.
 function bumpWaspProjectVersion(projectDir: string, nextVersion: string): void {
   const packageJsonPath = join(projectDir, "package.json");
   const packageJsonContent = readFileSync(packageJsonPath, "utf-8");
