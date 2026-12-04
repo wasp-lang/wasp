@@ -13,6 +13,8 @@ module Wasp.Cli.Command
     reportCommandError,
     reportErrorsIfAny,
     reportWarningsIfAny,
+    compilationWarningsTitle,
+    formatErrorOrWarningMessages,
     abortCommand,
 
     -- * Requirements
@@ -174,11 +176,11 @@ reportCommandError reporter cmdError = case _compileSummary cmdError of
     reportWarningsIfAny reporter $ _warnings cmdError
     reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
 
-reportErrorsIfAny :: Reporter -> [String] -> IO ()
-reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
-
-reportWarningsIfAny :: Reporter -> [String] -> IO ()
+reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
 reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails
+
+reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
+reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
 
 -- | The compiler describes an error or a warning with a single text, whose
 -- first line says what it is about.
@@ -186,6 +188,12 @@ splitIntoHeadlineAndDetails :: String -> (String, String)
 splitIntoHeadlineAndDetails text = (headline, dropWhile (== '\n') details)
   where
     (headline, details) = break (== '\n') $ trim text
+
+formatErrorOrWarningMessages :: [String] -> String
+formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
+
+compilationWarningsTitle :: String
+compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
