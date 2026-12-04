@@ -155,7 +155,8 @@ npmDepsFromWasp spec =
     N.NpmDepsForPackage
       { -- TODO(#4824): The generated server stops being an npm workspace once
         -- it lists no dependencies. For that, the optional ones (WebSockets)
-        -- move to the user's project and the Wasp libs to @wasp/wasp.
+        -- move to the user's project, and the Wasp libs become packages that
+        -- @wasp/wasp brings.
         N.dependencies =
           depsRequiredByWebSockets spec
             ++ waspLibsNpmDeps,

@@ -174,10 +174,11 @@ npmDepsForSdk spec =
   N.NpmDepsForPackage
     { -- TODO(#4824): The generated SDK stops being an npm workspace once it
       -- lists no dependencies. For that, the optional ones (e.g. for email or
-      -- WebSockets) move to the user's project, and the rest to @wasp/wasp.
+      -- WebSockets) move to the user's project, and the rest to the packages
+      -- that @wasp/wasp brings.
       --
       -- Only the dependencies that depend on the app. The core ones are peer
-      -- dependencies of @wasp/wasp.
+      -- dependencies of the packages that @wasp/wasp brings.
       N.dependencies =
         depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
