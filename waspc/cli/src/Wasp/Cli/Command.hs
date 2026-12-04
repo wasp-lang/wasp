@@ -48,7 +48,7 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.List (intercalate)
 import Data.Maybe (isJust, mapMaybe)
-import qualified Data.Text as T
+import Data.String (fromString)
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -77,7 +77,7 @@ runCommand console cmd =
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $
+      console.writeRawOutput Stdout . fromString . (++ "\n") $
         "\nThis is a bug in Wasp. Please report it at "
           ++ newIssueUrl
           ++ " and include the following error:\n"
