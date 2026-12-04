@@ -11,5 +11,6 @@ Listening for file changes...
 Starting the app...
   Client: <ESC>[33mhttp://localhost:31110/<ESC>[39m
   Server: <ESC>[33mhttp://localhost:31111/<ESC>[39m
+  Managed dev database: <ESC>[33mfile:./dev.db<ESC>[39m
 [exit code]
 130
