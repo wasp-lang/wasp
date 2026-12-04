@@ -1,73 +1,81 @@
 # Packages
 
-TypeScript packages of the Wasp monorepo:
+TypeScript packages of the Wasp monorepo.
+The most important ones are:
 
-- `wasp/` -> `@wasp/wasp`, the package Wasp projects depend on. It pins the other Wasp packages to the same version. Published to npm.
-- `cli/` -> `@wasp/cli`, the `wasp` executable wrapper. It brings `@wasp/deploy` and `@wasp/studio`. `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
-- `server/`, `client/`, `sdk/` -> `@wasp/server`, `@wasp/client` and `@wasp/sdk`, the packages that the three parts of a Wasp app need. See [below](#the-peer-dependencies-of-wasp). Published to npm.
-- `spec/` -> `@wasp/spec`, the package that exports the Wasp Spec, which users import in `main.wasp.ts`. Published to npm.
-- `deploy/`, `studio/` -> `@wasp/deploy` and `@wasp/studio`, the implementations of `wasp deploy` and `wasp studio`. Published to npm.
-- `libs/` -> Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
-- `wasp-app-runner/` -> CLI for running Wasp apps in e2e tests. Published to npm.
+- `@wasp/wasp`
+  - The package Wasp projects depend on. It pins every other core Wasp package to its own version, which is also the Wasp compiler's version.
+- `@wasp/cli`
+  - The `wasp` executable wrapper. It also brings `@wasp/deploy` and `@wasp/studio`.
+  - `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
+- `@wasp/server`, `@wasp/client` and `@wasp/sdk`
+  - They each list the packages that a part of every Wasp app needs. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
+- `@wasp/spec`
+  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
+- `libs/`
+  - The Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
 
-Together with `waspc/tools`, these form the repo's pnpm workspace
-(`pnpm-workspace.yaml` at the repo root). Run `pnpm install` at the repo root once; the build scripts
-below do it for you.
+Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
-`waspc` expects the libs under `waspc/data/Generator/libs/`, and Wasp projects in this repo
-depend on the dev tarballs under `waspc/.dev-packages/`. Both are build outputs (gitignored):
+`waspc` expects the libs under `waspc/data/Generator/libs/`, and Wasp projects in this repo depend on the dev tarballs under `waspc/.dev-packages/`. Both are gitignored build outputs:
 
 - `mise run build:libs` builds each lib and packs it into `waspc/data/Generator/libs/<name>/`.
-- `mise run build:dev-packages` builds and packs `wasp` and the packages it brings into
-  `waspc/.dev-packages/`.
+- `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into `waspc/.dev-packages/`.
 
-Then use `mise run wasp-cli` as normal, or `mise run install` and then `wasp-cli`. A globally
-installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` for `wasp-cli new`,
-so that the new project depends on the dev packages, and for `wasp-cli build`, so that the Docker
-build gets them. `mise run install` prints the exact value.
+> [!WARNING]
+> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It forces `npm` to reinstall the dev tarballs.
 
-### Adding a new package that `waspc` runs
+### Using the dev Wasp through mise
 
-Create a directory in this folder with a `build` script in `package.json` that compiles to
-`dist/`. Then add the package to:
+Run `mise run wasp-cli <args>`. It finds the dev packages by itself.
 
-- `pnpm-workspace.yaml`
-- the `dependencies` of `cli/package.json`. The repo's TS tooling reads the package list from
-  there and from `wasp/package.json` (see `waspc/tools/packages/utils.ts`).
-- the `overrides` of the example apps
+### Installing the dev Wasp globally
 
-Give `@wasp/cli` a run script for the package in `cli/src/` (see `run-deploy.ts`), export it from
-`cli/package.json`, and add it to `WaspNpmPackageScript` in `Wasp.Project.WaspNpmPackage`.
+Run `mise run install`, then use `wasp-cli`.
+
+A globally installed `wasp-cli` needs `WASP_DEV_PACKAGES_DIR=<repo>/waspc/.dev-packages` for:
+
+- `wasp-cli new`, so that the new project depends on the dev packages.
+- `wasp-cli build`, so that the Docker build gets them.
+
+`mise run install` prints the exact value.
+
+### Creating a new `@wasp/` package that `waspc` runs
+
+To add a new package:
+
+1. Create a directory in this folder, named like the package without the `@wasp/` scope.
+2. Write the package itself.
+3. Make sure the package's `package.json` has a `build` script that compiles to `dist/`.
+
+Then add the package to:
+
+- `pnpm-workspace.yaml`.
+- The `dependencies` of `cli/package.json`.
+- The `overrides` of the example apps (dev tarballs).
+
+So that `waspc` can run it:
+
+- Give `@wasp/cli` a run script for it in `cli/src/` (see `run-deploy.ts`).
+- Export it from `cli/package.json`.
+- Add it to `WaspNpmPackageScript` in `Wasp.Project.WaspNpmPackage`.
 
 ### The peer dependencies of Wasp
 
-`server/`, `client/` and `sdk/` (`@wasp/server`, `@wasp/client` and `@wasp/sdk`) each list the
-packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp`
-has all three as `peerDependencies` too. That way npm installs them next to `@wasp/wasp` and
-checks their peers against the versions the project lists. As regular dependencies, npm would
-install a second copy of a conflicting package under `@wasp/wasp`, without an error.
+`@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-The generated code is in the project's `.wasp/out/`, outside of `node_modules`, so it has no
-dependencies of its own. npm installs these peers into the project, where that code finds them.
-
-TODO: The three packages only list the peer dependencies for now. Move the code that imports
-them there, and make the ones only Wasp imports regular dependencies.
+TODO: The three packages only list the peer dependencies for now. Move the code that imports them there, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
-- `@prisma/client` and `prisma` must have the same version. Also update
-  `waspc/data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts`.
-- `react` and `react-dom` must have the same range. Also update `react` in the libs that list it
-  (`libs/*/package.json`).
-- `@types/react` and `@types/react-dom` follow React's major version. Also update `@types/react`
-  in the libs that list it.
+- `@prisma/client` and `prisma` must have the same version. Also update `waspc/data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts`.
+- `react` and `react-dom` must have the same range.
+- `@types/react` and `@types/react-dom` follow React's major version.
 - `@types/express` and `@types/express-serve-static-core` must have the same range.
-- Add a new one to the package of each part that imports it, with the same range.
+- Always remember to update the package in ALL `@wasp/` packages and libs that list it.
 
 ## CI builds and release
 
-CI runs the same build scripts, and `waspc/tools/make_binary_package.sh` copies the data files
-into the release archive. `scripts/pack-published-packages.sh` packs the packages that get
-published to npm with the same version as the Wasp CLI.
+CI runs the same build scripts, and `waspc/tools/make_binary_package.sh` copies the data files into the release archive. `scripts/pack-published-packages.sh` packs the packages that get published to npm with the same version as the Wasp CLI.
