@@ -5,7 +5,7 @@ module Wasp.Cli.WatcherEvent
 where
 
 import Data.Time.Clock (UTCTime)
-import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 data WatcherEvent

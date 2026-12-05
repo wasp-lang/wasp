@@ -27,11 +27,10 @@ import Wasp.Cli.DevStatus.Urls (makeDevUrls)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, setGeneratedAppStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import qualified Wasp.Generator
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
@@ -47,7 +46,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
 start :: Arguments -> Command ()
 start = withArguments startArgsParser $ \args ->
-  ProjectLock.acquireWatcher $ \projectLock -> withDevStatus $ \devStatusHandle -> do
+  ProjectLock.acquireExclusive $ withDevStatus $ \devStatusHandle -> do
     -- We check for the news only in `wasp start`, and only periodically,
     -- to avoid being too aggressive. Specifically:
     --   - We don't run it in other `wasp` commands because we don't want to
@@ -92,7 +91,7 @@ start = withArguments startArgsParser $ \args ->
         -- 'watch') once jobs from 'start' quiet down a bit.
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
-        let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent projectLock serverInbox devStatusHandle
+        let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent serverInbox devStatusHandle
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (updateDevStatus devStatusHandle . recordServerStatus) (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -130,9 +129,8 @@ withDevStatus action = do
   processId <- liftIO getCurrentPid
   withDevStatusHandle waspProjectDir (makeInitialDevStatus $ fromIntegral processId) action
 
-reportWatcherEvent :: ProjectLock -> ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
-reportWatcherEvent projectLock serverInbox devStatusHandle watcherEvent = do
-  mapM_ (setGeneratedAppStatus projectLock) $ generatedAppStatusAfter watcherEvent
+reportWatcherEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
+reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
   mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
   updateDevStatus devStatusHandle $ recordWatcherEvent watcherEvent
   where

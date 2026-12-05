@@ -3,7 +3,7 @@ module Wasp.Cli.ProjectLock.Handle
     acquireProjectLock,
     releaseProjectLock,
     isProjectLockHeld,
-    setGeneratedAppStatus,
+    readProjectLockData,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
   )
@@ -19,7 +19,7 @@ import qualified StrongPath as SP
 import qualified System.Directory as Directory
 import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 import System.Process (getCurrentPid)
-import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus, ProjectLockData (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
 -- | This file has some information about any process currently running in the
@@ -52,44 +52,40 @@ newtype ProjectLock = ProjectLock Handle
 -- for an example.
 acquireProjectLock ::
   Path' Abs (Dir WaspProjectDir) ->
-  Maybe GeneratedAppStatus ->
   IO (Either (Maybe ProjectLockData) ProjectLock)
-acquireProjectLock waspProjectDir initialGeneratedAppStatus = do
+acquireProjectLock waspProjectDir = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
   lockFileHandle <- openFile (SP.fromAbsFile lockFilePath) ReadWriteMode
   Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
     True -> do
       let projectLock = ProjectLock lockFileHandle
-      writeProjectLockData projectLock initialGeneratedAppStatus
+      writeProjectLockData projectLock
       return $ Right projectLock
     False -> do
       hClose lockFileHandle
-      Left <$> readProjectLockData
+      Left <$> readProjectLockData waspProjectDir
   where
     lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
 
-    -- NOTE: We treat the data as unknown if we can't read or parse the file.
-    -- That can happen if the owner is in the middle of rewriting it, or on
-    -- Windows, where the lock stops other processes from reading the file.
-    readProjectLockData :: IO (Maybe ProjectLockData)
-    readProjectLockData =
-      try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
-        Left (_ :: IOException) -> return Nothing
-        Right contents -> return $ Aeson.decodeStrict contents
+-- NOTE: We treat the data as unknown if we can't read or parse the file.
+-- That can happen if the owner is in the middle of rewriting it, or on
+-- Windows, where the lock stops other processes from reading the file.
+readProjectLockData :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe ProjectLockData)
+readProjectLockData waspProjectDir =
+  try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
+    Left (_ :: IOException) -> return Nothing
+    Right contents -> return $ Aeson.decodeStrict contents
+  where
+    lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
 
--- | Tells other processes about the state of the generated app right now, by
--- rewriting our info in the lock file.
-setGeneratedAppStatus :: ProjectLock -> GeneratedAppStatus -> IO ()
-setGeneratedAppStatus projectLock = writeProjectLockData projectLock . Just
-
-writeProjectLockData :: ProjectLock -> Maybe GeneratedAppStatus -> IO ()
-writeProjectLockData (ProjectLock lockFileHandle) watcherStatus = do
+writeProjectLockData :: ProjectLock -> IO ()
+writeProjectLockData (ProjectLock lockFileHandle) = do
   processId <- getCurrentPid
   hSetFileSize lockFileHandle 0
   hSeek lockFileHandle AbsoluteSeek 0
   BL.hPut lockFileHandle
     $ Aeson.encode
-    $ ProjectLockData {pid = fromIntegral processId, watcherStatus}
+    $ ProjectLockData {pid = fromIntegral processId}
   hFlush lockFileHandle
 
 releaseProjectLock :: ProjectLock -> IO ()

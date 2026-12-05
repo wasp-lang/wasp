@@ -9,7 +9,7 @@ import Wasp.Cli.Command (Command, CommandError (..), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus.Data (DevStatus)
-import Wasp.Cli.DevStatus.File (readDevStatusFile)
+import Wasp.Cli.DevStatus.File (readDevStatusFile, readDevStatusOfLockHolder)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 
 statusShowSubcommand :: ShowSubcommand
@@ -28,8 +28,13 @@ getDevStatus = do
   isProjectLockHeld <- ProjectLock.isHeld
   maybeDevStatus <-
     if isProjectLockHeld
-      then liftIO $ readDevStatusFile waspProjectDir
+      then ProjectLock.readHolder >>= liftIO . readDevStatus waspProjectDir
       else return Nothing
   maybe (throwError noDevSessionError) return maybeDevStatus
   where
+    -- We can't tell who holds the lock on Windows, where a locked file can't
+    -- be read.
+    readDevStatus waspProjectDir Nothing = readDevStatusFile waspProjectDir
+    readDevStatus waspProjectDir (Just lockHolder) = readDevStatusOfLockHolder waspProjectDir lockHolder
+
     noDevSessionError = CommandError "No dev session running" "`wasp start` is not running for this project."

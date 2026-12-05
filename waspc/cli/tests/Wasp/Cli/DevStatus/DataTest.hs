@@ -8,8 +8,8 @@ import Network.URI (parseURI)
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
-import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..))
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
