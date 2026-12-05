@@ -45,7 +45,7 @@ This is an example Wasp app that supports:
 5. Start the server with:
 
    ```bash
-   wasp start --db-image pgvector/pgvector:pg18
+   wasp dev --db-image pgvector/pgvector:pg18
    ```
 
 Wasp starts the development database automatically. Pass `--db-image pgvector/pgvector:pg18` to each command that starts the database.

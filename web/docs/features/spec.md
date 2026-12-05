@@ -161,7 +161,7 @@ All spec files should have the `.wasp.ts` extension, so they are included in the
 
 Wasp sets the `NODE_ENV` environment variable based on which command you use to run Wasp:
 
-- `"development"` during `wasp start` (and some other commands that compile the project, like `wasp db migrate-dev`).
+- `"development"` during `wasp dev` (and some other commands that compile the project, like `wasp db migrate-dev`).
 - `"production"` during `wasp build`.
 
 Because the Wasp Spec is just TypeScript, you can read this variable to switch config values per environment:

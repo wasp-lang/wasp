@@ -11,7 +11,7 @@ The deployed version of this example can be found at https://waspleau-app-client
 
 1. `wasp install` to install the project dependencies.
 2. `wasp db migrate-dev` to migrate the database.
-3. `wasp start` to run the app.
+3. `wasp dev` to run the app.
 
 Wasp starts the development database automatically.
 
