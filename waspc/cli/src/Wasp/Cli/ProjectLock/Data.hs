@@ -4,6 +4,7 @@
 module Wasp.Cli.ProjectLock.Data
   ( ProjectLockData (..),
     WatcherStatus (..),
+    startingWatcherStatus,
     WaspProcessId,
   )
 where
@@ -21,4 +22,9 @@ data ProjectLockData = ProjectLockData
   deriving (Generic, FromJSON, ToJSON)
 
 data WatcherStatus = Compiling | UpToDate | CompilationFailed
-  deriving (Generic, FromJSON, ToJSON)
+  deriving (Show, Eq, Generic, FromJSON, ToJSON)
+
+-- | The first thing a watcher does is compile the project, so it starts out
+-- as 'Compiling'.
+startingWatcherStatus :: WatcherStatus
+startingWatcherStatus = Compiling

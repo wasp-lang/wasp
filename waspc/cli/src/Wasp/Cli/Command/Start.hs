@@ -9,6 +9,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
+import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (compile, reportWarningsAndErrorsIfAny)
@@ -20,12 +21,16 @@ import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
 import Wasp.Cli.Command.Watch (watch)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
+import Wasp.Cli.DevStatus.Data (makeDevUrls, makeInitialDevStatus, recordDevUrls, recordWatcherEvent)
+import Wasp.Cli.DevStatus.Handle (DevStatusHandle, updateDevStatus, withDevStatusHandle)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..), watcherStatusAfter)
 import qualified Wasp.Generator
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
@@ -41,7 +46,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
 start :: Arguments -> Command ()
 start = withArguments startArgsParser $ \args ->
-  ProjectLock.acquireWatcher $ \projectLock -> do
+  ProjectLock.acquireWatcher $ \projectLock -> withDevStatus $ \devStatusHandle -> do
     -- We check for the news only in `wasp start`, and only periodically,
     -- to avoid being too aggressive. Specifically:
     --   - We don't run it in other `wasp` commands because we don't want to
@@ -67,6 +72,7 @@ start = withArguments startArgsParser $ \args ->
       -- rest of the run config follows the latest compile.
       let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
       projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+      liftIO $ updateDevStatus devStatusHandle $ recordDevUrls $ makeDevUrls projectRunConfig
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
@@ -85,7 +91,7 @@ start = withArguments startArgsParser $ \args ->
         -- 'watch') once jobs from 'start' quiet down a bit.
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
-        let watchWaspProjectSource = watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig $ ServerGenerator.Start.notifyServer serverInbox
+        let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent projectLock serverInbox devStatusHandle
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -116,6 +122,24 @@ start = withArguments startArgsParser $ \args ->
           console.writeRawOutput Stdout "\n"
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
+
+withDevStatus :: (DevStatusHandle -> Command a) -> Command a
+withDevStatus action = do
+  InWaspProject waspProjectDir <- require
+  processId <- liftIO getCurrentPid
+  withDevStatusHandle waspProjectDir (makeInitialDevStatus $ fromIntegral processId) action
+
+reportWatcherEvent :: ProjectLock -> ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
+reportWatcherEvent projectLock serverInbox devStatusHandle watcherEvent = do
+  mapM_ (setWatcherStatus projectLock) $ watcherStatusAfter watcherEvent
+  mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
+  updateDevStatus devStatusHandle $ recordWatcherEvent watcherEvent
+  where
+    serverEvent = case watcherEvent of
+      FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
+      Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
+      WatchStarted -> Nothing
+      ChangeDetected -> Nothing
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

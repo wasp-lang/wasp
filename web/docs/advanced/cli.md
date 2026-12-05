@@ -52,6 +52,7 @@ COMMANDS
     dockerfile            Prints the contents of the Wasp generated Dockerfile.
     show spec [--json]    Prints an overview of your app: routes, pages, queries, actions, and more.
     show build [--json]   Prints information about your app's current build.
+    show status [--json]  Prints the status of the running `wasp start` session.
     studio [--port <port>]
                           (experimental) GUI for inspecting your Wasp app.
                           If the port is not specified, Wasp picks a free port.
@@ -157,6 +158,7 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 - `wasp deps` lists the dependencies that Wasp uses in your project.
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
+- `wasp show status` prints the status of the `wasp start` running for your project: its PID, the client and server URLs, and whether the app is compiling, up to date, or failed to compile. It fails if `wasp start` isn't running. It also supports the `--json` flag.
 - `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
 ### Database Commands

@@ -2,6 +2,7 @@ module Wasp.Cli.ProjectLock
   ( acquireExclusive,
     acquireWatcher,
     acquire,
+    isHeld,
     WaspProcessId,
     describeLockHolder,
     WaspProjectLockfile,
@@ -14,11 +15,12 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..), startingWatcherStatus)
 import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
     acquireProjectLock,
+    isProjectLockHeld,
     projectLockFileInWaspProjectDir,
     releaseProjectLock,
   )
@@ -39,7 +41,7 @@ acquireExclusive action =
 -- 'Wasp.Cli.ProjectLock.Handle.setWatcherStatus'.
 acquireWatcher :: (ProjectLock -> Command a) -> Command a
 acquireWatcher action =
-  acquire (Just Compiling) $ \case
+  acquire (Just startingWatcherStatus) $ \case
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right projectLock -> action projectLock
 
@@ -56,6 +58,11 @@ acquire initialWatcherStatus action = do
     (liftIO $ acquireProjectLock waspProjectDir initialWatcherStatus)
     (liftIO . mapM_ releaseProjectLock)
     action
+
+isHeld :: Command Bool
+isHeld = do
+  InWaspProject waspProjectDir <- require
+  liftIO $ isProjectLockHeld waspProjectDir
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =

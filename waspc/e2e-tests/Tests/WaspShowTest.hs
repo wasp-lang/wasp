@@ -32,6 +32,13 @@ waspShowTest =
             ]
         ),
       TestCase
+        "fail-status-without-wasp-start"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir [return waspCliShowStatusFails]
+            ]
+        ),
+      TestCase
         "concurrent-spec-analyses-read-their-own-results"
         -- `wasp show spec` doesn't lock the project, so its analysis can overlap
         -- with others (e.g. a `wasp start` recompile). Each analysis here
@@ -97,3 +104,6 @@ waspShowTest =
 
     waspCliShowBuildFails :: ShellCommand
     waspCliShowBuildFails = "! $WASP_CLI_CMD show build"
+
+    waspCliShowStatusFails :: ShellCommand
+    waspCliShowStatusFails = "! $WASP_CLI_CMD show status"
