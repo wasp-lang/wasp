@@ -35,6 +35,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The `basic` starter now has a built-in tutorial to help you kickstart development on your app. Older projects are unaffected. ([#5040](https://github.com/wasp-lang/wasp/pull/5040))
 - `server.onError` and `client.onError` in the app spec receive every unexpected error, so apps can send it to an error tracking service like Sentry. ([#5361](https://github.com/wasp-lang/wasp/pull/5361))
 - `HttpError` can now set response headers through its `headers` option. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- Queries, Actions and `api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it. ([#5539](https://github.com/wasp-lang/wasp/pull/5539))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#4816](https://github.com/wasp-lang/wasp/issues/4816))
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
