@@ -64,6 +64,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `Link`, `NavLink`, and `routes.<name>.build()` no longer drop path params that are `0` (by @pcbeingused333). ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
 - `wasp db seed` now type-checks your code like `wasp start` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp start` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
+- `wasp start` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
 
 ### 🔧 Small improvements
 
