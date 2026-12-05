@@ -21,8 +21,9 @@ import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
 import Wasp.Cli.Command.Watch (watch)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus.Data (makeDevUrls, makeInitialDevStatus, recordDevUrls, recordWatcherEvent)
+import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls, recordServerStatus, recordWatcherEvent)
 import Wasp.Cli.DevStatus.Handle (DevStatusHandle, updateDevStatus, withDevStatusHandle)
+import Wasp.Cli.DevStatus.Urls (makeDevUrls)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
@@ -92,7 +93,7 @@ start = withArguments startArgsParser $ \args ->
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent projectLock serverInbox devStatusHandle
-        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
+        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (updateDevStatus devStatusHandle . recordServerStatus) (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
         --    code. On any change, Wasp is recompiled (and generated app is re-generated).

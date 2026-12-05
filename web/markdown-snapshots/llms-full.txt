@@ -13226,7 +13226,7 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 - `wasp deps` lists the dependencies that Wasp uses in your project.
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
-- `wasp show status` prints the status of the `wasp start` running for your project: its PID, the client and server URLs, and whether the app is compiling, up to date, or failed to compile. It fails if `wasp start` isn't running. It also supports the `--json` flag.
+- `wasp show status` prints the status of the `wasp start` running for your project: its PID, the client and server URLs, whether the app is compiling, up to date, or failed to compile, whether the server is running, updating, or down, and whether it runs the latest compile. It fails if `wasp start` isn't running. It also supports the `--json` flag.
 - `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
 #### Database Commands

@@ -10,6 +10,7 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
 import Wasp.Generator.Common (GeneratedAppDir)
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
 import Wasp.Generator.ServerGenerator.Start (ServerInbox, startServer)
 import Wasp.Generator.WebAppGenerator.Start (startWebApp)
 import qualified Wasp.Job as J
@@ -23,8 +24,8 @@ import Wasp.Util.IO.Process (WriteOutput)
 --   It also receives 'onJobsQuietDown' IO action, which it executes every time all the processes
 --   go quiet (don't produce any stdout/err) for some time (5s), after they have previously
 --   produced some output.
-start :: WriteOutput -> ProjectRunConfig -> Path' Abs (Dir WaspProjectDir) -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> IO () -> IO (Either String ())
-start writeOutput projectRunConfig waspProjectDir outDir serverInbox onJobsQuietDown = do
+start :: WriteOutput -> ProjectRunConfig -> Path' Abs (Dir WaspProjectDir) -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> (ServerStatus -> IO ()) -> IO () -> IO (Either String ())
+start writeOutput projectRunConfig waspProjectDir outDir serverInbox onServerStatus onJobsQuietDown = do
   -- `Left` (the server) is `Void`, because it always gets restarted and never
   -- exits. Only web app can exit normally.
   webAppExitCode <-
@@ -32,7 +33,7 @@ start writeOutput projectRunConfig waspProjectDir outDir serverInbox onJobsQuiet
       $ J.run writeOutput
       $ withJobsQuietDownListener onJobsQuietDown
       $ J.race
-        (J.prefixWith J.Server $ startServer projectRunConfig outDir serverInbox)
+        (J.prefixWith J.Server $ startServer onServerStatus projectRunConfig outDir serverInbox)
         (J.prefixWith J.WebApp $ startWebApp projectRunConfig waspProjectDir)
 
   return $ Left $ "Web app failed with exit code " ++ show webAppExitCode ++ "."

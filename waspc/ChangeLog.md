@@ -40,7 +40,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
-- New `wasp show status` command prints the status of the running `wasp start`: its PID, the client and server URLs, and whether the app is compiling, up to date, or failed to compile. Use `--json` to read it from scripts. ([#5591](https://github.com/wasp-lang/wasp/pull/5591))
+- New `wasp show status` command prints the status of the running `wasp start`: its PID, the client and server URLs, whether the app is compiling, up to date, or failed to compile, whether the server is running, updating, or down, and whether it runs the latest compile. Use `--json` to read it from scripts. ([#5591](https://github.com/wasp-lang/wasp/pull/5591), [#5610](https://github.com/wasp-lang/wasp/pull/5610))
 
 ### 🐞 Bug fixes
 

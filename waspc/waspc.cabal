@@ -283,6 +283,7 @@ library
     Wasp.Generator.ServerGenerator.OperationsRoutesG
     Wasp.Generator.ServerGenerator.RunConfig
     Wasp.Generator.ServerGenerator.ServerEffect
+    Wasp.Generator.ServerGenerator.ServerStatus
     Wasp.Generator.ServerGenerator.Start
     Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG
     Wasp.Generator.ServerGenerator.WebSocketG
@@ -535,6 +536,7 @@ library cli-lib
     Wasp.Cli.DevStatus.Data
     Wasp.Cli.DevStatus.File
     Wasp.Cli.DevStatus.Handle
+    Wasp.Cli.DevStatus.Urls
     Wasp.Cli.EnvVarWithCtx
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
