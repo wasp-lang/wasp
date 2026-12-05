@@ -3,7 +3,7 @@ module Wasp.Cli.ProjectLock.Handle
     acquireProjectLock,
     releaseProjectLock,
     isProjectLockHeld,
-    setWatcherStatus,
+    setGeneratedAppStatus,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
   )
@@ -19,7 +19,7 @@ import qualified StrongPath as SP
 import qualified System.Directory as Directory
 import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 import System.Process (getCurrentPid)
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus, ProjectLockData (..))
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
 -- | This file has some information about any process currently running in the
@@ -52,15 +52,15 @@ newtype ProjectLock = ProjectLock Handle
 -- for an example.
 acquireProjectLock ::
   Path' Abs (Dir WaspProjectDir) ->
-  Maybe WatcherStatus ->
+  Maybe GeneratedAppStatus ->
   IO (Either (Maybe ProjectLockData) ProjectLock)
-acquireProjectLock waspProjectDir initialWatcherStatus = do
+acquireProjectLock waspProjectDir initialGeneratedAppStatus = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
   lockFileHandle <- openFile (SP.fromAbsFile lockFilePath) ReadWriteMode
   Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
     True -> do
       let projectLock = ProjectLock lockFileHandle
-      writeProjectLockData projectLock initialWatcherStatus
+      writeProjectLockData projectLock initialGeneratedAppStatus
       return $ Right projectLock
     False -> do
       hClose lockFileHandle
@@ -79,10 +79,10 @@ acquireProjectLock waspProjectDir initialWatcherStatus = do
 
 -- | Tells other processes about the state of the generated app right now, by
 -- rewriting our info in the lock file.
-setWatcherStatus :: ProjectLock -> WatcherStatus -> IO ()
-setWatcherStatus projectLock = writeProjectLockData projectLock . Just
+setGeneratedAppStatus :: ProjectLock -> GeneratedAppStatus -> IO ()
+setGeneratedAppStatus projectLock = writeProjectLockData projectLock . Just
 
-writeProjectLockData :: ProjectLock -> Maybe WatcherStatus -> IO ()
+writeProjectLockData :: ProjectLock -> Maybe GeneratedAppStatus -> IO ()
 writeProjectLockData (ProjectLock lockFileHandle) watcherStatus = do
   processId <- getCurrentPid
   hSetFileSize lockFileHandle 0

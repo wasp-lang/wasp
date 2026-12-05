@@ -15,7 +15,7 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..), startingWatcherStatus)
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..), ProjectLockData (..), WaspProcessId, startingGeneratedAppStatus)
 import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
@@ -38,24 +38,24 @@ acquireExclusive action =
 -- (e.g. `wasp start`). They are expected to start by compiling the project, so
 -- they start as 'Compiling', and they get the 'ProjectLock' so they can keep
 -- other processes posted from then on, via
--- 'Wasp.Cli.ProjectLock.Handle.setWatcherStatus'.
+-- 'Wasp.Cli.ProjectLock.Handle.setGeneratedAppStatus'.
 acquireWatcher :: (ProjectLock -> Command a) -> Command a
 acquireWatcher action =
-  acquire (Just startingWatcherStatus) $ \case
+  acquire (Just startingGeneratedAppStatus) $ \case
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right projectLock -> action projectLock
 
 -- | Runs the given action with the result of 'acquireProjectLock'. If we got
 -- the lock, it's released once the action finishes.
 acquire ::
-  Maybe WatcherStatus ->
+  Maybe GeneratedAppStatus ->
   (Either (Maybe ProjectLockData) ProjectLock -> Command b) ->
   Command b
-acquire initialWatcherStatus action = do
+acquire initialGeneratedAppStatus action = do
   InWaspProject waspProjectDir <- require
 
   bracket
-    (liftIO $ acquireProjectLock waspProjectDir initialWatcherStatus)
+    (liftIO $ acquireProjectLock waspProjectDir initialGeneratedAppStatus)
     (liftIO . mapM_ releaseProjectLock)
     action
 

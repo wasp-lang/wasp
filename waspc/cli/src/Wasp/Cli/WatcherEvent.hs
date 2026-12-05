@@ -1,11 +1,11 @@
 module Wasp.Cli.WatcherEvent
   ( WatcherEvent (..),
-    watcherStatusAfter,
+    generatedAppStatusAfter,
   )
 where
 
 import Data.Time.Clock (UTCTime)
-import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (GeneratedAppStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 data WatcherEvent
@@ -17,8 +17,8 @@ data WatcherEvent
     ChangeDetected
   | Compiled CompileOutcome
 
-watcherStatusAfter :: WatcherEvent -> Maybe WatcherStatus
-watcherStatusAfter = \case
+generatedAppStatusAfter :: WatcherEvent -> Maybe GeneratedAppStatus
+generatedAppStatusAfter = \case
   WatchStarted -> Just UpToDate
   FileChanged _ -> Nothing
   ChangeDetected -> Just Compiling
