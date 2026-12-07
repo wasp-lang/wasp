@@ -9,7 +9,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import qualified Options.Applicative as Opt
 import StrongPath ((</>))
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -35,7 +35,7 @@ reset (resetArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ 
   console <- getConsole
   runTaskC "Resetting the database..." "Database reset successfully!" $
     liftIO (dbReset console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir resetArgs)
-      >>= either (throwError . commandError "Database reset failed") return
+      >>= either (throwError . CommandError "Database reset failed") return
 
 resetArgsParser :: ArgsParser (ResetArgs, DevDbOptions)
 resetArgsParser =

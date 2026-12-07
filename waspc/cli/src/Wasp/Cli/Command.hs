@@ -7,16 +7,7 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    commandError,
-    compileCommandError,
-    errorMessage,
-    reportCommandError,
-    reportErrorsIfAny,
-    reportWarningsIfAny,
-    compilationWarningsTitle,
-    formatErrorOrWarningMessages,
     abortCommand,
-    failCommandWithoutError,
 
     -- * Requirements
 
@@ -39,7 +30,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (unless, void)
+import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -47,14 +38,12 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
-import Data.List (intercalate)
-import Data.Maybe (mapMaybe)
+import Data.Maybe (isJust, mapMaybe)
 import Data.String (fromString)
-import System.Exit (exitFailure)
+import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project.Common (CompileError, CompileWarning)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -72,15 +61,20 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded _ -> return ()
     Failed cmdError -> do
-      reportCommandError console.reporter cmdError
+      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
-    FailedWithoutError -> exitFailure
     Aborted stream -> do
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
-    HitInternalError e -> do
-      console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+    HitBug unexpectedException -> do
+      console.writeRawOutput Stdout . fromString . (++ "\n") $
+        "\nThis is a bug in Wasp. Please report it at "
+          ++ newIssueUrl
+          ++ " and include the following error:\n"
+          ++ indent 2 (E.displayException unexpectedException)
       exitFailure
+  where
+    newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
@@ -90,25 +84,35 @@ runCommandSilently console cmd = void $ tryRunningCommand console cmd
 data CommandOutcome a
   = Succeeded a
   | Failed CommandError
-  | FailedWithoutError
   | -- | The user stopped the command. Holds the stream that gets told about it.
     Aborted OutputStream
-  | HitInternalError E.ErrorCall
+  | -- | The command threw an exception that nothing in Wasp expects.
+    HitBug E.SomeException
 
 tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
 tryRunningCommand console cmd =
   (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \(stop :: CommandStop) -> return $ case stop of
-                    AbortedByUser -> Aborted Stderr
-                    StoppedWithoutError -> FailedWithoutError,
-                  -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-                  E.Handler $ \(e :: IOError) -> if isPromptInputEOF e then return (Aborted Stdout) else E.throwIO e,
-                  E.Handler $ return . HitInternalError
-                ]
+    `E.catch` \(exception :: E.SomeException) ->
+      maybe (E.throwIO exception) return (getOutcomeOfException exception)
+
+-- | Returns 'Nothing' for the exceptions that are not a command's outcome and
+-- have to pass through: the ones that end the program with an exit code, and
+-- the ones that stop a thread from the outside, like Ctrl+C.
+getOutcomeOfException :: E.SomeException -> Maybe (CommandOutcome a)
+getOutcomeOfException exception
+  | Just AbortedByUser <- E.fromException exception = Just $ Aborted Stderr
+  | hasUserEndedPromptInput = Just $ Aborted Stdout
+  | isExit || isAsyncException = Nothing
+  | otherwise = Just $ HitBug exception
+  where
+    -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
+    hasUserEndedPromptInput = maybe False isPromptInputEOF (E.fromException exception)
+    isExit = isJust (E.fromException exception :: Maybe ExitCode)
+    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
 
 -- | Stops a command from anywhere in its code, without it being an error that
 -- 'runCommand' prints.
-data CommandStop = AbortedByUser | StoppedWithoutError
+data CommandStop = AbortedByUser
   deriving (Show)
 
 instance E.Exception CommandStop
@@ -117,73 +121,12 @@ instance E.Exception CommandStop
 abortCommand :: (MonadIO m) => m a
 abortCommand = liftIO $ E.throwIO AbortedByUser
 
--- | For a command that fails after it has already said why.
-failCommandWithoutError :: (MonadIO m) => m a
-failCommandWithoutError = liftIO $ E.throwIO StoppedWithoutError
-
 getConsole :: Command Console
 getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError
-  { _errorTitle :: !String,
-    _errors :: ![String],
-    _warnings :: ![String],
-    -- | A failed compile is printed in its own way: the errors and the
-    -- warnings come first, each under their own title, and the headline comes
-    -- last, with this text under it. 'Nothing' for all the other errors.
-    _compileSummary :: !(Maybe String)
-  }
-
-commandError :: String -> String -> CommandError
-commandError headline message =
-  CommandError
-    { _errorTitle = headline,
-      _errors = [message],
-      _warnings = [],
-      _compileSummary = Nothing
-    }
-
-compileCommandError :: String -> [CompileError] -> [CompileWarning] -> String -> CommandError
-compileCommandError headline errors warnings summary =
-  CommandError
-    { _errorTitle = headline,
-      _errors = errors,
-      _warnings = warnings,
-      _compileSummary = Just summary
-    }
-
-errorMessage :: CommandError -> String
-errorMessage = intercalate "\n" . _errors
-
-reportCommandError :: Reporter -> CommandError -> IO ()
-reportCommandError reporter cmdError = case _compileSummary cmdError of
-  Nothing -> reporter.send $ Msg.Failure (_errorTitle cmdError) (errorMessage cmdError)
-  Just compileSummary -> do
-    reportErrorsIfAny reporter $ _errors cmdError
-    reportWarningsIfAny reporter $ _warnings cmdError
-    reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
-
-reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter warns = do
-  unless (null warns)
-    $ reporter.send
-    $ Msg.Warning compilationWarningsTitle
-    $ formatErrorOrWarningMessages warns
-
-reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter errs = do
-  unless (null errs)
-    $ reporter.send
-    $ Msg.Failure "Your wasp project failed to compile"
-    $ formatErrorOrWarningMessages errs
-
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
+data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
