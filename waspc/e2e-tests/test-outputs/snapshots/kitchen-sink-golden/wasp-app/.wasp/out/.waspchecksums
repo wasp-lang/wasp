@@ -60,7 +60,7 @@
             "file",
             "sdk/wasp/api/index.ts"
         ],
-        "cee7e189c197b77391278e5fa20d9d1f0aa504e9a03a7e32b7ca1f17b7f19ea8"
+        "6271bd34d6cd9780ec15d585a6c0958adfa0b100b1ee51d1d1400eb6343386fc"
     ],
     [
         [
@@ -431,7 +431,7 @@
             "file",
             "sdk/wasp/client/operations/actions/index.ts"
         ],
-        "f10aff4a77f83d604d4190d794f402bcdaff9d2b7252ac0b5141bf7247b1f63f"
+        "89cec55fe11cad2cb2f19af04b79835cb2777df4b9773af93c3b212628be4296"
     ],
     [
         [
@@ -480,7 +480,7 @@
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "44be0a36596e56cd5cb07ffb5948ee8fdbadd06383dc0ce871bdd73b61147d80"
+        "ad176564d3fc9e013b18977010e50ca33450948950cca1a2bf28c6d865e0052f"
     ],
     [
         [
@@ -522,7 +522,7 @@
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "0cccd567e30ce1a8e3f3b24a19045066e3e0849547e319836bf133f0078363e4"
+        "40ed10835ed6fd3791431f28ec4a4eeaa0ecfbcad3bc4fb74683475c03fe5009"
     ],
     [
         [
@@ -536,7 +536,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/routes.tsx"
         ],
-        "8782597847f578892252446fd22b488e7ea8fde64945679b2a7180780ad548b2"
+        "a77e9eb7d9e44b5986f37ee0f70be33dec18e84a4e289e0fa4abb10e339c9129"
     ],
     [
         [
@@ -935,21 +935,21 @@
             "file",
             "sdk/wasp/server/operations/actions/index.ts"
         ],
-        "07d6f910bd16ba028ace3c6d1d222131cf341a3dee0804e1a391c267d98f4c31"
+        "3ade21a7f88674e18cc20f841d3fd42f59ba97d46f53b4ac5c38a84745579647"
     ],
     [
         [
             "file",
             "sdk/wasp/server/operations/actions/types.ts"
         ],
-        "464460c8e258f7d40ff74106a5e157e5dadba0fa9020c716e454212e6ad3cbba"
+        "8b6e59575cba61b75e320f7e9451bb8b0dc9f3d3c83f89ff6dcb04a44717ee0b"
     ],
     [
         [
             "file",
             "sdk/wasp/server/operations/index.ts"
         ],
-        "9fdbb18f7d1f56b74070de3a892283dedb0d069997d4dd02c0bbd377b993cb8b"
+        "5f6a6fcaec3f34eda732fb241e0494a01db24ce7cca12745611f34b7821d6583"
     ],
     [
         [
@@ -1040,7 +1040,7 @@
             "file",
             "sdk/wasp/wasp-user-virtual-modules.d.ts"
         ],
-        "849b7f70b448126b46933ff903074cf835064c9120bfedfac565ad305aaf05e2"
+        "5dc097dec43af32133820f23ce24b36512ea929d39e5ce5b54a6bbd58e662909"
     ],
     [
         [
@@ -1061,7 +1061,7 @@
             "file",
             "server/README.md"
         ],
-        "21cc62fbd5283f0e140d73854a35a714a618bd2c89765fb9f173e841040d8ed5"
+        "77851473c953bd5dadfdc3cf47fa353de70c5730d3d85d8abbb925b08c7c83d4"
     ],
     [
         [
@@ -1160,6 +1160,13 @@
             "server/src/actions/requestUppercaseText.ts"
         ],
         "bc3477a4ac2f39e5c1e45e45ecaeddc36cc0a925bbf8373e8fad3422b5e963a1"
+    ],
+    [
+        [
+            "file",
+            "server/src/actions/slowCall.ts"
+        ],
+        "e9cbb9ed7cf87f59c3fa5857464285c19fa9d1a7fd3f9585184f5543345e681d"
     ],
     [
         [
@@ -1453,7 +1460,7 @@
             "file",
             "server/src/plugins/virtualUserModules.js"
         ],
-        "98551db2f7bdccf3a737d7de51026259e9a60d96f87395341c7b9f700a4e94ba"
+        "c683c0d11ff3c765b9bd6831c614771402b9500ba26c5a138bde10692b422199"
     ],
     [
         [
@@ -1761,7 +1768,7 @@
             "file",
             "server/src/routes/operations/index.js"
         ],
-        "4ba160e8ddb5d43d625af8064f21d53d4ee29a8327a10792d6400b2651c951dc"
+        "067e00153bfabaee1b6701ee8c51d98cb289c189beced38095f5c5ce24c8b9d6"
     ],
     [
         [
@@ -1776,6 +1783,13 @@
             "server/src/routes/operations/requestUppercaseText.js"
         ],
         "0bd3694f91e4cd26e2898c5a395967f32443b612fc5c9ecddeeb4e8e671502a3"
+    ],
+    [
+        [
+            "file",
+            "server/src/routes/operations/slowCall.js"
+        ],
+        "90b5c043d49561d23e0ae96dca6335bd57506d4500186f3de5fbcccd0d0f4d97"
     ],
     [
         [
@@ -1880,7 +1894,7 @@
             "file",
             "types/app/sdk/register.ts"
         ],
-        "fad6c8c079e17b2f0ac90b587137dc692eabaa4aab1cd5eb0ff0ead583e56c74"
+        "8034a59dca83fc65d2a0a922fe94086993b264d93bcb9746610257de3a91dbd6"
     ],
     [
         [
