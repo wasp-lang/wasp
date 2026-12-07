@@ -1,7 +1,6 @@
 [terminal]
 <ESC>[32m✔<ESC>[0m Deleted the node_modules/ directory.
 <ESC>[32m✔<ESC>[0m Deleted the .wasp/ directory.
-
 Run <ESC>[33m`wasp install`<ESC>[39m to reinstall dependencies.
 [exit code]
 0
