@@ -73,6 +73,15 @@ spec_SrcTsConfig = do
       $ assertReturnsValidationErrorMentioningField "noEmit"
       $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noEmit = Just True})}
 
+    it "accepts `noCheck` when it is unset or `false`" $
+      let validateWithNoCheck noCheck =
+            validate (validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck = noCheck})})
+       in map validateWithNoCheck [Nothing, Just False] `shouldBe` [[], []]
+
+    it "returns an error when `noCheck` is `true`"
+      $ assertReturnsValidationErrorMentioningField "noCheck"
+      $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck = Just True})}
+
     it "accepts any values for the options Wasp doesn't require" $
       validate
         ( validTsConfig
@@ -125,5 +134,6 @@ validCompilerOptions =
       T.paths = Nothing,
       T.allowJs = Just True,
       T.outDir = Just ".wasp/out/user",
-      T.noEmit = Nothing
+      T.noEmit = Nothing,
+      T.noCheck = Nothing
     }

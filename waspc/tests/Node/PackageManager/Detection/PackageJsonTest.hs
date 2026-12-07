@@ -4,7 +4,7 @@ import Data.Aeson (Value, eitherDecode, encode, object, toJSON, (.=))
 import Test.Hspec
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Node.PackageManager.Detection.PackageJson (packageManagerFromDevEnginesField, packageManagerFromPackageManagerField)
-import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnPackageManager)
+import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Detection_PackageJson "Avoid npm and npx" -}
 
@@ -13,7 +13,7 @@ spec_Node_PackageManager_Detection_PackageJson = do
   describe "packageManagerFromPackageManagerField" $ do
     it "reads the name before the version" $ do
       packageManagerField "pnpm@9.12.1+sha512.abc" `shouldBe` Just pnpmPackageManager
-      packageManagerField "yarn@4.5.0" `shouldBe` Just yarnPackageManager
+      packageManagerField "yarn@4.5.0" `shouldBe` Just yarnBerryPackageManager
       packageManagerField "npm@11.0.0" `shouldBe` Just npmPackageManager
       packageManagerField "bun@1.3.2" `shouldBe` Just bunPackageManager
 
