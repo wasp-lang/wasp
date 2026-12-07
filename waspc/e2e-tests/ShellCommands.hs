@@ -438,8 +438,8 @@ assertCommandFailsWithoutInteractiveTerminal ::
   ShellCommandBuilder context ShellCommand
 assertCommandFailsWithoutInteractiveTerminal commandName commandBuilder =
   assertCommandOutputContainsAll
-    (("! " ++) <$> commandBuilder)
-    ["it isn't running in an interactive terminal", "Usage: " ++ commandName]
+    (assertCommandFails commandBuilder)
+    ["stdin is not an interactive terminal", "Usage: " ++ commandName]
 
 -- 'SnapshotTest' specific commands
 
