@@ -16,7 +16,6 @@ import Wasp.Project.Common
     WaspProjectDir,
   )
 import qualified Wasp.Util.IO as IOUtil
-import Wasp.Util.TextStyle (styleLiteral)
 
 validateViteConfig :: Path' Abs (Dir WaspProjectDir) -> IO (Validation [CompileError] ())
 validateViteConfig waspDir =
@@ -48,8 +47,8 @@ validateViteConfig waspDir =
     fileNotFoundMessage =
       problem . T.unpack $
         [trimming|
-          Couldn't find ${viteConfigTsFile} (or ${viteConfigJsFile}) in the project directory.
-          Wasp requires a Vite config file with the ${waspPluginName} plugin configured.
+          Couldn't find `vite.config.ts` (or `vite.config.js`) in the project directory.
+          Wasp requires a Vite config file with the `wasp` plugin configured.
           Read more: ${viteConfigDocsUrl}
         |]
 
@@ -57,17 +56,13 @@ validateViteConfig waspDir =
     missingPluginImportMessage =
       problem . T.unpack $
         [trimming|
-          Your Vite config file doesn't seem to import the Wasp Vite plugin from ${styledWaspPluginImportModule}.
-          The ${waspPluginName} plugin is required for Wasp to work correctly.
+          Your Vite config file doesn't seem to import the Wasp Vite plugin from "${waspPluginImportModule}".
+          The `wasp` plugin is required for Wasp to work correctly.
           Read more: ${viteConfigDocsUrl}
         |]
 
     waspPluginImportModule :: T.Text
     waspPluginImportModule = "wasp/client/vite"
 
-    viteConfigTsFile, viteConfigJsFile, waspPluginName, styledWaspPluginImportModule, viteConfigDocsUrl :: T.Text
-    viteConfigTsFile = T.pack $ styleLiteral "vite.config.ts"
-    viteConfigJsFile = T.pack $ styleLiteral "vite.config.js"
-    waspPluginName = T.pack $ styleLiteral "wasp"
-    styledWaspPluginImportModule = T.pack $ styleLiteral $ T.unpack waspPluginImportModule
-    viteConfigDocsUrl = T.pack $ styleLiteral "https://wasp.sh/docs/advanced/client-customization/custom-vite-config#required-configuration"
+    viteConfigDocsUrl :: T.Text
+    viteConfigDocsUrl = "https://wasp.sh/docs/advanced/client-customization/custom-vite-config#required-configuration"

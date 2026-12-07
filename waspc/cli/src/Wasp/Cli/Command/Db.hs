@@ -8,7 +8,7 @@ import Control.Monad (unless)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -23,7 +23,6 @@ import Wasp.Generator.DbGenerator.Operations (isDbConnectionPossible, testDbConn
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal)
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Util.TextStyle (styleCode)
 
 -- | Prepares what a db command needs before it runs: a compile,
 --   post-compile setup, and a reachable database. Gives the command the
@@ -58,10 +57,8 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   unless dbIsRunning $ throwError noDbError
   where
     noDbError =
-      commandError
-        "Cannot connect to the database"
+      singleProblemError
+        "Can not connect to database"
         ( "The database needs to be running in order to execute this command."
-            ++ " If you set your own "
-            ++ styleCode "DATABASE_URL"
-            ++ ", make sure that database is running."
+            ++ " If you set your own DATABASE_URL, make sure that database is running."
         )

@@ -7,7 +7,7 @@ where
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (Command, commandErrorWithToolOutput, require)
+import Wasp.Cli.Command (Command, require, toolProblemError)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -22,10 +22,10 @@ install :: Command ()
 install = ProjectLock.acquireExclusive $ do
   ValidNodeAndNpm <- require
   InWaspProject waspProjectDir <- require
-  runTaskC "Installing dependencies" "Installed dependencies" "Failed to install dependencies" $
+  runTaskC "Installing npm dependencies..." "Installed npm dependencies." "Failed to install dependencies" $
     liftIO (installIO waspProjectDir)
       >>= either
-        (throwError . commandErrorWithToolOutput "Installing the project's dependencies failed")
+        (throwError . toolProblemError "Installing the project's dependencies failed")
         return
 
 installIO :: Path' Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())

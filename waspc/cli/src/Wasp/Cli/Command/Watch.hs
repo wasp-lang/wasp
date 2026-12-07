@@ -16,8 +16,8 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (compileCommandError, reportCommandError, reportWarningsIfAny)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd)
+import Wasp.Cli.Command (reportCommandError, reportWarnings)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd, makeCompileError)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
@@ -149,15 +149,15 @@ watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar ma
       compileResult <-
         runTaskWithStatusReport
           reporter
-          "Recompiling on file change"
-          (describeCompileEnd "Recompiled the project" recompilationFailedText)
+          "Recompiling on file change..."
+          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
           recompilationFailedText
           compileAndCheckDb
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
 
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
-          reportWarningsIfAny reporter warnings
+          reportWarnings reporter warnings
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 CompileChanges
@@ -168,7 +168,7 @@ watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar ma
           return $ SuccessfulCompile projectRunConfig compileChanges
         Left _ -> do
           -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError reporter $ compileCommandError recompilationFailedText errors warnings
+          reportCommandError reporter $ makeCompileError errors warnings
           return FailedCompile
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)

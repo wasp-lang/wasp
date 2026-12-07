@@ -14,7 +14,7 @@ import qualified System.FilePath as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
 import qualified Wasp.Cli.GithubRepo as GhRepo
 import qualified Wasp.SemanticVersion as SV
-import Wasp.Util.TextStyle (styleLiteral, styleText)
+import Wasp.Util.TextStyle (styleCode, styleText)
 import Wasp.Version (waspVersion)
 
 availableStarterTemplates :: [StarterTemplate]
@@ -41,8 +41,8 @@ minimalStarterTemplate =
             _buildStartingInstructions = \projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
-                  styleLiteral $ "    cd " <> projectDirName,
-                  styleLiteral $ "    wasp start"
+                  styleCode $ "    cd " <> projectDirName,
+                  styleCode $ "    wasp start"
                 ]
           }
     }
@@ -61,10 +61,10 @@ basicStarterTemplate =
             _buildStartingInstructions = \projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
-                  styleLiteral $ "    cd " <> projectDirName,
-                  styleLiteral $ "    wasp start",
+                  styleCode $ "    cd " <> projectDirName,
+                  styleCode $ "    wasp start",
                   styleText $ "",
-                  styleText $ "Check the " <> styleLiteral "README.md" <> " for additional guidance!"
+                  styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
                 ]
           }
     }
@@ -97,17 +97,17 @@ openSaasStarterTemplate =
                       "To run your new app, follow the instructions below:",
                     styleText $ "",
                     styleText $ "  1. Position into app's root directory:",
-                    styleLiteral $ "    cd " <> projectDirName FP.</> "app",
+                    styleCode $ "    cd " <> projectDirName FP.</> "app",
                     styleText $ "",
                     styleText $ "  2. Apply initial database migrations:",
-                    styleLiteral $ "    wasp db migrate-dev",
+                    styleCode $ "    wasp db migrate-dev",
                     styleText $ "",
                     styleText $
                       "  3. Create initial dot env file from the template:",
-                    styleLiteral $ "    cp .env.server.example .env.server",
+                    styleCode $ "    cp .env.server.example .env.server",
                     styleText $ "",
                     styleText $ "  4. Last step: run the app!",
-                    styleLiteral $ "    wasp start",
+                    styleCode $ "    wasp start",
                     styleText $ "",
                     styleText $
                       "Check the README for additional guidance and the link to docs!"

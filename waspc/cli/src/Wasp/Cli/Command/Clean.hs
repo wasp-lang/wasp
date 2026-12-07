@@ -27,4 +27,4 @@ clean = ProjectLock.acquireExclusive $ do
 
   cliSendMessageC
     $ Msg.Info
-    $ "Run " ++ styleCode "wasp install" ++ " to reinstall dependencies."
+    $ "\nRun " ++ styleCode "wasp install" ++ " to reinstall dependencies."
