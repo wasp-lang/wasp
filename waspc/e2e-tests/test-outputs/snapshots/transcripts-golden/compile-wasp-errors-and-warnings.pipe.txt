@@ -4,7 +4,6 @@
   - You must have at least one route in your app. You can add it using the 'route' declaration.
 ! WARNING: Your wasp project reported following warnings during compilation
   - Wasp .env files should be named .env.server or .env.client, depending on their use.
-✖ Compilation failed
 ! ERROR: Compilation of wasp project failed
   1 errors found
 [stderr]
