@@ -11,7 +11,7 @@ export default app({
   wasp: { version: "0.27.0" },
   title: (await readFile("appTitle.txt", "utf-8")).trim(),
   auth: {
-    userEntity: "Muser",
+    userEntity: "User",
     methods: {
       usernameAndPassword: {},
       google: {},
