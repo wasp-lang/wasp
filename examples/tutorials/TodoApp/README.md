@@ -24,5 +24,5 @@ wasp db migrate-dev
 Finally, run the app:
 
 ```bash
-wasp start
+wasp dev
 ```

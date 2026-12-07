@@ -1,13 +1,12 @@
--- | The reporter that writes to stdout or stderr through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
+-- | The reporter that writes to stdout or stderr through the 'Shell'.
 module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (Shell)
+import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Process (OutputStream)
 import qualified Wasp.Util.TextStyle as TextStyle
