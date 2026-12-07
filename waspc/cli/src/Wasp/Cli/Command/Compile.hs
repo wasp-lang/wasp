@@ -9,9 +9,9 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    makeCompileError,
-    reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
+    makeCompileError,
+    describeCompileEnd,
     analyze,
     analyzeWithOptions,
     analyzeWithWarningsOnStderr,
@@ -22,23 +22,23 @@ import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
+import Data.Maybe (mapMaybe)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..), runTaskWithFixedTexts)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Generator
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
-import qualified Wasp.Message as Msg
 import Wasp.Problem (describeProblem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import qualified Wasp.Project
@@ -91,16 +91,19 @@ compileWithOptions options = do
     $ liftIO
     $ removeDirectory outDir
 
-  (warnings, appSpec) <-
-    runTaskC "Compiling wasp project..." successfulCompileText "Compilation failed" $ do
-      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
-      case _compileOutcome compileResult of
-        Right appSpec -> return (warnings, appSpec)
-        Left _ -> throwError $ makeCompileError errors warnings
-  console <- getConsole
-  liftIO $ reportWarningsIfAny console.reporter warnings
-  return (warnings, appSpec)
+  compileResult <-
+    runTaskWithResultC "Compiling wasp project..." (describeCompileEnd "Your wasp project has successfully compiled." compilationFailedText) compilationFailedText
+      $ liftIO
+      $ compileIOWithOptions options waspProjectDir outDir
+  let (warnings, errors) = compileResultWarningsAndErrors compileResult
+  case _compileOutcome compileResult of
+    Left _ -> throwError $ makeCompileError errors warnings
+    Right appSpec -> do
+      console <- getConsole
+      liftIO $ reportWarningsIfAny console.reporter warnings
+      return (warnings, appSpec)
+  where
+    compilationFailedText = "Compilation failed"
 
 -- | A failed compile fails the command with all of its errors, and with its
 -- warnings next to them.
@@ -111,14 +114,24 @@ makeCompileError errors warnings =
       _warnings = warnings
     }
 
--- | Reports that the compilation went well, followed by any warnings it had.
-reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
-reportSuccessfulCompile reporter warnings = do
-  reporter.send $ Msg.Success successfulCompileText
-  reportWarningsIfAny reporter warnings
+-- | Says how a compile ended on the line that ends its task, together with
+-- the number of errors and warnings it had.
+describeCompileEnd :: String -> String -> CompileResult -> TaskEnd
+describeCompileEnd successText failedText compileResult = case _compileOutcome compileResult of
+  Right _ -> TaskSucceeded $ successText `withCountsOf` compileResult
+  Left _ -> TaskFailed $ failedText `withCountsOf` compileResult
 
-successfulCompileText :: String
-successfulCompileText = "Your wasp project has successfully compiled."
+withCountsOf :: String -> CompileResult -> String
+withCountsOf text compileResult = case mapMaybe showCount [(length errors, "error"), (length warnings, "warning")] of
+  [] -> text
+  counts -> text ++ ": " ++ intercalate ", " counts
+  where
+    (warnings, errors) = compileResultWarningsAndErrors compileResult
+
+    showCount :: (Int, String) -> Maybe String
+    showCount (0, _) = Nothing
+    showCount (1, name) = Just $ "1 " ++ name
+    showCount (count, name) = Just $ show count ++ " " ++ name ++ "s"
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
@@ -160,7 +173,7 @@ defaultCompileOptions reporter waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport reporter),
+      taskRunner = TaskRunner (runTaskWithFixedTexts reporter),
       setupGoals = allSetupGoals
     }
 

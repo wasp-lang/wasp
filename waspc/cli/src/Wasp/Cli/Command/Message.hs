@@ -4,6 +4,7 @@ module Wasp.Cli.Command.Message
     cliWriteLineC,
     cliWriteDataC,
     runTaskC,
+    runTaskWithResultC,
     handOverTerminalC,
   )
 where
@@ -12,7 +13,7 @@ import Control.Monad.IO.Class (liftIO)
 import qualified Data.Text as T
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd, runTaskWithFixedTexts)
 import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -38,7 +39,13 @@ cliWriteDataC text = do
 runTaskC :: String -> String -> String -> Command a -> Command a
 runTaskC runningText successText failedText task = do
   console <- getConsole
-  runTaskWithStatusReport console.reporter runningText successText failedText task
+  runTaskWithFixedTexts console.reporter runningText successText failedText task
+
+-- | Like 'runTaskC', for a task whose result says how it ended.
+runTaskWithResultC :: String -> (a -> TaskEnd) -> String -> Command a -> Command a
+runTaskWithResultC runningText describeTaskEnd failedText task = do
+  console <- getConsole
+  runTaskWithStatusReport console.reporter runningText describeTaskEnd failedText task
 
 -- | See 'handOverTerminal'.
 handOverTerminalC :: Command a -> Command a
