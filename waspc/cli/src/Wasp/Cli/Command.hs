@@ -7,14 +7,6 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    commandError,
-    compileCommandError,
-    errorMessage,
-    reportCommandError,
-    reportErrorsIfAny,
-    reportWarningsIfAny,
-    compilationWarningsTitle,
-    formatErrorOrWarningMessages,
     abortCommand,
 
     -- * Requirements
@@ -46,14 +38,12 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
-import Data.List (intercalate)
 import Data.Maybe (isJust, mapMaybe)
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project.Common (CompileError, CompileWarning)
-import Wasp.Util (indent, trim)
+import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
@@ -71,7 +61,7 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded _ -> return ()
     Failed cmdError -> do
-      reportCommandError console.reporter cmdError
+      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
     Aborted stream -> do
       console.writeRawOutput stream "Aborted.\n"
@@ -137,63 +127,7 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError
-  { _errorTitle :: !String,
-    _errors :: ![String],
-    _warnings :: ![String],
-    -- | A failed compile is printed in its own way: every error and every
-    -- warning is a message of its own, and the headline comes last, with this
-    -- text under it. 'Nothing' for all the other errors.
-    _compileSummary :: !(Maybe String)
-  }
-
-commandError :: String -> String -> CommandError
-commandError headline message =
-  CommandError
-    { _errorTitle = headline,
-      _errors = [message],
-      _warnings = [],
-      _compileSummary = Nothing
-    }
-
-compileCommandError :: String -> [CompileError] -> [CompileWarning] -> String -> CommandError
-compileCommandError headline errors warnings summary =
-  CommandError
-    { _errorTitle = headline,
-      _errors = errors,
-      _warnings = warnings,
-      _compileSummary = Just summary
-    }
-
-errorMessage :: CommandError -> String
-errorMessage = intercalate "\n" . _errors
-
-reportCommandError :: Reporter -> CommandError -> IO ()
-reportCommandError reporter cmdError = case _compileSummary cmdError of
-  Nothing -> reporter.send $ Msg.Failure (_errorTitle cmdError) (errorMessage cmdError)
-  Just compileSummary -> do
-    reportErrorsIfAny reporter $ _errors cmdError
-    reportWarningsIfAny reporter $ _warnings cmdError
-    reporter.send $ Msg.Failure (_errorTitle cmdError) compileSummary
-
-reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Warning . splitIntoHeadlineAndDetails
-
-reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter = mapM_ $ reporter.send . uncurry Msg.Failure . splitIntoHeadlineAndDetails
-
--- | The compiler describes an error or a warning with a single text, whose
--- first line says what it is about.
-splitIntoHeadlineAndDetails :: String -> (String, String)
-splitIntoHeadlineAndDetails text = (headline, dropWhile (== '\n') details)
-  where
-    (headline, details) = break (== '\n') $ trim text
-
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
+data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

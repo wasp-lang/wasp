@@ -5,13 +5,14 @@ where
 
 import Control.Monad (filterM, forM_, unless)
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
+import qualified Data.Text as T
 import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, abortCommand)
+import Wasp.Cli.Command (Command, abortCommand, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.FileSystem
   ( getHomeDir,
@@ -31,8 +32,8 @@ import Wasp.Util.IO
     doesDirectoryExist,
     doesFileExist,
   )
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (uninstallationCommand)
-import Wasp.Util.TextStyle (styleCode)
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -46,14 +47,16 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
         if skipConfirmation
           then return Nothing
           else Just <$> requirePrompter uninstallArgsParser
-      cliSendMessageC
-        $ Msg.Info
-        $ "We will remove the following files and directories:\n"
-          ++ indent 2 (intercalate "\n" $ toFilePaths waspPathsToRemove)
+      console <- getConsole
+      liftIO . console.writeRawOutput Stdout . T.pack $
+        unlines
+          [ "We will remove the following files and directories:",
+            indent 2 $ unlines $ toFilePaths waspPathsToRemove
+          ]
       forM_ confirmationPrompter $ \prompter -> do
         confirmed <- liftIO $ prompter.askForConfirmation "Are you sure you want to continue?"
         unless confirmed abortCommand
-      runTaskC "Removing Wasp data" "Removed Wasp data" "Failed to remove Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove
+      runTaskC "Removing Wasp data..." "Removed Wasp data." "Failed to remove Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
@@ -79,7 +82,7 @@ dockerVolumeMsg =
   Msg.Info $
     "If you have used Wasp to run dev database for you, you might want to make sure you also"
       <> " deleted all the docker volumes it might have created."
-      <> (" You can easily list them by doing " <> styleCode ("docker volume ls | grep " <> waspDevDbDockerVolumePrefix) <> ".")
+      <> (" You can easily list them by doing `docker volume ls | grep " <> waspDevDbDockerVolumePrefix <> "`.")
 
 type PathsToRemove = ([Path' Abs Dir'], [Path' Abs File'])
 

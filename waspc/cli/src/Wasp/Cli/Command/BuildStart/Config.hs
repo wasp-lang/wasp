@@ -16,7 +16,7 @@ import qualified StrongPath as SP
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, commandError)
+import Wasp.Cli.Command (Command, CommandError (CommandError))
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (BuildStartArgs (..), buildStartArgsParser)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -28,7 +28,7 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir, makeAppUniqueId)
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 
 data BuildStartConfig = BuildStartConfig
   { appUniqueId :: String,
@@ -81,7 +81,7 @@ makeBuildStartConfig appSpec args projectDir' = do
     buildDir' = projectDir' </> generatedAppDirInWaspProjectDir
 
     noEnvVarsSourcesSpecifiedMsg =
-      commandError
+      CommandError
         "No env vars specified"
         $ "You called "
           ++ styleCode (commandName buildStartArgsParser)
@@ -89,7 +89,7 @@ makeBuildStartConfig appSpec args projectDir' = do
           ++ "To faithfully simulate the production environment, "
           ++ styleCode (commandName buildStartArgsParser)
           ++ " won't automatically read your "
-          ++ styleLiteral ".env"
+          ++ styleCode ".env"
           ++ " files unless you explicitly tell it.\n"
           ++ getParserHelpMessage buildStartArgsParser
 
