@@ -463,6 +463,7 @@ library cli-lib
   other-modules:
     Paths_waspc
     Wasp.Cli.Console.Internal.TerminalPrompter
+    Wasp.Cli.Console.Internal.TerminalReporter
 
   exposed-modules:
     Wasp.Cli.Archive
@@ -525,7 +526,6 @@ library cli-lib
     Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Internal.ShellReporter
     Wasp.Cli.Console.Prompter
     Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb

@@ -1,5 +1,5 @@
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
   )
 where
 
@@ -7,8 +7,8 @@ import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeShellReporter :: (String -> IO ()) -> Reporter
-makeShellReporter writeLine = Reporter {send = writeLine . renderMessage}
+makeTerminalReporter :: (String -> IO ()) -> Reporter
+makeTerminalReporter writeTerminalLine = Reporter {send = writeTerminalLine . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =

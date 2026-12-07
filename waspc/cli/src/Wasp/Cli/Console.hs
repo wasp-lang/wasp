@@ -5,8 +5,8 @@ module Wasp.Cli.Console
   )
 where
 
-import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
@@ -29,7 +29,7 @@ initConsole shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeShellReporter writeMessageLine,
+      { reporter = makeTerminalReporter writeMessageLine,
         writeRawOutput = writeRawOutputToShell shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
         checkIfOutputIsAttended = isMessageOutputATerminal
