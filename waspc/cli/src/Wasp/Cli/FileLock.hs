@@ -1,18 +1,21 @@
 module Wasp.Cli.FileLock
   ( FileLock,
     withFileLock,
+    tryWithFileLock,
     isFileLockHeld,
+    overwriteFileLock,
   )
 where
 
 import Control.Exception (IOException, try)
 import Control.Monad.Catch (MonadMask, bracket, bracketOnError, finally)
 import Control.Monad.IO.Class (MonadIO, liftIO)
+import qualified Data.ByteString.Lazy as BL
 import qualified Lukko
 import StrongPath (Abs, File, Path')
 import qualified StrongPath as SP
 import qualified System.Directory as Directory
-import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), hClose, openFile, withFile)
+import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 
 -- | An exclusive OS-level advisory lock held by the current process.
 newtype FileLock = FileLock Handle
@@ -38,14 +41,26 @@ withFileLock ::
 withFileLock lockFilePath =
   bracket (liftIO acquireLock) (liftIO . releaseLock)
   where
-    acquireLock = do
-      Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-      bracketOnError (openFile (SP.fromAbsFile lockFilePath) ReadWriteMode) hClose $ \lockFileHandle -> do
+    acquireLock =
+      bracketOnError (openLockFile lockFilePath) hClose $ \lockFileHandle -> do
         Lukko.hLock lockFileHandle Lukko.ExclusiveLock
         return $ FileLock lockFileHandle
 
-    releaseLock (FileLock lockFileHandle) =
-      Lukko.hUnlock lockFileHandle `finally` hClose lockFileHandle
+-- | Like 'withFileLock', but returns immediately with 'Nothing' if another
+-- process already holds the lock.
+tryWithFileLock ::
+  (MonadIO m, MonadMask m) =>
+  Path' Abs (File f) ->
+  (Maybe FileLock -> m a) ->
+  m a
+tryWithFileLock lockFilePath =
+  bracket (liftIO tryAcquireLock) (liftIO . mapM_ releaseLock)
+  where
+    tryAcquireLock =
+      bracketOnError (openLockFile lockFilePath) hClose $ \lockFileHandle ->
+        Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
+          True -> return $ Just $ FileLock lockFileHandle
+          False -> hClose lockFileHandle >> return Nothing
 
 -- | Reports whether another process currently holds an exclusive lock on the
 -- file. Never creates the file.
@@ -62,3 +77,20 @@ isFileLockHeld lockFilePath =
       Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
         True -> Lukko.hUnlock lockFileHandle >> return False
         False -> return True
+
+-- | Replaces the contents of the locked file in place.
+overwriteFileLock :: FileLock -> BL.ByteString -> IO ()
+overwriteFileLock (FileLock lockFileHandle) contents = do
+  hSetFileSize lockFileHandle 0
+  hSeek lockFileHandle AbsoluteSeek 0
+  BL.hPut lockFileHandle contents
+  hFlush lockFileHandle
+
+openLockFile :: Path' Abs (File f) -> IO Handle
+openLockFile lockFilePath = do
+  Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
+  openFile (SP.fromAbsFile lockFilePath) ReadWriteMode
+
+releaseLock :: FileLock -> IO ()
+releaseLock (FileLock lockFileHandle) =
+  Lukko.hUnlock lockFileHandle `finally` hClose lockFileHandle

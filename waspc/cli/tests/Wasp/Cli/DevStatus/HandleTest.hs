@@ -1,13 +1,13 @@
 module Wasp.Cli.DevStatus.HandleTest where
 
-import Control.Exception (ErrorCall (..), bracket, try)
+import Control.Exception (ErrorCall (..), try)
 import qualified StrongPath as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordWatcherEvent)
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
 import Wasp.Cli.DevStatus.Handle (readDevStatus, updateDevStatus, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, acquireProjectLock, releaseProjectLock)
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, withProjectLock)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -64,9 +64,6 @@ spec_DevStatusHandle = do
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
   withTempDir $ \waspProjectDir ->
-    bracket
-      (acquireProjectLock waspProjectDir)
-      (mapM_ releaseProjectLock)
-      $ \case
-        Right projectLock -> action projectLock waspProjectDir
-        Left _ -> error "Expected to acquire project lock in fresh temp dir"
+    withProjectLock waspProjectDir $ \case
+      Right projectLock -> action projectLock waspProjectDir
+      Left _ -> error "Expected to acquire project lock in fresh temp dir"

@@ -10,18 +10,15 @@ module Wasp.Cli.ProjectLock
   )
 where
 
-import Control.Monad.Catch (bracket)
 import Control.Monad.Error.Class (throwError)
-import Control.Monad.IO.Class (liftIO)
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
-    acquireProjectLock,
     projectLockFileInWaspProjectDir,
-    releaseProjectLock,
+    withProjectLock,
   )
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
@@ -38,18 +35,14 @@ acquireExclusiveWithLock action =
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right projectLock -> action projectLock
 
--- | Runs the given action with the result of 'acquireProjectLock'. If we got
--- the lock, it's released once the action finishes.
+-- | Runs the given action with the result of 'withProjectLock'. If we got the
+-- lock, it's released once the action finishes.
 acquire ::
   (Either (Maybe ProjectLockData) ProjectLock -> Command b) ->
   Command b
 acquire action = do
   InWaspProject waspProjectDir <- require
-
-  bracket
-    (liftIO $ acquireProjectLock waspProjectDir)
-    (liftIO . mapM_ releaseProjectLock)
-    action
+  withProjectLock waspProjectDir action
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =
