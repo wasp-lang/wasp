@@ -112,6 +112,11 @@ runWaspCli shell console = do
     Command.Call.Show showArgs -> do
       -- The command's stdout holds its result, which another program might
       -- read, so everything Wasp says to the user goes to stderr.
+      --
+      -- FIXME: No other command does this. The console takes a stream and
+      -- this function takes the shell only because of it. Once we decide
+      -- where the messages of every command go (stdout or stderr), remove
+      -- both.
       stderrConsole <- newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> runCommand console news
