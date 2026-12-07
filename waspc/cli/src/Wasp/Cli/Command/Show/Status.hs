@@ -1,20 +1,27 @@
 module Wasp.Cli.Command.Show.Status
   ( statusShowSubcommand,
+    StatusReport (..),
   )
 where
 
 import Control.Monad.Except (throwError)
+import Data.Aeson (ToJSON (..), object, (.=))
+import Data.Aeson.Types (Pair)
+import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import Wasp.Cli.DevStatus (DevStatus)
+import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
 import qualified Wasp.Cli.DevStatus as DevStatus
+import Wasp.Cli.DevStatus.Data (isServerUpToDate)
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
 statusShowSubcommand :: ShowSubcommand
 statusShowSubcommand =
   ShowSubcommand
     { name = "status",
       description = "Information about the running `wasp dev` session.",
-      getData = getDevStatus
+      getData = StatusReport <$> getDevStatus
     }
 
 getDevStatus :: Command DevStatus
@@ -22,3 +29,58 @@ getDevStatus =
   DevStatus.read >>= maybe (throwError noDevSessionError) return
   where
     noDevSessionError = CommandError "No dev session running" "`wasp dev` is not running for this project."
+
+-- | User-facing presentation of 'DevStatus' for `wasp show status` and
+-- `wasp show status --json`.
+newtype StatusReport = StatusReport DevStatus
+  deriving (Show, Eq)
+
+instance ToJSON StatusReport where
+  toJSON (StatusReport devStatus) =
+    object
+      [ "pid" .= devStatus.pid,
+        "urls" .= devStatus.urls,
+        "generatedApp" .= devStatus.generatedApp,
+        "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus])
+      ]
+    where
+      serverPairs :: ServerStatus -> [Pair]
+      serverPairs = \case
+        ServerRunning _ -> ["status" .= ("Running" :: String)]
+        ServerUpdating -> ["status" .= ("Updating" :: String)]
+        ServerDown downReason -> ("status" .= ("Down" :: String)) : downReasonPairs downReason
+
+      downReasonPairs :: ServerDownReason -> [Pair]
+      downReasonPairs = \case
+        CompileFailed -> ["reason" .= ("CompileFailed" :: String)]
+        BundleFailed -> ["reason" .= ("BundleFailed" :: String)]
+        ProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
+        ProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
+
+instance Inspectable StatusReport where
+  inspect (StatusReport devStatus) =
+    [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
+      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
+      InspectionEntry "Server" $
+        [ ("Status", showServerStatus devStatus.server),
+          ("Up to date", if isServerUpToDate devStatus then "Yes" else "No")
+        ]
+          ++ serverDownReasonRows devStatus.server
+    ]
+      ++ maybe [] inspect devStatus.urls
+    where
+      showGeneratedAppStatus Compiling = "Compiling"
+      showGeneratedAppStatus UpToDate = "Up to date"
+      showGeneratedAppStatus CompilationFailed = "Compilation failed"
+
+      showServerStatus (ServerRunning _) = "Running"
+      showServerStatus ServerUpdating = "Updating"
+      showServerStatus (ServerDown _) = "Down"
+
+      serverDownReasonRows (ServerDown downReason) = [("Reason", showServerDownReason downReason)]
+      serverDownReasonRows _ = []
+
+      showServerDownReason CompileFailed = "Compilation failed"
+      showServerDownReason BundleFailed = "Bundling failed"
+      showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
+      showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code

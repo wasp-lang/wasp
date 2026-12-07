@@ -3,10 +3,10 @@ module Wasp.Cli.DevStatus.HandleTest where
 import Control.Exception (ErrorCall (..), try)
 import qualified StrongPath as SP
 import Test.Hspec
+import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
+import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordWatcherEvent, withDevStatusHandle)
-import Wasp.Cli.DevStatus.Session (makeInitialDevSession, toDevStatus)
-import qualified Wasp.Cli.DevStatus.Session as Session
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, withProjectLock)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
@@ -35,7 +35,7 @@ spec_DevStatusHandle = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = toDevStatus $ Session.recordWatcherEvent WatchStarted $ makeInitialDevSession 999
+        let staleStatus = Data.recordWatcherEvent WatchStarted $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
@@ -45,7 +45,7 @@ spec_DevStatusHandle = do
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
           recordWatcherEvent devStatusHandle WatchStarted
-          readDevStatusFile waspProjectDir `shouldReturn` Just (toDevStatus $ Session.recordWatcherEvent WatchStarted initialDevSession)
+          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordWatcherEvent WatchStarted initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
@@ -61,8 +61,7 @@ spec_DevStatusHandle = do
         readDevStatus waspProjectDir `shouldReturn` Nothing
   where
     testPid = 42
-    initialDevSession = makeInitialDevSession testPid
-    initialDevStatus = toDevStatus initialDevSession
+    initialDevStatus = makeInitialDevStatus testPid
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
