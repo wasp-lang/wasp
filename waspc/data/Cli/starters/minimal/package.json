@@ -1,6 +1,11 @@
 {
   "name": "__waspAppName__",
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "__waspPackageManagerExecutableName__"
+    }
+  },
   "workspaces": [
     ".wasp/out/*",
     ".wasp/out/sdk/wasp"

@@ -2,7 +2,7 @@ module Node.PackageManager.Detection.UserAgentTest where
 
 import Test.Hspec
 import Wasp.Node.PackageManager.Detection.UserAgent (parseUserAgentPackageManager)
-import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnPackageManager)
+import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 
 spec_Node_PackageManager_Detection_UserAgent :: Spec
 spec_Node_PackageManager_Detection_UserAgent = do
@@ -10,7 +10,7 @@ spec_Node_PackageManager_Detection_UserAgent = do
     it "reads the package manager the user agent starts with" $ do
       parseUserAgentPackageManager "npm/10.9.0 node/v22.11.0 darwin arm64 workspaces/false" `shouldBe` Just npmPackageManager
       parseUserAgentPackageManager "pnpm/9.13.2 npm/? node/v22.11.0 darwin arm64" `shouldBe` Just pnpmPackageManager
-      parseUserAgentPackageManager "yarn/1.22.22 npm/? node/v22.11.0 darwin arm64" `shouldBe` Just yarnPackageManager
+      parseUserAgentPackageManager "yarn/1.22.22 npm/? node/v22.11.0 darwin arm64" `shouldBe` Just yarnBerryPackageManager
       parseUserAgentPackageManager "bun/1.1.38 npm/? node/v22.6.0 darwin arm64" `shouldBe` Just bunPackageManager
 
     it "reads a package manager without a version" $ do

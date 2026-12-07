@@ -1,5 +1,5 @@
-module Wasp.Cli.Command.Start
-  ( start,
+module Wasp.Cli.Command.Dev
+  ( dev,
   )
 where
 
@@ -13,10 +13,10 @@ import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (compile, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
+import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
 import Wasp.Cli.Command.Watch (watch)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
@@ -39,13 +39,13 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
-start :: Arguments -> Command ()
-start = withArguments startArgsParser $ \args ->
+dev :: Arguments -> Command ()
+dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireWatcher $ \projectLock -> do
-    -- We check for the news only in `wasp start`, and only periodically,
+    -- We check for the news only in `wasp dev`, and only periodically,
     -- to avoid being too aggressive. Specifically:
     --   - We don't run it in other `wasp` commands because we don't want to
-    --     accidentally trigger news in CI (and `wasp start` is rarely used in
+    --     accidentally trigger news in CI (and `wasp dev` is rarely used in
     --     normal CI, except for maybe e2e testing).
     --   - It would be annoying if news came out at you while you were doing
     --     something like `wasp db migrate-dev`.

@@ -379,7 +379,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
 
    You can use the mapping above. Top-level concerns (e.g. `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`) become keys of the `app({ ... })` object; pages, routes, queries, actions, APIs, jobs, and CRUDs go into the `spec` property.
 
-9. Run your app with `wasp start`. If everything is correct, your app should behave exactly as before.
+9. Run your app with `wasp dev`. If everything is correct, your app should behave exactly as before.
 
 :::note
 At some points, when the Spec needs to be regenerated, Wasp will tell you to run `wasp install` before being able to start the app. Usually, this might happen when upgrading Wasp versions, running `wasp clean`, or removing the `node_modules` folder.

@@ -14,23 +14,21 @@ module Wasp.Cli.Command.Compile
     describeCompileEnd,
     analyze,
     analyzeWithOptions,
-    analyzeWithWarningsOnStderr,
   )
 where
 
-import Control.Monad (unless, when)
+import Control.Monad (when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
 import Data.Maybe (mapMaybe)
-import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
 import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..), runTaskWithFixedTexts)
@@ -39,14 +37,12 @@ import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Generator
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
-import Wasp.Problem (describeProblem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
@@ -73,7 +69,7 @@ compile = do
 -- along with the AppSpec it compiled.
 compileWithOptions :: CompileOptions -> Command ([CompileWarning], AS.AppSpec)
 compileWithOptions options = do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
 
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -144,12 +140,6 @@ reportWarningsIfAny = reportWarnings
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
 reportErrorsIfAny = reportErrors
 
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
-
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
 compileIO ::
@@ -198,24 +188,3 @@ analyzeWithOptions waspProjectDir options = do
     -- reported.
     Left errors -> throwError $ makeCompileError errors []
     Right spec -> return spec
-
--- | Like 'analyze', but keeps the compile warnings out of stdout, which is
--- left for machine-readable output: they go to stderr instead ('analyze'
--- sends them as messages, through the reporter).
-analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
-analyzeWithWarningsOnStderr waspProjectDir = do
-  console <- getConsole
-  (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
-  liftIO
-    $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map describeProblem warnings)
-  case appSpecOrErrors of
-    Right spec -> return spec
-    -- The warnings are not a part of the error, because they have already been
-    -- reported.
-    Left errors -> throwError $ makeCompileError errors []
-
-printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
-printDiagnosticToStderr writeRawOutput diagnosticTitle body =
-  writeRawOutput Stderr . T.pack $ diagnosticTitle <> ":\n" <> body <> "\n"

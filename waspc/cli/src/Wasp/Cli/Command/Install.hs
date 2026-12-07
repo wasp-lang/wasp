@@ -10,7 +10,7 @@ import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, require, toolProblemError)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), ensurePackageIsAtInstallationPathInProject)
@@ -20,7 +20,7 @@ import Wasp.Project.Common (WaspProjectDir)
 -- | Standalone `wasp install` command: copies @wasp/spec and runs npm install.
 install :: Command ()
 install = ProjectLock.acquireExclusive $ do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
   runTaskC "Installing npm dependencies..." "Installed npm dependencies." "Failed to install dependencies" $
     liftIO (installIO waspProjectDir)

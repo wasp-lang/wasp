@@ -5,7 +5,7 @@ description: Step 3 of the Wasp tutorial explains the page and route specs in ma
 ---
 
 import { ShowForTs } from '@site/src/components/TsJsHelpers';
-import WaspStartNote from '../_WaspStartNote.md'
+import WaspDevNote from '../_WaspDevNote.md'
 import TypescriptServerNote from '../_TypescriptServerNote.md'
 import CollapsibleCode from '@site/src/components/CollapsibleCode';
 import { TutorialAction } from './TutorialAction';
@@ -68,7 +68,7 @@ This is a regular functional React component. It also imports some CSS and a log
 
 That is all the code you need! Wasp takes care of everything else necessary to define, build, and run the web app.
 
-<WaspStartNote />
+<WaspDevNote />
 
 <ShowForTs>
   <TypescriptServerNote />
