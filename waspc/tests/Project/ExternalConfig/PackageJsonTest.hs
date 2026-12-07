@@ -5,7 +5,7 @@ import qualified Data.Map as M
 import Test.Hspec
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import qualified Wasp.Node.Version as NodeVersion
-import Wasp.Problem (Problem (..))
+import Wasp.Problem (describeProblem)
 import Wasp.Project.Common (TsConfigPaths (..), tsConfigPaths)
 import Wasp.Project.ExternalConfig.PackageJson (validatePackageJsonForProject)
 
@@ -20,7 +20,7 @@ spec_PackageJson = do
       assertReturnsValidationErrorMentioningField "@types/node" validPackageJson
 
 validate :: TsConfigPaths -> P.PackageJson -> [String]
-validate projectTsConfigPaths = map description . validatePackageJsonForProject projectTsConfigPaths
+validate projectTsConfigPaths = map describeProblem . validatePackageJsonForProject projectTsConfigPaths
 
 assertReturnsValidationErrorMentioningField :: String -> P.PackageJson -> Expectation
 assertReturnsValidationErrorMentioningField fieldName packageJson =
