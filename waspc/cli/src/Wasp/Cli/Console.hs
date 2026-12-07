@@ -2,12 +2,12 @@ module Wasp.Cli.Console
   ( Console (..),
     initConsole,
     Shell,
-    newShell,
+    newStdShell,
     PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..), Shell, newShell)
+import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..), Shell, newStdShell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
