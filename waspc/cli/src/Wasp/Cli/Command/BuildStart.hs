@@ -6,7 +6,7 @@ where
 import Control.Monad.Except (throwError)
 import System.Exit (ExitCode)
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (buildStartArgsParser)
 import Wasp.Cli.Command.BuildStart.Client (buildClient, startClient)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..), makeBuildStartConfig)
@@ -49,11 +49,11 @@ buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
 buildAndStartServerAndClient appSpec config = do
   console <- getConsole
 
-  runTaskC "Building the client" "Built the client" $
+  runTaskC "Building the client" "Built the client" "Failed to build the client" $
     Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
       >>= throwOnExitFailure "Failed to build the client" "Building the client"
 
-  runTaskC "Building the server" "Built the server" $
+  runTaskC "Building the server" "Built the server" "Failed to build the server" $
     Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
       >>= throwOnExitFailure "Failed to build the server" "Building the server"
 
@@ -76,4 +76,4 @@ buildAndStartServerAndClient appSpec config = do
 
     throwOnExitFailure :: String -> String -> ExitCode -> Command ()
     throwOnExitFailure errorTitle failedStep =
-      either (throwError . commandError errorTitle) return . checkExitSuccess failedStep
+      either (throwError . singleProblemError errorTitle) return . checkExitSuccess failedStep

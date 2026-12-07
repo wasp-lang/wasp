@@ -12,7 +12,7 @@ import StrongPath (Abs, Dir, Path')
 import qualified StrongPath as SP
 import System.Directory (doesFileExist, doesPathExist, getCurrentDirectory)
 import qualified System.FilePath as FP
-import Wasp.Cli.Command (Requirable (checkRequirement), commandError)
+import Wasp.Cli.Command (Requirable (checkRequirement), singleProblemError)
 import Wasp.Project.Common (WaspProjectDir)
 import qualified Wasp.Project.Common as Project.Common
 
@@ -46,6 +46,6 @@ instance Requirable InWaspProject where
             findWaspProjectRoot parentDir
 
       notFoundError =
-        commandError
+        singleProblemError
           "Couldn't find the Wasp project root"
           "Make sure you are running this command from a Wasp project."

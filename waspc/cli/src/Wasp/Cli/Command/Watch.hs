@@ -7,8 +7,6 @@ import Control.Concurrent (MVar, threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
 import Control.Concurrent.MVar (tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (runExceptT, throwError)
-import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -18,9 +16,8 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (CommandError (..), reportCommandError, reportWarningsIfAny)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, makeCompileError)
-import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Command (reportCommandError, reportWarnings)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd, makeCompileError)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
@@ -50,7 +47,7 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- it starts as 'UpToDate', and from then on it uses the given @projectLock@ to
 -- keep other Wasp processes posted about the state of the generated app.
 watch ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
@@ -58,7 +55,7 @@ watch ::
   (AppSpec -> IO ProjectRunConfig) ->
   (ServerEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -145,25 +142,22 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
 
+    recompilationFailedText = "Recompilation failed"
+
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
-      recompileResult <-
-        runExceptT $
-          runTaskWithStatusReport console.reporter "Recompiling on file change" "Recompiled the project" $
-            do
-              compileResult <- liftIO $ compileIO console waspProjectDir outDir
-              let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-              dbWarnings <- case _compileOutcome compileResult of
-                Right appSpec -> liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-                Left _ -> return []
-              let warnings = compileWarnings ++ dbWarnings
-              case _compileOutcome compileResult of
-                Right appSpec -> return (compileResult, appSpec, warnings)
-                Left _ -> throwError $ makeCompileError "Recompilation failed" errors warnings
+      compileResult <-
+        runTaskWithStatusReport
+          reporter
+          "Recompiling on file change"
+          (describeCompileEnd "Recompiled the project" recompilationFailedText)
+          recompilationFailedText
+          compileAndCheckDb
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
 
-      (compileOutcome, warnings, errors) <- case recompileResult of
-        Right (compileResult, appSpec, successWarnings) -> do
-          reportWarningsIfAny console.reporter successWarnings
+      compileOutcome <- case _compileOutcome compileResult of
+        Right appSpec -> do
+          reportWarnings reporter warnings
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 CompileChanges
@@ -171,14 +165,22 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
                     _changedProjectFiles = changedProjectFiles,
                     _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                   }
-          return (SuccessfulCompile projectRunConfig compileChanges, successWarnings, [])
-        Left recompileError -> do
+          return $ SuccessfulCompile projectRunConfig compileChanges
+        Left _ -> do
           -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError console.reporter recompileError
-          return (FailedCompile, _warnings recompileError, _errors recompileError)
+          reportCommandError reporter $ makeCompileError errors warnings
+          return FailedCompile
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
+
+    compileAndCheckDb :: IO CompileResult
+    compileAndCheckDb = do
+      compileResult <- compileIO reporter waspProjectDir outDir
+      dbWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
+        Left _ -> return []
+      return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

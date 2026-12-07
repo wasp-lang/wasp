@@ -17,7 +17,7 @@ import Text.Printf (printf)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, commandError, getConsole)
+import Wasp.Cli.Command (Command, getConsole, singleProblemError)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -48,7 +48,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ commandError ("The dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
+        $ singleProblemError ("The dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
         $ showFacts
         $ connectionFacts devDbSpec
 
@@ -135,7 +135,7 @@ throwUnlessDevDbAcceptsConnections = \case
     throwDbError "Unable to check the database connection. Check that the database Docker image is a valid PostgreSQL image."
 
 throwDbError :: String -> Command a
-throwDbError = E.throwError . commandError "Dev database failed"
+throwDbError = E.throwError . singleProblemError "Dev database failed"
 
 throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
@@ -150,7 +150,7 @@ throwIfDockerIsNotAvailable = do
         Right () -> return ()
         Left dockerError ->
           E.throwError $
-            commandError
+            singleProblemError
               "Couldn't connect to the Docker daemon"
               ( "To run PostgreSQL dev database, Wasp needs Docker to be running."
                   <> " Make sure Docker is started (e.g. by opening Docker Desktop) and try again.\n\n"
@@ -175,7 +175,7 @@ showFacts facts = intercalate "\n" $ map showFact facts
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =
-  E.throwError . commandError "A custom database is already configured" . \case
+  E.throwError . singleProblemError "A custom database is already configured" . \case
     InEnvironment ->
       "Wasp found "
         <> styleLiteral databaseUrlEnvVarName
