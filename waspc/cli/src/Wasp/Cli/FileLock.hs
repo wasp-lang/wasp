@@ -1,3 +1,15 @@
+-- | OS-level advisory file locks.
+--
+-- Advisory locks are a kernel-level mechanism: they are not enforced, it's up
+-- to cooperating processes to check for the lock and respect it. A lock is
+-- linked to the lifetime of the open file 'Handle' and is automatically
+-- released by the kernel when the process exits (even if it crashes).
+--
+-- NOTE: By common convention, lock files are intentionally **never deleted**,
+-- even when the lock is released. This avoids subtle race conditions enabled by
+-- POSIX's file handle semantics. See
+-- https://theworld.com/~swmcd/steven/tech/flock.html#:~:text=DON%27T%20unlink
+-- for an example.
 module Wasp.Cli.FileLock
   ( FileLock,
     withFileLock,
@@ -20,19 +32,9 @@ import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSe
 -- | An exclusive OS-level advisory lock held by the current process.
 newtype FileLock = FileLock Handle
 
--- | Holds an exclusive OS-level advisory lock on the given file for the
--- duration of the action, creating the file and parent directories if needed.
--- If another process holds the lock, waits until it is released.
---
--- The lock is linked to the lifetime of the open file 'Handle' and is
--- automatically released by the kernel when the process exits (even if it
--- crashes).
---
--- NOTE: By common convention, lock files are intentionally **never deleted**,
--- even when the lock is released. This avoids subtle race conditions enabled by
--- POSIX's file handle semantics. See
--- https://theworld.com/~swmcd/steven/tech/flock.html#:~:text=DON%27T%20unlink
--- for an example.
+-- | Holds an exclusive lock on the given file for the duration of the action,
+-- creating the file and parent directories if needed. Waits if another process
+-- holds the lock.
 withFileLock ::
   (MonadIO m, MonadMask m) =>
   Path' Abs (File f) ->
