@@ -8,11 +8,15 @@ import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (Shell)
 import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
-import Wasp.Util.IO.Process (OutputStream)
+import Wasp.Util.IO.Process (OutputStream (..))
 import qualified Wasp.Util.TextStyle as TextStyle
 
 makeShellReporter :: Shell -> OutputStream -> Reporter
-makeShellReporter shell outputStream = Reporter {send = Shell.writeLine shell outputStream . renderMessage}
+makeShellReporter shell messageStream = Reporter {send = writeLine . renderMessage}
+  where
+    writeLine = case messageStream of
+      Stdout -> Shell.writeLine shell
+      Stderr -> Shell.writeErrorLine shell
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =

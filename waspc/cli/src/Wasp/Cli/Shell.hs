@@ -9,11 +9,14 @@ module Wasp.Cli.Shell
     newStdShell,
     newShellWith,
     writeLine,
-    writeRawOutput,
+    writeErrorLine,
+    writeOutput,
+    writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
-    isStdoutATerminal,
+    isOutputATerminal,
+    isErrorOutputATerminal,
     PromptInputEnded (..),
     putStrFlush,
     readLine,
@@ -26,7 +29,6 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
@@ -47,17 +49,20 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   hSetBuffering outputHandle LineBuffering
   return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle}
 
-writeLine :: Shell -> OutputStream -> String -> IO ()
-writeLine shell outputStream = hPutStrLn $ getOutputStreamHandle shell outputStream
+writeLine :: Shell -> String -> IO ()
+writeLine shell = hPutStrLn shell.output
 
-writeRawOutput :: Shell -> OutputStream -> T.Text -> IO ()
-writeRawOutput shell outputStream text = T.IO.hPutStr outputHandle text >> hFlush outputHandle
-  where
-    outputHandle = getOutputStreamHandle shell outputStream
+writeErrorLine :: Shell -> String -> IO ()
+writeErrorLine shell = hPutStrLn shell.errorOutput
 
-getOutputStreamHandle :: Shell -> OutputStream -> Handle
-getOutputStreamHandle shell Stdout = shell.output
-getOutputStreamHandle shell Stderr = shell.errorOutput
+writeOutput :: Shell -> T.Text -> IO ()
+writeOutput shell = writeAndFlush shell.output
+
+writeErrorOutput :: Shell -> T.Text -> IO ()
+writeErrorOutput shell = writeAndFlush shell.errorOutput
+
+writeAndFlush :: Handle -> T.Text -> IO ()
+writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -75,8 +80,11 @@ getInteractiveTerminal shell = do
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
-isStdoutATerminal :: Shell -> IO Bool
-isStdoutATerminal shell = hIsTerminalDevice shell.output
+isOutputATerminal :: Shell -> IO Bool
+isOutputATerminal shell = hIsTerminalDevice shell.output
+
+isErrorOutputATerminal :: Shell -> IO Bool
+isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
