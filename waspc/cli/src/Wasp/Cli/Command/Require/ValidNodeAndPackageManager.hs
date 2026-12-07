@@ -24,7 +24,7 @@ import qualified Wasp.Node.Version as NodeVersion
 
 -- | For commands that run in a Wasp project.
 --
----Require that Wasp supports the project's package manager, and that it and
+-- Require that Wasp supports the project's package manager, and that it and
 -- the Node.js installed on the user's machine meet Wasp's version requirements.
 -- Any command that runs Node.js (compilation, running the generated app,
 -- Prisma, the deploy/studio packages, ...) should require this so the user
