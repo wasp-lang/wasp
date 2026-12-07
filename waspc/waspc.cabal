@@ -462,7 +462,6 @@ library cli-lib
     build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
-    Wasp.Cli.Console.Internal.Shell
     Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:
@@ -540,6 +539,7 @@ library cli-lib
     Wasp.Cli.ProjectLock.Handle
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
+    Wasp.Cli.Shell
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument

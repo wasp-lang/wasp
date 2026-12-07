@@ -5,16 +5,15 @@ module Wasp.Cli.Console
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..))
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
+import qualified Wasp.Cli.Shell as Shell
 import Wasp.Util.IO.Process (WriteOutput)
 
--- | Everything the CLI uses to talk to the user. There is a single one, created
--- at startup and handed down to the code that needs it.
+-- | Everything the CLI uses to talk to the user.
 data Console = Console
   { reporter :: Reporter,
     writeRawOutput :: WriteOutput,
@@ -25,9 +24,8 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: IO Console
-initConsole = do
-  shell <- Shell.newStdShell
+initConsole :: Shell -> IO Console
+initConsole shell = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console

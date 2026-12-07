@@ -1,12 +1,10 @@
 -- | The only module that works with stdout, stdin and stderr. Everything Wasp
--- writes to them or reads from them goes through here. Only
--- "Wasp.Cli.Console" and the modules next to this one use it, to build what
--- the console hands out to the rest of the code.
+-- writes to them or reads from them goes through here.
 --
 -- A lint rule in @.hlint.yaml@ keeps the other modules away from the three
 -- handles and from the functions that use them without naming them (e.g.
 -- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
-module Wasp.Cli.Console.Internal.Shell
+module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
