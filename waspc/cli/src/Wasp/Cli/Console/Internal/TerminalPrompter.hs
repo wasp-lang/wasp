@@ -22,12 +22,17 @@ makeTerminalPrompter interactiveTerminal =
   Prompter
     { Prompter.askForInput = askForInput interactiveTerminal,
       Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
+      Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
       Prompter.askForConfirmationWithDefault = askForConfirmationWithDefault interactiveTerminal,
       Prompter.askToChoose = askToChoose interactiveTerminal
     }
 
 askForRequiredInput :: InteractiveTerminal -> String -> IO String
 askForRequiredInput terminal question = repeatIfNull terminal $ askForInput terminal question
+
+-- | Asks a yes/no question. Only "y" or "yes" (case-insensitive) count as yes.
+askForConfirmation :: InteractiveTerminal -> String -> IO Bool
+askForConfirmation terminal = askForConfirmationWithDefault terminal False
 
 -- | Asks a yes/no question. An empty answer gives the default. Otherwise only
 -- the opposite of the default (case-insensitive "y"/"yes" or "n"/"no")

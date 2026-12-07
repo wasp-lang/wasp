@@ -60,7 +60,7 @@ instance IsOption (Option o) where
 data Prompter = Prompter
   { askForInput :: String -> IO String,
     askForRequiredInput :: String -> IO String,
-    -- | Takes the answer that an empty reply stands for, then the question.
+    askForConfirmation :: String -> IO Bool,
     askForConfirmationWithDefault :: Bool -> String -> IO Bool,
     -- | Record dot syntax doesn't work on this field, so call it as
     -- @askToChoose prompter@.

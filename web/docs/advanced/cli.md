@@ -73,7 +73,7 @@ COMMANDS
         -t|--template <template-name>
            Available starter templates are: basic, minimal, saas.
         --install|--no-install
-           Installs the project's dependencies, or doesn't, without asking.
+           Chooses whether to install the project's dependencies, instead of asking.
 
     help                  Prints this help message.
     version               Prints current version of CLI.

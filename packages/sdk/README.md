@@ -17,9 +17,9 @@ Entry points:
 - `@wasp/sdk/browser`
 - `@wasp/sdk/node/vite`
 
-Read more about the naming convention [here](../README.md#exports-naming-convention).
+Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
 
-`@wasp/sdk` also carries peer dependencies for the Wasp SDK. Read more about it [here](../README.md#the-peer-dependencies-of-wasp).
+`@wasp/sdk` carries peer dependencies for the Wasp SDK. Also read more about it the parent [README](../README.md#the-peer-dependencies-of-wasp).
 
 ## Development
 

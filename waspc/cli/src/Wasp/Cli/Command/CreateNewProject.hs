@@ -88,10 +88,8 @@ createProjectOnDisk
       BundledStarterTemplate {bundledPath = bundledPath'} ->
         liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
 
--- | Installs the project's dependencies if the user wants it, and returns
--- whether they got installed. Asks the user if they didn't say so with an
--- argument. Without an interactive terminal there is nobody to ask, so it
--- goes with the question's default answer and installs them.
+-- | Installs the project's dependencies if the user wants it.
+-- Defaults to yes in non-interactive mode.
 installDepsForNewProject :: Console -> PackageManager -> Maybe Bool -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
 installDepsForNewProject console packageManager shouldInstallDepsArg absWaspProjectDir = do
   shouldInstallDeps <- maybe askIfInteractive return shouldInstallDepsArg

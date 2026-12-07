@@ -11,7 +11,6 @@ import Wasp.Cli.Util.Parser (ArgsParser (..))
 data NewProjectArgs = NewProjectArgs
   { _projectName :: Maybe String,
     _templateName :: Maybe String,
-    -- | Nothing when the user passed neither `--install` nor `--no-install`.
     _shouldInstallDeps :: Maybe Bool
   }
 
@@ -39,5 +38,5 @@ newProjectArgsParser =
 
     shouldInstallDepsParser :: Opt.Parser Bool
     shouldInstallDepsParser =
-      Opt.flag' True (Opt.long "install" <> Opt.help "Install the project's dependencies without asking")
-        <|> Opt.flag' False (Opt.long "no-install" <> Opt.help "Don't install the project's dependencies")
+      Opt.flag' True (Opt.long "install" <> Opt.help "Install the project's dependencies, without asking")
+        <|> Opt.flag' False (Opt.long "no-install" <> Opt.help "Don't install the project's dependencies, without asking")

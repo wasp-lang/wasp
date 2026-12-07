@@ -112,7 +112,7 @@ removeWaspPaths writeRawOutput confirmationPrompter pathsToRemove = do
       ]
 
   forM_ confirmationPrompter $ \prompter -> do
-    confirmed <- prompter.askForConfirmationWithDefault False "Are you sure you want to continue?"
+    confirmed <- prompter.askForConfirmation "Are you sure you want to continue?"
     unless confirmed $ die "Aborted."
 
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove

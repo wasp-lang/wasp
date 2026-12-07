@@ -1,12 +1,13 @@
 module Wasp.Generator.OptionalFeatureNpmDeps.Common
   ( OptionalFeatureNpmDeps (..),
     getAllNpmDepsOfOptionalFeature,
-    npmInstallCommands,
+    makeAddNpmDepsCommands,
   )
 where
 
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.Node.PackageManager (DependencyType (..), PackageManager, PackageManagerCommand, makeAddPackagesCommand)
 
 -- | A Wasp feature and the npm packages that the generated code imports only
 -- when the app uses it.
@@ -21,16 +22,15 @@ data OptionalFeatureNpmDeps = OptionalFeatureNpmDeps
 getAllNpmDepsOfOptionalFeature :: OptionalFeatureNpmDeps -> [Npm.Dependency.Dependency]
 getAllNpmDepsOfOptionalFeature optionalFeatureNpmDeps = dependencies optionalFeatureNpmDeps ++ devDependencies optionalFeatureNpmDeps
 
-npmInstallCommands :: OptionalFeatureNpmDeps -> [String]
-npmInstallCommands optionalFeatureNpmDeps =
-  [makeInstallCommand [] deps | not (null deps)]
-    ++ [makeInstallCommand ["--save-dev"] devDeps | not (null devDeps)]
+makeAddNpmDepsCommands :: PackageManager -> OptionalFeatureNpmDeps -> [PackageManagerCommand]
+makeAddNpmDepsCommands packageManager optionalFeatureNpmDeps =
+  [makeAddNpmDepsCommand RuntimeDependency deps | not (null deps)]
+    ++ [makeAddNpmDepsCommand DevelopmentDependency devDeps | not (null devDeps)]
   where
     deps = dependencies optionalFeatureNpmDeps
     devDeps = devDependencies optionalFeatureNpmDeps
 
-    makeInstallCommand :: [String] -> [Npm.Dependency.Dependency] -> String
-    makeInstallCommand flags packages = unwords $ "npm install" : flags ++ map makePackageSpec packages
+    makeAddNpmDepsCommand dependencyType = makeAddPackagesCommand packageManager dependencyType . map makePackageSpecifier
 
     -- Some shells treat the `^` of a version range specially, so we quote it.
-    makePackageSpec dep = "\"" ++ Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep ++ "\""
+    makePackageSpecifier dep = "\"" ++ Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep ++ "\""

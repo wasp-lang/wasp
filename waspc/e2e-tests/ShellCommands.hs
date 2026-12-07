@@ -77,7 +77,8 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, npmInstallCommands)
+import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
+import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
@@ -300,7 +301,7 @@ npmInstall = return "npm install"
 -- | Installs the packages of the features, the way Wasp tells the user to.
 installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
 installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ concatMap npmInstallCommands optionalFeaturesNpmDeps
+  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager) optionalFeaturesNpmDeps
 
 -- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
 -- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir either.

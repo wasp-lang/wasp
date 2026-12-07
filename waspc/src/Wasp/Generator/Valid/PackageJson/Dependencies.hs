@@ -14,9 +14,10 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     inDependency,
   )
 import Wasp.Generator.OptionalFeatureNpmDeps (getUsedOptionalFeaturesWithNpmDeps)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, npmInstallCommands)
+import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
 import qualified Wasp.Generator.OptionalFeatureNpmDeps.Common as OptionalFeatureNpmDeps
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName, sdkPackageSpecifier)
+import Wasp.Node.PackageManager (defaultPackageManager, showPackageManagerCommand)
 import qualified Wasp.Validator as V
 
 dependenciesValidator :: AS.AppSpec -> V.Validator P.PackageJson
@@ -56,7 +57,7 @@ optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
           ++ ", so it needs "
           ++ intercalate ", " (Npm.Dependency.name <$> missingDeps ++ missingDevDeps)
           ++ ". Run "
-          ++ intercalate " and " (map (\command -> "`" ++ command ++ "`") installCommands)
+          ++ intercalate " and " (map (\command -> "`" ++ showPackageManagerCommand command ++ "`") addMissingDepsCommands)
           ++ "."
   where
     missingDeps = filter isMissing $ OptionalFeatureNpmDeps.dependencies optionalFeatureNpmDeps
@@ -66,6 +67,8 @@ optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
     isMissing dep =
       not $ any (M.member $ Npm.Dependency.name dep) [P.dependencies packageJson, P.devDependencies packageJson]
 
-    installCommands =
-      npmInstallCommands
+    -- TODO(#2262): Use the project's package manager once Wasp supports more than npm.
+    addMissingDepsCommands =
+      makeAddNpmDepsCommands
+        defaultPackageManager
         optionalFeatureNpmDeps {OptionalFeatureNpmDeps.dependencies = missingDeps, OptionalFeatureNpmDeps.devDependencies = missingDevDeps}

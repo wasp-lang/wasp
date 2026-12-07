@@ -2,7 +2,7 @@
 
 This library exports code related to Wasp's auth which is used in the generated Wasp apps' code.
 
-This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself. In your app, you import auth from `wasp/client/auth` and `wasp/server/auth`.
+This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself.
 
 - Learn more about Wasp: https://wasp.sh/
 - Read the docs: https://wasp.sh/docs
