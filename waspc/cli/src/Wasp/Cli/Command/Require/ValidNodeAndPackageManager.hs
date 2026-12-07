@@ -50,7 +50,7 @@ instance Requirable ValidNodeAndInvokingPackageManager where
       <$> (liftIO detectInvokingSupportedPackageManager >>= validateNodeAndPackageManager)
     where
       -- TODO: Temporary. Fail on an unsupported invoking package manager once
-      -- Wasp supports more than pnpm. Until then that would also fail for
+      -- Wasp supports pnpm. Until then that would also fail for
       -- anything that runs Wasp from a script of another package manager,
       -- like our own CI.
       detectInvokingSupportedPackageManager =
