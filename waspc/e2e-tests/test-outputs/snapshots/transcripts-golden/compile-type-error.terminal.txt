@@ -12,9 +12,8 @@
 ▶ Type-checking user code...
 
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m  <ESC>[33m]<ESC>[0m <output>
-<ESC>[31m!<ESC>[0m <ESC>[31m<ESC>[7m<ESC>[1m ERROR <ESC>[0m <ESC>[1mYour wasp project failed to compile<ESC>[0m
-  - User code type-check failed with exit code: 2
-<ESC>[31m!<ESC>[0m <ESC>[31m<ESC>[7m<ESC>[1m ERROR <ESC>[0m <ESC>[1mCompilation of wasp project failed<ESC>[0m
-  1 errors found
+<ESC>[31m✖<ESC>[0m Failed to type-check user code
+<ESC>[31m✖<ESC>[0m Compilation failed
+<ESC>[31m!<ESC>[0m <ESC>[31m<ESC>[7m<ESC>[1m ERROR <ESC>[0m <ESC>[1mUser code type-check failed with exit code: 2<ESC>[0m
 [exit code]
 1
