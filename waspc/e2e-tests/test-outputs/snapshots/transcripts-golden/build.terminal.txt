@@ -3,7 +3,6 @@
 <ESC>[32m✔<ESC>[0m Prisma client is up to date.
 <ESC>[32m✔<ESC>[0m SDK built successfully.
 <ESC>[32m✔<ESC>[0m User code type-checked successfully.
-<ESC>[32m✔<ESC>[0m Your wasp project has successfully compiled.
 <ESC>[32m✔<ESC>[0m Your wasp project has been successfully built! Check it out in the .wasp/out/ directory.
 [exit code]
 0
