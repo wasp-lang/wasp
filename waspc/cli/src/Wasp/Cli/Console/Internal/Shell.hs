@@ -42,8 +42,9 @@ newShell = do
   -- If we don't explicitly set line buffering, the output gets block-buffered
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
-  hSetBuffering stdout LineBuffering
-  return Shell {stdinHandle = stdin, stdoutHandle = stdout, stderrHandle = stderr}
+  let shell = Shell {stdinHandle = stdin, stdoutHandle = stdout, stderrHandle = stderr}
+  hSetBuffering shell.stdoutHandle LineBuffering
+  return shell
 
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.stdoutHandle
