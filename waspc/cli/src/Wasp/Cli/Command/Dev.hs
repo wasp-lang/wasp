@@ -45,7 +45,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireExclusiveWithLock $ \projectLock ->
-    DevStatus.with projectLock $ \devStatusHandle -> do
+    DevStatus.withHandle projectLock $ \devStatusHandle -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
