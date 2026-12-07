@@ -1,8 +1,6 @@
 [stdout]
 ▶ Compiling wasp project...
 ▶ Installing npm dependencies...
-
-[  Wasp  ] <output>
 ✔ Successfully completed npm install.
 ▶ Generating Prisma client...
 ✔ Prisma client is up to date.
@@ -12,6 +10,5 @@
 ✔ User code type-checked successfully.
 ✔ Your wasp project has successfully compiled.
 [stderr]
-[  Wasp !] <output>
 [exit code]
 0
