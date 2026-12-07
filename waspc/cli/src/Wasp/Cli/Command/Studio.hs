@@ -33,7 +33,7 @@ import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..), withArguments)
@@ -55,7 +55,7 @@ studioArgsParser =
 
 studio :: Arguments -> Command ()
 studio = withArguments studioArgsParser $ \args -> do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   InWaspProject waspDir <- require
   WaspSpecAvailable <- require
 

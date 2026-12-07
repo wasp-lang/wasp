@@ -92,5 +92,6 @@ validCompilerOptions =
       T.paths = Nothing,
       T.allowJs = Just True,
       T.outDir = Nothing,
-      T.noEmit = Just True
+      T.noEmit = Just True,
+      T.noCheck = Nothing
     }

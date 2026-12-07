@@ -469,6 +469,7 @@ var config = { apiUrl: stripTrailingSlash(ensureEnvSchema({
 }))["REACT_APP_API_URL"]) };
 ky.extend({
 	prefix: config.apiUrl,
+	timeout: false,
 	hooks: {
 		beforeRequest: [({ request }) => {
 			const sessionId = getSessionId();

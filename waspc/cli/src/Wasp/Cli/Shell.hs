@@ -1,17 +1,17 @@
 -- | The only module that works with stdout, stdin and stderr. Everything Wasp
--- writes to them or reads from them goes through here. Only
--- "Wasp.Cli.Console" and the modules next to this one use it, to build what
--- the console hands out to the rest of the code.
+-- writes to them or reads from them goes through here.
 --
 -- A lint rule in @.hlint.yaml@ keeps the other modules away from the three
 -- handles and from the functions that use them without naming them (e.g.
 -- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
-module Wasp.Cli.Console.Internal.Shell
+module Wasp.Cli.Shell
   ( Shell,
-    newShell,
+    newStdShell,
+    newShellWith,
     writeLine,
-    writeToStdout,
-    writeRawOutput,
+    writeErrorLine,
+    writeOutput,
+    writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
@@ -19,8 +19,9 @@ module Wasp.Cli.Console.Internal.Shell
     hideLiveLine,
     suspendLiveLine,
     resumeLiveLine,
-    isStdoutATerminal,
-    isPromptInputEOF,
+    isOutputATerminal,
+    isErrorOutputATerminal,
+    PromptInputEnded (..),
     putStrFlush,
     readLine,
   )
@@ -30,21 +31,22 @@ import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (Async)
 import qualified Control.Concurrent.Async as Async
 import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
-import Control.Exception (finally)
+import qualified Control.Exception as E
 import Control.Monad (forever, unless, when)
 import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
-import System.IO.Error (ioeGetHandle, isEOFError)
-import Wasp.Util.IO.Process (OutputStream (..))
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
+import System.IO.Error (isEOFError)
 import qualified Wasp.Util.TextStyle as TextStyle
 
--- | Access to the Wasp process's stdin, stdout and stderr. There should only
--- be a single one, created at startup.
---
--- Everything that is written goes through its lock, so that two writers
+-- | Everything that is written goes through its lock, so that two writers
 -- never mix their output, and nothing is written over the live line.
-newtype Shell = Shell (MVar ShellState)
+data Shell = Shell
+  { input :: Handle,
+    output :: Handle,
+    errorOutput :: Handle,
+    stateVar :: MVar ShellState
+  }
 
 data ShellState = ShellState
   { -- | The texts of the live lines that were asked for and not hidden yet. Only
@@ -61,51 +63,56 @@ data ShellState = ShellState
     -- | While the live line is on the screen, a line is written out only
     -- once it's complete, because the live line needs a row of its own. These
     -- are the unfinished ends of what was written so far.
-    unfinishedStdoutLine :: T.Text,
-    unfinishedStderrLine :: T.Text
+    unfinishedOutputLine :: T.Text,
+    unfinishedErrorOutputLine :: T.Text
   }
 
-newShell :: IO Shell
-newShell = do
+-- | Access to the Wasp process's stdin, stdout and stderr. There should only
+-- be a single one, created at startup.
+newStdShell :: IO Shell
+newStdShell = newShellWith stdin stdout stderr
+
+newShellWith :: Handle -> Handle -> Handle -> IO Shell
+newShellWith inputHandle outputHandle errorOutputHandle = do
   -- If we don't explicitly set line buffering, the output gets block-buffered
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
-  hSetBuffering stdout LineBuffering
-  Shell
-    <$> newMVar
+  hSetBuffering outputHandle LineBuffering
+  shellStateVar <-
+    newMVar
       ShellState
         { liveLineTexts = [],
           spinnerFrameIndex = 0,
           spinner = Nothing,
           liveLineSuspensionsCount = 0,
           isPromptOpen = False,
-          unfinishedStdoutLine = "",
-          unfinishedStderrLine = ""
+          unfinishedOutputLine = "",
+          unfinishedErrorOutputLine = ""
         }
+  return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle, stateVar = shellStateVar}
 
 writeLine :: Shell -> String -> IO ()
-writeLine shell = writeToStdout shell . (++ "\n")
+writeLine shell = writeOutput shell . T.pack . (++ "\n")
 
-writeToStdout :: Shell -> String -> IO ()
-writeToStdout shell = write shell stdout . T.pack
+writeErrorLine :: Shell -> String -> IO ()
+writeErrorLine shell = writeErrorOutput shell . T.pack . (++ "\n")
 
-writeRawOutput :: Shell -> OutputStream -> T.Text -> IO ()
-writeRawOutput shell = write shell . getOutputStreamHandle
+writeOutput :: Shell -> T.Text -> IO ()
+writeOutput shell = write shell shell.output
 
-getOutputStreamHandle :: OutputStream -> Handle
-getOutputStreamHandle Stdout = stdout
-getOutputStreamHandle Stderr = stderr
+writeErrorOutput :: Shell -> T.Text -> IO ()
+writeErrorOutput shell = write shell shell.errorOutput
 
 -- | While the live line is on the screen, the text goes above it.
 write :: Shell -> Handle -> T.Text -> IO ()
 write shell handle text = modifyState shell $ \state ->
   if isLiveLineOnScreen state
     then do
-      eraseLiveLine
-      let (completeLines, unfinishedLine) = T.breakOnEnd "\n" $ getUnfinishedLine handle state <> text
+      eraseLiveLine shell
+      let (completeLines, unfinishedLine) = T.breakOnEnd "\n" $ getUnfinishedLine shell handle state <> text
       writeAndFlush handle completeLines
-      drawLiveLine state
-      return $ setUnfinishedLine handle unfinishedLine state
+      drawLiveLine shell state
+      return $ setUnfinishedLine shell handle unfinishedLine state
     else writeAndFlush handle text >> return state
 
 -- | Shows the text on a line that stays the last one on the screen, with a
@@ -114,14 +121,14 @@ write shell handle text = modifyState shell $ \state ->
 showLiveLine :: Shell -> String -> IO ()
 showLiveLine shell text = modifyState shell $ \state -> do
   spinner <- maybe (Async.async $ turnSpinner shell) return state.spinner
-  changeLiveLine (return ()) state state {liveLineTexts = text : state.liveLineTexts, spinner = Just spinner}
+  changeLiveLine shell (return ()) state state {liveLineTexts = text : state.liveLineTexts, spinner = Just spinner}
 
 -- | Takes the latest live line off the screen. Nothing of it stays there.
 hideLiveLine :: Shell -> IO ()
 hideLiveLine shell = modifyState shell $ \state -> do
   let remainingLiveLineTexts = drop 1 state.liveLineTexts
   when (null remainingLiveLineTexts) $ mapM_ Async.cancel state.spinner
-  changeLiveLine (return ()) state $
+  changeLiveLine shell (return ()) state $
     state
       { liveLineTexts = remainingLiveLineTexts,
         spinner = if null remainingLiveLineTexts then Nothing else state.spinner
@@ -132,18 +139,18 @@ hideLiveLine shell = modifyState shell $ \state -> do
 -- from it. Whatever Wasp writes in that time is written out right away.
 suspendLiveLine :: Shell -> IO ()
 suspendLiveLine shell = modifyState shell $ \state ->
-  changeLiveLine (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount + 1}
+  changeLiveLine shell (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount + 1}
 
 resumeLiveLine :: Shell -> IO ()
 resumeLiveLine shell = modifyState shell $ \state ->
-  changeLiveLine (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount - 1}
+  changeLiveLine shell (return ()) state state {liveLineSuspensionsCount = state.liveLineSuspensionsCount - 1}
 
 turnSpinner :: Shell -> IO ()
 turnSpinner shell = forever $ do
   threadDelay spinnerFrameDurationInMicroseconds
   modifyState shell $ \state -> do
     let stateWithNextFrame = state {spinnerFrameIndex = (state.spinnerFrameIndex + 1) `mod` length spinnerFrames}
-    when (isLiveLineOnScreen stateWithNextFrame) $ eraseLiveLine >> drawLiveLine stateWithNextFrame
+    when (isLiveLineOnScreen stateWithNextFrame) $ eraseLiveLine shell >> drawLiveLine shell stateWithNextFrame
     return stateWithNextFrame
   where
     spinnerFrameDurationInMicroseconds = 80 * 1000
@@ -152,50 +159,50 @@ turnSpinner shell = forever $ do
 -- and puts the live line of the new state on the screen. If the live line is
 -- gone in the new state, a line that was waiting to be completed is written
 -- out first.
-changeLiveLine :: IO () -> ShellState -> ShellState -> IO ShellState
-changeLiveLine action currentState newState = do
-  when (isLiveLineOnScreen currentState) eraseLiveLine
+changeLiveLine :: Shell -> IO () -> ShellState -> ShellState -> IO ShellState
+changeLiveLine shell action currentState newState = do
+  when (isLiveLineOnScreen currentState) $ eraseLiveLine shell
   if isLiveLineOnScreen newState
-    then action >> drawLiveLine newState >> return newState
+    then action >> drawLiveLine shell newState >> return newState
     else do
-      writeAndFlush stdout newState.unfinishedStdoutLine
-      writeAndFlush stderr newState.unfinishedStderrLine
+      writeAndFlush shell.output newState.unfinishedOutputLine
+      writeAndFlush shell.errorOutput newState.unfinishedErrorOutputLine
       action
-      return newState {unfinishedStdoutLine = "", unfinishedStderrLine = ""}
+      return newState {unfinishedOutputLine = "", unfinishedErrorOutputLine = ""}
 
 isLiveLineOnScreen :: ShellState -> Bool
 isLiveLineOnScreen state =
   not (null state.liveLineTexts) && state.liveLineSuspensionsCount == 0 && not state.isPromptOpen
 
-drawLiveLine :: ShellState -> IO ()
-drawLiveLine state = case state.liveLineTexts of
+drawLiveLine :: Shell -> ShellState -> IO ()
+drawLiveLine shell state = case state.liveLineTexts of
   [] -> return ()
-  latestText : _ -> writeAndFlush stdout $ T.pack $ TextStyle.styleAccent spinnerFrame ++ " " ++ latestText
+  latestText : _ -> writeAndFlush shell.output $ T.pack $ TextStyle.styleAccent spinnerFrame ++ " " ++ latestText
   where
     spinnerFrame = spinnerFrames !! state.spinnerFrameIndex
 
 -- | Moves the cursor to the start of the line it is on and erases that line.
-eraseLiveLine :: IO ()
-eraseLiveLine = writeAndFlush stdout $ T.pack $ "\r" ++ TextStyle.ansiEscapeCode ++ TextStyle.ansiEraseLineCode
+eraseLiveLine :: Shell -> IO ()
+eraseLiveLine shell = writeAndFlush shell.output $ T.pack $ "\r" ++ TextStyle.ansiEscapeCode ++ TextStyle.ansiEraseLineCode
 
 spinnerFrames :: [String]
 spinnerFrames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
 
-getUnfinishedLine :: Handle -> ShellState -> T.Text
-getUnfinishedLine handle state
-  | handle == stderr = state.unfinishedStderrLine
-  | otherwise = state.unfinishedStdoutLine
+getUnfinishedLine :: Shell -> Handle -> ShellState -> T.Text
+getUnfinishedLine shell handle state
+  | handle == shell.errorOutput = state.unfinishedErrorOutputLine
+  | otherwise = state.unfinishedOutputLine
 
-setUnfinishedLine :: Handle -> T.Text -> ShellState -> ShellState
-setUnfinishedLine handle unfinishedLine state
-  | handle == stderr = state {unfinishedStderrLine = unfinishedLine}
-  | otherwise = state {unfinishedStdoutLine = unfinishedLine}
+setUnfinishedLine :: Shell -> Handle -> T.Text -> ShellState -> ShellState
+setUnfinishedLine shell handle unfinishedLine state
+  | handle == shell.errorOutput = state {unfinishedErrorOutputLine = unfinishedLine}
+  | otherwise = state {unfinishedOutputLine = unfinishedLine}
 
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = unless (T.null text) $ T.IO.hPutStr handle text >> hFlush handle
 
 modifyState :: Shell -> (ShellState -> IO ShellState) -> IO ()
-modifyState (Shell stateVar) = modifyMVar_ stateVar
+modifyState shell = modifyMVar_ shell.stateVar
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -204,8 +211,7 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> IO (Maybe InteractiveTerminal)
 getInteractiveTerminal shell = do
-  -- If you change the handle here, change it in `isPromptInputEOF` too.
-  isTerminal <- hIsTerminalDevice stdin
+  isTerminal <- hIsTerminalDevice shell.input
   return $
     if isTerminal
       then Just $ InteractiveTerminal shell
@@ -214,22 +220,31 @@ getInteractiveTerminal shell = do
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
-isStdoutATerminal :: Shell -> IO Bool
-isStdoutATerminal (Shell _) = hIsTerminalDevice stdout
+isOutputATerminal :: Shell -> IO Bool
+isOutputATerminal shell = hIsTerminalDevice shell.output
 
--- | True for an error caused by the user ending an input (Ctrl+D) while a
--- prompt is waiting for an answer.
-isPromptInputEOF :: IOError -> Bool
--- If you change the handle here, change it in `getInteractiveTerminal` too.
-isPromptInputEOF e = isEOFError e && ioeGetHandle e == Just stdin
+isErrorOutputATerminal :: Shell -> IO Bool
+isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
+
+-- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
+-- an answer.
+data PromptInputEnded = PromptInputEnded
+  deriving (Show)
+
+instance E.Exception PromptInputEnded
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 -- The live line is off the screen from then on until the answer is read.
 putStrFlush :: Shell -> String -> IO ()
 putStrFlush shell msg = modifyState shell $ \state ->
-  changeLiveLine (writeAndFlush stdout $ T.pack msg) state state {isPromptOpen = True}
+  changeLiveLine shell (writeAndFlush shell.output $ T.pack msg) state state {isPromptOpen = True}
 
 readLine :: Shell -> IO String
-readLine shell = getLine `finally` closePrompt
+readLine shell = readLineOrThrowWhenInputEnds `E.finally` closePrompt
   where
-    closePrompt = modifyState shell $ \state -> changeLiveLine (return ()) state state {isPromptOpen = False}
+    readLineOrThrowWhenInputEnds =
+      hGetLine shell.input `E.catch` \(e :: IOError) -> do
+        when (isEOFError e) $ E.throwIO PromptInputEnded
+        E.throwIO e
+
+    closePrompt = modifyState shell $ \state -> changeLiveLine shell (return ()) state state {isPromptOpen = False}
