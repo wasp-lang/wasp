@@ -1,7 +1,5 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
     renderMessage,
     renderTaskStart,
     renderTaskFailure,
@@ -15,8 +13,6 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -25,10 +21,10 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
 -- terminal that can't show styles.
-makeShellReporter :: Shell -> OutputStyle -> Reporter
-makeShellReporter shell outputStyle =
+makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
+makeTerminalReporter writeTerminalLine outputStyle =
   Reporter
-    { send = Shell.writeLine shell . renderMessage outputStyle,
+    { send = writeTerminalLine . renderMessage outputStyle,
       runTaskWithStatusReport = runTask
     }
   where
@@ -36,17 +32,17 @@ makeShellReporter shell outputStyle =
     runTask runningText successText failedText task =
       fst
         <$> generalBracket
-          (liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText)
+          (liftIO $ writeTerminalLine $ renderTaskStart outputStyle runningText)
           (\_ taskExitCase -> liftIO $ reportTaskEnd successText failedText taskExitCase)
           (const task)
 
     reportTaskEnd :: String -> String -> ExitCase a -> IO ()
     reportTaskEnd successText failedText = \case
-      ExitCaseSuccess _ -> Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
+      ExitCaseSuccess _ -> writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
         | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
-      _failed -> Shell.writeLine shell $ renderTaskFailure outputStyle failedText
+      _failed -> writeTerminalLine $ renderTaskFailure outputStyle failedText
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =

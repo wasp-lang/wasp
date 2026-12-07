@@ -40,7 +40,7 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (isJust, mapMaybe)
 import System.Exit (ExitCode, exitFailure)
-import Wasp.Cli.Console (Console (..), isPromptInputEOF)
+import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -102,12 +102,11 @@ tryRunningCommand console cmd =
 getOutcomeOfException :: E.SomeException -> Maybe (CommandOutcome a)
 getOutcomeOfException exception
   | Just AbortedByUser <- E.fromException exception = Just $ Aborted Stderr
-  | hasUserEndedPromptInput = Just $ Aborted Stdout
+  -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
+  | Just PromptInputEnded <- E.fromException exception = Just $ Aborted Stdout
   | isExit || isAsyncException = Nothing
   | otherwise = Just $ HitBug exception
   where
-    -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-    hasUserEndedPromptInput = maybe False isPromptInputEOF (E.fromException exception)
     isExit = isJust (E.fromException exception :: Maybe ExitCode)
     isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
 
