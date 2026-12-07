@@ -149,7 +149,10 @@ getProjectDirName = init . SP.toFilePath . SP.basename . _absTemplateOutputDir
 printExtraInstructionsForProject :: Reporter -> [String] -> IO ()
 printExtraInstructionsForProject _ [] = return ()
 printExtraInstructionsForProject reporter steps =
-  reporter.send
-    $ Msg.Warning "Some setup steps were skipped"
-    $ "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-      ++ indent 2 (intercalate "\n" $ map styleLiteral steps)
+  reporter.send $
+    Msg.Warning
+      "Some setup steps were skipped"
+      ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
+          ++ indent 2 (intercalate "\n" $ map styleLiteral steps)
+      )
+      Nothing
