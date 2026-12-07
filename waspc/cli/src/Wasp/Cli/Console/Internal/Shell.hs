@@ -39,10 +39,10 @@ data Shell = Shell
 
 newShell :: IO Shell
 newShell = do
+  let shell = Shell {stdinHandle = stdin, stdoutHandle = stdout, stderrHandle = stderr}
   -- If we don't explicitly set line buffering, the output gets block-buffered
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
-  let shell = Shell {stdinHandle = stdin, stdoutHandle = stdout, stderrHandle = stderr}
   hSetBuffering shell.stdoutHandle LineBuffering
   return shell
 
