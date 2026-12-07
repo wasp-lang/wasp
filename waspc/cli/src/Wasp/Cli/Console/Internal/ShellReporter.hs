@@ -1,4 +1,3 @@
--- | The reporter that writes its messages with the function it is given.
 module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
   )
