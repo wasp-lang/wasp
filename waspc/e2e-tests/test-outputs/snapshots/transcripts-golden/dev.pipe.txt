@@ -1,45 +1,19 @@
 [stdout]
-
-🐝 --- Starting compilation and setup phase. Hold tight... ------------------------
-
-
-🐝 --- Compiling wasp project... --------------------------------------------------
-
-
-🐝 --- Installing npm dependencies... ---------------------------------------------
-
+Starting compilation and setup phase. Hold tight...
+▶ Compiling wasp project...
+▶ Installing npm dependencies...
 
 [  Wasp  ] <output>
-
-✅ --- Successfully completed npm install. ----------------------------------------
-
-
-🐝 --- Generating Prisma client... ------------------------------------------------
-
-
-✅ --- Prisma client is up to date. -----------------------------------------------
-
-
-🐝 --- Building SDK... ------------------------------------------------------------
-
-
-✅ --- SDK built successfully. ----------------------------------------------------
-
-
-🐝 --- Type-checking user code... -------------------------------------------------
-
-
-✅ --- User code type-checked successfully. ---------------------------------------
-
-
-✅ --- Your wasp project has successfully compiled. -------------------------------
-
-
-🐝 --- Listening for file changes... ----------------------------------------------
-
-
-🐝 --- Starting up generated project... -------------------------------------------
-
+✔ Successfully completed npm install.
+▶ Generating Prisma client...
+✔ Prisma client is up to date.
+▶ Building SDK...
+✔ SDK built successfully.
+▶ Type-checking user code...
+✔ User code type-checked successfully.
+✔ Your wasp project has successfully compiled.
+Listening for file changes...
+Starting up generated project...
  ℹ Client: http://localhost:31100/
  ℹ Server: http://localhost:31101/
  ℹ Managed dev database: file:./dev.db
