@@ -11,7 +11,7 @@ import StrongPath (Abs, Dir, Path')
 import qualified StrongPath as SP
 import StrongPath.Operations
 import System.Directory (findExecutable)
-import Wasp.Cli.Command (Command, commandError)
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.Message (runTaskC)
 import qualified Wasp.Util.IO as IOUtil
 
@@ -21,12 +21,12 @@ throwIfExeIsNotAvailable exeName explanationMsg = do
     Just _ -> return ()
     Nothing ->
       E.throwError $
-        commandError ("Couldn't find `" <> exeName <> "` executable") explanationMsg
+        singleProblemError ("Couldn't find `" <> exeName <> "` executable") explanationMsg
 
 deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do
   dirExist <- liftIO $ IOUtil.doesDirectoryExist dir
-  runTaskC ("Deleting the " ++ dirName ++ " directory...") (successText dirExist)
+  runTaskC ("Deleting the " ++ dirName ++ " directory...") (successText dirExist) ("Failed to delete the " ++ dirName ++ " directory")
     $ when dirExist
     $ liftIO
     $ IOUtil.removeDirectory dir
