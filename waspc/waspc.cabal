@@ -698,7 +698,6 @@ test-suite wasp-cli-tests
   build-depends:
     aeson,
     base,
-    bytestring,
     cli-lib,
     directory,
     hspec,
