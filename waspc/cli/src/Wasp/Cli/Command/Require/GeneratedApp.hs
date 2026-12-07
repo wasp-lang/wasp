@@ -32,7 +32,7 @@ instance Requirable GeneratedAppIsDevelopment where
       noDevelopmentCodeError =
         singleProblemError
           "Built app does not exist"
-          $ "You can build the app with the " ++ styleCode "wasp start" ++ " or " ++ styleCode "wasp compile" ++ " commands."
+          $ "You can build the app with the " ++ styleCode "wasp dev" ++ " or " ++ styleCode "wasp compile" ++ " commands."
 
 data GeneratedAppIsProduction
   = GeneratedAppIsProduction (Path' Abs (Dir GeneratedAppDir))

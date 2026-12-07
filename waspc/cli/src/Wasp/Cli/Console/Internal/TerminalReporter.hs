@@ -1,7 +1,5 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
     renderMessage,
     renderTaskStart,
     renderTaskFailure,
@@ -15,9 +13,9 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..))
+import Wasp.Cli.Shell (Shell)
+import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
 import qualified Wasp.Util.TextStyle as TextStyle
@@ -25,10 +23,10 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
 -- terminal that can't show styles.
-makeShellReporter :: Shell -> OutputStyle -> Reporter
-makeShellReporter shell outputStyle =
+makeTerminalReporter :: Shell -> (String -> IO ()) -> OutputStyle -> Reporter
+makeTerminalReporter shell writeTerminalLine outputStyle =
   Reporter
-    { send = Shell.writeLine shell . renderMessage outputStyle,
+    { send = writeTerminalLine . renderMessage outputStyle,
       runTaskWithStatusReport = runTask
     }
   where
@@ -44,19 +42,19 @@ makeShellReporter shell outputStyle =
     -- leaves nothing behind. The plain one writes a line that stays.
     (announceTask, concludeTask) = case outputStyle of
       Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
-      Plain -> (Shell.writeLine shell . renderTaskStart outputStyle, return ())
+      Plain -> (writeTerminalLine . renderTaskStart outputStyle, return ())
 
     reportTaskEnd :: (a -> TaskEnd) -> String -> ExitCase a -> IO ()
     reportTaskEnd describeTaskEnd failedText = \case
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
-        TaskSucceeded successText -> Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
+        TaskSucceeded successText -> writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
         TaskFailed resultFailedText -> writeFailedLine resultFailedText
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
         | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
       _failed -> writeFailedLine failedText
 
-    writeFailedLine = Shell.writeLine shell . renderTaskFailure outputStyle
+    writeFailedLine = writeTerminalLine . renderTaskFailure outputStyle
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
