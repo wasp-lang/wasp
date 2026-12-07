@@ -18,7 +18,7 @@ waspShowTest =
         (return [waspCliShowFails]),
       TestCase
         "fail-outside-project"
-        (return [waspCliShowSpecFails, waspCliShowBuildFails]),
+        (return [waspCliShowSpecFails, waspCliShowBuildFails, waspCliShowStatusFails]),
       TestCase
         "succeed-inside-project"
         ( sequence
@@ -28,6 +28,21 @@ waspShowTest =
                   waspCliShowSpecJson,
                   waspCliShowBuild,
                   waspCliShowBuildJson
+                ]
+            ]
+        ),
+      TestCase
+        "fail-status-without-wasp-dev"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ return waspCliShowStatusFails,
+                  -- A leftover dev-status.json from a crashed session must be ignored
+                  -- when nothing holds .dev-status.lock.
+                  return $
+                    "mkdir -p .wasp"
+                      ~&& "printf '{\"pid\":999999999,\"urls\":null,\"generatedApp\":\"UpToDate\"}' > .wasp/dev-status.json",
+                  return waspCliShowStatusFails
                 ]
             ]
         ),
@@ -97,3 +112,6 @@ waspShowTest =
 
     waspCliShowBuildFails :: ShellCommand
     waspCliShowBuildFails = "! $WASP_CLI_CMD show build"
+
+    waspCliShowStatusFails :: ShellCommand
+    waspCliShowStatusFails = "! $WASP_CLI_CMD show status"

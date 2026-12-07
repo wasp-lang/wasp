@@ -129,6 +129,23 @@ waspDevTest =
                   return $ waitUntilRoutesModuleHas "SecondRoute"
                 ]
             ]
+        ),
+      TestCase
+        "show-status-while-running-and-after-crash"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ startWaspInBackgroundInOwnProcessGroup showStatusTestPorts,
+                  return $ waitUntilAppIsListening showStatusTestPorts,
+                  return "$WASP_CLI_CMD show status",
+                  return assertShowStatusJsonMatchesRunningSession,
+                  -- Kill with SIGKILL so `dev-status.json` is left behind on disk.
+                  return "kill -KILL \"-$WASP_DEV_PID\"",
+                  return $ waitUntilWaspExits "Wasp didn't stop after SIGKILL.",
+                  return "[ -f .wasp/dev-status.json ]",
+                  return "! $WASP_CLI_CMD show status"
+                ]
+            ]
         )
     ]
   where
@@ -149,6 +166,21 @@ waspDevTest =
 
     specChangeTestPorts :: TestPorts
     specChangeTestPorts = makeTestPorts 31080
+
+    showStatusTestPorts :: TestPorts
+    showStatusTestPorts = makeTestPorts 31090
+
+    assertShowStatusJsonMatchesRunningSession :: ShellCommand
+    assertShowStatusJsonMatchesRunningSession =
+      "$WASP_CLI_CMD show status --json | jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
+        ++ ".pid == $lockPid"
+        ++ " and .generatedApp == \"UpToDate\""
+        ++ " and .urls.client == \"http://localhost:"
+        ++ show showStatusTestPorts.clientPort
+        ++ "/\""
+        ++ " and .urls.server == \"http://localhost:"
+        ++ show showStatusTestPorts.serverPort
+        ++ "\"'"
 
     waitUntilRoutesModuleHas :: String -> ShellCommand
     waitUntilRoutesModuleHas routeName =
