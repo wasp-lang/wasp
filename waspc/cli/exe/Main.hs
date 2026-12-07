@@ -2,14 +2,16 @@ module Main where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Concurrent.Async as Async
+import qualified Control.Exception as E
 import Control.Monad (void)
 import Data.Char (isSpace)
 import Data.List (intercalate)
+import Data.String (fromString)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
 import System.Exit (exitFailure)
-import Wasp.Cli.Command (Command, runCommand, runCommandSilently)
+import Wasp.Cli.Command (Command, runCommand)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -28,14 +30,14 @@ import Wasp.Cli.Command.Deps (deps)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Start (start)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Console (Console, initConsole)
+import Wasp.Cli.Console (Console (..), initConsole)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Util (indent)
@@ -47,7 +49,10 @@ import Wasp.Version (waspVersion)
 main :: IO ()
 main = withUtf8 $ do
   console <- initConsole
+  runWaspCli console `E.catch` handleInternalErrors console
 
+runWaspCli :: Console -> IO ()
+runWaspCli console = do
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
   -- SIGHUP (closed terminal), and not only with Ctrl+C.
@@ -78,7 +83,7 @@ main = withUtf8 $ do
         ("deploy" : deployArgs) -> Command.Call.Deploy deployArgs
         _unknownCommand -> Command.Call.Unknown args
 
-  telemetryThread <- Async.async $ runCommandSilently console $ Telemetry.considerSendingData commandCall
+  telemetryThread <- Async.async $ runCommand console $ Telemetry.considerSendingData commandCall
 
   setDefaultCliEnvVars
 
@@ -112,6 +117,11 @@ main = withUtf8 $ do
     threadDelaySeconds =
       let microsecondsInASecond = 1000000
        in threadDelay . (* microsecondsInASecond)
+
+handleInternalErrors :: Console -> E.ErrorCall -> IO ()
+handleInternalErrors console e = do
+  console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+  exitFailure
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]
@@ -181,15 +191,15 @@ printUsage =
               "  wasp start",
               "  wasp db migrate-dev",
               "",
-        TextStyle.styleSuccess   "Docs:" ++ " https://wasp.sh/docs",
-        TextStyle.styleNotice    "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        TextStyle.styleHighlight "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
+        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
+        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
 printVersion :: Command ()
 printVersion = do
-  cliWriteDataC $ show waspVersion ++ "\n"
+  cliWriteLineC $ show waspVersion
   cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
@@ -263,7 +273,7 @@ printDbUsage =
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
-cmd = mapFirstWord TextStyle.styleCommand
+cmd = mapFirstWord (TextStyle.applyStyles [TextStyle.Yellow, TextStyle.Bold])
 
 mapFirstWord :: (String -> String) -> String -> String
 mapFirstWord f s = beforeFirstWord ++ f firstWord ++ afterFirstWord

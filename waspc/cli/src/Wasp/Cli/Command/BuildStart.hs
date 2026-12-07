@@ -6,14 +6,14 @@ where
 import Control.Monad.Except (throwError)
 import System.Exit (ExitCode)
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (buildStartArgsParser)
 import Wasp.Cli.Command.BuildStart.Client (buildClient, startClient)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..), makeBuildStartConfig)
 import Wasp.Cli.Command.BuildStart.Server (buildServer, startServer)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
-import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsProduction (GeneratedAppIsProduction))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -49,13 +49,15 @@ buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
 buildAndStartServerAndClient appSpec config = do
   console <- getConsole
 
-  runTaskC "Building client..." "Client built." $
-    Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
-      >>= throwOnExitFailure "Building client failed." "Building the client"
+  cliSendMessageC $ Msg.Start "Building client..."
+  Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
+    >>= throwOnExitFailure "Building client failed." "Building the client"
+  cliSendMessageC $ Msg.Success "Client built."
 
-  runTaskC "Building server..." "Server built." $
-    Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
-      >>= throwOnExitFailure "Building server failed." "Building the server"
+  cliSendMessageC $ Msg.Start "Building server..."
+  Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
+    >>= throwOnExitFailure "Building server failed." "Building the server"
+  cliSendMessageC $ Msg.Success "Server built."
 
   cliSendMessageC $ Msg.Start "Starting client and server..."
   cliSendMessageC
@@ -76,4 +78,4 @@ buildAndStartServerAndClient appSpec config = do
 
     throwOnExitFailure :: String -> String -> ExitCode -> Command ()
     throwOnExitFailure errorTitle failedStep =
-      either (throwError . commandError errorTitle) return . checkExitSuccess failedStep
+      either (throwError . CommandError errorTitle) return . checkExitSuccess failedStep

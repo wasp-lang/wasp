@@ -73,6 +73,5 @@
         - Data.Text.IO.getLine
         - Data.Text.IO.getContents
         - Data.Text.IO.interact
-        - System.Exit.die
       within: [Wasp.Cli.Console.Internal.Shell]
       message: "Use the console (see Wasp.Cli.Console)."

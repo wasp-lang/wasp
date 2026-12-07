@@ -396,7 +396,6 @@ library
     Wasp.SemanticVersion.RangeExpression
     Wasp.SemanticVersion.Version
     Wasp.SemanticVersion.VersionBound
-    Wasp.TaskRunner
     Wasp.Util
     Wasp.Util.Aeson
     Wasp.Util.Control.Monad
@@ -526,8 +525,6 @@ library cli-lib
     Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Capabilities
-    Wasp.Cli.Console.Internal.OutputStyle
     Wasp.Cli.Console.Internal.ShellReporter
     Wasp.Cli.Console.Prompter
     Wasp.Cli.Console.Reporter
@@ -704,7 +701,6 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
-    Wasp.Cli.Console.CapabilitiesTest
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest

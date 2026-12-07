@@ -9,9 +9,10 @@ import qualified Data.Text as T
 import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, abortCommand, getConsole)
+import System.Exit (die)
+import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.FileSystem
@@ -32,7 +33,7 @@ import Wasp.Util.IO
     doesDirectoryExist,
     doesFileExist,
   )
-import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.InstallMethod (uninstallationCommand)
 
 -- | Removes Wasp from the system.
@@ -47,16 +48,10 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
         if skipConfirmation
           then return Nothing
           else Just <$> requirePrompter uninstallArgsParser
+      cliSendMessageC $ Msg.Start "Removing Wasp data..."
       console <- getConsole
-      liftIO . console.writeRawOutput Stdout . T.pack $
-        unlines
-          [ "We will remove the following files and directories:",
-            indent 2 $ unlines $ toFilePaths waspPathsToRemove
-          ]
-      forM_ confirmationPrompter $ \prompter -> do
-        confirmed <- liftIO $ prompter.askForConfirmation "Are you sure you want to continue?"
-        unless confirmed abortCommand
-      runTaskC "Removing Wasp data..." "Removed Wasp data." $ liftIO $ removeWaspPaths waspPathsToRemove
+      liftIO $ removeWaspPaths console.writeRawOutput confirmationPrompter waspPathsToRemove
+      cliSendMessageC $ Msg.Success "Removed Wasp data."
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
@@ -106,8 +101,20 @@ findWaspPathsToRemove =
         [ homeDir </> waspExecutableInHomeDir
         ]
 
-removeWaspPaths :: PathsToRemove -> IO ()
-removeWaspPaths pathsToRemove = do
+-- | Asks for confirmation on the given prompter before deleting anything.
+-- Without one (`--force`), deletes right away.
+removeWaspPaths :: WriteOutput -> Maybe Prompter -> PathsToRemove -> IO ()
+removeWaspPaths writeRawOutput confirmationPrompter pathsToRemove = do
+  writeRawOutput Stdout . T.pack $
+    unlines
+      [ "We will remove the following files and directories:",
+        indent 2 $ unlines $ toFilePaths pathsToRemove
+      ]
+
+  forM_ confirmationPrompter $ \prompter -> do
+    confirmed <- prompter.askForConfirmation "Are you sure you want to continue?"
+    unless confirmed $ die "Aborted."
+
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove
 

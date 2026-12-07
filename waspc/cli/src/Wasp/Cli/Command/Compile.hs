@@ -9,7 +9,7 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportSuccessfulCompile,
+    reportCompilationResult,
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
@@ -20,12 +20,13 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -41,7 +42,6 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
@@ -80,40 +80,64 @@ compileWithOptions options = do
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
-  when (outDirExists && not generatedAppIsCompatible)
-    $ runTaskC
-      ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
-      ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-    $ liftIO
-    $ removeDirectory outDir
+  when (outDirExists && not generatedAppIsCompatible) $ do
+    cliSendMessageC
+      $ Msg.Start
+      $ "Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory..."
+    liftIO $ removeDirectory outDir
+    cliSendMessageC
+      $ Msg.Success
+      $ "Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
 
-  (warnings, appSpec) <-
-    runTaskC "Compiling wasp project..." successfulCompileText $ do
-      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, _errors) = compileResultWarningsAndErrors compileResult
-      case _compileOutcome compileResult of
-        Right appSpec -> return (warnings, appSpec)
-        Left compileErrors ->
-          throwError
-            $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
-            $ show (length compileErrors) ++ " errors found"
+  cliSendMessageC $ Msg.Start "Compiling wasp project..."
+  compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+  let (warnings, errors) = compileResultWarningsAndErrors compileResult
+
   console <- getConsole
-  liftIO $ reportWarningsIfAny console.reporter warnings
-  return (warnings, appSpec)
+  liftIO $ reportCompilationResult console.reporter (warnings, errors)
+  case _compileOutcome compileResult of
+    Right appSpec -> return (warnings, appSpec)
+    Left compileErrors ->
+      throwError
+        $ CommandError "Compilation of wasp project failed"
+        $ show (length compileErrors) ++ " errors found"
 
--- | Reports that the compilation went well, followed by any warnings it had.
-reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
-reportSuccessfulCompile reporter warnings = do
-  reporter.send $ Msg.Success successfulCompileText
-  reportWarningsIfAny reporter warnings
-
-successfulCompileText :: String
-successfulCompileText = "Your wasp project has successfully compiled."
+-- | Given any compile warnings and errors, prints information about how compilation went:
+-- reports it as success if there was no errors, or if a failure if there were errors,
+-- also shows any warnings (and errors), ... .
+-- Normally you will want to call this function after compile step is done and you want
+-- to report to user how it went.
+reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportCompilationResult reporter (warns, errs) = do
+  if null errs
+    then reporter.send $ Msg.Success "Your wasp project has successfully compiled."
+    else reportErrorsIfAny reporter errs
+  reportWarningsIfAny reporter warns
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
+
+reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
+reportWarningsIfAny reporter warns = do
+  unless (null warns)
+    $ reporter.send
+    $ Msg.Warning compilationWarningsTitle
+    $ formatErrorOrWarningMessages warns
+
+reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
+reportErrorsIfAny reporter errs = do
+  unless (null errs)
+    $ reporter.send
+    $ Msg.Failure "Your wasp project failed to compile"
+    $ formatErrorOrWarningMessages errs
+
+formatErrorOrWarningMessages :: [String] -> String
+formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
+
+compilationWarningsTitle :: String
+compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 analysisErrorsTitle :: [CompileError] -> String
 analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
@@ -141,7 +165,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
+      sendMessage = console.reporter.send,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
@@ -165,7 +189,7 @@ analyzeWithOptions waspProjectDir options = do
   case appSpecOrErrors of
     Left errors ->
       throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
     Right spec -> return spec
 
 -- | Like 'analyze', but keeps the compile warnings out of stdout, which is
@@ -183,7 +207,7 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     Right spec -> return spec
     Left errors ->
       throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
 
 printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
 printDiagnosticToStderr writeRawOutput diagnosticTitle body =
