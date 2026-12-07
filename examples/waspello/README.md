@@ -28,7 +28,7 @@ Copy `env.server` to `.env.server` and fill in the values.
 
 ### Running
 
-`wasp start`
+`wasp dev`
 
 Wasp starts the development database automatically.
 
