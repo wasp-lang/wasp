@@ -7,7 +7,6 @@ module Wasp.Cli.Console.Internal.ShellReporter
   )
 where
 
-import Control.Monad (unless)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
@@ -31,8 +30,7 @@ makeShellReporter shell outputStyle =
   where
     runTaskByWritingStartAndSuccessLines :: (MonadIO m) => String -> String -> m a -> m a
     runTaskByWritingStartAndSuccessLines runningText successText task = do
-      -- An empty running text means that there is no start line.
-      unless (null runningText) $ liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText
+      liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText
       result <- task
       liftIO $ Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
       return result

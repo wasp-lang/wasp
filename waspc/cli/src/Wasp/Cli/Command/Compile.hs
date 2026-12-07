@@ -9,7 +9,7 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportSuccessfulCompile,
+    reportCompilationResult,
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
@@ -20,11 +20,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, commandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -90,22 +91,31 @@ compileWithOptions options = do
   (warnings, appSpec) <-
     runTaskC "Compiling wasp project..." successfulCompileText $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, _errors) = compileResultWarningsAndErrors compileResult
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case _compileOutcome compileResult of
         Right appSpec -> return (warnings, appSpec)
-        Left compileErrors ->
+        Left compileErrors -> do
+          console <- getConsole
+          liftIO $ reportErrorsIfAny console.reporter errors
+          liftIO $ reportWarningsIfAny console.reporter warnings
           throwError
-            $ compileCommandError "Compilation of wasp project failed" compileErrors warnings
+            $ CommandError "Compilation of wasp project failed"
             $ show (length compileErrors) ++ " errors found"
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
 
--- | Reports that the compilation went well, followed by any warnings it had.
-reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
-reportSuccessfulCompile reporter warnings = do
-  reporter.send $ Msg.Success successfulCompileText
-  reportWarningsIfAny reporter warnings
+-- | Given any compile warnings and errors, prints information about how compilation went:
+-- reports it as success if there was no errors, or if a failure if there were errors,
+-- also shows any warnings (and errors), ... .
+-- Normally you will want to call this function after compile step is done and you want
+-- to report to user how it went.
+reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportCompilationResult reporter (warns, errs) = do
+  if null errs
+    then reporter.send $ Msg.Success successfulCompileText
+    else reportErrorsIfAny reporter errs
+  reportWarningsIfAny reporter warns
 
 successfulCompileText :: String
 successfulCompileText = "Your wasp project has successfully compiled."
@@ -114,6 +124,26 @@ reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
+
+reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
+reportWarningsIfAny reporter warns = do
+  unless (null warns)
+    $ reporter.send
+    $ Msg.Warning compilationWarningsTitle
+    $ formatErrorOrWarningMessages warns
+
+reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
+reportErrorsIfAny reporter errs = do
+  unless (null errs)
+    $ reporter.send
+    $ Msg.Failure "Your wasp project failed to compile"
+    $ formatErrorOrWarningMessages errs
+
+formatErrorOrWarningMessages :: [String] -> String
+formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
+
+compilationWarningsTitle :: String
+compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 analysisErrorsTitle :: [CompileError] -> String
 analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
@@ -165,7 +195,7 @@ analyzeWithOptions waspProjectDir options = do
   case appSpecOrErrors of
     Left errors ->
       throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
     Right spec -> return spec
 
 -- | Like 'analyze', but keeps the compile warnings out of stdout, which is
@@ -183,7 +213,7 @@ analyzeWithWarningsOnStderr waspProjectDir = do
     Right spec -> return spec
     Left errors ->
       throwError $
-        commandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
 
 printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
 printDiagnosticToStderr writeRawOutput diagnosticTitle body =
