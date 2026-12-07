@@ -60,7 +60,7 @@ askToChoose outputStyle terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.styleError "Invalid selection. Type the name or the index of the option."
+      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose outputStyle terminal question options
 
     showIndexedOptions :: String
@@ -74,9 +74,9 @@ askToChoose outputStyle terminal question options = do
               optionDescription
             ]
           where
-            indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
+            indexPrefix = TextStyle.applyStyles [TextStyle.Yellow] (showIndex idx) <> " "
             optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
-            tags = whenDefault (TextStyle.styleAccent " (default)")
+            tags = whenDefault (TextStyle.applyStyles [TextStyle.Yellow] " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
 
@@ -107,7 +107,7 @@ repeatUntil outputStyle terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.styleError errorMessage
+      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.applyStyles [TextStyle.Red] errorMessage
       repeatUntil outputStyle terminal predicate errorMessage action
     else return result
 
@@ -117,7 +117,7 @@ repeatUntil outputStyle terminal predicate errorMessage action = do
 prompt :: OutputStyle -> InteractiveTerminal -> IO String
 prompt outputStyle terminal = do
   let shell = getShell terminal
-  putStrFlush shell $ renderInOutputStyle outputStyle $ TextStyle.styleAccent " ▸ "
+  putStrFlush shell $ renderInOutputStyle outputStyle $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()
