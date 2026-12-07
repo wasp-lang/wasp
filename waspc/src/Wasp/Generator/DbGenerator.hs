@@ -56,7 +56,6 @@ import qualified Wasp.Psl.Generator.Schema as Psl.Generator.Schema
 import Wasp.Psl.Generator.WithCtx (generateWithCtx)
 import Wasp.Util (checksumFromFilePath, hexToString, ifM, (<:>))
 import qualified Wasp.Util.IO as IOUtil
-import Wasp.Util.TextStyle (styleCode)
 
 genDb :: AppSpec -> Generator [FileDraft]
 genDb spec =
@@ -187,7 +186,7 @@ warnIfSchemaDiffersFromChecksum dbSchemaFileAbs dbschemachecksumfile =
     (return Nothing)
     ( return . Just $
         makeNeedsMigrationWarning
-          ("Your Prisma schema has changed, please run " ++ styleCode "wasp db migrate-dev" ++ " when ready.")
+          "Your Prisma schema has changed, please run `wasp db migrate-dev` when ready."
     )
 
 -- | Checks if the project (schema and migrations) matches the DB state.
@@ -207,25 +206,23 @@ warnIfProjectDoesNotMatchDb envVars generatedAppDir = do
         Left migrateStatusOutput ->
           return . Just $
             GeneratorNeedsMigrationWarning
-              ("You have unapplied migrations. Please run " ++ styleCode "wasp db migrate-dev" ++ " when ready.")
+              "You have unapplied migrations. Please run `wasp db migrate-dev` when ready."
               (Just migrateStatusOutput)
     DbOps.SchemaDiffersFromDb ->
       return . Just . makeNeedsMigrationWarning $
-        "Your Prisma schema does not match your database, please run " ++ styleCode "wasp db migrate-dev" ++ "."
+        "Your Prisma schema does not match your database, please run `wasp db migrate-dev`."
     -- DB not yet existing is not an error but a common case, i.e. when app is
     -- run for the first time on a new machine.
     DbOps.DbDoesNotExist ->
       return . Just . makeNeedsMigrationWarning $
-        "Your database has not been created yet, please run " ++ styleCode "wasp db migrate-dev" ++ " to create it."
+        "Your database has not been created yet, please run `wasp db migrate-dev` to create it."
     -- If db match check failed we don't really know what is the issue so we
     -- suggest they call db migrate-dev and get more info.
     DbOps.SchemaDbMatchCheckFailed migrateDiffOutput ->
       return . Just $
         GeneratorNeedsMigrationWarning
           ( "Wasp was unable to verify your database is up to date."
-              <> " Running "
-              <> styleCode "wasp db migrate-dev"
-              <> " may fix this and will provide more info."
+              <> " Running `wasp db migrate-dev` may fix this and will provide more info."
           )
           (Just migrateDiffOutput)
 

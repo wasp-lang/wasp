@@ -6,12 +6,12 @@ where
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import qualified Data.Text as T
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Compile (defaultCompileOptions)
 import Wasp.Cli.Command.Message (cliWriteDataC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
-import Wasp.Problem (Problem (..))
+import Wasp.Problem (describeProblem)
 import Wasp.Project (compileAndRenderDockerfile)
 
 printDockerfile :: Command ()
@@ -21,6 +21,6 @@ printDockerfile = do
   console <- getConsole
   dockerfileContentOrCompileErrors <- liftIO $ compileAndRenderDockerfile waspProjectDir (defaultCompileOptions console waspProjectDir)
   either
-    (throwError . commandError "Displaying Dockerfile failed due to a compilation error in your Wasp project" . unwords . map (.description))
+    (throwError . singleProblemError "Displaying Dockerfile failed due to a compilation error in your Wasp project" . unwords . map describeProblem)
     (cliWriteDataC . (++ "\n") . T.unpack)
     dockerfileContentOrCompileErrors

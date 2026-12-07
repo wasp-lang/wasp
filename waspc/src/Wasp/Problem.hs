@@ -3,12 +3,17 @@ module Wasp.Problem
     ToolOutput (..),
     problem,
     problemWithToolOutput,
+    describeProblem,
   )
 where
 
+import Wasp.Util (trim)
+
 -- | An error or a warning for the user.
 data Problem = Problem
-  { description :: String,
+  { headline :: String,
+    -- | More about it, or how to fix it. Can be empty.
+    details :: String,
     -- | What the tool that ran into the problem printed, if it was a tool
     -- that ran into it.
     toolOutput :: Maybe ToolOutput
@@ -25,9 +30,16 @@ data ToolOutput = ToolOutput
   }
   deriving (Eq, Show)
 
+-- | The compiler describes an error or a warning with a single text, whose
+-- first line says what it is about.
 problem :: String -> Problem
-problem problemDescription = Problem {description = problemDescription, toolOutput = Nothing}
+problem text = Problem {headline = firstLine, details = dropWhile (== '\n') otherLines, toolOutput = Nothing}
+  where
+    (firstLine, otherLines) = break (== '\n') $ trim text
 
 problemWithToolOutput :: String -> ToolOutput -> Problem
-problemWithToolOutput problemDescription failedToolOutput =
-  Problem {description = problemDescription, toolOutput = Just failedToolOutput}
+problemWithToolOutput text failedToolOutput = (problem text) {toolOutput = Just failedToolOutput}
+
+describeProblem :: Problem -> String
+describeProblem Problem {headline = problemHeadline, details = ""} = problemHeadline
+describeProblem Problem {headline = problemHeadline, details = problemDetails} = problemHeadline ++ ": " ++ problemDetails
