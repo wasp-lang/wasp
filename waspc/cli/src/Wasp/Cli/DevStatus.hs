@@ -3,7 +3,7 @@ module Wasp.Cli.DevStatus
     DevStatusHandle,
     GeneratedAppStatus (..),
     DevUrls,
-    with,
+    withHandle,
     read,
     update,
     makeDevUrls,
@@ -35,8 +35,8 @@ import Wasp.Cli.DevStatus.Urls (DevUrls, makeDevUrls)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Prelude hiding (read)
 
-with :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
-with projectLock action = do
+withHandle :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
+withHandle projectLock action = do
   InWaspProject waspProjectDir <- require
   processId <- liftIO getCurrentPid
   withDevStatusHandle projectLock waspProjectDir (makeInitialDevStatus $ fromIntegral processId) action
