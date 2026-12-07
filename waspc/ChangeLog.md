@@ -42,7 +42,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
 - `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
-- New `wasp show status` command prints the status of the running `wasp dev` session: its PID, the client and server URLs, and whether the app is compiling, up to date, or failed to compile. Use `--json` to read it from scripts.
+- Added `wasp show status` (with `--json`) to inspect the running `wasp dev` session, including its URLs and compilation state.
 
 ### 🐞 Bug fixes
 
