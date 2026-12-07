@@ -18,7 +18,7 @@ import System.FilePath ((<.>), (</>))
 import System.IO (readFile')
 import System.Info (os)
 import System.Timeout (timeout)
-import Test.Hspec (Spec, describe, expectationFailure, it, shouldBe, shouldNotBe, shouldReturn, shouldStartWith)
+import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn, shouldStartWith)
 import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
 import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
@@ -52,7 +52,7 @@ spec_startServer =
         readServerRuntimeEnv fixture
           `shouldReturn` "0\nhttp://localhost:0\nhttp://localhost:3000"
         isPortAvailable serverPort `shouldReturn` False
-        void $ takeFirstStartTime fixture
+        expectFirstStart fixture
 
         -- Client-only change: no bundle, no restart.
         notifySuccessfulCompile fixture NoChange
@@ -119,7 +119,7 @@ spec_startServer =
       withServerFixture loopingServerScript $ \fixture -> do
         initialPid <- waitForServerStart fixture
         serverPort <- readServerPort fixture
-        void $ takeFirstStartTime fixture
+        expectFirstStart fixture
 
         writeFile (bundleScriptPath fixture) "process.exit(1);\n"
         notifySuccessfulCompile fixture RebundleAndRestartServer
@@ -135,7 +135,7 @@ spec_startServer =
     it "interrupts bundling when files change, and bundles again on the next compile" $
       withServerFixture loopingServerScript $ \fixture -> do
         initialPid <- waitForServerStart fixture
-        void $ takeFirstStartTime fixture
+        expectFirstStart fixture
 
         -- The bundle only finishes in time if it's interrupted, so the
         -- controller can't handle the next compile until it is.
@@ -160,7 +160,7 @@ spec_startServer =
     it "handles the compiles queued while bundling together, rebundling if any of them failed" $
       withServerFixture loopingServerScript $ \fixture -> do
         void $ waitForServerStart fixture
-        void $ takeFirstStartTime fixture
+        expectFirstStart fixture
 
         -- The bundle runs until we release it, so the compiles below queue up.
         appendFile (bundleScriptPath fixture) $
@@ -195,9 +195,7 @@ spec_startServer =
           doesFileExist (serverPidFilePath fixture)
         crashedPid <- readServerPid fixture
         waitForServerExit crashedPid
-        waitShortlyUntil "the server exit is reported" $ (== 3) . length <$> readIORef (_serverStatuses fixture)
-        (_, statusesAfterStart) <- takeFirstStart fixture
-        statusesAfterStart `shouldBe` [ServerDown $ ProcessExited $ ExitFailure 1]
+        waitForFirstStartAndExit fixture $ ExitFailure 1
 
         writeServerStartScript fixture loopingServerScript
         newPid <- compileAndWaitForServer fixture NoChange
@@ -211,9 +209,7 @@ spec_startServer =
       let holdServerJobAfterExitReport outputChunk =
             when ("Server process exited" `T.isInfixOf` outputChunk) $ readMVar serverJobCanFinish
       withServerFixtureObservingOutput holdServerJobAfterExitReport crashingServerScript $ \fixture -> do
-        waitShortlyUntil "the server exit is reported" $ (== 3) . length <$> readIORef (_serverStatuses fixture)
-        (_, statusesAfterStart) <- takeFirstStart fixture
-        statusesAfterStart `shouldBe` [ServerDown $ ProcessExited $ ExitFailure 1]
+        waitForFirstStartAndExit fixture $ ExitFailure 1
 
         notifySuccessfulCompile fixture NoChange
         waitUntilCompilesHandledOrFail fixture
@@ -237,7 +233,7 @@ spec_startServer =
     it "reports a server crash that happens while the server is being rebundled" $
       withServerFixture loopingServerScript $ \fixture -> do
         void $ waitForServerStart fixture
-        void $ takeFirstStartTime fixture
+        expectFirstStart fixture
         -- The bundle kills the server, and gives Wasp a moment to notice.
         appendFile (bundleScriptPath fixture) $
           unlines
@@ -543,20 +539,21 @@ readLatestCompileStartTime :: ServerFixture -> IO UTCTime
 readLatestCompileStartTime fixture =
   readIORef (_latestCompileStartTime fixture) >>= maybe (fail "No compile was notified") return
 
--- | Takes the statuses of the server's first start, which is built for the
--- controller's own start time, and returns that time and the statuses after
--- it.
-takeFirstStart :: ServerFixture -> IO (UTCTime, [ServerStatus])
-takeFirstStart fixture =
+-- | Consumes the statuses of the server's first start and returns any statuses
+-- reported after it.
+takeStatusesAfterFirstStart :: ServerFixture -> IO [ServerStatus]
+takeStatusesAfterFirstStart fixture =
   takeServerStatuses fixture >>= \case
-    ServerUpdating : ServerRunning startTime : statusesAfterStart -> return (startTime, statusesAfterStart)
+    ServerUpdating : ServerRunning _ : statusesAfterStart -> return statusesAfterStart
     statuses -> fail $ "Expected the statuses of the server's first start, but got: " ++ show statuses
 
-takeFirstStartTime :: ServerFixture -> IO UTCTime
-takeFirstStartTime fixture = do
-  (startTime, statusesAfterStart) <- takeFirstStart fixture
-  statusesAfterStart `shouldBe` []
-  return startTime
+expectFirstStart :: ServerFixture -> IO ()
+expectFirstStart fixture = takeStatusesAfterFirstStart fixture `shouldReturn` []
+
+waitForFirstStartAndExit :: ServerFixture -> ExitCode -> IO ()
+waitForFirstStartAndExit fixture exitCode = do
+  waitShortlyUntil "the server exit is reported" $ (== 3) . length <$> readIORef (_serverStatuses fixture)
+  takeStatusesAfterFirstStart fixture `shouldReturn` [ServerDown $ ProcessExited exitCode]
 
 -- | The statuses the controller reported since the last call.
 takeServerStatuses :: ServerFixture -> IO [ServerStatus]
