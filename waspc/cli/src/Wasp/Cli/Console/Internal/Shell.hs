@@ -38,12 +38,9 @@ data Shell = Shell
     errorOutput :: Handle
   }
 
--- | The shell that talks through the Wasp process's own stdin, stdout and
--- stderr.
 newStdShell :: IO Shell
 newStdShell = newShellWith stdin stdout stderr
 
--- | Takes the handles to use as the input, the output and the error output.
 newShellWith :: Handle -> Handle -> Handle -> IO Shell
 newShellWith inputHandle outputHandle errorOutputHandle = do
   -- If we don't explicitly set line buffering, the output gets block-buffered
