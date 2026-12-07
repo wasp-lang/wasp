@@ -68,6 +68,7 @@ import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
 import qualified Data.ByteString.Base64 as B64
 import qualified Data.ByteString.Char8 as C8
 import Data.List (intercalate)
+import qualified Data.Map as M
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
@@ -77,7 +78,7 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
+import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, getAllNpmDepsOfOptionalFeature, makeAddNpmDepsCommands)
 import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
@@ -298,13 +299,16 @@ waspCliStudio = return "$WASP_CLI_CMD studio"
 npmInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
 npmInstall = return "npm install"
 
--- | Installs the packages of the features. npm picks the versions that fit
--- the peer dependencies of \@wasp/wasp.
+-- | Installs the packages of the features, at the versions that the project's
+-- \@wasp/wasp asks for.
 installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
 installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager noVersions) optionalFeaturesNpmDeps
+  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager versionLookups) optionalFeaturesNpmDeps
   where
-    noVersions = mempty
+    versionLookups = M.fromList [(packageName, lookUpVersionInShell packageName) | packageName <- concatMap getAllNpmDepsOfOptionalFeature optionalFeaturesNpmDeps]
+
+    lookUpVersionInShell packageName =
+      "$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")"
 
 -- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
 -- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir either.

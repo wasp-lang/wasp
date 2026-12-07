@@ -695,6 +695,7 @@ test-suite waspc-e2e-tests
     base64-bytestring,
     bytestring,
     cli-lib,
+    containers,
     dir-traverse ^>=0.2.3,
     directory,
     filepath,
