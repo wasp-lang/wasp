@@ -5,29 +5,26 @@ module Wasp.Cli.Console.Internal.ShellReporter
   )
 where
 
-import Control.Monad (unless)
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Internal.Shell (Shell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeShellReporter :: Shell -> OutputStyle -> Reporter
-makeShellReporter shell outputStyle =
+makeShellReporter :: Shell -> Reporter
+makeShellReporter shell =
   Reporter
     { send = sendMessage,
       runTaskWithStatusReport = runTaskBySendingMessages sendMessage
     }
   where
-    sendMessage = Shell.writeLine shell . renderInOutputStyle outputStyle . renderMessage
+    sendMessage = Shell.writeLine shell . renderMessage
 
--- | Reports a task with a start message and a success message. An empty
--- running text means that there is no start message.
+-- | Reports a task with a start message and a success message.
 runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a
 runTaskBySendingMessages sendMessage runningText successText task = do
-  unless (null runningText) $ liftIO $ sendMessage $ Msg.Start runningText
+  liftIO $ sendMessage $ Msg.Start runningText
   result <- task
   liftIO $ sendMessage $ Msg.Success successText
   return result
@@ -45,13 +42,13 @@ renderMessage (Msg.Warning title msg) =
   waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
 
 waspSays :: String -> String
-waspSays what = TextStyle.styleMessage what
+waspSays what = TextStyle.applyStyles [TextStyle.Yellow] what
 
 waspWarns :: String -> String
-waspWarns what = TextStyle.styleNotice what
+waspWarns what = TextStyle.applyStyles [TextStyle.Magenta] what
 
 waspScreams :: String -> String
-waspScreams what = TextStyle.styleError what
+waspScreams what = TextStyle.applyStyles [TextStyle.Red] what
 
 asWaspStartMessage :: String -> String
 asWaspStartMessage = waspMessageWithEmoji "🐝"

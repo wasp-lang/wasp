@@ -16,7 +16,7 @@ import Text.Printf (printf)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, commandError, failCommandWithoutError, getConsole)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -37,18 +37,18 @@ import Wasp.Util.IO.Process (WriteOutput)
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
   liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> noteDbIsAlreadyRunningAndExit runningDb
+    Just runningDb -> throwDbIsAlreadyRunningError runningDb
     Nothing ->
       withNewPostgresDevDbContainer waspProjectDir appName devDbOptions $ \waitForDbExit -> do
         cliSendMessageC $ Msg.Info "PostgreSQL dev database is ready. Press Ctrl+C to stop it."
         waitForDbExit
   where
-    noteDbIsAlreadyRunningAndExit :: Dev.Postgres.DevDbSpec -> Command ()
-    noteDbIsAlreadyRunningAndExit devDbSpec = do
-      cliSendMessageC . Msg.Info . unlines $
-        ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port ++ ".")
-          : additionalInfoLines devDbSpec
-      failCommandWithoutError
+    throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
+    throwDbIsAlreadyRunningError devDbSpec =
+      E.throwError
+        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ unlines
+        $ additionalInfoLines devDbSpec
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.
@@ -136,7 +136,7 @@ throwUnlessDevDbAcceptsConnections = \case
     throwDbError "Unable to check the database connection. Check that the database Docker image is a valid PostgreSQL image."
 
 throwDbError :: String -> Command a
-throwDbError = E.throwError . commandError "Dev database failed"
+throwDbError = E.throwError . CommandError "Dev database failed"
 
 throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
@@ -151,7 +151,7 @@ throwIfDockerIsNotAvailable = do
         Right () -> return ()
         Left dockerError ->
           E.throwError $
-            commandError
+            CommandError
               "Couldn't connect to the Docker daemon"
               ( "To run PostgreSQL dev database, Wasp needs Docker to be running."
                   <> " Make sure Docker is started (e.g. by opening Docker Desktop) and try again.\n\n"
@@ -172,7 +172,7 @@ additionalInfoLines devDbSpec =
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =
-  E.throwError . commandError "You are using custom database already" . \case
+  E.throwError . CommandError "You are using custom database already" . \case
     InEnvironment ->
       "Wasp has detected existing "
         <> databaseUrlEnvVarName

@@ -28,7 +28,7 @@ import Wasp.Cli.Command.Deps (deps)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Start (start)
@@ -181,15 +181,15 @@ printUsage =
               "  wasp start",
               "  wasp db migrate-dev",
               "",
-        TextStyle.styleSuccess   "Docs:" ++ " https://wasp.sh/docs",
-        TextStyle.styleNotice    "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        TextStyle.styleHighlight "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
+        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
+        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
 printVersion :: Command ()
 printVersion = do
-  cliWriteDataC $ show waspVersion ++ "\n"
+  cliWriteLineC $ show waspVersion
   cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
@@ -263,7 +263,7 @@ printDbUsage =
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
-cmd = mapFirstWord TextStyle.styleCommand
+cmd = mapFirstWord (TextStyle.applyStyles [TextStyle.Yellow, TextStyle.Bold])
 
 mapFirstWord :: (String -> String) -> String -> String
 mapFirstWord f s = beforeFirstWord ++ f firstWord ++ afterFirstWord
