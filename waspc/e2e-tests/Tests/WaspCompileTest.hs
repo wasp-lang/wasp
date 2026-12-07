@@ -105,7 +105,7 @@ waspCompileTest =
                 [ appendToPrismaFile prismaUserModel,
                   replaceMainWaspTsFile mainWaspTsWithAuth,
                   assertCommandFailsWith
-                    "npm install \"lucia@"
+                    "npm install lucia@"
                     waspCliCompile,
                   -- Lists the auth packages without installing them.
                   return $ unwords $ "npm pkg set" : map listInDependencies (dependencies authNpmDeps),

@@ -32,5 +32,4 @@ makeAddNpmDepsCommands packageManager optionalFeatureNpmDeps =
 
     makeAddNpmDepsCommand dependencyType = makeAddPackagesCommand packageManager dependencyType . map makePackageSpecifier
 
-    -- Some shells treat the `^` of a version range specially, so we quote it.
-    makePackageSpecifier dep = "\"" ++ Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep ++ "\""
+    makePackageSpecifier dep = Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep

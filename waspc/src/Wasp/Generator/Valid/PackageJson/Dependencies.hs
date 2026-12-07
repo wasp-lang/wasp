@@ -34,13 +34,11 @@ dependenciesValidator spec =
       Just specifier | specifier == sdkPackageSpecifier -> V.success
       _ ->
         V.failure $
-          "Your code imports the code Wasp generates as the "
-            ++ show sdkPackageName
-            ++ " package. Add `"
-            ++ show sdkPackageName
-            ++ ": "
-            ++ show sdkPackageSpecifier
-            ++ "` to \"dependencies\" and run `npm install`."
+          "Your package.json needs the dependency `"
+            ++ sdkDependencyEntry
+            ++ "`. Add it to \"dependencies\" and run `npm install`."
+
+    sdkDependencyEntry = show sdkPackageName ++ ": " ++ show sdkPackageSpecifier
 
     usedOptionalFeaturesNpmDepsValidator :: V.Validator P.PackageJson
     usedOptionalFeaturesNpmDepsValidator = V.all $ optionalFeatureNpmDepsValidator <$> getUsedOptionalFeaturesWithNpmDeps spec

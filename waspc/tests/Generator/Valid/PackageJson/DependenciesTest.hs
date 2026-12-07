@@ -23,12 +23,12 @@ spec_optionalFeatureNpmDepsValidator = do
     it "names the missing packages and how to install them" $ do
       validate (packageJsonWith [] [])
         `shouldBe` [ "Your app uses email, so it needs mailer, @types/mailer."
-                       ++ " Run `npm install \"mailer@^1.0.0\"` and `npm install --save-dev \"@types/mailer@^1.0.0\"`."
+                       ++ " Run `npm install mailer@^1.0.0` and `npm install --save-dev @types/mailer@^1.0.0`."
                    ]
 
     it "only installs what is missing" $ do
       validate (packageJsonWith [("mailer", "^1.0.0")] [])
-        `shouldBe` ["Your app uses email, so it needs @types/mailer. Run `npm install --save-dev \"@types/mailer@^1.0.0\"`."]
+        `shouldBe` ["Your app uses email, so it needs @types/mailer. Run `npm install --save-dev @types/mailer@^1.0.0`."]
   where
     validate = map V.message . V.execValidator (optionalFeatureNpmDepsValidator emailNpmDeps)
 
