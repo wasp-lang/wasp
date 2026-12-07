@@ -38,7 +38,7 @@ import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (Console (..), initConsole)
-import Wasp.Cli.Shell (newStdShell)
+import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import qualified Wasp.Message as Msg
@@ -52,10 +52,10 @@ main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
   console <- initConsole shell Stdout
-  runWaspCli console `E.catch` handleInternalErrors console
+  runWaspCli shell console `E.catch` handleInternalErrors console
 
-runWaspCli :: Console -> IO ()
-runWaspCli console = do
+runWaspCli :: Shell -> Console -> IO ()
+runWaspCli shell console = do
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
   -- SIGHUP (closed terminal), and not only with Ctrl+C.
