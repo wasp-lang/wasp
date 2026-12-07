@@ -5,11 +5,11 @@ export type WaspCli = "project" | "global";
 
 /**
  * Writes a command out for each package manager. Authors write it for the
- * global Wasp CLI and npm, e.g. `npm install` and then `wasp start`.
+ * global Wasp CLI and npm, e.g. `npm install` and then `wasp dev`.
  *
  * The lines that run `wasp` follow `waspCli`. For the project's Wasp they go
  * through the package manager, e.g. `npm run dev`, and the global Wasp CLI
- * keeps `wasp start`. The package manager lines follow the package manager,
+ * keeps `wasp dev`. The package manager lines follow the package manager,
  * and every other line stays as it is.
  */
 export function toPackageManagerCommands(
@@ -63,7 +63,7 @@ function toNpmCommand(waspArgs: string[]): string {
   if (command === "build") {
     return runNpmScript("build", waspArgs.slice(1));
   }
-  if (command === "start") {
+  if (command === "dev") {
     return runNpmScript("dev", waspArgs.slice(1));
   }
   return runNpmScript("wasp", waspArgs);

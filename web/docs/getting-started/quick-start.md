@@ -32,7 +32,7 @@ Let's create and run our first Wasp app in 2 short steps:
 
    <WaspCommand>{`
    cd <my-project-name>
-   wasp start
+   wasp dev
    `}</WaspCommand>
 
    </Trackable>
@@ -40,7 +40,7 @@ Let's create and run our first Wasp app in 2 short steps:
 That's it 🎉 You have successfully created a new full-stack web app and Wasp is serving both frontend and backend for you. Open the client URL that Wasp printed on startup (usually [http://localhost:3000](http://localhost:3000), unless it's taken) to see it.
 
 :::tip Prefer shorter commands?
-These commands run the local Wasp CLI your project installed. To type `wasp start` instead, install the [global Wasp CLI](#global-cli).
+These commands run the local Wasp CLI your project installed. To type `wasp dev` instead, install the [global Wasp CLI](#global-cli).
 :::
 
 But don't stop there! Turn your coding agent into a Wasp framework expert in the next step.
@@ -149,7 +149,7 @@ Wasp installs as an npm dependency of each project, the `@wasp/wasp` package. Re
 
 #### Installing Wasp globally {#global-cli}
 
-You don't need a global install to use Wasp. If you prefer shorter commands, like `wasp start` instead of `npm run dev`, install the Wasp CLI globally:
+You don't need a global install to use Wasp. If you prefer shorter commands, like `wasp dev` instead of `npm run dev`, install the Wasp CLI globally:
 
 <Trackable event="Install Command: Copy">
 

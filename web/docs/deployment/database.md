@@ -34,7 +34,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 ### Applying migrations
 
-**In development**, the migrations are applied as soon as you run the <InlineWaspCommand command="wasp start" /> command.
+**In development**, the migrations are applied as soon as you run the <InlineWaspCommand command="wasp dev" /> command.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 
@@ -99,7 +99,7 @@ You can use the same tool to inspect the **production database**, but you'll nee
 
 :::caution Be careful with the `DATABASE_URL` env variable
 
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run <InlineWaspCommand command="wasp start" /> in development.
+Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run <InlineWaspCommand command="wasp dev" /> in development.
 
 That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
 

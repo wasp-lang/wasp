@@ -67,7 +67,7 @@ waspProjectLockTest =
         ),
       TestCase
         "db-command-runs-alongside-watcher-only-while-generated-app-is-up-to-date"
-        -- We can't run a real watcher (e.g. `wasp start`) here, so we fake one:
+        -- We can't run a real watcher (e.g. `wasp dev`) here, so we fake one:
         -- we hold the lock with a stalled `wasp compile` (see the first test
         -- case), and then rewrite the lock file on its behalf, to go through
         -- the statuses a watcher reports.

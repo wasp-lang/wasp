@@ -11,13 +11,8 @@ Any new or modified features should be added and tested here whenever possible.
 
 ## Setup
 
-<!-- TODO(#2262): Once the examples join the pnpm workspace, `pnpm install` at the repo root replaces this. -->
-
-The app depends on the unreleased Wasp in this repo, so build Wasp from source (see [`waspc/README.md`](../../waspc/README.md)) and install against it. Plain `npm install` fails on the stale lockfile entries of Wasp's npm packages:
-
 ```sh
-mise run build
-mise run reinstall-dev-wasp-app-deps
+wasp install
 ```
 
 ### Environment Variables
@@ -54,13 +49,13 @@ The `kitchen-sink` app runs like any other Wasp application.
 1. Migrate the database (if needed):
 
 ```sh
-npm run wasp -- db migrate-dev
+wasp db migrate-dev
 ```
 
 2. Start the app:
 
 ```sh
-npm run dev
+wasp dev
 ```
 
 Wasp starts the development database automatically.
@@ -75,10 +70,10 @@ For example:
 
 ```sh
 # From inside the kitchen-sink directory:
-mise run wasp-cli start
+mise run wasp-cli dev
 
 # Or if you installed the development `waspc` binary globally:
-wasp-cli start
+wasp-cli dev
 ```
 
 ## Testing

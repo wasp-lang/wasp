@@ -23,7 +23,7 @@ import Wasp.Project.Db.Dev (DevDatabase (..), findDevDatabase)
 -- Wasp is smart while doing this so it checks which database is specified
 -- in Wasp configuration and spins up a database of appropriate type.
 start :: Arguments -> Command ()
-start = withArguments startDbArgsParser $ \devDbOptions -> do
+start = withArguments startArgsParser $ \devDbOptions -> do
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
   appSpec <- analyze waspProjectDir
@@ -39,5 +39,5 @@ start = withArguments startDbArgsParser $ \devDbOptions -> do
       cliSendMessageC . Msg.Info $
         "Nothing to do! You are all good, you are using SQLite which doesn't need to be started."
 
-startDbArgsParser :: ArgsParser DevDbOptions
-startDbArgsParser = ArgsParser "wasp db start" devDbOptionsParser
+startArgsParser :: ArgsParser DevDbOptions
+startArgsParser = ArgsParser "wasp db start" devDbOptionsParser

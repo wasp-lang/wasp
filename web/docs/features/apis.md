@@ -51,8 +51,8 @@ Express answers `HEAD` requests with the `GET` api on the same path, so a `HEAD`
 
 <ShowForTs>
   :::note
-  To make sure the Wasp compiler generates the types for APIs for use in the NodeJS implementation, you should add your `api`s to your Wasp file first _and_ keep the <InlineWaspCommand command="wasp start" /> command running.
-  :::
+  To make sure the Wasp compiler generates the types for APIs for use in the NodeJS implementation, you should add your `api`s to your Wasp file first _and_ keep the <InlineWaspCommand command="wasp dev" /> command running.
+    :::
 </ShowForTs>
 
 After you defined the API, it should be implemented as a NodeJS function that takes three arguments:
@@ -138,6 +138,12 @@ export const Foo = () => {
 
   return <>{$HOLE$}</>;
 };
+```
+
+There is no default timeout, so requests will wait for the server's response for as long as the browser allows. To give up sooner, pass ky's `timeout` (per retry), or `totalTimeout` (overall) options:
+
+```ts
+const data = await api.get("/foo/bar", { timeout: 5_000 /* in ms */ }).json();
 ```
 
 #### Making Sure CORS Works

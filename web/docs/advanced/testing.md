@@ -105,7 +105,7 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep <InlineWaspCommand command="wasp start" /> running in one terminal, and run your tests in another:
+Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run your tests in another:
 
 <PackageManagerCommand npm="npm test" />
 
