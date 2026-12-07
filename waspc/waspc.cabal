@@ -335,7 +335,6 @@ library
     Wasp.Node.PackageManager.PackageManager
     Wasp.Node.Version
     Wasp.NodePackageFFI
-    Wasp.Problem
     Wasp.Project
     Wasp.Project.Analyze
     Wasp.Project.BuildType
