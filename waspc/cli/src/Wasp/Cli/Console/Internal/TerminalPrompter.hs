@@ -111,8 +111,7 @@ repeatUntil terminal predicate errorMessage action = do
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
--- while waiting for an answer (Ctrl+D) throws an error 'isPromptInputEOF'
--- recognizes.
+-- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal
