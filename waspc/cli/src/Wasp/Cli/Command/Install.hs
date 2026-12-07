@@ -9,7 +9,7 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
@@ -20,7 +20,7 @@ import Wasp.Util.IO.Process (WriteOutput)
 -- | Standalone `wasp install` command: copies @wasp/spec and runs npm install.
 install :: Command ()
 install = ProjectLock.acquireExclusive $ do
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
   console <- getConsole
   liftIO (installIO console.writeRawOutput waspProjectDir)

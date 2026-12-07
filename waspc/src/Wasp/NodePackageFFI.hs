@@ -89,7 +89,8 @@ scriptInPackageDir = [relfile|dist/index.js|]
 -- the dependencies.
 getPackageProcessOptions :: RunnablePackage -> [String] -> IO (Either String P.CreateProcess)
 getPackageProcessOptions package args = runExceptT $ do
-  ExceptT NodeVersion.checkUserNodeAndNpmMeetWaspRequirements
+  ExceptT NodeVersion.checkUserNodeMeetsWaspRequirements
+  ExceptT NodeVersion.checkUserNpmMeetsWaspRequirements
 
   packageDir <- liftIO $ getRunnablePackageDir package
   let scriptFile = packageDir </> scriptInPackageDir

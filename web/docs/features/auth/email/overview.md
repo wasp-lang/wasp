@@ -366,7 +366,7 @@ export default app({
 
 That's it! We have set up email authentication in our app. 🎉
 
-Running `wasp db migrate-dev` and then `wasp start` should give you a working app with email authentication. If you want to put some of the pages behind authentication, read the [auth overview](../overview).
+Running `wasp db migrate-dev` and then `wasp dev` should give you a working app with email authentication. If you want to put some of the pages behind authentication, read the [auth overview](../overview).
 
 ## Login and Signup Flows
 

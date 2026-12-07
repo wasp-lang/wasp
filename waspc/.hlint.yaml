@@ -73,5 +73,16 @@
         - Data.Text.IO.getLine
         - Data.Text.IO.getContents
         - Data.Text.IO.interact
-      within: [Wasp.Cli.Console.Internal.Shell]
+      within: [Wasp.Cli.Shell]
+      message: "Use the console (see Wasp.Cli.Console)."
+
+# The shell is made once, in `Main`, and given to the console. A second shell
+# wouldn't know what the first one has put on the screen.
+- modules:
+    - name: Wasp.Cli.Shell
+      within:
+        - Main
+        - Wasp.Cli.Console
+        - Wasp.Cli.Console.Internal.ShellReporter
+        - Wasp.Cli.Console.Internal.TerminalPrompter
       message: "Use the console (see Wasp.Cli.Console)."
