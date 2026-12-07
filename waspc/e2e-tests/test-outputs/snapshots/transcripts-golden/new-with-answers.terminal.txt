@@ -10,8 +10,8 @@
 <ESC>[33m ▸ <ESC>[0mminimal
 <ESC>[32m✔<ESC>[0m Created a new Wasp app in `./wasp-app`.
 To run your new app, do:
-<ESC>[33m`    cd wasp-app`<ESC>[39m
-<ESC>[33m`    wasp start`<ESC>[39m
+<ESC>[33m    cd wasp-app<ESC>[39m
+<ESC>[33m    wasp start<ESC>[39m
 
 [exit code]
 0

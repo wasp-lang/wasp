@@ -7,8 +7,6 @@ import Control.Concurrent (MVar, threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
 import Control.Concurrent.MVar (tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (runExceptT, throwError)
-import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -18,8 +16,8 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (reportCommandError)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, makeCompileError, reportSuccessfulCompile)
+import Wasp.Cli.Command (reportCommandError, reportWarnings)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd, makeCompileError)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
@@ -145,26 +143,22 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
 
+    recompilationFailedText = "Recompilation failed"
+
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
-      recompileResult <-
-        runExceptT $
-          runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed" $
-            do
-              compileResult <- liftIO $ compileIO console waspProjectDir outDir
-              let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-              dbWarnings <- case _compileOutcome compileResult of
-                Right appSpec -> liftIO $ warnIfDbNeedsMigration appSpec outDir
-                Left _ -> return []
-              let warnings = compileWarnings ++ dbWarnings
-              case _compileOutcome compileResult of
-                Right appSpec -> do
-                  liftIO $ reportSuccessfulCompile console.reporter warnings
-                  return (compileResult, appSpec, warnings)
-                Left _ -> throwError (warnings, errors)
+      compileResult <-
+        runTaskWithStatusReport
+          console.reporter
+          "Recompiling on file change..."
+          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
+          recompilationFailedText
+          compileAndCheckDb
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
 
-      (compileOutcome, warnings, errors) <- case recompileResult of
-        Right (compileResult, appSpec, successWarnings) -> do
+      compileOutcome <- case _compileOutcome compileResult of
+        Right appSpec -> do
+          reportWarnings console.reporter warnings
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 CompileChanges
@@ -172,14 +166,22 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
                     _changedProjectFiles = changedProjectFiles,
                     _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                   }
-          return (SuccessfulCompile projectRunConfig compileChanges, successWarnings, [])
-        Left (failedCompileWarnings, failedCompileErrors) -> do
+          return $ SuccessfulCompile projectRunConfig compileChanges
+        Left _ -> do
           -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError console.reporter $ makeCompileError failedCompileErrors failedCompileWarnings
-          return (FailedCompile, failedCompileWarnings, failedCompileErrors)
+          reportCommandError console.reporter $ makeCompileError errors warnings
+          return FailedCompile
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
+
+    compileAndCheckDb :: IO CompileResult
+    compileAndCheckDb = do
+      compileResult <- compileIO console waspProjectDir outDir
+      dbWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
+        Left _ -> return []
+      return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,
