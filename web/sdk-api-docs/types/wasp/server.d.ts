@@ -28,7 +28,7 @@ export declare const config: ServerConfig;
 type ServerConfig = {
   /** The environment the server runs in, from the `NODE_ENV` env var. */
   env: "development" | "production";
-  /** Whether the server runs in development (`wasp start`). */
+  /** Whether the server runs in development (`wasp dev`). */
   isDevelopment: boolean;
   /** The port the server listens on, from the `PORT` env var. */
   port: number;

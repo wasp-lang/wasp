@@ -19,6 +19,11 @@
     "typescript": "6.0.3",
     "vite": "^8.4.0"
   },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
+  },
   "name": "wasp-app",
   "type": "module",
   "workspaces": [

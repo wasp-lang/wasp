@@ -1,7 +1,5 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
     renderMessage,
     renderTaskStart,
   )
@@ -11,8 +9,6 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -21,18 +17,18 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
 -- terminal that can't show styles.
-makeShellReporter :: Shell -> OutputStyle -> Reporter
-makeShellReporter shell outputStyle =
+makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
+makeTerminalReporter writeTerminalLine outputStyle =
   Reporter
-    { send = Shell.writeLine shell . renderMessage outputStyle,
+    { send = writeTerminalLine . renderMessage outputStyle,
       runTaskWithStatusReport = runTaskByWritingStartAndSuccessLines
     }
   where
     runTaskByWritingStartAndSuccessLines :: (MonadIO m) => String -> String -> m a -> m a
     runTaskByWritingStartAndSuccessLines runningText successText task = do
-      liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText
+      liftIO $ writeTerminalLine $ renderTaskStart outputStyle runningText
       result <- task
-      liftIO $ Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
+      liftIO $ writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
       return result
 
 renderMessage :: OutputStyle -> Msg.Message -> String
