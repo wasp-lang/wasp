@@ -1,15 +1,13 @@
-[stdout]
+[terminal]
 <ESC>[33m
 🐝 --- Starting compilation and setup phase. Hold tight... ------------------------
 <ESC>[0m
 <ESC>[33m
 🐝 --- Compiling wasp project... --------------------------------------------------
 <ESC>[0m
-<ESC>[33m
-🐝 --- Installing npm dependencies... ---------------------------------------------
-<ESC>[0m
 
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m  <ESC>[33m]<ESC>[0m <output>
+<ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m <ESC>[1m<ESC>[31m!<ESC>[0m<ESC>[33m]<ESC>[0m <output>
 <ESC>[33m
 ✅ --- Successfully completed npm install. ----------------------------------------
 <ESC>[0m
@@ -40,11 +38,9 @@
 <ESC>[33m
 🐝 --- Starting up generated project... -------------------------------------------
 <ESC>[0m
-<ESC>[33m ℹ Client: http://localhost:31100/
- ℹ Server: http://localhost:31101/
+<ESC>[33m ℹ Client: http://localhost:31110/
+ ℹ Server: http://localhost:31111/
  ℹ Managed dev database: file:./dev.db
 <ESC>[0m
-<cut off: the app is running>
-[stderr]
-<ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m <ESC>[1m<ESC>[31m!<ESC>[0m<ESC>[33m]<ESC>[0m <output>
-<cut off: the app is running>
+[exit code]
+130

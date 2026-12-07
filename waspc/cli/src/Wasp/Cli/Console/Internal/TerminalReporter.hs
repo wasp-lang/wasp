@@ -1,25 +1,21 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
   )
 where
 
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeShellReporter :: Shell -> Reporter
-makeShellReporter shell =
+makeTerminalReporter :: (String -> IO ()) -> Reporter
+makeTerminalReporter writeTerminalLine =
   Reporter
     { send = sendMessage,
       runTaskWithStatusReport = runTaskBySendingMessages sendMessage
     }
   where
-    sendMessage = Shell.writeLine shell . renderMessage
+    sendMessage = writeTerminalLine . renderMessage
 
 -- | Reports a task with a start message and a success message.
 runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a

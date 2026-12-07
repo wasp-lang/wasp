@@ -27,7 +27,7 @@ After cloning the project, run `wasp install`.
 To start the application locally for development or preview purposes:
 
 1. Run `wasp db migrate-dev` to migrate the database to the latest migration
-2. Run `wasp start` to start the Wasp application.
+2. Run `wasp dev` to start the Wasp application.
 3. The application should be running on `localhost:3000`. Open it in your browser, and the welcome page will walk you through your next steps.
 
 ### Removing the welcome page

@@ -18,7 +18,7 @@
 <ESC>[0m
 To run your new app, do:
 <ESC>[1m    cd wasp-app<ESC>[22m
-<ESC>[1m    wasp start<ESC>[22m
+<ESC>[1m    wasp dev<ESC>[22m
 
 [exit code]
 0

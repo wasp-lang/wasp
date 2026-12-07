@@ -15,8 +15,8 @@
     <ESC>[1m<ESC>[33mcompletion<ESC>[0m            Prints help on bash completion.
     <ESC>[1m<ESC>[33muninstall<ESC>[0m [--force]   Removes Wasp from your system.
 <ESC>[1m  IN PROJECT<ESC>[0m
-    <ESC>[1m<ESC>[33mstart<ESC>[0m [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]
-          [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]
+    <ESC>[1m<ESC>[33mdev<ESC>[0m [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]
+        [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]
                           Runs Wasp app in development mode, watching for file changes.
                           Starts the managed development database if the app needs it and it isn't running.
                           Optionally specify the ports the client and the server run on.
@@ -43,7 +43,7 @@
 
 <ESC>[1mEXAMPLES<ESC>[0m
   wasp new MyApp
-  wasp start
+  wasp dev
   wasp db migrate-dev
 
 <ESC>[32mDocs:<ESC>[0m https://wasp.sh/docs
