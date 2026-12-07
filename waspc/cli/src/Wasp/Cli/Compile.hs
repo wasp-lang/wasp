@@ -5,15 +5,13 @@ module Wasp.Cli.Compile
 where
 
 import Control.Monad.Except (throwError)
-import Control.Monad.IO.Class (liftIO)
 import Data.Functor ((<&>))
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import Wasp.Cli.DevStatus.Data (DevStatus (..))
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
-import Wasp.Cli.DevStatus.Handle (readDevStatus)
+import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import qualified Wasp.Cli.DevStatus as DevStatus
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.CompileOptions (CompileOptions (..))
@@ -79,7 +77,7 @@ attemptEnsureCompile options =
   ProjectLock.acquire $ \case
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
     Left maybeLockHolder ->
-      liftIO (readDevStatus options.waspProjectDir) >>= \case
+      DevStatus.read >>= \case
         Just DevStatus {pid, generatedApp = UpToDate} -> do
           cliSendMessageC $ makeCompilationSkippedInfo pid
           GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
