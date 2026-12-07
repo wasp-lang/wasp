@@ -1,5 +1,5 @@
-module Wasp.Cli.Command.CreateNewProject.NpmInstall
-  ( installProjectNpmDependencies,
+module Wasp.Cli.Command.CreateNewProject.InstallDependencies
+  ( installProjectDependencies,
   )
 where
 
@@ -12,29 +12,31 @@ import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
 import qualified Wasp.Job as Job
+import Wasp.Node.PackageManager (PackageManager, PackageManagerCommand (..), makeInstallCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | Runs `npm install` in the project, and reports progress while it runs.
-installProjectNpmDependencies :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
-installProjectNpmDependencies writeOutput projectDir =
-  Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
+-- | Installs the project's dependencies with the package manager, and reports
+-- progress while it runs.
+installProjectDependencies :: WriteOutput -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
+installProjectDependencies writeOutput packageManager projectDir =
+  Job.run writeOutput (Job.prefixWith Job.Wasp $ installDependenciesAndReport packageManager projectDir)
     <&> checkExitSuccess "Project setup"
 
-{- HLINT ignore installNpmDependenciesAndReport "Avoid npm and npx" -}
-
-installNpmDependenciesAndReport :: Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
-installNpmDependenciesAndReport projectDir = do
-  Job.emitOutput Stdout "Starting npm install\n"
+installDependenciesAndReport :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
+installDependenciesAndReport packageManager projectDir = do
+  Job.emitOutput Stdout $ T.pack $ "Starting " ++ showPackageManagerCommand installCommand ++ "\n"
 
   either absurd id
     <$> Job.race
       reportInstallationProgress
       ( Job.fromProc
           $ Job.setCwd projectDir
-          $ Job.proc "npm" ["install"]
+          $ Job.proc installCommand.executable installCommand.arguments
       )
+  where
+    installCommand = makeInstallCommand packageManager
 
 reportInstallationProgress :: Job.Job Void
 reportInstallationProgress =

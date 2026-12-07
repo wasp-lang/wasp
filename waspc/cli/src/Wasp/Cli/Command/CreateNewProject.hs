@@ -17,7 +17,7 @@ import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (NewProjectArgs (..), newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
-import Wasp.Cli.Command.CreateNewProject.NpmInstall (installProjectNpmDependencies)
+import Wasp.Cli.Command.CreateNewProject.InstallDependencies (installProjectDependencies)
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription
   ( NewProjectDescription (..),
     getAbsWaspProjectDir,
@@ -41,6 +41,7 @@ import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDev
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
+import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -62,7 +63,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   isDev <- liftIO isDevWaspCli
   when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
-  areDepsInstalled <- liftIO $ installDepsForNewProject console args._shouldInstallDeps absWaspProjectDir
+  areDepsInstalled <- liftIO $ installDepsForNewProject console packageManager args._shouldInstallDeps absWaspProjectDir
 
   isDbMigrated <-
     if needsMigration && areDepsInstalled
@@ -73,8 +74,9 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   liftIO
     $ printExtraInstructionsForProject console.writeRawOutput
-    $ ["npm install" | not areDepsInstalled]
-      ++ ["npm run wasp -- db migrate-dev" | needsMigration && not isDbMigrated]
+    $ map showPackageManagerCommand
+    $ [makeInstallCommand packageManager | not areDepsInstalled]
+      ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
@@ -90,18 +92,18 @@ createProjectOnDisk
 -- whether they got installed. Asks the user if they didn't say so with an
 -- argument. Without an interactive terminal there is nobody to ask, so it
 -- goes with the question's default answer and installs them.
-installDepsForNewProject :: Console -> Maybe Bool -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
-installDepsForNewProject console shouldInstallDepsArg absWaspProjectDir = do
+installDepsForNewProject :: Console -> PackageManager -> Maybe Bool -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
+installDepsForNewProject console packageManager shouldInstallDepsArg absWaspProjectDir = do
   shouldInstallDeps <- maybe askIfInteractive return shouldInstallDepsArg
   if shouldInstallDeps then installDeps else return False
   where
     askIfInteractive = maybe (return True) askWhetherToInstallDeps console.prompter
 
     askWhetherToInstallDeps prompter =
-      prompter.askForConfirmationDefaultingToYes "Install the dependencies with npm?"
+      prompter.askForConfirmationDefaultingToYes ("Install the dependencies with " ++ packageManager.name ++ "?")
 
     installDeps =
-      installProjectNpmDependencies console.writeRawOutput absWaspProjectDir >>= \case
+      installProjectDependencies console.writeRawOutput packageManager absWaspProjectDir >>= \case
         Right () -> return True
         Left _err -> do
           console.writeRawOutput Stdout . T.pack . (++ "\n") $
@@ -153,7 +155,7 @@ migrateDbForNewProject absWaspProjectDir =
 printGettingStartedInstructionsForProject :: Console -> NewProjectDescription -> IO ()
 printGettingStartedInstructionsForProject console projectDescription = do
   let projectDirName = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
-  let instructions = getTemplateStartingInstructions projectDirName projectDescription.template
+  let instructions = getTemplateStartingInstructions projectDescription.packageManager projectDirName projectDescription.template
   console.reporter.send $ Msg.Success $ "Created a new Wasp app in `./" ++ projectDirName ++ "`."
   console.writeRawOutput Stdout . T.pack $ instructions ++ "\n"
 
