@@ -9,12 +9,12 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.List (intercalate)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, listToMaybe, mapMaybe)
 import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -40,6 +40,7 @@ import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
+import Wasp.Problem (Problem (..), describeProblem)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -59,6 +60,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     runTaskC
       ("Creating your project from the \"" ++ show newProjectDescription._template ++ "\" template...")
       ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
+      ("Failed to create the " ++ getProjectDirName newProjectDescription ++ " project")
       $ do
         createProjectOnDisk newProjectDescription
         -- TODO consider removing if we start doing `wasp install` automatically
@@ -90,10 +92,10 @@ createProjectOnDisk
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
 installDepsForNewProject console absWaspProjectDir =
-  installIO console.writeRawOutput absWaspProjectDir >>= \case
+  installIO absWaspProjectDir >>= \case
     Right () -> return True
-    Left _err -> do
-      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" ""
+    Left npmInstallOutput -> do
+      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" "" (Just npmInstallOutput)
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the
@@ -114,7 +116,7 @@ migrateDbForNewProject absWaspProjectDir =
       isDbUrlInEnvironment <- liftIO $ isJust <$> lookupEnv databaseUrlEnvVarName
       when isDbUrlInEnvironment
         $ throwError
-        $ commandError
+        $ singleProblemError
           "Migration skipped"
           (databaseUrlEnvVarName ++ " is set in your environment, and that database might not be a throwaway dev database.")
 
@@ -128,16 +130,11 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration migrationError = do
-      message <- case _compileSummary migrationError of
-        Nothing -> return $ errorMessage migrationError
-        Just compileSummary -> do
-          console <- getConsole
-          liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
-          liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
-          return compileSummary
-      cliSendMessageC
-        $ Msg.Warning "The project was created, but its database wasn't migrated"
-        $ _errorTitle migrationError ++ ": " ++ message
+      cliSendMessageC $
+        Msg.Warning
+          "The project was created, but its database wasn't migrated"
+          (intercalate "\n" $ map describeProblem $ _errors migrationError)
+          (listToMaybe $ mapMaybe (.toolOutput) $ _errors migrationError)
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
