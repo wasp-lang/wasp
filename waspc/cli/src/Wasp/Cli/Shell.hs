@@ -8,13 +8,15 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
+    Output,
+    getOutput,
+    getErrorOutput,
     writeLine,
-    writeOutput,
-    writeErrorOutput,
+    write,
+    isATerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
-    isOutputATerminal,
     PromptInputEnded (..),
     putStrFlush,
     readLine,
@@ -47,17 +49,22 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   hSetBuffering outputHandle LineBuffering
   return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle}
 
-writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output
+newtype Output = Output Handle
 
-writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output
+getOutput :: Shell -> Output
+getOutput shell = Output shell.output
 
-writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput
+getErrorOutput :: Shell -> Output
+getErrorOutput shell = Output shell.errorOutput
 
-writeAndFlush :: Handle -> T.Text -> IO ()
-writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
+writeLine :: Output -> String -> IO ()
+writeLine (Output handle) = hPutStrLn handle
+
+write :: Output -> T.Text -> IO ()
+write (Output handle) text = T.IO.hPutStr handle text >> hFlush handle
+
+isATerminal :: Output -> IO Bool
+isATerminal (Output handle) = hIsTerminalDevice handle
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -74,9 +81,6 @@ getInteractiveTerminal shell = do
 
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
-
-isOutputATerminal :: Shell -> IO Bool
-isOutputATerminal shell = hIsTerminalDevice shell.output
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.

@@ -29,12 +29,14 @@ initConsole shell = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeShellReporter shell,
-        writeRawOutput = writeRawOutputToShell shell,
+      { reporter = makeShellReporter messageOutput,
+        writeRawOutput = Shell.write . selectOutput shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = Shell.isOutputATerminal shell
+        checkIfOutputIsAttended = Shell.isATerminal messageOutput
       }
+  where
+    messageOutput = Shell.getOutput shell
 
-writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell Stdout = Shell.writeOutput shell
-writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell
+selectOutput :: Shell -> OutputStream -> Shell.Output
+selectOutput shell Stdout = Shell.getOutput shell
+selectOutput shell Stderr = Shell.getErrorOutput shell
