@@ -22,26 +22,25 @@ makeTerminalPrompter interactiveTerminal =
   Prompter
     { Prompter.askForInput = askForInput interactiveTerminal,
       Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
-      Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
-      Prompter.askForConfirmationDefaultingToYes = askForConfirmationDefaultingToYes interactiveTerminal,
+      Prompter.askForConfirmationWithDefault = askForConfirmationWithDefault interactiveTerminal,
       Prompter.askToChoose = askToChoose interactiveTerminal
     }
 
 askForRequiredInput :: InteractiveTerminal -> String -> IO String
 askForRequiredInput terminal question = repeatIfNull terminal $ askForInput terminal question
 
--- | Asks a yes/no question. Only "y" or "yes" (case-insensitive) count as yes.
-askForConfirmation :: InteractiveTerminal -> String -> IO Bool
-askForConfirmation terminal question = do
-  answer <- askForInput terminal (question <> " [y/N]")
-  return $ map toLower answer `elem` ["y", "yes"]
-
--- | Asks a yes/no question that an empty answer confirms. Only "n" or "no"
--- (case-insensitive) count as no.
-askForConfirmationDefaultingToYes :: InteractiveTerminal -> String -> IO Bool
-askForConfirmationDefaultingToYes terminal question = do
-  answer <- askForInput terminal (question <> " [Y/n]")
-  return $ map toLower answer `notElem` ["n", "no"]
+-- | Asks a yes/no question. An empty answer gives the default. Otherwise only
+-- the opposite of the default (case-insensitive "y"/"yes" or "n"/"no")
+-- changes it.
+askForConfirmationWithDefault :: InteractiveTerminal -> Bool -> String -> IO Bool
+askForConfirmationWithDefault terminal defaultAnswer question = do
+  answer <- map toLower <$> askForInput terminal (question <> answerHint)
+  return $
+    if defaultAnswer
+      then answer `notElem` ["n", "no"]
+      else answer `elem` ["y", "yes"]
+  where
+    answerHint = if defaultAnswer then " [Y/n]" else " [y/N]"
 
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
