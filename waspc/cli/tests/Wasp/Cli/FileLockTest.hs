@@ -1,10 +1,10 @@
 module Wasp.Cli.FileLockTest where
 
 import Control.Exception (ErrorCall (..), try)
-import qualified Data.ByteString.Lazy as BL
 import StrongPath (relfile, (</>))
 import qualified StrongPath as SP
 import System.Directory (doesFileExist)
+import System.IO (readFile')
 import Test.Hspec
 import Wasp.Cli.FileLock (isFileLockHeld, overwriteFileLock, tryWithFileLock, withFileLock)
 import Wasp.Cli.FileSystem (withTempDir)
@@ -51,4 +51,4 @@ spec_FileLock = do
         withFileLock lockFilePath $ \fileLock -> do
           overwriteFileLock fileLock "longer-initial-content"
           overwriteFileLock fileLock "short"
-        BL.readFile (SP.fromAbsFile lockFilePath) `shouldReturn` "short"
+        readFile' (SP.fromAbsFile lockFilePath) `shouldReturn` "short"
