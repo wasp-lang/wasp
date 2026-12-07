@@ -3,9 +3,10 @@ module Wasp.Cli.DevStatus.HandleTest where
 import Control.Exception (ErrorCall (..), try)
 import qualified StrongPath as SP
 import Test.Hspec
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordWatcherEvent)
+import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
+import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
-import Wasp.Cli.DevStatus.Handle (readDevStatus, updateDevStatus, withDevStatusHandle)
+import Wasp.Cli.DevStatus.Handle (readDevStatus, recordWatcherEvent, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, withProjectLock)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
@@ -16,17 +17,17 @@ spec_DevStatusHandle = do
   describe "withDevStatusHandle" $ do
     it "writes the initial dev status file" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \_ ->
+        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
     it "removes the file once the action finishes" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \_ -> return ()
+        withDevStatusHandle projectLock waspProjectDir testPid $ \_ -> return ()
         readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "removes the file when the action throws" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        result <- try $ withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \_ -> error "boom"
+        result <- try $ withDevStatusHandle projectLock waspProjectDir testPid $ \_ -> error "boom"
         case result of
           Left (ErrorCall _) -> return ()
           Right () -> expectationFailure "Expected action to throw"
@@ -34,23 +35,23 @@ spec_DevStatusHandle = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = recordWatcherEvent WatchStarted $ makeInitialDevStatus 999
+        let staleStatus = Data.recordWatcherEvent WatchStarted $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
-        withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \_ ->
+        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "updateDevStatus" $ do
+  describe "recordWatcherEvent" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \devStatusHandle -> do
-          updateDevStatus devStatusHandle $ recordWatcherEvent WatchStarted
-          readDevStatusFile waspProjectDir `shouldReturn` Just (recordWatcherEvent WatchStarted initialDevStatus)
+        withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
+          recordWatcherEvent devStatusHandle WatchStarted
+          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordWatcherEvent WatchStarted initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir initialDevStatus $ \devStatusHandle -> do
+        withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
           removeDevStatusFile waspProjectDir
-          updateDevStatus devStatusHandle id
+          recordWatcherEvent devStatusHandle ChangeDetected
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatus" $ do
@@ -59,7 +60,8 @@ spec_DevStatusHandle = do
         writeDevStatusFile waspProjectDir initialDevStatus
         readDevStatus waspProjectDir `shouldReturn` Nothing
   where
-    initialDevStatus = makeInitialDevStatus 42
+    testPid = 42
+    initialDevStatus = makeInitialDevStatus testPid
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
