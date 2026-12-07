@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "wasp": "wasp",
-    "dev": "wasp start",
+    "dev": "wasp dev",
     "build": "wasp build",
     "preview": "wasp build start"
   },

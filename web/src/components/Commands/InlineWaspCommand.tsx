@@ -13,13 +13,13 @@ import { assertRunsWasp, WASP_CLI_TAB_GROUP_ID } from "./WaspCommand";
 
 /**
  * Shows a Wasp command inside a sentence, in the form the reader picked in a
- * `WaspCommand` block, e.g. `<InlineWaspCommand command="wasp start" />`.
+ * `WaspCommand` block, e.g. `<InlineWaspCommand command="wasp dev" />`.
  * The server defaults to the package manager form.
  */
 export default function InlineWaspCommand({
   command,
 }: {
-  /** The command as you'd run it with the global Wasp CLI, e.g. `wasp start`. */
+  /** The command as you'd run it with the global Wasp CLI, e.g. `wasp dev`. */
   command: string;
 }): ReactNode {
   assertRunsWasp("InlineWaspCommand", command);

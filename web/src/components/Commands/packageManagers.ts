@@ -15,7 +15,7 @@ export type PackageManagerCommands = Record<PackageManagerName, string>;
 
 /**
  * Reads a command passed as children, e.g.
- * `<WaspCommand>{`wasp start`}</WaspCommand>`. MDX parses plain text children
+ * `<WaspCommand>{`wasp dev`}</WaspCommand>`. MDX parses plain text children
  * as Markdown, so only a template literal works. MDX also drops the leading
  * spaces of each line, so the lines can't be indented.
  */
@@ -28,7 +28,7 @@ export function getCommandFromChildren(
   }
   if (typeof children !== "string") {
     throw new Error(
-      `${componentName} needs its command as a template literal, e.g. {\`wasp start\`}.`,
+      `${componentName} needs its command as a template literal, e.g. {\`wasp dev\`}.`,
     );
   }
   return children.trim();

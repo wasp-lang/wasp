@@ -11,7 +11,7 @@ import {
 
 /**
  * Gets the command either as a prop or as children, written as you'd run it
- * with the global Wasp CLI and npm, e.g. `wasp start`.
+ * with the global Wasp CLI and npm, e.g. `wasp dev`.
  */
 export type WaspCommandProps =
   | { command: string; children?: never }
@@ -34,13 +34,13 @@ const WASP_CLI_TABS: { waspCli: WaspCli; label: string }[] = [
 /**
  * Shows a Wasp command the way the reader runs Wasp, through their package
  * manager or with the global Wasp CLI, e.g.
- * `<WaspCommand command="wasp start" />`. A command with several lines reads
+ * `<WaspCommand command="wasp dev" />`. A command with several lines reads
  * better as children:
  *
  * ```mdx
  * <WaspCommand>{`
  * npm install
- * wasp start
+ * wasp dev
  * `}</WaspCommand>
  * ```
  */

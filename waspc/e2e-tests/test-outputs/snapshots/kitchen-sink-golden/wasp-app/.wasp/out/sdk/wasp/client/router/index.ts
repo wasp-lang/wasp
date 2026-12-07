@@ -177,6 +177,19 @@ export const routes = {
         options?.hash
       ),
   },
+  SlowCallsRoute: {
+    to: "/slow-calls",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/slow-calls",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
   JobsRoute: {
     to: "/jobs",
     build: (

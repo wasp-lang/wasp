@@ -33,7 +33,7 @@ waspShowTest =
       TestCase
         "concurrent-spec-analyses-read-their-own-results"
         -- `wasp show spec` doesn't lock the project, so its analysis can overlap
-        -- with others (e.g. a `wasp start` recompile). Each analysis here
+        -- with others (e.g. a `wasp dev` recompile). Each analysis here
         -- declares a different route (taken from an env var), and must only see
         -- its own.
         ( sequence

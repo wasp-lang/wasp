@@ -75,10 +75,10 @@ For example:
 
 ```sh
 # From inside the kitchen-sink directory:
-mise run wasp-cli start
+mise run wasp-cli dev
 
 # Or if you installed the development `waspc` binary globally:
-wasp-cli start
+wasp-cli dev
 ```
 
 ## Testing

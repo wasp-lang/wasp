@@ -430,7 +430,7 @@ And here are the login and signup pages, where we are using Wasp's [Auth UI](../
   </TabItem>
 </Tabs>
 
-That's it. You can now run <InlineWaspCommand command="wasp start" /> and see the app in action. ⚡️
+That's it. You can now run <InlineWaspCommand command="wasp dev" /> and see the app in action. ⚡️
 
 You should see a login page and a signup page. After you log in, you should see a page with a list of tasks and a form to create new tasks.
 

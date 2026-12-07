@@ -24,7 +24,7 @@ Use a pooled connection for the server's queries when:
 
 In this setup, your Wasp server will use the pooled connection string for all its queries and actions, while migrations will use the direct connection string. This allows you to benefit from connection pooling without affecting the migration process.
 
-Importantly, **nothing changes in development**: while using <InlineWaspCommand command="wasp start" />, you still use the single `DATABASE_URL` for both the server and migrations. The separation only applies in production.
+Importantly, **nothing changes in development**: while using <InlineWaspCommand command="wasp dev" />, you still use the single `DATABASE_URL` for both the server and migrations. The separation only applies in production.
 
 ## Provider setup
 
@@ -39,7 +39,7 @@ If your provider has specific instructions for Prisma, make sure to follow those
 
 :::caution Don't add `directUrl` to your Prisma schema
 
-Many providers' Prisma guides also tell you to add `directUrl = env("DIRECT_URL")` to the `datasource` block in `schema.prisma`. Skip that step. Wasp doesn't set `DIRECT_URL` in development, so <InlineWaspCommand command="wasp start" /> and the `wasp db` commands would fail.
+Many providers' Prisma guides also tell you to add `directUrl = env("DIRECT_URL")` to the `datasource` block in `schema.prisma`. Skip that step. Wasp doesn't set `DIRECT_URL` in development, so <InlineWaspCommand command="wasp dev" /> and the `wasp db` commands would fail.
 
 :::
 
