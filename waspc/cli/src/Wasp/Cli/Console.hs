@@ -1,20 +1,19 @@
 module Wasp.Cli.Console
   ( Console (..),
-    initConsole,
-    isPromptInputEOF,
+    newConsoleViaShell,
+    PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (isPromptInputEOF)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
-import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
-import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
+import qualified Wasp.Cli.Shell as Shell
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | Everything the CLI uses to talk to the user. There is a single one, created
--- at startup and handed down to the code that needs it.
+-- | Everything the CLI uses to talk to the user.
 data Console = Console
   { reporter :: Reporter,
     writeRawOutput :: WriteOutput,
@@ -25,14 +24,21 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: IO Console
-initConsole = do
-  shell <- Shell.newShell
+newConsoleViaShell :: Shell -> OutputStream -> IO Console
+newConsoleViaShell shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeShellReporter shell,
-        writeRawOutput = Shell.writeRawOutput shell,
+      { reporter = makeTerminalReporter writeMessageLine,
+        writeRawOutput = writeRawOutputToShell shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = Shell.isStdoutATerminal shell
+        checkIfOutputIsAttended = isMessageOutputATerminal
       }
+  where
+    (writeMessageLine, isMessageOutputATerminal) = case messageStream of
+      Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)
+      Stderr -> (Shell.writeErrorLine shell, Shell.isErrorOutputATerminal shell)
+
+writeRawOutputToShell :: Shell -> WriteOutput
+writeRawOutputToShell shell Stdout = Shell.writeOutput shell
+writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell

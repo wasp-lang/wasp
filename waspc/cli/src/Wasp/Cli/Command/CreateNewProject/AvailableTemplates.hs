@@ -42,7 +42,7 @@ minimalStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    wasp start"
+                  styleCode $ "    wasp dev"
                 ]
           }
     }
@@ -62,7 +62,7 @@ basicStarterTemplate =
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
-                  styleCode $ "    wasp start",
+                  styleCode $ "    wasp dev",
                   styleText $ "",
                   styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
                 ]
@@ -107,7 +107,7 @@ openSaasStarterTemplate =
                     styleCode $ "    cp .env.server.example .env.server",
                     styleText $ "",
                     styleText $ "  4. Last step: run the app!",
-                    styleCode $ "    wasp start",
+                    styleCode $ "    wasp dev",
                     styleText $ "",
                     styleText $
                       "Check the README for additional guidance and the link to docs!"

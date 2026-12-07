@@ -1,18 +1,14 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
-module Wasp.Cli.Console.Internal.ShellReporter
-  ( makeShellReporter,
+module Wasp.Cli.Console.Internal.TerminalReporter
+  ( makeTerminalReporter,
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeShellReporter :: Shell -> Reporter
-makeShellReporter shell = Reporter {send = Shell.writeLine shell . renderMessage}
+makeTerminalReporter :: (String -> IO ()) -> Reporter
+makeTerminalReporter writeTerminalLine = Reporter {send = writeTerminalLine . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =
