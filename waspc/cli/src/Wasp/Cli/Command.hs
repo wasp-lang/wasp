@@ -8,11 +8,6 @@ module Wasp.Cli.Command
     getConsole,
     CommandError (..),
     abortCommand,
-    singleProblemError,
-    toolProblemError,
-    reportCommandError,
-    reportErrors,
-    reportWarnings,
 
     -- * Requirements
 
@@ -48,7 +43,6 @@ import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Problem (Problem (..), ToolOutput)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -67,21 +61,18 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded _ -> return ()
     Failed cmdError -> do
-      reportCommandError console.reporter cmdError
+      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
     Aborted stream -> do
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
-      console.reporter.send $
-        Msg.Failure
-          "This is a bug in Wasp"
-          ( "Please report it at "
-              ++ styleLiteral newIssueUrl
-              ++ " and include the following error:\n"
-              ++ indent 2 (E.displayException unexpectedException)
-          )
-          Nothing
+      console.reporter.send
+        $ Msg.Failure "This is a bug in Wasp"
+        $ "Please report it at "
+          ++ styleLiteral newIssueUrl
+          ++ " and include the following error:\n"
+          ++ indent 2 (E.displayException unexpectedException)
       exitFailure
   where
     newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
@@ -136,38 +127,7 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError
-  { _errors :: ![Problem],
-    _warnings :: ![Problem]
-  }
-
--- | For a command that fails for one reason.
-singleProblemError :: String -> String -> CommandError
-singleProblemError problemHeadline problemDetails =
-  CommandError
-    { _errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
-      _warnings = []
-    }
-
--- | For a command that fails because a tool that Wasp ran has failed.
-toolProblemError :: String -> ToolOutput -> CommandError
-toolProblemError problemHeadline failedToolOutput =
-  CommandError
-    { _errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
-      _warnings = []
-    }
-
--- | Every error and every warning is a message of its own, errors first.
-reportCommandError :: Reporter -> CommandError -> IO ()
-reportCommandError reporter cmdError = do
-  reportErrors reporter $ _errors cmdError
-  reportWarnings reporter $ _warnings cmdError
-
-reportErrors :: Reporter -> [Problem] -> IO ()
-reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details reportedError.toolOutput
-
-reportWarnings :: Reporter -> [Problem] -> IO ()
-reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details reportedWarning.toolOutput
+data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

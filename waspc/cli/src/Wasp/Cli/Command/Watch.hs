@@ -7,6 +7,8 @@ import Control.Concurrent (MVar, threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
 import Control.Concurrent.MVar (tryPutMVar, tryTakeMVar)
+import Control.Monad.Except (runExceptT, throwError)
+import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -16,13 +18,14 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (reportCommandError, reportWarnings)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd, makeCompileError)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
+import qualified Wasp.Message as Msg
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -47,7 +50,7 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- it starts as 'UpToDate', and from then on it uses the given @projectLock@ to
 -- keep other Wasp processes posted about the state of the generated app.
 watch ::
-  Reporter ->
+  Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
@@ -55,7 +58,7 @@ watch ::
   (AppSpec -> IO ProjectRunConfig) ->
   (ServerEvent -> IO ()) ->
   IO ()
-watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -142,22 +145,25 @@ watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar ma
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
 
-    recompilationFailedText = "Recompilation failed"
-
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles = do
-      compileResult <-
-        runTaskWithStatusReport
-          reporter
-          "Recompiling on file change..."
-          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
-          recompilationFailedText
-          compileAndCheckDb
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
+      recompileResult <-
+        runExceptT $
+          runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $
+            do
+              compileResult <- liftIO $ compileIO console waspProjectDir outDir
+              let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+              dbWarnings <- case _compileOutcome compileResult of
+                Right appSpec -> liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+                Left _ -> return []
+              let warnings = compileWarnings ++ dbWarnings
+              liftIO $ reportCompilationResult console.reporter (warnings, errors)
+              case _compileOutcome compileResult of
+                Right appSpec -> return (compileResult, appSpec, warnings)
+                Left _ -> throwError (warnings, errors)
 
-      compileOutcome <- case _compileOutcome compileResult of
-        Right appSpec -> do
-          reportWarnings reporter warnings
+      (compileOutcome, warnings, errors) <- case recompileResult of
+        Right (compileResult, appSpec, successWarnings) -> do
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 CompileChanges
@@ -165,22 +171,13 @@ watch reporter waspProjectDir outDir projectLock ongoingCompilationResultMVar ma
                     _changedProjectFiles = changedProjectFiles,
                     _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                   }
-          return $ SuccessfulCompile projectRunConfig compileChanges
-        Left _ -> do
-          -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError reporter $ makeCompileError errors warnings
-          return FailedCompile
+          return (SuccessfulCompile projectRunConfig compileChanges, successWarnings, [])
+        Left (failedCompileWarnings, failedCompileErrors) -> do
+          console.reporter.send (Msg.Failure "Recompilation on file change failed." $ show (length failedCompileErrors) ++ " errors found")
+          return (FailedCompile, failedCompileWarnings, failedCompileErrors)
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
-
-    compileAndCheckDb :: IO CompileResult
-    compileAndCheckDb = do
-      compileResult <- compileIO reporter waspProjectDir outDir
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
-        Left _ -> return []
-      return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

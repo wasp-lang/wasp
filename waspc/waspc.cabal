@@ -324,7 +324,6 @@ library
     Wasp.Job.Process
     Wasp.JsImport
     Wasp.Message
-    Wasp.Problem
     Wasp.Node.Internal
     Wasp.Node.PackageManager
     Wasp.Node.PackageManager.Detection

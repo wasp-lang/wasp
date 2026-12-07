@@ -20,6 +20,7 @@ import StrongPath
     (</>),
   )
 import qualified StrongPath as SP
+import System.Exit (ExitCode (..))
 import System.IO (hClose)
 import System.IO.Temp (withTempFile)
 import qualified Wasp.AppSpec as AS
@@ -29,7 +30,6 @@ import Wasp.CompileOptions (CompileOptions)
 import qualified Wasp.CompileOptions as CompileOptions
 import qualified Wasp.Job as Job
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageScriptInProject)
-import Wasp.Problem (problem, problemWithToolOutput)
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common
   ( CompileError,
@@ -59,7 +59,7 @@ analyzeWaspTsFile compileOptions prismaSchemaAst waspFilePath = do
   return $ case specResultOrErrors of
     Left errs -> Left errs
     Right (SpecAnalysisError specErrorMessage) ->
-      Left [problem $ formatSpecAnalysisError specErrorMessage]
+      Left [formatSpecAnalysisError specErrorMessage]
     Right (SpecAnalysisOk specDecls) -> Right $ Entity.makeEntityDecls prismaSchemaAst ++ specDecls
   where
     waspTsConfigFile = fromJust tsConfigPaths.waspTsConfig
@@ -101,8 +101,9 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
   -- We invoke the script directly via `node` instead of `npx` because
   -- `npx` requires the bin file to be executable, and `cabal install`
   -- strips executable permissions from data files.
-  analyzerResult <-
-    Job.runCapturingToolOutput "@wasp/spec analyze"
+  runExitCode <-
+    Job.run compileOptions.writeJobOutput
+      $ Job.prefixWith Job.Wasp
       $ Job.fromProc
       $ Job.addEnvVarsOverride
         [ -- `NODE_ENV` is a convention which allows code to assume what environment it's running in.
@@ -128,9 +129,9 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
           encodeToString allowedEntityNames
         ]
 
-  case analyzerResult of
-    Left analyzerOutput -> return $ Left [problemWithToolOutput "Error while analyzing the *.wasp.ts file." analyzerOutput]
-    Right () -> readSpecResultFile
+  case runExitCode of
+    ExitFailure _status -> return $ Left ["Error while analyzing the *.wasp.ts file."]
+    ExitSuccess -> readSpecResultFile
   where
     allowedEntityNames = Psl.Schema.Model.getName . Psl.WithCtx.getNode <$> Psl.Schema.getModels prismaSchemaAst
 
@@ -142,7 +143,7 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
     readSpecResultFile = do
       contents <- IOUtil.readFileBytes absSpecResultFile
       return
-        $ left (\err -> [problem $ "Error while reading the spec result from JSON: " ++ err])
+        $ left (\err -> ["Error while reading the spec result from JSON: " ++ err])
         $ Aeson.eitherDecode contents
 
 -- | The result handed back by the spec analyzer subprocess. Mirrors the

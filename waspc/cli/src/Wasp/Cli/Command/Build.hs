@@ -12,25 +12,26 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value)
 import qualified Data.Aeson.Key as Key
 import Data.Aeson.Lens (key, _Object)
-import Data.Either (isRight)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, getConsole, reportWarnings, require, singleProblemError)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, describeCompileEnd, makeCompileError)
-import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..), runTaskWithFixedTexts)
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageName)
-import Wasp.Project (CompileResult (..), compileResultWarningsAndErrors)
+import Wasp.Project (compileResultWarningsAndErrors)
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common
-  ( WaspProjectDir,
+  ( CompileError,
+    CompileWarning,
+    WaspProjectDir,
     generatedAppDirInWaspProjectDir,
     packageLockJsonInWaspProjectDir,
     srcDirInWaspProjectDir,
@@ -62,29 +63,25 @@ build = ProjectLock.acquireExclusive $ do
     $ runTaskC
       ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
       ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-      ("Failed to clear the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
-  console <- getConsole
-  compileResult <-
-    runTaskWithResultC
-      "Building wasp project..."
-      (describeCompileEnd ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.") buildFailedText)
-      buildFailedText
-      $ do
-        compileResult <- liftIO $ buildIO console.reporter waspProjectDir buildDir
-        when (isRight $ _compileOutcome compileResult) $
-          liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
-            Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
-            Right () -> return ()
-        return compileResult
-  let (warnings, errors) = compileResultWarningsAndErrors compileResult
-  unless (null errors) $ throwError $ makeCompileError errors warnings
-  liftIO $ reportWarnings console.reporter warnings
-  where
-    buildFailedText = "Build failed"
+  runTaskC
+    "Building wasp project..."
+    ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    $ do
+      console <- getConsole
+      (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
+      liftIO $ reportCompilationResult console.reporter (warnings, errors)
+      unless (null errors)
+        $ throwError
+        $ CommandError "Building of wasp project failed"
+        $ show (length errors) ++ " errors found."
 
+      liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
+        Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
+        Right () -> return ()
+  where
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
       let srcTsConfigPath = srcTsConfig tsConfigPaths
 
@@ -148,16 +145,17 @@ build = ProjectLock.acquireExclusive $ do
     waspSpecPackageName = getInstallablePackageName WaspSpecPackage
 
 buildIO ::
-  Reporter ->
+  Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
-  IO CompileResult
-buildIO reporter waspProjectDir buildDir = compileIOWithOptions options waspProjectDir buildDir
+  IO ([CompileWarning], [CompileError])
+buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> compileIOWithOptions options waspProjectDir buildDir
   where
     options =
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          taskRunner = TaskRunner (runTaskWithFixedTexts reporter),
+          taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
+          writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }
