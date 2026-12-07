@@ -1,7 +1,4 @@
 [terminal]
-<ESC>[33m
-🐝 --- Removing Wasp data... ------------------------------------------------------
-<ESC>[0m
 We will remove the following files and directories:
   <scenario-dir>/home/.cache/wasp/
 
