@@ -13,7 +13,7 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.ProjectFiles (detectPackageManagerFromProjectFiles)
-import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnPackageManager)
+import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 
 spec_Node_PackageManager_Detection_ProjectFiles :: Spec
@@ -50,7 +50,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found yarnPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
+            `shouldReturn` found yarnBerryPackageManager (DevEnginesField $ waspProjectDir </> [relfile|package.json|])
 
       it "detects the pnpm config file"
         $ withProject
@@ -68,7 +68,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found yarnPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
+            `shouldReturn` found yarnBerryPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
 
       it "detects the pnpm lockfile"
         $ withProject
@@ -86,7 +86,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found yarnPackageManager (Lockfile $ waspProjectDir </> [relfile|yarn.lock|])
+            `shouldReturn` found yarnBerryPackageManager (Lockfile $ waspProjectDir </> [relfile|yarn.lock|])
 
       it "detects the bun lockfile"
         $ withProject
@@ -122,7 +122,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found yarnPackageManager (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.yarn-integrity|])
+            `shouldReturn` found yarnBerryPackageManager (InstallMetadata $ waspProjectDir </> [relfile|node_modules/.yarn-integrity|])
 
       it "prefers the packageManager field over the devEngines field"
         $ withProject
@@ -177,7 +177,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
           ]
         $ \_ waspProjectDir ->
           detectPackageManagerFromProjectFiles waspProjectDir
-            `shouldReturn` found yarnPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
+            `shouldReturn` found yarnBerryPackageManager (ConfigFile $ waspProjectDir </> [relfile|.yarnrc.yml|])
 
       it "prefers the lockfile over install metadata"
         $ withProject
@@ -191,7 +191,7 @@ spec_Node_PackageManager_Detection_ProjectFiles = do
 
       forM_
         [ ("pnpm-lock.yaml", pnpmPackageManager),
-          ("yarn.lock", yarnPackageManager),
+          ("yarn.lock", yarnBerryPackageManager),
           ("bun.lock", bunPackageManager)
         ]
         $ \(lockfile, packageManager) ->

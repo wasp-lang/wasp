@@ -13,6 +13,7 @@ import type {
   UpdateTaskIsDone,
   DeleteCompletedTasks,
   ToggleAllTasks,
+  SlowCall,
   RequestUppercaseText,
   TestingAction,
   TaskToTaskUnspecified,
@@ -32,6 +33,7 @@ import { createTask as createTask_ext } from "virtual:wasp/user/features/operati
 import { updateTaskIsDone as updateTaskIsDone_ext } from "virtual:wasp/user/features/operations/actions"
 import { deleteCompletedTasks as deleteCompletedTasks_ext } from "virtual:wasp/user/features/operations/actions"
 import { toggleAllTasks as toggleAllTasks_ext } from "virtual:wasp/user/features/operations/actions"
+import { slowCall as slowCall_ext } from "virtual:wasp/user/features/slow-calls/actions"
 import { requestUppercaseText as requestUppercaseText_ext } from "virtual:wasp/user/features/jobs/uppercaseText"
 import { testingAction as testingAction_ext } from "virtual:wasp/user/rpcTests/operations/server"
 import { taskToTaskUnspecified as taskToTaskUnspecified_ext } from "virtual:wasp/user/rpcTests/operations/definitions"
@@ -102,6 +104,17 @@ export const toggleAllTasks: AuthenticatedOperationFor<RegisteredToggleAllTasks>
     () => toggleAllTasks_ext,
     {
       Task: prisma.task,
+    },
+  )
+
+// PRIVATE API
+export type RegisteredSlowCall = FromRegisterPath<['operations', 'slowCall'], SlowCall>
+
+// PUBLIC API
+export const slowCall: UnauthenticatedOperationFor<RegisteredSlowCall> =
+  createUnauthenticatedOperation<RegisteredSlowCall>(
+    () => slowCall_ext,
+    {
     },
   )
 
