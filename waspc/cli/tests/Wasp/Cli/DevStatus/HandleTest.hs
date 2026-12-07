@@ -65,7 +65,7 @@ withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectD
 withLockedWaspProjectDir action =
   withTempDir $ \waspProjectDir ->
     bracket
-      (acquireProjectLock waspProjectDir Nothing)
+      (acquireProjectLock waspProjectDir)
       (mapM_ releaseProjectLock)
       $ \case
         Right projectLock -> action projectLock waspProjectDir

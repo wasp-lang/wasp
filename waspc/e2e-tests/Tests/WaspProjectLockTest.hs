@@ -10,12 +10,15 @@ import ShellCommands
     inTestWaspProjectDir,
     waspCliClean,
     waspCliCompile,
+    waspCliDev,
     waspCliInstall,
     (~&&),
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus (..))
+import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test
 waspProjectLockTest =
@@ -52,55 +55,71 @@ waspProjectLockTest =
               inTestWaspProjectDir
                 [ -- A lock file whose owner died: the file exists, but no
                   -- process holds the OS-level lock on it.
-                  -- Even if that owner was a watcher that had the generated app
-                  -- up to date, nobody is keeping it up to date anymore.
                   return $
                     "mkdir -p .wasp"
-                      ~&& writeLockFile ProjectLockData {pid = 999999999, watcherStatus = Just UpToDate},
+                      ~&& writeLockFile ProjectLockData {pid = 999999999},
                   waspCliClean
                 ]
             ]
         ),
       TestCase
+        "db-command-ignores-stale-dev-status-while-another-command-holds-the-lock"
+        -- If `wasp dev` crashed, `dev-status.json` is left behind on disk, but
+        -- `.dev-status.lock` is released. When another command (`wasp install`)
+        -- later holds `.projectlock`, both `wasp show status` and `wasp db *`
+        -- must ignore the stale `dev-status.json`.
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ waspCliCompile,
+                  return $ writeDevStatusFile (makeInitialDevStatus 999999999) {generatedApp = UpToDate},
+                  return addBlockingNpmPreinstallHook,
+                  startWaspInstallInBackground,
+                  return waitForLockToBeHeld,
+                  return "! $WASP_CLI_CMD show status",
+                  return $ assertWaspDbMigrateDevFailsWith "is working on this project right now.",
+                  return $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
+                  return releaseLockAndAwaitWaspInstall
+                ]
+            ]
+        ),
+      TestCase
         "db-command-runs-alongside-watcher-only-while-generated-app-is-up-to-date"
-        -- We can't run a real watcher (e.g. `wasp dev`) here, so we fake one:
-        -- we hold the lock with a stalled `wasp install` (see the first test
-        -- case), and then rewrite the lock file on its behalf, to go through
-        -- the statuses a watcher reports.
+        -- We hold both `.projectlock` and `.dev-status.lock` with a real
+        -- `wasp dev` stalled inside its initial `npm install` (via the
+        -- preinstall hook), and then rewrite `dev-status.json` to step through
+        -- the generated app statuses without starting Vite or the server.
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ -- The db command won't compile the project while the lock
                   -- is held, so the generated app must already be there.
                   waspCliCompile,
+                  return "rm -f .wasp/out/installedNpmDepsLog.json",
                   return addBlockingNpmPreinstallHook,
-                  startWaspInstallInBackground,
+                  startStalledWaspDevInBackground,
                   return waitForLockToBeHeld,
-                  -- `wasp install` is not a watcher, so the db command waits for
-                  -- it to finish, and gives up after a while.
-                  return $ assertWaspDbMigrateDevFailsWith "is working on this project right now.",
-                  return $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setLockFileWatcherStatus CompilationFailed,
-                  return $ assertWaspDbMigrateDevFailsWith "is running for this project, but it failed to compile it.",
-                  -- While the watcher compiles, the db command waits for it, and
-                  -- goes on without compiling once the watcher is done.
-                  return $ setLockFileWatcherStatus Compiling,
+                  -- `wasp dev` starts with `generatedApp = Compiling`, so the
+                  -- db command waits for it and proceeds without compiling once
+                  -- the generated app is up to date.
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setLockFileWatcherStatus UpToDate,
+                  return $ setDevStatusGeneratedApp UpToDate,
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
-                  return releaseLockAndAwaitWaspInstall
+                  return $ setDevStatusGeneratedApp CompilationFailed,
+                  return $ assertWaspDbMigrateDevFailsWith "is running for this project, but it failed to compile it.",
+                  return stopStalledWaspDev
                 ]
             ]
         )
     ]
   where
-    -- The lock holder is a real `wasp install` process: it acquires the
-    -- project lock and then runs `npm install` in the project dir, which this
-    -- hook stalls until 'releaseLockAndAwaitWaspInstall' signals it (or ~120s
-    -- pass). The hook also tells us, via the marker file, when `wasp install`
-    -- is far enough along to be holding the lock.
+    -- The lock holder is a real Wasp process (`wasp install` or `wasp dev`)
+    -- that acquires its lock(s) and then runs `npm install` in the project
+    -- dir, which this hook stalls until signaled (or ~120s pass). The hook
+    -- also tells us, via the marker file, when the command is far enough along
+    -- to be holding the lock(s).
     addBlockingNpmPreinstallHook :: ShellCommand
     addBlockingNpmPreinstallHook =
       "npm pkg set 'scripts.preinstall=" ++ preinstallHookScript ++ "'"
@@ -118,6 +137,14 @@ waspProjectLockTest =
       installCommand <- waspCliInstall
       return $
         ("{ " ++ installCommand ++ " > .wasp-e2e-install.log 2>&1 & }")
+          ~&& "WASP_E2E_LOCK_HOLDER_PID=$!"
+
+    startStalledWaspDevInBackground :: ShellCommandBuilder WaspProjectContext ShellCommand
+    startStalledWaspDevInBackground = do
+      devCommand <- waspCliDev
+      return $
+        "trap 'kill -INT \"$(jq .pid .wasp/.projectlock 2>/dev/null)\" 2>/dev/null; kill \"$WASP_E2E_LOCK_HOLDER_PID\" 2>/dev/null' EXIT"
+          ~&& ("{ " ++ devCommand ++ " > .wasp-e2e-dev.log 2>&1 & }")
           ~&& "WASP_E2E_LOCK_HOLDER_PID=$!"
 
     waitForLockToBeHeld :: ShellCommand
@@ -154,18 +181,18 @@ waspProjectLockTest =
     writeLockFile projectLockData =
       "printf %s '" ++ BLC.unpack (Aeson.encode projectLockData) ++ "' > .wasp/.projectlock"
 
-    -- Rewrites the lock file on behalf of the process holding the lock, keeping
-    -- its PID.
-    -- NOTE: The redirection rewrites the lock file in place. That's important
-    -- because the OS-level lock is tied to the file itself, so replacing the
-    -- file with a new one would leave us with an unlocked lock file.
-    setLockFileWatcherStatus :: WatcherStatus -> ShellCommand
-    setLockFileWatcherStatus watcherStatus =
-      ( "WASP_E2E_LOCK_FILE_CONTENTS=$(jq -c --argjson watcherStatus '"
-          ++ BLC.unpack (Aeson.encode watcherStatus)
-          ++ "' '.watcherStatus = $watcherStatus' .wasp/.projectlock)"
+    writeDevStatusFile :: DevStatus -> ShellCommand
+    writeDevStatusFile devStatus =
+      "printf %s '" ++ BLC.unpack (Aeson.encode devStatus) ++ "' > .wasp/dev-status.json"
+
+    setDevStatusGeneratedApp :: GeneratedAppStatus -> ShellCommand
+    setDevStatusGeneratedApp generatedAppStatus =
+      ( "WASP_E2E_DEV_STATUS_CONTENTS=$(jq -c --argjson generatedApp '"
+          ++ BLC.unpack (Aeson.encode generatedAppStatus)
+          ++ "' '.generatedApp = $generatedApp' .wasp/dev-status.json)"
       )
-        ~&& "printf %s \"$WASP_E2E_LOCK_FILE_CONTENTS\" > .wasp/.projectlock"
+        ~&& "printf %s \"$WASP_E2E_DEV_STATUS_CONTENTS\" > .wasp/dev-status.json.tmp"
+        ~&& "mv .wasp/dev-status.json.tmp .wasp/dev-status.json"
 
     startWaspDbMigrateDevInBackground :: ShellCommand
     startWaspDbMigrateDevInBackground =
@@ -181,6 +208,13 @@ waspProjectLockTest =
     releaseLockAndAwaitWaspInstall :: ShellCommand
     releaseLockAndAwaitWaspInstall =
       "touch " ++ releaseLockSignalFile ++ " && wait \"$WASP_E2E_LOCK_HOLDER_PID\""
+
+    stopStalledWaspDev :: ShellCommand
+    stopStalledWaspDev =
+      "kill -INT \""
+        ++ lockOwnerPid
+        ++ "\""
+          ~&& waitUntil "! kill -0 \"$WASP_E2E_LOCK_HOLDER_PID\" 2>/dev/null"
 
     lockAcquiredMarkerFile :: FilePath
     lockAcquiredMarkerFile = ".wasp-e2e-lock-acquired"
