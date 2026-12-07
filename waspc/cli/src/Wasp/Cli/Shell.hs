@@ -9,11 +9,12 @@ module Wasp.Cli.Shell
     newStdShell,
     newShellWith,
     writeLine,
-    writeRawOutput,
+    writeOutput,
+    writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
-    isStdoutATerminal,
+    isOutputATerminal,
     PromptInputEnded (..),
     putStrFlush,
     readLine,
@@ -26,7 +27,6 @@ import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
@@ -50,14 +50,14 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
 
-writeRawOutput :: Shell -> OutputStream -> T.Text -> IO ()
-writeRawOutput shell outputStream text = T.IO.hPutStr outputHandle text >> hFlush outputHandle
-  where
-    outputHandle = getOutputStreamHandle shell outputStream
+writeOutput :: Shell -> T.Text -> IO ()
+writeOutput shell = writeAndFlush shell.output
 
-getOutputStreamHandle :: Shell -> OutputStream -> Handle
-getOutputStreamHandle shell Stdout = shell.output
-getOutputStreamHandle shell Stderr = shell.errorOutput
+writeErrorOutput :: Shell -> T.Text -> IO ()
+writeErrorOutput shell = writeAndFlush shell.errorOutput
+
+writeAndFlush :: Handle -> T.Text -> IO ()
+writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -75,8 +75,8 @@ getInteractiveTerminal shell = do
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
-isStdoutATerminal :: Shell -> IO Bool
-isStdoutATerminal shell = hIsTerminalDevice shell.output
+isOutputATerminal :: Shell -> IO Bool
+isOutputATerminal shell = hIsTerminalDevice shell.output
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
