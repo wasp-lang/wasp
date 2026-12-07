@@ -8,14 +8,14 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Data (Typeable)
 import qualified Data.Map as M
 import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (Requirable (checkRequirement), commandError, require)
+import Wasp.Cli.Command (Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), tryGettingInstalledPackageVersion)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 import qualified Wasp.Version as WV
 
 -- | Require that the @wasp/spec package is available in node_modules and that
@@ -39,25 +39,25 @@ instance Requirable WaspSpecAvailable where
             dependsOnLegacyWaspSpec <- liftIO $ userPackageJsonDependsOnLegacyWaspSpec waspProjectDir
             throwError $ if dependsOnLegacyWaspSpec then legacyWaspSpecError else missingDepsError
       legacyWaspSpecError =
-        commandError
+        singleProblemError
           "Outdated Wasp spec package"
           $ "Wasp's spec package is now called "
-            ++ styleLiteral "@wasp/spec"
+            ++ styleCode "@wasp/spec"
             ++ ". In your "
-            ++ styleLiteral "package.json"
+            ++ styleCode "package.json"
             ++ ", rename the "
-            ++ styleLiteral legacyWaspSpecPackageName
+            ++ styleCode legacyWaspSpecPackageName
             ++ " dependency to "
-            ++ styleLiteral "@wasp/spec"
+            ++ styleCode "@wasp/spec"
             ++ " and update your imports from "
-            ++ styleLiteral legacyWaspSpecPackageName
+            ++ styleCode legacyWaspSpecPackageName
             ++ ". Then run "
             ++ styleCode "wasp install"
             ++ "."
       missingDepsError =
-        commandError
-          "Your project's dependencies are missing or out of date"
-          $ "Run " ++ styleCode "wasp install" ++ " to install them."
+        singleProblemError
+          "Missing or stale dependencies in project"
+          $ "Your project dependencies are out of date. Run " ++ styleCode "wasp install" ++ " to fix this."
 
 legacyWaspSpecPackageName :: P.PackageName
 legacyWaspSpecPackageName = "@wasp.sh/spec"

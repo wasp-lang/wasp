@@ -35,7 +35,6 @@ import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
-import Wasp.Util.TextStyle (styleLiteral)
 
 data NewProjectDescription = NewProjectDescription
   { _projectName :: NewProjectName,
@@ -153,9 +152,9 @@ obtainAvailableTemplateOutputDirPath projectName = do
       do
         whenM (doesDirExist $ toPathAbsDir absTemplateOutputDir)
         $ throwProjectCreationError
-        $ "Directory "
-          ++ styleLiteral projectDirName
-          ++ " already exists. Choose a different name or delete the directory first."
+        $ "Directory `"
+          ++ projectDirName
+          ++ "` already exists. Choose a different name or delete the directory first."
 
 mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> NewProjectDescription
 mkNewProjectDescription projectName appName absTemplateOutputDir template =

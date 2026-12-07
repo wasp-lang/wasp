@@ -109,7 +109,7 @@ runSetupStep step spec generatedAppDir taskRunner = case step of
 
 installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> TaskRunner -> Setup ()
 installDependencies spec generatedAppDir taskRunner =
-  runTask taskRunner "Installing dependencies" "Installed dependencies" "Failed to install dependencies" $ do
+  runTask taskRunner "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies" $ do
     result <- liftIO $ installNpmDependenciesWithInstallRecord spec generatedAppDir
     either (throwError . pure) return result
 
@@ -122,19 +122,19 @@ formatPrismaSchema generatedAppDir = do
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> TaskRunner -> Setup ()
 generatePrismaClient spec generatedAppDir taskRunner =
-  runTask taskRunner "Generating the Prisma client" "The Prisma client is up to date" "Failed to generate the Prisma client" $ do
+  runTask taskRunner "Generating Prisma client..." "Prisma client is up to date." "Failed to generate the Prisma client" $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> TaskRunner -> Setup ()
 buildSdk generatedAppDir taskRunner =
-  runTask taskRunner "Building the SDK" "Built the SDK" "Failed to build the SDK" $ do
+  runTask taskRunner "Building SDK..." "SDK built successfully." "Failed to build the SDK" $ do
     result <- liftIO $ SdkGenerator.buildSdk generatedAppDir
     either (throwError . pure . GeneratorToolError "Building the SDK failed.") return result
 
 typeCheckUserCode :: AppSpec -> TaskRunner -> Setup ()
 typeCheckUserCode spec taskRunner =
-  runTask taskRunner "Type-checking user code" "Type-checked user code" "Failed to type-check user code" $ do
+  runTask taskRunner "Type-checking user code..." "User code type-checked successfully." "Failed to type-check user code" $ do
     result <- liftIO $ J.runCapturingToolOutput "tsc" typeCheck
     either (throwError . pure . GeneratorToolError "Your code has type errors.") return result
   where

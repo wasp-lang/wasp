@@ -50,7 +50,8 @@ data GeneratorError
   deriving (Eq)
 
 instance Show GeneratorError where
-  show = description . generatorErrorToProblem
+  show (GenericGeneratorError e) = e
+  show (GeneratorToolError e _) = e
 
 generatorErrorToProblem :: GeneratorError -> Problem
 generatorErrorToProblem (GenericGeneratorError e) = problem e
@@ -62,11 +63,12 @@ data GeneratorWarning
     GeneratorNeedsMigrationWarning String (Maybe ToolOutput)
 
 instance Show GeneratorWarning where
-  show = description . generatorWarningToProblem
+  show (GenericGeneratorWarning w) = w
+  show (GeneratorNeedsMigrationWarning w _) = w
 
 generatorWarningToProblem :: GeneratorWarning -> Problem
 generatorWarningToProblem (GenericGeneratorWarning w) = problem w
-generatorWarningToProblem (GeneratorNeedsMigrationWarning w maybeToolOutput) = Problem {description = w, toolOutput = maybeToolOutput}
+generatorWarningToProblem (GeneratorNeedsMigrationWarning w maybeToolOutput) = (problem w) {toolOutput = maybeToolOutput}
 
 -- Runs the generator and either returns a result, or a list of 1 or more errors.
 -- Results in error if any error was ever logged and thrown (even if caught).

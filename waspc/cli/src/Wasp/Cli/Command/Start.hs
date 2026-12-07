@@ -9,7 +9,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, commandError, getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (compile, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
@@ -57,6 +57,8 @@ start = withArguments startArgsParser $ \args ->
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
+    cliSendMessageC $ Msg.Info "Starting compilation and setup phase. Hold tight..."
+
     (compileWarnings, appSpec) <- compile
 
     withDevDbIfNeeded appSpec args.devDbOptions $ do
@@ -72,7 +74,7 @@ start = withArguments startArgsParser $ \args ->
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
-      cliSendMessageC $ Msg.Info "Starting the app..."
+      cliSendMessageC $ Msg.Info "Starting up generated project..."
       cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
 
       watchOrStartResult <- liftIO $ do
@@ -96,7 +98,7 @@ start = withArguments startArgsParser $ \args ->
       case watchOrStartResult of
         Left () -> error "This should never happen, listening for file changes should never end but it did."
         Right startResult -> case startResult of
-          Left startError -> throwError $ commandError "Failed to start the app" startError
+          Left startError -> throwError $ singleProblemError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
