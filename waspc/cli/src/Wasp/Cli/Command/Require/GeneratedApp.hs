@@ -10,7 +10,7 @@ import Data.Bool (bool)
 import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path')
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, Requirable (checkRequirement), commandError, require)
+import Wasp.Cli.Command (Command, Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Generator.Common (GeneratedAppDir)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
@@ -30,7 +30,7 @@ instance Requirable GeneratedAppIsDevelopment where
         (return . GeneratedAppIsDevelopment)
     where
       noDevelopmentCodeError =
-        commandError
+        singleProblemError
           "Built app does not exist"
           $ "You can build the app with the " ++ styleCode "wasp start" ++ " or " ++ styleCode "wasp compile" ++ " commands."
 
@@ -46,7 +46,7 @@ instance Requirable GeneratedAppIsProduction where
         (return . GeneratedAppIsProduction)
     where
       noProductionCodeError =
-        commandError
+        singleProblemError
           "Built app does not exist"
           $ "You can build the app with the " ++ styleCode "wasp build" ++ " command."
 
