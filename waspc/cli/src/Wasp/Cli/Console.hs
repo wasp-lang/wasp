@@ -13,8 +13,7 @@ import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
 import qualified Wasp.Cli.Shell as Shell
 import Wasp.Util.IO.Process (WriteOutput)
 
--- | Everything the CLI uses to talk to the user. There is a single one, created
--- at startup and handed down to the code that needs it.
+-- | Everything the CLI uses to talk to the user.
 data Console = Console
   { reporter :: Reporter,
     writeRawOutput :: WriteOutput,

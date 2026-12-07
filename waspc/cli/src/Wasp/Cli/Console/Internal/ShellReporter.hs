@@ -1,5 +1,4 @@
--- | The reporter that writes to stdout through the 'Shell'. Only
--- "Wasp.Cli.Console" uses it, when it builds the console.
+-- | The reporter that writes to stdout through the 'Shell'.
 module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
   )
