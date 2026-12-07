@@ -1,7 +1,7 @@
 ---
 title: "Quick start: install Wasp and create your first app"
 sidebar_label: Quick start
-description: Install Wasp with npm, create an app with wasp new and run it with wasp start. Then add the Wasp agent plugin to Claude Code or another coding agent.
+description: Install Wasp with npm, create an app with wasp new and run it with wasp dev. Then add the Wasp agent plugin to Claude Code or another coding agent.
 slug: /quick-start
 ---
 
@@ -44,7 +44,7 @@ Let's create and run our first Wasp app in 3 short steps:
 
    ```shell
    cd <my-project-name>
-   wasp start
+   wasp dev
    ```
 
    </Trackable>

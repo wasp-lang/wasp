@@ -1,7 +1,7 @@
 module Wasp.Cli.Console
   ( Console (..),
-    initConsole,
-    isPromptInputEOF,
+    newConsoleViaShell,
+    PromptInputEnded (..),
   )
 where
 
@@ -10,18 +10,17 @@ import qualified Data.Text as T
 import System.Environment (lookupEnv)
 import Wasp.Cli.Console.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
-import Wasp.Cli.Console.Internal.Shell (InteractiveTerminal, Shell, isPromptInputEOF)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
-import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (InteractiveTerminal, PromptInputEnded (..), Shell)
+import qualified Wasp.Cli.Shell as Shell
 import Wasp.Util (checkIfOnCi)
-import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import qualified Wasp.Util.TextStyle as TextStyle
 
--- | Everything the CLI uses to talk to the user. There is a single one, created
--- at startup and handed down to the code that needs it.
+-- | Everything the CLI uses to talk to the user.
 data Console = Console
   { reporter :: Reporter,
     writeRawOutput :: WriteOutput,
@@ -36,32 +35,39 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: IO Console
-initConsole = do
-  shell <- Shell.newShell
+newConsoleViaShell :: Shell -> OutputStream -> IO Console
+newConsoleViaShell shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
-  capabilities <- decideCapabilities <$> getSurroundings shell interactiveTerminal
+  capabilities <- decideCapabilities <$> getSurroundings interactiveTerminal isMessageOutputATerminal
   let outputStyle = if capabilities.canStyleOutput then Styled else Plain
   return
     Console
-      { reporter = makeShellReporter shell outputStyle,
+      { reporter = makeTerminalReporter writeMessageLine outputStyle,
         writeRawOutput = makeWriteRawOutput shell outputStyle,
-        writeData = Shell.writeToStdout shell,
+        writeData = Shell.writeOutput shell . T.pack,
         prompter = if capabilities.canPrompt then makeTerminalPrompter outputStyle <$> interactiveTerminal else Nothing,
-        checkIfOutputIsAttended = Shell.isStdoutATerminal shell
+        checkIfOutputIsAttended = isMessageOutputATerminal
       }
+  where
+    (writeMessageLine, isMessageOutputATerminal) = case messageStream of
+      Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)
+      Stderr -> (Shell.writeErrorLine shell, Shell.isErrorOutputATerminal shell)
 
 -- | This is the only place that looks at where Wasp runs to decide how to talk
 -- to the user.
-getSurroundings :: Shell -> Maybe InteractiveTerminal -> IO Surroundings
-getSurroundings shell interactiveTerminal = do
+getSurroundings :: Maybe InteractiveTerminal -> IO Bool -> IO Surroundings
+getSurroundings interactiveTerminal checkIfMessageOutputIsATerminal = do
   let isInputTerminal = isJust interactiveTerminal
-  isOutputTerminal <- Shell.isStdoutATerminal shell
+  isOutputTerminal <- checkIfMessageOutputIsATerminal
   isOnCi <- checkIfOnCi
   terminalType <- lookupEnv "TERM"
   noColor <- lookupEnv "NO_COLOR"
   return Surroundings {isInputTerminal, isOutputTerminal, isOnCi, terminalType, noColor}
 
 makeWriteRawOutput :: Shell -> OutputStyle -> WriteOutput
-makeWriteRawOutput shell Styled = Shell.writeRawOutput shell
-makeWriteRawOutput shell Plain = \outputStream -> Shell.writeRawOutput shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
+makeWriteRawOutput shell Styled = writeRawOutputToShell shell
+makeWriteRawOutput shell Plain = \outputStream -> writeRawOutputToShell shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
+
+writeRawOutputToShell :: Shell -> WriteOutput
+writeRawOutputToShell shell Stdout = Shell.writeOutput shell
+writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell

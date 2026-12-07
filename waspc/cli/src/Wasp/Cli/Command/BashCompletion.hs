@@ -38,7 +38,7 @@ bashCompletion = do
         "doctor",
         "completion",
         "uninstall",
-        "start",
+        "dev",
         "db",
         "clean",
         "compile",

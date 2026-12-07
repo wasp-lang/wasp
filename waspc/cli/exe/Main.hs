@@ -25,19 +25,21 @@ import qualified Wasp.Cli.Command.Db.Start as Command.Db.Start
 import qualified Wasp.Cli.Command.Db.Studio as Command.Db.Studio
 import Wasp.Cli.Command.Deploy (deploy)
 import Wasp.Cli.Command.Deps (deps)
+import Wasp.Cli.Command.Dev (dev)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
-import Wasp.Cli.Command.Start (start)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Console (Console, initConsole)
+import Wasp.Cli.Console (Console, newConsoleViaShell)
+import Wasp.Cli.Shell (newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
+import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
@@ -46,7 +48,8 @@ import Wasp.Version (waspVersion)
 
 main :: IO ()
 main = withUtf8 $ do
-  console <- initConsole
+  shell <- newStdShell
+  console <- newConsoleViaShell shell Stdout
 
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
@@ -57,7 +60,8 @@ main = withUtf8 $ do
   let commandCall = case args of
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
         ("new" : newArgs) -> Command.Call.New newArgs
-        ("start" : startArgs) -> Command.Call.Start startArgs
+        ("dev" : devArgs) -> Command.Call.Dev devArgs
+        ("start" : startArgs) -> Command.Call.DeprecatedStart startArgs
         ["clean"] -> Command.Call.Clean
         ["install"] -> Command.Call.Install
         ["compile"] -> Command.Call.Compile
@@ -84,7 +88,9 @@ main = withUtf8 $ do
 
   case commandCall of
     Command.Call.New newArgs -> runCommand console $ createNewProject newArgs
-    Command.Call.Start startArgs -> runCommand console $ start startArgs
+    Command.Call.Dev devArgs -> runCommand console $ dev devArgs
+    Command.Call.DeprecatedStart startArgs ->
+      runCommand console $ warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
     Command.Call.Clean -> runCommand console clean
     Command.Call.Install -> runCommand console install
     Command.Call.Compile -> runCommand console compileCommand
@@ -98,7 +104,15 @@ main = withUtf8 $ do
     Command.Call.Telemetry -> runCommand console Telemetry.telemetry
     Command.Call.Deps -> runCommand console deps
     Command.Call.Dockerfile -> runCommand console printDockerfile
-    Command.Call.Show showArgs -> runCommand console $ showCommand showArgs
+    Command.Call.Show showArgs -> do
+      -- The command's stdout holds its result, which another program might
+      -- read, so everything Wasp says to the user goes to stderr.
+      --
+      -- FIXME: No other command does this. `newConsoleViaShell` takes a
+      -- stream only because of it. Once we decide where the messages of
+      -- every command go (stdout or stderr), remove the argument.
+      stderrConsole <- newConsoleViaShell shell Stderr
+      runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> runCommand console news
     Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
@@ -112,6 +126,12 @@ main = withUtf8 $ do
     threadDelaySeconds =
       let microsecondsInASecond = 1000000
        in threadDelay . (* microsecondsInASecond)
+
+warnDeprecatedCommand :: String -> String -> Command ()
+warnDeprecatedCommand deprecatedCommand newCommand =
+  cliSendMessageC
+    $ Msg.Warning "Deprecated command"
+    $ "`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead."
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]
@@ -150,8 +170,8 @@ printUsage =
         cmd   "    completion            Prints help on bash completion.",
         cmd   "    uninstall [--force]   Removes Wasp from your system.",
         TextStyle.styleTitle "  IN PROJECT",
-        cmd   "    start [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
-              "          [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
+        cmd   "    dev [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
+              "        [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                          Runs Wasp app in development mode, watching for file changes.",
               "                          Starts the managed development database if the app needs it and it isn't running.",
               "                          Optionally specify the ports the client and the server run on.",
@@ -178,7 +198,7 @@ printUsage =
               "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp new MyApp",
-              "  wasp start",
+              "  wasp dev",
               "  wasp db migrate-dev",
               "",
         TextStyle.styleSuccess   "Docs:" ++ " https://wasp.sh/docs",
@@ -208,7 +228,7 @@ dbCli :: Console -> [String] -> IO ()
 dbCli console args = case args of
   [helpArg] | isHelpArg helpArg -> runCommand console printDbUsage
   -- These commands don't require an existing and running database.
-  "start" : optionalStartArgs -> runCommand console $ Command.Db.Start.start optionalStartArgs
+  "start" : startArgs -> runCommand console $ Command.Db.Start.start startArgs
   -- These commands require an existing and running database.
   "reset" : resetArgs -> runCommand console $ withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
