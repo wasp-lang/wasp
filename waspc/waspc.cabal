@@ -532,6 +532,7 @@ library cli-lib
     Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
+    Wasp.Cli.DevStatus
     Wasp.Cli.DevStatus.Data
     Wasp.Cli.DevStatus.File
     Wasp.Cli.DevStatus.GeneratedAppStatus

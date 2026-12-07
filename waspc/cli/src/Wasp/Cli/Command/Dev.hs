@@ -9,7 +9,6 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
-import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (compile, reportWarningsAndErrorsIfAny)
@@ -21,10 +20,8 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Watch (watch)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls, recordWatcherEvent)
-import qualified Wasp.Cli.DevStatus.GeneratedAppStatus as GeneratedAppStatus
-import Wasp.Cli.DevStatus.Handle (DevStatusHandle, updateDevStatus, withDevStatusHandle)
-import Wasp.Cli.DevStatus.Urls (makeDevUrls)
+import Wasp.Cli.DevStatus (DevStatusHandle)
+import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
@@ -50,7 +47,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireWatcher $ \projectLock ->
-    withDevStatus projectLock $ \devStatusHandle -> do
+    DevStatus.with projectLock $ \devStatusHandle -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
@@ -76,7 +73,7 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ updateDevStatus devStatusHandle $ recordDevUrls $ makeDevUrls projectRunConfig
+        liftIO $ DevStatus.update devStatusHandle $ DevStatus.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -127,17 +124,11 @@ dev = withArguments devArgsParser $ \args ->
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
-withDevStatus :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
-withDevStatus projectLock action = do
-  InWaspProject waspProjectDir <- require
-  processId <- liftIO getCurrentPid
-  withDevStatusHandle projectLock waspProjectDir (makeInitialDevStatus $ fromIntegral processId) action
-
 reportWatcherEvent :: ServerGenerator.Start.ServerInbox -> ProjectLock -> DevStatusHandle -> WatcherEvent -> IO ()
 reportWatcherEvent serverInbox projectLock devStatusHandle watcherEvent = do
   mapM_ (setWatcherStatus projectLock . toWatcherStatus) $ generatedAppStatusAfter watcherEvent
   mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
-  updateDevStatus devStatusHandle $ recordWatcherEvent watcherEvent
+  DevStatus.update devStatusHandle $ DevStatus.recordWatcherEvent watcherEvent
   where
     serverEvent = case watcherEvent of
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
@@ -145,9 +136,9 @@ reportWatcherEvent serverInbox projectLock devStatusHandle watcherEvent = do
       WatchStarted -> Nothing
       ChangeDetected -> Nothing
 
-    toWatcherStatus GeneratedAppStatus.Compiling = WatcherStatus.Compiling
-    toWatcherStatus GeneratedAppStatus.UpToDate = WatcherStatus.UpToDate
-    toWatcherStatus GeneratedAppStatus.CompilationFailed = WatcherStatus.CompilationFailed
+    toWatcherStatus DevStatus.Compiling = WatcherStatus.Compiling
+    toWatcherStatus DevStatus.UpToDate = WatcherStatus.UpToDate
+    toWatcherStatus DevStatus.CompilationFailed = WatcherStatus.CompilationFailed
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of
