@@ -26,10 +26,10 @@ spec_Node_PackageManager_Detection = do
         PM.detectProjectPackageManager waspProjectDir `shouldReturn` Right PM.npmPackageManager
 
     withUserAgent (Just "bun/1.1.38 npm/? node/v22.6.0 darwin arm64") $ do
-      PM.detectInvokingPackageManager >>= shouldFailMentioning ["bun"]
+      PM.detectInvokingPackageManager >>= shouldFailMentioning ["Bun"]
 
       withWaspProject $
-        PM.detectProjectPackageManager >=> shouldFailMentioning ["bun"]
+        PM.detectProjectPackageManager >=> shouldFailMentioning ["Bun"]
 
       withWaspProject $ \waspProjectDir -> do
         _ <- writeEmptyFile waspProjectDir [relfile|package-lock.json|]

@@ -26,6 +26,7 @@ import { jobsSpec } from "./src/features/jobs/jobs.wasp";
 import { lazyLoadingSpec } from "./src/features/lazy-loading/lazyLoading.wasp";
 import { operationsSpec } from "./src/features/operations/operations.wasp";
 import { prerenderSpec } from "./src/features/prerender/prerender.wasp";
+import { slowCallsSpec } from "./src/features/slow-calls/slowCalls.wasp";
 import { streamingSpec } from "./src/features/streaming/streaming.wasp";
 import { rpcTestsSpec } from "./src/rpcTests/rpcTests.wasp";
 
@@ -63,6 +64,7 @@ export default app({
     route("CatchAllRoute", "*", page(CatchAllPage)),
     authSpec,
     operationsSpec,
+    slowCallsSpec,
     jobsSpec,
     apisSpec,
     errorsSpec,

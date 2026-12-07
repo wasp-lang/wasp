@@ -1,5 +1,8 @@
 [terminal]
-<ESC>[31m!<ESC>[0m <ESC>[31m<ESC>[7m<ESC>[1m ERROR <ESC>[0m <ESC>[1mWasp command failed<ESC>[0m
-  Couldn't find wasp project root - make sure you are running this command from a Wasp project.
+<ESC>[31m
+
+❌ --- [Error] Wasp command failed: -----------------------------------------------
+
+Couldn't find wasp project root - make sure you are running this command from a Wasp project.<ESC>[0m
 [exit code]
 1
