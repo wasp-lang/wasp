@@ -30,7 +30,6 @@ import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTermi
 import System.IO.Error (isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
--- | The three streams that Wasp talks to the user through.
 data Shell = Shell
   { input :: Handle,
     output :: Handle,
