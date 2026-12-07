@@ -11,7 +11,7 @@ import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
 import System.Exit (exitFailure)
-import Wasp.Cli.Command (Command, runCommand)
+import Wasp.Cli.Command (Command, runCommand, runCommandWithStdoutForData)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -103,7 +103,7 @@ runWaspCli console = do
     Command.Call.Telemetry -> runCommand console Telemetry.telemetry
     Command.Call.Deps -> runCommand console deps
     Command.Call.Dockerfile -> runCommand console printDockerfile
-    Command.Call.Show showArgs -> runCommand console $ showCommand showArgs
+    Command.Call.Show showArgs -> runCommandWithStdoutForData console $ showCommand showArgs
     Command.Call.News -> runCommand console news
     Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion

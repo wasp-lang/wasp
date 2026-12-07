@@ -13,7 +13,6 @@ module Wasp.Cli.Command.Compile
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
-    analyzeWithWarningsOnStderr,
   )
 where
 
@@ -21,7 +20,6 @@ import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
-import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
@@ -43,7 +41,6 @@ import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
@@ -191,24 +188,3 @@ analyzeWithOptions waspProjectDir options = do
       throwError $
         CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
     Right spec -> return spec
-
--- | Like 'analyze', but keeps the compile warnings out of stdout, which is
--- left for machine-readable output: they go to stderr instead ('analyze'
--- sends them as messages, through the reporter).
-analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
-analyzeWithWarningsOnStderr waspProjectDir = do
-  console <- getConsole
-  (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
-  liftIO
-    $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
-  case appSpecOrErrors of
-    Right spec -> return spec
-    Left errors ->
-      throwError $
-        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
-
-printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
-printDiagnosticToStderr writeRawOutput diagnosticTitle body =
-  writeRawOutput Stderr . T.pack $ diagnosticTitle <> ":\n" <> body <> "\n"

@@ -4,6 +4,7 @@
 module Wasp.Cli.Command
   ( Command,
     runCommand,
+    runCommandWithStdoutForData,
     getConsole,
     CommandError (..),
 
@@ -61,6 +62,12 @@ runCommand console cmd =
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
     Right (Right _) -> return ()
+
+-- | Runs a command whose stdout holds its result, which another program might
+-- read: everything Wasp says to the user, the command's error included, goes
+-- to stderr.
+runCommandWithStdoutForData :: Console -> Command a -> IO ()
+runCommandWithStdoutForData console = runCommand console {reporter = console.stderrReporter}
 
 getConsole :: Command Console
 getConsole = Command ask

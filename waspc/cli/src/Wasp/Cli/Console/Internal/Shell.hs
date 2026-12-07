@@ -23,7 +23,7 @@ where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (ioeGetHandle, isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -39,8 +39,8 @@ newShell = do
   hSetBuffering stdout LineBuffering
   return Shell
 
-writeLine :: Shell -> String -> IO ()
-writeLine Shell = putStrLn
+writeLine :: Shell -> OutputStream -> String -> IO ()
+writeLine Shell outputStream = hPutStrLn $ getOutputStreamHandle outputStream
 
 writeRawOutput :: Shell -> OutputStream -> T.Text -> IO ()
 writeRawOutput Shell outputStream output = T.IO.hPutStr outputHandle output >> hFlush outputHandle
