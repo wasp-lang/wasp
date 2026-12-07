@@ -2,7 +2,6 @@ module Wasp.Cli.Command.Message
   ( cliSendMessageC,
     cliWriteRawOutputC,
     cliWriteLineC,
-    runTaskC,
   )
 where
 
@@ -26,9 +25,3 @@ cliWriteRawOutputC outputStream text = do
 
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
-
--- | See 'runTaskWithStatusReport'.
-runTaskC :: String -> String -> Command a -> Command a
-runTaskC runningText successText task = do
-  console <- getConsole
-  runTaskWithStatusReport console.reporter runningText successText task
