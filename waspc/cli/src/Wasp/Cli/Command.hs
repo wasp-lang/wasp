@@ -41,7 +41,7 @@ import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
 import Data.String (fromString)
 import System.Exit (exitFailure)
-import Wasp.Cli.Console (Console (..), isPromptInputEOF)
+import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -87,7 +87,7 @@ tryRunningCommand console cmd =
   (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
     `E.catches` [ E.Handler $ \AbortedByUser -> return $ Aborted Stderr,
                   -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-                  E.Handler $ \(e :: IOError) -> if isPromptInputEOF e then return (Aborted Stdout) else E.throwIO e,
+                  E.Handler $ \PromptInputEnded -> return $ Aborted Stdout,
                   E.Handler $ return . HitInternalError
                 ]
 

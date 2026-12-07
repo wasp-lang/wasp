@@ -326,6 +326,7 @@ library
     Wasp.Message
     Wasp.Node.Internal
     Wasp.Node.PackageManager
+    Wasp.Node.PackageManager.Command
     Wasp.Node.PackageManager.Detection
     Wasp.Node.PackageManager.Detection.Common
     Wasp.Node.PackageManager.Detection.PackageJson
@@ -461,7 +462,6 @@ library cli-lib
     build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
-    Wasp.Cli.Console.Internal.Shell
     Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:
@@ -495,6 +495,8 @@ library cli-lib
     Wasp.Cli.Command.Db.Studio
     Wasp.Cli.Command.Deploy
     Wasp.Cli.Command.Deps
+    Wasp.Cli.Command.Dev
+    Wasp.Cli.Command.Dev.ArgumentsParser
     Wasp.Cli.Command.Dockerfile
     Wasp.Cli.Command.Doctor
     Wasp.Cli.Command.Install
@@ -507,15 +509,13 @@ library cli-lib
     Wasp.Cli.Command.News.LocalNewsState
     Wasp.Cli.Command.Require.GeneratedApp
     Wasp.Cli.Command.Require.InWaspProject
-    Wasp.Cli.Command.Require.ValidNodeAndNpm
+    Wasp.Cli.Command.Require.ValidNodeAndPackageManager
     Wasp.Cli.Command.Require.WaspSpecAvailable
     Wasp.Cli.Command.Show
     Wasp.Cli.Command.Show.Build
     Wasp.Cli.Command.Show.Spec
     Wasp.Cli.Command.Show.Subcommand
     Wasp.Cli.Command.Show.Table
-    Wasp.Cli.Command.Start
-    Wasp.Cli.Command.Start.ArgumentsParser
     Wasp.Cli.Command.Studio
     Wasp.Cli.Command.Telemetry
     Wasp.Cli.Command.Telemetry.Common
@@ -525,7 +525,7 @@ library cli-lib
     Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Internal.ShellReporter
+    Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
     Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb
@@ -539,6 +539,7 @@ library cli-lib
     Wasp.Cli.ProjectLock.Handle
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
+    Wasp.Cli.Shell
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
@@ -626,6 +627,7 @@ test-suite waspc-tests
     JobTest
     JsImportTest
     Node.InternalTest
+    Node.PackageManager.CommandTest
     Node.PackageManager.Detection.PackageJsonTest
     Node.PackageManager.Detection.ProjectFilesTest
     Node.PackageManager.Detection.UserAgentTest
@@ -762,6 +764,7 @@ test-suite waspc-e2e-tests
     Tests.WaspDbStartTest
     Tests.WaspDbStudioTest
     Tests.WaspDepsTest
+    Tests.WaspDevTest
     Tests.WaspDockerfileTest
     Tests.WaspInstallTest
     Tests.WaspNewTest
@@ -769,7 +772,6 @@ test-suite waspc-e2e-tests
     Tests.WaspShowTest
     Tests.WaspSpecAvailableTest
     Tests.WaspSpecEntityTypesTest
-    Tests.WaspStartTest
     Tests.WaspStudioTest
     Tests.WaspTelemetryTest
     Tests.WaspTsSpecNodeEnvTest
