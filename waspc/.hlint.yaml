@@ -73,5 +73,5 @@
         - Data.Text.IO.getLine
         - Data.Text.IO.getContents
         - Data.Text.IO.interact
-      within: [Wasp.Cli.Console.Internal.Shell]
+      within: [Wasp.Cli.Shell]
       message: "Use the console (see Wasp.Cli.Console)."

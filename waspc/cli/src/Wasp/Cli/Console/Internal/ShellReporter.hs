@@ -5,9 +5,9 @@ module Wasp.Cli.Console.Internal.ShellReporter
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (Shell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (Shell)
+import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
 import qualified Wasp.Util.TextStyle as TextStyle
 

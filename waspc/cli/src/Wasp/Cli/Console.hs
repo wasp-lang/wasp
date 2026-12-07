@@ -1,18 +1,16 @@
 module Wasp.Cli.Console
   ( Console (..),
     initConsole,
-    Shell,
-    newStdShell,
     PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..), Shell, newStdShell)
-import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
+import qualified Wasp.Cli.Shell as Shell
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Everything the CLI uses to talk to the user. There is a single one, created
