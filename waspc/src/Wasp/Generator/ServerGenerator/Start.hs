@@ -28,7 +28,12 @@ import qualified Wasp.Generator.ServerGenerator.Common as Common
 import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), initialServerStatus)
+import Wasp.Generator.ServerGenerator.ServerStatus
+  ( ServerLifecycleEvent (..),
+    ServerStatus,
+    initialServerStatus,
+    transitionServerStatus,
+  )
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import qualified Wasp.Job as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
@@ -211,27 +216,6 @@ waitUntilCompilesHandled inbox = atomically $ do
   isWaitingForCompiles <- readTVar $ _isWaitingForCompiles inbox
   pendingCompiles <- readTVar $ _pendingCompiles inbox
   check $ isWaitingForCompiles && null pendingCompiles
-
-data ServerLifecycleEvent
-  = UpdateStarted
-  | ServerStarted UTCTime
-  | RunningServerUpToDate UTCTime
-  | ServerCompileFailed
-  | ServerBundleFailed
-  | ServerExited ExitCode
-
-transitionServerStatus :: ServerLifecycleEvent -> ServerStatus -> ServerStatus
-transitionServerStatus event currentStatus = case (event, currentStatus) of
-  (UpdateStarted, _) -> ServerUpdating
-  (ServerStarted compileStartTime, _) -> ServerRunning compileStartTime
-  (ServerCompileFailed, _) -> ServerDown CompileFailed
-  (ServerBundleFailed, _) -> ServerDown BundleFailed
-  -- Only a running server moves to a newer compile or goes down on exit:
-  --   - A crashed server's job can still be finishing when a NoChange compile arrives.
-  --   - While bundling a replacement (ServerUpdating), the old process exiting is already handled.
-  (RunningServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
-  (ServerExited exitCode, ServerRunning _) -> ServerDown $ ProcessExited exitCode
-  (_, otherStatus) -> otherStatus
 
 reportServerExit :: ExitCode -> J.Job ()
 reportServerExit = \case
