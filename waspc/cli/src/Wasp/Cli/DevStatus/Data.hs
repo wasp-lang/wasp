@@ -15,9 +15,9 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingG
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent, generatedAppStatusAfter)
-import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
--- | Describes the running `wasp dev` session.
+-- | State of the running `wasp dev` session, written to `dev-status.json` for
+-- other Wasp commands (`wasp show status`) to read.
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
     -- | 'Nothing' until the initial compile finishes.
@@ -25,17 +25,6 @@ data DevStatus = DevStatus
     generatedApp :: GeneratedAppStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
-
-instance Inspectable DevStatus where
-  inspect devStatus =
-    [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
-      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)]
-    ]
-      ++ maybe [] inspect devStatus.urls
-    where
-      showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus UpToDate = "Up to date"
-      showGeneratedAppStatus CompilationFailed = "Compilation failed"
 
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =

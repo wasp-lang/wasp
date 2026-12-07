@@ -6,6 +6,7 @@ import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..), secondsToDiffTime)
 import Network.URI (parseURI)
 import Test.Hspec
+import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
 import Wasp.Cli.DevStatus.Data
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
@@ -14,9 +15,12 @@ import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
-  it "encodes to the JSON that `wasp show status --json` prints" $ do
+  it "encodes StatusReport to the JSON that `wasp show status --json` prints" $ do
     Aeson.decode "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"Compiling\"}"
-      `shouldBe` Just (Aeson.toJSON devStatus)
+      `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+
+  it "decodes what it encodes" $
+    Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
 
   describe "recordWatcherEvent" $ do
     it "transitions generatedApp across watcher events" $ do
