@@ -100,12 +100,12 @@ controlServer updateServerStatus initialProjectRunConfig generatedAppDir inbox =
     waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
     restartServer :: UTCTime -> ProjectRunConfig -> J.Job (J.Job Void)
-    restartServer compileStartTime projectRunConfig = updateServerStatus startUpdating >> printUpdatingServer >> runServer compileStartTime projectRunConfig
+    restartServer compileStartTime projectRunConfig = updateServerStatus (const ServerUpdating) >> printUpdatingServer >> runServer compileStartTime projectRunConfig
 
     -- If files change while bundling, the bundle is out of date, so it's
     -- interrupted.
     bundleAndRunServer compileStartTime projectRunConfig onFileChangeInterruption =
-      updateServerStatus startUpdating
+      updateServerStatus (const ServerUpdating)
         >> printUpdatingServer
         >> J.race (liftIO $ waitForFileChangeSince compileStartTime) bundle
         >>= \case
@@ -212,12 +212,6 @@ waitUntilCompilesHandled inbox = atomically $ do
   pendingCompiles <- readTVar $ _pendingCompiles inbox
   check $ isWaitingForCompiles && null pendingCompiles
 
-startUpdating :: ServerStatus -> ServerStatus
-startUpdating = \case
-  ServerRunning compileStartTime -> ServerUpdating $ Just compileStartTime
-  ServerUpdating maybeCompileStartTime -> ServerUpdating maybeCompileStartTime
-  ServerDown _ -> ServerUpdating Nothing
-
 -- | The controller still sees a server whose exit was just reported as
 -- running, so only a running status moves on to the newer compile.
 advanceRunningServer :: UTCTime -> ServerStatus -> ServerStatus
@@ -226,12 +220,11 @@ advanceRunningServer compileStartTime = \case
   otherServerStatus -> otherServerStatus
 
 -- | Only a running server's own exit takes it down. While the server is being
--- replaced, its exit only means that no older server runs meanwhile.
+-- replaced, its exit is already handled by the ongoing update.
 afterServerExit :: ExitCode -> ServerStatus -> ServerStatus
 afterServerExit exitCode = \case
   ServerRunning _ -> ServerDown $ ProcessExited exitCode
-  ServerUpdating _ -> ServerUpdating Nothing
-  serverDown -> serverDown
+  otherServerStatus -> otherServerStatus
 
 reportServerExit :: ExitCode -> J.Job ()
 reportServerExit = \case

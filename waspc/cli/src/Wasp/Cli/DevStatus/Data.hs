@@ -3,15 +3,20 @@
 
 module Wasp.Cli.DevStatus.Data
   ( DevStatus (..),
+    DevServerStatus (..),
+    DevServerState (..),
+    DevStatusState (..),
     makeInitialDevStatus,
+    makeInitialDevStatusState,
+    toDevStatus,
     recordDevUrls,
     recordWatcherEvent,
     recordServerStatus,
-    isServerUpToDate,
   )
 where
 
-import Data.Aeson (FromJSON, ToJSON (..), defaultOptions, genericToJSON)
+import Data.Aeson (FromJSON (..), Object, ToJSON (..), object, withObject, (.:), (.=))
+import Data.Aeson.Types (Pair, Parser)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
@@ -19,40 +24,86 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingG
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), initialServerStatus)
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
+import qualified Wasp.Generator.ServerGenerator.ServerStatus as ServerStatus
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
-import Wasp.Util (jsonSet)
 
--- | Describes the running `wasp dev` session.
+-- | Public snapshot of the running `wasp dev` session, written to
+-- `dev-status.json` and printed by `wasp show status`.
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
     -- | 'Nothing' until the initial compile finishes.
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
-    server :: ServerStatus,
-    -- | 'Nothing' until the first successful recompile.
-    lastSuccessfulCompileStartedAt :: Maybe UTCTime
+    server :: DevServerStatus
   }
-  deriving (Show, Eq, Generic, FromJSON)
+  deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
--- | Also writes whether the server is up to date, which decoding ignores since
--- it's derived from the other fields.
-instance ToJSON DevStatus where
-  toJSON devStatus =
-    jsonSet "server" serverJson $ genericToJSON defaultOptions devStatus
+data DevServerStatus = DevServerStatus
+  { state :: DevServerState,
+    upToDate :: Bool
+  }
+  deriving (Show, Eq)
+
+data DevServerState
+  = ServerRunning
+  | ServerUpdating
+  | ServerDown ServerDownReason
+  deriving (Show, Eq)
+
+instance ToJSON DevServerStatus where
+  toJSON serverStatus =
+    object $ statePairs serverStatus.state ++ ["upToDate" .= serverStatus.upToDate]
     where
-      serverJson = jsonSet "upToDate" (toJSON $ isServerUpToDate devStatus) (toJSON devStatus.server)
+      statePairs :: DevServerState -> [Pair]
+      statePairs = \case
+        ServerRunning -> [statusPair "Running"]
+        ServerUpdating -> [statusPair "Updating"]
+        ServerDown downReason -> statusPair "Down" : downReasonPairs downReason
+
+      statusPair :: String -> Pair
+      statusPair = ("status" .=)
+
+      downReasonPairs = \case
+        CompileFailed -> [reasonPair "CompileFailed"]
+        BundleFailed -> [reasonPair "BundleFailed"]
+        ProcessExited exitCode -> [reasonPair "ProcessExited", "exitCode" .= exitCodeToInt exitCode]
+
+      reasonPair :: String -> Pair
+      reasonPair = ("reason" .=)
+
+instance FromJSON DevServerStatus where
+  parseJSON = withObject "DevServerStatus" $ \serverObj -> do
+    state <- parseState serverObj
+    upToDate <- serverObj .: "upToDate"
+    return DevServerStatus {state, upToDate}
+    where
+      parseState :: Object -> Parser DevServerState
+      parseState serverObj =
+        (serverObj .: "status" :: Parser String) >>= \case
+          "Running" -> return ServerRunning
+          "Updating" -> return ServerUpdating
+          "Down" -> ServerDown <$> parseDownReason serverObj
+          status -> fail $ "Unknown server status: " ++ status
+
+      parseDownReason :: Object -> Parser ServerDownReason
+      parseDownReason serverObj =
+        (serverObj .: "reason" :: Parser String) >>= \case
+          "CompileFailed" -> return CompileFailed
+          "BundleFailed" -> return BundleFailed
+          "ProcessExited" -> ProcessExited . intToExitCode <$> serverObj .: "exitCode"
+          reason -> fail $ "Unknown server down reason: " ++ reason
 
 instance Inspectable DevStatus where
   inspect devStatus =
     [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
       InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
       InspectionEntry "Server" $
-        [ ("Status", showServerStatus devStatus.server),
-          ("Up to date", if isServerUpToDate devStatus then "Yes" else "No")
+        [ ("Status", showServerState devStatus.server.state),
+          ("Up to date", if devStatus.server.upToDate then "Yes" else "No")
         ]
-          ++ serverDownReasonRows devStatus.server
+          ++ serverDownReasonRows devStatus.server.state
     ]
       ++ maybe [] inspect devStatus.urls
     where
@@ -60,9 +111,9 @@ instance Inspectable DevStatus where
       showGeneratedAppStatus UpToDate = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
 
-      showServerStatus (ServerRunning _) = "Running"
-      showServerStatus (ServerUpdating _) = "Updating"
-      showServerStatus (ServerDown _) = "Down"
+      showServerState ServerRunning = "Running"
+      showServerState ServerUpdating = "Updating"
+      showServerState (ServerDown _) = "Down"
 
       serverDownReasonRows (ServerDown downReason) = [("Reason", showServerDownReason downReason)]
       serverDownReasonRows _ = []
@@ -72,34 +123,75 @@ instance Inspectable DevStatus where
       showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
 
+-- | In-memory state tracked by `wasp dev`. Keeps compile timestamps needed to
+-- derive whether the server is up to date without exposing them in 'DevStatus'.
+data DevStatusState = DevStatusState
+  { sessionPid :: WaspProcessId,
+    sessionUrls :: Maybe DevUrls,
+    sessionGeneratedApp :: GeneratedAppStatus,
+    sessionServer :: ServerStatus.ServerStatus,
+    -- | 'Nothing' until the first successful recompile.
+    lastSuccessfulCompileStartedAt :: Maybe UTCTime
+  }
+  deriving (Show, Eq)
+
 makeInitialDevStatus :: WaspProcessId -> DevStatus
-makeInitialDevStatus pid =
-  DevStatus
-    { pid,
-      urls = Nothing,
-      generatedApp = startingGeneratedAppStatus,
-      server = initialServerStatus,
+makeInitialDevStatus = toDevStatus . makeInitialDevStatusState
+
+makeInitialDevStatusState :: WaspProcessId -> DevStatusState
+makeInitialDevStatusState sessionPid =
+  DevStatusState
+    { sessionPid,
+      sessionUrls = Nothing,
+      sessionGeneratedApp = startingGeneratedAppStatus,
+      sessionServer = ServerStatus.initialServerStatus,
       lastSuccessfulCompileStartedAt = Nothing
     }
 
-recordDevUrls :: DevUrls -> DevStatus -> DevStatus
-recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
+toDevStatus :: DevStatusState -> DevStatus
+toDevStatus devStatusState =
+  DevStatus
+    { pid = devStatusState.sessionPid,
+      urls = devStatusState.sessionUrls,
+      generatedApp = devStatusState.sessionGeneratedApp,
+      server =
+        DevServerStatus
+          { state = toDevServerState devStatusState.sessionServer,
+            upToDate = isServerUpToDate devStatusState
+          }
+    }
+  where
+    toDevServerState (ServerStatus.ServerRunning _) = ServerRunning
+    toDevServerState ServerStatus.ServerUpdating = ServerUpdating
+    toDevServerState (ServerStatus.ServerDown downReason) = ServerDown downReason
 
-recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
-recordWatcherEvent watcherEvent devStatus = case watcherEvent of
+    isServerUpToDate s = case s.sessionServer of
+      ServerStatus.ServerRunning serverCompileStartTime ->
+        s.sessionGeneratedApp == UpToDate
+          && maybe True (serverCompileStartTime >=) s.lastSuccessfulCompileStartedAt
+      _ -> False
+
+recordDevUrls :: DevUrls -> DevStatusState -> DevStatusState
+recordDevUrls devUrls devStatusState = devStatusState {sessionUrls = Just devUrls}
+
+recordWatcherEvent :: WatcherEvent -> DevStatusState -> DevStatusState
+recordWatcherEvent watcherEvent devStatusState = case watcherEvent of
   Compiled (SuccessfulCompile _ compileChanges) -> withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
   _ -> withGeneratedAppStatus
   where
     withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
-      Just generatedAppStatus -> devStatus {generatedApp = generatedAppStatus}
-      Nothing -> devStatus
+      Just generatedAppStatus -> devStatusState {sessionGeneratedApp = generatedAppStatus}
+      Nothing -> devStatusState
 
-recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
-recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}
+recordServerStatus :: ServerStatus.ServerStatus -> DevStatusState -> DevStatusState
+recordServerStatus serverStatus devStatusState = devStatusState {sessionServer = serverStatus}
 
-isServerUpToDate :: DevStatus -> Bool
-isServerUpToDate devStatus = case devStatus.server of
-  ServerRunning serverCompileStartTime ->
-    devStatus.generatedApp == UpToDate
-      && maybe True (serverCompileStartTime >=) devStatus.lastSuccessfulCompileStartedAt
-  _ -> False
+exitCodeToInt :: ExitCode -> Int
+exitCodeToInt = \case
+  ExitSuccess -> 0
+  ExitFailure code -> code
+
+intToExitCode :: Int -> ExitCode
+intToExitCode = \case
+  0 -> ExitSuccess
+  code -> ExitFailure code

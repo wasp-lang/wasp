@@ -11,7 +11,7 @@ import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
-import Wasp.Cli.DevStatus.Data (DevStatus)
+import Wasp.Cli.DevStatus.Data (DevStatus, DevStatusState, toDevStatus)
 import Wasp.Cli.DevStatus.File
   ( devStatusLockFileInWaspProjectDir,
     readDevStatusFile,
@@ -24,7 +24,7 @@ import Wasp.Project.Common (WaspProjectDir)
 
 data DevStatusHandle = DevStatusHandle
   { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
-    devStatusMVar :: MVar DevStatus
+    devStatusStateMVar :: MVar DevStatusState
   }
 
 -- | Writes the initial dev status file, locks the dev status lock for the
@@ -36,14 +36,14 @@ withDevStatusHandle ::
   (MonadIO m, MonadMask m) =>
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
-  DevStatus ->
+  DevStatusState ->
   (DevStatusHandle -> m a) ->
   m a
-withDevStatusHandle _projectLock waspProjectDir initialDevStatus action =
+withDevStatusHandle _projectLock waspProjectDir initialDevStatusState action =
   withStatusFile $
     FileLock.withFileLock lockFilePath $ \_devStatusLock -> do
-      devStatusMVar <- liftIO $ newMVar initialDevStatus
-      action $ DevStatusHandle waspProjectDir devStatusMVar
+      devStatusStateMVar <- liftIO $ newMVar initialDevStatusState
+      action $ DevStatusHandle waspProjectDir devStatusStateMVar
   where
     lockFilePath = waspProjectDir </> devStatusLockFileInWaspProjectDir
 
@@ -51,19 +51,20 @@ withDevStatusHandle _projectLock waspProjectDir initialDevStatus action =
     -- after releasing the lock, so readers never see a held lock with stale data.
     withStatusFile =
       bracket_
-        (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
+        (liftIO $ writeDevStatusFile waspProjectDir $ toDevStatus initialDevStatusState)
         (liftIO $ removeDevStatusFile waspProjectDir)
 
-updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
-updateDevStatus devStatusHandle updateStatus =
+updateDevStatus :: DevStatusHandle -> (DevStatusState -> DevStatusState) -> IO ()
+updateDevStatus devStatusHandle updateState =
   -- Holding the 'MVar' while writing the file keeps concurrent updates from
   -- overwriting each other's changes, in the value and in the file.
-  modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
-    let updatedDevStatus = updateStatus devStatus
+  modifyMVar_ devStatusHandle.devStatusStateMVar $ \devStatusState -> do
+    let updatedDevStatusState = updateState devStatusState
+        updatedDevStatus = toDevStatus updatedDevStatusState
     -- Updates come for every file change, and most of them change nothing.
-    when (updatedDevStatus /= devStatus) $
+    when (updatedDevStatus /= toDevStatus devStatusState) $
       writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
-    return updatedDevStatus
+    return updatedDevStatusState
 
 -- | Reads the dev status if a `wasp dev` session is currently running.
 readDevStatus :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
