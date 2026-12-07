@@ -93,7 +93,8 @@ constructAppSpec waspDir compileOptions externalConfigs parsedPrismaSchema decls
             AS.devEnvVarsClient = clientEnvVars,
             AS.buildType = CompileOptions.buildType compileOptions,
             AS.userDockerfileContents = maybeUserDockerfileContents,
-            AS.packageJson = EC._packageJson externalConfigs,
+            AS.userPackageJson = externalConfigs.userPackageJson,
+            AS.waspPackageJson = externalConfigs.waspPackageJson,
             AS.srcTsConfigPath = srcTsConfigPath
           }
 

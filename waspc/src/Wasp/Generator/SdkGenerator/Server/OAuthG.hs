@@ -11,7 +11,6 @@ import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.App.Auth as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
 import Wasp.Generator.AuthProviders.OAuth
   ( OAuthAuthProvider,
@@ -29,7 +28,6 @@ import Wasp.Generator.SdkGenerator.Common
     genFileCopy,
     mkTmplFdWithData,
   )
-import qualified Wasp.SemanticVersion as SV
 import Wasp.Util ((<++>))
 
 genOAuth :: AS.Auth.Auth -> Generator [FileDraft]
@@ -111,7 +109,7 @@ socialAuthNpmDeps =
   OptionalFeatureNpmDeps
     { featureDescription = "social auth",
       isFeatureUsed = isSocialAuthUsed,
-      dependencies = [Npm.Dependency.make ("arctic", show [SV.r|^1.2.1|])],
+      dependencies = ["arctic"],
       devDependencies = []
     }
 

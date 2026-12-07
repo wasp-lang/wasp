@@ -7,4 +7,4 @@ import Wasp.Generator.Valid.PackageJson (validatePackageJson)
 
 validateExternalConfigsWithAppSpec :: AppSpec -> [GeneratorError]
 validateExternalConfigsWithAppSpec spec =
-  validatePackageJson spec (AS.packageJson spec)
+  validatePackageJson spec (AS.userPackageJson spec)

@@ -80,7 +80,7 @@ When you change a peer dependency:
 
 #### The optional peer dependencies of Wasp
 
-The optional `peerDependencies` of `wasp/package.json` are the packages that only an optional feature needs, like `lucia` for auth. A project lists them itself once its app uses the feature. `waspc` knows which feature needs which package from `Wasp.Generator.OptionalFeatureNpmDeps`, so change both. Keep the docs in sync too.
+The optional `peerDependencies` of `wasp/package.json` are the packages that only an optional feature needs, like `lucia` for auth. A project lists them itself once its app uses the feature. `waspc` knows which feature needs which package from `Wasp.Generator.OptionalFeatureNpmDeps`, and reads the versions from the project's installed `@wasp/wasp`. So keep both in sync (and docs too).
 
 ## Packages the generated code imports
 

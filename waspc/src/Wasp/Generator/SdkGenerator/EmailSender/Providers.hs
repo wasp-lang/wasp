@@ -10,16 +10,15 @@ import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (OptionalFeatureNpmDeps))
 import qualified Wasp.Generator.OptionalFeatureNpmDeps.Common as OptionalFeatureNpmDeps
-import qualified Wasp.SemanticVersion as SV
 
 data EmailSenderProvider = EmailSenderProvider
   { -- | Completes the sentence "Your app uses ...".
     featureDescription :: String,
-    npmDependencies :: [Npm.Dependency.Dependency],
-    npmDevDependencies :: [Npm.Dependency.Dependency],
+    npmDependencies :: [P.PackageName],
+    npmDevDependencies :: [P.PackageName],
     setupFnFile :: Path' (Rel ProvidersDir) File'
   }
 
@@ -53,8 +52,8 @@ smtp :: EmailSenderProvider
 smtp =
   EmailSenderProvider
     { featureDescription = "the SMTP email sender",
-      npmDependencies = [Npm.Dependency.make ("nodemailer", show [SV.r|^8.0.1|])],
-      npmDevDependencies = [Npm.Dependency.make ("@types/nodemailer", show [SV.r|^8.0.0|])],
+      npmDependencies = ["nodemailer"],
+      npmDevDependencies = ["@types/nodemailer"],
       setupFnFile = [relfile|smtp.ts|]
     }
 
@@ -62,7 +61,7 @@ sendGrid :: EmailSenderProvider
 sendGrid =
   EmailSenderProvider
     { featureDescription = "the SendGrid email sender",
-      npmDependencies = [Npm.Dependency.make ("@sendgrid/mail", show [SV.r|^7.7.0|])],
+      npmDependencies = ["@sendgrid/mail"],
       npmDevDependencies = [],
       setupFnFile = [relfile|sendgrid.ts|]
     }
@@ -71,7 +70,7 @@ mailgun :: EmailSenderProvider
 mailgun =
   EmailSenderProvider
     { featureDescription = "the Mailgun email sender",
-      npmDependencies = [Npm.Dependency.make ("mailgun.js", show [SV.r|^10.2.3|])],
+      npmDependencies = ["mailgun.js"],
       npmDevDependencies = [],
       setupFnFile = [relfile|mailgun.ts|]
     }
@@ -80,7 +79,7 @@ resend :: EmailSenderProvider
 resend =
   EmailSenderProvider
     { featureDescription = "the Resend email sender",
-      npmDependencies = [Npm.Dependency.make ("resend", show [SV.r|^6.0.0|])],
+      npmDependencies = ["resend"],
       npmDevDependencies = [],
       setupFnFile = [relfile|resend.ts|]
     }

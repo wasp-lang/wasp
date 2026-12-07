@@ -180,7 +180,6 @@ library
     Wasp.Data
     Wasp.Db.Postgres
     Wasp.Env
-    Wasp.ExternalConfig.Npm.Dependency
     Wasp.ExternalConfig.Npm.PackageJson
     Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     Wasp.ExternalConfig.TsConfig

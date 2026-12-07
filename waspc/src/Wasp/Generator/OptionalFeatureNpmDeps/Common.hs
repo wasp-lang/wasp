@@ -5,25 +5,27 @@ module Wasp.Generator.OptionalFeatureNpmDeps.Common
   )
 where
 
+import qualified Data.Map as M
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Node.PackageManager (DependencyType (..), PackageManager, PackageManagerCommand, makeAddPackagesCommand)
 
 -- | A Wasp feature and the npm packages that the generated code imports only
--- when the app uses it.
+-- when the app uses it. Their versions are the optional peer dependencies of
+-- \@wasp/wasp.
 data OptionalFeatureNpmDeps = OptionalFeatureNpmDeps
   { -- | Completes the sentence "Your app uses ...".
     featureDescription :: String,
     isFeatureUsed :: AppSpec -> Bool,
-    dependencies :: [Npm.Dependency.Dependency],
-    devDependencies :: [Npm.Dependency.Dependency]
+    dependencies :: [P.PackageName],
+    devDependencies :: [P.PackageName]
   }
 
-getAllNpmDepsOfOptionalFeature :: OptionalFeatureNpmDeps -> [Npm.Dependency.Dependency]
+getAllNpmDepsOfOptionalFeature :: OptionalFeatureNpmDeps -> [P.PackageName]
 getAllNpmDepsOfOptionalFeature optionalFeatureNpmDeps = dependencies optionalFeatureNpmDeps ++ devDependencies optionalFeatureNpmDeps
 
-makeAddNpmDepsCommands :: PackageManager -> OptionalFeatureNpmDeps -> [PackageManagerCommand]
-makeAddNpmDepsCommands packageManager optionalFeatureNpmDeps =
+makeAddNpmDepsCommands :: PackageManager -> P.DependenciesMap -> OptionalFeatureNpmDeps -> [PackageManagerCommand]
+makeAddNpmDepsCommands packageManager waspPeerDependencies optionalFeatureNpmDeps =
   [makeAddNpmDepsCommand RuntimeDependency deps | not (null deps)]
     ++ [makeAddNpmDepsCommand DevelopmentDependency devDeps | not (null devDeps)]
   where
@@ -32,4 +34,5 @@ makeAddNpmDepsCommands packageManager optionalFeatureNpmDeps =
 
     makeAddNpmDepsCommand dependencyType = makeAddPackagesCommand packageManager dependencyType . map makePackageSpecifier
 
-    makePackageSpecifier dep = Npm.Dependency.name dep ++ "@" ++ Npm.Dependency.version dep
+    makePackageSpecifier packageName =
+      maybe packageName (\versionRange -> packageName ++ "@" ++ versionRange) $ M.lookup packageName waspPeerDependencies

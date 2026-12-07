@@ -69,6 +69,7 @@ emptyPackageJson =
       P.version = Nothing,
       P.dependencies = M.empty,
       P.devDependencies = M.empty,
+      P.peerDependencies = M.empty,
       P.workspaces = Nothing,
       P.packageManager = Nothing,
       P.devEngines = Nothing

@@ -298,10 +298,13 @@ waspCliStudio = return "$WASP_CLI_CMD studio"
 npmInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
 npmInstall = return "npm install"
 
--- | Installs the packages of the features, the way Wasp tells the user to.
+-- | Installs the packages of the features. npm picks the versions that fit
+-- the peer dependencies of \@wasp/wasp.
 installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
 installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager) optionalFeaturesNpmDeps
+  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager noVersions) optionalFeaturesNpmDeps
+  where
+    noVersions = mempty
 
 -- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
 -- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir either.

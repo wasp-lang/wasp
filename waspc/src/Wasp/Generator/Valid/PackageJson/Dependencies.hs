@@ -7,7 +7,6 @@ where
 import Data.List (intercalate)
 import qualified Data.Map as M
 import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (..),
@@ -41,19 +40,23 @@ dependenciesValidator spec =
     sdkDependencyEntry = show sdkPackageName ++ ": " ++ show sdkPackageSpecifier
 
     usedOptionalFeaturesNpmDepsValidator :: V.Validator P.PackageJson
-    usedOptionalFeaturesNpmDepsValidator = V.all $ optionalFeatureNpmDepsValidator <$> getUsedOptionalFeaturesWithNpmDeps spec
+    usedOptionalFeaturesNpmDepsValidator =
+      V.all $
+        optionalFeatureNpmDepsValidator (P.peerDependencies $ AS.waspPackageJson spec)
+          <$> getUsedOptionalFeaturesWithNpmDeps spec
 
 -- | Checks that the project lists the packages of a feature the app uses. The
--- peer dependencies already take care of their versions.
-optionalFeatureNpmDepsValidator :: OptionalFeatureNpmDeps -> V.Validator P.PackageJson
-optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
+-- peer dependencies of \@wasp/wasp already take care of their versions, so it
+-- takes them only to say which versions to install.
+optionalFeatureNpmDepsValidator :: P.DependenciesMap -> OptionalFeatureNpmDeps -> V.Validator P.PackageJson
+optionalFeatureNpmDepsValidator waspPeerDependencies optionalFeatureNpmDeps packageJson
   | null missingDeps && null missingDevDeps = V.success
   | otherwise =
       V.failure $
         "Your app uses "
           ++ OptionalFeatureNpmDeps.featureDescription optionalFeatureNpmDeps
           ++ ", so it needs "
-          ++ intercalate ", " (Npm.Dependency.name <$> missingDeps ++ missingDevDeps)
+          ++ intercalate ", " (missingDeps ++ missingDevDeps)
           ++ ". Run "
           ++ intercalate " and " (map (\command -> "`" ++ showPackageManagerCommand command ++ "`") addMissingDepsCommands)
           ++ "."
@@ -62,11 +65,12 @@ optionalFeatureNpmDepsValidator optionalFeatureNpmDeps packageJson
     missingDevDeps = filter isMissing $ OptionalFeatureNpmDeps.devDependencies optionalFeatureNpmDeps
 
     -- The user may list a package in either field.
-    isMissing dep =
-      not $ any (M.member $ Npm.Dependency.name dep) [P.dependencies packageJson, P.devDependencies packageJson]
+    isMissing packageName =
+      not $ any (M.member packageName) [P.dependencies packageJson, P.devDependencies packageJson]
 
     -- TODO(#2262): Use the project's package manager once Wasp supports more than npm.
     addMissingDepsCommands =
       makeAddNpmDepsCommands
         defaultPackageManager
+        waspPeerDependencies
         optionalFeatureNpmDeps {OptionalFeatureNpmDeps.dependencies = missingDeps, OptionalFeatureNpmDeps.devDependencies = missingDevDeps}

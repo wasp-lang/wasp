@@ -17,22 +17,27 @@ basicAppSpec =
     { AS.decls = [],
       AS.prismaSchema = basicPrismaSchema,
       AS.waspProjectDir = systemSPRoot SP.</> [SP.reldir|test/|],
-      AS.packageJson =
-        Npm.PackageJson.PackageJson
-          { Npm.PackageJson.name = Just "testApp",
-            Npm.PackageJson.dependencies = M.empty,
-            Npm.PackageJson.devDependencies = M.empty,
-            Npm.PackageJson.workspaces = Nothing,
-            Npm.PackageJson.packageManager = Nothing,
-            Npm.PackageJson.devEngines = Nothing,
-            Npm.PackageJson.version = Nothing
-          },
+      AS.userPackageJson = makeEmptyPackageJson "testApp",
+      AS.waspPackageJson = makeEmptyPackageJson "@wasp/wasp",
       AS.buildType = BuildType.Development,
       AS.migrationsDir = Nothing,
       AS.devEnvVarsClient = [],
       AS.devEnvVarsServer = [],
       AS.userDockerfileContents = Nothing,
       AS.srcTsConfigPath = [relfile|tsconfig.json|]
+    }
+
+makeEmptyPackageJson :: String -> Npm.PackageJson.PackageJson
+makeEmptyPackageJson packageName =
+  Npm.PackageJson.PackageJson
+    { Npm.PackageJson.name = Just packageName,
+      Npm.PackageJson.dependencies = M.empty,
+      Npm.PackageJson.devDependencies = M.empty,
+      Npm.PackageJson.peerDependencies = M.empty,
+      Npm.PackageJson.workspaces = Nothing,
+      Npm.PackageJson.packageManager = Nothing,
+      Npm.PackageJson.devEngines = Nothing,
+      Npm.PackageJson.version = Nothing
     }
 
 basicPrismaSchema :: Psl.Schema.Schema

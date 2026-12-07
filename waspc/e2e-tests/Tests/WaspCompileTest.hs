@@ -19,9 +19,9 @@ import ShellCommands
 import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
 import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.NpmPackageNames (waspNpmPackageName)
 
 waspCompileTest :: Test
 waspCompileTest =
@@ -119,8 +119,10 @@ waspCompileTest =
         )
     ]
   where
-    listInDependencies :: Npm.Dependency.Dependency -> String
-    listInDependencies dep = "'dependencies." ++ Npm.Dependency.name dep ++ "=" ++ Npm.Dependency.version dep ++ "'"
+    -- Takes the version from the peer dependencies of the installed @wasp/wasp.
+    listInDependencies :: String -> String
+    listInDependencies packageName =
+      "\"dependencies." ++ packageName ++ "=$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")\""
 
     waspCliCompileFails :: ShellCommand
     waspCliCompileFails = "! $WASP_CLI_CMD compile"

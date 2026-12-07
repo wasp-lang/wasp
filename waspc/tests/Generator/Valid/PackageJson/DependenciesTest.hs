@@ -2,7 +2,6 @@ module Generator.Valid.PackageJson.DependenciesTest where
 
 import qualified Data.Map as M
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
 import Wasp.Generator.Valid.PackageJson.Dependencies (optionalFeatureNpmDepsValidator)
@@ -30,21 +29,24 @@ spec_optionalFeatureNpmDepsValidator = do
       validate (packageJsonWith [("mailer", "^1.0.0")] [])
         `shouldBe` ["Your app uses email, so it needs @types/mailer. Run `npm install --save-dev @types/mailer@^1.0.0`."]
   where
-    validate = map V.message . V.execValidator (optionalFeatureNpmDepsValidator emailNpmDeps)
+    validate = map V.message . V.execValidator (optionalFeatureNpmDepsValidator waspPeerDependencies emailNpmDeps)
 
     emailNpmDeps =
       OptionalFeatureNpmDeps
         { featureDescription = "email",
           isFeatureUsed = const True,
-          dependencies = [Npm.Dependency.make ("mailer", "^1.0.0")],
-          devDependencies = [Npm.Dependency.make ("@types/mailer", "^1.0.0")]
+          dependencies = ["mailer"],
+          devDependencies = ["@types/mailer"]
         }
+
+    waspPeerDependencies = M.fromList [("mailer", "^1.0.0"), ("@types/mailer", "^1.0.0")]
 
     packageJsonWith deps devDeps =
       P.PackageJson
         { P.name = Just "test-app",
           P.dependencies = M.fromList deps,
           P.devDependencies = M.fromList devDeps,
+          P.peerDependencies = M.empty,
           P.workspaces = Nothing,
           P.packageManager = Nothing,
           P.devEngines = Nothing,

@@ -10,7 +10,6 @@ import qualified System.Directory as SD
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Generator.OptionalFeatureNpmDeps (getNpmDepsOfUsedOptionalFeatures)
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
@@ -25,7 +24,7 @@ import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 findNotInstalledNpmDeps :: AppSpec -> IO [P.PackageName]
 findNotInstalledNpmDeps spec = filterM (fmap not . isInstalled) expectedPackageNames
   where
-    expectedPackageNames = sdkPackageName : map Npm.Dependency.name (getNpmDepsOfUsedOptionalFeatures spec)
+    expectedPackageNames = sdkPackageName : getNpmDepsOfUsedOptionalFeatures spec
 
     -- A package manager puts the project's direct dependencies at the top of
     -- the project's `node_modules`, or of a parent dir's when it hoists them,

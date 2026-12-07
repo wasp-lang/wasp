@@ -1,7 +1,9 @@
 module Wasp.Project.WaspNpmPackage
   ( -- * Versions
     InstalledWaspNpmPackageError (..),
+    describeInstalledWaspNpmPackageError,
     tryGettingInstalledWaspNpmPackageVersion,
+    readInstalledWaspNpmPackageJson,
     doesVersionMatchDeclaredVersion,
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
@@ -32,10 +34,22 @@ import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util (trim)
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.TextStyle (styleCode)
 
 data InstalledWaspNpmPackageError
   = WaspNpmPackageNotInstalled
   | BrokenWaspNpmPackage String
+
+describeInstalledWaspNpmPackageError :: InstalledWaspNpmPackageError -> (String, String)
+describeInstalledWaspNpmPackageError = \case
+  WaspNpmPackageNotInstalled ->
+    ( "Wasp is not installed",
+      "Run " ++ styleCode "npm install" ++ " to install it."
+    )
+  BrokenWaspNpmPackage reason ->
+    ( "The installed Wasp is broken",
+      "Run " ++ styleCode "npm install" ++ " to reinstall it.\nDetails: " ++ reason
+    )
 
 tryGettingInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError SV.Version)
 tryGettingInstalledWaspNpmPackageVersion waspProjectDir =
