@@ -13,7 +13,7 @@ import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (handOverTerminalC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
@@ -26,7 +26,7 @@ import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWasp
 reset :: (ResetArgs, DevDbOptions) -> Command ()
 reset (resetArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let genProjectDir =
         waspProjectDir
           </> dotWaspDirInWaspProjectDir

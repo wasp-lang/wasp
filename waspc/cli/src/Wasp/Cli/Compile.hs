@@ -21,7 +21,7 @@ import Wasp.Util.IO.Retry (constPause, retryWithCallback)
 -- commands that need it.
 --   - If no other Wasp command is working on the project, it compiles the
 --     project while holding the lock.
---   - If a watcher (e.g. `wasp start`) is keeping the generated app up to date,
+--   - If a watcher (e.g. `wasp dev`) is keeping the generated app up to date,
 --     it trusts it and only analyzes the project to get the 'AS.AppSpec'.
 --     Watchers fully set up the generated app, which covers any setup goal.
 --   - If that watcher failed to compile the project, it throws.

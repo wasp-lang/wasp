@@ -33,7 +33,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (crea
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Install (installIO)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
@@ -50,16 +50,16 @@ import Wasp.Util.TextStyle (styleLiteral)
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
-  ValidNodeAndNpm <- require
-  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates
+  ValidNodeAndInvokingPackageManager packageManager <- require
+  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
-      needsMigration = newProjectDescription._template.metadata._migratesDbOnCreation
+      needsMigration = newProjectDescription.template.metadata._migratesDbOnCreation
       projectDirName = styleLiteral $ getProjectDirName newProjectDescription
 
   console <- getConsole
   (areDepsInstalled, isDbMigrated) <-
     runTaskC
-      ("Creating the " ++ projectDirName ++ " project from the " ++ styleLiteral (show newProjectDescription._template) ++ " template")
+      ("Creating the " ++ projectDirName ++ " project from the " ++ styleLiteral (show newProjectDescription.template) ++ " template")
       ("Created the " ++ projectDirName ++ " project")
       ("Failed to create the " ++ projectDirName ++ " project")
       $ do
@@ -83,7 +83,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
-  newProjectDescription@(NewProjectDescription {_template = template}) =
+  newProjectDescription@(NewProjectDescription {template}) =
     case template of
       GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName = archiveName', archivePath = archivePath'} ->
         createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName' archivePath'
@@ -141,11 +141,11 @@ migrateDbForNewProject absWaspProjectDir =
 -- | This function assumes that the project dir was created inside the current working directory.
 printGettingStartedInstructionsForProject :: WriteOutput -> NewProjectDescription -> IO ()
 printGettingStartedInstructionsForProject writeRawOutput projectDescription = do
-  let instructions = getTemplateStartingInstructions (getProjectDirName projectDescription) $ _template projectDescription
+  let instructions = getTemplateStartingInstructions (getProjectDirName projectDescription) projectDescription.template
   writeRawOutput Stdout . T.pack $ instructions ++ "\n"
 
 getProjectDirName :: NewProjectDescription -> String
-getProjectDirName = init . SP.toFilePath . SP.basename . _absTemplateOutputDir
+getProjectDirName projectDescription = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
 
 printExtraInstructionsForProject :: Reporter -> [String] -> IO ()
 printExtraInstructionsForProject _ [] = return ()
