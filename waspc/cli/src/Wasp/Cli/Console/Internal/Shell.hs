@@ -8,7 +8,8 @@
 -- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
 module Wasp.Cli.Console.Internal.Shell
   ( Shell,
-    newShell,
+    newStdShell,
+    newShellWith,
     writeLine,
     writeRawOutput,
     InteractiveTerminal,
@@ -32,31 +33,36 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
 -- be a single one, created at startup.
 data Shell = Shell
-  { stdinHandle :: Handle,
-    stdoutHandle :: Handle,
-    stderrHandle :: Handle
+  { input :: Handle,
+    output :: Handle,
+    errorOutput :: Handle
   }
 
-newShell :: IO Shell
-newShell = do
-  let shell = Shell {stdinHandle = stdin, stdoutHandle = stdout, stderrHandle = stderr}
+-- | The shell that talks through the Wasp process's own stdin, stdout and
+-- stderr.
+newStdShell :: IO Shell
+newStdShell = newShellWith stdin stdout stderr
+
+-- | Takes the handles to use as the input, the output and the error output.
+newShellWith :: Handle -> Handle -> Handle -> IO Shell
+newShellWith inputHandle outputHandle errorOutputHandle = do
   -- If we don't explicitly set line buffering, the output gets block-buffered
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
-  hSetBuffering shell.stdoutHandle LineBuffering
-  return shell
+  hSetBuffering outputHandle LineBuffering
+  return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle}
 
 writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.stdoutHandle
+writeLine shell = hPutStrLn shell.output
 
 writeRawOutput :: Shell -> OutputStream -> T.Text -> IO ()
-writeRawOutput shell outputStream output = T.IO.hPutStr outputHandle output >> hFlush outputHandle
+writeRawOutput shell outputStream text = T.IO.hPutStr outputHandle text >> hFlush outputHandle
   where
     outputHandle = getOutputStreamHandle shell outputStream
 
 getOutputStreamHandle :: Shell -> OutputStream -> Handle
-getOutputStreamHandle shell Stdout = shell.stdoutHandle
-getOutputStreamHandle shell Stderr = shell.stderrHandle
+getOutputStreamHandle shell Stdout = shell.output
+getOutputStreamHandle shell Stderr = shell.errorOutput
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -65,7 +71,7 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> IO (Maybe InteractiveTerminal)
 getInteractiveTerminal shell = do
-  isTerminal <- hIsTerminalDevice shell.stdinHandle
+  isTerminal <- hIsTerminalDevice shell.input
   return $
     if isTerminal
       then Just $ InteractiveTerminal shell
@@ -75,7 +81,7 @@ getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
 isStdoutATerminal :: Shell -> IO Bool
-isStdoutATerminal shell = hIsTerminalDevice shell.stdoutHandle
+isStdoutATerminal shell = hIsTerminalDevice shell.output
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -87,11 +93,11 @@ instance E.Exception PromptInputEnded
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 putStrFlush :: Shell -> String -> IO ()
 putStrFlush shell msg = do
-  hPutStr shell.stdoutHandle msg
-  hFlush shell.stdoutHandle
+  hPutStr shell.output msg
+  hFlush shell.output
 
 readLine :: Shell -> IO String
 readLine shell =
-  hGetLine shell.stdinHandle `E.catch` \(e :: IOError) -> do
+  hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

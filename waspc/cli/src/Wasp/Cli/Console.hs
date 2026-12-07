@@ -27,7 +27,7 @@ data Console = Console
 
 initConsole :: IO Console
 initConsole = do
-  shell <- Shell.newShell
+  shell <- Shell.newStdShell
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
