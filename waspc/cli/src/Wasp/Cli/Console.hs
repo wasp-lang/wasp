@@ -1,11 +1,13 @@
 module Wasp.Cli.Console
   ( Console (..),
     initConsole,
+    Shell,
+    newShell,
     PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..))
+import Wasp.Cli.Console.Internal.Shell (PromptInputEnded (..), Shell, newShell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
@@ -25,9 +27,8 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: IO Console
-initConsole = do
-  shell <- Shell.newShell
+initConsole :: Shell -> IO Console
+initConsole shell = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
