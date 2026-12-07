@@ -28,14 +28,15 @@ import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTermi
 import System.IO.Error (isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
--- | Access to the Wasp process's stdin, stdout and stderr. There should only
--- be a single one, created at startup.
+-- | The three streams that Wasp talks to the user through.
 data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle
   }
 
+-- | Access to the Wasp process's stdin, stdout and stderr. There should only
+-- be a single one, created at startup.
 newStdShell :: IO Shell
 newStdShell = newShellWith stdin stdout stderr
 
