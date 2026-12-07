@@ -5,8 +5,7 @@ module Tests.WaspTsSpecNodeEnvTest (waspTsSpecNodeEnvTest) where
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands
-  ( ShellCommand,
-    ShellCommandBuilder,
+  ( assertCommandOutputContains,
     createTestWaspProject,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
@@ -28,8 +27,7 @@ waspTsSpecNodeEnvTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ replaceMainWaspTsFile nodeEnvMainWaspTs,
-                  waspCliCompile,
-                  assertSpecSawNodeEnv "development"
+                  assertCommandOutputContains waspCliCompile "E2E-NODE-ENV=development"
                 ]
             ]
         ),
@@ -40,32 +38,19 @@ waspTsSpecNodeEnvTest =
               inTestWaspProjectDir
                 [ setWaspDbToPSQL,
                   replaceMainWaspTsFile nodeEnvMainWaspTs,
-                  waspCliBuild,
-                  assertSpecSawNodeEnv "production"
+                  assertCommandOutputContains waspCliBuild "E2E-NODE-ENV=production"
                 ]
             ]
         )
     ]
   where
-    -- The spec writes what it sees into a file, because Wasp doesn't show what
-    -- the spec prints when the analysis succeeds.
-    assertSpecSawNodeEnv :: String -> ShellCommandBuilder context ShellCommand
-    assertSpecSawNodeEnv expectedNodeEnv = return $ "grep -qx " ++ expectedNodeEnv ++ " " ++ nodeEnvFile
-
-    nodeEnvFile :: FilePath
-    nodeEnvFile = "e2e-node-env.txt"
-
-    textNodeEnvFile :: T.Text
-    textNodeEnvFile = T.pack nodeEnvFile
-
     nodeEnvMainWaspTs :: T.Text
     nodeEnvMainWaspTs =
       [trimming|
         import { app, page, route } from "@wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" }
-        import { writeFileSync } from "node:fs";
 
-        writeFileSync("$textNodeEnvFile", process.env.NODE_ENV + "\n");
+        console.log(`E2E-NODE-ENV=$${process.env.NODE_ENV}`);
 
         export default app({
           name: "tsSpecNodeEnvTest",

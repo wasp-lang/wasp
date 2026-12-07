@@ -1,18 +1,21 @@
 [stdout]
 ▶ Compiling wasp project...
 ▶ Installing npm dependencies...
+
+[  Wasp  ] <output>
 ✔ Successfully completed npm install.
 ▶ Generating Prisma client...
 ✔ Prisma client is up to date.
 ▶ Building SDK...
 ✔ SDK built successfully.
 ▶ Type-checking user code...
-✖ Failed to type-check user code
-✖ Compilation failed
-! ERROR: Your code has type errors.
-  Output of `tsc`:
-  │ src/utils.ts(1,14): error TS2322: Type 'string' is not assignable to type 'number'.
-  └─ exited with code 2
+
+[  Wasp  ] <output>
+! ERROR: Your wasp project failed to compile
+  - User code type-check failed with exit code: 2
+! ERROR: Compilation of wasp project failed
+  1 errors found
 [stderr]
+[  Wasp !] <output>
 [exit code]
 1

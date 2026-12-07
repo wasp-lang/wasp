@@ -12,13 +12,11 @@ import Wasp.Cli.Command.Compile (defaultCompileOptions)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
-import Wasp.Cli.Console (Console (..))
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.Generator.NpmDependencies as N
 import qualified Wasp.Generator.ServerGenerator as ServerGenerator
 import qualified Wasp.Generator.WaspLibs.AvailableLibs as AvailableLibs
 import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
-import Wasp.Problem (describeProblem)
 import Wasp.Project (analyzeWaspProject)
 import qualified Wasp.Util.TextStyle as TextStyle
 
@@ -28,10 +26,10 @@ deps = do
   WaspSpecAvailable <- require
   console <- getConsole
   (appSpecOrAnalyzerErrors, _analyzerWarnings) <-
-    liftIO $ analyzeWaspProject waspProjectDir (defaultCompileOptions console.reporter waspProjectDir)
+    liftIO $ analyzeWaspProject waspProjectDir (defaultCompileOptions console waspProjectDir)
   appSpec <-
     either
-      (throwError . singleProblemError "Determining dependencies failed due to a compilation error in your Wasp project" . unwords . map describeProblem)
+      (throwError . singleProblemError "Determining dependencies failed due to a compilation error in your Wasp project" . unwords)
       return
       appSpecOrAnalyzerErrors
 

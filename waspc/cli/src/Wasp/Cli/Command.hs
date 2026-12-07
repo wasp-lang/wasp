@@ -9,7 +9,6 @@ module Wasp.Cli.Command
     CommandError (..),
     abortCommand,
     singleProblemError,
-    toolProblemError,
     reportCommandError,
     reportErrors,
     reportWarnings,
@@ -48,7 +47,7 @@ import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), isPromptInputEOF)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Problem (Problem (..), ToolOutput)
+import Wasp.Problem (Problem (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -73,15 +72,12 @@ runCommand console cmd =
       console.writeRawOutput stream "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
-      console.reporter.send $
-        Msg.Failure
-          "This is a bug in Wasp"
-          ( "Please report it at "
-              ++ styleLiteral newIssueUrl
-              ++ " and include the following error:\n"
-              ++ indent 2 (E.displayException unexpectedException)
-          )
-          Nothing
+      console.reporter.send
+        $ Msg.Failure "This is a bug in Wasp"
+        $ "Please report it at "
+          ++ styleLiteral newIssueUrl
+          ++ " and include the following error:\n"
+          ++ indent 2 (E.displayException unexpectedException)
       exitFailure
   where
     newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
@@ -145,15 +141,7 @@ data CommandError = CommandError
 singleProblemError :: String -> String -> CommandError
 singleProblemError problemHeadline problemDetails =
   CommandError
-    { _errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
-      _warnings = []
-    }
-
--- | For a command that fails because a tool that Wasp ran has failed.
-toolProblemError :: String -> ToolOutput -> CommandError
-toolProblemError problemHeadline failedToolOutput =
-  CommandError
-    { _errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
+    { _errors = [Problem {headline = problemHeadline, details = problemDetails}],
       _warnings = []
     }
 
@@ -164,10 +152,10 @@ reportCommandError reporter cmdError = do
   reportWarnings reporter $ _warnings cmdError
 
 reportErrors :: Reporter -> [Problem] -> IO ()
-reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details reportedError.toolOutput
+reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details
 
 reportWarnings :: Reporter -> [Problem] -> IO ()
-reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details reportedWarning.toolOutput
+reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

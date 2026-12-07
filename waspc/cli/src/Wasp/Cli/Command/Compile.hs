@@ -12,6 +12,7 @@ module Wasp.Cli.Command.Compile
     makeCompileError,
     reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
+    reportWarningsIfAny,
     analyze,
     analyzeWithOptions,
     analyzeWithWarningsOnStderr,
@@ -39,7 +40,7 @@ import qualified Wasp.Generator
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
 import qualified Wasp.Message as Msg
-import Wasp.Problem (describeProblem)
+import Wasp.Problem (problem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
@@ -62,7 +63,7 @@ compile = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   console <- getConsole
-  compileWithOptions $ defaultCompileOptions console.reporter waspProjectDir
+  compileWithOptions $ defaultCompileOptions console waspProjectDir
 
 -- | Compiles Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -107,8 +108,8 @@ compileWithOptions options = do
 makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
 makeCompileError errors warnings =
   CommandError
-    { _errors = errors,
-      _warnings = warnings
+    { _errors = map problem errors,
+      _warnings = map problem warnings
     }
 
 -- | Reports that the compilation went well, followed by any warnings it had.
@@ -126,10 +127,10 @@ reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny = reportWarnings
+reportWarningsIfAny reporter = reportWarnings reporter . map problem
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny = reportErrors
+reportErrorsIfAny reporter = reportErrors reporter . map problem
 
 formatErrorOrWarningMessages :: [String] -> String
 formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
@@ -140,12 +141,12 @@ compilationWarningsTitle = "Your wasp project reported following warnings during
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
 compileIO ::
-  Reporter ->
+  Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   IO CompileResult
-compileIO reporter waspProjectDir outDir =
-  compileIOWithOptions (defaultCompileOptions reporter waspProjectDir) waspProjectDir outDir
+compileIO console waspProjectDir outDir =
+  compileIOWithOptions (defaultCompileOptions console waspProjectDir) waspProjectDir outDir
 
 compileIOWithOptions ::
   CompileOptions ->
@@ -155,12 +156,13 @@ compileIOWithOptions ::
 compileIOWithOptions options waspProjectDir outDir =
   Wasp.Project.compile waspProjectDir outDir options
 
-defaultCompileOptions :: Reporter -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
-defaultCompileOptions reporter waspProjectDir =
+defaultCompileOptions :: Console -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
+defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport reporter),
+      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
+      writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
 
@@ -170,7 +172,7 @@ withSetupGoals goals options = options {setupGoals = goals}
 analyze :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
 analyze waspProjectDir = do
   console <- getConsole
-  analyzeWithOptions waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
+  analyzeWithOptions waspProjectDir $ defaultCompileOptions console waspProjectDir
 
 -- | Analyzes Wasp project that the current working directory is a part of and returns
 -- AppSpec. So same like compilation, but it stops before any code generation.
@@ -193,10 +195,10 @@ analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppS
 analyzeWithWarningsOnStderr waspProjectDir = do
   console <- getConsole
   (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
+    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map describeProblem warnings)
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
   case appSpecOrErrors of
     Right spec -> return spec
     -- The warnings are not a part of the error, because they have already been
