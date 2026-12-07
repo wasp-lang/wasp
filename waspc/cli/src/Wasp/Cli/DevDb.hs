@@ -9,7 +9,6 @@ import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Monad.Catch (bracket)
 import qualified Control.Monad.Except as E
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
 import System.Exit (ExitCode)
@@ -17,7 +16,7 @@ import Text.Printf (printf)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.Valid as ASV
-import Wasp.Cli.Command (Command, commandError, getConsole)
+import Wasp.Cli.Command (Command, getConsole, singleProblemError)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -31,10 +30,9 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Project.Db.Dev (CustomDatabaseSource (..), DevDatabase (..), findDevDatabase)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Env (dotEnvServer)
-import Wasp.Util (checkExitSuccess, indent)
+import Wasp.Util (checkExitSuccess)
 import qualified Wasp.Util.Docker as Docker
 import Wasp.Util.IO.Process (WriteOutput)
-import Wasp.Util.TextStyle (styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
@@ -48,9 +46,9 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ commandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
-        $ showFacts
-        $ connectionFacts devDbSpec
+        $ singleProblemError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ unlines
+        $ additionalInfoLines devDbSpec
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.
@@ -93,8 +91,11 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
     startDbOnPort port = do
       console <- getConsole
       let devDbSpec = Dev.Postgres.makeDevPostgresDbSpec waspProjectDir appName port
-      cliSendMessageC $ Msg.Info "Starting a PostgreSQL dev database (based on your Wasp config)..."
-      cliSendMessageC $ Msg.Info $ indent 2 $ showFacts $ connectionFacts devDbSpec ++ dockerRunFacts
+      cliSendMessageC . Msg.Info . unlines $
+        "✨ Starting a PostgreSQL dev database (based on your Wasp config) ✨"
+          : additionalInfoLines devDbSpec
+            <> dockerRunInfoLines
+      cliSendMessageC $ Msg.Info "..."
       -- Cancelling the database job stops the container, which `docker run --rm`
       -- then removes.
       bracket (liftIO $ async $ runDbJob console.writeRawOutput devDbSpec) (liftIO . cancel) $ \dbJob -> do
@@ -122,10 +123,10 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
     -- only when starting the database: an already running container might have
     -- been started with a different image or mount path than the current
     -- invocation's arguments.
-    dockerRunFacts :: [(String, String)]
-    dockerRunFacts =
-      [ ("Docker image", devDbOptions.dbImage),
-        ("Volume mount path", devDbOptions.dbVolumeMountPath)
+    dockerRunInfoLines :: [String]
+    dockerRunInfoLines =
+      [ " ℹ Using Docker image: " <> devDbOptions.dbImage,
+        "   with the data volume mounted at: " <> devDbOptions.dbVolumeMountPath
       ]
 
 throwUnlessDevDbAcceptsConnections :: Dev.Postgres.ConnectionCheck -> Command ()
@@ -135,7 +136,7 @@ throwUnlessDevDbAcceptsConnections = \case
     throwDbError "Unable to check the database connection. Check that the database Docker image is a valid PostgreSQL image."
 
 throwDbError :: String -> Command a
-throwDbError = E.throwError . commandError "Dev database failed"
+throwDbError = E.throwError . singleProblemError "Dev database failed"
 
 throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
@@ -150,7 +151,7 @@ throwIfDockerIsNotAvailable = do
         Right () -> return ()
         Left dockerError ->
           E.throwError $
-            commandError
+            singleProblemError
               "Couldn't connect to the Docker daemon"
               ( "To run PostgreSQL dev database, Wasp needs Docker to be running."
                   <> " Make sure Docker is started (e.g. by opening Docker Desktop) and try again.\n\n"
@@ -158,24 +159,20 @@ throwIfDockerIsNotAvailable = do
                   <> dockerError
               )
 
-connectionFacts :: Dev.Postgres.DevDbSpec -> [(String, String)]
-connectionFacts devDbSpec =
-  [ ("Connection URL", Dev.Postgres.getDevConnectionUrl devDbSpec),
-    ("Docker volume", devDbSpec.dockerVolumeName)
+additionalInfoLines :: Dev.Postgres.DevDbSpec -> [String]
+additionalInfoLines devDbSpec =
+  [ "",
+    "Additional info:",
+    " ℹ Connection URL, in case you might want to connect with external tools:",
+    "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
+    " ℹ Database data is persisted in a Docker volume with the following name"
+      <> " (useful to know if you will want to delete it at some point):",
+    "     " <> devDbSpec.dockerVolumeName
   ]
-
--- | Shows each fact on its own line, as "name: value", with the values lined
--- up.
-showFacts :: [(String, String)] -> String
-showFacts facts = intercalate "\n" $ map showFact facts
-  where
-    showFact (name, value) = padToLength labelLength (name ++ ":") ++ " " ++ styleLiteral value
-    padToLength targetLength text = text ++ replicate (targetLength - length text) ' '
-    labelLength = maximum $ map ((+ 1) . length . fst) facts
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =
-  E.throwError . commandError "You are using custom database already" . \case
+  E.throwError . singleProblemError "You are using custom database already" . \case
     InEnvironment ->
       "Wasp has detected existing "
         <> databaseUrlEnvVarName

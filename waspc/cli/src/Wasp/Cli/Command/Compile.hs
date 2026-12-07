@@ -9,6 +9,7 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
+    makeCompileError,
     reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
     analyze,
@@ -20,11 +21,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, CommandError, compilationWarningsTitle, compileCommandError, formatErrorOrWarningMessages, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -37,6 +39,7 @@ import qualified Wasp.Generator
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
 import qualified Wasp.Message as Msg
+import Wasp.Problem (describeProblem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
@@ -59,7 +62,7 @@ compile = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   console <- getConsole
-  compileWithOptions $ defaultCompileOptions console waspProjectDir
+  compileWithOptions $ defaultCompileOptions console.reporter waspProjectDir
 
 -- | Compiles Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -84,20 +87,29 @@ compileWithOptions options = do
     $ runTaskC
       ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
       ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+      ("Failed to clear the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
     $ liftIO
     $ removeDirectory outDir
 
   (warnings, appSpec) <-
-    runTaskC "Compiling wasp project..." successfulCompileText $ do
+    runTaskC "Compiling wasp project..." successfulCompileText "Compilation failed" $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-      let (warnings, _errors) = compileResultWarningsAndErrors compileResult
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case _compileOutcome compileResult of
         Right appSpec -> return (warnings, appSpec)
-        Left compileErrors ->
-          throwError $ makeCompileError "Compilation of wasp project failed" compileErrors warnings
+        Left _ -> throwError $ makeCompileError errors warnings
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
+
+-- | A failed compile fails the command with all of its errors, and with its
+-- warnings next to them.
+makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
+makeCompileError errors warnings =
+  CommandError
+    { _errors = errors,
+      _warnings = warnings
+    }
 
 -- | Reports that the compilation went well, followed by any warnings it had.
 reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
@@ -113,18 +125,27 @@ reportWarningsAndErrorsIfAny reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
 
-makeCompileError :: String -> [CompileError] -> [CompileWarning] -> CommandError
-makeCompileError headline errors warnings = compileCommandError headline errors warnings (show (length errors) ++ " errors found")
+reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
+reportWarningsIfAny = reportWarnings
+
+reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
+reportErrorsIfAny = reportErrors
+
+formatErrorOrWarningMessages :: [String] -> String
+formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
+
+compilationWarningsTitle :: String
+compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
 compileIO ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   IO CompileResult
-compileIO console waspProjectDir outDir =
-  compileIOWithOptions (defaultCompileOptions console waspProjectDir) waspProjectDir outDir
+compileIO reporter waspProjectDir outDir =
+  compileIOWithOptions (defaultCompileOptions reporter waspProjectDir) waspProjectDir outDir
 
 compileIOWithOptions ::
   CompileOptions ->
@@ -134,13 +155,12 @@ compileIOWithOptions ::
 compileIOWithOptions options waspProjectDir outDir =
   Wasp.Project.compile waspProjectDir outDir options
 
-defaultCompileOptions :: Console -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
-defaultCompileOptions console waspProjectDir =
+defaultCompileOptions :: Reporter -> Path' Abs (Dir WaspProjectDir) -> CompileOptions
+defaultCompileOptions reporter waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
-      writeJobOutput = console.writeRawOutput,
+      taskRunner = TaskRunner (runTaskWithStatusReport reporter),
       setupGoals = allSetupGoals
     }
 
@@ -150,7 +170,7 @@ withSetupGoals goals options = options {setupGoals = goals}
 analyze :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
 analyze waspProjectDir = do
   console <- getConsole
-  analyzeWithOptions waspProjectDir $ defaultCompileOptions console waspProjectDir
+  analyzeWithOptions waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
 
 -- | Analyzes Wasp project that the current working directory is a part of and returns
 -- AppSpec. So same like compilation, but it stops before any code generation.
@@ -160,7 +180,11 @@ analyzeWithOptions waspProjectDir options = do
   (appSpecOrErrors, warnings) <- liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir options
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
-  throwIfAnalysisFailed appSpecOrErrors
+  case appSpecOrErrors of
+    -- The warnings are not a part of the error, because they have already been
+    -- reported.
+    Left errors -> throwError $ makeCompileError errors []
+    Right spec -> return spec
 
 -- | Like 'analyze', but keeps the compile warnings out of stdout, which is
 -- left for machine-readable output: they go to stderr instead ('analyze'
@@ -169,16 +193,15 @@ analyzeWithWarningsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppS
 analyzeWithWarningsOnStderr waspProjectDir = do
   console <- getConsole
   (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
+    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console.reporter waspProjectDir
   liftIO
     $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
-  throwIfAnalysisFailed appSpecOrErrors
-
--- | The warnings are not a part of the error, because they have already been
--- reported.
-throwIfAnalysisFailed :: Either [CompileError] AS.AppSpec -> Command AS.AppSpec
-throwIfAnalysisFailed = either (\errors -> throwError $ makeCompileError "Analyzing wasp project failed" errors []) return
+    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages $ map describeProblem warnings)
+  case appSpecOrErrors of
+    Right spec -> return spec
+    -- The warnings are not a part of the error, because they have already been
+    -- reported.
+    Left errors -> throwError $ makeCompileError errors []
 
 printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
 printDiagnosticToStderr writeRawOutput diagnosticTitle body =

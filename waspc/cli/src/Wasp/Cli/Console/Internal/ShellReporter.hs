@@ -4,18 +4,22 @@ module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
     renderMessage,
     renderTaskStart,
+    renderTaskFailure,
   )
 where
 
-import Control.Monad (unless)
+import Control.Exception (SomeAsyncException, fromException)
+import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
+import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Internal.Shell (Shell)
 import qualified Wasp.Cli.Console.Internal.Shell as Shell
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Problem (ToolOutput (..))
 import Wasp.Util (indent)
 import qualified Wasp.Util.TextStyle as TextStyle
 
@@ -26,36 +30,71 @@ makeShellReporter :: Shell -> OutputStyle -> Reporter
 makeShellReporter shell outputStyle =
   Reporter
     { send = Shell.writeLine shell . renderMessage outputStyle,
-      runTaskWithStatusReport = runTaskByWritingStartAndSuccessLines
+      runTaskWithStatusReport = runTask
     }
   where
-    runTaskByWritingStartAndSuccessLines :: (MonadIO m) => String -> String -> m a -> m a
-    runTaskByWritingStartAndSuccessLines runningText successText task = do
-      -- An empty running text means that there is no start line.
-      unless (null runningText) $ liftIO $ Shell.writeLine shell $ renderTaskStart outputStyle runningText
-      result <- task
-      liftIO $ Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
-      return result
+    runTask :: (MonadIO m, MonadMask m) => String -> String -> String -> m a -> m a
+    runTask runningText successText failedText task =
+      fst
+        <$> generalBracket
+          (liftIO $ announceTask runningText)
+          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd successText failedText taskExitCase)
+          (const task)
+
+    -- The interactive reporter shows a running task on the live line, which
+    -- leaves nothing behind. The plain one writes a line that stays.
+    (announceTask, concludeTask) = case outputStyle of
+      Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
+      Plain -> (Shell.writeLine shell . renderTaskStart outputStyle, return ())
+
+    reportTaskEnd :: String -> String -> ExitCase a -> IO ()
+    reportTaskEnd successText failedText = \case
+      ExitCaseSuccess _ -> Shell.writeLine shell $ renderMessage outputStyle $ Msg.Success successText
+      ExitCaseException exception
+        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
+      _failed -> Shell.writeLine shell $ renderTaskFailure outputStyle failedText
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
   renderInOutputStyle outputStyle . \case
     Msg.Info text -> text
     Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
-    Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
-    Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
+    Msg.Failure headline details maybeToolOutput ->
+      renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
+    Msg.Warning headline details maybeToolOutput ->
+      renderLabeledMessage warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
     errorLabel = renderLabel outputStyle TextStyle.styleError TextStyle.styleErrorLabel "ERROR"
     warningLabel = renderLabel outputStyle TextStyle.styleWarning TextStyle.styleWarningLabel "WARNING"
 
+    followedBy "" text = text
+    followedBy text "" = text
+    followedBy text moreText = text ++ "\n" ++ moreText
+
 renderTaskStart :: OutputStyle -> String -> String
 renderTaskStart outputStyle runningText = renderInOutputStyle outputStyle $ "▶ " ++ runningText
+
+renderTaskFailure :: OutputStyle -> String -> String
+renderTaskFailure outputStyle failedText = renderInOutputStyle outputStyle $ TextStyle.styleError "✖" ++ " " ++ failedText
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
   intercalate "\n" $ (label ++ " " ++ TextStyle.styleTitle headline) : [indent 2 trimmedDetails | not (null trimmedDetails)]
   where
     trimmedDetails = dropWhileEnd isSpace details
+
+-- | Shows what the tool printed behind a gutter, which sets it apart from what
+-- Wasp itself says.
+renderToolOutput :: (String -> String) -> ToolOutput -> String
+renderToolOutput styleGutter failedToolOutput =
+  intercalate "\n" $
+    ("Output of " ++ TextStyle.styleCode failedToolOutput.command ++ ":")
+      : map renderOutputLine (lines failedToolOutput.output)
+      ++ [styleGutter "└─" ++ " exited with code " ++ show failedToolOutput.exitCode]
+  where
+    renderOutputLine "" = styleGutter "│"
+    renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
 -- | The label stands on a coloured background. Where that can't be shown, a
 -- colon sets it apart from the text after it.

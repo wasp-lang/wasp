@@ -11,8 +11,8 @@ import StrongPath (Abs, Dir, File, Path', Rel, fromRelFile, toFilePath)
 import Validation (Validation (..), eitherToValidation)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile, parseTsConfigFile)
 import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.Problem (problem)
 import Wasp.Project.Common (CompileError, WaspProjectDir, findFileInWaspProjectDir)
-import Wasp.Util.TextStyle (styleLiteral)
 import qualified Wasp.Validator as V
 
 parseAndValidateTsConfigFile ::
@@ -23,16 +23,16 @@ parseAndValidateTsConfigFile ::
   IO (Validation [CompileError] T.TsConfig)
 parseAndValidateTsConfigFile validator waspDir tsConfigPathInProject =
   fmap eitherToValidation . runExceptT $ do
-    absTsConfigPath <- withExceptT (: []) $ ExceptT absTsConfigPathOrError
-    tsConfigContents <- withExceptT (: []) $ ExceptT $ parseTsConfigFile absTsConfigPath
+    absTsConfigPath <- withExceptT (\err -> [problem err]) $ ExceptT absTsConfigPathOrError
+    tsConfigContents <- withExceptT (\err -> [problem err]) $ ExceptT $ parseTsConfigFile absTsConfigPath
     case validateTsConfig validator tsConfigFileName tsConfigContents of
       [] -> return tsConfigContents
       errors -> liftEither $ Left errors
   where
     absTsConfigPathOrError = maybeToEither fileNotFoundMessage <$> findFileInWaspProjectDir waspDir tsConfigPathInProject
-    fileNotFoundMessage = "Couldn't find " ++ styleLiteral tsConfigFileName ++ " in the " ++ styleLiteral (toFilePath waspDir) ++ " directory"
+    fileNotFoundMessage = "Couldn't find " ++ tsConfigFileName ++ " in the " ++ toFilePath waspDir ++ " directory"
     tsConfigFileName = fromRelFile tsConfigPathInProject
 
 validateTsConfig :: V.Validator T.TsConfig -> String -> T.TsConfig -> [CompileError]
 validateTsConfig validator tsConfigFileName tsConfigContents =
-  show <$> V.execValidator (V.withFileName tsConfigFileName validator) tsConfigContents
+  problem . show <$> V.execValidator (V.withFileName tsConfigFileName validator) tsConfigContents

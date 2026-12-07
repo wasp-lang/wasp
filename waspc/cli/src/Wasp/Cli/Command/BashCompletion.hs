@@ -11,7 +11,7 @@ import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC)
 import qualified Wasp.Cli.Command.Show as Command.Show
 import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
-import Wasp.Util.TextStyle (styleCode, styleLiteral)
+import Wasp.Util.TextStyle (styleCode)
 
 -- generate bash completion depending on commands input
 bashCompletion :: Command ()
@@ -64,15 +64,15 @@ printBashCompletionInstruction =
       [ "Setting up Bash auto-completion for Wasp:",
         "",
         "1. Add the following line at the end of your shell configuration file:",
-        styleLiteral "     complete -o default -o nospace -C 'wasp completion:list' wasp",
+        styleCode "     complete -o default -o nospace -C 'wasp completion:list' wasp",
         "",
         "   Default shell configuration file locations:",
-        "   - Bash: " ++ styleLiteral "~/.bashrc",
-        "   - Zsh: " ++ styleLiteral "~/.zshrc",
+        "   - Bash: " ++ styleCode "~/.bashrc",
+        "   - Zsh: " ++ styleCode "~/.zshrc",
         "",
         "   Note for Zsh users: the " ++ styleCode "complete" ++ " builtin is provided by Bash, so you need",
         "   to enable Bash completion compatibility first by adding this line above it:",
-        styleLiteral "     autoload -Uz +X bashcompinit && bashcompinit",
+        styleCode "     autoload -Uz +X bashcompinit && bashcompinit",
         "   Frameworks like Oh My Zsh enable this by default, so you can skip this step.",
         "",
         "2. Save the file and restart your terminal.",

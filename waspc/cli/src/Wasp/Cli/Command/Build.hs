@@ -13,8 +13,8 @@ import Data.Aeson (Value)
 import qualified Data.Aeson.Key as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, commandError, compileCommandError, getConsole, require)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, reportSuccessfulCompile)
+import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, makeCompileError, reportSuccessfulCompile)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
@@ -63,23 +63,22 @@ build = ProjectLock.acquireExclusive $ do
     $ runTaskC
       ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
       ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+      ("Failed to clear the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
   runTaskC
     "Building wasp project..."
     ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    "Build failed"
     $ do
       console <- getConsole
-      (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-      unless (null errors)
-        $ throwError
-        $ compileCommandError "Building of wasp project failed" errors warnings
-        $ show (length errors) ++ " errors found."
+      (warnings, errors) <- liftIO $ buildIO console.reporter waspProjectDir buildDir
+      unless (null errors) $ throwError $ makeCompileError errors warnings
       liftIO $ reportSuccessfulCompile console.reporter warnings
 
       liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
-        Left err -> throwError $ commandError "Failed to prepare files necessary for docker build" err
+        Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
         Right () -> return ()
   where
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
@@ -145,17 +144,16 @@ build = ProjectLock.acquireExclusive $ do
     waspSpecPackageName = getInstallablePackageName WaspSpecPackage
 
 buildIO ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
   IO ([CompileWarning], [CompileError])
-buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> compileIOWithOptions options waspProjectDir buildDir
+buildIO reporter waspProjectDir buildDir = compileResultWarningsAndErrors <$> compileIOWithOptions options waspProjectDir buildDir
   where
     options =
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
-          writeJobOutput = console.writeRawOutput,
+          taskRunner = TaskRunner (runTaskWithStatusReport reporter),
           setupGoals = allSetupGoals
         }

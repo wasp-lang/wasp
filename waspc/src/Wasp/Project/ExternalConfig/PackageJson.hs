@@ -16,6 +16,7 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     makeRequiredDepValidator,
   )
 import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Problem (problem)
 import Wasp.Project.Common
   ( CompileError,
     TsConfigPaths (..),
@@ -24,26 +25,25 @@ import Wasp.Project.Common
     findFileInWaspProjectDir,
     userPackageJsonInWaspProjectDir,
   )
-import Wasp.Util.TextStyle (styleLiteral)
 import qualified Wasp.Validator as WaspV
 
 parseAndValidateUserPackageJson :: Path' Abs (Dir WaspProjectDir) -> TsConfigPaths -> IO (Validation [CompileError] PackageJson)
 parseAndValidateUserPackageJson waspDir tsConfigPaths = fmap eitherToValidation . runExceptT $ do
-  packageJsonFile <- withExceptT (: []) $ ExceptT userPackageJsonFileOrError
-  packageJson <- withExceptT (: []) $ ExceptT $ parsePackageJsonFile packageJsonFile
+  packageJsonFile <- withExceptT (\err -> [problem err]) $ ExceptT userPackageJsonFileOrError
+  packageJson <- withExceptT (\err -> [problem err]) $ ExceptT $ parsePackageJsonFile packageJsonFile
   case validatePackageJsonForProject tsConfigPaths packageJson of
     [] -> return packageJson
     errors -> liftEither $ Left errors
   where
     userPackageJsonFileOrError = maybeToEither fileNotFoundMessage <$> findUserPackageJsonFile waspDir
-    fileNotFoundMessage = "Couldn't find the " ++ styleLiteral "package.json" ++ " file in the " ++ styleLiteral (toFilePath waspDir) ++ " directory"
+    fileNotFoundMessage = "Couldn't find the package.json file in the " ++ toFilePath waspDir ++ " directory"
 
 findUserPackageJsonFile :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe (Path' Abs (File UserPackageJsonFile)))
 findUserPackageJsonFile waspProjectDir = findFileInWaspProjectDir waspProjectDir userPackageJsonInWaspProjectDir
 
 validatePackageJsonForProject :: TsConfigPaths -> PackageJson -> [CompileError]
 validatePackageJsonForProject tsConfigPaths packageJson =
-  show <$> WaspV.execValidator (packageJsonValidator tsConfigPaths) packageJson
+  problem . show <$> WaspV.execValidator (packageJsonValidator tsConfigPaths) packageJson
 
 packageJsonValidator :: TsConfigPaths -> WaspV.Validator PackageJson
 packageJsonValidator tsConfigPaths =
