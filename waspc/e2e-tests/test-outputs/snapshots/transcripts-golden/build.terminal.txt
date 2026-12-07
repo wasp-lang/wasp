@@ -1,8 +1,8 @@
 [terminal]
-<ESC>[32m✔<ESC>[0m Successfully completed npm install.
-<ESC>[32m✔<ESC>[0m Prisma client is up to date.
-<ESC>[32m✔<ESC>[0m SDK built successfully.
-<ESC>[32m✔<ESC>[0m User code type-checked successfully.
-<ESC>[32m✔<ESC>[0m Your wasp project has been successfully built! Check it out in the .wasp/out/ directory.
+<ESC>[32m✔<ESC>[0m Installed dependencies
+<ESC>[32m✔<ESC>[0m The Prisma client is up to date
+<ESC>[32m✔<ESC>[0m Built the SDK
+<ESC>[32m✔<ESC>[0m Type-checked user code
+<ESC>[32m✔<ESC>[0m Built the app into the <ESC>[33m.wasp/out/<ESC>[39m directory
 [exit code]
 0
