@@ -18,14 +18,14 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (CommandError (..), compileCommandError, reportCommandError)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportSuccessfulCompile)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
+import qualified Wasp.Message as Msg
 import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -157,14 +157,10 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
                 Right appSpec -> liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
                 Left _ -> return []
               let warnings = compileWarnings ++ dbWarnings
+              liftIO $ reportCompilationResult console.reporter (warnings, errors)
               case _compileOutcome compileResult of
-                Right appSpec -> do
-                  liftIO $ reportSuccessfulCompile console.reporter warnings
-                  return (compileResult, appSpec, warnings)
-                Left _ ->
-                  throwError
-                    $ compileCommandError "Recompilation on file change failed." errors warnings
-                    $ show (length errors) ++ " errors found"
+                Right appSpec -> return (compileResult, appSpec, warnings)
+                Left _ -> throwError (warnings, errors)
 
       (compileOutcome, warnings, errors) <- case recompileResult of
         Right (compileResult, appSpec, successWarnings) -> do
@@ -176,10 +172,9 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
                     _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                   }
           return (SuccessfulCompile projectRunConfig compileChanges, successWarnings, [])
-        Left recompileError -> do
-          -- The command carries on, so the error is reported here and not thrown.
-          reportCommandError console.reporter recompileError
-          return (FailedCompile, _warnings recompileError, _errors recompileError)
+        Left (failedCompileWarnings, failedCompileErrors) -> do
+          console.reporter.send (Msg.Failure "Recompilation on file change failed." $ show (length failedCompileErrors) ++ " errors found")
+          return (FailedCompile, failedCompileWarnings, failedCompileErrors)
       setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
       updateOngoingCompilationResultMVar (warnings, errors)
       onServerEvent $ Compiled compileOutcome
