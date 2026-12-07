@@ -5,28 +5,18 @@ module Wasp.Cli.DevStatus.Data
   ( DevStatus (..),
     DevServerStatus (..),
     DevServerState (..),
-    DevStatusState (..),
     makeInitialDevStatus,
-    makeInitialDevStatusState,
-    toDevStatus,
-    recordDevUrls,
-    recordWatcherEvent,
-    recordServerStatus,
   )
 where
 
 import Data.Aeson (FromJSON (..), Object, ToJSON (..), object, withObject, (.:), (.=))
 import Data.Aeson.Types (Pair, Parser)
-import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..))
-import qualified Wasp.Generator.ServerGenerator.ServerStatus as ServerStatus
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
 -- | Public snapshot of the running `wasp dev` session, written to
@@ -123,68 +113,14 @@ instance Inspectable DevStatus where
       showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
 
--- | In-memory state tracked by `wasp dev`. Keeps compile timestamps needed to
--- derive whether the server is up to date without exposing them in 'DevStatus'.
-data DevStatusState = DevStatusState
-  { sessionPid :: WaspProcessId,
-    sessionUrls :: Maybe DevUrls,
-    sessionGeneratedApp :: GeneratedAppStatus,
-    sessionServer :: ServerStatus.ServerStatus,
-    -- | 'Nothing' until the first successful recompile.
-    lastSuccessfulCompileStartedAt :: Maybe UTCTime
-  }
-  deriving (Show, Eq)
-
 makeInitialDevStatus :: WaspProcessId -> DevStatus
-makeInitialDevStatus = toDevStatus . makeInitialDevStatusState
-
-makeInitialDevStatusState :: WaspProcessId -> DevStatusState
-makeInitialDevStatusState sessionPid =
-  DevStatusState
-    { sessionPid,
-      sessionUrls = Nothing,
-      sessionGeneratedApp = startingGeneratedAppStatus,
-      sessionServer = ServerStatus.initialServerStatus,
-      lastSuccessfulCompileStartedAt = Nothing
-    }
-
-toDevStatus :: DevStatusState -> DevStatus
-toDevStatus devStatusState =
+makeInitialDevStatus pid =
   DevStatus
-    { pid = devStatusState.sessionPid,
-      urls = devStatusState.sessionUrls,
-      generatedApp = devStatusState.sessionGeneratedApp,
-      server =
-        DevServerStatus
-          { state = toDevServerState devStatusState.sessionServer,
-            upToDate = isServerUpToDate devStatusState
-          }
+    { pid,
+      urls = Nothing,
+      generatedApp = startingGeneratedAppStatus,
+      server = DevServerStatus {state = ServerUpdating, upToDate = False}
     }
-  where
-    toDevServerState (ServerStatus.ServerRunning _) = ServerRunning
-    toDevServerState ServerStatus.ServerUpdating = ServerUpdating
-    toDevServerState (ServerStatus.ServerDown downReason) = ServerDown downReason
-
-    isServerUpToDate s = case s.sessionServer of
-      ServerStatus.ServerRunning serverCompileStartTime ->
-        s.sessionGeneratedApp == UpToDate
-          && maybe True (serverCompileStartTime >=) s.lastSuccessfulCompileStartedAt
-      _ -> False
-
-recordDevUrls :: DevUrls -> DevStatusState -> DevStatusState
-recordDevUrls devUrls devStatusState = devStatusState {sessionUrls = Just devUrls}
-
-recordWatcherEvent :: WatcherEvent -> DevStatusState -> DevStatusState
-recordWatcherEvent watcherEvent devStatusState = case watcherEvent of
-  Compiled (SuccessfulCompile _ compileChanges) -> withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
-  _ -> withGeneratedAppStatus
-  where
-    withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
-      Just generatedAppStatus -> devStatusState {sessionGeneratedApp = generatedAppStatus}
-      Nothing -> devStatusState
-
-recordServerStatus :: ServerStatus.ServerStatus -> DevStatusState -> DevStatusState
-recordServerStatus serverStatus devStatusState = devStatusState {sessionServer = serverStatus}
 
 exitCodeToInt :: ExitCode -> Int
 exitCodeToInt = \case

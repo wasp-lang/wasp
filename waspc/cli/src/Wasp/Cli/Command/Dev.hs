@@ -71,7 +71,7 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ DevStatus.update devStatusHandle $ DevStatus.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -91,7 +91,7 @@ dev = withArguments devArgsParser $ \args ->
           ongoingCompilationResultMVar <- newMVar (warnings, [])
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent serverInbox devStatusHandle
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (DevStatus.update devStatusHandle . DevStatus.recordServerStatus) (onJobsQuietDown console ongoingCompilationResultMVar)
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (DevStatus.recordServerStatus devStatusHandle) (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -125,7 +125,7 @@ dev = withArguments devArgsParser $ \args ->
 reportWatcherEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
 reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
   mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
-  DevStatus.update devStatusHandle $ DevStatus.recordWatcherEvent watcherEvent
+  DevStatus.recordWatcherEvent devStatusHandle watcherEvent
   where
     serverEvent = case watcherEvent of
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
