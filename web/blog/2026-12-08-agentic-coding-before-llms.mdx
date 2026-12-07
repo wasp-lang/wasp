@@ -1,0 +1,103 @@
+---
+title: "Agentic coding before LLMs"
+authors: [martinsos]
+image: /img/blog/2026-12-08-agentic-coding-before-llms/banner.webp
+tags: [wasp, ai, vibe coding, ai agents]
+keywords:
+  [
+    "agentic coding",
+    "ai coding",
+    "vibe coding",
+    "coding with ai agents",
+    "llm agents",
+    "from engineer to manager",
+    "llms vs humans",
+    "wasp",
+  ]
+description: "Some time ago, I went through the same shift that many doing agentic coding with LLMs are going through today. I compare my experience then with what we are going through today while also explaining why LLM agents can't replace a human team."
+---
+
+import { ImgWithCaption } from './components/ImgWithCaption';
+
+<ImgWithCaption
+    alt="Robots vs humans."
+    source="img/blog/2026-12-08-agentic-coding-before-llms/banner.webp"
+/>
+
+It was the early 2020s when I first started doing agentic coding, before any sufficiently capable LLMs existed. And yet, my experience was very similar to what engineers are experiencing today when doing agentic coding with LLMs.
+
+{/* truncate */}
+
+## The shift
+
+I didn't really want to shift from how I had worked until then to the new way of working (I loved my job as it was), but it was what the job required.
+
+My daily work shifted from the engaging, deep work of writing software to that of prompting and reviewing.
+
+Nobody was really stopping me from coding on my own, but I couldn't make myself do it because I felt bad knowing I could have a bigger impact by delegating to agents.
+
+I started worrying about my engineering skills degrading. After all, the main thing I am doing the whole day is reviewing. I barely write any code myself.
+
+At the beginning, I was reviewing every single line of code the agents produced. Soon, I had to accept it was too much, and that I would instead have to let agents review each other for the most part. I had to give up on understanding the whole codebase and rely on asking agents for explanations of specific parts when needed.
+
+My work shifted from focused, deep work to constant context shifting and switching between multiple tasks. It required me to adopt new tools to orchestrate all that work happening in parallel (funnily enough, I started finding a lot of enjoyment in setting up these productivity tools: I was again building/programming something and didn't have to feel bad about it).
+
+
+## The nature of agents
+
+You've probably figured me out by now: I wasn't using some niche technology that was a precursor to modern LLMs. I was doing agentic coding, but the agents were not AI, they were **humans**: I became a tech lead of a small engineering team.
+
+I genuinely had somewhat of a hard time shifting to this new way of working though, including a bit of an identity crisis.
+Am I still an engineer? I really loved the deep work that comes with programming and solving hard problems with your head down. It took me probably a year or so to fully accept the shift, reconcile my idea of myself with it, and even longer to answer some of the questions, like how much control to relinquish. Some I am still figuring out. There are many [books](https://www.amazon.com/clp/1491973897) and blog [posts](https://blog.pragmaticengineer.com/things-ive-learned-transitioning-from-engineer-to-engineering-manager/) out there addressing and answering these struggles.
+
+And yet, despite all the parallels I just drew, I don't think a team of LLMs is in any way a replacement for a team of humans.
+
+Most of my experience comes from my work at [Wasp](https://wasp.sh) (a small team building a web framework). Even though we make sure to stay on the cutting edge of the latest LLM-driven tools, I can't imagine wanting to have fewer people on the team, quite the opposite. I will try my best to explain below why that is so.
+
+
+### Reliability
+
+Humans (good ones) are reliable.
+
+Yes, both humans and LLMs can make mistakes. But the mistakes LLMs make are a different class of mistakes: they are more random, more sudden, more subtle, and more confident than what a human would make.
+
+We built our world in a way that is robust to the mistakes a reliable human will make, but the same doesn't hold for the mistakes that LLMs produce.
+
+### Responsibility
+
+When building with LLMs, all the responsibility for the final result is yours.
+
+LLMs are free of any consequences of their mistakes or wrong choices, and will happily go much further than a responsible human ever would, in an attempt to please.
+
+That can be freeing when building, as there is no push-back, but in the end, it is just you, alone with a solution much more complex than one person would normally be able to manage, while owning all the responsibility. And if that doesn't sound scary, then you've never had a serious problem reported in production.
+
+### Learning
+
+Humans can be taught.
+
+When creating something, one of the biggest factors of success is how strong of a team you can assemble. And a big part of a team's strength is that with time they become experts on the thing they are building, develop strong convictions, learn how to work with each other, and build a culture. They build and participate in the vision of what they are creating, and have their own vision of it.
+
+That's not something LLMs can do at all at the moment. Maybe one day, if somehow they get to the point where each agent has its own "world model" and can learn on the fly, but at the moment, even counting on them to follow the system prompt is often just wishful thinking.
+
+### Variety
+
+Humans bring variety.
+
+Different personalities, ideas, skills, appetites: what makes a great team is a healthy mix of people that all pull in different directions but still move together and complement each other.
+
+Despite many attempts to replicate something similar with LLMs ("soul" files, role-playing system prompts, etc.), it's always the same few models at the core.
+
+### Connection
+
+The last part, not so obviously important for the actual efficiency of the business but still important for each one of us, is human connection.
+
+Working with LLMs doesn't properly satisfy the human need for social interaction. And sure, you have interactions with people outside of work, and interactions at work can be challenging, but we work for a big part of our day, and working primarily with LLMs gets lonely fast.
+
+
+## Conclusion
+
+LLMs/agents are fundamentally changing how we work by shifting us from the role of an executor to the role of a delegator: the same shift that engineers in the past experienced upon moving to a management position. We are all managers now!
+
+And while this might make one eager to draw a parallel between a team of LLM agents and a team of humans and conclude that the first can replace the second, enumerating the differences quickly makes the current gap obvious, because (many) humans were never just mindless executors.
+
+LLMs allow smaller teams to do more, but in the end, the team is still only as strong as the humans that make it up.
