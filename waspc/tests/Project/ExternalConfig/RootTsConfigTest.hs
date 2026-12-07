@@ -3,7 +3,6 @@ module Project.ExternalConfig.RootTsConfigTest (spec_RootTsConfig) where
 import Data.List (isInfixOf)
 import Test.Hspec
 import qualified Wasp.ExternalConfig.TsConfig as T
-import Wasp.Problem (describeProblem)
 import Wasp.Project.ExternalConfig.RootTsConfig (rootTsConfigValidator)
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)
 
@@ -43,7 +42,7 @@ spec_RootTsConfig = do
         }
 
 validate :: T.TsConfig -> [String]
-validate = map describeProblem . validateTsConfig rootTsConfigValidator "tsconfig.json"
+validate = validateTsConfig rootTsConfigValidator "tsconfig.json"
 
 assertReturnsValidationErrorMentioningField :: String -> T.TsConfig -> Expectation
 assertReturnsValidationErrorMentioningField fieldName config =

@@ -19,7 +19,6 @@ import Wasp.AppSpec.Core.Decl.JSON ()
 import qualified Wasp.AppSpec.Valid as ASV
 import Wasp.CompileOptions (CompileOptions)
 import qualified Wasp.CompileOptions as CompileOptions
-import Wasp.Problem (problem)
 import Wasp.Project.Common
   ( CompileError,
     CompileWarning,
@@ -39,6 +38,7 @@ import qualified Wasp.Psl.Ast.Schema as Psl.Schema
 import qualified Wasp.Psl.Parser.Schema as Psl.Parser
 import qualified Wasp.Psl.Valid as PslV
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Valid (ValidationError)
 import qualified Wasp.Valid as Valid
 
@@ -47,7 +47,7 @@ analyzeWaspProject ::
   CompileOptions ->
   IO (Either [CompileError] AS.AppSpec, [CompileWarning])
 analyzeWaspProject waspDir compileOptions = do
-  waspFilePathOrError <- left (\err -> [problem err]) <$> findWaspFile waspDir
+  waspFilePathOrError <- left (: []) <$> findWaspFile waspDir
 
   case waspFilePathOrError of
     Left err -> return (Left err, [])
@@ -108,16 +108,16 @@ analyzePrismaSchema waspProjectDir = do
 
       case Psl.Parser.parsePrismaSchema prismaSchemaContent of
         Left err ->
-          return (Left [problem $ couldntParsePrismaSchemaMessage ++ "\n\n" ++ err], [])
+          return (Left [couldntParsePrismaSchemaMessage ++ "\n\n" ++ err], [])
         Right parsedPrismaSchema -> return $ runValidation PslV.validatePrismaSchema parsedPrismaSchema
-    Nothing -> return (Left [problem couldntFindPrismaSchemaMessage], [])
+    Nothing -> return (Left [couldntFindPrismaSchemaMessage], [])
   where
-    couldntParsePrismaSchemaMessage = "Wasp couldn't parse your schema.prisma file, please check if you have any errors in it."
+    couldntParsePrismaSchemaMessage = "Wasp couldn't parse your " ++ styleLiteral "schema.prisma" ++ " file, please check if you have any errors in it."
 
     -- NOTE: linking here to migration docs because I think it's the most common reason why schema.prisma file is missing.
     -- After people mostly start using 0.14.0+ they will have schema.prisma file, so this message will be less relevant.
     -- If we see that this message is still relevant, we can change it to be more general.
-    couldntFindPrismaSchemaMessage = "Couldn't find the schema.prisma file in the " ++ fromAbsDir waspProjectDir ++ " directory. \nRead more: https://wasp.sh/docs/migrate-from-0-13-to-0-14#migrate-to-the-new-schemaprisma-file"
+    couldntFindPrismaSchemaMessage = "Couldn't find the " ++ styleLiteral "schema.prisma" ++ " file in the " ++ styleLiteral (fromAbsDir waspProjectDir) ++ " directory.\nRead more: " ++ styleLiteral "https://wasp.sh/docs/migrate-from-0-13-to-0-14#migrate-to-the-new-schemaprisma-file"
 
 runValidation :: (result -> [ValidationError]) -> result -> (Either [CompileError] result, [CompileWarning])
 runValidation getErrorsAndWarnings result =
@@ -128,7 +128,7 @@ runValidation getErrorsAndWarnings result =
     errors = showErrorsBy Valid.isValidationError errsAndWarns
     warnings = showErrorsBy Valid.isValidationWarning errsAndWarns
     errsAndWarns = getErrorsAndWarnings result
-    showErrorsBy predicate = map (problem . show) . filter predicate
+    showErrorsBy predicate = map show . filter predicate
 
 findPrismaSchemaFile :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe (Path' Abs File'))
 findPrismaSchemaFile waspProjectDir = findFileInWaspProjectDir waspProjectDir prismaSchemaFileInWaspProjectDir
