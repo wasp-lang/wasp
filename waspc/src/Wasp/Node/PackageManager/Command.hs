@@ -21,12 +21,12 @@ data PackageManagerCommand = PackageManagerCommand
   }
   deriving (Eq, Show)
 
--- | The command that installs the project's packages.
+-- E.g.: @npm install@.
 makeInstallCommand :: PackageManager -> PackageManagerCommand
 makeInstallCommand packageManager = makeCommand packageManager ["install"]
 
--- | The command that installs exactly what the lockfile says, and fails when
--- the lockfile doesn't match the package.json.
+-- | The command that installs exactly what the lockfile says or fails:
+-- E.g.: @npm ci@, @pnpm install --frozen-lockfile@...
 makeLockedInstallCommand :: PackageManager -> PackageManagerCommand
 makeLockedInstallCommand packageManager
   | packageManager == npmPackageManager = makeCommand packageManager ["ci"]
@@ -36,8 +36,7 @@ makeLockedInstallCommand packageManager
 data DependencyType = RuntimeDependency | DevelopmentDependency
   deriving (Eq, Show)
 
--- | The command that adds the packages, given like @name\@version@, to the
--- project's package.json and installs them.
+-- | E.g.: @npm install --dev name\@version@, @pnpm add --save-dev name\@version@...
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> PackageManagerCommand
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
   makeCommand packageManager $ [subcommand] ++ developmentFlag ++ packageSpecifiers
@@ -52,8 +51,8 @@ makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
         | packageManager `elem` [npmPackageManager, pnpmPackageManager] -> ["--save-dev"]
         | otherwise -> ["--dev"]
 
--- | The command that runs a script of the project's package.json with the
--- arguments.
+-- | The command that runs a @package.json@ script.
+-- E.g.: @npm run -- <args>@, @pnpm run <args>@...
 makeRunScriptCommand :: PackageManager -> String -> [String] -> PackageManagerCommand
 makeRunScriptCommand packageManager scriptName scriptArgs =
   makeCommand packageManager $ ["run", scriptName] ++ argsSeparator ++ scriptArgs
