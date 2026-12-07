@@ -21,7 +21,7 @@ data PackageManagerCommand = PackageManagerCommand
   }
   deriving (Eq, Show)
 
--- E.g.: @npm install@.
+-- | E.g.: @npm install@.
 makeInstallCommand :: PackageManager -> PackageManagerCommand
 makeInstallCommand packageManager = makeCommand packageManager ["install"]
 
@@ -36,7 +36,7 @@ makeLockedInstallCommand packageManager
 data DependencyType = RuntimeDependency | DevelopmentDependency
   deriving (Eq, Show)
 
--- | E.g.: @npm install --dev name\@version@, @pnpm add --save-dev name\@version@...
+-- | E.g.: @npm install --save-dev name\@version@, @bun add --dev name\@version@...
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> PackageManagerCommand
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
   makeCommand packageManager $ [subcommand] ++ developmentFlag ++ packageSpecifiers
@@ -52,7 +52,7 @@ makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
         | otherwise -> ["--dev"]
 
 -- | The command that runs a @package.json@ script.
--- E.g.: @npm run -- <args>@, @pnpm run <args>@...
+-- E.g.: @npm run <script> -- <args>@, @pnpm run <script> <args>@...
 makeRunScriptCommand :: PackageManager -> String -> [String] -> PackageManagerCommand
 makeRunScriptCommand packageManager scriptName scriptArgs =
   makeCommand packageManager $ ["run", scriptName] ++ argsSeparator ++ scriptArgs

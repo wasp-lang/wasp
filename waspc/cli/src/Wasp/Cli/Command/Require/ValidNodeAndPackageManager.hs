@@ -41,7 +41,7 @@ instance Requirable ValidNodeAndProjectPackageManager where
 --
 -- Like 'ValidNodeAndProjectPackageManager', but for e.g. `wasp new`.
 -- The package manager is the one that started the Wasp CLI, or a default
--- one if it was invoked with global Wasp CLI.
+-- one if unknown, like if it was invoked with global Wasp CLI.
 newtype ValidNodeAndInvokingPackageManager = ValidNodeAndInvokingPackageManager PackageManager deriving (Typeable)
 
 instance Requirable ValidNodeAndInvokingPackageManager where
