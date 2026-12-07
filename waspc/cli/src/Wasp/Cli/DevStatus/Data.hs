@@ -50,7 +50,7 @@ instance Inspectable DevStatus where
       InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
       InspectionEntry "Server" $
         [ ("Status", showServerStatus devStatus.server),
-          ("Up to date", showYesNo $ isServerUpToDate devStatus)
+          ("Up to date", if isServerUpToDate devStatus then "Yes" else "No")
         ]
           ++ serverDownReasonRows devStatus.server
     ]
@@ -71,9 +71,6 @@ instance Inspectable DevStatus where
       showServerDownReason BundleFailed = "Bundling failed"
       showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
-
-      showYesNo True = "Yes"
-      showYesNo False = "No"
 
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
