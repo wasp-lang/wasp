@@ -29,13 +29,15 @@ initConsole shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeShellReporter shell messageStream,
+      { reporter = makeShellReporter writeMessageLine,
         writeRawOutput = writeRawOutputToShell shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = case messageStream of
-          Stdout -> Shell.isOutputATerminal shell
-          Stderr -> Shell.isErrorOutputATerminal shell
+        checkIfOutputIsAttended = isMessageOutputATerminal
       }
+  where
+    (writeMessageLine, isMessageOutputATerminal) = case messageStream of
+      Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)
+      Stderr -> (Shell.writeErrorLine shell, Shell.isErrorOutputATerminal shell)
 
 writeRawOutputToShell :: Shell -> WriteOutput
 writeRawOutputToShell shell Stdout = Shell.writeOutput shell

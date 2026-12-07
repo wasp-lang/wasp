@@ -1,22 +1,15 @@
--- | The reporter that writes to stdout or stderr through the 'Shell'.
+-- | The reporter that writes its messages with the function it is given.
 module Wasp.Cli.Console.Internal.ShellReporter
   ( makeShellReporter,
   )
 where
 
 import Wasp.Cli.Console.Reporter (Reporter (..))
-import Wasp.Cli.Shell (Shell)
-import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
-import Wasp.Util.IO.Process (OutputStream (..))
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeShellReporter :: Shell -> OutputStream -> Reporter
-makeShellReporter shell messageStream = Reporter {send = writeLine . renderMessage}
-  where
-    writeLine = case messageStream of
-      Stdout -> Shell.writeLine shell
-      Stderr -> Shell.writeErrorLine shell
+makeShellReporter :: (String -> IO ()) -> Reporter
+makeShellReporter writeLine = Reporter {send = writeLine . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =
