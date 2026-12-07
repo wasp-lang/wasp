@@ -26,6 +26,7 @@ makeInstallCommand :: PackageManager -> PackageManagerCommand
 makeInstallCommand packageManager = makeCommand packageManager ["install"]
 
 -- | The command that installs exactly what the lockfile says or fails:
+--
 -- E.g.: @npm ci@, @pnpm install --frozen-lockfile@...
 makeLockedInstallCommand :: PackageManager -> PackageManagerCommand
 makeLockedInstallCommand packageManager
@@ -52,6 +53,7 @@ makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
         | otherwise -> ["--dev"]
 
 -- | The command that runs a @package.json@ script.
+--
 -- E.g.: @npm run <script> -- <args>@, @pnpm run <script> <args>@...
 makeRunScriptCommand :: PackageManager -> String -> [String] -> PackageManagerCommand
 makeRunScriptCommand packageManager scriptName scriptArgs =
