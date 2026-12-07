@@ -63,8 +63,8 @@ renderCheckResult title result =
   where
     detail = either id id result
     symbol = case result of
-      Right _ -> TextStyle.styleSuccess "[✓]"
-      Left _ -> TextStyle.styleError "[✗]"
+      Right _ -> TextStyle.applyStyles [TextStyle.Green] "[✓]"
+      Left _ -> TextStyle.applyStyles [TextStyle.Red] "[✗]"
 
 checkWasp :: Check String
 checkWasp = return $ show waspVersion ++ gitInfo

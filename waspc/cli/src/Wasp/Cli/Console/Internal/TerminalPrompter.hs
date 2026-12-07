@@ -12,36 +12,35 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Internal.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import qualified Wasp.Util.TextStyle as TextStyle
 
-makeTerminalPrompter :: OutputStyle -> InteractiveTerminal -> Prompter
-makeTerminalPrompter outputStyle interactiveTerminal =
+makeTerminalPrompter :: InteractiveTerminal -> Prompter
+makeTerminalPrompter interactiveTerminal =
   Prompter
-    { Prompter.askForInput = askForInput outputStyle interactiveTerminal,
-      Prompter.askForRequiredInput = askForRequiredInput outputStyle interactiveTerminal,
-      Prompter.askForConfirmation = askForConfirmation outputStyle interactiveTerminal,
-      Prompter.askToChoose = askToChoose outputStyle interactiveTerminal
+    { Prompter.askForInput = askForInput interactiveTerminal,
+      Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
+      Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
+      Prompter.askToChoose = askToChoose interactiveTerminal
     }
 
-askForRequiredInput :: OutputStyle -> InteractiveTerminal -> String -> IO String
-askForRequiredInput outputStyle terminal question = repeatIfNull outputStyle terminal $ askForInput outputStyle terminal question
+askForRequiredInput :: InteractiveTerminal -> String -> IO String
+askForRequiredInput terminal question = repeatIfNull terminal $ askForInput terminal question
 
 -- | Asks a yes/no question. Only "y" or "yes" (case-insensitive) count as yes.
-askForConfirmation :: OutputStyle -> InteractiveTerminal -> String -> IO Bool
-askForConfirmation outputStyle terminal question = do
-  answer <- askForInput outputStyle terminal (question <> " [y/N]")
+askForConfirmation :: InteractiveTerminal -> String -> IO Bool
+askForConfirmation terminal question = do
+  answer <- askForInput terminal (question <> " [y/N]")
   return $ map toLower answer `elem` ["y", "yes"]
 
-askToChoose :: forall o. (IsOption o) => OutputStyle -> InteractiveTerminal -> String -> NonEmpty o -> IO o
-askToChoose _ _ _ (singleOption :| []) = return singleOption
-askToChoose outputStyle terminal question options = do
-  putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.applyStyles [TextStyle.Bold] question
-  putPromptLine terminal $ renderInOutputStyle outputStyle showIndexedOptions
-  answer <- prompt outputStyle terminal
+askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
+askToChoose _ _ (singleOption :| []) = return singleOption
+askToChoose terminal question options = do
+  putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  putPromptLine terminal showIndexedOptions
+  answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
     getOptionMatchingAnswer :: String -> Maybe o
@@ -60,8 +59,8 @@ askToChoose outputStyle terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.styleError "Invalid selection. Type the name or the index of the option."
-      askToChoose outputStyle terminal question options
+      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      askToChoose terminal question options
 
     showIndexedOptions :: String
     showIndexedOptions = intercalate "\n" $ showIndexedOption <$> zip [1 ..] (NE.toList options)
@@ -74,9 +73,9 @@ askToChoose outputStyle terminal question options = do
               optionDescription
             ]
           where
-            indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
+            indexPrefix = TextStyle.applyStyles [TextStyle.Yellow] (showIndex idx) <> " "
             optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
-            tags = whenDefault (TextStyle.styleAccent " (default)")
+            tags = whenDefault (TextStyle.applyStyles [TextStyle.Yellow] " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
 
@@ -94,30 +93,30 @@ askToChoose outputStyle terminal question options = do
     isDefaultOption :: o -> Bool
     isDefaultOption option = showOption option == showOption defaultOption
 
-askForInput :: OutputStyle -> InteractiveTerminal -> String -> IO String
-askForInput outputStyle terminal question = do
-  putStrFlush (getShell terminal) $ renderInOutputStyle outputStyle $ TextStyle.applyStyles [TextStyle.Bold] question
-  prompt outputStyle terminal
+askForInput :: InteractiveTerminal -> String -> IO String
+askForInput terminal question = do
+  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Bold] question
+  prompt terminal
 
-repeatIfNull :: (Foldable t) => OutputStyle -> InteractiveTerminal -> IO (t a) -> IO (t a)
-repeatIfNull outputStyle terminal action = repeatUntil outputStyle terminal null "This field cannot be empty." action
+repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
+repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
 
-repeatUntil :: OutputStyle -> InteractiveTerminal -> (a -> Bool) -> String -> IO a -> IO a
-repeatUntil outputStyle terminal predicate errorMessage action = do
+repeatUntil :: InteractiveTerminal -> (a -> Bool) -> String -> IO a -> IO a
+repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putPromptLine terminal $ renderInOutputStyle outputStyle $ TextStyle.styleError errorMessage
-      repeatUntil outputStyle terminal predicate errorMessage action
+      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      repeatUntil terminal predicate errorMessage action
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
 -- while waiting for an answer (Ctrl+D) throws an error 'isPromptInputEOF'
 -- recognizes.
-prompt :: OutputStyle -> InteractiveTerminal -> IO String
-prompt outputStyle terminal = do
+prompt :: InteractiveTerminal -> IO String
+prompt terminal = do
   let shell = getShell terminal
-  putStrFlush shell $ renderInOutputStyle outputStyle $ TextStyle.styleAccent " ▸ "
+  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()

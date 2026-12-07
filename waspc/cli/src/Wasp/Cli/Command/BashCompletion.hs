@@ -8,7 +8,7 @@ import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import qualified System.Environment as ENV
 import Wasp.Cli.Command (Command)
-import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import qualified Wasp.Cli.Command.Show as Command.Show
 import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
 import Wasp.Util.TextStyle (styleCode)
@@ -29,7 +29,7 @@ bashCompletion = do
     [cmdPrefix] -> listMatchingCommands cmdPrefix commands
     ["db", cmdPrefix] -> listMatchingCommands cmdPrefix dbSubCommands
     ["show", cmdPrefix] -> listMatchingCommands cmdPrefix showSubCommands
-    _ -> cliWriteDataC "\n"
+    _ -> cliWriteLineC ""
   where
     commands =
       [ "new",
@@ -55,7 +55,7 @@ bashCompletion = do
     listMatchingCommands :: String -> [String] -> Command ()
     listMatchingCommands cmdPrefix cmdList = listCommands $ filter (cmdPrefix `isPrefixOf`) cmdList
     listCommands :: [String] -> Command ()
-    listCommands cmdList = cliWriteDataC $ unlines cmdList ++ "\n"
+    listCommands cmdList = cliWriteLineC $ unlines cmdList
 
 printBashCompletionInstruction :: Command ()
 printBashCompletionInstruction =

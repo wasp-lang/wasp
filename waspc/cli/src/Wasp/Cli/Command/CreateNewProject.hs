@@ -13,7 +13,7 @@ import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), commandError, errorMessage, getConsole, reportErrorsIfAny, reportWarningsIfAny, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -92,7 +92,7 @@ installDepsForNewProject console absWaspProjectDir =
     Right () -> return True
     Left _err -> do
       console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        TextStyle.styleWarning "Warning: The project was created, but dependency installation failed.\n"
+        TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the
@@ -113,7 +113,7 @@ migrateDbForNewProject absWaspProjectDir =
       isDbUrlInEnvironment <- liftIO $ isJust <$> lookupEnv databaseUrlEnvVarName
       when isDbUrlInEnvironment
         $ throwError
-        $ commandError
+        $ CommandError
           "Migration skipped"
           (databaseUrlEnvVarName ++ " is set in your environment, and that database might not be a throwaway dev database.")
 
@@ -126,20 +126,13 @@ migrateDbForNewProject absWaspProjectDir =
         (liftIO $ setCurrentDirectory originalDir)
         action
 
-    warnAboutFailedMigration migrationError = do
-      message <- case _compileSummary migrationError of
-        Nothing -> return $ errorMessage migrationError
-        Just compileSummary -> do
-          console <- getConsole
-          liftIO $ reportErrorsIfAny console.reporter $ _errors migrationError
-          liftIO $ reportWarningsIfAny console.reporter $ _warnings migrationError
-          return compileSummary
+    warnAboutFailedMigration commandError = do
       cliWriteLineC
-        $ TextStyle.styleWarning
+        $ TextStyle.applyStyles [TextStyle.Yellow]
         $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ _errorTitle migrationError
+          ++ _errorTitle commandError
           ++ ": "
-          ++ message
+          ++ _errorMsg commandError
           ++ "\n"
       return False
 
@@ -158,6 +151,6 @@ printExtraInstructionsForProject writeOutput steps =
   writeOutput Stdout
     . T.pack
     $ (++ "\n")
-    $ TextStyle.styleWarning
+    $ TextStyle.applyStyles [TextStyle.Yellow]
     $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
       ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
