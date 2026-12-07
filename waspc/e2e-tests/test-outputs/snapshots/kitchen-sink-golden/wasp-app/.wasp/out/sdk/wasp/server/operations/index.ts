@@ -41,6 +41,8 @@ export { deleteCompletedTasks } from './actions/index.js'
 
 export { toggleAllTasks } from './actions/index.js'
 
+export { slowCall } from './actions/index.js'
+
 export { requestUppercaseText } from './actions/index.js'
 
 export { testingAction } from './actions/index.js'

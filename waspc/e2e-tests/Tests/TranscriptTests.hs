@@ -63,8 +63,8 @@ transcriptTests =
     inWaspProject "clean" [] "clean",
     inWaspProject "deps" [] "deps",
     inWaspProject "dockerfile" [] "dockerfile",
-    (startTest "start" (31100, 31101)) {runtimeOutput = CutOffAtRuntimeOutput},
-    (startTest "start-ctrl-c" (31110, 31111)) {runtimeOutput = DropRuntimeOutput}
+    (devTest "dev" (31100, 31101)) {runtimeOutput = CutOffAtRuntimeOutput},
+    (devTest "dev-ctrl-c" (31110, 31111)) {runtimeOutput = DropRuntimeOutput}
   ]
   where
     writeProjectFile file content = do
@@ -115,16 +115,16 @@ inWaspProject testName projectSetupCommandBuilders waspCliArgs =
 
 -- | Stops the app with Ctrl-C once it runs. Each test needs its own (client,
 -- server) ports, so that the tests can run in parallel.
-startTest :: String -> (Int, Int) -> TranscriptTest
-startTest testName (clientPort, serverPort) =
-  (inWaspProject testName [] startArgs)
+devTest :: String -> (Int, Int) -> TranscriptTest
+devTest testName (clientPort, serverPort) =
+  (inWaspProject testName [] devArgs)
     { interactions =
         [ WaitUntil $ isPortListening clientPort ~&& isPortListening serverPort,
           PressCtrlC
         ]
     }
   where
-    startArgs = unwords ["start", "--client-port", show clientPort, "--server-port", show serverPort]
+    devArgs = unwords ["dev", "--client-port", show clientPort, "--server-port", show serverPort]
 
     isPortListening :: Int -> ShellCommand
     isPortListening port = "lsof -ti tcp:" ++ show port ++ " -sTCP:LISTEN > /dev/null"

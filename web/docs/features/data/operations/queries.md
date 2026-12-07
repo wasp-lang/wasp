@@ -6,6 +6,7 @@ description: "Use Queries to fetch data in a Wasp app: declare a query in the sp
 
 import { CardLink } from '@site/src/components/CardLink';
 import SuperjsonNote from './_superjson-note.md';
+import NoTimeoutNote from './_no-timeout-note.md';
 import ReferencingCodeFromSrcNote from '../../../_referencing-code-from-src-note.md';
 
 # Queries
@@ -252,6 +253,8 @@ Wasp authenticates the logged-in user in the background.
     You only need to specify the Query's type in its server-side definition, and the client code will automatically know its API payload types.
   </TabItem>
 </Tabs>
+
+<NoTimeoutNote operation="Query" />
 
 #### Using Queries on the server
 
