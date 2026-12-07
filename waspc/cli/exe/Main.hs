@@ -37,7 +37,7 @@ import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Console (Console (..), initConsole)
+import Wasp.Cli.Console (Console (..), newConsoleViaShell)
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -51,7 +51,7 @@ import Wasp.Version (waspVersion)
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- initConsole shell Stdout
+  console <- newConsoleViaShell shell Stdout
   runWaspCli shell console `E.catch` handleInternalErrors console
 
 runWaspCli :: Shell -> Console -> IO ()
@@ -112,7 +112,7 @@ runWaspCli shell console = do
     Command.Call.Show showArgs -> do
       -- The command's stdout holds its result, which another program might
       -- read, so everything Wasp says to the user goes to stderr.
-      stderrConsole <- initConsole shell Stderr
+      stderrConsole <- newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> runCommand console news
     Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction

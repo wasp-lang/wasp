@@ -1,6 +1,6 @@
 module Wasp.Cli.Console
   ( Console (..),
-    initConsole,
+    newConsoleViaShell,
     PromptInputEnded (..),
   )
 where
@@ -24,8 +24,8 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: Shell -> OutputStream -> IO Console
-initConsole shell messageStream = do
+newConsoleViaShell :: Shell -> OutputStream -> IO Console
+newConsoleViaShell shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
