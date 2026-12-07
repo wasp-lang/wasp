@@ -1,7 +1,8 @@
 module Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     withDevStatusHandle,
-    updateDevStatus,
+    recordDevUrls,
+    recordWatcherEvent,
     readDevStatus,
   )
 where
@@ -11,15 +12,19 @@ import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
-import Wasp.Cli.DevStatus.Data (DevStatus)
+import Wasp.Cli.DevStatus.Data (DevStatus, makeInitialDevStatus)
+import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File
   ( devStatusLockFileInWaspProjectDir,
     readDevStatusFile,
     removeDevStatusFile,
     writeDevStatusFile,
   )
+import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
+import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
+import Wasp.Cli.WatcherEvent (WatcherEvent)
 import Wasp.Project.Common (WaspProjectDir)
 
 data DevStatusHandle = DevStatusHandle
@@ -36,15 +41,16 @@ withDevStatusHandle ::
   (MonadIO m, MonadMask m) =>
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
-  DevStatus ->
+  WaspProcessId ->
   (DevStatusHandle -> m a) ->
   m a
-withDevStatusHandle _projectLock waspProjectDir initialDevStatus action =
+withDevStatusHandle _projectLock waspProjectDir pid action =
   withStatusFile $
     FileLock.withFileLock lockFilePath $ \_devStatusLock -> do
       devStatusMVar <- liftIO $ newMVar initialDevStatus
       action $ DevStatusHandle waspProjectDir devStatusMVar
   where
+    initialDevStatus = makeInitialDevStatus pid
     lockFilePath = waspProjectDir </> devStatusLockFileInWaspProjectDir
 
     -- Outer bracket writes fresh status before taking the lock and deletes it
@@ -53,6 +59,12 @@ withDevStatusHandle _projectLock waspProjectDir initialDevStatus action =
       bracket_
         (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
         (liftIO $ removeDevStatusFile waspProjectDir)
+
+recordDevUrls :: DevStatusHandle -> DevUrls -> IO ()
+recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDevUrls
+
+recordWatcherEvent :: DevStatusHandle -> WatcherEvent -> IO ()
+recordWatcherEvent devStatusHandle = updateDevStatus devStatusHandle . Data.recordWatcherEvent
 
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =
