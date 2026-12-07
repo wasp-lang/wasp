@@ -27,7 +27,7 @@ import qualified Wasp.Node.Version as NodeVersion
 -- Require that Wasp supports the project's package manager, and that it and
 -- the Node.js installed on the user's machine meet Wasp's version requirements.
 -- Any command that runs Node.js (compilation, running the generated app,
--- Prisma, the deploy/studio packages, ...) should require this so the user
+-- Prisma, the @deploy@/@studio@ packages, ...) should require this so the user
 -- gets a clear error early on.
 data ValidNodeAndProjectPackageManager = ValidNodeAndProjectPackageManager deriving (Typeable)
 
@@ -39,7 +39,7 @@ instance Requirable ValidNodeAndProjectPackageManager where
 
 -- | For commands that run outside of a Wasp project.
 --
--- Like 'ValidNodeAndProjectPackageManager', but for e.g. `wasp new`.
+-- Like 'ValidNodeAndProjectPackageManager', but for e.g. @wasp new@.
 -- The package manager is the one that started the Wasp CLI, or a default
 -- one if unknown, like if it was invoked with global Wasp CLI.
 newtype ValidNodeAndInvokingPackageManager = ValidNodeAndInvokingPackageManager PackageManager deriving (Typeable)
