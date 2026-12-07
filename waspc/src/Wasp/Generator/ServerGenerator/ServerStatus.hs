@@ -39,8 +39,10 @@ transitionServerStatus event currentStatus = case (event, currentStatus) of
   (ServerStarted compileStartTime, _) -> ServerRunning compileStartTime
   (ServerCompileFailed, _) -> ServerDown CompileFailed
   (ServerBundleFailed, _) -> ServerDown BundleFailed
-  -- A crashed server's job can still be finishing when a NoChange compile arrives.
+  -- Only a running server accepts a newer compile timestamp; otherwise a late
+  -- event after a crash could flip status from ServerDown back to ServerRunning.
   (RunningServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
-  -- While bundling a replacement (ServerUpdating), the old process exiting is already handled.
+  -- Only a running server's exit marks it down; if status is already ServerUpdating,
+  -- this exit arrived late from the previous server being replaced.
   (ServerExited exitCode, ServerRunning _) -> ServerDown $ ProcessExited exitCode
   (_, otherStatus) -> otherStatus
