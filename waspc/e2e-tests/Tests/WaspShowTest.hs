@@ -2,11 +2,15 @@
 
 module Tests.WaspShowTest (waspShowTest) where
 
+import qualified Data.Aeson as Aeson
+import qualified Data.ByteString.Lazy.Char8 as BLC
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, (~&&))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -41,7 +45,10 @@ waspShowTest =
                   -- when nothing holds .dev-status.lock.
                   return $
                     "mkdir -p .wasp"
-                      ~&& "printf '{\"pid\":999999999,\"urls\":null,\"generatedApp\":\"UpToDate\"}' > .wasp/dev-status.json",
+                      ~&& ( "printf %s '"
+                              ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate})
+                              ++ "' > .wasp/dev-status.json"
+                          ),
                   return waspCliShowStatusFails
                 ]
             ]

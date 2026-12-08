@@ -20,7 +20,8 @@ import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | This is a blocking action, that will start the processes that run web app and server.
---   It will run until the web app exits. The server is kept up to date with the events sent to the given inbox.
+--   It will run until the web app exits. The server is kept up to date with the events sent to the given inbox,
+--   and reports status changes via 'onServerStatus'.
 --   It also receives 'onJobsQuietDown' IO action, which it executes every time all the processes
 --   go quiet (don't produce any stdout/err) for some time (5s), after they have previously
 --   produced some output.

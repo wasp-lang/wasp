@@ -7,11 +7,12 @@ module Wasp.Generator.ServerGenerator.ServerStatus
     ServerLifecycleEvent (..),
     initialServerStatus,
     transitionServerStatus,
+    serverDownReasonJsonPairs,
   )
 where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
-import Data.Aeson.Types (Parser)
+import Data.Aeson.Types (Pair, Parser)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
@@ -27,16 +28,19 @@ data ServerDownReason = CompileFailed | BundleFailed | ProcessExited ExitCode
   deriving (Show, Eq)
 
 instance ToJSON ServerDownReason where
-  toJSON = \case
-    CompileFailed -> object ["reason" .= ("CompileFailed" :: String)]
-    BundleFailed -> object ["reason" .= ("BundleFailed" :: String)]
-    ProcessExited ExitSuccess -> object ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
-    ProcessExited (ExitFailure code) -> object ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
+  toJSON = object . serverDownReasonJsonPairs
+
+serverDownReasonJsonPairs :: ServerDownReason -> [Pair]
+serverDownReasonJsonPairs = \case
+  CompileFailed -> ["reason" .= ("CompilationFailed" :: String)]
+  BundleFailed -> ["reason" .= ("BundleFailed" :: String)]
+  ProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
+  ProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
 
 instance FromJSON ServerDownReason where
   parseJSON = withObject "ServerDownReason" $ \obj ->
     (obj .: "reason" :: Parser String) >>= \case
-      "CompileFailed" -> return CompileFailed
+      "CompilationFailed" -> return CompileFailed
       "BundleFailed" -> return BundleFailed
       "ProcessExited" -> ProcessExited . toExitCode <$> obj .: "exitCode"
       reason -> fail $ "Unknown server down reason: " ++ reason
