@@ -92,6 +92,13 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
+- `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
+- Running a command that doesn't exist (e.g. `wasp foo`) now shows an error that names it and points to `wasp help`, instead of printing the whole usage. Running `wasp` or `wasp db` without a command prints the usage and exits with `0`. ([#5655](https://github.com/wasp-lang/wasp/pull/5655))
+- The Wasp CLI now says when it starts a step of a compile (e.g. `Installing npm dependencies...`), not only when the step ends. ([#5558](https://github.com/wasp-lang/wasp/pull/5558))
+- `wasp install` now says when it starts installing the npm dependencies and when it's done. ([#5613](https://github.com/wasp-lang/wasp/pull/5613))
+- `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
+- The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
+- When a step fails, the Wasp CLI now says so on a line of its own, marked with `✖` (e.g. `✖ Compilation failed`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
 
 ### 📖 Documentation
 
