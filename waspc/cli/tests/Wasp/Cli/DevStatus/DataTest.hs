@@ -9,7 +9,8 @@ import Wasp.Cli.DevStatus.Data
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
-import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
+import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
+import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
@@ -40,6 +41,11 @@ spec_DevStatusData = do
       let failed = recordWatcherEvent (Compiled FailedCompile) compiling
       failed.generatedApp `shouldBe` CompilationFailed
 
+      let compileChanges = CompileChanges compileTime [] []
+          succeeded = recordWatcherEvent (Compiled $ SuccessfulCompile testRunConfig compileChanges) failed
+      succeeded.generatedApp `shouldBe` UpToDate
+      succeeded.lastSuccessfulCompileStartedAt `shouldBe` Just compileTime
+
   describe "isServerUpToDate" $ do
     it "is true for a running server before the first recompile" $
       isServerUpToDate (devStatusWith UpToDate Nothing $ ServerRunning compileTime) `shouldBe` True
@@ -56,3 +62,11 @@ spec_DevStatusData = do
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp lastSuccessfulCompileStartedAt serverStatus =
       recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastSuccessfulCompileStartedAt}
+    testRunConfig =
+      ProjectRunConfig
+        { clientUrl = makeLocalUrl 3000 Nothing,
+          serverUrl = makeLocalUrl 3001 Nothing,
+          clientPort = 3000,
+          serverPort = 3001,
+          databaseUrl = Nothing
+        }
