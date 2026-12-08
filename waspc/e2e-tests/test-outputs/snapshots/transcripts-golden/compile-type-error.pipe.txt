@@ -12,7 +12,7 @@
 
 [  Wasp  ] <output>
 ✖ Failed to type-check user code
-✖ Compilation failed
+✖ Compilation failed: 1 error
 ! ERROR: User code type-check failed with exit code: 2
 [stderr]
 [  Wasp !] <output>
