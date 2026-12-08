@@ -48,7 +48,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
       E.throwError
         $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
         $ unlines
-        $ additionalInfoLines devDbSpec
+        $ devDbInfoLines devDbSpec
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.
@@ -162,8 +162,13 @@ throwIfDockerIsNotAvailable = do
 additionalInfoLines :: Dev.Postgres.DevDbSpec -> [String]
 additionalInfoLines devDbSpec =
   [ "",
-    "Additional info:",
-    " ℹ Connection URL, in case you might want to connect with external tools:",
+    "Additional info:"
+  ]
+    <> devDbInfoLines devDbSpec
+
+devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
+devDbInfoLines devDbSpec =
+  [ " ℹ Connection URL, in case you might want to connect with external tools:",
     "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
     " ℹ Database data is persisted in a Docker volume with the following name"
       <> " (useful to know if you will want to delete it at some point):",
