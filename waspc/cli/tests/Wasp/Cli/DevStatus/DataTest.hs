@@ -7,11 +7,8 @@ import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
-import qualified Wasp.Cli.WatcherEvent as WatcherEvent
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..))
-import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
@@ -28,25 +25,20 @@ spec_DevStatusData = do
         ServerDown $ ServerProcessExited ExitSuccess,
         ServerDown $ ServerProcessExited $ ExitFailure 1
       ]
-  describe "recordWatcherEvent" $ do
-    it "transitions generatedApp across watcher events" $ do
-      let upToDate = recordWatcherEvent WatcherEvent.WatchStarted $ makeInitialDevStatus 42
+  describe "recordGeneratedAppStatus" $ do
+    it "updates generatedApp status" $ do
+      let upToDate = recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 42
       upToDate.generatedApp `shouldBe` UpToDate
 
-      let unchanged = recordWatcherEvent (WatcherEvent.FileChanged compileTime) upToDate
-      unchanged.generatedApp `shouldBe` UpToDate
-
-      let compiling = recordWatcherEvent WatcherEvent.RecompileTriggered unchanged
+      let compiling = recordGeneratedAppStatus Compiling upToDate
       compiling.generatedApp `shouldBe` Compiling
 
-      let failed = recordWatcherEvent WatcherEvent.CompileFailed compiling
+      let failed = recordGeneratedAppStatus CompilationFailed compiling
       failed.generatedApp `shouldBe` CompilationFailed
 
-    it "updates generatedApp, compile timestamp, and database atomically on CompileSucceeded" $ do
-      let compileChanges = CompileChanges compileTime [] []
-          updated =
-            recordWatcherEvent (WatcherEvent.CompileSucceeded testRunConfig compileChanges $ DbNeedsMigration SchemaChanged) $
-              makeInitialDevStatus 42
+  describe "recordCompileSucceeded" $ do
+    it "updates generatedApp, compile timestamp, and database atomically" $ do
+      let updated = recordCompileSucceeded compileTime (DbNeedsMigration SchemaChanged) $ makeInitialDevStatus 42
       updated.generatedApp `shouldBe` UpToDate
       updated.lastSuccessfulCompileStartedAt `shouldBe` Just compileTime
       updated.database `shouldBe` Just (DbNeedsMigration SchemaChanged)
@@ -67,11 +59,3 @@ spec_DevStatusData = do
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp lastSuccessfulCompileStartedAt serverStatus =
       recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastSuccessfulCompileStartedAt}
-    testRunConfig =
-      ProjectRunConfig
-        { clientUrl = makeLocalUrl 3000 Nothing,
-          serverUrl = makeLocalUrl 3001 Nothing,
-          clientPort = 3000,
-          serverPort = 3001,
-          databaseUrl = Nothing
-        }

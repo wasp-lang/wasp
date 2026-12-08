@@ -8,9 +8,9 @@ import Network.URI (parseURI)
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDbMigrationStatus, recordDevUrls, recordServerStatus, recordWatcherEvent)
+import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDbMigrationStatus, recordDevUrls, recordGeneratedAppStatus, recordServerStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
-import qualified Wasp.Cli.WatcherEvent as WatcherEvent
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
@@ -21,7 +21,7 @@ spec_ShowStatus = do
       let devStatus =
             recordDbMigrationStatus DbUpToDate
               $ recordServerStatus (ServerRunning compileTime)
-              $ recordWatcherEvent WatcherEvent.WatchStarted
+              $ recordGeneratedAppStatus UpToDate
               $ recordDevUrls devUrls
               $ makeInitialDevStatus 42
       Aeson.decode
@@ -40,7 +40,7 @@ spec_ShowStatus = do
       let devStatus =
             recordDbMigrationStatus (DbNeedsMigration SchemaChanged)
               $ recordServerStatus (ServerRunning compileTime)
-              $ recordWatcherEvent WatcherEvent.WatchStarted
+              $ recordGeneratedAppStatus UpToDate
               $ makeInitialDevStatus 42
       Aeson.decode
         "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\
@@ -51,7 +51,7 @@ spec_ShowStatus = do
       let devStatus =
             recordDbMigrationStatus DbMigrationCheckFailed
               $ recordServerStatus (ServerRunning compileTime)
-              $ recordWatcherEvent WatcherEvent.WatchStarted
+              $ recordGeneratedAppStatus UpToDate
               $ makeInitialDevStatus 42
       Aeson.decode
         "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\
@@ -63,7 +63,7 @@ spec_ShowStatus = do
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
                   recordServerStatus (ServerDown downReason)
-                    $ recordWatcherEvent WatcherEvent.WatchStarted
+                    $ recordGeneratedAppStatus UpToDate
                     $ makeInitialDevStatus 42
             Aeson.decode
               ( "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\"server\":"

@@ -2,7 +2,8 @@ module Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     withDevStatusHandle,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
+    recordCompileSucceeded,
     recordServerStatus,
     recordDbMigrationStatus,
     readDevStatus,
@@ -13,6 +14,7 @@ import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
+import Data.Time.Clock (UTCTime)
 import StrongPath (Abs, Dir, Path', (</>))
 import Wasp.Cli.DevStatus.Data (DevStatus, makeInitialDevStatus)
 import qualified Wasp.Cli.DevStatus.Data as Data
@@ -22,11 +24,11 @@ import Wasp.Cli.DevStatus.File
     removeDevStatusFile,
     writeDevStatusFile,
   )
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
-import Wasp.Cli.WatcherEvent (WatcherEvent)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
 import Wasp.Project.Common (WaspProjectDir)
@@ -67,8 +69,12 @@ withDevStatusHandle _projectLock waspProjectDir pid action =
 recordDevUrls :: DevStatusHandle -> DevUrls -> IO ()
 recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDevUrls
 
-recordWatcherEvent :: DevStatusHandle -> WatcherEvent -> IO ()
-recordWatcherEvent devStatusHandle = updateDevStatus devStatusHandle . Data.recordWatcherEvent
+recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
+recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordGeneratedAppStatus
+
+recordCompileSucceeded :: DevStatusHandle -> UTCTime -> DbMigrationStatus -> IO ()
+recordCompileSucceeded devStatusHandle compileStartTime =
+  updateDevStatus devStatusHandle . Data.recordCompileSucceeded compileStartTime
 
 recordServerStatus :: DevStatusHandle -> ServerStatus -> IO ()
 recordServerStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordServerStatus
@@ -82,7 +88,6 @@ updateDevStatus devStatusHandle updateStatus =
   -- overwriting each other's changes, in the value and in the file.
   modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
     let updatedDevStatus = updateStatus devStatus
-    -- Updates come for every file change, and most of them change nothing.
     when (updatedDevStatus /= devStatus) $
       writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
     return updatedDevStatus
