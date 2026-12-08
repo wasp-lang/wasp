@@ -170,31 +170,31 @@ checkDbMigrationStatus :: WriteOutput -> [EnvVar] -> AppSpec -> Path' Abs (Dir G
 checkDbMigrationStatus writeOutput envVars spec generatedAppDir = do
   dbSchemaChecksumFileExists <- IOUtil.doesFileExist dbSchemaChecksumFp
   if dbSchemaChecksumFileExists
-    then checkIfSchemaMatchesChecksum dbSchemaFp dbSchemaChecksumFp
+    then checkDbMigrationStatusFromChecksum dbSchemaFp dbSchemaChecksumFp
     else
       if entitiesExist
-        then checkIfProjectMatchesDb writeOutput envVars generatedAppDir
+        then checkDbMigrationStatusAgainstDb writeOutput envVars generatedAppDir
         else return DbUpToDate
   where
     dbSchemaFp = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaFileInGeneratedAppDir
     dbSchemaChecksumFp = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir
     entitiesExist = hasEntities spec
 
-checkIfSchemaMatchesChecksum ::
+checkDbMigrationStatusFromChecksum ::
   Path' Abs (File Wasp.Generator.DbGenerator.Common.PrismaDbSchema) ->
   Path' Abs (File Wasp.Generator.DbGenerator.Common.DbSchemaChecksumOnLastDbConcurrenceFile) ->
   IO DbMigrationStatus
-checkIfSchemaMatchesChecksum dbSchemaFileAbs dbschemachecksumfile =
+checkDbMigrationStatusFromChecksum dbSchemaFileAbs dbSchemaChecksumFile =
   ifM
-    (checksumFileMatchesSchema dbSchemaFileAbs dbschemachecksumfile)
+    (checksumFileMatchesSchema dbSchemaFileAbs dbSchemaChecksumFile)
     (return DbUpToDate)
     (return $ DbNeedsMigration SchemaChanged)
 
 -- | Checks if the project (schema and migrations) matches the DB state.
--- Returns DbUpToDate if it matches, and DbNeedsMigration reason if e.g.
--- they differ, or the DB does not exist yet, etc.
-checkIfProjectMatchesDb :: WriteOutput -> [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> IO DbMigrationStatus
-checkIfProjectMatchesDb writeOutput envVars generatedAppDir = do
+-- Returns DbUpToDate if it matches, DbNeedsMigration if they differ or the DB
+-- does not exist yet, or DbMigrationCheckFailed if the check could not run.
+checkDbMigrationStatusAgainstDb :: WriteOutput -> [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> IO DbMigrationStatus
+checkDbMigrationStatusAgainstDb writeOutput envVars generatedAppDir = do
   schemaDbMatch <- DbOps.checkIfSchemaMatchesDb writeOutput envVars generatedAppDir
   case schemaDbMatch of
     DbOps.SchemaMatchesDb -> do
@@ -215,7 +215,7 @@ checkIfProjectMatchesDb writeOutput envVars generatedAppDir = do
     -- If db match check failed we don't really know what is the issue so we
     -- suggest they call db migrate-dev and get more info.
     DbOps.SchemaDbMatchCheckFailed ->
-      return $ DbNeedsMigration CheckFailed
+      return DbMigrationCheckFailed
 
 generatePrismaClient :: WriteOutput -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorError)
 generatePrismaClient writeOutput spec generatedAppDir = do
