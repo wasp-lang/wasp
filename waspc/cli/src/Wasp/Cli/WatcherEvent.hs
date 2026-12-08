@@ -6,6 +6,7 @@ where
 
 import Data.Time.Clock (UTCTime)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 data WatcherEvent
@@ -16,6 +17,7 @@ data WatcherEvent
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
     ChangeDetected
   | Compiled CompileOutcome
+  | DbMigrationChecked DbMigrationStatus
 
 generatedAppStatusAfter :: WatcherEvent -> Maybe GeneratedAppStatus
 generatedAppStatusAfter = \case
@@ -24,3 +26,4 @@ generatedAppStatusAfter = \case
   ChangeDetected -> Just Compiling
   Compiled (SuccessfulCompile _ _) -> Just UpToDate
   Compiled FailedCompile -> Just CompilationFailed
+  DbMigrationChecked _ -> Nothing

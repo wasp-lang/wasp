@@ -4,6 +4,7 @@ module Wasp.Cli.DevStatus.Handle
     recordDevUrls,
     recordWatcherEvent,
     recordServerStatus,
+    recordDbMigrationStatus,
     readDevStatus,
   )
 where
@@ -26,6 +27,7 @@ import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.WatcherEvent (WatcherEvent)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -70,6 +72,9 @@ recordWatcherEvent devStatusHandle = updateDevStatus devStatusHandle . Data.reco
 
 recordServerStatus :: DevStatusHandle -> ServerStatus -> IO ()
 recordServerStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordServerStatus
+
+recordDbMigrationStatus :: DevStatusHandle -> DbMigrationStatus -> IO ()
+recordDbMigrationStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordDbMigrationStatus
 
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =

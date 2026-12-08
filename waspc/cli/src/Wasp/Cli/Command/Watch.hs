@@ -23,7 +23,7 @@ import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, checkDbMigrationStatus, compileResultWarningsAndErrors)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 
@@ -141,9 +141,11 @@ watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunC
       console.reporter.send $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        Left _ -> return []
+      (maybeDbMigrationStatus, dbWarnings) <- case _compileOutcome compileResult of
+        Right appSpec -> do
+          (dbMigrationStatus, warnings') <- checkDbMigrationStatus console.writeRawOutput appSpec outDir
+          return (Just dbMigrationStatus, warnings')
+        Left _ -> return (Nothing, [])
       let warnings = compileWarnings ++ dbWarnings
 
       reportCompilationResult console.reporter (warnings, errors)
@@ -164,6 +166,7 @@ watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunC
           return FailedCompile
       updateOngoingCompilationResultMVar (warnings, errors)
       onWatcherEvent $ Compiled compileOutcome
+      mapM_ (onWatcherEvent . DbMigrationChecked) maybeDbMigrationStatus
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

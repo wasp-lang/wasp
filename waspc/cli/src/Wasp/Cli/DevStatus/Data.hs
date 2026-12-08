@@ -8,6 +8,7 @@ module Wasp.Cli.DevStatus.Data
     recordDevUrls,
     recordWatcherEvent,
     recordServerStatus,
+    recordDbMigrationStatus,
   )
 where
 
@@ -18,6 +19,7 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingG
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 
@@ -29,6 +31,8 @@ data DevStatus = DevStatus
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
+    -- | 'Nothing' until the initial database migration check finishes.
+    database :: Maybe DbMigrationStatus,
     -- | 'Nothing' until the first successful recompile.
     lastSuccessfulCompileStartedAt :: Maybe UTCTime
   }
@@ -41,6 +45,7 @@ makeInitialDevStatus pid =
       urls = Nothing,
       generatedApp = startingGeneratedAppStatus,
       server = initialServerStatus,
+      database = Nothing,
       lastSuccessfulCompileStartedAt = Nothing
     }
 
@@ -58,6 +63,8 @@ recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
 recordWatcherEvent watcherEvent devStatus = case watcherEvent of
   Compiled (SuccessfulCompile _ compileChanges) ->
     withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
+  DbMigrationChecked dbMigrationStatus ->
+    devStatus {database = Just dbMigrationStatus}
   _ -> withGeneratedAppStatus
   where
     withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
@@ -66,3 +73,6 @@ recordWatcherEvent watcherEvent devStatus = case watcherEvent of
 
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
 recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}
+
+recordDbMigrationStatus :: DbMigrationStatus -> DevStatus -> DevStatus
+recordDbMigrationStatus dbMigrationStatus devStatus = devStatus {database = Just dbMigrationStatus}

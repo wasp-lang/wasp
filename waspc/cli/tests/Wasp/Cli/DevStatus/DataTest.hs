@@ -12,6 +12,7 @@ import Wasp.Cli.DevStatus.Data
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
@@ -19,14 +20,40 @@ spec_DevStatusData :: Spec
 spec_DevStatusData = do
   it "encodes StatusReport to the JSON that `wasp show status --json` prints" $ do
     let devStatus =
-          recordServerStatus (ServerRunning compileTime)
+          recordDbMigrationStatus DbUpToDate
+            $ recordServerStatus (ServerRunning compileTime)
             $ recordWatcherEvent WatchStarted
             $ recordDevUrls devUrls
             $ makeInitialDevStatus 42
     Aeson.decode
       "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"UpToDate\",\
-      \\"server\":{\"status\":\"Running\",\"upToDate\":true}}"
+      \\"server\":{\"status\":\"Running\",\"upToDate\":true},\"database\":{\"status\":\"UpToDate\"}}"
       `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+
+  it "encodes database NeedsMigration reason in StatusReport JSON" $ do
+    let devStatus =
+          recordDbMigrationStatus (DbNeedsMigration SchemaChanged)
+            $ recordServerStatus (ServerRunning compileTime)
+            $ recordWatcherEvent WatchStarted
+            $ makeInitialDevStatus 42
+    Aeson.decode
+      "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\
+      \\"server\":{\"status\":\"Running\",\"upToDate\":true},\"database\":{\"status\":\"NeedsMigration\",\"reason\":\"SchemaChanged\"}}"
+      `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+
+  describe "decodes what it encodes, for each database migration status" $
+    mapM_
+      ( \dbStatus -> it (show dbStatus) $ do
+          let devStatus = recordDbMigrationStatus dbStatus $ makeInitialDevStatus 42
+          Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
+      )
+      [ DbUpToDate,
+        DbNeedsMigration SchemaChanged,
+        DbNeedsMigration UnappliedMigrations,
+        DbNeedsMigration SchemaDiffersFromDb,
+        DbNeedsMigration DbDoesNotExist,
+        DbNeedsMigration CheckFailed
+      ]
 
   describe "decodes what it encodes, for each server status" $
     mapM_
@@ -55,6 +82,10 @@ spec_DevStatusData = do
 
       let failed = recordWatcherEvent (Compiled FailedCompile) compiling
       failed.generatedApp `shouldBe` CompilationFailed
+
+    it "updates database status on DbMigrationChecked" $ do
+      let needsMigration = recordWatcherEvent (DbMigrationChecked $ DbNeedsMigration SchemaChanged) $ makeInitialDevStatus 42
+      needsMigration.database `shouldBe` Just (DbNeedsMigration SchemaChanged)
 
   describe "isServerUpToDate" $ do
     it "is true for a running server before the first recompile" $
