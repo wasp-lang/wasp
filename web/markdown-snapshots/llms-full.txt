@@ -11397,7 +11397,7 @@ Some Wasp features need extra packages, like `lucia` for auth. You install them 
 If you forget one, Wasp stops with an error that names the package and the command:
 
 ```
-Your app uses jobs, so it needs pg-boss. Run `npm install pg-boss@^8.4.2`.
+Your app is missing packages for jobs. Run `npm install pg-boss@^8.4.2`.
 ```
 
 #### Overriding Wasp's Dependencies (Advanced)
