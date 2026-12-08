@@ -58,6 +58,7 @@ main = withUtf8 $ do
 
   args <- getArgs
   let commandCall = case args of
+        [] -> Command.Call.Help
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
         ("new" : newArgs) -> Command.Call.New newArgs
         ("dev" : devArgs) -> Command.Call.Dev devArgs
@@ -118,7 +119,7 @@ main = withUtf8 $ do
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
     Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
     Command.Call.Help -> runCommand console printUsage
-    Command.Call.Unknown unknownArgs -> runCommand console $ throwUnknownCommandError unknownArgs usage
+    Command.Call.Unknown _ -> runCommand console $ throwUnknownCommandError usage
   -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
@@ -149,10 +150,8 @@ setDefaultCliEnvVars = do
       [ ("PRISMA_HIDE_UPDATE_MESSAGE", "true")
       ]
 
-throwUnknownCommandError :: [String] -> String -> Command a
-throwUnknownCommandError unknownArgs commandsUsage = throwError $ CommandError errorTitle commandsUsage
-  where
-    errorTitle = if null unknownArgs then "No command given" else "Unknown command"
+throwUnknownCommandError :: String -> Command a
+throwUnknownCommandError commandsUsage = throwError $ CommandError "Unknown command" commandsUsage
 
 printUsage :: Command ()
 printUsage = cliWriteLineC usage
@@ -233,6 +232,7 @@ printVersion = do
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?
 dbCli :: Console -> [String] -> IO ()
 dbCli console args = case args of
+  [] -> runCommand console printDbUsage
   [helpArg] | isHelpArg helpArg -> runCommand console printDbUsage
   -- These commands don't require an existing and running database.
   "start" : startArgs -> runCommand console $ Command.Db.Start.start startArgs
@@ -241,7 +241,7 @@ dbCli console args = case args of
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
   "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
   "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args dbUsage
+  _unknownDbCommand -> runCommand console $ throwUnknownCommandError dbUsage
 
 printDbUsage :: Command ()
 printDbUsage = cliWriteLineC dbUsage
