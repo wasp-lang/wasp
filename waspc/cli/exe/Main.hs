@@ -4,6 +4,7 @@ import Control.Concurrent (threadDelay)
 import qualified Control.Concurrent.Async as Async
 import qualified Control.Exception as E
 import Control.Monad (void)
+import Control.Monad.Except (throwError)
 import Data.Char (isSpace)
 import Data.List (intercalate)
 import Data.String (fromString)
@@ -11,7 +12,7 @@ import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
 import System.Exit (exitFailure)
-import Wasp.Cli.Command (Command, runCommand)
+import Wasp.Cli.Command (Command, CommandError (..), runCommand)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -124,7 +125,7 @@ runWaspCli shell console = do
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
     Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
     Command.Call.Help -> runCommand console printUsage
-    Command.Call.Unknown _ -> runCommand console printUsage >> exitFailure
+    Command.Call.Unknown unknownArgs -> runCommand console $ throwUnknownCommandError unknownArgs usage
   -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
@@ -160,10 +161,17 @@ setDefaultCliEnvVars = do
       [ ("PRISMA_HIDE_UPDATE_MESSAGE", "true")
       ]
 
-{- ORMOLU_DISABLE -}
+throwUnknownCommandError :: [String] -> String -> Command a
+throwUnknownCommandError unknownArgs commandsUsage = throwError $ CommandError errorTitle commandsUsage
+  where
+    errorTitle = if null unknownArgs then "No command given" else "Unknown command"
+
 printUsage :: Command ()
-printUsage =
-  cliWriteLineC $
+printUsage = cliWriteLineC usage
+
+{- ORMOLU_DISABLE -}
+usage :: String
+usage =
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp <command> [command-args]",
@@ -245,12 +253,14 @@ dbCli console args = case args of
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
   "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
   "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> runCommand console printDbUsage >> exitFailure
+  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args dbUsage
+
+printDbUsage :: Command ()
+printDbUsage = cliWriteLineC dbUsage
 
 {- ORMOLU_DISABLE -}
-printDbUsage :: Command ()
-printDbUsage =
-  cliWriteLineC $
+dbUsage :: String
+dbUsage =
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp db <command> [command-args]",
