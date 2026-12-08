@@ -15,17 +15,17 @@ import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
+import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Watch (WatcherEvent (..), watch)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
-import qualified Wasp.Cli.ProjectLock.Data as WatcherStatus
+import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
@@ -134,11 +134,11 @@ handleWatcherEvent ::
   IO ()
 handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    setWatcherStatus projectLock WatcherStatus.UpToDate
+    setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   RecompileTriggered ->
-    setWatcherStatus projectLock WatcherStatus.Compiling
+    setWatcherStatus projectLock Compiling
   Recompiled compileStartTime changedProjectFiles compileResult -> do
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
         notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
@@ -161,13 +161,13 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
         notifyRecompileOutcome
           warnings
           (Msg.Success "Recompilation on file change succeeded.")
-          WatcherStatus.UpToDate
+          UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ ->
         notifyRecompileOutcome
           compileWarnings
           (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          WatcherStatus.CompilationFailed
+          CompilationFailed
           ServerGenerator.Start.FailedCompile
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()

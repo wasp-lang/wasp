@@ -1,4 +1,4 @@
-module Wasp.Cli.Command.Watch
+module Wasp.Cli.Command.Dev.Watch
   ( watch,
     WatcherEvent (..),
   )
@@ -43,7 +43,7 @@ data WatcherEvent
 -- @outDir@. It will defer recompilation until no new change was detected for
 -- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
 -- It reports watch startup, file changes, triggered recompiles, and finished
--- recompiles to 'onWatcherEvent'.
+-- recompiles to @onWatcherEvent@.
 watch ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
