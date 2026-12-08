@@ -21,9 +21,9 @@ data ServerDownReason = CompileFailed | BundleFailed | ProcessExited ExitCode
   deriving (Show, Eq)
 
 data ServerLifecycleEvent
-  = UpdateStarted
+  = ServerUpdateStarted
   | ServerStarted UTCTime
-  | RunningServerUpToDate UTCTime
+  | ServerUpToDate UTCTime
   | ServerCompileFailed
   | ServerBundleFailed
   | ServerExited ExitCode
@@ -35,13 +35,13 @@ initialServerStatus = ServerUpdating
 
 transitionServerStatus :: ServerLifecycleEvent -> ServerStatus -> ServerStatus
 transitionServerStatus event currentStatus = case (event, currentStatus) of
-  (UpdateStarted, _) -> ServerUpdating
+  (ServerUpdateStarted, _) -> ServerUpdating
   (ServerStarted compileStartTime, _) -> ServerRunning compileStartTime
   (ServerCompileFailed, _) -> ServerDown CompileFailed
   (ServerBundleFailed, _) -> ServerDown BundleFailed
   -- Only a running server accepts a newer compile timestamp. Otherwise a late
   -- event after a crash could flip status from ServerDown back to ServerRunning.
-  (RunningServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
+  (ServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
   -- Only a running server's exit marks it down. If status is already ServerUpdating,
   -- this exit arrived late from the previous server being replaced.
   (ServerExited exitCode, ServerRunning _) -> ServerDown $ ProcessExited exitCode

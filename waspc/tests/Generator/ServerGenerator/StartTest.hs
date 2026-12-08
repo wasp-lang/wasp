@@ -326,8 +326,8 @@ withServerFixtureObservingOutput onOutputChunk serverScript test = do
         Job.run writeOutput
           $ Job.captureOutput
           $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk) >> onOutputChunk chunk)
-          $ startServer reportServerStatus projectRunConfig generatedAppDir inbox
-      reportServerStatus serverStatus =
+          $ startServer recordServerStatus projectRunConfig generatedAppDir inbox
+      recordServerStatus serverStatus =
         atomicModifyIORef' serverStatuses $ \statuses -> (statuses ++ [serverStatus], ())
   withAsync
     runController
