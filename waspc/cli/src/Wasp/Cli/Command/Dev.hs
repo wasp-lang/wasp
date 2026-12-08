@@ -143,6 +143,7 @@ handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar m
     DevStatus.recordGeneratedAppStatus devStatusHandle Compiling
   Recompiled compileStartTime changedProjectFiles compileResult -> do
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        notifyRecompileOutcome :: [CompileWarning] -> Msg.Message -> IO () -> ServerGenerator.Start.CompileOutcome -> IO ()
         notifyRecompileOutcome warnings statusMessage recordStatus compileOutcome = do
           reportCompilationResult console.reporter (warnings, errors)
           console.reporter.send statusMessage
