@@ -165,7 +165,7 @@ setDefaultCliEnvVars = do
 throwUnknownCommandError :: [String] -> String -> Command a
 throwUnknownCommandError unknownArgs commandsUsage = throwError $ CommandError errorTitle commandsUsage
   where
-    errorTitle = "Unknown command `" ++ unwords ("wasp" : unknownArgs) ++ "`"
+    errorTitle = "Unknown command `" ++ unwords unknownArgs ++ "`"
 
 printUsage :: Command ()
 printUsage = cliWriteLineC usage
@@ -255,7 +255,7 @@ dbCli console args = case args of
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
   "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
   "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> runCommand console $ throwUnknownCommandError ("db" : args) dbUsage
+  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args dbUsage
 
 printDbUsage :: Command ()
 printDbUsage = cliWriteLineC dbUsage
