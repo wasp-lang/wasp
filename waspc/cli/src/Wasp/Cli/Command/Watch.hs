@@ -94,7 +94,7 @@ watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunC
         else do
           -- Even though we wait for a quiet period before triggering the
           -- recompile, the app is already out of date, so we notify right away.
-          onWatcherEvent ChangeDetected
+          onWatcherEvent RecompileTriggered
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events

@@ -134,7 +134,7 @@ reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
         Just $ ServerGenerator.Start.Compiled $ ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges
       CompileFailed -> Just $ ServerGenerator.Start.Compiled ServerGenerator.Start.FailedCompile
       WatchStarted -> Nothing
-      ChangeDetected -> Nothing
+      RecompileTriggered -> Nothing
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

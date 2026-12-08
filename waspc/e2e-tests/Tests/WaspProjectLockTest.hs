@@ -95,7 +95,7 @@ waspProjectLockTest =
                 [ -- The db command won't compile the project while the lock
                   -- is held, so the generated app must already be there.
                   waspCliCompile,
-                  return "rm -f .wasp/out/installedNpmDepsLog.json",
+                  return forceNextNpmInstall,
                   return addBlockingNpmPreinstallHook,
                   startStalledWaspDevInBackground,
                   return waitForLockToBeHeld,
@@ -139,11 +139,19 @@ waspProjectLockTest =
         ("{ " ++ installCommand ++ " > .wasp-e2e-install.log 2>&1 & }")
           ~&& "WASP_E2E_LOCK_HOLDER_PID=$!"
 
+    -- Remove the installed-deps log left by `waspCliCompile` so `wasp dev`
+    -- runs `npm install` and hits the preinstall hook instead of skipping it.
+    forceNextNpmInstall :: ShellCommand
+    forceNextNpmInstall = "rm -f .wasp/out/installedNpmDepsLog.json"
+
     startStalledWaspDevInBackground :: ShellCommandBuilder WaspProjectContext ShellCommand
     startStalledWaspDevInBackground = do
       devCommand <- waspCliDev
       return $
-        "trap 'kill -INT \"$(jq .pid .wasp/.projectlock 2>/dev/null)\" 2>/dev/null; kill \"$WASP_E2E_LOCK_HOLDER_PID\" 2>/dev/null' EXIT"
+        ( "trap 'kill -INT \"$(jq .pid .wasp/.projectlock 2>/dev/null)\" 2>/dev/null; kill \"$WASP_E2E_LOCK_HOLDER_PID\" 2>/dev/null; touch "
+            ++ releaseLockSignalFile
+            ++ "' EXIT"
+        )
           ~&& ("{ " ++ devCommand ++ " > .wasp-e2e-dev.log 2>&1 & }")
           ~&& "WASP_E2E_LOCK_HOLDER_PID=$!"
 
@@ -215,6 +223,7 @@ waspProjectLockTest =
         ++ lockOwnerPid
         ++ "\""
           ~&& waitUntil "! kill -0 \"$WASP_E2E_LOCK_HOLDER_PID\" 2>/dev/null"
+          ~&& ("touch " ++ releaseLockSignalFile)
 
     lockAcquiredMarkerFile :: FilePath
     lockAcquiredMarkerFile = ".wasp-e2e-lock-acquired"

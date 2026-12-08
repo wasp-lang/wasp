@@ -10,12 +10,13 @@ import Data.Aeson.Types (Pair)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..), isServerUpToDate)
 import qualified Wasp.Cli.DevStatus as DevStatus
-import Wasp.Cli.DevStatus.Data (isServerUpToDate)
+import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..), serverDownReasonJsonPairs)
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
+import Wasp.Util.Network.URI (showUri)
 
 statusShowSubcommand :: ShowSubcommand
 statusShowSubcommand =
@@ -50,19 +51,13 @@ instance ToJSON StatusReport where
       databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
       databaseJson (DbNeedsMigration reason) =
         object ["status" .= ("NeedsMigration" :: String), "reason" .= reason]
+      databaseJson DbMigrationCheckFailed = object ["status" .= ("CheckFailed" :: String)]
 
       serverPairs :: ServerStatus -> [Pair]
       serverPairs = \case
         ServerRunning _ -> ["status" .= ("Running" :: String)]
         ServerUpdating -> ["status" .= ("Updating" :: String)]
-        ServerDown downReason -> ("status" .= ("Down" :: String)) : downReasonPairs downReason
-
-      downReasonPairs :: ServerDownReason -> [Pair]
-      downReasonPairs = \case
-        CompileFailed -> ["reason" .= ("CompileFailed" :: String)]
-        BundleFailed -> ["reason" .= ("BundleFailed" :: String)]
-        ProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
-        ProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
+        ServerDown downReason -> ("status" .= ("Down" :: String)) : serverDownReasonJsonPairs downReason
 
 instance Inspectable StatusReport where
   inspect (StatusReport devStatus) =
@@ -75,7 +70,7 @@ instance Inspectable StatusReport where
           ++ serverDownReasonRows devStatus.server
     ]
       ++ maybe [] inspectDatabase devStatus.database
-      ++ maybe [] inspect devStatus.urls
+      ++ maybe [] inspectUrls devStatus.urls
     where
       inspectDatabase :: DbMigrationStatus -> [InspectionEntry]
       inspectDatabase DbUpToDate =
@@ -87,6 +82,13 @@ instance Inspectable StatusReport where
               ("Reason", showDbMigrationReason reason)
             ]
         ]
+      inspectDatabase DbMigrationCheckFailed =
+        [ InspectionEntry
+            "Database"
+            [ ("Status", "Check failed"),
+              ("Reason", "Unable to verify database (run `wasp db migrate-dev`)")
+            ]
+        ]
 
       showDbMigrationReason reason = reasonText reason ++ " (run `wasp db migrate-dev`)"
         where
@@ -94,7 +96,6 @@ instance Inspectable StatusReport where
           reasonText UnappliedMigrations = "Unapplied migrations"
           reasonText SchemaDiffersFromDb = "Schema does not match database"
           reasonText DbDoesNotExist = "Database has not been created yet"
-          reasonText CheckFailed = "Unable to verify database"
 
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus UpToDate = "Up to date"
@@ -111,3 +112,12 @@ instance Inspectable StatusReport where
       showServerDownReason BundleFailed = "Bundling failed"
       showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
+
+      inspectUrls :: DevUrls -> [InspectionEntry]
+      inspectUrls devUrls =
+        [ InspectionEntry
+            "URLs"
+            [ ("Client", showUri devUrls.client),
+              ("Server", showUri devUrls.server)
+            ]
+        ]

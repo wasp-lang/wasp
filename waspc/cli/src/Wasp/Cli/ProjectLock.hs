@@ -18,7 +18,7 @@ import Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
-    withProjectLock,
+    tryWithProjectLock,
   )
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
@@ -35,14 +35,14 @@ acquireExclusiveWithLock action =
     Left maybeProjectLockData -> throwError $ makeLockedProjectError maybeProjectLockData
     Right projectLock -> action projectLock
 
--- | Runs the given action with the result of 'withProjectLock'. If we got the
--- lock, it's released once the action finishes.
+-- | Runs the given action with the result of 'tryWithProjectLock'. If we got
+-- the lock, it's released once the action finishes.
 acquire ::
   (Either (Maybe ProjectLockData) ProjectLock -> Command b) ->
   Command b
 acquire action = do
   InWaspProject waspProjectDir <- require
-  withProjectLock waspProjectDir action
+  tryWithProjectLock waspProjectDir action
 
 makeLockedProjectError :: Maybe ProjectLockData -> CommandError
 makeLockedProjectError maybeProjectLockData =

@@ -6,7 +6,7 @@ import qualified StrongPath as SP
 import System.Directory (doesFileExist)
 import System.IO (readFile')
 import Test.Hspec
-import Wasp.Cli.FileLock (isFileLockHeld, overwriteFileLock, tryWithFileLock, withFileLock)
+import Wasp.Cli.FileLock (isFileLockHeld, overwriteLockedFile, tryWithFileLock, withFileLock)
 import Wasp.Cli.FileSystem (withTempDir)
 
 spec_FileLock :: Spec
@@ -44,11 +44,11 @@ spec_FileLock = do
           Nothing -> expectationFailure "Expected to acquire file lock"
         isFileLockHeld lockFilePath `shouldReturn` False
 
-  describe "overwriteFileLock" $ do
+  describe "overwriteLockedFile" $ do
     it "replaces existing contents completely, even when the new content is shorter" $
       withTempDir $ \tempDir -> do
         let lockFilePath = tempDir </> [relfile|.test.lock|]
         withFileLock lockFilePath $ \fileLock -> do
-          overwriteFileLock fileLock "longer-initial-content"
-          overwriteFileLock fileLock "short"
+          overwriteLockedFile fileLock "longer-initial-content"
+          overwriteLockedFile fileLock "short"
         readFile' (SP.fromAbsFile lockFilePath) `shouldReturn` "short"
