@@ -15,7 +15,7 @@ where
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingGeneratedAppStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
@@ -43,7 +43,7 @@ makeInitialDevStatus pid =
   DevStatus
     { pid,
       urls = Nothing,
-      generatedApp = startingGeneratedAppStatus,
+      generatedApp = initialGeneratedAppStatus,
       server = initialServerStatus,
       database = Nothing,
       lastSuccessfulCompileStartedAt = Nothing
