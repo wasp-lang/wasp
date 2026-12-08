@@ -4,23 +4,25 @@ module Wasp.Cli.Command.Dev
 where
 
 import Control.Concurrent.Async (race)
-import Control.Concurrent.MVar (MVar, newMVar, tryTakeMVar)
+import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
+import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (compile, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
+import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Watch (watch)
 import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusHandle)
+import Wasp.Cli.DevStatus (DevStatusHandle, GeneratedAppStatus (..))
 import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -28,13 +30,12 @@ import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import qualified Wasp.Generator
 import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -90,7 +91,9 @@ dev = withArguments devArgsParser $ \args ->
           -- 'watch') once jobs from 'start' quiet down a bit.
           ongoingCompilationResultMVar <- newMVar (warnings, [])
           serverInbox <- ServerGenerator.Start.newServerInbox
-          let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ handleWatcherEvent serverInbox devStatusHandle
+          let watchWaspProjectSource =
+                watch console waspProjectDir outDir $
+                  handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox
           let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -122,16 +125,64 @@ dev = withArguments devArgsParser $ \args ->
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
-handleWatcherEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
-handleWatcherEvent serverInbox devStatusHandle watcherEvent = do
-  mapM_ (ServerGenerator.Start.notifyServer serverInbox) maybeServerEvent
-  DevStatus.recordWatcherEvent devStatusHandle watcherEvent
-  where
-    maybeServerEvent = case watcherEvent of
-      FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
-      Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
-      WatchStarted -> Nothing
-      RecompileTriggered -> Nothing
+handleWatcherEvent ::
+  Console ->
+  Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
+  DevStatusHandle ->
+  MVar ([CompileWarning], [CompileError]) ->
+  (AppSpec -> IO ProjectRunConfig) ->
+  ServerGenerator.Start.ServerInbox ->
+  WatcherEvent ->
+  IO ()
+handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+  WatchStarted ->
+    DevStatus.recordGeneratedAppStatus devStatusHandle UpToDate
+  FileChanged changeTime ->
+    ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
+  RecompileTriggered ->
+    DevStatus.recordGeneratedAppStatus devStatusHandle Compiling
+  Recompiled compileStartTime changedProjectFiles compileResult -> do
+    let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        notifyRecompileOutcome warnings statusMessage generatedAppStatus compileOutcome = do
+          reportCompilationResult console.reporter (warnings, errors)
+          console.reporter.send statusMessage
+          DevStatus.recordGeneratedAppStatus devStatusHandle generatedAppStatus
+          updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
+          ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
+    case _compileOutcome compileResult of
+      Right appSpec -> do
+        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        projectRunConfig <- makeProjectRunConfig appSpec
+        let warnings = compileWarnings ++ dbWarnings
+            compileChanges =
+              ServerGenerator.Start.CompileChanges
+                { _compileStartTime = compileStartTime,
+                  _changedProjectFiles = changedProjectFiles,
+                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                }
+        notifyRecompileOutcome
+          warnings
+          (Msg.Success "Recompilation on file change succeeded.")
+          UpToDate
+          (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
+      Left _ ->
+        notifyRecompileOutcome
+          compileWarnings
+          (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          CompilationFailed
+          ServerGenerator.Start.FailedCompile
+
+updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
+updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
+  -- Here we first ensure that MVar is empty, by taking from it if there is anything in it,
+  -- and then we put into it the new compilation result.
+  -- This is not atomic so in theory somebody could interject and put their own value
+  -- just before we put the new value, but there is nobody else putting stuff into it
+  -- at this moment so it will always be ok. We still use `tryPut` to avoid blocking in such
+  -- case, even if only theoretical.
+  tryTakeMVar ongoingCompilationResultMVar
+    >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
+    >> return ()
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of
