@@ -2,9 +2,6 @@
 <ESC>[33m
 🐝 --- Building wasp project... ---------------------------------------------------
 <ESC>[0m
-<ESC>[33m
-🐝 --- Installing npm dependencies... ---------------------------------------------
-<ESC>[0m
 
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m  <ESC>[33m]<ESC>[0m <output>
 <ESC>[33m[<ESC>[0m  <ESC>[33mWasp<ESC>[0m <ESC>[1m<ESC>[31m!<ESC>[0m<ESC>[33m]<ESC>[0m <output>
