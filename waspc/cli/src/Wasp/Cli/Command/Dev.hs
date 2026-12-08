@@ -134,7 +134,7 @@ reportWatcherEvent serverInbox projectLock devStatusHandle watcherEvent = do
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
       Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
       WatchStarted -> Nothing
-      ChangeDetected -> Nothing
+      RecompileTriggered -> Nothing
 
     toWatcherStatus DevStatus.Compiling = WatcherStatus.Compiling
     toWatcherStatus DevStatus.UpToDate = WatcherStatus.UpToDate

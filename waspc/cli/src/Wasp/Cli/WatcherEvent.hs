@@ -14,13 +14,13 @@ data WatcherEvent
     -- recompile.
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
-    ChangeDetected
+    RecompileTriggered
   | Compiled CompileOutcome
 
 generatedAppStatusAfter :: WatcherEvent -> Maybe GeneratedAppStatus
 generatedAppStatusAfter = \case
   WatchStarted -> Just UpToDate
   FileChanged _ -> Nothing
-  ChangeDetected -> Just Compiling
+  RecompileTriggered -> Just Compiling
   Compiled (SuccessfulCompile _ _) -> Just UpToDate
   Compiled FailedCompile -> Just CompilationFailed
