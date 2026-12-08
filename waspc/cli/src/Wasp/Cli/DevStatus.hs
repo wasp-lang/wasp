@@ -4,7 +4,7 @@ module Wasp.Cli.DevStatus
     GeneratedAppStatus (..),
     DevUrls (..),
     withHandle,
-    read,
+    readDevStatus,
     makeDevUrls,
     recordDevUrls,
     recordWatcherEvent,
@@ -19,14 +19,13 @@ import Wasp.Cli.DevStatus.Data (DevStatus (..))
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
-    readDevStatus,
     recordDevUrls,
     recordWatcherEvent,
     withDevStatusHandle,
   )
+import qualified Wasp.Cli.DevStatus.Handle as Handle
 import Wasp.Cli.DevStatus.Urls (DevUrls (..), makeDevUrls)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
-import Prelude hiding (read)
 
 withHandle :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
 withHandle projectLock action = do
@@ -34,7 +33,7 @@ withHandle projectLock action = do
   processId <- liftIO getCurrentPid
   withDevStatusHandle projectLock waspProjectDir (fromIntegral processId) action
 
-read :: Command (Maybe DevStatus)
-read = do
+readDevStatus :: Command (Maybe DevStatus)
+readDevStatus = do
   InWaspProject waspProjectDir <- require
-  liftIO $ readDevStatus waspProjectDir
+  liftIO $ Handle.readDevStatus waspProjectDir
