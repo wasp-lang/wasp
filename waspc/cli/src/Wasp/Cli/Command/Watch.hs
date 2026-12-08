@@ -16,7 +16,7 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportErrorsIfAny, reportWarningsIfAny)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
@@ -153,7 +153,8 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
         Left _ -> return []
       let warnings = compileWarnings ++ dbWarnings
 
-      reportCompilationResult console.reporter (warnings, errors)
+      reportErrorsIfAny console.reporter errors
+      reportWarningsIfAny console.reporter warnings
       compileOutcome <- case _compileOutcome compileResult of
         Right appSpec -> do
           console.reporter.send $ Msg.Success "Recompilation on file change succeeded."

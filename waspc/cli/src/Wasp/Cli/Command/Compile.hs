@@ -11,6 +11,8 @@ module Wasp.Cli.Command.Compile
     withSetupGoals,
     reportCompilationResult,
     reportWarningsAndErrorsIfAny,
+    reportErrorsIfAny,
+    reportWarningsIfAny,
     analyze,
     analyzeWithOptions,
     analyzeWithDiagnosticsOnStderr,
