@@ -34,7 +34,7 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus)
+import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -75,9 +75,9 @@ dev = withArguments devArgsParser $ \args ->
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
-        (dbMigrationStatus, dbWarnings) <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
         liftIO $ DevStatus.recordDbMigrationStatus devStatusHandle dbMigrationStatus
-        let warnings = compileWarnings ++ dbWarnings
+        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -130,10 +130,11 @@ reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
   where
     serverEvent = case watcherEvent of
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
-      Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
+      CompileSucceeded projectRunConfig compileChanges _ ->
+        Just $ ServerGenerator.Start.Compiled $ ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges
+      CompileFailed -> Just $ ServerGenerator.Start.Compiled ServerGenerator.Start.FailedCompile
       WatchStarted -> Nothing
       ChangeDetected -> Nothing
-      DbMigrationChecked _ -> Nothing
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

@@ -10,7 +10,6 @@ module Wasp.Project
     analyzeWaspProject,
     checkDbMigrationStatus,
     dbMigrationWarnings,
-    warnIfDbNeedsMigration,
     compileAndRenderDockerfile,
   )
 where
@@ -95,12 +94,6 @@ checkDbMigrationStatus writeOutput appSpec outDir = do
 
 dbMigrationWarnings :: DbMigrationStatus -> [CompileWarning]
 dbMigrationWarnings = map show . maybeToList . dbMigrationWarning
-
--- | Warns if the dev database needs a migration.
--- Needs 'PrismaCliReady'.
-warnIfDbNeedsMigration :: WriteOutput -> AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
-warnIfDbNeedsMigration writeOutput appSpec outDir =
-  dbMigrationWarnings <$> checkDbMigrationStatus writeOutput appSpec outDir
 
 compileAndRenderDockerfile :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> IO (Either [CompileError] Text)
 compileAndRenderDockerfile waspDir compileOptions = do

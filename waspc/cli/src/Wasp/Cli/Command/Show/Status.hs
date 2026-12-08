@@ -49,14 +49,8 @@ instance ToJSON StatusReport where
       databaseJson :: DbMigrationStatus -> Value
       databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
       databaseJson (DbNeedsMigration reason) =
-        object ["status" .= ("NeedsMigration" :: String), "reason" .= dbMigrationReasonName reason]
+        object ["status" .= ("NeedsMigration" :: String), "reason" .= reason]
 
-      dbMigrationReasonName :: DbMigrationReason -> String
-      dbMigrationReasonName SchemaChanged = "SchemaChanged"
-      dbMigrationReasonName UnappliedMigrations = "UnappliedMigrations"
-      dbMigrationReasonName SchemaDiffersFromDb = "SchemaDiffersFromDb"
-      dbMigrationReasonName DbDoesNotExist = "DbDoesNotExist"
-      dbMigrationReasonName CheckFailed = "CheckFailed"
       serverPairs :: ServerStatus -> [Pair]
       serverPairs = \case
         ServerRunning _ -> ["status" .= ("Running" :: String)]
@@ -94,11 +88,14 @@ instance Inspectable StatusReport where
             ]
         ]
 
-      showDbMigrationReason SchemaChanged = "Schema changed (run `wasp db migrate-dev`)"
-      showDbMigrationReason UnappliedMigrations = "Unapplied migrations (run `wasp db migrate-dev`)"
-      showDbMigrationReason SchemaDiffersFromDb = "Schema does not match database (run `wasp db migrate-dev`)"
-      showDbMigrationReason DbDoesNotExist = "Database has not been created yet (run `wasp db migrate-dev`)"
-      showDbMigrationReason CheckFailed = "Unable to verify database (run `wasp db migrate-dev`)"
+      showDbMigrationReason reason = reasonText reason ++ " (run `wasp db migrate-dev`)"
+        where
+          reasonText SchemaChanged = "Schema changed"
+          reasonText UnappliedMigrations = "Unapplied migrations"
+          reasonText SchemaDiffersFromDb = "Schema does not match database"
+          reasonText DbDoesNotExist = "Database has not been created yet"
+          reasonText CheckFailed = "Unable to verify database"
+
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus UpToDate = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
