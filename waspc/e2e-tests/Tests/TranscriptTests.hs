@@ -25,6 +25,8 @@ transcriptTests =
     outsideWaspProject "usage" "help",
     outsideWaspProject "unknown-command" "foo",
     outsideWaspProject "unknown-db-command" "db foo",
+    outsideWaspProject "show-help" "show --help",
+    outsideWaspProject "show-unknown-subcommand" "show foo",
     (outsideWaspProject "completion-list" "completion:list")
       { command = "env COMP_LINE='wasp ' " ++ waspCli "completion:list"
       },
