@@ -21,7 +21,7 @@ import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
+import Wasp.Generator.ServerGenerator.Start (CompileChanges (..))
 
 -- | State of the running `wasp dev` session, written to `dev-status.json` for
 -- other Wasp commands (`wasp db`, `wasp show status`) to read.
@@ -61,10 +61,11 @@ recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
 recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
 recordWatcherEvent watcherEvent devStatus = case watcherEvent of
-  Compiled (SuccessfulCompile _ compileChanges) ->
-    withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
-  DbMigrationChecked dbMigrationStatus ->
-    devStatus {database = Just dbMigrationStatus}
+  CompileSucceeded _ compileChanges dbMigrationStatus ->
+    withGeneratedAppStatus
+      { lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges,
+        database = Just dbMigrationStatus
+      }
   _ -> withGeneratedAppStatus
   where
     withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
