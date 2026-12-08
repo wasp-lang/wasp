@@ -8,7 +8,7 @@ import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordWatcherEvent, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, withProjectLock)
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
 import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -66,6 +66,6 @@ spec_DevStatusHandle = do
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
   withTempDir $ \waspProjectDir ->
-    withProjectLock waspProjectDir $ \case
+    tryWithProjectLock waspProjectDir $ \case
       Right projectLock -> action projectLock waspProjectDir
       Left _ -> error "Expected to acquire project lock in fresh temp dir"

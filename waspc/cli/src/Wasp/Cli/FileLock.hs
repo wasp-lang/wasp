@@ -15,7 +15,7 @@ module Wasp.Cli.FileLock
     withFileLock,
     tryWithFileLock,
     isFileLockHeld,
-    overwriteFileLock,
+    overwriteLockedFile,
   )
 where
 
@@ -81,8 +81,8 @@ isFileLockHeld lockFilePath =
         False -> return True
 
 -- | Replaces the contents of the locked file in place.
-overwriteFileLock :: FileLock -> BL.ByteString -> IO ()
-overwriteFileLock (FileLock lockFileHandle) contents = do
+overwriteLockedFile :: FileLock -> BL.ByteString -> IO ()
+overwriteLockedFile (FileLock lockFileHandle) contents = do
   hSetFileSize lockFileHandle 0
   hSeek lockFileHandle AbsoluteSeek 0
   BL.hPut lockFileHandle contents
