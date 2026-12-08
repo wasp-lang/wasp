@@ -7,7 +7,7 @@ module Wasp.Cli.DevStatus
     readDevStatus,
     makeDevUrls,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
   )
 where
 
@@ -20,7 +20,7 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
     withDevStatusHandle,
   )
 import qualified Wasp.Cli.DevStatus.Handle as Handle
