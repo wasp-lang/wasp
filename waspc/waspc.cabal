@@ -463,7 +463,6 @@ library cli-lib
     build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
-    Wasp.Cli.Console.Internal.Shell
     Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:
@@ -499,6 +498,7 @@ library cli-lib
     Wasp.Cli.Command.Deps
     Wasp.Cli.Command.Dev
     Wasp.Cli.Command.Dev.ArgumentsParser
+    Wasp.Cli.Command.Dev.Watch
     Wasp.Cli.Command.Dockerfile
     Wasp.Cli.Command.Doctor
     Wasp.Cli.Command.Install
@@ -525,7 +525,6 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.Project
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
-    Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
     Wasp.Cli.Console.Internal.ShellReporter
@@ -549,13 +548,13 @@ library cli-lib
     Wasp.Cli.ProjectLock.Handle
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
+    Wasp.Cli.Shell
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
     Wasp.Cli.Util.Parser
     Wasp.Cli.Util.PathArgument
     Wasp.Cli.Util.PortArgument
-    Wasp.Cli.WatcherEvent
 
 executable wasp-cli
   import: common-all, common-exe

@@ -6,10 +6,10 @@ import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
 import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
-import Wasp.Cli.DevStatus.Handle (readDevStatus, recordWatcherEvent, withDevStatusHandle)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatusHandle :: Spec
@@ -35,23 +35,23 @@ spec_DevStatusHandle = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = Data.recordWatcherEvent WatchStarted $ makeInitialDevStatus 999
+        let staleStatus = Data.recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "recordWatcherEvent" $ do
+  describe "recordGeneratedAppStatus" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
-          recordWatcherEvent devStatusHandle WatchStarted
-          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordWatcherEvent WatchStarted initialDevStatus)
+          recordGeneratedAppStatus devStatusHandle UpToDate
+          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordGeneratedAppStatus UpToDate initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
           removeDevStatusFile waspProjectDir
-          recordWatcherEvent devStatusHandle RecompileTriggered
+          recordGeneratedAppStatus devStatusHandle Compiling
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatus" $ do
