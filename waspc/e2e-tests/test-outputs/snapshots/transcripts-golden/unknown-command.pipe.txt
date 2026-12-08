@@ -1,9 +1,0 @@
-[stdout]
-<ESC>[31m
-
-❌ --- [Error] Unknown command `foo`: ---------------------------------------------
-
-Run `wasp help` to see the available commands.<ESC>[0m
-[stderr]
-[exit code]
-1
