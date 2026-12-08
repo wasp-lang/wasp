@@ -88,6 +88,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
+- `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 
 ### 📖 Documentation
 
