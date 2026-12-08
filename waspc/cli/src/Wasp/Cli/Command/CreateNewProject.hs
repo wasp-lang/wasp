@@ -98,7 +98,9 @@ installDepsForNewProject console packageManager shouldInstallDepsArg absWaspProj
     askIfInteractive = maybe (return True) askWhetherToInstallDeps console.prompter
 
     askWhetherToInstallDeps prompter =
-      prompter.askForConfirmationWithDefault True ("Install the dependencies with " ++ packageManager.name ++ "?")
+      prompter.askForConfirmationWithDefault
+        True
+        ("Install the dependencies with " ++ packageManager.name ++ "?")
 
     installDeps =
       installProjectDependencies console.writeRawOutput packageManager absWaspProjectDir >>= \case

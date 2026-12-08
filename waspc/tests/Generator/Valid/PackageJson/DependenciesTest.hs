@@ -3,7 +3,7 @@ module Generator.Valid.PackageJson.DependenciesTest where
 import qualified Data.Map as M
 import Test.Hspec
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.Valid.PackageJson.Dependencies (optionalFeatureNpmDepsValidator)
 import qualified Wasp.Validator as V
 
@@ -19,21 +19,21 @@ spec_optionalFeatureNpmDepsValidator = do
     it "doesn't check the versions, since npm does" $ do
       validate (packageJsonWith [("mailer", "0.0.1")] [("@types/mailer", "0.0.1")]) `shouldBe` []
 
-    it "names the missing packages and how to install them" $ do
+    it "says how to install the missing packages" $ do
       validate (packageJsonWith [] [])
-        `shouldBe` [ "Your app uses email, so it needs mailer, @types/mailer."
+        `shouldBe` [ "Your app is missing packages for email."
                        ++ " Run `npm install mailer@^1.0.0` and `npm install --save-dev @types/mailer@^1.0.0`."
                    ]
 
     it "only installs what is missing" $ do
       validate (packageJsonWith [("mailer", "^1.0.0")] [])
-        `shouldBe` ["Your app uses email, so it needs @types/mailer. Run `npm install --save-dev @types/mailer@^1.0.0`."]
+        `shouldBe` ["Your app is missing packages for email. Run `npm install --save-dev @types/mailer@^1.0.0`."]
   where
-    validate = map V.message . V.execValidator (optionalFeatureNpmDepsValidator waspPeerDependencies emailNpmDeps)
+    validate = map (.message) . V.execValidator (optionalFeatureNpmDepsValidator waspPeerDependencies emailFeature)
 
-    emailNpmDeps =
-      OptionalFeatureNpmDeps
-        { featureDescription = "email",
+    emailFeature =
+      OptionalFeature
+        { description = "email",
           isFeatureUsed = const True,
           dependencies = ["mailer"],
           devDependencies = ["@types/mailer"]

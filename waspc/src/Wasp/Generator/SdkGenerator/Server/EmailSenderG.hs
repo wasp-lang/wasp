@@ -99,7 +99,7 @@ genEmailSenderProviderSetupFn :: AS.EmailSender.EmailSender -> Generator FileDra
 genEmailSenderProviderSetupFn emailSender =
   genFileCopy ([reldir|server/email/core/providers|] </> setupFnFromProvidersDir)
   where
-    setupFnFromProvidersDir = Providers.setupFnFile . Providers.getEmailSenderProvider $ AS.EmailSender.provider emailSender
+    setupFnFromProvidersDir = (Providers.getEmailSenderProvider emailSender.provider).setupFnFile
 
 serverEmailDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverEmailDirInSdkTemplatesDir = [reldir|server/email|]

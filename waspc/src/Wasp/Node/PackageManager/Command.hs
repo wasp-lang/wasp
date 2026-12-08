@@ -22,7 +22,6 @@ data PackageManagerCommand = PackageManagerCommand
   }
   deriving (Eq, Show)
 
--- | The command as the user would type it, e.g. for a message.
 showPackageManagerCommand :: PackageManagerCommand -> String
 showPackageManagerCommand command = unwords $ command.executable : command.arguments
 

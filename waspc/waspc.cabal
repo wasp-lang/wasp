@@ -212,8 +212,8 @@ library
     Wasp.Generator.Monad
     Wasp.Generator.NodeCommand
     Wasp.Generator.NodeCommands
-    Wasp.Generator.OptionalFeatureNpmDeps
-    Wasp.Generator.OptionalFeatureNpmDeps.Common
+    Wasp.Generator.OptionalFeature
+    Wasp.Generator.OptionalFeature.Common
     Wasp.Generator.SdkGenerator
     Wasp.Generator.SdkGenerator.Auth.AuthFormsG
     Wasp.Generator.SdkGenerator.Auth.Common

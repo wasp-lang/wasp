@@ -54,6 +54,6 @@ readWaspPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Validation [Compile
 readWaspPackageJson waspDir =
   eitherToValidation . first ((: []) . showError) <$> readInstalledWaspNpmPackageJson waspDir
   where
-    showError installError = problem ++ ". " ++ advice
-      where
-        (problem, advice) = describeInstalledWaspNpmPackageError installError
+    showError installError =
+      let (problem, advice) = describeInstalledWaspNpmPackageError installError
+       in problem ++ ". " ++ advice

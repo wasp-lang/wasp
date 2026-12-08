@@ -19,8 +19,8 @@ import ShellCommands
 import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
-import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
+import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 
 waspCompileTest :: Test
@@ -108,7 +108,7 @@ waspCompileTest =
                     "npm install lucia@"
                     waspCliCompile,
                   -- Lists the auth packages without installing them.
-                  return $ unwords $ "npm pkg set" : map listInDependencies (dependencies authNpmDeps),
+                  return $ unwords $ "npm pkg set" : map listInDependencies authFeature.dependencies,
                   assertCommandFailsWith
                     "not installed: lucia"
                     waspCliCompile,

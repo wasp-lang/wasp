@@ -3,7 +3,7 @@ module Wasp.Generator.SdkGenerator.Server.JobGenerator
     genJobExecutors,
     getJobExecutorSdkPackageImportPath,
     getImportJsonForJobDefinition,
-    jobsNpmDeps,
+    jobsFeature,
   )
 where
 
@@ -22,7 +22,7 @@ import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import qualified Wasp.Generator.JsImport as GJI
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
     genFileCopy,
@@ -148,10 +148,10 @@ getJobExecutorSdkInternalImportPath PgBoss =
   JI.getJsImportPathStringFromPath $
     JI.RelativeImportPath [relfileP|core/pgBoss/index.js|]
 
-jobsNpmDeps :: OptionalFeatureNpmDeps
-jobsNpmDeps =
-  OptionalFeatureNpmDeps
-    { featureDescription = "jobs",
+jobsFeature :: OptionalFeature
+jobsFeature =
+  OptionalFeature
+    { description = "jobs",
       isFeatureUsed = isPgBossJobExecutorUsed,
       dependencies = ["pg-boss"],
       devDependencies = []

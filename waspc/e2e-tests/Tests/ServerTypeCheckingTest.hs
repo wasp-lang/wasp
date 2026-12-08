@@ -19,8 +19,8 @@ import ShellCommands
 import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Generator.SdkGenerator.Server.JobGenerator (jobsNpmDeps)
-import Wasp.Generator.WebSocket (webSocketsNpmDeps)
+import Wasp.Generator.SdkGenerator.Server.JobGenerator (jobsFeature)
+import Wasp.Generator.WebSocket (webSocketsFeature)
 
 -- | Type checks the generated server for app configurations that
 -- kitchen-sink doesn't cover.
@@ -46,7 +46,7 @@ serverTypeCheckingTest =
     ]
   where
     installOptionalFeaturePackages :: ShellCommandBuilder WaspProjectContext ShellCommand
-    installOptionalFeaturePackages = return $ installOptionalFeaturePackagesCommand [jobsNpmDeps, webSocketsNpmDeps]
+    installOptionalFeaturePackages = return $ installOptionalFeaturePackagesCommand [jobsFeature, webSocketsFeature]
 
     typeCheckServer :: ShellCommandBuilder WaspProjectContext ShellCommand
     typeCheckServer = return "(cd .wasp/out/server && npx tsc --build)"

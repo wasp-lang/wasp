@@ -86,8 +86,6 @@ vitePluginsDirInSdkTemplatesDir = viteDirInSdkTemplatesDir </> [reldir|plugins|]
 sdkPackageName :: String
 sdkPackageName = "wasp"
 
--- | What the project's package.json says for the 'sdkPackageName' dependency.
--- npm links the dir into `node_modules`, even before Wasp generates it.
 sdkPackageSpecifier :: String
 sdkPackageSpecifier = "file:" ++ sdkRootDirInWaspProjectDirPosix
   where

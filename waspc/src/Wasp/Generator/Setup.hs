@@ -100,6 +100,7 @@ withPrerequisites = nub . concatMap prerequisitesThenStep
 
 runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
 runSetupStep step spec generatedAppDir sendMessage writeOutput = case step of
+  -- (franjo): Should we check for installed deps at all?
   CheckNpmDepsInstalled -> checkNpmDepsInstalled spec
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
   GeneratePrismaClient -> generatePrismaClient spec generatedAppDir sendMessage writeOutput
@@ -108,8 +109,6 @@ runSetupStep step spec generatedAppDir sendMessage writeOutput = case step of
   BuildSdk -> buildSdk generatedAppDir sendMessage writeOutput
   TypeCheckUserCode -> typeCheckUserCode spec sendMessage writeOutput
 
--- | Fails when a package the generated code needs isn't installed. Wasp
--- leaves installing to the user.
 checkNpmDepsInstalled :: AppSpec -> Setup ()
 checkNpmDepsInstalled spec = do
   notInstalledPackageNames <- liftIO $ findNotInstalledNpmDeps spec

@@ -78,7 +78,7 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, getAllNpmDepsOfOptionalFeature, makeAddNpmDepsCommands)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature, getAllNpmDepsOfOptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
 import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
@@ -301,11 +301,11 @@ npmInstall = return "npm install"
 
 -- | Installs the packages of the features, at the versions that the project's
 -- \@wasp/wasp asks for.
-installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
-installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddNpmDepsCommands npmPackageManager versionLookups) optionalFeaturesNpmDeps
+installOptionalFeaturePackagesCommand :: [OptionalFeature] -> ShellCommand
+installOptionalFeaturePackagesCommand optionalFeatures =
+  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddOptionalFeatureNpmDepsCommands npmPackageManager versionLookups) optionalFeatures
   where
-    versionLookups = M.fromList [(packageName, lookUpVersionInShell packageName) | packageName <- concatMap getAllNpmDepsOfOptionalFeature optionalFeaturesNpmDeps]
+    versionLookups = M.fromList [(packageName, lookUpVersionInShell packageName) | packageName <- concatMap getAllNpmDepsOfOptionalFeature optionalFeatures]
 
     lookUpVersionInShell packageName =
       "$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")"

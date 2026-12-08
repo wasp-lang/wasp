@@ -49,7 +49,7 @@ genDockerfile spec = do
             [ "usingPrisma" .= hasEntities spec,
               "dbSchemaFileFromServerDir" .= SP.fromRelFile dbSchemaFileFromServerDir,
               "nodeVersion" .= show (getLowestNodeVersionUserAllows spec),
-              "dependsOnDevWaspNpmPackages" .= dependsOnDevWaspNpmPackages (AS.userPackageJson spec),
+              "dependsOnDevWaspNpmPackages" .= dependsOnDevWaspNpmPackages spec.userPackageJson,
               "devWaspNpmPackagesDir" .= SP.fromRelDir devWaspNpmPackagesDirInGeneratedAppDir,
               "userDockerfile" .= fromMaybe "" (AS.userDockerfileContents spec)
             ]

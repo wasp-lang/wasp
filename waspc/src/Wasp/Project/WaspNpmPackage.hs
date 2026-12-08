@@ -118,7 +118,7 @@ dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
 dependsOnDevWaspNpmPackages packageJson =
   any
     (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
-    [PJ.dependencies packageJson, PJ.devDependencies packageJson]
+    [packageJson.dependencies, packageJson.devDependencies]
 
 -- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript

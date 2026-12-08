@@ -1,6 +1,6 @@
 module Wasp.Generator.SdkGenerator.Server.OAuthG
   ( genOAuth,
-    socialAuthNpmDeps,
+    socialAuthFeature,
   )
 where
 
@@ -22,7 +22,7 @@ import Wasp.Generator.AuthProviders.OAuth
 import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
     genFileCopy,
@@ -104,10 +104,10 @@ serverOAuthDirInSdkTemplatesDir = [reldir|server/auth/oauth|]
 genFileCopyInServerOAuth :: Path' Rel' File' -> Generator FileDraft
 genFileCopyInServerOAuth = genFileCopy . (serverOAuthDirInSdkTemplatesDir </>)
 
-socialAuthNpmDeps :: OptionalFeatureNpmDeps
-socialAuthNpmDeps =
-  OptionalFeatureNpmDeps
-    { featureDescription = "social auth",
+socialAuthFeature :: OptionalFeature
+socialAuthFeature =
+  OptionalFeature
+    { description = "social auth",
       isFeatureUsed = isSocialAuthUsed,
       dependencies = ["arctic"],
       devDependencies = []

@@ -11,20 +11,21 @@ import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import Wasp.Generator.OptionalFeatureNpmDeps (getNpmDepsOfUsedOptionalFeatures)
+import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (getAllNpmDepsOfOptionalFeature)
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 
--- | The packages that the generated code needs and that are missing from the
--- `node_modules` of the project and of its parent dirs. It looks for the Wasp
--- SDK and for the packages of the features the app uses.
+-- | The packages that Wasp needs and that are missing from the `node_modules`
+-- of the project and of its parent dirs.
 --
--- It doesn't look for \@wasp/wasp and its required peer dependencies. The CLI
--- runs through \@wasp/wasp, so it's installed, and npm installs its required
--- peer dependencies with it.
+-- It looks for the Wasp SDK and for the packages of the used optional features.
+-- It doesn't look for \@wasp/wasp and its required peer dependencies.
 findNotInstalledNpmDeps :: AppSpec -> IO [P.PackageName]
 findNotInstalledNpmDeps spec = filterM (fmap not . isInstalled) expectedPackageNames
   where
-    expectedPackageNames = sdkPackageName : getNpmDepsOfUsedOptionalFeatures spec
+    expectedPackageNames = sdkPackageName : npmDepsOfUsedOptionalFeatures spec
+    npmDepsOfUsedOptionalFeatures =
+      concatMap getAllNpmDepsOfOptionalFeature . getUsedOptionalFeaturesWithNpmDeps
 
     -- A package manager puts the project's direct dependencies at the top of
     -- the project's `node_modules`, or of a parent dir's when it hoists them,
@@ -33,8 +34,7 @@ findNotInstalledNpmDeps spec = filterM (fmap not . isInstalled) expectedPackageN
     isInstalled packageName =
       anyM (\dir -> SD.doesDirectoryExist $ dir FP.</> "node_modules" FP.</> packageName)
         $ selfAndParentDirs
-        $ fromAbsDir
-        $ AS.waspProjectDir spec
+        $ fromAbsDir spec.waspProjectDir
 
 -- | The dir, its parent, and so on, up to the root.
 selfAndParentDirs :: FilePath -> [FilePath]

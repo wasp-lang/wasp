@@ -5,7 +5,7 @@ import qualified Data.Aeson as Aeson
 import Data.List (isPrefixOf, sort)
 import qualified Data.Map as M
 import Test.Hspec
-import Wasp.Generator.OptionalFeatureNpmDeps (allOptionalFeaturesNpmDeps)
+import Wasp.Generator.OptionalFeature (allOptionalFeaturesNpmDeps)
 
 spec_waspNpmPackageJson :: Spec
 spec_waspNpmPackageJson = do
@@ -16,12 +16,12 @@ spec_waspNpmPackageJson = do
     -- @wasp/client or @wasp/sdk.
     it "has only @wasp packages as regular dependencies" $ do
       packageJson <- readWaspNpmPackageJson
-      M.keys (dependencies packageJson) `shouldSatisfy` all isWaspPackage
+      M.keys packageJson.dependencies `shouldSatisfy` all isWaspPackage
 
     -- waspc reads the versions of the packages that a feature needs from here.
     it "lists the packages of every feature as optional peer dependencies" $ do
       packageJson <- readWaspNpmPackageJson
-      let optionalPeerDeps = M.restrictKeys (peerDependencies packageJson) (M.keysSet $ M.filter optional $ peerDependenciesMeta packageJson)
+      let optionalPeerDeps = M.restrictKeys packageJson.peerDependencies (M.keysSet $ M.filter (.optional) packageJson.peerDependenciesMeta)
       -- The other optional peer dependencies are the Wasp packages that a
       -- project adds on its own, like @wasp/test-utils.
       let optionalFeaturePeerDeps = M.filterWithKey (\name _ -> not $ isWaspPackage name) optionalPeerDeps
