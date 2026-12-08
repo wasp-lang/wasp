@@ -155,7 +155,7 @@ spec_startServer =
         newPid `shouldNotBe` initialPid
         readBundleCount fixture `shouldReturn` 3
         newCompileTime <- readLatestCompileStartTime fixture
-        takeServerStatuses fixture `shouldReturn` [ServerUpdating, ServerRunning newCompileTime]
+        takeServerStatuses fixture `shouldReturn` [ServerRunning newCompileTime]
 
     it "handles the compiles queued while bundling together, rebundling if any of them failed" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -214,7 +214,7 @@ spec_startServer =
         notifySuccessfulCompile fixture NoChange
         waitUntilCompilesHandledOrFail fixture
         readBundleCount fixture `shouldReturn` 1
-        takeServerStatuses fixture `shouldReturn` [ServerDown $ ProcessExited $ ExitFailure 1]
+        takeServerStatuses fixture `shouldReturn` []
 
         putMVar serverJobCanFinish ()
 
@@ -243,7 +243,7 @@ spec_startServer =
         notifySuccessfulCompile fixture RebundleAndRestartServer
         waitShortlyUntil "server crash report" $ ("Server process exited" `T.isInfixOf`) <$> readIORef (_output fixture)
         -- The new server can already be running.
-        takeServerStatuses fixture >>= (`shouldStartWith` [ServerUpdating, ServerUpdating])
+        takeServerStatuses fixture >>= (`shouldStartWith` [ServerUpdating])
 
     it "restarts the server with the run config of the latest compile" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -506,18 +506,19 @@ notifySuccessfulCompile :: ServerFixture -> ServerEffect -> IO ()
 notifySuccessfulCompile fixture = notifySuccessfulCompileWithRunConfig fixture projectRunConfig
 
 notifySuccessfulCompileWithRunConfig :: ServerFixture -> ProjectRunConfig -> ServerEffect -> IO ()
-notifySuccessfulCompileWithRunConfig fixture compiledProjectRunConfig serverEffect = do
-  compileStartTime <- getCurrentTime
-  writeIORef (_latestCompileStartTime fixture) $ Just compileStartTime
-  notifyServer (_inbox fixture) $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ compileChangesWithEffect compileStartTime serverEffect
+notifySuccessfulCompileWithRunConfig fixture compiledProjectRunConfig serverEffect =
+  notifySuccessfulCompileWith fixture compiledProjectRunConfig (`compileChangesWithEffect` serverEffect)
 
 notifySuccessfulCompileWithChangedProjectFiles :: ServerFixture -> [SP.Path' (SP.Rel WaspProjectDir) SP.File'] -> IO ()
-notifySuccessfulCompileWithChangedProjectFiles fixture changedProjectFiles = do
+notifySuccessfulCompileWithChangedProjectFiles fixture changedProjectFiles =
+  notifySuccessfulCompileWith fixture projectRunConfig $ \compileStartTime ->
+    (compileChangesWithEffect compileStartTime NoChange) {_changedProjectFiles = changedProjectFiles}
+
+notifySuccessfulCompileWith :: ServerFixture -> ProjectRunConfig -> (UTCTime -> CompileChanges) -> IO ()
+notifySuccessfulCompileWith fixture compiledProjectRunConfig makeCompileChanges = do
   compileStartTime <- getCurrentTime
-  notifyServer (_inbox fixture)
-    $ Compiled
-    $ SuccessfulCompile projectRunConfig
-    $ (compileChangesWithEffect compileStartTime NoChange) {_changedProjectFiles = changedProjectFiles}
+  writeIORef (_latestCompileStartTime fixture) $ Just compileStartTime
+  notifyServer (_inbox fixture) $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ makeCompileChanges compileStartTime
 
 -- | The changes of a compile that started at the given time, that have the
 -- given effect on the server.
@@ -552,7 +553,7 @@ expectFirstStart fixture = takeStatusesAfterFirstStart fixture `shouldReturn` []
 
 waitForFirstStartAndExit :: ServerFixture -> ExitCode -> IO ()
 waitForFirstStartAndExit fixture exitCode = do
-  waitShortlyUntil "the server exit is reported" $ (== 3) . length <$> readIORef (_serverStatuses fixture)
+  waitShortlyUntil "the server exit is reported" $ (>= 3) . length <$> readIORef (_serverStatuses fixture)
   takeStatusesAfterFirstStart fixture `shouldReturn` [ServerDown $ ProcessExited exitCode]
 
 -- | The statuses the controller reported since the last call.

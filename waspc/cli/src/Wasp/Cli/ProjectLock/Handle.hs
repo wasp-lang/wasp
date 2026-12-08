@@ -1,6 +1,6 @@
 module Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
-    withProjectLock,
+    tryWithProjectLock,
     WaspProjectLockfile,
     projectLockFileInWaspProjectDir,
   )
@@ -35,12 +35,12 @@ newtype ProjectLock = ProjectLock FileLock
 --
 -- On success, writes our info into the lock file, for other processes that find
 -- the project locked to read, and passes the lock to the action.
-withProjectLock ::
+tryWithProjectLock ::
   (MonadIO m, MonadMask m) =>
   Path' Abs (Dir WaspProjectDir) ->
   (Either (Maybe ProjectLockData) ProjectLock -> m a) ->
   m a
-withProjectLock waspProjectDir action =
+tryWithProjectLock waspProjectDir action =
   FileLock.tryWithFileLock lockFilePath $ \case
     Just fileLock -> do
       let projectLock = ProjectLock fileLock
@@ -64,6 +64,6 @@ withProjectLock waspProjectDir action =
 writeProjectLockData :: ProjectLock -> IO ()
 writeProjectLockData (ProjectLock fileLock) = do
   processId <- getCurrentPid
-  FileLock.overwriteFileLock fileLock
+  FileLock.overwriteLockedFile fileLock
     $ Aeson.encode
     $ ProjectLockData {pid = fromIntegral processId}

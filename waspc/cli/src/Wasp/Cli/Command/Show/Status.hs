@@ -10,11 +10,12 @@ import Data.Aeson.Types (Pair)
 import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..))
 import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Cli.DevStatus.Data (isServerUpToDate)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
+import Wasp.Util.Network.URI (showUri)
 
 statusShowSubcommand :: ShowSubcommand
 statusShowSubcommand =
@@ -67,7 +68,7 @@ instance Inspectable StatusReport where
         ]
           ++ serverDownReasonRows devStatus.server
     ]
-      ++ maybe [] inspect devStatus.urls
+      ++ maybe [] inspectUrls devStatus.urls
     where
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus UpToDate = "Up to date"
@@ -84,3 +85,12 @@ instance Inspectable StatusReport where
       showServerDownReason BundleFailed = "Bundling failed"
       showServerDownReason (ProcessExited ExitSuccess) = "Process exited"
       showServerDownReason (ProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
+
+      inspectUrls :: DevUrls -> [InspectionEntry]
+      inspectUrls devUrls =
+        [ InspectionEntry
+            "URLs"
+            [ ("Client", showUri devUrls.client),
+              ("Server", showUri devUrls.server)
+            ]
+        ]
