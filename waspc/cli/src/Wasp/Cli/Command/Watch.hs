@@ -141,11 +141,11 @@ watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunC
       console.reporter.send $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      (compileEvent, dbWarnings) <- case _compileOutcome compileResult of
+      (compileEvent, allWarnings) <- case _compileOutcome compileResult of
         Right appSpec -> do
           dbMigrationStatus <- checkDbMigrationStatus console.writeRawOutput appSpec outDir
-          let warnings' = dbMigrationWarnings dbMigrationStatus
-          reportCompilationResult console.reporter (compileWarnings ++ warnings', errors)
+          let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
+          reportCompilationResult console.reporter (warnings, errors)
           console.reporter.send $ Msg.Success "Recompilation on file change succeeded."
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
@@ -154,12 +154,12 @@ watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunC
                     _changedProjectFiles = changedProjectFiles,
                     _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                   }
-          return (CompileSucceeded projectRunConfig compileChanges dbMigrationStatus, warnings')
+          return (CompileSucceeded projectRunConfig compileChanges dbMigrationStatus, warnings)
         Left _ -> do
           reportCompilationResult console.reporter (compileWarnings, errors)
           console.reporter.send (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          return (CompileFailed, [])
-      updateOngoingCompilationResultMVar (compileWarnings ++ dbWarnings, errors)
+          return (CompileFailed, compileWarnings)
+      updateOngoingCompilationResultMVar (allWarnings, errors)
       onWatcherEvent compileEvent
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
