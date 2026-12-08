@@ -24,7 +24,10 @@ data ServerStatus
   | ServerDown ServerDownReason
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-data ServerDownReason = CompileFailed | BundleFailed | ProcessExited ExitCode
+data ServerDownReason
+  = ServerCompilationFailed
+  | ServerBundlingFailed
+  | ServerProcessExited ExitCode
   deriving (Show, Eq)
 
 instance ToJSON ServerDownReason where
@@ -65,12 +68,12 @@ transitionServerStatus :: ServerLifecycleEvent -> ServerStatus -> ServerStatus
 transitionServerStatus event currentStatus = case (event, currentStatus) of
   (ServerUpdateStarted, _) -> ServerUpdating
   (ServerStarted compileStartTime, _) -> ServerRunning compileStartTime
-  (ServerCompileFailed, _) -> ServerDown CompileFailed
-  (ServerBundleFailed, _) -> ServerDown BundleFailed
+  (ServerCompileFailed, _) -> ServerDown ServerCompilationFailed
+  (ServerBundleFailed, _) -> ServerDown ServerBundlingFailed
   -- Only a running server accepts a newer compile timestamp. Otherwise a late
   -- event after a crash could flip status from ServerDown back to ServerRunning.
   (ServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
   -- Only a running server's exit marks it down. If status is already ServerUpdating,
   -- this exit arrived late from the previous server being replaced.
-  (ServerExited exitCode, ServerRunning _) -> ServerDown $ ProcessExited exitCode
+  (ServerExited exitCode, ServerRunning _) -> ServerDown $ ServerProcessExited exitCode
   (_, otherStatus) -> otherStatus

@@ -83,7 +83,7 @@ spec_startServer =
         notifyFailedCompile fixture
         waitForServerExit restartedPid
         waitForPortRelease serverPort
-        takeServerStatuses fixture `shouldReturn` [ServerDown CompileFailed]
+        takeServerStatuses fixture `shouldReturn` [ServerDown ServerCompilationFailed]
 
         -- Next successful compile brings the server back even without
         -- server-related changes.
@@ -125,7 +125,7 @@ spec_startServer =
         notifySuccessfulCompile fixture RebundleAndRestartServer
         waitForServerExit initialPid
         waitForPortRelease serverPort
-        takeServerStatuses fixture `shouldReturn` [ServerUpdating, ServerDown BundleFailed]
+        takeServerStatuses fixture `shouldReturn` [ServerUpdating, ServerDown ServerBundlingFailed]
 
         writeFile (bundleScriptPath fixture) bundleScript
         recoveredPid <- compileAndWaitForServer fixture NoChange
@@ -554,7 +554,7 @@ expectFirstStart fixture = takeStatusesAfterFirstStart fixture `shouldReturn` []
 waitForFirstStartAndExit :: ServerFixture -> ExitCode -> IO ()
 waitForFirstStartAndExit fixture exitCode = do
   waitShortlyUntil "the server exit is reported" $ (>= 3) . length <$> readIORef (_serverStatuses fixture)
-  takeStatusesAfterFirstStart fixture `shouldReturn` [ServerDown $ ProcessExited exitCode]
+  takeStatusesAfterFirstStart fixture `shouldReturn` [ServerDown $ ServerProcessExited exitCode]
 
 -- | The statuses the controller reported since the last call.
 takeServerStatuses :: ServerFixture -> IO [ServerStatus]
