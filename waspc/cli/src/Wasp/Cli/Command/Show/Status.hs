@@ -8,9 +8,10 @@ import Control.Monad.Except (throwError)
 import Data.Aeson (ToJSON (..), object, (.=))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..))
 import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
+import Wasp.Util.Network.URI (showUri)
 
 statusShowSubcommand :: ShowSubcommand
 statusShowSubcommand =
@@ -44,8 +45,17 @@ instance Inspectable StatusReport where
     [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
       InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)]
     ]
-      ++ maybe [] inspect devStatus.urls
+      ++ maybe [] inspectUrls devStatus.urls
     where
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus UpToDate = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
+
+      inspectUrls :: DevUrls -> [InspectionEntry]
+      inspectUrls devUrls =
+        [ InspectionEntry
+            "URLs"
+            [ ("Client", showUri devUrls.client),
+              ("Server", showUri devUrls.server)
+            ]
+        ]

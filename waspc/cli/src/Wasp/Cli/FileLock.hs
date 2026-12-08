@@ -15,7 +15,7 @@ module Wasp.Cli.FileLock
     withFileLock,
     tryWithFileLock,
     isFileLockHeld,
-    overwriteFileLock,
+    overwriteLockedFile,
   )
 where
 
@@ -72,17 +72,17 @@ isFileLockHeld lockFilePath =
     Left (_ :: IOException) -> return False
     Right isHeld -> return isHeld
   where
-    -- The OS can't tell us if the lock is held. In order to find out, we try a
-    -- shared lock instead of the exclusive one because it leaves the lock file
-    -- untouched.
+    -- The OS can't tell us if the lock is held. We probe with a shared lock so
+    -- we can open the file in ReadMode and concurrent readers don't interfere
+    -- with each other.
     isLockHeldByOthers lockFileHandle =
       Lukko.hTryLock lockFileHandle Lukko.SharedLock >>= \case
         True -> Lukko.hUnlock lockFileHandle >> return False
         False -> return True
 
 -- | Replaces the contents of the locked file in place.
-overwriteFileLock :: FileLock -> BL.ByteString -> IO ()
-overwriteFileLock (FileLock lockFileHandle) contents = do
+overwriteLockedFile :: FileLock -> BL.ByteString -> IO ()
+overwriteLockedFile (FileLock lockFileHandle) contents = do
   hSetFileSize lockFileHandle 0
   hSeek lockFileHandle AbsoluteSeek 0
   BL.hPut lockFileHandle contents

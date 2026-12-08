@@ -14,7 +14,8 @@ import GHC.Generics (Generic)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-import Wasp.Cli.WatcherEvent (WatcherEvent, generatedAppStatusAfter)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..))
+import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 -- | State of the running `wasp dev` session, written to `dev-status.json` for
 -- other Wasp commands (`wasp show status`) to read.
@@ -38,6 +39,9 @@ recordDevUrls :: DevUrls -> DevStatus -> DevStatus
 recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
 recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
-recordWatcherEvent watcherEvent devStatus = case generatedAppStatusAfter watcherEvent of
-  Just generatedAppStatus -> devStatus {generatedApp = generatedAppStatus}
-  Nothing -> devStatus
+recordWatcherEvent watcherEvent devStatus = case watcherEvent of
+  WatchStarted -> devStatus {generatedApp = UpToDate}
+  FileChanged _ -> devStatus
+  RecompileTriggered -> devStatus {generatedApp = Compiling}
+  Compiled (SuccessfulCompile _ _) -> devStatus {generatedApp = UpToDate}
+  Compiled FailedCompile -> devStatus {generatedApp = CompilationFailed}
