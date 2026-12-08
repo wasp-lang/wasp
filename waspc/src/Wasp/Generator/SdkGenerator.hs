@@ -52,9 +52,7 @@ import qualified Wasp.Generator.ServerGenerator.AuthG as AuthG
 import qualified Wasp.Generator.ServerGenerator.Common as Server
 import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
 import qualified Wasp.Job as Job
-import qualified Wasp.Node.Version as NodeVersion
 import qualified Wasp.Project.Db as Db
-import qualified Wasp.SemanticVersion.Version as SV
 import Wasp.Util (checkExitSuccess, (<++>))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -194,14 +192,7 @@ genServerConfigFile spec = return $ C.mkTmplFdWithData [relfile|server/config.ts
 -- todo(filip): remove this duplication, we have almost the same thing in the
 -- ServerGenerator.
 genTsConfigJson :: Generator FileDraft
-genTsConfigJson = do
-  return $
-    C.mkTmplFdWithData
-      [relfile|tsconfig.json|]
-      ( object
-          [ "majorNodeVersion" .= show (SV.major NodeVersion.oldestWaspSupportedNodeVersion)
-          ]
-      )
+genTsConfigJson = C.genFileCopy [relfile|tsconfig.json|]
 
 -- todo(filip): consider reorganizing/splitting the file.
 
