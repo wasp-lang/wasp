@@ -11,7 +11,7 @@ where
 
 import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingGeneratedAppStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.WatcherEvent (WatcherEvent, generatedAppStatusAfter)
@@ -31,7 +31,7 @@ makeInitialDevStatus pid =
   DevStatus
     { pid,
       urls = Nothing,
-      generatedApp = startingGeneratedAppStatus
+      generatedApp = initialGeneratedAppStatus
     }
 
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
