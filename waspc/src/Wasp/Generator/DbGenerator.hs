@@ -2,7 +2,6 @@ module Wasp.Generator.DbGenerator
   ( genDb,
     formatPrismaSchema,
     checkDbMigrationStatus,
-    warnIfDbNeedsMigration,
     generatePrismaClient,
     getEntitiesForPrismaSchema,
   )
@@ -41,7 +40,6 @@ import Wasp.Generator.DbGenerator.Common
 import Wasp.Generator.DbGenerator.DbMigrationStatus
   ( DbMigrationReason (..),
     DbMigrationStatus (..),
-    dbMigrationWarning,
   )
 import qualified Wasp.Generator.DbGenerator.Operations as DbOps
 import Wasp.Generator.FileDraft (FileDraft, createCopyDirFileDraft, createTemplateFileDraft)
@@ -49,7 +47,6 @@ import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy
 import Wasp.Generator.Monad
   ( Generator,
     GeneratorError (..),
-    GeneratorWarning,
     logAndThrowGeneratorError,
   )
 import Wasp.Project.Db (validDbUrlExprForPrismaSchema)
@@ -150,7 +147,7 @@ formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorErro
 formatPrismaSchema generatedAppDir =
   either (Just . GenericGeneratorError) (const Nothing) <$> DbOps.formatSchema generatedAppDir
 
--- | Checks if user needs to run `wasp db migrate-dev` due to changes in schema.prisma, and if so, returns a warning.
+-- | Checks if user needs to run `wasp db migrate-dev` due to changes in schema.prisma, and returns its migration status.
 -- When doing this, it looks at schema.prisma in the generated project.
 --
 -- This function makes following assumptions:
@@ -158,26 +155,22 @@ formatPrismaSchema generatedAppDir =
 --    Due to how Prisma itself works, this assumption is currently fulfilled.
 --  - schema.prisma.wasp-last-db-concurrence-checksum contains the checksum of the schema.prisma as it was when we last ensured it matched the DB.
 --
--- Given that, there are two cases in which we wish to warn the user to run `wasp db migrate-dev`:
+-- Given that, there are two cases in which the user needs to run `wasp db migrate-dev`:
 -- (1) If schema.prisma.wasp-last-db-concurrence-checksum exists, but is not equal to checksum(schema.prisma), we know there were changes to schema.prisma and they should migrate.
 -- (2) If schema.prisma.wasp-last-db-concurrence-checksum does not exist, but the user has entities defined in schema.prisma (and thus, AppSpec).
 --     This could imply they have never migrated locally, or that they have but are simply missing their generated project dir.
---     Common scenarios for the second warning include:
+--     Common scenarios for this case include:
 --       - After a fresh checkout, or after `wasp clean`.
 --       - When they previously had no entities and just added their first.
 --     In either of those scenarios, validate against DB itself to avoid redundant warnings.
 --
 --     NOTE: As one final optimization, if they do not have a schema.prisma.wasp-last-db-concurrence-checksum but the schema is
 --     in sync with the database and all migrations are applied, we generate that file to avoid future checks.
-warnIfDbNeedsMigration :: WriteOutput -> [EnvVar] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorWarning)
-warnIfDbNeedsMigration writeOutput envVars spec generatedAppDir =
-  dbMigrationWarning <$> checkDbMigrationStatus writeOutput envVars spec generatedAppDir
-
 checkDbMigrationStatus :: WriteOutput -> [EnvVar] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO DbMigrationStatus
 checkDbMigrationStatus writeOutput envVars spec generatedAppDir = do
   dbSchemaChecksumFileExists <- IOUtil.doesFileExist dbSchemaChecksumFp
   if dbSchemaChecksumFileExists
-    then checkIfSchemaDiffersFromChecksum dbSchemaFp dbSchemaChecksumFp
+    then checkIfSchemaMatchesChecksum dbSchemaFp dbSchemaChecksumFp
     else
       if entitiesExist
         then checkIfProjectMatchesDb writeOutput envVars generatedAppDir
@@ -187,11 +180,11 @@ checkDbMigrationStatus writeOutput envVars spec generatedAppDir = do
     dbSchemaChecksumFp = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir
     entitiesExist = hasEntities spec
 
-checkIfSchemaDiffersFromChecksum ::
+checkIfSchemaMatchesChecksum ::
   Path' Abs (File Wasp.Generator.DbGenerator.Common.PrismaDbSchema) ->
   Path' Abs (File Wasp.Generator.DbGenerator.Common.DbSchemaChecksumOnLastDbConcurrenceFile) ->
   IO DbMigrationStatus
-checkIfSchemaDiffersFromChecksum dbSchemaFileAbs dbschemachecksumfile =
+checkIfSchemaMatchesChecksum dbSchemaFileAbs dbschemachecksumfile =
   ifM
     (checksumFileMatchesSchema dbSchemaFileAbs dbschemachecksumfile)
     (return DbUpToDate)
