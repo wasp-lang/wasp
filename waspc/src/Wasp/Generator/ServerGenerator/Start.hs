@@ -12,10 +12,10 @@ where
 
 import Control.Concurrent.MVar (modifyMVar_, newMVar)
 import Control.Concurrent.STM (TVar, atomically, check, modifyTVar', newTVarIO, readTVar, retry, swapTVar, writeTVar)
-import Control.Monad (join)
+import Control.Monad (join, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.List.NonEmpty (NonEmpty (..), nonEmpty)
-import Data.Maybe (isNothing)
+import Data.Maybe (fromMaybe, isNothing)
 import qualified Data.Text as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
@@ -47,17 +47,21 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- | Bundles and runs the development server, and then keeps it up to date with
 -- the compiles sent to the inbox. Never finishes by itself.
 --
+-- Calls @onServerStatus@ whenever the server's status changes.
+--
 -- The server starts with @initialProjectRunConfig@, and each later server
 -- starts with the run config of the latest compile. The server gets its env vars
 -- from the run config, so a compile that changes it restarts the server.
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
-  serverStatusVar <- liftIO $ newMVar initialServerStatus
+  serverStatusVar <- liftIO $ newMVar Nothing
   let reportLifecycleEvent event =
-        liftIO $ modifyMVar_ serverStatusVar $ \currentStatus -> do
-          let nextStatus = transitionServerStatus event currentStatus
-          onServerStatus nextStatus
-          return nextStatus
+        liftIO $ modifyMVar_ serverStatusVar $ \mCurrentStatus -> do
+          let currentStatus = fromMaybe initialServerStatus mCurrentStatus
+              nextStatus = transitionServerStatus event currentStatus
+          when (mCurrentStatus /= Just nextStatus) $
+            onServerStatus nextStatus
+          return $ Just nextStatus
   controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox
 
 controlServer :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
