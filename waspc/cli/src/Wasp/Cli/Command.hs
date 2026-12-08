@@ -63,8 +63,8 @@ runCommand console cmd =
     Failed cmdError -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
-    Aborted stream -> do
-      console.writeRawOutput stream "Aborted.\n"
+    Aborted abortReason -> do
+      console.writeRawOutput (getAbortMessageStream abortReason) "Aborted.\n"
       exitFailure
     HitInternalError e -> do
       console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
@@ -78,16 +78,24 @@ runCommandSilently console cmd = void $ tryRunningCommand console cmd
 data CommandOutcome a
   = Succeeded a
   | Failed CommandError
-  | -- | The user stopped the command. Holds the stream that gets told about it.
-    Aborted OutputStream
+  | Aborted AbortReason
   | HitInternalError E.ErrorCall
+
+data AbortReason = DeclinedByUser | EndedPromptInput
+
+-- FIXME: The two reasons use different streams only because they did so
+-- before one place handled them both. Once we decide where the messages of
+-- every command go (stdout or stderr), use one stream.
+getAbortMessageStream :: AbortReason -> OutputStream
+getAbortMessageStream DeclinedByUser = Stderr
+getAbortMessageStream EndedPromptInput = Stdout
 
 tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
 tryRunningCommand console cmd =
   (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \AbortedByUser -> return $ Aborted Stderr,
+    `E.catches` [ E.Handler $ \AbortedByUser -> return $ Aborted DeclinedByUser,
                   -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-                  E.Handler $ \PromptInputEnded -> return $ Aborted Stdout,
+                  E.Handler $ \PromptInputEnded -> return $ Aborted EndedPromptInput,
                   E.Handler $ return . HitInternalError
                 ]
 
