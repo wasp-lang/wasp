@@ -1,6 +1,6 @@
-# @wasp/sdk
+# The Wasp SDK
 
-App-independent Wasp code.
+Contains the API that Wasp's users interact with to build Wasp applications.
 
 This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself.
 
@@ -19,10 +19,13 @@ Entry points:
 
 Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
 
-`@wasp/sdk` carries peer dependencies for the Wasp SDK. Also read more about it the parent [README](../README.md#the-peer-dependencies-of-wasp).
+`@wasp/sdk` carries peer dependencies for the Wasp SDK. Also read more about it in the parent [README](../README.md#the-peer-dependencies-of-wasp).
 
 ## Development
 
 See the parent [README](../README.md#packages-the-generated-code-imports) for development and packaging.
 
 The browser entry and session module remain side-effectful to preserve cross-tab session synchronization when unused exports are removed. Component CSS is kept only for used components.
+
+> [!NOTE]
+> The process of moving SDK related logic to this package is still ongoing.

@@ -1,3 +1,5 @@
+# The Wasp CLI
+
 The Wasp CLI, as an npm package.
 
 - Learn more about Wasp: https://wasp.sh/

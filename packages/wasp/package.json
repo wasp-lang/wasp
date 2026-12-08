@@ -96,7 +96,7 @@
   },
   "//": [
     "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
-    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that npm installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions. See \"The peer dependencies of Wasp\" in packages/README.md.",
-    "The optional `peerDependencies` are the packages that only a certain feature needs. A project lists them itself once its app uses the feature. See packages/README.md for details."
+    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that npm installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions.",
+    "The optional `peerDependencies` are the packages that optional features need (email sender, WebSockets, etc.). A Wasp project lists them itself once its app uses the feature."
   ]
 }
