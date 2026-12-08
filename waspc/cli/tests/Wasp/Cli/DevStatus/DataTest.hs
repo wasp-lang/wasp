@@ -7,10 +7,7 @@ import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
-import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
-import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 
 spec_DevStatusData :: Spec
 spec_DevStatusData = do
@@ -27,22 +24,21 @@ spec_DevStatusData = do
         ServerDown $ ServerProcessExited ExitSuccess,
         ServerDown $ ServerProcessExited $ ExitFailure 1
       ]
-  describe "recordWatcherEvent" $ do
-    it "transitions generatedApp across watcher events" $ do
-      let upToDate = recordWatcherEvent WatchStarted $ makeInitialDevStatus 42
+
+  describe "recordGeneratedAppStatus" $ do
+    it "updates generatedApp status" $ do
+      let upToDate = recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 42
       upToDate.generatedApp `shouldBe` UpToDate
 
-      let unchanged = recordWatcherEvent (FileChanged compileTime) upToDate
-      unchanged.generatedApp `shouldBe` UpToDate
-
-      let compiling = recordWatcherEvent RecompileTriggered unchanged
+      let compiling = recordGeneratedAppStatus Compiling upToDate
       compiling.generatedApp `shouldBe` Compiling
 
-      let failed = recordWatcherEvent (Compiled FailedCompile) compiling
+      let failed = recordGeneratedAppStatus CompilationFailed compiling
       failed.generatedApp `shouldBe` CompilationFailed
 
-      let compileChanges = CompileChanges compileTime [] []
-          succeeded = recordWatcherEvent (Compiled $ SuccessfulCompile testRunConfig compileChanges) failed
+  describe "recordCompileSucceeded" $ do
+    it "marks generatedApp up to date and records the compile start time" $ do
+      let succeeded = recordCompileSucceeded compileTime $ makeInitialDevStatus 42
       succeeded.generatedApp `shouldBe` UpToDate
       succeeded.lastSuccessfulCompileStartedAt `shouldBe` Just compileTime
 
@@ -62,11 +58,3 @@ spec_DevStatusData = do
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp lastSuccessfulCompileStartedAt serverStatus =
       recordServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp, lastSuccessfulCompileStartedAt}
-    testRunConfig =
-      ProjectRunConfig
-        { clientUrl = makeLocalUrl 3000 Nothing,
-          serverUrl = makeLocalUrl 3001 Nothing,
-          clientPort = 3000,
-          serverPort = 3001,
-          databaseUrl = Nothing
-        }
