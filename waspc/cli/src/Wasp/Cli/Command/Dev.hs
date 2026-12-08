@@ -131,7 +131,7 @@ reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
       Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
       WatchStarted -> Nothing
-      ChangeDetected -> Nothing
+      RecompileTriggered -> Nothing
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of
