@@ -119,7 +119,7 @@ main = withUtf8 $ do
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
     Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
     Command.Call.Help -> runCommand console printUsage
-    Command.Call.Unknown unknownArgs -> runCommand console $ throwUnknownCommandError unknownArgs usage
+    Command.Call.Unknown unknownArgs -> runCommand console $ throwUnknownCommandError unknownArgs "wasp help"
   -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
@@ -151,16 +151,15 @@ setDefaultCliEnvVars = do
       ]
 
 throwUnknownCommandError :: [String] -> String -> Command a
-throwUnknownCommandError unknownArgs commandsUsage = throwError $ CommandError errorTitle commandsUsage
+throwUnknownCommandError unknownArgs helpCommand = throwError $ CommandError errorTitle errorMessage
   where
     errorTitle = "Unknown command `" ++ unwords unknownArgs ++ "`"
-
-printUsage :: Command ()
-printUsage = cliWriteLineC usage
+    errorMessage = "Run `" ++ helpCommand ++ "` to see the available commands."
 
 {- ORMOLU_DISABLE -}
-usage :: String
-usage =
+printUsage :: Command ()
+printUsage =
+  cliWriteLineC $
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp <command> [command-args]",
@@ -243,14 +242,12 @@ dbCli console args = case args of
   "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
   "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
   "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args dbUsage
-
-printDbUsage :: Command ()
-printDbUsage = cliWriteLineC dbUsage
+  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args "wasp db help"
 
 {- ORMOLU_DISABLE -}
-dbUsage :: String
-dbUsage =
+printDbUsage :: Command ()
+printDbUsage =
+  cliWriteLineC $
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp db <command> [command-args]",
