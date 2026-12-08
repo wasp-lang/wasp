@@ -2,7 +2,7 @@ module Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     withDevStatusHandle,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
     readDevStatus,
   )
 where
@@ -20,11 +20,11 @@ import Wasp.Cli.DevStatus.File
     removeDevStatusFile,
     writeDevStatusFile,
   )
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
-import Wasp.Cli.WatcherEvent (WatcherEvent)
 import Wasp.Project.Common (WaspProjectDir)
 
 data DevStatusHandle = DevStatusHandle
@@ -63,8 +63,8 @@ withDevStatusHandle _projectLock waspProjectDir pid action =
 recordDevUrls :: DevStatusHandle -> DevUrls -> IO ()
 recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDevUrls
 
-recordWatcherEvent :: DevStatusHandle -> WatcherEvent -> IO ()
-recordWatcherEvent devStatusHandle = updateDevStatus devStatusHandle . Data.recordWatcherEvent
+recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
+recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordGeneratedAppStatus
 
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =
@@ -72,7 +72,6 @@ updateDevStatus devStatusHandle updateStatus =
   -- overwriting each other's changes, in the value and in the file.
   modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
     let updatedDevStatus = updateStatus devStatus
-    -- Updates come for every file change, and most of them change nothing.
     when (updatedDevStatus /= devStatus) $
       writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
     return updatedDevStatus

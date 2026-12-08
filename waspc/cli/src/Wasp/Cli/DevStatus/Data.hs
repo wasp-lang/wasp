@@ -5,7 +5,7 @@ module Wasp.Cli.DevStatus.Data
   ( DevStatus (..),
     makeInitialDevStatus,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
   )
 where
 
@@ -14,7 +14,6 @@ import GHC.Generics (Generic)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-import Wasp.Cli.WatcherEvent (WatcherEvent, generatedAppStatusAfter)
 
 -- | State of the running `wasp dev` session, written to `dev-status.json` for
 -- other Wasp commands (`wasp show status`) to read.
@@ -37,7 +36,5 @@ makeInitialDevStatus pid =
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
 recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
-recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
-recordWatcherEvent watcherEvent devStatus = case generatedAppStatusAfter watcherEvent of
-  Just generatedAppStatus -> devStatus {generatedApp = generatedAppStatus}
-  Nothing -> devStatus
+recordGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
+recordGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
