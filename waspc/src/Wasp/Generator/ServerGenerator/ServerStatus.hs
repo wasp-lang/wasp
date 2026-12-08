@@ -7,12 +7,11 @@ module Wasp.Generator.ServerGenerator.ServerStatus
     ServerLifecycleEvent (..),
     initialServerStatus,
     transitionServerStatus,
-    serverDownReasonJsonPairs,
   )
 where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
-import Data.Aeson.Types (Pair, Parser)
+import Data.Aeson.Types (Parser)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
@@ -31,21 +30,18 @@ data ServerDownReason
   deriving (Show, Eq)
 
 instance ToJSON ServerDownReason where
-  toJSON = object . serverDownReasonJsonPairs
-
-serverDownReasonJsonPairs :: ServerDownReason -> [Pair]
-serverDownReasonJsonPairs = \case
-  CompileFailed -> ["reason" .= ("CompilationFailed" :: String)]
-  BundleFailed -> ["reason" .= ("BundleFailed" :: String)]
-  ProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
-  ProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
+  toJSON = \case
+    ServerCompilationFailed -> object ["reason" .= ("ServerCompilationFailed" :: String)]
+    ServerBundlingFailed -> object ["reason" .= ("ServerBundlingFailed" :: String)]
+    ServerProcessExited ExitSuccess -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= (0 :: Int)]
+    ServerProcessExited (ExitFailure code) -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= code]
 
 instance FromJSON ServerDownReason where
   parseJSON = withObject "ServerDownReason" $ \obj ->
     (obj .: "reason" :: Parser String) >>= \case
-      "CompilationFailed" -> return CompileFailed
-      "BundleFailed" -> return BundleFailed
-      "ProcessExited" -> ProcessExited . toExitCode <$> obj .: "exitCode"
+      "ServerCompilationFailed" -> return ServerCompilationFailed
+      "ServerBundlingFailed" -> return ServerBundlingFailed
+      "ServerProcessExited" -> ServerProcessExited . toExitCode <$> obj .: "exitCode"
       reason -> fail $ "Unknown server down reason: " ++ reason
     where
       toExitCode 0 = ExitSuccess
