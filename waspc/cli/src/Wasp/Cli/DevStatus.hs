@@ -9,6 +9,7 @@ module Wasp.Cli.DevStatus
     recordDevUrls,
     recordWatcherEvent,
     recordServerStatus,
+    recordDbMigrationStatus,
   )
 where
 
@@ -21,6 +22,7 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     readDevStatus,
+    recordDbMigrationStatus,
     recordDevUrls,
     recordServerStatus,
     recordWatcherEvent,

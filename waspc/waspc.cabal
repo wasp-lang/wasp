@@ -212,6 +212,7 @@ library
     Wasp.Generator.DbGenerator
     Wasp.Generator.DbGenerator.Auth
     Wasp.Generator.DbGenerator.Common
+    Wasp.Generator.DbGenerator.DbMigrationStatus
     Wasp.Generator.DbGenerator.Jobs
     Wasp.Generator.DbGenerator.Operations
     Wasp.Generator.DepVersions

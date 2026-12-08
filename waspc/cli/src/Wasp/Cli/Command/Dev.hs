@@ -34,7 +34,7 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -75,7 +75,8 @@ dev = withArguments devArgsParser $ \args ->
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
-        dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        (dbMigrationStatus, dbWarnings) <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        liftIO $ DevStatus.recordDbMigrationStatus devStatusHandle dbMigrationStatus
         let warnings = compileWarnings ++ dbWarnings
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
@@ -132,6 +133,7 @@ reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
       Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
       WatchStarted -> Nothing
       ChangeDetected -> Nothing
+      DbMigrationChecked _ -> Nothing
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

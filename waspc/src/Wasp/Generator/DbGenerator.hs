@@ -1,6 +1,7 @@
 module Wasp.Generator.DbGenerator
   ( genDb,
     formatPrismaSchema,
+    checkDbMigrationStatus,
     warnIfDbNeedsMigration,
     generatePrismaClient,
     getEntitiesForPrismaSchema,
@@ -37,13 +38,18 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaFileInNodeModulesDir,
     dbTemplatesDirInTemplatesDir,
   )
+import Wasp.Generator.DbGenerator.DbMigrationStatus
+  ( DbMigrationReason (..),
+    DbMigrationStatus (..),
+    dbMigrationWarning,
+  )
 import qualified Wasp.Generator.DbGenerator.Operations as DbOps
 import Wasp.Generator.FileDraft (FileDraft, createCopyDirFileDraft, createTemplateFileDraft)
 import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy (RemoveExistingDstDir))
 import Wasp.Generator.Monad
   ( Generator,
     GeneratorError (..),
-    GeneratorWarning (GeneratorNeedsMigrationWarning),
+    GeneratorWarning,
     logAndThrowGeneratorError,
   )
 import Wasp.Project.Db (validDbUrlExprForPrismaSchema)
@@ -164,37 +170,38 @@ formatPrismaSchema generatedAppDir =
 --     NOTE: As one final optimization, if they do not have a schema.prisma.wasp-last-db-concurrence-checksum but the schema is
 --     in sync with the database and all migrations are applied, we generate that file to avoid future checks.
 warnIfDbNeedsMigration :: WriteOutput -> [EnvVar] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorWarning)
-warnIfDbNeedsMigration writeOutput envVars spec generatedAppDir = do
+warnIfDbNeedsMigration writeOutput envVars spec generatedAppDir =
+  dbMigrationWarning <$> checkDbMigrationStatus writeOutput envVars spec generatedAppDir
+
+checkDbMigrationStatus :: WriteOutput -> [EnvVar] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO DbMigrationStatus
+checkDbMigrationStatus writeOutput envVars spec generatedAppDir = do
   dbSchemaChecksumFileExists <- IOUtil.doesFileExist dbSchemaChecksumFp
   if dbSchemaChecksumFileExists
-    then warnIfSchemaDiffersFromChecksum dbSchemaFp dbSchemaChecksumFp
+    then checkIfSchemaDiffersFromChecksum dbSchemaFp dbSchemaChecksumFp
     else
       if entitiesExist
-        then warnIfProjectDoesNotMatchDb writeOutput envVars generatedAppDir
-        else return Nothing
+        then checkIfProjectMatchesDb writeOutput envVars generatedAppDir
+        else return DbUpToDate
   where
     dbSchemaFp = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaFileInGeneratedAppDir
     dbSchemaChecksumFp = generatedAppDir </> Wasp.Generator.DbGenerator.Common.dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir
     entitiesExist = hasEntities spec
 
-warnIfSchemaDiffersFromChecksum ::
+checkIfSchemaDiffersFromChecksum ::
   Path' Abs (File Wasp.Generator.DbGenerator.Common.PrismaDbSchema) ->
   Path' Abs (File Wasp.Generator.DbGenerator.Common.DbSchemaChecksumOnLastDbConcurrenceFile) ->
-  IO (Maybe GeneratorWarning)
-warnIfSchemaDiffersFromChecksum dbSchemaFileAbs dbschemachecksumfile =
+  IO DbMigrationStatus
+checkIfSchemaDiffersFromChecksum dbSchemaFileAbs dbschemachecksumfile =
   ifM
     (checksumFileMatchesSchema dbSchemaFileAbs dbschemachecksumfile)
-    (return Nothing)
-    ( return . Just $
-        GeneratorNeedsMigrationWarning
-          "Your Prisma schema has changed, please run `wasp db migrate-dev` when ready."
-    )
+    (return DbUpToDate)
+    (return $ DbNeedsMigration SchemaChanged)
 
 -- | Checks if the project (schema and migrations) matches the DB state.
--- Returns Nothing if it matches, and Just warning if e.g.
+-- Returns DbUpToDate if it matches, and DbNeedsMigration reason if e.g.
 -- they differ, or the DB does not exist yet, etc.
-warnIfProjectDoesNotMatchDb :: WriteOutput -> [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorWarning)
-warnIfProjectDoesNotMatchDb writeOutput envVars generatedAppDir = do
+checkIfProjectMatchesDb :: WriteOutput -> [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> IO DbMigrationStatus
+checkIfProjectMatchesDb writeOutput envVars generatedAppDir = do
   schemaDbMatch <- DbOps.checkIfSchemaMatchesDb writeOutput envVars generatedAppDir
   case schemaDbMatch of
     DbOps.SchemaMatchesDb -> do
@@ -204,24 +211,18 @@ warnIfProjectDoesNotMatchDb writeOutput envVars generatedAppDir = do
           -- NOTE: Since we know schema == db and all migrations are applied,
           -- we can write this file to prevent future redundant Prisma checks.
           DbOps.writeDbSchemaChecksumToFile generatedAppDir Wasp.Generator.DbGenerator.Common.dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir
-          return Nothing
-        else
-          return . Just . GeneratorNeedsMigrationWarning $
-            "You have unapplied migrations. Please run `wasp db migrate-dev` when ready."
+          return DbUpToDate
+        else return $ DbNeedsMigration UnappliedMigrations
     DbOps.SchemaDiffersFromDb ->
-      return . Just . GeneratorNeedsMigrationWarning $
-        "Your Prisma schema does not match your database, please run `wasp db migrate-dev`."
+      return $ DbNeedsMigration SchemaDiffersFromDb
     -- DB not yet existing is not an error but a common case, i.e. when app is
     -- run for the first time on a new machine.
     DbOps.DbDoesNotExist ->
-      return . Just . GeneratorNeedsMigrationWarning $
-        "Your database has not been created yet, please run `wasp db migrate-dev` to create it."
+      return $ DbNeedsMigration DbDoesNotExist
     -- If db match check failed we don't really know what is the issue so we
     -- suggest they call db migrate-dev and get more info.
     DbOps.SchemaDbMatchCheckFailed ->
-      return . Just . GeneratorNeedsMigrationWarning $
-        "Wasp was unable to verify your database is up to date."
-          <> " Running `wasp db migrate-dev` may fix this and will provide more info."
+      return $ DbNeedsMigration CheckFailed
 
 generatePrismaClient :: WriteOutput -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> IO (Maybe GeneratorError)
 generatePrismaClient writeOutput spec generatedAppDir = do
