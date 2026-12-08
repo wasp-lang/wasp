@@ -8,7 +8,8 @@ module Wasp.Cli.DevStatus
     readDevStatus,
     makeDevUrls,
     recordDevUrls,
-    recordWatcherEvent,
+    recordGeneratedAppStatus,
+    recordCompileSucceeded,
     recordServerStatus,
     recordDbMigrationStatus,
   )
@@ -22,10 +23,11 @@ import Wasp.Cli.DevStatus.Data (DevStatus (..), isServerUpToDate)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
+    recordCompileSucceeded,
     recordDbMigrationStatus,
     recordDevUrls,
+    recordGeneratedAppStatus,
     recordServerStatus,
-    recordWatcherEvent,
     withDevStatusHandle,
   )
 import qualified Wasp.Cli.DevStatus.Handle as Handle
