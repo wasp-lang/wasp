@@ -1,11 +1,9 @@
 module Wasp.Cli.WatcherEvent
   ( WatcherEvent (..),
-    generatedAppStatusAfter,
   )
 where
 
 import Data.Time.Clock (UTCTime)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Generator.ServerGenerator.Start (CompileOutcome (..))
 
 data WatcherEvent
@@ -14,13 +12,5 @@ data WatcherEvent
     -- recompile.
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
-    ChangeDetected
+    RecompileTriggered
   | Compiled CompileOutcome
-
-generatedAppStatusAfter :: WatcherEvent -> Maybe GeneratedAppStatus
-generatedAppStatusAfter = \case
-  WatchStarted -> Just UpToDate
-  FileChanged _ -> Nothing
-  ChangeDetected -> Just Compiling
-  Compiled (SuccessfulCompile _ _) -> Just UpToDate
-  Compiled FailedCompile -> Just CompilationFailed

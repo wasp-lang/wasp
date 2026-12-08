@@ -3,6 +3,7 @@ module Wasp.Cli.DevStatus
     DevStatusHandle,
     GeneratedAppStatus (..),
     DevUrls,
+    isServerUpToDate,
     withHandle,
     read,
     makeDevUrls,
@@ -16,7 +17,7 @@ import Control.Monad.IO.Class (liftIO)
 import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.DevStatus.Data (DevStatus (..))
+import Wasp.Cli.DevStatus.Data (DevStatus (..), isServerUpToDate)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,

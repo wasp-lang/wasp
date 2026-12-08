@@ -717,6 +717,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
+    Wasp.Cli.Command.Show.StatusTest
     Wasp.Cli.DevStatus.DataTest
     Wasp.Cli.DevStatus.HandleTest
     Wasp.Cli.FileLockTest

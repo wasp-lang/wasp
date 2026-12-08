@@ -17,7 +17,7 @@ import GHC.Generics (Generic)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), startingGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-import Wasp.Cli.WatcherEvent (WatcherEvent (..), generatedAppStatusAfter)
+import Wasp.Cli.WatcherEvent (WatcherEvent (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
 import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..))
 
@@ -56,13 +56,15 @@ recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 
 recordWatcherEvent :: WatcherEvent -> DevStatus -> DevStatus
 recordWatcherEvent watcherEvent devStatus = case watcherEvent of
+  WatchStarted -> devStatus {generatedApp = UpToDate}
+  FileChanged _ -> devStatus
+  RecompileTriggered -> devStatus {generatedApp = Compiling}
   Compiled (SuccessfulCompile _ compileChanges) ->
-    withGeneratedAppStatus {lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges}
-  _ -> withGeneratedAppStatus
-  where
-    withGeneratedAppStatus = case generatedAppStatusAfter watcherEvent of
-      Just generatedAppStatus -> devStatus {generatedApp = generatedAppStatus}
-      Nothing -> devStatus
+    devStatus
+      { generatedApp = UpToDate,
+        lastSuccessfulCompileStartedAt = Just $ _compileStartTime compileChanges
+      }
+  Compiled FailedCompile -> devStatus {generatedApp = CompilationFailed}
 
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
 recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}
