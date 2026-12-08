@@ -54,18 +54,18 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- from the run config, so a compile that changes it restarts the server.
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
-  serverStatusVar <- liftIO $ newMVar Nothing
-  let reportLifecycleEvent event =
-        liftIO $ modifyMVar_ serverStatusVar $ \mCurrentStatus -> do
-          let currentStatus = fromMaybe initialServerStatus mCurrentStatus
+  serverStatusMVar <- liftIO $ newMVar Nothing
+  let onLifecycleEvent event =
+        liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
+          let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
               nextStatus = transitionServerStatus event currentStatus
-          when (mCurrentStatus /= Just nextStatus) $
+          when (maybeCurrentStatus /= Just nextStatus) $
             onServerStatus nextStatus
           return $ Just nextStatus
-  controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox
+  controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox
 
 controlServer :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
-controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox = do
+controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = do
   startTime <- liftIO getCurrentTime
   join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
@@ -92,12 +92,12 @@ controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox
       let runningServerRunConfig = if isServerRunning then upToDateServerRunConfig else Nothing
 
       case serverUpdate of
-        StopServer -> reportLifecycleEvent ServerCompileFailed >> waitForChanges
+        StopServer -> onLifecycleEvent ServerCompileFailed >> waitForChanges
         ApplyServerEffect compileStartTime projectRunConfig compileServerEffect ->
           case serverEffectOnRunningServer runningServerRunConfig projectRunConfig compileServerEffect of
             RebundleAndRestartServer -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
             RestartServer -> restartServer compileStartTime projectRunConfig
-            NoChange -> reportLifecycleEvent (RunningServerUpToDate compileStartTime) >> produceNextServerJob server upToDateServerRunConfig
+            NoChange -> onLifecycleEvent (ServerUpToDate compileStartTime) >> produceNextServerJob server upToDateServerRunConfig
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
@@ -109,23 +109,23 @@ controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox
     waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
     restartServer :: UTCTime -> ProjectRunConfig -> J.Job (J.Job Void)
-    restartServer compileStartTime projectRunConfig = reportLifecycleEvent UpdateStarted >> printUpdatingServer >> runServer compileStartTime projectRunConfig
+    restartServer compileStartTime projectRunConfig = onLifecycleEvent ServerUpdateStarted >> printUpdatingServer >> runServer compileStartTime projectRunConfig
 
     -- If files change while bundling, the bundle is out of date, so it's
     -- interrupted.
     bundleAndRunServer compileStartTime projectRunConfig onFileChangeInterruption =
-      reportLifecycleEvent UpdateStarted
+      onLifecycleEvent ServerUpdateStarted
         >> printUpdatingServer
         >> J.race (liftIO $ waitForFileChangeSince compileStartTime) bundle
         >>= \case
           Right ExitSuccess -> runServer compileStartTime projectRunConfig
-          Right (ExitFailure _) -> reportLifecycleEvent ServerBundleFailed >> waitForChanges
+          Right (ExitFailure _) -> onLifecycleEvent ServerBundleFailed >> waitForChanges
           Left () -> onFileChangeInterruption
 
     runServer :: UTCTime -> ProjectRunConfig -> J.Job (J.Job Void)
     runServer compileStartTime projectRunConfig =
       return $
-        reportLifecycleEvent (ServerStarted compileStartTime)
+        onLifecycleEvent (ServerStarted compileStartTime)
           >> runUntilReplaced (runServerProcess projectRunConfig) (Just projectRunConfig)
 
     noServer :: J.Job ()
@@ -150,7 +150,7 @@ controlServer reportLifecycleEvent initialProjectRunConfig generatedAppDir inbox
     runServerProcess :: ProjectRunConfig -> J.Job ()
     runServerProcess projectRunConfig = do
       exitCode <- J.fromProc (serverProcess projectRunConfig)
-      reportLifecycleEvent $ ServerExited exitCode
+      onLifecycleEvent $ ServerExited exitCode
       reportServerExit exitCode
       printWaitingForChanges
 

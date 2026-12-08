@@ -140,11 +140,11 @@ writeFileBytesAtomically :: Path' Abs (File f) -> B.ByteString -> IO ()
 writeFileBytesAtomically filePath contents =
   bracketOnError
     (openBinaryTempFile targetDir targetName)
-    (\(tmpFilePath, tmpHandle) -> hClose tmpHandle >> SD.removeFile tmpFilePath)
-    $ \(tmpFilePath, tmpHandle) -> do
-      B.hPut tmpHandle contents
-      hClose tmpHandle
-      SD.renameFile tmpFilePath $ SP.fromAbsFile filePath
+    (\(tempFilePath, tempHandle) -> hClose tempHandle >> SD.removeFile tempFilePath)
+    $ \(tempFilePath, tempHandle) -> do
+      B.hPut tempHandle contents
+      hClose tempHandle
+      SD.renameFile tempFilePath $ SP.fromAbsFile filePath
   where
     targetDir = SP.fromAbsDir $ SP.parent filePath
     targetName = SP.fromRelFile (basename filePath) ++ ".tmp"

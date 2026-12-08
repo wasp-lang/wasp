@@ -3,7 +3,7 @@
 
 module Wasp.Cli.DevStatus.GeneratedAppStatus
   ( GeneratedAppStatus (..),
-    startingGeneratedAppStatus,
+    initialGeneratedAppStatus,
   )
 where
 
@@ -16,5 +16,5 @@ data GeneratedAppStatus
   | CompilationFailed
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-startingGeneratedAppStatus :: GeneratedAppStatus
-startingGeneratedAppStatus = Compiling
+initialGeneratedAppStatus :: GeneratedAppStatus
+initialGeneratedAppStatus = Compiling
