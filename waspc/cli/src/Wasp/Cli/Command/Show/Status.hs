@@ -23,7 +23,7 @@ statusShowSubcommand =
 
 getDevStatus :: Command DevStatus
 getDevStatus =
-  DevStatus.read >>= maybe (throwError noDevSessionError) return
+  DevStatus.readDevStatus >>= maybe (throwError noDevSessionError) return
   where
     noDevSessionError = CommandError "No dev session running" "`wasp dev` is not running for this project."
 
