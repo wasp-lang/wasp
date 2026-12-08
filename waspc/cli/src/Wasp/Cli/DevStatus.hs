@@ -2,7 +2,7 @@ module Wasp.Cli.DevStatus
   ( DevStatus (..),
     DevStatusHandle,
     GeneratedAppStatus (..),
-    DevUrls,
+    DevUrls (..),
     withHandle,
     read,
     makeDevUrls,
@@ -24,7 +24,7 @@ import Wasp.Cli.DevStatus.Handle
     recordWatcherEvent,
     withDevStatusHandle,
   )
-import Wasp.Cli.DevStatus.Urls (DevUrls, makeDevUrls)
+import Wasp.Cli.DevStatus.Urls (DevUrls (..), makeDevUrls)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Prelude hiding (read)
 

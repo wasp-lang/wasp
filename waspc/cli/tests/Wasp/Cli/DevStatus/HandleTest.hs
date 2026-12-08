@@ -51,7 +51,7 @@ spec_DevStatusHandle = do
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
           removeDevStatusFile waspProjectDir
-          recordWatcherEvent devStatusHandle ChangeDetected
+          recordWatcherEvent devStatusHandle RecompileTriggered
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatus" $ do
