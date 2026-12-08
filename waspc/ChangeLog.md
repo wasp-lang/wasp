@@ -96,6 +96,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Wasp CLI now says when it starts a step of a compile (e.g. `Installing npm dependencies...`), not only when the step ends. ([#5558](https://github.com/wasp-lang/wasp/pull/5558))
 - `wasp install` now says when it starts installing the npm dependencies and when it's done. ([#5613](https://github.com/wasp-lang/wasp/pull/5613))
 - `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
+- The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
 
 ### 📖 Documentation
 
