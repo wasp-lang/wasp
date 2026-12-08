@@ -77,7 +77,7 @@ attemptEnsureCompile options =
   ProjectLock.acquire $ \case
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
     Left maybeLockHolder ->
-      DevStatus.read >>= \case
+      DevStatus.readDevStatus >>= \case
         Just DevStatus {pid, generatedApp = UpToDate} -> do
           cliSendMessageC $ makeCompilationSkippedInfo pid
           GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options

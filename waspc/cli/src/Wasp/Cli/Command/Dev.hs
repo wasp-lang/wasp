@@ -90,7 +90,7 @@ dev = withArguments devArgsParser $ \args ->
           -- 'watch') once jobs from 'start' quiet down a bit.
           ongoingCompilationResultMVar <- newMVar (warnings, [])
           serverInbox <- ServerGenerator.Start.newServerInbox
-          let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ reportWatcherEvent serverInbox devStatusHandle
+          let watchWaspProjectSource = watch console waspProjectDir outDir ongoingCompilationResultMVar makeProjectRunConfig $ handleWatcherEvent serverInbox devStatusHandle
           let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (DevStatus.recordServerStatus devStatusHandle) (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -122,12 +122,12 @@ dev = withArguments devArgsParser $ \args ->
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
-reportWatcherEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
-reportWatcherEvent serverInbox devStatusHandle watcherEvent = do
-  mapM_ (ServerGenerator.Start.notifyServer serverInbox) serverEvent
+handleWatcherEvent :: ServerGenerator.Start.ServerInbox -> DevStatusHandle -> WatcherEvent -> IO ()
+handleWatcherEvent serverInbox devStatusHandle watcherEvent = do
+  mapM_ (ServerGenerator.Start.notifyServer serverInbox) maybeServerEvent
   DevStatus.recordWatcherEvent devStatusHandle watcherEvent
   where
-    serverEvent = case watcherEvent of
+    maybeServerEvent = case watcherEvent of
       FileChanged changeTime -> Just $ ServerGenerator.Start.FilesChanged changeTime
       Compiled compileOutcome -> Just $ ServerGenerator.Start.Compiled compileOutcome
       WatchStarted -> Nothing
