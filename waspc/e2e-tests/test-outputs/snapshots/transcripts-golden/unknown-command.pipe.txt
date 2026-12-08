@@ -1,4 +1,8 @@
 [stdout]
+<ESC>[31m
+
+❌ --- [Error] Unknown command: ---------------------------------------------------
+
 <ESC>[1mUSAGE<ESC>[0m
   wasp <command> [command-args]
 
@@ -49,7 +53,7 @@
 <ESC>[32mDocs:<ESC>[0m https://wasp.sh/docs
 <ESC>[35mDiscord (chat):<ESC>[0m https://discord.gg/rzdnErX
 <ESC>[36mNewsletter:<ESC>[0m https://wasp.sh/#signup
-
+<ESC>[0m
 [stderr]
 [exit code]
 1
