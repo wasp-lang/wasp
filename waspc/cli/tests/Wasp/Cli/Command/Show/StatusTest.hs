@@ -72,10 +72,10 @@ spec_ShowStatus = do
               )
               `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
         )
-        [ (CompileFailed, "{\"status\":\"Down\",\"reason\":\"CompilationFailed\",\"upToDate\":false}"),
-          (BundleFailed, "{\"status\":\"Down\",\"reason\":\"BundleFailed\",\"upToDate\":false}"),
-          (ProcessExited ExitSuccess, "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":0,\"upToDate\":false}"),
-          (ProcessExited (ExitFailure 1), "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":1,\"upToDate\":false}")
+        [ (ServerCompilationFailed, "{\"status\":\"Down\",\"reason\":\"CompilationFailed\",\"upToDate\":false}"),
+          (ServerBundlingFailed, "{\"status\":\"Down\",\"reason\":\"BundlingFailed\",\"upToDate\":false}"),
+          (ServerProcessExited ExitSuccess, "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":0,\"upToDate\":false}"),
+          (ServerProcessExited (ExitFailure 1), "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":1,\"upToDate\":false}")
         ]
   where
     devUrls =

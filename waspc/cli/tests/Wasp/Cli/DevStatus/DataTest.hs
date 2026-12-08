@@ -23,10 +23,10 @@ spec_DevStatusData = do
       )
       [ ServerRunning compileTime,
         ServerUpdating,
-        ServerDown CompileFailed,
-        ServerDown BundleFailed,
-        ServerDown $ ProcessExited ExitSuccess,
-        ServerDown $ ProcessExited $ ExitFailure 1
+        ServerDown ServerCompilationFailed,
+        ServerDown ServerBundlingFailed,
+        ServerDown $ ServerProcessExited ExitSuccess,
+        ServerDown $ ServerProcessExited $ ExitFailure 1
       ]
   describe "recordWatcherEvent" $ do
     it "transitions generatedApp across watcher events" $ do
