@@ -3,7 +3,6 @@
 ✔ Deleted the node_modules/ directory.
 ▶ Deleting the .wasp/ directory...
 ✔ Deleted the .wasp/ directory.
-
 Run `wasp install` to reinstall dependencies.
 [stderr]
 [exit code]
