@@ -34,14 +34,13 @@ import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
-import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -63,7 +62,10 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   isDev <- liftIO isDevWaspCli
   when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
-  areDepsInstalled <- liftIO $ installDepsForNewProject console packageManager args._shouldInstallDeps absWaspProjectDir
+  areDepsInstalled <-
+    if args._shouldInstallDeps
+      then liftIO $ installDepsForNewProject console packageManager absWaspProjectDir
+      else return False
 
   isDbMigrated <-
     if needsMigration && areDepsInstalled
@@ -88,27 +90,15 @@ createProjectOnDisk
       BundledStarterTemplate {bundledPath = bundledPath'} ->
         liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
 
--- | Installs the project's dependencies if the user wants it.
--- Defaults to yes in non-interactive mode.
-installDepsForNewProject :: Console -> PackageManager -> Maybe Bool -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
-installDepsForNewProject console packageManager shouldInstallDepsArg absWaspProjectDir = do
-  shouldInstallDeps <- maybe askIfInteractive return shouldInstallDepsArg
-  if shouldInstallDeps then installDeps else return False
-  where
-    askIfInteractive = maybe (return True) askWhetherToInstallDeps console.prompter
-
-    askWhetherToInstallDeps prompter =
-      prompter.askForConfirmationWithDefault
-        True
-        ("Install the dependencies with " ++ packageManager.name ++ "?")
-
-    installDeps =
-      installProjectDependencies console.writeRawOutput packageManager absWaspProjectDir >>= \case
-        Right () -> return True
-        Left _err -> do
-          console.writeRawOutput Stdout . T.pack . (++ "\n") $
-            TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
-          return False
+-- | Returns whether the dependencies got installed.
+installDepsForNewProject :: Console -> PackageManager -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
+installDepsForNewProject console packageManager absWaspProjectDir =
+  installProjectDependencies console.writeRawOutput packageManager absWaspProjectDir >>= \case
+    Right () -> return True
+    Left _err -> do
+      console.writeRawOutput Stdout . T.pack . (++ "\n") $
+        TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
+      return False
 
 -- | Creates and applies the project's initial migration, so users can run the
 -- app right away. Returns whether the database got migrated.

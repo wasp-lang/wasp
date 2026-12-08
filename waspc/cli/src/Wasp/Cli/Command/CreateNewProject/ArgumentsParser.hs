@@ -4,14 +4,13 @@ module Wasp.Cli.Command.CreateNewProject.ArgumentsParser
   )
 where
 
-import Control.Applicative ((<|>))
 import qualified Options.Applicative as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 
 data NewProjectArgs = NewProjectArgs
   { _projectName :: Maybe String,
     _templateName :: Maybe String,
-    _shouldInstallDeps :: Maybe Bool
+    _shouldInstallDeps :: Bool
   }
 
 newProjectArgsParser :: ArgsParser NewProjectArgs
@@ -20,7 +19,7 @@ newProjectArgsParser =
     NewProjectArgs
       <$> Opt.optional projectNameParser
       <*> Opt.optional templateNameParser
-      <*> Opt.optional shouldInstallDepsParser
+      <*> shouldInstallDepsParser
   where
     projectNameParser :: Opt.Parser String
     projectNameParser =
@@ -38,5 +37,6 @@ newProjectArgsParser =
 
     shouldInstallDepsParser :: Opt.Parser Bool
     shouldInstallDepsParser =
-      Opt.flag' True (Opt.long "install" <> Opt.help "Install the project's dependencies, without asking")
-        <|> Opt.flag' False (Opt.long "no-install" <> Opt.help "Don't install the project's dependencies, without asking")
+      fmap not . Opt.switch $
+        Opt.long "no-install"
+          <> Opt.help "Skip installing the project's dependencies"

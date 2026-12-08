@@ -72,8 +72,8 @@ COMMANDS
       OPTIONS:
         -t|--template <template-name>
            Available starter templates are: basic, minimal, saas.
-        --install|--no-install
-           Chooses whether to install the project's dependencies, instead of asking.
+        --no-install
+           Skips installing the project's dependencies.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -162,7 +162,7 @@ To run your new app, do:
     npm run dev
 ```
 
-- `wasp new` asks if it should run `npm install` for you, which installs Wasp itself through the `@wasp/wasp` package. Pass `--install` or `--no-install` to answer up front. Without an interactive terminal, e.g. in a script, it installs unless you pass `--no-install`. If you skip the install, or in a fresh clone, run `npm install` yourself. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the npm scripts fail with `wasp: command not found`.
+- `wasp new` runs `npm install` for you, which installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it. If you skip the install, or in a fresh clone, run `npm install` yourself. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the npm scripts fail with `wasp: command not found`.
 
 ### Project Commands
 
