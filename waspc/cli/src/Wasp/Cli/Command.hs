@@ -68,8 +68,8 @@ runCommand console cmd =
     Failed cmdError -> do
       reportCommandError console.reporter cmdError
       exitFailure
-    Aborted stream -> do
-      console.writeRawOutput stream "Aborted.\n"
+    Aborted abortReason -> do
+      console.writeRawOutput (getAbortMessageStream abortReason) "Aborted.\n"
       exitFailure
     HitBug unexpectedException -> do
       console.reporter.send
@@ -90,10 +90,18 @@ runCommandSilently console cmd = void $ tryRunningCommand console cmd
 data CommandOutcome a
   = Succeeded a
   | Failed CommandError
-  | -- | The user stopped the command. Holds the stream that gets told about it.
-    Aborted OutputStream
+  | Aborted AbortReason
   | -- | The command threw an exception that nothing in Wasp expects.
     HitBug E.SomeException
+
+data AbortReason = DeclinedByUser | EndedPromptInput
+
+-- FIXME: The two reasons use different streams only because they did so
+-- before one place handled them both. Once we decide where the messages of
+-- every command go (stdout or stderr), use one stream.
+getAbortMessageStream :: AbortReason -> OutputStream
+getAbortMessageStream DeclinedByUser = Stderr
+getAbortMessageStream EndedPromptInput = Stdout
 
 tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
 tryRunningCommand console cmd =
@@ -106,9 +114,9 @@ tryRunningCommand console cmd =
 -- the ones that stop a thread from the outside, like Ctrl+C.
 getOutcomeOfException :: E.SomeException -> Maybe (CommandOutcome a)
 getOutcomeOfException exception
-  | Just AbortedByUser <- E.fromException exception = Just $ Aborted Stderr
+  | Just AbortedByUser <- E.fromException exception = Just $ Aborted DeclinedByUser
   -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-  | Just PromptInputEnded <- E.fromException exception = Just $ Aborted Stdout
+  | Just PromptInputEnded <- E.fromException exception = Just $ Aborted EndedPromptInput
   | isExit || isAsyncException = Nothing
   | otherwise = Just $ HitBug exception
   where

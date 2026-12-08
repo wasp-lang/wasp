@@ -12,10 +12,9 @@ import qualified Options.Applicative as Opt
 import qualified System.Exit as EC
 import Wasp.Cli.Command (Command, getConsole, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter)
-import qualified Wasp.Message as Msg
 
 data ArgsParser a = ArgsParser
   { commandName :: String,
@@ -27,7 +26,7 @@ withArguments argsParser onSuccess args =
   case parseArguments argsParser args of
     (ArgsParsed result) -> onSuccess result
     (ParseFailure helpMessage) -> throwError $ singleProblemError "Parsing arguments failed" helpMessage
-    (ShowHelp helpMessage) -> cliSendMessageC $ Msg.Info helpMessage
+    (ShowHelp helpMessage) -> cliWriteLineC helpMessage
 
 getParserHelpMessage :: ArgsParser a -> String
 getParserHelpMessage argsParser =
