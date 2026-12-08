@@ -1,7 +1,7 @@
 [terminal]
 <ESC>[31m
 
-❌ --- [Error] Unknown command: ---------------------------------------------------
+❌ --- [Error] Unknown command `foo`: ---------------------------------------------
 
 <ESC>[1mUSAGE<ESC>[0m
   wasp <command> [command-args]
