@@ -1,4 +1,8 @@
 [stdout]
+<ESC>[31m
+
+❌ --- [Error] Unknown command: ---------------------------------------------------
+
 <ESC>[1mUSAGE<ESC>[0m
   wasp db <command> [command-args]
 
@@ -31,7 +35,7 @@
   wasp db migrate-dev --create-only
   wasp db studio
   wasp db start --db-port 8080
-
+<ESC>[0m
 [stderr]
 [exit code]
 1
