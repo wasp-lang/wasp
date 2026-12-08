@@ -7,12 +7,11 @@ module Wasp.Generator.ServerGenerator.ServerStatus
     ServerLifecycleEvent (..),
     initialServerStatus,
     transitionServerStatus,
-    serverDownReasonJsonPairs,
   )
 where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, (.:), (.=))
-import Data.Aeson.Types (Pair, Parser)
+import Data.Aeson.Types (Parser)
 import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
@@ -24,25 +23,25 @@ data ServerStatus
   | ServerDown ServerDownReason
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
-data ServerDownReason = CompileFailed | BundleFailed | ProcessExited ExitCode
+data ServerDownReason
+  = ServerCompilationFailed
+  | ServerBundlingFailed
+  | ServerProcessExited ExitCode
   deriving (Show, Eq)
 
 instance ToJSON ServerDownReason where
-  toJSON = object . serverDownReasonJsonPairs
-
-serverDownReasonJsonPairs :: ServerDownReason -> [Pair]
-serverDownReasonJsonPairs = \case
-  CompileFailed -> ["reason" .= ("CompilationFailed" :: String)]
-  BundleFailed -> ["reason" .= ("BundleFailed" :: String)]
-  ProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
-  ProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
+  toJSON = \case
+    ServerCompilationFailed -> object ["reason" .= ("ServerCompilationFailed" :: String)]
+    ServerBundlingFailed -> object ["reason" .= ("ServerBundlingFailed" :: String)]
+    ServerProcessExited ExitSuccess -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= (0 :: Int)]
+    ServerProcessExited (ExitFailure code) -> object ["reason" .= ("ServerProcessExited" :: String), "exitCode" .= code]
 
 instance FromJSON ServerDownReason where
   parseJSON = withObject "ServerDownReason" $ \obj ->
     (obj .: "reason" :: Parser String) >>= \case
-      "CompilationFailed" -> return CompileFailed
-      "BundleFailed" -> return BundleFailed
-      "ProcessExited" -> ProcessExited . toExitCode <$> obj .: "exitCode"
+      "ServerCompilationFailed" -> return ServerCompilationFailed
+      "ServerBundlingFailed" -> return ServerBundlingFailed
+      "ServerProcessExited" -> ServerProcessExited . toExitCode <$> obj .: "exitCode"
       reason -> fail $ "Unknown server down reason: " ++ reason
     where
       toExitCode 0 = ExitSuccess
@@ -65,12 +64,12 @@ transitionServerStatus :: ServerLifecycleEvent -> ServerStatus -> ServerStatus
 transitionServerStatus event currentStatus = case (event, currentStatus) of
   (ServerUpdateStarted, _) -> ServerUpdating
   (ServerStarted compileStartTime, _) -> ServerRunning compileStartTime
-  (ServerCompileFailed, _) -> ServerDown CompileFailed
-  (ServerBundleFailed, _) -> ServerDown BundleFailed
+  (ServerCompileFailed, _) -> ServerDown ServerCompilationFailed
+  (ServerBundleFailed, _) -> ServerDown ServerBundlingFailed
   -- Only a running server accepts a newer compile timestamp. Otherwise a late
   -- event after a crash could flip status from ServerDown back to ServerRunning.
   (ServerUpToDate compileStartTime, ServerRunning _) -> ServerRunning compileStartTime
   -- Only a running server's exit marks it down. If status is already ServerUpdating,
   -- this exit arrived late from the previous server being replaced.
-  (ServerExited exitCode, ServerRunning _) -> ServerDown $ ProcessExited exitCode
+  (ServerExited exitCode, ServerRunning _) -> ServerDown $ ServerProcessExited exitCode
   (_, otherStatus) -> otherStatus
