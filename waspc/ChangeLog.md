@@ -102,6 +102,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
 - When a step fails, the Wasp CLI now says so on a line of its own, marked with `✖` (e.g. `✖ Compilation failed`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
 - `wasp dev` now says once that a recompile succeeded. Before, it said it twice. ([#5627](https://github.com/wasp-lang/wasp/pull/5627))
+- The lists of facts that the Wasp CLI prints (e.g. the addresses that `wasp dev` shows) now follow the new look too. ([#5626](https://github.com/wasp-lang/wasp/pull/5626))
 
 ### 📖 Documentation
 
