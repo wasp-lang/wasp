@@ -15,11 +15,9 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGe
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 
--- | State of the running `wasp dev` session, written to `dev-status.json` for
--- other Wasp commands (`wasp show status`) to read.
+-- | State of a running `wasp dev` session, for other Wasp commands to read.
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
-    -- | 'Nothing' until the initial compile finishes.
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus
   }
@@ -29,6 +27,7 @@ makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
   DevStatus
     { pid,
+      -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
       generatedApp = initialGeneratedAppStatus
     }

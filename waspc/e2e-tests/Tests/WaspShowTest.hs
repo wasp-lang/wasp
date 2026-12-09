@@ -6,7 +6,7 @@ import qualified Data.Aeson as Aeson
 import qualified Data.ByteString.Lazy.Char8 as BLC
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, (~&&))
+import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, waspCliShowStatus, (~&&))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
@@ -40,7 +40,7 @@ waspShowTest =
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
-                [ return waspCliShowStatusFails,
+                [ assertCommandFails waspCliShowStatus,
                   -- A leftover dev-status.json from a crashed session must be ignored
                   -- when nothing holds .dev-status.lock.
                   return $
@@ -49,7 +49,7 @@ waspShowTest =
                               ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate})
                               ++ "' > .wasp/dev-status.json"
                           ),
-                  return waspCliShowStatusFails
+                  assertCommandFails waspCliShowStatus
                 ]
             ]
         ),
