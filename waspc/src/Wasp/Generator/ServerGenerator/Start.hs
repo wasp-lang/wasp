@@ -29,7 +29,8 @@ import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeComman
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
 import Wasp.Generator.ServerGenerator.ServerStatus
-  ( ServerLifecycleEvent (..),
+  ( CompileStartTime,
+    ServerLifecycleEvent (..),
     ServerStatus,
     initialServerStatus,
     transitionServerStatus,
@@ -42,7 +43,7 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 -- We disable this lint because we use it for clarity here, because it is
 -- complex code:
-{- HLINT ignore controlServer "Redundant return" -}
+{- HLINT ignore startServer "Redundant return" -}
 
 -- | Bundles and runs the development server, and then keeps it up to date with
 -- the compiles sent to the inbox. Never finishes by itself.
@@ -54,18 +55,7 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- from the run config, so a compile that changes it restarts the server.
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
-  serverStatusMVar <- liftIO $ newMVar Nothing
-  let onLifecycleEvent event =
-        liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
-          let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
-              nextStatus = transitionServerStatus event currentStatus
-          when (maybeCurrentStatus /= Just nextStatus) $
-            onServerStatus nextStatus
-          return $ Just nextStatus
-  controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox
-
-controlServer :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
-controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = do
+  onLifecycleEvent <- liftIO $ makeLifecycleEventHandler onServerStatus
   startTime <- liftIO getCurrentTime
   join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
@@ -108,7 +98,7 @@ controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = d
     waitForChanges :: J.Job (J.Job Void)
     waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
-    restartServer :: UTCTime -> ProjectRunConfig -> J.Job (J.Job Void)
+    restartServer :: CompileStartTime -> ProjectRunConfig -> J.Job (J.Job Void)
     restartServer compileStartTime projectRunConfig = onLifecycleEvent ServerUpdateStarted >> printUpdatingServer >> runServer compileStartTime projectRunConfig
 
     -- If files change while bundling, the bundle is out of date, so it's
@@ -122,7 +112,7 @@ controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = d
           Right (ExitFailure _) -> onLifecycleEvent ServerBundleFailed >> waitForChanges
           Left () -> onFileChangeInterruption
 
-    runServer :: UTCTime -> ProjectRunConfig -> J.Job (J.Job Void)
+    runServer :: CompileStartTime -> ProjectRunConfig -> J.Job (J.Job Void)
     runServer compileStartTime projectRunConfig =
       return $
         onLifecycleEvent (ServerStarted compileStartTime)
@@ -174,6 +164,17 @@ controlServer onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = d
 
     serverDir = generatedAppDir </> Common.serverRootDirInGeneratedAppDir
     waspProjectDir = generatedAppDir </> waspProjectDirFromGeneratedAppDir
+
+makeLifecycleEventHandler :: (ServerStatus -> IO ()) -> IO (ServerLifecycleEvent -> J.Job ())
+makeLifecycleEventHandler onServerStatus = do
+  serverStatusMVar <- newMVar Nothing
+  return $ \event ->
+    liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
+      let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
+          nextStatus = transitionServerStatus event currentStatus
+      when (maybeCurrentStatus /= Just nextStatus) $
+        onServerStatus nextStatus
+      return $ Just nextStatus
 
 -- | What the running server needs, given the run config it started with (if
 -- it's up to date), for a compile with the given run config and effect.
