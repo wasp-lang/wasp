@@ -12,11 +12,12 @@ import ShellCommands
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
     replaceMainWaspTsFile,
-    reportedDevDbVolumeName,
+    reportedDevDbContainerId,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
     waitUntilReportedDevDbContainerIsRemoved,
+    waitUntilReportedDevDbIsReady,
     waspCliCompile,
     waspCliDev,
     writeToFile,
@@ -146,6 +147,7 @@ waspDevTest =
                   return $ startDevDbInBackground movedDbTestPorts.dbPort,
                   startWaspInBackground movedDbTestPorts,
                   return $ waitUntilAppIsListening movedDbTestPorts,
+                  return assertWaspDidntStartDevDb,
                   return waitUntilServerQueriesDb,
                   -- E.g. the user restarted the database on another port.
                   return stopDevDb,
@@ -155,9 +157,8 @@ waspDevTest =
                   -- restarts the server with the new database URL.
                   return "touch README.md",
                   return waitUntilServerQueriesDb,
-                  return $
-                    ("kill -INT \"$(jq .pid .wasp/.projectlock)\"" ~&& waitUntilWaspExits "Wasp didn't stop after SIGINT.")
-                      ~&& stopDevDb,
+                  return $ stopWaspWithSignal "INT",
+                  return stopDevDb,
                   removeReportedDevDbVolume devDbLogFile
                 ]
             ]
@@ -178,6 +179,11 @@ waspDevTest =
 
     assertWaspStartedDevDb :: ShellCommand
     assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspDevLogFile
+
+    -- Otherwise the server could pass the checks by using Wasp's own database
+    -- instead of the one we move.
+    assertWaspDidntStartDevDb :: ShellCommand
+    assertWaspDidntStartDevDb = "! " ++ assertWaspStartedDevDb
 
     specChangeTestPorts :: TestPorts
     specChangeTestPorts = makeTestPorts 31080
@@ -213,10 +219,9 @@ waspDevTest =
     movedDbTestPorts :: TestPorts
     movedDbTestPorts = makeTestPorts 31090
 
-    -- Within the block of ports of 'movedDbTestPorts', so that no other test
-    -- case uses it.
+    -- Test cases' first ports are 10 apart, so no other test case uses it.
     movedDbPort :: Int
-    movedDbPort = 31093
+    movedDbPort = movedDbTestPorts.dbPort + 1
 
     -- Starts the dev database the way the user would, with `wasp db start`, so
     -- that `wasp dev` uses it instead of starting its own.
@@ -224,15 +229,12 @@ waspDevTest =
     startDevDbInBackground dbPort =
       ("rm -f " ++ devDbLogFile)
         ~&& ("{ $WASP_CLI_CMD db start --db-port " ++ show dbPort ++ " > " ++ devDbLogFile ++ " 2>&1 & }")
-        ~&& waitUntil
-          180
-          ("grep -q 'PostgreSQL dev database is ready' " ++ devDbLogFile)
-          "The dev database didn't start."
+        ~&& waitUntilReportedDevDbIsReady devDbLogFile
 
     -- Stopping the container also stops the `wasp db start` that runs it.
     stopDevDb :: ShellCommand
     stopDevDb =
-      ("docker stop \"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName devDbLogFile ++ ")\" > /dev/null")
+      ("docker stop " ++ reportedDevDbContainerId devDbLogFile ++ " > /dev/null")
         ~&& waitUntilReportedDevDbContainerIsRemoved devDbLogFile "The dev database container wasn't removed after it stopped."
 
     -- Outside the project dir, so that writing to it doesn't trigger Wasp's
@@ -311,16 +313,18 @@ runWaspDevAndStopIt :: String -> TestPorts -> [ShellCommandBuilder WaspProjectCo
 runWaspDevAndStopIt signal ports =
   [ startWaspInBackground ports,
     return $ waitUntilAppIsListening ports,
-    return stopWaspWithSignal,
+    return $ stopWaspWithSignal signal,
     return $ waitUntilAppStopsListening ports
   ]
-  where
-    -- `$WASP_DEV_PID` might not be Wasp's own PID (e.g. when `$WASP_CLI_CMD`
-    -- is a wrapper script), so we read it from the project lock file instead.
-    stopWaspWithSignal :: ShellCommand
-    stopWaspWithSignal =
-      ("kill -" ++ signal ++ " \"$(jq .pid .wasp/.projectlock)\"")
-        ~&& waitUntilWaspExits ("Wasp didn't stop after SIG" ++ signal ++ ".")
+
+-- | Sends the given signal (e.g. @INT@) to Wasp, and waits until it exits.
+--
+-- `$WASP_DEV_PID` might not be Wasp's own PID (e.g. when `$WASP_CLI_CMD` is a
+-- wrapper script), so we read it from the project lock file instead.
+stopWaspWithSignal :: String -> ShellCommand
+stopWaspWithSignal signal =
+  ("kill -" ++ signal ++ " \"$(jq .pid .wasp/.projectlock)\"")
+    ~&& waitUntilWaspExits ("Wasp didn't stop after SIG" ++ signal ++ ".")
 
 -- | The ports of a test case. Each test case uses its own, so they can run in
 -- parallel.
