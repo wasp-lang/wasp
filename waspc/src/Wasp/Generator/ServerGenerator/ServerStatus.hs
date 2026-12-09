@@ -1,5 +1,6 @@
 module Wasp.Generator.ServerGenerator.ServerStatus
-  ( ServerStatus (..),
+  ( CompileStartTime,
+    ServerStatus (..),
     ServerDownReason (..),
     ServerLifecycleEvent (..),
     initialServerStatus,
@@ -10,9 +11,10 @@ where
 import Data.Time.Clock (UTCTime)
 import System.Exit (ExitCode (..))
 
+type CompileStartTime = UTCTime
+
 data ServerStatus
-  = -- | Carries the start time of the compile the running server was built for.
-    ServerRunning UTCTime
+  = ServerRunning CompileStartTime
   | ServerUpdating
   | ServerDown ServerDownReason
   deriving (Show, Eq)
@@ -25,8 +27,8 @@ data ServerDownReason
 
 data ServerLifecycleEvent
   = ServerUpdateStarted
-  | ServerStarted UTCTime
-  | ServerUpToDate UTCTime
+  | ServerStarted CompileStartTime
+  | ServerUpToDate CompileStartTime
   | ServerCompileFailed
   | ServerBundleFailed
   | ServerExited ExitCode
