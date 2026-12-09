@@ -35,7 +35,7 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -76,8 +76,8 @@ dev = withArguments devArgsParser $ \args ->
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
-        dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        let warnings = compileWarnings ++ dbWarnings
+        dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -152,9 +152,9 @@ handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar m
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
     case _compileOutcome compileResult of
       Right appSpec -> do
-        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        dbMigrationStatus <- checkDbMigrationStatus console.writeRawOutput appSpec outDir
         projectRunConfig <- makeProjectRunConfig appSpec
-        let warnings = compileWarnings ++ dbWarnings
+        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
             compileChanges =
               ServerGenerator.Start.CompileChanges
                 { _compileStartTime = compileStartTime,
