@@ -1,14 +1,38 @@
-module Wasp.Cli.Terminal
-  ( asWaspMessage,
-    asWaspStartMessage,
-    asWaspSuccessMessage,
-    asWaspFailureMessage,
-    asWaspWarningMessage,
+-- | The reporter that writes to stdout through the 'Shell'.
+module Wasp.Cli.Console.Internal.ShellReporter
+  ( makeShellReporter,
   )
 where
 
-asWaspMessage :: String -> String
-asWaspMessage = waspMessageWithEmoji ""
+import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (Shell)
+import qualified Wasp.Cli.Shell as Shell
+import qualified Wasp.Message as Msg
+import qualified Wasp.Util.TextStyle as TextStyle
+
+makeShellReporter :: Shell -> Reporter
+makeShellReporter shell = Reporter {send = Shell.writeLine shell . renderMessage}
+
+renderMessage :: Msg.Message -> String
+renderMessage (Msg.Info msg) =
+  waspSays msg
+renderMessage (Msg.Start msg) =
+  waspSays $ asWaspStartMessage msg
+renderMessage (Msg.Success msg) =
+  waspSays $ asWaspSuccessMessage msg
+renderMessage (Msg.Failure title msg) =
+  waspScreams $ asWaspFailureMessage (title ++ ":") ++ msg
+renderMessage (Msg.Warning title msg) =
+  waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
+
+waspSays :: String -> String
+waspSays what = TextStyle.applyStyles [TextStyle.Yellow] what
+
+waspWarns :: String -> String
+waspWarns what = TextStyle.applyStyles [TextStyle.Magenta] what
+
+waspScreams :: String -> String
+waspScreams what = TextStyle.applyStyles [TextStyle.Red] what
 
 asWaspStartMessage :: String -> String
 asWaspStartMessage = waspMessageWithEmoji "🐝"

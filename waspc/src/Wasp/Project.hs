@@ -20,7 +20,7 @@ import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import StrongPath (Abs, Dir, Path')
 import qualified Wasp.AppSpec as AS
-import Wasp.CompileOptions (CompileOptions (sendMessage, setupGoals))
+import Wasp.CompileOptions (CompileOptions (sendMessage, setupGoals, writeJobOutput))
 import qualified Wasp.Generator as Generator
 import qualified Wasp.Generator.DbGenerator as DbGenerator
 import qualified Wasp.Generator.DockerGenerator as DockerGenerator
@@ -29,6 +29,7 @@ import Wasp.Project.Analyze (analyzeWaspProject)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir)
 import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
 import qualified Wasp.Project.Env as Project.Env
+import Wasp.Util.IO.Process (WriteOutput)
 
 data CompileResult = CompileResult
   { _compileWarnings :: [CompileWarning],
@@ -70,7 +71,7 @@ generateCode ::
   IO CompileResult
 generateCode appSpec outDir options = do
   (generatorWarnings, generatorErrors, changedGeneratedAppPaths) <-
-    Generator.writeWebAppCode appSpec outDir (sendMessage options) (setupGoals options)
+    Generator.writeWebAppCode appSpec outDir (sendMessage options) (writeJobOutput options) (setupGoals options)
   return
     CompileResult
       { _compileWarnings = show <$> generatorWarnings,
@@ -80,10 +81,10 @@ generateCode appSpec outDir options = do
 
 -- | Warns if the dev database needs a migration.
 -- Needs 'PrismaCliReady'.
-warnIfDbNeedsMigration :: AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
-warnIfDbNeedsMigration appSpec outDir = do
+warnIfDbNeedsMigration :: WriteOutput -> AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
+warnIfDbNeedsMigration writeOutput appSpec outDir = do
   envVars <- devDatabaseEnvVars <$> findDevDatabaseUrl appSpec
-  map show . maybeToList <$> DbGenerator.warnIfDbNeedsMigration envVars appSpec outDir
+  map show . maybeToList <$> DbGenerator.warnIfDbNeedsMigration writeOutput envVars appSpec outDir
 
 compileAndRenderDockerfile :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> IO (Either [CompileError] Text)
 compileAndRenderDockerfile waspDir compileOptions = do

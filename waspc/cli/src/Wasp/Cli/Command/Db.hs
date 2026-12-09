@@ -8,11 +8,11 @@ import Control.Monad (unless)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import qualified Wasp.AppSpec as AS
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Compile (waitEnsureCompile)
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
@@ -32,7 +32,8 @@ makeDbCommand :: DevDbOptions -> [SetupGoal] -> (AS.AppSpec -> ProjectRunConfig 
 makeDbCommand devDbOptions setupGoals cmd = do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
-  appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions waspProjectDir
+  console <- getConsole
+  appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions console waspProjectDir
   withDevDbIfNeeded appSpec devDbOptions $ do
     projectRunConfig <- liftIO $ makeDefaultDevProjectRunConfig appSpec
     throwIfDbConnectionNotEstablished projectRunConfig
@@ -48,7 +49,7 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   GeneratedAppIsDevelopment outDir <- require
   -- Testing the connection runs Prisma, so it requires Node.js and npm to be
   -- present.
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
 
   dbIsRunning <- liftIO $ isDbConnectionPossible <$> testDbConnection (ServerGenerator.makeEnvVars projectRunConfig) outDir
 

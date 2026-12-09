@@ -1,27 +1,32 @@
-module Wasp.Cli.Command.Start
-  ( start,
+module Wasp.Cli.Command.Dev
+  ( dev,
   )
 where
 
 import Control.Concurrent.Async (race)
-import Control.Concurrent.MVar (MVar, newMVar, tryTakeMVar)
+import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, CommandError (..), require)
+import Wasp.AppSpec (AppSpec)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (compile, printWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
+import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
+import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Start.ArgumentsParser (StartArgs (..), startArgsParser)
-import Wasp.Cli.Command.Watch (watch)
+import Wasp.Cli.Console (Console (..))
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -30,27 +35,29 @@ import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
 import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
 import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
+import Wasp.Util.IO.Process (OutputStream (Stdout))
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
-start :: Arguments -> Command ()
-start = withArguments startArgsParser $ \args ->
+dev :: Arguments -> Command ()
+dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireWatcher $ \projectLock -> do
-    -- We check for the news only in `wasp start`, and only periodically,
+    -- We check for the news only in `wasp dev`, and only periodically,
     -- to avoid being too aggressive. Specifically:
     --   - We don't run it in other `wasp` commands because we don't want to
-    --     accidentally trigger news in CI (and `wasp start` is rarely used in
+    --     accidentally trigger news in CI (and `wasp dev` is rarely used in
     --     normal CI, except for maybe e2e testing).
     --   - It would be annoying if news came out at you while you were doing
     --     something like `wasp db migrate-dev`.
     -- Therefore, it's best to keep the periodic news check contained and
     -- expected. This way we know exactly which workflows it could possibly
     -- interrupt (LLMs, CIs, people...).
-    liftIO fetchAndListMustSeeNewsIfDue
+    console <- getConsole
+    liftIO $ fetchAndListMustSeeNewsIfDue console
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
@@ -67,7 +74,7 @@ start = withArguments startArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
+      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Start "Listening for file changes..."
@@ -82,8 +89,10 @@ start = withArguments startArgsParser $ \args ->
         -- 'watch') once jobs from 'start' quiet down a bit.
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
-        let watchWaspProjectSource = watch waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig $ ServerGenerator.Start.notifyServer serverInbox
-        let startGeneratedWebApp = Wasp.Generator.start projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown ongoingCompilationResultMVar)
+        let watchWaspProjectSource =
+              watch console waspProjectDir outDir $
+                handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
         --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -98,8 +107,8 @@ start = withArguments startArgsParser $ \args ->
           Left startError -> throwError $ CommandError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
-    onJobsQuietDown :: MVar ([CompileWarning], [CompileError]) -> IO ()
-    onJobsQuietDown ongoingCompilationResultMVar = do
+    onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
+    onJobsQuietDown console ongoingCompilationResultMVar = do
       -- Once jobs from generated web app quiet down a bit, we print any warnings / errors from the
       -- latest (re)compile that haven't yet been printed in this situation.
       -- This way we ensure that even if web app jobs print a lot of output, users
@@ -110,9 +119,68 @@ start = withArguments startArgsParser $ \args ->
         Nothing -> return ()
         Just ([], []) -> return ()
         Just (warnings, errors) -> do
-          putStrLn ""
-          printWarningsAndErrorsIfAny (warnings, errors)
-          putStrLn ""
+          console.writeRawOutput Stdout "\n"
+          reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
+          console.writeRawOutput Stdout "\n"
+
+handleWatcherEvent ::
+  Console ->
+  Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
+  ProjectLock ->
+  MVar ([CompileWarning], [CompileError]) ->
+  (AppSpec -> IO ProjectRunConfig) ->
+  ServerGenerator.Start.ServerInbox ->
+  WatcherEvent ->
+  IO ()
+handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+  WatchStarted ->
+    setWatcherStatus projectLock UpToDate
+  FileChanged changeTime ->
+    ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
+  RecompileTriggered ->
+    setWatcherStatus projectLock Compiling
+  Recompiled compileStartTime changedProjectFiles compileResult -> do
+    let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
+          reportCompilationResult console.reporter (warnings, errors)
+          console.reporter.send statusMessage
+          setWatcherStatus projectLock watcherStatus
+          updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
+          ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
+    case _compileOutcome compileResult of
+      Right appSpec -> do
+        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        projectRunConfig <- makeProjectRunConfig appSpec
+        let warnings = compileWarnings ++ dbWarnings
+            compileChanges =
+              ServerGenerator.Start.CompileChanges
+                { _compileStartTime = compileStartTime,
+                  _changedProjectFiles = changedProjectFiles,
+                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                }
+        notifyRecompileOutcome
+          warnings
+          (Msg.Success "Recompilation on file change succeeded.")
+          UpToDate
+          (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
+      Left _ ->
+        notifyRecompileOutcome
+          compileWarnings
+          (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          CompilationFailed
+          ServerGenerator.Start.FailedCompile
+
+updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
+updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
+  -- Here we first ensure that MVar is empty, by taking from it if there is anything in it,
+  -- and then we put into it the new compilation result.
+  -- This is not atomic so in theory somebody could interject and put their own value
+  -- just before we put the new value, but there is nobody else putting stuff into it
+  -- at this moment so it will always be ok. We still use `tryPut` to avoid blocking in such
+  -- case, even if only theoretical.
+  tryTakeMVar ongoingCompilationResultMVar
+    >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
+    >> return ()
 
 -- | The web app and server have their own logic for reading environment
 -- variables autonomously, so we don't need to merge the different sources of

@@ -1,42 +1,46 @@
-module Tests.WaspStartTest (waspStartTest) where
+module Tests.WaspDevTest (waspDevTest) where
 
-import Control.Monad.Reader (asks)
+import Control.Monad.Reader (ask, asks)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
     WaspProjectContext (..),
+    appendToPrismaFile,
     createTestWaspProject,
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
     replaceMainWaspTsFile,
+    reportedDevDbContainerId,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
     waitUntilReportedDevDbContainerIsRemoved,
+    waitUntilReportedDevDbIsReady,
     waspCliCompile,
-    waspCliStart,
+    waspCliDev,
+    writeToFile,
     (~&&),
   )
-import StrongPath (fromAbsDir)
+import StrongPath (fromAbsDir, relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Version (waspVersion)
 
-waspStartTest :: Test
-waspStartTest =
+waspDevTest :: Test
+waspDevTest =
   Test
-    "wasp-start"
+    "wasp-dev"
     [ TestCase
         "fail-outside-project"
-        (return [waspCliStartFails]),
+        (return [waspCliDevFails]),
       TestCase
         "succeed-uncompiled-project"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
-                runWaspStartAndStopIt "INT" (makeTestPorts 31000)
+                runWaspDevAndStopIt "INT" (makeTestPorts 31000)
                   ++ [ return $ assertDirectoryExists ".wasp",
                        return $ assertDirectoryExists "node_modules"
                      ]
@@ -48,21 +52,21 @@ waspStartTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
                 waspCliCompile
-                  : runWaspStartAndStopIt "INT" (makeTestPorts 31010)
+                  : runWaspDevAndStopIt "INT" (makeTestPorts 31010)
             ]
         ),
       TestCase
         "stop-on-sigterm"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
-              inTestWaspProjectDir $ runWaspStartAndStopIt "TERM" (makeTestPorts 31030)
+              inTestWaspProjectDir $ runWaspDevAndStopIt "TERM" (makeTestPorts 31030)
             ]
         ),
       TestCase
         "stop-on-sighup"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
-              inTestWaspProjectDir $ runWaspStartAndStopIt "HUP" (makeTestPorts 31040)
+              inTestWaspProjectDir $ runWaspDevAndStopIt "HUP" (makeTestPorts 31040)
             ]
         ),
       TestCase
@@ -74,12 +78,12 @@ waspStartTest =
               inTestWaspProjectDir
                 [ startWaspInBackgroundInOwnProcessGroup terminalHangupTestPorts,
                   return $ waitUntilAppIsListening terminalHangupTestPorts,
-                  return "kill -HUP \"-$WASP_START_PID\"",
+                  return "kill -HUP \"-$WASP_DEV_PID\"",
                   return $ waitUntilWaspExits "Wasp didn't stop after SIGHUP.",
                   return $
                     waitUntil
                       30
-                      "! ps -A -o pgid= | grep -qw \"$WASP_START_PID\""
+                      "! ps -A -o pgid= | grep -qw \"$WASP_DEV_PID\""
                       "Some of the processes Wasp started kept running after SIGHUP."
                 ]
             ]
@@ -90,13 +94,13 @@ waspStartTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir $
                 setWaspDbToPSQL
-                  : runWaspStartAndStopIt "INT" (makeTestPorts 31060)
+                  : runWaspDevAndStopIt "INT" (makeTestPorts 31060)
                   ++ [ return assertWaspStartedDevDb,
                        return $
                          waitUntilReportedDevDbContainerIsRemoved
-                           waspStartLogFile
+                           waspDevLogFile
                            "The dev database container was left behind after Wasp stopped.",
-                       removeReportedDevDbVolume waspStartLogFile
+                       removeReportedDevDbVolume waspDevLogFile
                      ]
             ]
         ),
@@ -109,8 +113,8 @@ waspStartTest =
                   return $ waitUntilAppIsListening crashTestPorts,
                   return crashWebApp,
                   return $ waitUntilWaspExits "Wasp didn't stop after the web app crashed.",
-                  return "! wait \"$WASP_START_PID\"",
-                  return $ "grep -q 'Web app failed' " ++ waspStartLogFile,
+                  return "! wait \"$WASP_DEV_PID\"",
+                  return $ "grep -q 'Web app failed' " ++ waspDevLogFile,
                   return $ waitUntilAppStopsListening crashTestPorts
                 ]
             ]
@@ -129,11 +133,40 @@ waspStartTest =
                   return $ waitUntilRoutesModuleHas "SecondRoute"
                 ]
             ]
+        ),
+      TestCase
+        "connect-server-to-moved-dev-db"
+        ( skipIfDockerDisabled . sequence $
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ setWaspDbToPSQL,
+                  -- Wasp only gives the server a Prisma client if there are models.
+                  appendToPrismaFile prismaTaskModel,
+                  writeDbCheckApiFile,
+                  replaceMainWaspTsFile mainWaspTsWithDbCheckApi,
+                  return $ startDevDbInBackground movedDbTestPorts.dbPort,
+                  startWaspInBackground movedDbTestPorts,
+                  return $ waitUntilAppIsListening movedDbTestPorts,
+                  return assertWaspDidntStartDevDb,
+                  return waitUntilServerQueriesDb,
+                  -- E.g. the user restarted the database on another port.
+                  return stopDevDb,
+                  return $ startDevDbInBackground movedDbPort,
+                  -- Saving a file that doesn't affect the server recompiles the
+                  -- app, which finds the database on its new port, so Wasp
+                  -- restarts the server with the new database URL.
+                  return "touch README.md",
+                  return waitUntilServerQueriesDb,
+                  return $ stopWaspWithSignal "INT",
+                  return stopDevDb,
+                  removeReportedDevDbVolume devDbLogFile
+                ]
+            ]
         )
     ]
   where
-    waspCliStartFails :: ShellCommand
-    waspCliStartFails = "! $WASP_CLI_CMD start"
+    waspCliDevFails :: ShellCommand
+    waspCliDevFails = "! $WASP_CLI_CMD dev"
 
     assertDirectoryExists :: FilePath -> ShellCommand
     assertDirectoryExists dirFilePath = "[ -d '" ++ dirFilePath ++ "' ]"
@@ -145,7 +178,12 @@ waspStartTest =
     terminalHangupTestPorts = makeTestPorts 31050
 
     assertWaspStartedDevDb :: ShellCommand
-    assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspStartLogFile
+    assertWaspStartedDevDb = "grep -q 'Starting a PostgreSQL dev database' " ++ waspDevLogFile
+
+    -- Otherwise the server could pass the checks by using Wasp's own database
+    -- instead of the one we move.
+    assertWaspDidntStartDevDb :: ShellCommand
+    assertWaspDidntStartDevDb = "! " ++ assertWaspStartedDevDb
 
     specChangeTestPorts :: TestPorts
     specChangeTestPorts = makeTestPorts 31080
@@ -178,6 +216,84 @@ waspStartTest =
         });
       |]
 
+    movedDbTestPorts :: TestPorts
+    movedDbTestPorts = makeTestPorts 31090
+
+    -- Test cases' first ports are 10 apart, so no other test case uses it.
+    movedDbPort :: Int
+    movedDbPort = movedDbTestPorts.dbPort + 1
+
+    -- Starts the dev database the way the user would, with `wasp db start`, so
+    -- that `wasp dev` uses it instead of starting its own.
+    startDevDbInBackground :: Int -> ShellCommand
+    startDevDbInBackground dbPort =
+      ("rm -f " ++ devDbLogFile)
+        ~&& ("{ $WASP_CLI_CMD db start --db-port " ++ show dbPort ++ " > " ++ devDbLogFile ++ " 2>&1 & }")
+        ~&& waitUntilReportedDevDbIsReady devDbLogFile
+
+    -- Stopping the container also stops the `wasp db start` that runs it.
+    stopDevDb :: ShellCommand
+    stopDevDb =
+      ("docker stop " ++ reportedDevDbContainerId devDbLogFile ++ " > /dev/null")
+        ~&& waitUntilReportedDevDbContainerIsRemoved devDbLogFile "The dev database container wasn't removed after it stopped."
+
+    -- Outside the project dir, so that writing to it doesn't trigger Wasp's
+    -- file watcher.
+    devDbLogFile :: FilePath
+    devDbLogFile = "../wasp-db-start.log"
+
+    waitUntilServerQueriesDb :: ShellCommand
+    waitUntilServerQueriesDb =
+      waitUntil
+        120
+        ("curl -sf http://localhost:" ++ show movedDbTestPorts.serverPort ++ "/db-check > /dev/null")
+        "The server couldn't query the dev database."
+
+    prismaTaskModel :: T.Text
+    prismaTaskModel =
+      [trimming|
+        model Task {
+          id Int @id @default(autoincrement())
+        }
+      |]
+
+    writeDbCheckApiFile :: ShellCommandBuilder WaspProjectContext ShellCommand
+    writeDbCheckApiFile = do
+      context <- ask
+      writeToFile
+        (context.waspProjectDir </> [relfile|src/dbCheck.ts|])
+        [trimming|
+          import { prisma } from "wasp/server";
+          import { type DbCheck } from "wasp/server/api";
+
+          export const dbCheck: DbCheck = async (_req, res) => {
+            try {
+              await prisma.$$queryRaw`SELECT 1`;
+              res.send("ok");
+            } catch {
+              res.status(503).send("The server couldn't query the database.");
+            }
+          };
+        |]
+
+    mainWaspTsWithDbCheckApi :: T.Text
+    mainWaspTsWithDbCheckApi =
+      [trimming|
+        import { api, app, page, route } from "@wasp/spec";
+        import { dbCheck } from "./src/dbCheck" with { type: "ref" };
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+
+        export default app({
+          name: "movedDb",
+          title: "Moved database",
+          wasp: { version: "$textWaspVersion" },
+          spec: [
+            route("RootRoute", "/", page(MainPage)),
+            api("GET", "/db-check", dbCheck),
+          ],
+        });
+      |]
+
     textWaspVersion :: T.Text
     textWaspVersion = T.pack . show $ waspVersion
 
@@ -185,7 +301,7 @@ waspStartTest =
     crashWebApp :: ShellCommand
     crashWebApp = "pkill -KILL -f \"$PWD/node_modules/.bin/vite\""
 
--- | Runs `wasp start` in the background until the app is up, and then stops
+-- | Runs `wasp dev` in the background until the app is up, and then stops
 -- it with the given signal (e.g. @INT@). Checks that Wasp stops the processes
 -- it started, by checking that they stop listening on the app's ports
 -- afterwards.
@@ -193,20 +309,22 @@ waspStartTest =
 -- We send the signal only to Wasp, and not to its whole process group like
 -- Ctrl+C in a terminal would, so that it's Wasp's job to stop the processes it
 -- started.
-runWaspStartAndStopIt :: String -> TestPorts -> [ShellCommandBuilder WaspProjectContext ShellCommand]
-runWaspStartAndStopIt signal ports =
+runWaspDevAndStopIt :: String -> TestPorts -> [ShellCommandBuilder WaspProjectContext ShellCommand]
+runWaspDevAndStopIt signal ports =
   [ startWaspInBackground ports,
     return $ waitUntilAppIsListening ports,
-    return stopWaspWithSignal,
+    return $ stopWaspWithSignal signal,
     return $ waitUntilAppStopsListening ports
   ]
-  where
-    -- `$WASP_START_PID` might not be Wasp's own PID (e.g. when `$WASP_CLI_CMD`
-    -- is a wrapper script), so we read it from the project lock file instead.
-    stopWaspWithSignal :: ShellCommand
-    stopWaspWithSignal =
-      ("kill -" ++ signal ++ " \"$(jq .pid .wasp/.projectlock)\"")
-        ~&& waitUntilWaspExits ("Wasp didn't stop after SIG" ++ signal ++ ".")
+
+-- | Sends the given signal (e.g. @INT@) to Wasp, and waits until it exits.
+--
+-- `$WASP_DEV_PID` might not be Wasp's own PID (e.g. when `$WASP_CLI_CMD` is a
+-- wrapper script), so we read it from the project lock file instead.
+stopWaspWithSignal :: String -> ShellCommand
+stopWaspWithSignal signal =
+  ("kill -" ++ signal ++ " \"$(jq .pid .wasp/.projectlock)\"")
+    ~&& waitUntilWaspExits ("Wasp didn't stop after SIG" ++ signal ++ ".")
 
 -- | The ports of a test case. Each test case uses its own, so they can run in
 -- parallel.
@@ -225,33 +343,33 @@ makeTestPorts firstPort =
       dbPort = firstPort + 2
     }
 
--- | Stores the PID of the background process in `$WASP_START_PID`.
+-- | Stores the PID of the background process in `$WASP_DEV_PID`.
 startWaspInBackground :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
 startWaspInBackground ports = do
   stopAppOnExit <- stopAppOnExitTrap ports
-  startCommand <- waspCliStartWithPorts ports
+  devCommand <- waspCliDevWithPorts ports
   return $
     stopAppOnExit
-      ~&& ("{ " ++ startCommand ++ " > " ++ waspStartLogFile ++ " 2>&1 & }")
-      ~&& "WASP_START_PID=$!"
+      ~&& ("{ " ++ devCommand ++ " > " ++ waspDevLogFile ++ " 2>&1 & }")
+      ~&& "WASP_DEV_PID=$!"
 
 -- | Like 'startWaspInBackground', but in a new process group, like a terminal
--- would do. The process group's ID is the same as `$WASP_START_PID`.
+-- would do. The process group's ID is the same as `$WASP_DEV_PID`.
 startWaspInBackgroundInOwnProcessGroup :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
 startWaspInBackgroundInOwnProcessGroup ports = do
   stopAppOnExit <- stopAppOnExitTrap ports
-  startCommand <- waspCliStartWithPorts ports
+  devCommand <- waspCliDevWithPorts ports
   return $
     stopAppOnExit
-      ~&& ("{ perl -e 'setpgrp(0, 0); exec @ARGV' " ++ startCommand ++ " > " ++ waspStartLogFile ++ " 2>&1 & }")
-      ~&& "WASP_START_PID=$!"
+      ~&& ("{ perl -e 'setpgrp(0, 0); exec @ARGV' " ++ devCommand ++ " > " ++ waspDevLogFile ++ " 2>&1 & }")
+      ~&& "WASP_DEV_PID=$!"
 
-waspCliStartWithPorts :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartWithPorts ports = do
-  startCommand <- waspCliStart
+waspCliDevWithPorts :: TestPorts -> ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliDevWithPorts ports = do
+  devCommand <- waspCliDev
   return $
     unwords
-      [ startCommand,
+      [ devCommand,
         "--client-port",
         show ports.clientPort,
         "--server-port",
@@ -268,7 +386,7 @@ stopAppOnExitTrap ports = do
   let projectLockFile = fromAbsDir projectDir ++ ".wasp/.projectlock"
       stopApp =
         unwords
-          [ "kill \"$WASP_START_PID\" 2>/dev/null;",
+          [ "kill \"$WASP_DEV_PID\" 2>/dev/null;",
             "kill \"$(jq .pid " ++ projectLockFile ++ " 2>/dev/null)\" 2>/dev/null;",
             "lsof -ti tcp:" ++ show ports.clientPort ++ "," ++ show ports.serverPort ++ " -sTCP:LISTEN | xargs kill 2>/dev/null"
           ]
@@ -276,11 +394,11 @@ stopAppOnExitTrap ports = do
 
 -- | Outside the project dir, so that writing to it doesn't trigger Wasp's file
 -- watcher.
-waspStartLogFile :: FilePath
-waspStartLogFile = "../wasp-start.log"
+waspDevLogFile :: FilePath
+waspDevLogFile = "../wasp-dev.log"
 
 waitUntilWaspExits :: String -> ShellCommand
-waitUntilWaspExits = waitUntil 60 "! kill -0 \"$WASP_START_PID\" 2>/dev/null"
+waitUntilWaspExits = waitUntil 60 "! kill -0 \"$WASP_DEV_PID\" 2>/dev/null"
 
 waitUntilAppIsListening :: TestPorts -> ShellCommand
 waitUntilAppIsListening ports =

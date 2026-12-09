@@ -6,6 +6,7 @@ module Wasp.Job
     markInteractive,
     addEnvVarsOverride,
     run,
+    runCapturingOutput,
     race,
     andThen,
     emitOutput,
@@ -28,14 +29,26 @@ import Wasp.Job.Common (Job (..), JobType (..), runWithSink, withSink)
 import Wasp.Job.CreateProcess (CreateJobProcess, addEnvVarsOverride, markInteractive, proc, setCwd)
 import qualified Wasp.Job.IO.PrefixedWriter as PrefixedWriter
 import Wasp.Job.Process (fromProc)
-import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | Runs the job, printing its output to Wasp's own stdout and stderr, and
--- returns once it has finished.
-run :: (MonadIO m) => Job a -> m a
-run job = liftIO $ do
+-- | Runs the job and returns once it has finished, writing its output with
+-- @writeOutput@. Output of a job that has a 'JobType' is prefixed with that
+-- type first (see "Wasp.Job.IO.PrefixedWriter").
+--
+-- The prefixing is stateful, and every run starts with a fresh state. So a
+-- run's first prefixed output always begins on a new line, whatever was
+-- written before it.
+run :: (MonadIO m) => WriteOutput -> Job a -> m a
+run writeOutput job = liftIO $ do
   prefixedWriter <- PrefixedWriter.newPrefixedWriter
-  runWithSink (PrefixedWriter.printOutput prefixedWriter) job
+  runWithSink (PrefixedWriter.prefixOutput prefixedWriter writeOutput) job
+
+-- | Runs the job without writing its output out, and returns the output
+-- together with the job's result (see 'captureOutput').
+runCapturingOutput :: (MonadIO m) => Job a -> m (a, Text)
+runCapturingOutput = liftIO . runWithSink discardOutput . captureOutput
+  where
+    discardOutput _ _ _ = return ()
 
 -- | Runs both jobs at the same time, until one of them finishes. Then it stops
 -- the other one and returns the result of the first one.

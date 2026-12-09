@@ -1,7 +1,7 @@
 import { createServer } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
-// `wasp start` passes the path to its own executable, so the panel uses the
+// `wasp dev` passes the path to its own executable, so the panel uses the
 // same Wasp binary as the app.
 export const WASP_COMMAND_BIN = process.env["WASP_EXE_PATH"] ?? "wasp";
 

@@ -8,11 +8,12 @@ where
 import Network.Socket (PortNumber)
 import qualified Options.Applicative as Opt
 import StrongPath ((</>))
-import Wasp.Cli.Command (Command, require)
+import Wasp.Cli.Command (Command, getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
@@ -38,7 +39,7 @@ studioArgsParser =
 studio :: (StudioArgs, DevDbOptions) -> Command ()
 studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   studioPort <-
@@ -51,7 +52,11 @@ studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_ap
 
   cliSendMessageC $ Msg.Start "Running studio..."
 
-  _ <- Job.run $ Job.prefixWith Job.Db $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
+  console <- getConsole
+  _ <-
+    Job.run console.writeRawOutput
+      $ Job.prefixWith Job.Db
+      $ runStudio (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir studioPort
 
   error "This should never happen, studio should never stop."
 
