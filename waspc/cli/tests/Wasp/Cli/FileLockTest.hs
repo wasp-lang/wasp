@@ -45,7 +45,7 @@ spec_FileLock = do
         isFileLockHeld lockFilePath `shouldReturn` False
 
   describe "overwriteLockedFile" $ do
-    it "replaces existing contents completely, even when the new content is shorter" $
+    it "truncates the file before writing so shorter content leaves no trailing bytes" $
       withTempDir $ \tempDir -> do
         let lockFilePath = tempDir </> [relfile|.test.lock|]
         withFileLock lockFilePath $ \fileLock -> do
