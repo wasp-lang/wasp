@@ -38,6 +38,8 @@ module ShellCommands
     waspCliShowSpecJson,
     waspCliShowBuild,
     waspCliShowBuildJson,
+    waspCliShowStatus,
+    waspCliShowStatusJson,
     waspCliDeps,
     waspCliDeploy,
     waspCliInstall,
@@ -279,6 +281,12 @@ waspCliShowBuild = return "$WASP_CLI_CMD show build"
 waspCliShowBuildJson :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliShowBuildJson =
   return $ "$WASP_CLI_CMD show build --json" ~| "jq ."
+
+waspCliShowStatus :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliShowStatus = return "$WASP_CLI_CMD show status"
+
+waspCliShowStatusJson :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliShowStatusJson = return "$WASP_CLI_CMD show status --json"
 
 waspCliDeps :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliDeps = return "$WASP_CLI_CMD deps"

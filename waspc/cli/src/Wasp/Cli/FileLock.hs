@@ -65,7 +65,7 @@ tryWithFileLock lockFilePath =
           False -> hClose lockFileHandle >> return Nothing
 
 -- | Reports whether another process currently holds an exclusive lock on the
--- file. Never creates the file.
+-- file.
 isFileLockHeld :: Path' Abs (File f) -> IO Bool
 isFileLockHeld lockFilePath =
   try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockHeldByOthers) >>= \case

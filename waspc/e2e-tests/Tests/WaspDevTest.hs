@@ -7,6 +7,7 @@ import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
     WaspProjectContext (..),
+    assertCommandFails,
     createTestWaspProject,
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
@@ -17,7 +18,10 @@ import ShellCommands
     waitUntilReportedDevDbContainerIsRemoved,
     waspCliCompile,
     waspCliDev,
+    waspCliShowStatus,
+    waspCliShowStatusJson,
     (~&&),
+    (~|),
   )
 import StrongPath (fromAbsDir)
 import Test (Test (..), TestCase (..))
@@ -137,13 +141,13 @@ waspDevTest =
               inTestWaspProjectDir
                 [ startWaspInBackgroundInOwnProcessGroup showStatusTestPorts,
                   return $ waitUntilAppIsListening showStatusTestPorts,
-                  return "$WASP_CLI_CMD show status",
-                  return assertShowStatusJsonMatchesRunningSession,
+                  waspCliShowStatus,
+                  assertShowStatusJsonMatchesRunningSession,
                   -- Kill with SIGKILL so `dev-status.json` is left behind on disk.
                   return "kill -KILL \"-$WASP_DEV_PID\"",
                   return $ waitUntilWaspExits "Wasp didn't stop after SIGKILL.",
                   return "[ -f .wasp/dev-status.json ]",
-                  return "! $WASP_CLI_CMD show status"
+                  assertCommandFails waspCliShowStatus
                 ]
             ]
         )
@@ -170,17 +174,20 @@ waspDevTest =
     showStatusTestPorts :: TestPorts
     showStatusTestPorts = makeTestPorts 31090
 
-    assertShowStatusJsonMatchesRunningSession :: ShellCommand
+    assertShowStatusJsonMatchesRunningSession :: ShellCommandBuilder WaspProjectContext ShellCommand
     assertShowStatusJsonMatchesRunningSession =
-      "$WASP_CLI_CMD show status --json | jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
-        ++ ".pid == $lockPid"
-        ++ " and .generatedApp == \"UpToDate\""
-        ++ " and .urls.client == \"http://localhost:"
-        ++ show showStatusTestPorts.clientPort
-        ++ "/\""
-        ++ " and .urls.server == \"http://localhost:"
-        ++ show showStatusTestPorts.serverPort
-        ++ "\"'"
+      (~| jqAssertion) <$> waspCliShowStatusJson
+      where
+        jqAssertion =
+          "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
+            ++ ".pid == $lockPid"
+            ++ " and .generatedApp == \"UpToDate\""
+            ++ " and .urls.client == \"http://localhost:"
+            ++ show showStatusTestPorts.clientPort
+            ++ "/\""
+            ++ " and .urls.server == \"http://localhost:"
+            ++ show showStatusTestPorts.serverPort
+            ++ "\"'"
 
     waitUntilRoutesModuleHas :: String -> ShellCommand
     waitUntilRoutesModuleHas routeName =
