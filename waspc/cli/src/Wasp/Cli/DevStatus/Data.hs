@@ -18,12 +18,8 @@ import GHC.Generics (Generic)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-<<<<<<< HEAD
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
-=======
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
->>>>>>> miho/dev-status/05-db-migration-status-type
 
 -- | State of a running `wasp dev` session, for other Wasp commands to read.
 data DevStatus = DevStatus
@@ -31,12 +27,8 @@ data DevStatus = DevStatus
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
-<<<<<<< HEAD
     database :: Maybe DbMigrationStatus,
-    lastSuccessfulCompileStartedAt :: Maybe UTCTime
-=======
     lastSuccessfulCompileStartedAt :: Maybe CompileStartTime
->>>>>>> miho/dev-status/05-db-migration-status-type
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 

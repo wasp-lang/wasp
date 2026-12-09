@@ -27,12 +27,8 @@ import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
-<<<<<<< HEAD
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
-=======
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus)
->>>>>>> miho/dev-status/05-db-migration-status-type
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
 -- | Empty lock file held exclusively while `wasp dev` runs, so readers can
