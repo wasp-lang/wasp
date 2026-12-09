@@ -34,7 +34,7 @@ readDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
 readDevStatusFile waspProjectDir =
   try (IOUtil.readFileBytes $ waspProjectDir </> devStatusFileInWaspProjectDir) >>= \case
     Left (_ :: IOException) -> return Nothing
-    Right contents -> return $ Aeson.decodeStrict contents
+    Right contents -> return $ Aeson.decode contents
 
 removeDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO ()
 removeDevStatusFile waspProjectDir =
