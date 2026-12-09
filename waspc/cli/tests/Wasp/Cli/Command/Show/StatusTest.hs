@@ -1,6 +1,6 @@
 module Wasp.Cli.Command.Show.StatusTest where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson (object, toJSON, (.=))
 import Data.Maybe (fromJust)
 import Network.URI (parseURI)
 import Test.Hspec
@@ -12,8 +12,16 @@ spec_ShowStatus :: Spec
 spec_ShowStatus = do
   it "encodes StatusReport to the JSON that `wasp show status --json` prints" $ do
     let devStatus = recordDevUrls devUrls $ makeInitialDevStatus 42
-    Aeson.decode "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"Compiling\"}"
-      `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+    toJSON (StatusReport devStatus)
+      `shouldBe` object
+        [ "pid" .= (42 :: Int),
+          "urls"
+            .= object
+              [ "client" .= ("http://localhost:3000" :: String),
+                "server" .= ("http://localhost:3001" :: String)
+              ],
+          "generatedApp" .= ("Compiling" :: String)
+        ]
   where
     devUrls =
       DevUrls
