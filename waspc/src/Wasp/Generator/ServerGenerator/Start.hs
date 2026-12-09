@@ -55,7 +55,14 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- from the run config, so a compile that changes it restarts the server.
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
-  onLifecycleEvent <- liftIO $ makeLifecycleEventHandler onServerStatus
+  serverStatusMVar <- liftIO $ newMVar Nothing
+  let onLifecycleEvent event =
+        liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
+          let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
+              nextStatus = transitionServerStatus event currentStatus
+          when (maybeCurrentStatus /= Just nextStatus) $
+            onServerStatus nextStatus
+          return $ Just nextStatus
   startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generatedAppDir inbox
 
 startServerWithLifecycleEvents :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
@@ -168,17 +175,6 @@ startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generate
 
     serverDir = generatedAppDir </> Common.serverRootDirInGeneratedAppDir
     waspProjectDir = generatedAppDir </> waspProjectDirFromGeneratedAppDir
-
-makeLifecycleEventHandler :: (ServerStatus -> IO ()) -> IO (ServerLifecycleEvent -> J.Job ())
-makeLifecycleEventHandler onServerStatus = do
-  serverStatusMVar <- newMVar Nothing
-  return $ \event ->
-    liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
-      let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
-          nextStatus = transitionServerStatus event currentStatus
-      when (maybeCurrentStatus /= Just nextStatus) $
-        onServerStatus nextStatus
-      return $ Just nextStatus
 
 -- | What the running server needs, given the run config it started with (if
 -- it's up to date), for a compile with the given run config and effect.
