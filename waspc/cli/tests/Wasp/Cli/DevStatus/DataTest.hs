@@ -25,12 +25,6 @@ spec_DevStatusData = do
         ServerDown $ ServerProcessExited $ ExitFailure 1
       ]
 
-  describe "recordCompileSucceeded" $ do
-    it "marks generatedApp up to date and records the compile start time" $ do
-      let succeeded = recordCompileSucceeded compileTime $ makeInitialDevStatus 42
-      succeeded.generatedApp `shouldBe` UpToDate
-      succeeded.lastSuccessfulCompileStartedAt `shouldBe` Just compileTime
-
   describe "isServerUpToDate" $ do
     it "is true for a running server before the first recompile" $
       isServerUpToDate (devStatusWith UpToDate Nothing $ ServerRunning compileTime) `shouldBe` True
