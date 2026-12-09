@@ -1,25 +1,28 @@
 module Tests.WaspDevTest (waspDevTest) where
 
-import Control.Monad.Reader (asks)
+import Control.Monad.Reader (ask, asks)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
     WaspProjectContext (..),
+    appendToPrismaFile,
     createTestWaspProject,
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
     replaceMainWaspTsFile,
+    reportedDevDbVolumeName,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
     waitUntilReportedDevDbContainerIsRemoved,
     waspCliCompile,
     waspCliDev,
+    writeToFile,
     (~&&),
   )
-import StrongPath (fromAbsDir)
+import StrongPath (fromAbsDir, relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Version (waspVersion)
@@ -129,6 +132,35 @@ waspDevTest =
                   return $ waitUntilRoutesModuleHas "SecondRoute"
                 ]
             ]
+        ),
+      TestCase
+        "connect-server-to-moved-dev-db"
+        ( skipIfDockerDisabled . sequence $
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ setWaspDbToPSQL,
+                  -- Wasp only gives the server a Prisma client if there are models.
+                  appendToPrismaFile prismaTaskModel,
+                  writeDbCheckApiFile,
+                  replaceMainWaspTsFile mainWaspTsWithDbCheckApi,
+                  return $ startDevDbInBackground movedDbTestPorts.dbPort,
+                  startWaspInBackground movedDbTestPorts,
+                  return $ waitUntilAppIsListening movedDbTestPorts,
+                  return waitUntilServerQueriesDb,
+                  -- E.g. the user restarted the database on another port.
+                  return stopDevDb,
+                  return $ startDevDbInBackground movedDbPort,
+                  -- Saving a file that doesn't affect the server recompiles the
+                  -- app, which finds the database on its new port, so Wasp
+                  -- restarts the server with the new database URL.
+                  return "touch README.md",
+                  return waitUntilServerQueriesDb,
+                  return $
+                    ("kill -INT \"$(jq .pid .wasp/.projectlock)\"" ~&& waitUntilWaspExits "Wasp didn't stop after SIGINT.")
+                      ~&& stopDevDb,
+                  removeReportedDevDbVolume devDbLogFile
+                ]
+            ]
         )
     ]
   where
@@ -174,6 +206,88 @@ waspDevTest =
           spec: [
             route("RootRoute", "/", page(MainPage)),
             route("SecondRoute", "/second", page(MainPage)),
+          ],
+        });
+      |]
+
+    movedDbTestPorts :: TestPorts
+    movedDbTestPorts = makeTestPorts 31090
+
+    -- Within the block of ports of 'movedDbTestPorts', so that no other test
+    -- case uses it.
+    movedDbPort :: Int
+    movedDbPort = 31093
+
+    -- Starts the dev database the way the user would, with `wasp db start`, so
+    -- that `wasp dev` uses it instead of starting its own.
+    startDevDbInBackground :: Int -> ShellCommand
+    startDevDbInBackground dbPort =
+      ("rm -f " ++ devDbLogFile)
+        ~&& ("{ $WASP_CLI_CMD db start --db-port " ++ show dbPort ++ " > " ++ devDbLogFile ++ " 2>&1 & }")
+        ~&& waitUntil
+          180
+          ("grep -q 'PostgreSQL dev database is ready' " ++ devDbLogFile)
+          "The dev database didn't start."
+
+    -- Stopping the container also stops the `wasp db start` that runs it.
+    stopDevDb :: ShellCommand
+    stopDevDb =
+      ("docker stop \"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName devDbLogFile ++ ")\" > /dev/null")
+        ~&& waitUntilReportedDevDbContainerIsRemoved devDbLogFile "The dev database container wasn't removed after it stopped."
+
+    -- Outside the project dir, so that writing to it doesn't trigger Wasp's
+    -- file watcher.
+    devDbLogFile :: FilePath
+    devDbLogFile = "../wasp-db-start.log"
+
+    waitUntilServerQueriesDb :: ShellCommand
+    waitUntilServerQueriesDb =
+      waitUntil
+        120
+        ("curl -sf http://localhost:" ++ show movedDbTestPorts.serverPort ++ "/db-check > /dev/null")
+        "The server couldn't query the dev database."
+
+    prismaTaskModel :: T.Text
+    prismaTaskModel =
+      [trimming|
+        model Task {
+          id Int @id @default(autoincrement())
+        }
+      |]
+
+    writeDbCheckApiFile :: ShellCommandBuilder WaspProjectContext ShellCommand
+    writeDbCheckApiFile = do
+      context <- ask
+      writeToFile
+        (context.waspProjectDir </> [relfile|src/dbCheck.ts|])
+        [trimming|
+          import { prisma } from "wasp/server";
+          import { type DbCheck } from "wasp/server/api";
+
+          export const dbCheck: DbCheck = async (_req, res) => {
+            try {
+              await prisma.$$queryRaw`SELECT 1`;
+              res.send("ok");
+            } catch {
+              res.status(503).send("The server couldn't query the database.");
+            }
+          };
+        |]
+
+    mainWaspTsWithDbCheckApi :: T.Text
+    mainWaspTsWithDbCheckApi =
+      [trimming|
+        import { api, app, page, route } from "@wasp/spec";
+        import { dbCheck } from "./src/dbCheck" with { type: "ref" };
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+
+        export default app({
+          name: "movedDb",
+          title: "Moved database",
+          wasp: { version: "$textWaspVersion" },
+          spec: [
+            route("RootRoute", "/", page(MainPage)),
+            api("GET", "/db-check", dbCheck),
           ],
         });
       |]

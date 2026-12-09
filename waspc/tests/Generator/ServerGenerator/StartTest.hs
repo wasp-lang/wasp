@@ -228,19 +228,6 @@ spec_startServer =
         readServerPid fixture `shouldReturn` restartedPid
         isProcessAlive restartedPid `shouldReturn` True
 
-    it "restarts the server with the new database URL when the managed database moves to another port" $
-      withServerFixture loopingServerScript $ \fixture -> do
-        let databaseUrlAt :: Int -> String
-            databaseUrlAt port = "postgresql://postgres:postgres@localhost:" <> show port <> "/app"
-        initialPid <- compileWithRunConfigAndWaitForServer fixture projectRunConfig {databaseUrl = Just $ databaseUrlAt 5432} RestartServer
-
-        -- E.g. the user restarted the database with `wasp start db --db-port 5433`
-        -- and then saved a file that doesn't affect the server.
-        restartedPid <- compileWithRunConfigAndWaitForServer fixture projectRunConfig {databaseUrl = Just $ databaseUrlAt 5433} NoChange
-        restartedPid `shouldNotBe` initialPid
-        readServerDatabaseUrl fixture `shouldReturn` databaseUrlAt 5433
-        readBundleCount fixture `shouldReturn` 1
-
 projectRunConfig :: ProjectRunConfig
 projectRunConfig =
   ProjectRunConfig
