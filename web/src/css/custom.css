@@ -1060,3 +1060,21 @@ html[class*="docs-doc-id-api/"] .markdown .api-nested h6 + p + * {
   font-size: inherit;
   cursor: pointer;
 }
+
+/* A code block inside a table cell, e.g. a command the reader can copy. */
+.markdown table:has(td .theme-code-block) {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+.markdown td:has(.theme-code-block) {
+  /* Takes the remaining width, and lets a long command scroll inside it. */
+  width: 100%;
+  max-width: 0;
+}
+.markdown tr:has(.theme-code-block) > td:first-child {
+  white-space: nowrap;
+}
+.markdown td .theme-code-block {
+  margin-bottom: 0;
+}

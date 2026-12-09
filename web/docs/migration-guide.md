@@ -2,7 +2,7 @@
 sidebar_label: From 0.26 to 0.27
 ---
 
-import FeaturePackages from './_feature-packages.md';
+import OptionalFeaturesPackages from './_optional-features-packages.md';
 
 # Migration from 0.26 to 0.27
 
@@ -282,12 +282,12 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-### 9. Install the packages of the features you use {#feature-packages}
+### 9. Install the packages of the optional features you use {#optional-features-packages}
 
 Wasp used to install the packages that only some optional features need for you.
-Now you install them yourself. Run the command of each feature your app uses:
+Now you install them yourself. Run the command of each optional feature your app uses:
 
-<FeaturePackages />
+<OptionalFeaturesPackages />
 
 You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
 

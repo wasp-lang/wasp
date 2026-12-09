@@ -10,9 +10,9 @@ import { CardLink } from '@site/src/components/CardLink'
 
 Wasp provides helpers for testing your client code with [Vitest](https://vitest.dev/) in the `@wasp/test-utils` package.
 
-## Testing server code
-
+:::info
 Wasp doesn't provide helpers for testing server code yet. You can follow the progress in [this GitHub issue](https://github.com/wasp-lang/wasp/issues/2049).
+:::
 
 ## Setting up client tests
 

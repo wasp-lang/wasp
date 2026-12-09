@@ -1,10 +1,10 @@
 ---
 title: "Dependencies: npm packages and overrides in Wasp"
 sidebar_label: Dependencies
-description: Add npm packages to a Wasp project in package.json, install the packages Wasp features need, override a version Wasp manages with npm overrides, and change the 7-day min-release-age.
+description: Add npm packages to a Wasp project in package.json, install the packages optional Wasp features need, override a version Wasp manages with npm overrides, and change the 7-day min-release-age.
 ---
 
-import FeaturePackages from '../_feature-packages.md';
+import OptionalFeaturesPackages from '../_optional-features-packages.md';
 
 # Dependencies
 
@@ -28,17 +28,13 @@ Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) wi
 Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
 :::
 
-### Packages that Wasp features need {#feature-packages}
+### Packages that Optional Wasp Features need {#optional-features-packages}
 
-Some Wasp features need extra packages, like `lucia` for auth. You install them when you start using the feature:
+Some optional Wasp features need extra packages. Install them when you start using the feature:
 
-<FeaturePackages />
+<OptionalFeaturesPackages />
 
-If you forget one, Wasp stops with an error that names the package and the command:
-
-```
-Your app is missing packages for jobs. Run `npm install pg-boss@^8.4.2`.
-```
+Don't worry, if you forget one, Wasp stops with an error and gives you a command to install the missing packages.
 
 ### Overriding Wasp's Dependencies (Advanced)
 

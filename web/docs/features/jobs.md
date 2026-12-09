@@ -31,99 +31,102 @@ Jobs need the `pg-boss` package in your project, so install it first:
 
 <PackageManagerCommand npm="npm install pg-boss@8" />
 
-1. Start by creating a Job spec in your Wasp file:
+1.  Start by creating a Job spec in your Wasp file:
 
-```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+    ```ts title="main.wasp.ts"
+    import { app, job } from "@wasp/spec";
+    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
-export default app({
-  // ...
-  spec: [
-    job(mySpecialJob, {
-      executor: "PgBoss",
-      entities: ["Task"],
-    }),
-  ],
-})
-```
-
-<ReferencingCodeFromSrcNote />
-
-2. After declaring the Job, implement its worker function:
-
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="src/workers/bar.js"
-    export const mySpecialJob = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
+    export default app({
+      // ...
+      spec: [
+        job(mySpecialJob, {
+          executor: "PgBoss",
+          entities: ["Task"],
+        }),
+      ],
+    });
     ```
-  </TabItem>
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="src/workers/bar.ts"
-    import { type MySpecialJob } from "wasp/server/jobs"
-    import { type Task } from "wasp/entities"
+    <ReferencingCodeFromSrcNote />
 
-    type Input = { name: string; }
-    type Output = { tasks: Task[]; }
+2.  After declaring the Job, implement its worker function:
 
-    export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="src/workers/bar.js"
+        export const mySpecialJob = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
+      </TabItem>
 
-:::info The worker function
-The worker function must be an `async` function. The function's return value represents the Job's result.
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="src/workers/bar.ts"
+        import { type MySpecialJob } from "wasp/server/jobs"
+        import { type Task } from "wasp/entities"
 
-The worker function accepts two arguments:
+        type Input = { name: string; }
+        type Output = { tasks: Task[]; }
 
-- `args`: The data passed into the job when it's submitted.
-- `context: { entities }`: The context object containing entities you put in the Job spec.
-  :::
+        export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
 
-<ShowForTs>
-  `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
-</ShowForTs>
+      </TabItem>
+    </Tabs>
 
-3. After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
+    :::info The worker function
+    The worker function must be an `async` function. The function's return value represents the Job's result.
 
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="someAction.js"
-    import { mySpecialJob } from "wasp/server/jobs"
+    The worker function accepts two arguments:
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+    - `args`: The data passed into the job when it's submitted.
+    - `context: { entities }`: The context object containing entities you put in the Job spec.
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
+    :::
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="someAction.ts"
-    import { mySpecialJob } from "wasp/server/jobs"
+    <ShowForTs>
+      `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+    </ShowForTs>
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+3.  After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="someAction.js"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="someAction.ts"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+    </Tabs>
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
 
@@ -134,8 +137,8 @@ In our example, `mySpecialJob` uses its argument, but your worker function doesn
 If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+import { app, job } from "@wasp/spec";
+import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -148,7 +151,7 @@ export default app({
       },
     }),
   ],
-})
+});
 ```
 
 In this example, you _don't_ need to invoke anything in <ShowForJs>JavaScript</ShowForJs><ShowForTs>TypeScript</ShowForTs>. You can imagine `mySpecialJob({ name: "Johnny" })` getting automatically scheduled and invoked for you every hour.
@@ -213,17 +216,17 @@ All job data will be stored in a separate database schema called `pgboss`. It ha
 
 - **Renaming scheduled jobs**
 
-    Wasp derives the Job's name from the worker function you pass to `job`. For example, `job(emailReminder, ...)` creates a Job named `emailReminder`, and Wasp uses that name in the `name` column of `pgboss` tables. If you change a name that had a `schedule` associated with it, pg-boss will continue scheduling those jobs but they will have no handlers associated, and will thus become stale and expire. To resolve this, you can remove the applicable row from the `pgboss.schedule` table.
+  Wasp derives the Job's name from the worker function you pass to `job`. For example, `job(emailReminder, ...)` creates a Job named `emailReminder`, and Wasp uses that name in the `name` column of `pgboss` tables. If you change a name that had a `schedule` associated with it, pg-boss will continue scheduling those jobs but they will have no handlers associated, and will thus become stale and expire. To resolve this, you can remove the applicable row from the `pgboss.schedule` table.
 
-    For example, if you renamed a job from `emailReminder` to `sendEmailReminder`, you would need to remove the old scheduled job with the following SQL query:
+  For example, if you renamed a job from `emailReminder` to `sendEmailReminder`, you would need to remove the old scheduled job with the following SQL query:
 
-    ```sql
-    BEGIN;
-    DELETE FROM pgboss.schedule WHERE name = 'emailReminder';
-    COMMIT;
-    ```
+  ```sql
+  BEGIN;
+  DELETE FROM pgboss.schedule WHERE name = 'emailReminder';
+  COMMIT;
+  ```
 
-    **Important:** Only modify the database directly if you're comfortable with SQL operations. If you're unsure, consider keeping the old job name or restarting with a fresh database in development.
+  **Important:** Only modify the database directly if you're comfortable with SQL operations. If you're unsure, consider keeping the old job name or restarting with a fresh database in development.
 
 #### Job data retention and cleanup
 
