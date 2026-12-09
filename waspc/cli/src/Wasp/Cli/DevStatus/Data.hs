@@ -13,12 +13,11 @@ module Wasp.Cli.DevStatus.Data
 where
 
 import Data.Aeson (FromJSON, ToJSON)
-import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
-import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
 
 -- | State of a running `wasp dev` session, for other Wasp commands to read.
 data DevStatus = DevStatus
@@ -26,7 +25,7 @@ data DevStatus = DevStatus
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
-    lastSuccessfulCompileStartedAt :: Maybe UTCTime
+    lastSuccessfulCompileStartedAt :: Maybe CompileStartTime
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
@@ -55,7 +54,7 @@ recordDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 recordGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
 recordGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
 
-recordCompileSucceeded :: UTCTime -> DevStatus -> DevStatus
+recordCompileSucceeded :: CompileStartTime -> DevStatus -> DevStatus
 recordCompileSucceeded compileStartTime devStatus =
   devStatus
     { generatedApp = UpToDate,
