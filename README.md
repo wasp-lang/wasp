@@ -28,6 +28,11 @@
   <div align=center>
     <a href="https://e44cy1h4s0q.typeform.com/to/EPJCwsMi">Deployed? Get swag! 👕</a>
   </div>
+  <br />
+  <!-- SWAG STORE -->
+  <div align=center>
+    <a href="https://commitgoods.com/collections/wasp?utm_source=github&amp;utm_medium=referral"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.shopify.com/s/files/1/0101/8752/files/commitgoods-badge-stacked-navy-dark.svg"><img src="https://cdn.shopify.com/s/files/1/0101/8752/files/commitgoods-badge-stacked-navy.svg" height="28" alt="Official merch on commitgoods.com"></picture></a>
+  </div>
 </div>
 
 ---
@@ -142,6 +147,8 @@ For a quick start, check out [this docs page](https://wasp.sh/docs/quick-start).
 ## Have a Wasp app deployed? - we will send you swag!
 
 If you have a Wasp application running in production, we'd love to send some swag your way! Fill out [this form](https://e44cy1h4s0q.typeform.com/to/EPJCwsMi), and we'll make it happen.
+
+You can also buy Wasp shirts, hoodies, mugs, and stickers at [commitgoods.com](https://commitgoods.com/collections/wasp?utm_source=github&utm_medium=referral).
 
 ## AI Agent Plugins
 
