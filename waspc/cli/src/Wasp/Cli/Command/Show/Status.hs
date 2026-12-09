@@ -41,10 +41,15 @@ instance ToJSON StatusReport where
     object
       [ "pid" .= devStatus.pid,
         "urls" .= devStatus.urls,
-        "generatedApp" .= devStatus.generatedApp,
+        "generatedApp" .= generatedAppJson devStatus.generatedApp,
         "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus])
       ]
     where
+      generatedAppJson :: GeneratedAppStatus -> String
+      generatedAppJson Compiling = "Compiling"
+      generatedAppJson (UpToDate _) = "UpToDate"
+      generatedAppJson CompilationFailed = "CompilationFailed"
+
       serverPairs :: ServerStatus -> [Pair]
       serverPairs = \case
         ServerRunning _ -> ["status" .= ("Running" :: String)]
@@ -71,7 +76,7 @@ instance Inspectable StatusReport where
       ++ maybe [] inspectUrls devStatus.urls
     where
       showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus UpToDate = "Up to date"
+      showGeneratedAppStatus (UpToDate _) = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
 
       showServerStatus (ServerRunning _) = "Running"

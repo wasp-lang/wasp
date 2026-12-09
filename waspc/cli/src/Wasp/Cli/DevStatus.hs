@@ -2,6 +2,7 @@ module Wasp.Cli.DevStatus
   ( DevStatus (..),
     DevStatusHandle,
     GeneratedAppStatus (..),
+    CompileVersion (..),
     DevUrls,
     isServerUpToDate,
     withHandle,
@@ -19,7 +20,7 @@ import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.DevStatus.Data (DevStatus (..), isServerUpToDate)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     recordCompileSucceeded,

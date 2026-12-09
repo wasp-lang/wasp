@@ -14,7 +14,7 @@ where
 
 import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
@@ -24,8 +24,7 @@ data DevStatus = DevStatus
   { pid :: WaspProcessId,
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
-    server :: ServerStatus,
-    lastSuccessfulCompileStartedAt :: Maybe CompileStartTime
+    server :: ServerStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
@@ -36,16 +35,14 @@ makeInitialDevStatus pid =
       -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
       generatedApp = initialGeneratedAppStatus,
-      server = initialServerStatus,
-      -- 'Nothing' until the first successful recompile.
-      lastSuccessfulCompileStartedAt = Nothing
+      server = initialServerStatus
     }
 
 isServerUpToDate :: DevStatus -> Bool
-isServerUpToDate devStatus = case devStatus.server of
-  ServerRunning serverCompileStartTime ->
-    devStatus.generatedApp == UpToDate
-      && maybe True (serverCompileStartTime >=) devStatus.lastSuccessfulCompileStartedAt
+isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
+  (UpToDate InitialCompile, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime), ServerRunning serverCompileStartTime) ->
+    serverCompileStartTime >= compileStartTime
   _ -> False
 
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
@@ -56,10 +53,7 @@ recordGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp 
 
 recordCompileSucceeded :: CompileStartTime -> DevStatus -> DevStatus
 recordCompileSucceeded compileStartTime devStatus =
-  devStatus
-    { generatedApp = UpToDate,
-      lastSuccessfulCompileStartedAt = Just compileStartTime
-    }
+  devStatus {generatedApp = UpToDate $ RecompiledAt compileStartTime}
 
 recordServerStatus :: ServerStatus -> DevStatus -> DevStatus
 recordServerStatus serverStatus devStatus = devStatus {server = serverStatus}

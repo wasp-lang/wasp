@@ -9,7 +9,7 @@ import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls, recordGeneratedAppStatus, recordServerStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
@@ -19,7 +19,7 @@ spec_ShowStatus = do
     it "encodes a running server" $ do
       let devStatus =
             recordServerStatus (ServerRunning compileTime)
-              $ recordGeneratedAppStatus UpToDate
+              $ recordGeneratedAppStatus (UpToDate InitialCompile)
               $ recordDevUrls devUrls
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
@@ -37,7 +37,7 @@ spec_ShowStatus = do
     it "encodes an updating server" $ do
       let devStatus =
             recordServerStatus ServerUpdating
-              $ recordGeneratedAppStatus UpToDate
+              $ recordGeneratedAppStatus (UpToDate InitialCompile)
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
@@ -52,7 +52,7 @@ spec_ShowStatus = do
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
                   recordServerStatus (ServerDown downReason)
-                    $ recordGeneratedAppStatus UpToDate
+                    $ recordGeneratedAppStatus (UpToDate InitialCompile)
                     $ makeInitialDevStatus 42
             toJSON (StatusReport devStatus)
               `shouldBe` object
