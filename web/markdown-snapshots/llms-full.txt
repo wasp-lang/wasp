@@ -11387,38 +11387,20 @@ Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps`
 
 Some optional Wasp features need extra packages. Install them when you start using the feature:
 
-| Optional feature                                    | Install command |
-| --------------------------------------------------- | --------------- |
-| [Auth](https://wasp.sh/docs/features/auth/overview) | \`\`\`shell     |
-| npm install lucia\@3                                |                 |
-
-````|
-| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | ```shell
-npm install lucia@3 arctic@1
-```                                              |
-| [Jobs](https://wasp.sh/docs/features/jobs)                             | ```shell
-npm install pg-boss@8
-```                                                     |
-| [WebSockets](https://wasp.sh/docs/features/websockets)                 | ```shell
-npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
-``` |
-| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | ```shell
-npm install nodemailer@8
-npm install --save-dev @types/nodemailer@8
-```       |
-| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | ```shell
-npm install mailgun.js@10
-```                                                 |
-| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | ```shell
-npm install @sendgrid/mail@7
-```                                              |
-| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | ```shell
-npm install resend@6
-```                                                      |
+| Optional feature                                                       | Install command                                                             |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Auth](https://wasp.sh/docs/features/auth/overview)                    | `npm install lucia@3`                                                       |
+| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | `npm install lucia@3 arctic@1`                                              |
+| [Jobs](https://wasp.sh/docs/features/jobs)                             | `npm install pg-boss@8`                                                     |
+| [WebSockets](https://wasp.sh/docs/features/websockets)                 | `npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4` |
+| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | `npm install nodemailer@8 && npm install --save-dev @types/nodemailer@8`    |
+| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | `npm install mailgun.js@10`                                                 |
+| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | `npm install @sendgrid/mail@7`                                              |
+| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | `npm install resend@6`                                                      |
 
 Don't worry, if you forget one, Wasp stops with an error and gives you a command to install the missing packages.
 
-### Overriding Wasp's Dependencies (Advanced)
+#### Overriding Wasp's Dependencies (Advanced)
 
 If you need to use a different version of a Wasp-managed dependency, you can override it. This is an advanced feature intended for:
 
@@ -11449,7 +11431,7 @@ To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.np
     "react-dom": "^19.2.1"
   }
 }
-````
+```
 
 **After**
 
@@ -16135,38 +16117,20 @@ npm install
 
 Wasp used to install the packages that only some optional features need for you. Now you install them yourself. Run the command of each optional feature your app uses:
 
-| Optional feature                                    | Install command |
-| --------------------------------------------------- | --------------- |
-| [Auth](https://wasp.sh/docs/features/auth/overview) | \`\`\`shell     |
-| npm install lucia\@3                                |                 |
-
-````|
-| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | ```shell
-npm install lucia@3 arctic@1
-```                                              |
-| [Jobs](https://wasp.sh/docs/features/jobs)                             | ```shell
-npm install pg-boss@8
-```                                                     |
-| [WebSockets](https://wasp.sh/docs/features/websockets)                 | ```shell
-npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
-``` |
-| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | ```shell
-npm install nodemailer@8
-npm install --save-dev @types/nodemailer@8
-```       |
-| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | ```shell
-npm install mailgun.js@10
-```                                                 |
-| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | ```shell
-npm install @sendgrid/mail@7
-```                                              |
-| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | ```shell
-npm install resend@6
-```                                                      |
+| Optional feature                                                       | Install command                                                             |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Auth](https://wasp.sh/docs/features/auth/overview)                    | `npm install lucia@3`                                                       |
+| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | `npm install lucia@3 arctic@1`                                              |
+| [Jobs](https://wasp.sh/docs/features/jobs)                             | `npm install pg-boss@8`                                                     |
+| [WebSockets](https://wasp.sh/docs/features/websockets)                 | `npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4` |
+| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | `npm install nodemailer@8 && npm install --save-dev @types/nodemailer@8`    |
+| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | `npm install mailgun.js@10`                                                 |
+| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | `npm install @sendgrid/mail@7`                                              |
+| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | `npm install resend@6`                                                      |
 
 You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
 
-### 10. Migrate your database
+#### 10. Migrate your database
 
 Prisma 6 changed how it stores some things in the database, so `npm run wasp -- db migrate-dev` creates a new migration if your app needs one:
 
@@ -16174,7 +16138,7 @@ Prisma 6 changed how it stores some things in the database, so `npm run wasp -- 
 
 ```shell
 npm run wasp -- db migrate-dev
-````
+```
 
 **Global CLI**
 
