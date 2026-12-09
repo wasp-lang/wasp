@@ -1,6 +1,6 @@
 module Wasp.Cli.Command.Show.StatusTest where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson (Value (Null), object, toJSON, (.=))
 import Data.Maybe (fromJust)
 import Data.Time.Calendar (fromGregorian)
 import Data.Time.Clock (UTCTime (..))
@@ -24,17 +24,29 @@ spec_ShowStatus = do
               $ recordGeneratedAppStatus UpToDate
               $ recordDevUrls devUrls
               $ makeInitialDevStatus 42
-      Aeson.decode
-        "{\"pid\":42,\"urls\":{\"client\":\"http://localhost:3000\",\"server\":\"http://localhost:3001\"},\"generatedApp\":\"UpToDate\",\
-        \\"server\":{\"status\":\"Running\",\"upToDate\":true},\"database\":{\"status\":\"UpToDate\"}}"
-        `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls"
+              .= object
+                [ "client" .= ("http://localhost:3000" :: String),
+                  "server" .= ("http://localhost:3001" :: String)
+                ],
+            "generatedApp" .= ("UpToDate" :: String),
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("UpToDate" :: String)]
+          ]
 
     it "encodes database as null before the initial check completes" $ do
       let devStatus = makeInitialDevStatus 42
-      Aeson.decode
-        "{\"pid\":42,\"urls\":null,\"generatedApp\":\"Compiling\",\
-        \\"server\":{\"status\":\"Updating\",\"upToDate\":false},\"database\":null}"
-        `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp" .= ("Compiling" :: String),
+            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= Null
+          ]
 
     it "encodes database NeedsMigration reason" $ do
       let devStatus =
@@ -42,10 +54,14 @@ spec_ShowStatus = do
               $ recordServerStatus (ServerRunning compileTime)
               $ recordGeneratedAppStatus UpToDate
               $ makeInitialDevStatus 42
-      Aeson.decode
-        "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\
-        \\"server\":{\"status\":\"Running\",\"upToDate\":true},\"database\":{\"status\":\"NeedsMigration\",\"reason\":\"SchemaChanged\"}}"
-        `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp" .= ("UpToDate" :: String),
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
+          ]
 
     it "encodes database CheckFailed" $ do
       let devStatus =
@@ -53,10 +69,14 @@ spec_ShowStatus = do
               $ recordServerStatus (ServerRunning compileTime)
               $ recordGeneratedAppStatus UpToDate
               $ makeInitialDevStatus 42
-      Aeson.decode
-        "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\
-        \\"server\":{\"status\":\"Running\",\"upToDate\":true},\"database\":{\"status\":\"CheckFailed\"}}"
-        `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp" .= ("UpToDate" :: String),
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("CheckFailed" :: String)]
+          ]
 
     describe "encodes a down server for each reason" $
       mapM_
@@ -65,17 +85,19 @@ spec_ShowStatus = do
                   recordServerStatus (ServerDown downReason)
                     $ recordGeneratedAppStatus UpToDate
                     $ makeInitialDevStatus 42
-            Aeson.decode
-              ( "{\"pid\":42,\"urls\":null,\"generatedApp\":\"UpToDate\",\"server\":"
-                  <> expectedServerJson
-                  <> ",\"database\":null}"
-              )
-              `shouldBe` Just (Aeson.toJSON $ StatusReport devStatus)
+            toJSON (StatusReport devStatus)
+              `shouldBe` object
+                [ "pid" .= (42 :: Int),
+                  "urls" .= Null,
+                  "generatedApp" .= ("UpToDate" :: String),
+                  "server" .= expectedServerJson,
+                  "database" .= Null
+                ]
         )
-        [ (ServerCompilationFailed, "{\"status\":\"Down\",\"reason\":\"CompilationFailed\",\"upToDate\":false}"),
-          (ServerBundlingFailed, "{\"status\":\"Down\",\"reason\":\"BundlingFailed\",\"upToDate\":false}"),
-          (ServerProcessExited ExitSuccess, "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":0,\"upToDate\":false}"),
-          (ServerProcessExited (ExitFailure 1), "{\"status\":\"Down\",\"reason\":\"ProcessExited\",\"exitCode\":1,\"upToDate\":false}")
+        [ (ServerCompilationFailed, object ["status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
+          (ServerBundlingFailed, object ["status" .= ("Down" :: String), "reason" .= ("BundlingFailed" :: String), "upToDate" .= False]),
+          (ServerProcessExited ExitSuccess, object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
+          (ServerProcessExited (ExitFailure 1), object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
   where
     devUrls =
