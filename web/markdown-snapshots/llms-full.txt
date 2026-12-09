@@ -10365,7 +10365,7 @@ npm install nodemailer@8
 npm install --save-dev @types/nodemailer@8
 ```
 
-First, set the provider to `SMTP` in your `main.wasp.ts` file.
+Set the provider to `SMTP` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -10379,7 +10379,7 @@ export default app({
 })
 ```
 
-Then, add the following env variables to your `.env.server` file.
+Then, add the following env variables to your `.env.server` file:
 
 ```properties title=".env.server"
 SMTP_HOST=
@@ -10402,7 +10402,7 @@ The Mailgun provider needs the `mailgun.js` package in your project:
 npm install mailgun.js@10
 ```
 
-Set the provider to `Mailgun` in the `main.wasp.ts` file.
+Set the provider to `Mailgun` in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -10451,7 +10451,7 @@ The SendGrid provider needs the `@sendgrid/mail` package in your project:
 npm install @sendgrid/mail@7
 ```
 
-Set the provider field to `SendGrid` in your `main.wasp.ts` file.
+Set the provider field to `SendGrid` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -10470,12 +10470,14 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 ##### Getting the API Key
 
 1. Go to [SendGrid](https://sendgrid.com/) and create an account (paid plan required).
-2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
 
-```properties title=".env.server"
-SENDGRID_API_KEY=
-```
+2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
+
+3. Copy the API key and add it to your `.env.server` file:
+
+   ```properties title=".env.server"
+   SENDGRID_API_KEY=
+   ```
 
 #### Using the Resend Provider {#resend}
 
@@ -10485,7 +10487,7 @@ The Resend provider needs the `resend` package in your project:
 npm install resend@6
 ```
 
-Set the provider field to `Resend` in your `main.wasp.ts` file.
+Set the provider field to `Resend` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -10504,12 +10506,14 @@ Then, get the Resend API key and add it to your `.env.server` file.
 ##### Getting the API Key
 
 1. Go to [Resend](https://resend.com/) and create an account.
-2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
 
-```properties title=".env.server"
-RESEND_API_KEY=
-```
+2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
+
+3. Copy the API key and add it to your `.env.server` file:
+
+   ```properties title=".env.server"
+   RESEND_API_KEY=
+   ```
 
 ### API Reference
 
@@ -10557,71 +10561,71 @@ npm install pg-boss@8
 
 1. Start by creating a Job spec in your Wasp file:
 
-```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+   ```ts title="main.wasp.ts"
+   import { app, job } from "@wasp/spec";
+   import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
-export default app({
-  // ...
-  spec: [
-    job(mySpecialJob, {
-      executor: "PgBoss",
-      entities: ["Task"],
-    }),
-  ],
-})
-```
+   export default app({
+     // ...
+     spec: [
+       job(mySpecialJob, {
+         executor: "PgBoss",
+         entities: ["Task"],
+       }),
+     ],
+   });
+   ```
 
-:::note
-When `main.wasp.ts` needs to point to your code, it uses imports like this:
+   :::note
+   When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
-```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-```
+   ```ts
+   import { MainPage } from "./src/MainPage" with { type: "ref" }
+   ```
 
-Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
-:::
+   Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
+   :::
 
 2. After declaring the Job, implement its worker function:
 
-```ts title="src/workers/bar.ts"
-import { type MySpecialJob } from "wasp/server/jobs"
-import { type Task } from "wasp/entities"
+   ```ts title="src/workers/bar.ts"
+   import { type MySpecialJob } from "wasp/server/jobs"
+   import { type Task } from "wasp/entities"
 
-type Input = { name: string; }
-type Output = { tasks: Task[]; }
+   type Input = { name: string; }
+   type Output = { tasks: Task[]; }
 
-export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-  console.log(`Hello ${name}!`)
-  const tasks = await context.entities.Task.findMany({})
-  return { tasks }
-}
-```
+   export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
+     console.log(`Hello ${name}!`)
+     const tasks = await context.entities.Task.findMany({})
+     return { tasks }
+   }
+   ```
 
-:::info[The worker function]
-The worker function must be an `async` function. The function's return value represents the Job's result.
+   :::info[The worker function]
+   The worker function must be an `async` function. The function's return value represents the Job's result.
 
-The worker function accepts two arguments:
+   The worker function accepts two arguments:
 
-- `args`: The data passed into the job when it's submitted.
-- `context: { entities }`: The context object containing entities you put in the Job spec.
-:::
+   - `args`: The data passed into the job when it's submitted.
+   - `context: { entities }`: The context object containing entities you put in the Job spec.
+   :::
 
-`MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+   `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
 
 3. After successfully defining the job, you can submit work to be done in your [Operations](https://wasp.sh/docs/features/data/operations/overview) or [setupFn](https://wasp.sh/docs/advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
-```ts title="someAction.ts"
-import { mySpecialJob } from "wasp/server/jobs"
+   ```ts title="someAction.ts"
+   import { mySpecialJob } from "wasp/server/jobs"
 
-const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+   const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
 
-// Or, if you'd prefer it to execute in the future, just add a .delay().
-// It takes a number of seconds, Date, or ISO date string.
-await mySpecialJob
-  .delay(10)
-  .submit({ name: "Johnny" })
-```
+   // Or, if you'd prefer it to execute in the future, just add a .delay().
+   // It takes a number of seconds, Date, or ISO date string.
+   await mySpecialJob
+     .delay(10)
+     .submit({ name: "Johnny" })
+   ```
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
 
@@ -10632,8 +10636,8 @@ In our example, `mySpecialJob` uses its argument, but your worker function doesn
 If you have work that needs to be done on some recurring basis, you can add a `schedule` to your job spec:
 
 ```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+import { app, job } from "@wasp/spec";
+import { mySpecialJob } from "./src/workers/bar" with { type: "ref" };
 
 export default app({
   // ...
@@ -10646,7 +10650,7 @@ export default app({
       },
     }),
   ],
-})
+});
 ```
 
 In this example, you *don't* need to invoke anything in TypeScript. You can imagine `mySpecialJob({ name: "Johnny" })` getting automatically scheduled and invoked for you every hour.
@@ -11379,28 +11383,42 @@ Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) wi
 Wasp brings these packages as peer dependencies, so don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`.
 :::
 
-#### Packages that Wasp features need {#feature-packages}
+#### Packages that Optional Wasp Features need {#optional-features-packages}
 
-Some Wasp features need extra packages, like `lucia` for auth. You install them when you start using the feature:
+Some optional Wasp features need extra packages. Install them when you start using the feature:
 
-| Feature                                                                | Install command                                                             |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Auth](https://wasp.sh/docs/features/auth/overview)                    | `npm install lucia@3`                                                       |
-| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | `npm install lucia@3 arctic@1`                                              |
-| [Jobs](https://wasp.sh/docs/features/jobs)                             | `npm install pg-boss@8`                                                     |
-| [WebSockets](https://wasp.sh/docs/features/websockets)                 | `npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4` |
-| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | `npm install nodemailer@8` and `npm install -D @types/nodemailer@8`         |
-| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | `npm install mailgun.js@10`                                                 |
-| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | `npm install @sendgrid/mail@7`                                              |
-| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | `npm install resend@6`                                                      |
+| Optional feature                                    | Install command |
+| --------------------------------------------------- | --------------- |
+| [Auth](https://wasp.sh/docs/features/auth/overview) | \`\`\`shell     |
+| npm install lucia\@3                                |                 |
 
-If you forget one, Wasp stops with an error that names the package and the command:
+````|
+| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | ```shell
+npm install lucia@3 arctic@1
+```                                              |
+| [Jobs](https://wasp.sh/docs/features/jobs)                             | ```shell
+npm install pg-boss@8
+```                                                     |
+| [WebSockets](https://wasp.sh/docs/features/websockets)                 | ```shell
+npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+``` |
+| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | ```shell
+npm install nodemailer@8
+npm install --save-dev @types/nodemailer@8
+```       |
+| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | ```shell
+npm install mailgun.js@10
+```                                                 |
+| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | ```shell
+npm install @sendgrid/mail@7
+```                                              |
+| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | ```shell
+npm install resend@6
+```                                                      |
 
-```
-Your app is missing packages for jobs. Run `npm install pg-boss@^8.4.2`.
-```
+Don't worry, if you forget one, Wasp stops with an error and gives you a command to install the missing packages.
 
-#### Overriding Wasp's Dependencies (Advanced)
+### Overriding Wasp's Dependencies (Advanced)
 
 If you need to use a different version of a Wasp-managed dependency, you can override it. This is an advanced feature intended for:
 
@@ -11431,7 +11449,7 @@ To override a dependency that Wasp uses, use npm's [`overrides`](https://docs.np
     "react-dom": "^19.2.1"
   }
 }
-```
+````
 
 **After**
 
@@ -11923,9 +11941,9 @@ There are **Wasp-defined** and **user-defined** env vars. Wasp already comes wit
 
 Wasp provides helpers for testing your client code with [Vitest](https://vitest.dev/) in the `@wasp/test-utils` package.
 
-### Testing server code
-
+:::info
 Wasp doesn't provide helpers for testing server code yet. You can follow the progress in [this GitHub issue](https://github.com/wasp-lang/wasp/issues/2049).
+:::
 
 ### Setting up client tests
 
@@ -13526,7 +13544,7 @@ Newsletter: https://wasp.sh/#signup
 
 #### Creating a New Project
 
-- Use `wasp new` to start the interactive mode for setting up a new Wasp project.
+Use `wasp new` to start the interactive mode for setting up a new Wasp project.
 
 This will prompt you to input the project name and to select a template. The chosen template will then be used to generate the project directory with the specified name.
 
@@ -13553,7 +13571,7 @@ To run your new app, do:
     npm run dev
 ```
 
-- To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
+To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
 
 ```
 $ wasp new MyFirstProject
@@ -13567,7 +13585,7 @@ To run your new app, do:
     npm run dev
 ```
 
-- `wasp new` runs `npm install` for you, which installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it. If you skip the install, or in a fresh clone, run `npm install` yourself. Until you do, the global Wasp CLI tells you to run it. Without a global Wasp CLI, the npm scripts fail with `wasp: command not found`.
+`wasp new` automatically runs `npm install` for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
 
 #### Project Commands
 
@@ -16113,24 +16131,42 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-#### 9. Install the packages of the features you use {#feature-packages}
+#### 9. Install the packages of the optional features you use {#optional-features-packages}
 
-Wasp used to install the packages that only some optional features need for you. Now you install them yourself. Run the command of each feature your app uses:
+Wasp used to install the packages that only some optional features need for you. Now you install them yourself. Run the command of each optional feature your app uses:
 
-| Feature                                                                | Install command                                                             |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Auth](https://wasp.sh/docs/features/auth/overview)                    | `npm install lucia@3`                                                       |
-| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | `npm install lucia@3 arctic@1`                                              |
-| [Jobs](https://wasp.sh/docs/features/jobs)                             | `npm install pg-boss@8`                                                     |
-| [WebSockets](https://wasp.sh/docs/features/websockets)                 | `npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4` |
-| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | `npm install nodemailer@8` and `npm install -D @types/nodemailer@8`         |
-| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | `npm install mailgun.js@10`                                                 |
-| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | `npm install @sendgrid/mail@7`                                              |
-| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | `npm install resend@6`                                                      |
+| Optional feature                                    | Install command |
+| --------------------------------------------------- | --------------- |
+| [Auth](https://wasp.sh/docs/features/auth/overview) | \`\`\`shell     |
+| npm install lucia\@3                                |                 |
+
+````|
+| [Social auth](https://wasp.sh/docs/features/auth/social-auth/overview) | ```shell
+npm install lucia@3 arctic@1
+```                                              |
+| [Jobs](https://wasp.sh/docs/features/jobs)                             | ```shell
+npm install pg-boss@8
+```                                                     |
+| [WebSockets](https://wasp.sh/docs/features/websockets)                 | ```shell
+npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+``` |
+| [SMTP email sender](https://wasp.sh/docs/features/email#smtp)          | ```shell
+npm install nodemailer@8
+npm install --save-dev @types/nodemailer@8
+```       |
+| [Mailgun email sender](https://wasp.sh/docs/features/email#mailgun)    | ```shell
+npm install mailgun.js@10
+```                                                 |
+| [SendGrid email sender](https://wasp.sh/docs/features/email#sendgrid)  | ```shell
+npm install @sendgrid/mail@7
+```                                              |
+| [Resend email sender](https://wasp.sh/docs/features/email#resend)      | ```shell
+npm install resend@6
+```                                                      |
 
 You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
 
-#### 10. Migrate your database
+### 10. Migrate your database
 
 Prisma 6 changed how it stores some things in the database, so `npm run wasp -- db migrate-dev` creates a new migration if your app needs one:
 
@@ -16138,7 +16174,7 @@ Prisma 6 changed how it stores some things in the database, so `npm run wasp -- 
 
 ```shell
 npm run wasp -- db migrate-dev
-```
+````
 
 **Global CLI**
 
