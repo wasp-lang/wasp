@@ -14,7 +14,6 @@ import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import Data.Time.Clock (UTCTime)
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import Wasp.Cli.DevStatus.Data (DevStatus, makeInitialDevStatus)
 import qualified Wasp.Cli.DevStatus.Data as Data
@@ -28,8 +27,12 @@ import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
+<<<<<<< HEAD
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
+=======
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus)
+>>>>>>> miho/dev-status/05-db-migration-status-type
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
 -- | Empty lock file held exclusively while `wasp dev` runs, so readers can
@@ -78,7 +81,7 @@ recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDev
 recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
 recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordGeneratedAppStatus
 
-recordCompileSucceeded :: DevStatusHandle -> UTCTime -> DbMigrationStatus -> IO ()
+recordCompileSucceeded :: DevStatusHandle -> CompileStartTime -> DbMigrationStatus -> IO ()
 recordCompileSucceeded devStatusHandle compileStartTime =
   updateDevStatus devStatusHandle . Data.recordCompileSucceeded compileStartTime
 

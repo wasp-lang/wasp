@@ -2,7 +2,8 @@
 {-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Generator.ServerGenerator.ServerStatus
-  ( ServerStatus (..),
+  ( CompileStartTime,
+    ServerStatus (..),
     ServerDownReason (..),
     ServerLifecycleEvent (..),
     initialServerStatus,
@@ -16,9 +17,10 @@ import Data.Time.Clock (UTCTime)
 import GHC.Generics (Generic)
 import System.Exit (ExitCode (..))
 
+type CompileStartTime = UTCTime
+
 data ServerStatus
-  = -- | Carries the start time of the compile the running server was built for.
-    ServerRunning UTCTime
+  = ServerRunning CompileStartTime
   | ServerUpdating
   | ServerDown ServerDownReason
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
@@ -49,8 +51,8 @@ instance FromJSON ServerDownReason where
 
 data ServerLifecycleEvent
   = ServerUpdateStarted
-  | ServerStarted UTCTime
-  | ServerUpToDate UTCTime
+  | ServerStarted CompileStartTime
+  | ServerUpToDate CompileStartTime
   | ServerCompileFailed
   | ServerBundleFailed
   | ServerExited ExitCode
