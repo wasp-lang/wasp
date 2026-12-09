@@ -6,7 +6,7 @@ import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
 import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
@@ -35,7 +35,7 @@ spec_DevStatusHandle = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = Data.recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 999
+        let staleStatus = Data.recordGeneratedAppStatus (UpToDate InitialCompile) $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
@@ -44,8 +44,8 @@ spec_DevStatusHandle = do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
-          recordGeneratedAppStatus devStatusHandle UpToDate
-          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordGeneratedAppStatus UpToDate initialDevStatus)
+          recordGeneratedAppStatus devStatusHandle (UpToDate InitialCompile)
+          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordGeneratedAppStatus (UpToDate InitialCompile) initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->

@@ -22,7 +22,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusHandle, GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompileVersion (..), DevStatusHandle, GeneratedAppStatus (..))
 import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -136,7 +136,7 @@ handleWatcherEvent ::
   IO ()
 handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    DevStatus.recordGeneratedAppStatus devStatusHandle UpToDate
+    DevStatus.recordGeneratedAppStatus devStatusHandle $ UpToDate InitialCompile
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   RecompileTriggered ->
