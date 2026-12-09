@@ -50,7 +50,7 @@ withFileLock lockFilePath =
       Lukko.hUnlock lockFileHandle `finally` hClose lockFileHandle
 
 -- | Reports whether another process currently holds an exclusive lock on the
--- file. Never creates the file.
+-- file.
 isFileLockHeld :: Path' Abs (File f) -> IO Bool
 isFileLockHeld lockFilePath =
   try (withFile (SP.fromAbsFile lockFilePath) ReadMode isLockHeldByOthers) >>= \case
