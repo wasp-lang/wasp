@@ -14,12 +14,11 @@ import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Time.Clock (UTCTime)
-import StrongPath (Abs, Dir, Path', (</>))
+import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import Wasp.Cli.DevStatus.Data (DevStatus, makeInitialDevStatus)
 import qualified Wasp.Cli.DevStatus.Data as Data
 import Wasp.Cli.DevStatus.File
-  ( devStatusLockFileInWaspProjectDir,
-    readDevStatusFile,
+  ( readDevStatusFile,
     removeDevStatusFile,
     writeDevStatusFile,
   )
@@ -29,7 +28,14 @@ import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
-import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
+
+-- | Empty lock file held exclusively while `wasp dev` runs, so readers can
+-- tell a live dev status file from one left behind by a crash.
+data DevStatusLockFile
+
+devStatusLockFileInWaspProjectDir :: Path' (Rel WaspProjectDir) (File DevStatusLockFile)
+devStatusLockFileInWaspProjectDir = dotWaspDirInWaspProjectDir </> [relfile|.dev-status.lock|]
 
 data DevStatusHandle = DevStatusHandle
   { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
@@ -86,10 +92,9 @@ updateDevStatus devStatusHandle updateStatus =
       writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
     return updatedDevStatus
 
--- | Reads the dev status if a `wasp dev` session is currently running.
 readDevStatus :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
 readDevStatus waspProjectDir = do
-  isRunning <- FileLock.isFileLockHeld $ waspProjectDir </> devStatusLockFileInWaspProjectDir
-  if isRunning
+  isWaspDevRunning <- FileLock.isFileLockHeld $ waspProjectDir </> devStatusLockFileInWaspProjectDir
+  if isWaspDevRunning
     then readDevStatusFile waspProjectDir
     else return Nothing

@@ -20,15 +20,12 @@ import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus (..), initialServerStatus)
 
--- | State of the running `wasp dev` session, written to `dev-status.json` for
--- other Wasp commands (`wasp db`, `wasp show status`) to read.
+-- | State of a running `wasp dev` session, for other Wasp commands to read.
 data DevStatus = DevStatus
   { pid :: WaspProcessId,
-    -- | 'Nothing' until the initial compile finishes.
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
-    -- | 'Nothing' until the first successful recompile.
     lastSuccessfulCompileStartedAt :: Maybe UTCTime
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
@@ -37,9 +34,11 @@ makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
   DevStatus
     { pid,
+      -- 'Nothing' until the initial compile finishes.
       urls = Nothing,
       generatedApp = initialGeneratedAppStatus,
       server = initialServerStatus,
+      -- 'Nothing' until the first successful recompile.
       lastSuccessfulCompileStartedAt = Nothing
     }
 

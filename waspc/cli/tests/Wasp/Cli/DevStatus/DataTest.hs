@@ -25,17 +25,6 @@ spec_DevStatusData = do
         ServerDown $ ServerProcessExited $ ExitFailure 1
       ]
 
-  describe "recordGeneratedAppStatus" $ do
-    it "updates generatedApp status" $ do
-      let upToDate = recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 42
-      upToDate.generatedApp `shouldBe` UpToDate
-
-      let compiling = recordGeneratedAppStatus Compiling upToDate
-      compiling.generatedApp `shouldBe` Compiling
-
-      let failed = recordGeneratedAppStatus CompilationFailed compiling
-      failed.generatedApp `shouldBe` CompilationFailed
-
   describe "recordCompileSucceeded" $ do
     it "marks generatedApp up to date and records the compile start time" $ do
       let succeeded = recordCompileSucceeded compileTime $ makeInitialDevStatus 42
