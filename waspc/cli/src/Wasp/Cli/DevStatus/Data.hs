@@ -15,7 +15,7 @@ where
 
 import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..), initialGeneratedAppStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..), initialGeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
@@ -27,8 +27,7 @@ data DevStatus = DevStatus
     urls :: Maybe DevUrls,
     generatedApp :: GeneratedAppStatus,
     server :: ServerStatus,
-    database :: Maybe DbMigrationStatus,
-    lastSuccessfulCompileStartedAt :: Maybe CompileStartTime
+    database :: Maybe DbMigrationStatus
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
@@ -41,16 +40,14 @@ makeInitialDevStatus pid =
       generatedApp = initialGeneratedAppStatus,
       server = initialServerStatus,
       -- 'Nothing' until the initial database migration check finishes.
-      database = Nothing,
-      -- 'Nothing' until the first successful recompile.
-      lastSuccessfulCompileStartedAt = Nothing
+      database = Nothing
     }
 
 isServerUpToDate :: DevStatus -> Bool
-isServerUpToDate devStatus = case devStatus.server of
-  ServerRunning serverCompileStartTime ->
-    devStatus.generatedApp == UpToDate
-      && maybe True (serverCompileStartTime >=) devStatus.lastSuccessfulCompileStartedAt
+isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
+  (UpToDate InitialCompile, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime), ServerRunning serverCompileStartTime) ->
+    serverCompileStartTime >= compileStartTime
   _ -> False
 
 recordDevUrls :: DevUrls -> DevStatus -> DevStatus
@@ -62,8 +59,7 @@ recordGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp 
 recordCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> DevStatus -> DevStatus
 recordCompileSucceeded compileStartTime dbMigrationStatus devStatus =
   devStatus
-    { generatedApp = UpToDate,
-      lastSuccessfulCompileStartedAt = Just compileStartTime,
+    { generatedApp = UpToDate $ RecompiledAt compileStartTime,
       database = Just dbMigrationStatus
     }
 

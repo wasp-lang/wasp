@@ -42,11 +42,16 @@ instance ToJSON StatusReport where
     object
       [ "pid" .= devStatus.pid,
         "urls" .= devStatus.urls,
-        "generatedApp" .= devStatus.generatedApp,
+        "generatedApp" .= generatedAppJson devStatus.generatedApp,
         "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus]),
         "database" .= (databaseJson <$> devStatus.database)
       ]
     where
+      generatedAppJson :: GeneratedAppStatus -> String
+      generatedAppJson Compiling = "Compiling"
+      generatedAppJson (UpToDate _) = "UpToDate"
+      generatedAppJson CompilationFailed = "CompilationFailed"
+
       databaseJson :: DbMigrationStatus -> Value
       databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
       databaseJson (DbNeedsMigration reason) =
@@ -105,7 +110,7 @@ instance Inspectable StatusReport where
           reasonText DbDoesNotExist = "Database has not been created yet"
 
       showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus UpToDate = "Up to date"
+      showGeneratedAppStatus (UpToDate _) = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
 
       showServerStatus (ServerRunning _) = "Running"
