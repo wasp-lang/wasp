@@ -43,7 +43,7 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 -- We disable this lint because we use it for clarity here, because it is
 -- complex code:
-{- HLINT ignore startServer "Redundant return" -}
+{- HLINT ignore startServerWithLifecycleEvents "Redundant return" -}
 
 -- | Bundles and runs the development server, and then keeps it up to date with
 -- the compiles sent to the inbox. Never finishes by itself.
@@ -56,6 +56,10 @@ import Wasp.Util.IO.Process (OutputStream (..))
 startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
   onLifecycleEvent <- liftIO $ makeLifecycleEventHandler onServerStatus
+  startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generatedAppDir inbox
+
+startServerWithLifecycleEvents :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
+startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = do
   startTime <- liftIO getCurrentTime
   join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
