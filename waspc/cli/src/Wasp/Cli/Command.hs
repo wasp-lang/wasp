@@ -4,6 +4,7 @@
 module Wasp.Cli.Command
   ( Command,
     runCommand,
+    runCommandSilently,
     getConsole,
     CommandError (..),
 
@@ -27,7 +28,9 @@ module Wasp.Cli.Command
 where
 
 import Control.Concurrent (threadDelay)
+import Control.DeepSeq (deepseq)
 import qualified Control.Exception as E
+import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -38,6 +41,7 @@ import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
+import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -48,17 +52,26 @@ newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement
 instance MonadRetry Command where
   rThreadDelay = liftIO . threadDelay
 
+-- | Runs the command and ends the program if it didn't succeed. This is the
+-- only place that prints a command's error and picks the exit code.
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  E.try (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
-    Left PromptInputEnded -> do
-      -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-      console.reporter.send $ Msg.Info "Aborted."
-      exitFailure
-    Right (Left cmdError) -> do
+  tryRunningCommand console cmd >>= \case
+    Succeeded -> return ()
+    Failed cmdError -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
-    Right (Right _) -> return ()
+    Aborted -> do
+      console.reporter.send $ Msg.Info "Aborted."
+      exitFailure
+    HitInternalError e -> do
+      console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
+      exitFailure
+
+-- | Runs the command for its effects only: it never prints an error and never
+-- ends the program, whatever happens in the command.
+runCommandSilently :: Console -> Command a -> IO ()
+runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -96,3 +109,23 @@ require =
       req <- checkRequirement
       Command $ modify (Requirement req :)
       return req
+
+tryRunningCommand :: Console -> Command a -> IO CommandOutcome
+tryRunningCommand console cmd =
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
+                  E.Handler $ \PromptInputEnded -> return Aborted,
+                  E.Handler $ return . HitInternalError
+                ]
+  where
+    -- An error's text is lazy, so an internal error hidden in it would only
+    -- surface once the text is printed, outside of the handlers above.
+    failWith cmdError = E.evaluate $ (_errorTitle cmdError, _errorMsg cmdError) `deepseq` Failed cmdError
+
+data CommandOutcome
+  = Succeeded
+  | Failed CommandError
+  | Aborted
+  | -- | A bug in Wasp: the command called 'error' where it should have ended
+    -- in one of the ways above.
+    HitInternalError E.ErrorCall
