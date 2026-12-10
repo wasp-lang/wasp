@@ -126,4 +126,6 @@ data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-  | HitInternalError E.ErrorCall
+  | -- | A bug in Wasp: the command called 'error' where it should have ended
+    -- in one of the ways above.
+    HitInternalError E.ErrorCall
