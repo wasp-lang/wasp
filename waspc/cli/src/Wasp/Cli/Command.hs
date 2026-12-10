@@ -97,6 +97,9 @@ getConsole = Command ask
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
 data CommandError = CommandError
   { _errors :: ![Problem],
+    -- TODO: Review before merging. Only a failed compile puts warnings into
+    -- its error. Everywhere else, warnings are messages that a command sends
+    -- while it runs, and `runCommand` only reports how the command ended.
     _warnings :: ![Problem]
   }
 
