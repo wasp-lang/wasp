@@ -498,6 +498,7 @@ library cli-lib
     Wasp.Cli.Command.Deps
     Wasp.Cli.Command.Dev
     Wasp.Cli.Command.Dev.ArgumentsParser
+    Wasp.Cli.Command.Dev.Watch
     Wasp.Cli.Command.Dockerfile
     Wasp.Cli.Command.Doctor
     Wasp.Cli.Command.Install
@@ -523,7 +524,6 @@ library cli-lib
     Wasp.Cli.Command.Telemetry.Project
     Wasp.Cli.Command.Telemetry.User
     Wasp.Cli.Command.Uninstall
-    Wasp.Cli.Command.Watch
     Wasp.Cli.Compile
     Wasp.Cli.Console
     Wasp.Cli.Console.Internal.TerminalReporter
