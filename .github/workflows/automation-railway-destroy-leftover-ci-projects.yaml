@@ -50,10 +50,13 @@ jobs:
           # belonging to a CI run that is still in progress.
           cutoff_time=$(date --utc --date "$MAX_PROJECT_AGE_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)
           # NOTE: ISO 8601 UTC timestamps compare correctly as strings.
+          # We match the exact name the deploy tests use (`APP_PREFIX` in
+          # ci-deploy-test.yaml) because the workspace also hosts projects
+          # that are not ours to delete.
           leftover_projects=$(jq --raw-output \
             --arg workspace_id "$RAILWAY_WASP_WORKSPACE_ID" \
             --arg cutoff "$cutoff_time" \
-            '.[] | select(.workspace.id == $workspace_id and (.name | startswith("ci-")) and .deletedAt == null and .createdAt < $cutoff) | "\(.id) \(.name)"' \
+            '.[] | select(.workspace.id == $workspace_id and (.name | test("^ci-[0-9]+-[0-9]+$")) and .deletedAt == null and .createdAt < $cutoff) | "\(.id) \(.name)"' \
             <<< "$projects")
 
           if [ -z "$leftover_projects" ]; then
