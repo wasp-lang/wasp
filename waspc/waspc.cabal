@@ -191,7 +191,6 @@ library
     Wasp.AppSpec.Route
     Wasp.AppSpec.Util
     Wasp.AppSpec.Valid
-    Wasp.BugReport
     Wasp.CompileOptions
     Wasp.Data
     Wasp.Db.Postgres
