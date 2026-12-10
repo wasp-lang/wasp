@@ -90,6 +90,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
 - `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - Running a command that doesn't exist (e.g. `wasp foo`) now shows an error that names it and points to `wasp help`, instead of printing the whole usage. Running `wasp` or `wasp db` without a command prints the usage and exits with `0`. ([#5655](https://github.com/wasp-lang/wasp/pull/5655))
+- When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow.
 
 ### 📖 Documentation
 

@@ -40,7 +40,6 @@ import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -54,7 +53,7 @@ runCommand console cmd =
   E.try (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
     Left PromptInputEnded -> do
       -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-      console.writeRawOutput Stdout "Aborted.\n"
+      console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     Right (Left cmdError) -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
