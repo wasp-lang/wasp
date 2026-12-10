@@ -47,6 +47,8 @@ module ShellCommands
     assertCommandFailsWith,
     skipIfDockerDisabled,
     reportedDevDbVolumeName,
+    reportedDevDbContainerId,
+    waitUntilReportedDevDbIsReady,
     waitUntilReportedDevDbContainerIsRemoved,
     removeReportedDevDbVolume,
     createSeedFile,
@@ -356,6 +358,21 @@ skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
 reportedDevDbVolumeName :: FilePath -> String
 reportedDevDbVolumeName outputFile =
   "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Shell substitution for the ID of the running container that uses the dev
+-- database volume Wasp printed to the given file.
+reportedDevDbContainerId :: FilePath -> String
+reportedDevDbContainerId outputFile =
+  "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\""
+
+-- | Waits until Wasp reports in the given file that the dev database is ready,
+-- and fails if it doesn't after 180 seconds.
+waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
+waitUntilReportedDevDbIsReady outputFile =
+  waitUntil
+    180
+    ("grep -q 'PostgreSQL dev database is ready' " ++ outputFile)
+    "The dev database didn't report that it's ready."
 
 -- | Waits until no container uses the dev database volume Wasp printed to the
 -- given file, and fails with the given message if one still does after 30
