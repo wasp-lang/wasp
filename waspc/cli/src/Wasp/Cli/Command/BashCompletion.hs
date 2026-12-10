@@ -8,7 +8,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import qualified System.Environment as ENV
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC)
 import qualified Wasp.Cli.Command.Show as Command.Show
 import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
@@ -34,7 +34,7 @@ bashCompletion = do
   where
     throwMissingCompLineError =
       throwError
-        $ CommandError "`COMP_LINE` is not set"
+        $ singleProblemError "`COMP_LINE` is not set"
         $ "`wasp completion:list` is called by Bash while it completes a Wasp command, and Bash sets `COMP_LINE` for it.\n"
           ++ "To set up the completion, run `wasp completion`."
     commands =
