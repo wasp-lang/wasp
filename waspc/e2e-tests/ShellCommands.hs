@@ -75,7 +75,6 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
@@ -304,22 +303,17 @@ npmInstall = return "npm install"
 -- `wasp new` does the same for a new project (see "Wasp.Cli.DevWaspNpmPackages").
 useDevWaspNpmPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
 useDevWaspNpmPackages =
-  return $ "eval \"npm pkg set $(jq -r '" ++ npmPkgSetArgsJqProgram ++ "' \"" ++ devPackagesDir ++ "/" ++ fromRelFile devWaspNpmPackagesManifestFile ++ "\")\""
+  return $ "eval \"npm pkg set $(jq -r --slurpfile packageJson package.json '" ++ npmPkgSetArgsJqProgram ++ "' \"" ++ devPackagesDir ++ "/" ++ fromRelFile devWaspNpmPackagesManifestFile ++ "\")\""
   where
-    -- One shell-quoted `<field>=file:<tarball>` argument per tarball that the
-    -- dev packages manifest lists.
+    -- One shell-quoted `<section>.<package>=file:<tarball>` argument per dev
+    -- tarball of a package that the project lists.
     npmPkgSetArgsJqProgram =
-      "[\"dependencies."
-        ++ waspNpmPackageName
-        ++ "="
-        ++ tarballSpecifier ".waspTarball"
-        ++ "\"]"
-        ++ " + [.dependencyTarballs | to_entries[] | \"overrides.\\(.key)="
-        ++ tarballSpecifier ".value"
-        ++ "\"]"
+      "[.tarballs | to_entries[] | (\"dependencies\", \"devDependencies\") as $section"
+        ++ " | select($packageJson[0][$section][.key])"
+        ++ " | \"\\($section).\\(.key)=file:\\(env."
+        ++ devWaspNpmPackagesDirEnvVarName
+        ++ ")/\\(.value)\"]"
         ++ " | @sh"
-
-    tarballSpecifier tarballFileJqPath = "file:\\(env." ++ devWaspNpmPackagesDirEnvVarName ++ ")/\\(" ++ tarballFileJqPath ++ ")"
 
     devPackagesDir = "$" ++ devWaspNpmPackagesDirEnvVarName
 

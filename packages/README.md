@@ -54,7 +54,6 @@ Then add the package to:
 
 - `pnpm-workspace.yaml`.
 - The `dependencies` of `cli/package.json`.
-- The `overrides` of the example apps (dev tarballs).
 
 So that `waspc` can run it:
 

@@ -8,41 +8,36 @@ module Wasp.Cli.DevWaspNpmPackages
   )
 where
 
-import Control.Exception (SomeException)
-import Control.Lens (at, non, (%~), (&), (.~), (?~), (^?))
-import Control.Monad (unless, (>=>))
+import Control.Lens ((%~), (&), (^?))
+import Control.Monad (forM_, unless, (>=>))
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.Aeson (Value (String), object, (.:))
+import Data.Aeson (Value (String), (.:))
 import qualified Data.Aeson as Aeson
 import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KM
 import Data.Aeson.Lens (key, _Object, _String)
-import Data.List (find, foldl', isPrefixOf, isSuffixOf, stripPrefix)
+import Data.List (isPrefixOf, isSuffixOf, nub, stripPrefix)
 import qualified Data.Map as M
-import Data.Maybe (isJust, mapMaybe)
+import Data.Maybe (isJust)
 import qualified Data.Text as T
-import StrongPath (Abs, Dir, File, File', Path', Rel, basename, fromAbsFile, fromRelFile, parseAbsDir, parseAbsFile, parseRelFile, reldir, relfile, (</>))
+import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsFile, fromRelDir, parseAbsDir, parseRelFile, reldir, relfile, (</>))
 import qualified StrongPath as SP
 import qualified System.Directory as SD
 import System.Environment (lookupEnv)
-import System.FilePath (isAbsolute)
+import qualified System.FilePath as FP
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.WaspLibs.Common (LibsRootDir, libsRootDirInGeneratedAppDir)
-import Wasp.NpmPackageNames (waspNpmPackageName, waspNpmScope)
+import Wasp.NpmPackageNames (waspNpmScope)
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
-import Wasp.Util.IO (copyFile)
 import qualified Wasp.Util.IO as IOUtil
 import Wasp.Util.InstallMethod (getGlobalInstallationCommand)
 import Wasp.Util.Json (readJsonFile, updateJsonFile)
 import Wasp.Version (isRunByWaspCliNpmPackage)
 
 {-
-Note: the code below is mostly unreviewed dark code. It's dev only plumbing
-that should mostly disappear in the future.
-
 TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps join the pnpm
 workspace and depend on \@wasp/wasp through `workspace:*`. Then this module is
 only needed for projects outside the workspace, which `wasp new` creates with
@@ -56,28 +51,16 @@ the tarballs, so this does nothing for Wasp users.
 
 `mise run build:dev-packages` packs the packages into `waspc/.dev-packages/`
 (see @mise-tasks/build/dev-packages.ts@) and lists the tarballs in
-'devWaspNpmPackagesManifestFile' there. The repo's apps depend on the
-tarballs. The dev \@wasp/wasp still pins the registry versions of the packages
-it brings, so `overrides` point npm at their tarballs too:
+'devWaspNpmPackagesManifestFile' there. The tarballs depend on each other as
+files in the same dir, so a project only depends on the \@wasp/wasp tarball:
 
 > "dependencies": {
 >   "@wasp/wasp": "file:../../waspc/.dev-packages/wasp-wasp-0.27.0.tgz"
-> },
-> "overrides": {
->   "@wasp/cli": "file:../../waspc/.dev-packages/wasp-cli-0.27.0.tgz",
->   ...
 > }
 
-With the env var set, `wasp new` points the new project at the tarballs, and
-`wasp build` copies the tarballs that a project depends on into Docker's build
-context.
+With the env var set, `wasp new` points the new project at the tarball, and
+`wasp build` copies the tarballs into Docker's build context.
 -}
-
-data DevWaspNpmPackageTarballs = DevWaspNpmPackageTarballs
-  { waspTarball :: Path' Abs File',
-    -- | By package name, for each package \@wasp/wasp brings.
-    dependencyTarballs :: [(PJ.PackageName, Path' Abs File')]
-  }
 
 devWaspNpmPackagesDirEnvVarName :: String
 devWaspNpmPackagesDirEnvVarName = "WASP_DEV_PACKAGES_DIR"
@@ -111,89 +94,52 @@ checkDirectlyRunWaspCanCreateProjects = do
             ]
 
 -- | Written by `mise run build:dev-packages` into the dev packages dir. Names
--- the tarball of \@wasp/wasp and of each package it brings.
+-- the tarball of each dev package.
 devWaspNpmPackagesManifestFile :: Path' (Rel d) File'
 devWaspNpmPackagesManifestFile = [relfile|dev-packages.json|]
 
--- | Only for a dev Wasp CLI ('isDevWaspCli'). Fails when the dir has no valid
--- 'devWaspNpmPackagesManifestFile'.
-findDevWaspNpmPackageTarballs :: IO DevWaspNpmPackageTarballs
-findDevWaspNpmPackageTarballs =
-  getDevWaspNpmPackagesDir
-    >>= maybe (ioError $ userError $ devWaspNpmPackagesDirEnvVarName ++ " is not set.") readDevWaspNpmPackageTarballs
-
-readDevWaspNpmPackageTarballs :: Path' Abs (Dir DevWaspNpmPackagesDir) -> IO DevWaspNpmPackageTarballs
-readDevWaspNpmPackageTarballs devPackagesDir = do
-  doesManifestExist <- IOUtil.doesFileExist manifestFile
-  unless doesManifestExist $ failWith "does not exist."
-  manifest <- IOUtil.readFileBytes manifestFile >>= either (failWith . ("is not valid: " ++)) return . Aeson.eitherDecode
-  either (failWith . ("lists an invalid tarball: " ++) . show) return $
-    DevWaspNpmPackageTarballs
-      <$> tarballIn (_waspTarball manifest)
-      <*> traverse (traverse tarballIn) (M.toList $ _dependencyTarballs manifest)
-  where
-    manifestFile = devPackagesDir </> devWaspNpmPackagesManifestFile
-
-    tarballIn :: FilePath -> Either SomeException (Path' Abs File')
-    tarballIn = fmap (devPackagesDir </>) . parseRelFile
-
-    failWith :: String -> IO a
-    failWith reason = ioError $ userError $ fromAbsFile manifestFile ++ " " ++ reason ++ " Run `mise run build:dev-packages`."
-
--- | The 'devWaspNpmPackagesManifestFile' as `mise run build:dev-packages`
--- writes it. Tarball file names are relative to the dev packages dir.
-data DevWaspNpmPackagesManifest = DevWaspNpmPackagesManifest
-  { _waspTarball :: FilePath,
-    _dependencyTarballs :: M.Map PJ.PackageName FilePath
-  }
-
-instance Aeson.FromJSON DevWaspNpmPackagesManifest where
-  parseJSON = Aeson.withObject "dev-packages.json" $ \v ->
-    DevWaspNpmPackagesManifest
-      <$> v .: "waspTarball"
-      <*> v .: "dependencyTarballs"
-
--- | Only for a dev Wasp CLI ('isDevWaspCli'). Points the new project's
--- package.json at the dev tarballs: its dependency on \@wasp/wasp, and an
--- override for each package \@wasp/wasp brings, since the dev \@wasp/wasp still
--- pins their registry versions.
+-- | Only for a dev Wasp CLI ('isDevWaspCli'). Points the dev packages that the
+-- new project depends on at their tarballs. For a new project that is
+-- \@wasp/wasp, whose tarball brings the rest.
 pointProjectAtDevWaspNpmPackages :: Path' Abs (Dir WaspProjectDir) -> IO ()
 pointProjectAtDevWaspNpmPackages projectDir = do
   tarballs <- findDevWaspNpmPackageTarballs
   findUserPackageJsonFile projectDir
     >>= mapM_ (updateJsonFile (pointAtTarballs tarballs) >=> either (ioError . userError) return)
   where
-    pointAtTarballs :: DevWaspNpmPackageTarballs -> Value -> Value
-    pointAtTarballs tarballs packageJson = foldl' pointFieldAtTarball packageJson (fieldsWithTarballs tarballs)
+    pointAtTarballs :: M.Map PJ.PackageName (Path' Abs File') -> Value -> Value
+    pointAtTarballs tarballs packageJson = foldr (\field -> key field . _Object %~ KM.mapWithKey pointAtTarball) packageJson dependencyFields
+      where
+        pointAtTarball packageName specifier =
+          maybe specifier (String . T.pack . fileSpecifier . fromAbsFile) $
+            M.lookup (Key.toString packageName) tarballs
 
-    fieldsWithTarballs :: DevWaspNpmPackageTarballs -> [(DevTarballField, Path' Abs File')]
-    fieldsWithTarballs tarballs =
-      (DevTarballField "dependencies" waspNpmPackageName, waspTarball tarballs)
-        : [(DevTarballField "overrides" name, tarball) | (name, tarball) <- dependencyTarballs tarballs]
+-- | The tarball of each dev package, by the package's name. Only for a dev
+-- Wasp CLI ('isDevWaspCli'). Fails when the dev packages dir has no valid
+-- 'devWaspNpmPackagesManifestFile'.
+findDevWaspNpmPackageTarballs :: IO (M.Map PJ.PackageName (Path' Abs File'))
+findDevWaspNpmPackageTarballs =
+  getDevWaspNpmPackagesDir
+    >>= maybe (ioError $ userError $ devWaspNpmPackagesDirEnvVarName ++ " is not set.") readTarballs
+  where
+    readTarballs devPackagesDir = do
+      let manifestFile = devPackagesDir </> devWaspNpmPackagesManifestFile
+          failWith reason = ioError $ userError $ fromAbsFile manifestFile ++ " " ++ reason ++ " Run `mise run build:dev-packages`."
+      doesManifestExist <- IOUtil.doesFileExist manifestFile
+      unless doesManifestExist $ failWith "does not exist."
+      manifest :: DevWaspNpmPackagesManifest <- IOUtil.readFileBytes manifestFile >>= either (failWith . ("is not valid: " ++)) return . Aeson.eitherDecode
+      either (failWith . ("lists an invalid tarball: " ++) . show) return $
+        traverse (fmap (devPackagesDir </>) . parseRelFile) manifest.tarballFileNames
 
-    pointFieldAtTarball :: Value -> (DevTarballField, Path' Abs File') -> Value
-    pointFieldAtTarball packageJson (field, tarball) =
-      packageJson
-        & _Object . at (Key.fromString $ section field) . non (object []) . _Object . at (Key.fromString $ packageName field)
-          ?~ String (T.pack $ absTarballFileSpecifier tarball)
-
--- | A package.json field that can point at a dev tarball, e.g.
--- `dependencies.@wasp/wasp` or `overrides.@wasp/cli`.
-data DevTarballField = DevTarballField
-  { section :: String,
-    packageName :: PJ.PackageName
+-- | The 'devWaspNpmPackagesManifestFile' as `mise run build:dev-packages`
+-- writes it. Tarball file names are relative to the dev packages dir.
+newtype DevWaspNpmPackagesManifest = DevWaspNpmPackagesManifest
+  { tarballFileNames :: M.Map PJ.PackageName FilePath
   }
 
--- | The dependency on \@wasp/wasp, and the override of each Wasp package that
--- the package.json overrides.
-devTarballFields :: Value -> [DevTarballField]
-devTarballFields packageJson =
-  DevTarballField "dependencies" waspNpmPackageName
-    : map (DevTarballField "overrides") overriddenWaspPackageNames
-  where
-    overriddenWaspPackageNames =
-      filter (waspNpmScope `isPrefixOf`) $
-        maybe [] (map Key.toString . KM.keys) (packageJson ^? key "overrides" . _Object)
+instance Aeson.FromJSON DevWaspNpmPackagesManifest where
+  parseJSON = Aeson.withObject "dev-packages.json" $ \v ->
+    DevWaspNpmPackagesManifest <$> v .: "tarballs"
 
 data DevTarballsDir
 
@@ -210,7 +156,8 @@ devTarballsDirInGeneratedAppDir = libsRootDirInGeneratedAppDir </> devTarballsDi
 --
 -- Docker's build context is `.wasp/out/`, so we copy the tarballs into it and
 -- point the build's package.json and lock at the copies. The copies have the
--- same bytes, so `npm ci` still finds the lock in sync.
+-- same bytes and name each other as files in the same dir, so `npm ci` still
+-- finds the lock in sync and installs what it says.
 --
 -- Only for a dev Wasp CLI ('isDevWaspCli'). Does nothing for a project that
 -- doesn't depend on the tarballs. Reads them from the project's package.json.
@@ -222,70 +169,64 @@ prepareDevWaspNpmPackagesForDockerBuild ::
   IO (Either String ())
 prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageLockJsonInBuildDir = runExceptT $ do
   packageJson <- maybe (throwError "Couldn't read package.json in the build dir.") return =<< liftIO (readJsonFile packageJsonInBuildDir)
-  let fieldsWithTarballs =
-        mapMaybe
-          (\field -> (,) field <$> getTarballPath (getField field packageJson))
-          (devTarballFields packageJson)
-  unless (null fieldsWithTarballs) $ do
-    let tarballsDirInBuildDir = buildDir </> devTarballsDirInGeneratedAppDir
-    liftIO $ SD.createDirectoryIfMissing True $ SP.fromAbsDir tarballsDirInBuildDir
-    copiedTarballs <- liftIO $ mapM (copyTarball tarballsDirInBuildDir) fieldsWithTarballs
-    ExceptT $ updateJsonFile (\json -> foldl' pointFieldAtCopiedTarball json copiedTarballs) packageJsonInBuildDir
-    ExceptT $ updateJsonFile (pointLockAtCopiedTarballs (map snd copiedTarballs)) packageLockJsonInBuildDir
+  let tarballDirs = nub $ map FP.takeDirectory $ getDevTarballPaths packageJson
+  unless (null tarballDirs) $ do
+    tarballFileNames <- liftIO $ concat <$> mapM copyTarballsIntoBuildDir tarballDirs
+    ExceptT $ updateJsonFile (pointRootDependenciesAtCopiedTarballs tarballFileNames) packageJsonInBuildDir
+    ExceptT $ updateJsonFile (pointLockAtCopiedTarballs tarballFileNames) packageLockJsonInBuildDir
   where
-    getField :: DevTarballField -> Value -> Maybe T.Text
-    getField field json =
-      json ^? key (Key.fromString $ section field) . key (Key.fromString $ packageName field) . _String
+    -- The tarballs of the dev packages that the package.json depends on.
+    getDevTarballPaths :: Value -> [FilePath]
+    getDevTarballPaths packageJson =
+      [ FP.normalise $ SP.fromAbsDir waspProjectDir FP.</> tarballPath
+      | field <- dependencyFields,
+        (packageName, String specifier) <- maybe [] KM.toList (packageJson ^? key field . _Object),
+        waspNpmScope `isPrefixOf` Key.toString packageName,
+        Just tarballPath <- [stripPrefix "file:" $ T.unpack specifier]
+      ]
 
-    setField :: DevTarballField -> T.Text -> Value -> Value
-    setField field specifier json =
-      json & key (Key.fromString $ section field) . key (Key.fromString $ packageName field) . _String .~ specifier
+    -- A tarball names the tarballs it depends on as files in its dir, so we
+    -- copy all of them. Returns their file names.
+    copyTarballsIntoBuildDir :: FilePath -> IO [FilePath]
+    copyTarballsIntoBuildDir tarballDir = do
+      let tarballsDirInBuildDir = SP.fromAbsDir $ buildDir </> devTarballsDirInGeneratedAppDir
+      tarballFileNames <- filter (".tgz" `isSuffixOf`) <$> SD.listDirectory tarballDir
+      SD.createDirectoryIfMissing True tarballsDirInBuildDir
+      forM_ tarballFileNames $ \tarballFileName ->
+        SD.copyFile (tarballDir FP.</> tarballFileName) (tarballsDirInBuildDir FP.</> tarballFileName)
+      return tarballFileNames
 
-    getTarballPath :: Maybe T.Text -> Maybe FilePath
-    getTarballPath specifier = specifier >>= stripPrefix "file:" . T.unpack
+    pointRootDependenciesAtCopiedTarballs :: [FilePath] -> Value -> Value
+    pointRootDependenciesAtCopiedTarballs tarballFileNames packageJson =
+      foldr (\field -> key field . _Object %~ KM.map (_String %~ pointAtCopiedTarball tarballFileNames)) packageJson dependencyFields
 
-    copyTarball :: Path' Abs (Dir d) -> (DevTarballField, FilePath) -> IO (DevTarballField, Path' Abs File')
-    copyTarball tarballsDirInBuildDir (field, tarballPath) = do
-      srcTarball <-
-        if isAbsolute tarballPath
-          then parseAbsFile tarballPath
-          else (waspProjectDir </>) <$> parseRelFile tarballPath
-      let dstTarball = tarballsDirInBuildDir </> basename srcTarball
-      copyFile srcTarball dstTarball
-      return (field, dstTarball)
+    -- The root package's dependencies on the tarballs and the `resolved`
+    -- field of each package entry.
+    pointLockAtCopiedTarballs :: [FilePath] -> Value -> Value
+    pointLockAtCopiedTarballs tarballFileNames lock =
+      lock
+        & key "packages" . key "" %~ pointRootDependenciesAtCopiedTarballs tarballFileNames
+        & key "packages" . _Object %~ KM.map (key "resolved" . _String %~ pointAtCopiedTarball tarballFileNames)
 
-    pointFieldAtCopiedTarball :: Value -> (DevTarballField, Path' Abs File') -> Value
-    pointFieldAtCopiedTarball json (field, tarball) =
-      setField field (T.pack $ tarballSpecifierInDocker tarball) json
+    pointAtCopiedTarball :: [FilePath] -> T.Text -> T.Text
+    pointAtCopiedTarball tarballFileNames specifier =
+      case filter (\tarballFileName -> ("/" ++ tarballFileName) `isSuffixOf` T.unpack specifier) tarballFileNames of
+        tarballFileName : _ | "file:" `T.isPrefixOf` specifier -> T.pack $ tarballSpecifierInDocker tarballFileName
+        _notADevTarball -> specifier
 
     -- The build's package.json lives at `/app` in Docker and the generated
     -- app at `/app/.wasp/out`, like in the Wasp project.
-    tarballSpecifierInDocker :: Path' Abs File' -> String
-    tarballSpecifierInDocker tarball =
-      tarballFileSpecifier $ fromRelFile $ generatedAppDirInWaspProjectDir </> devTarballsDirInGeneratedAppDir </> basename tarball
+    tarballSpecifierInDocker :: FilePath -> String
+    tarballSpecifierInDocker tarballFileName =
+      fileSpecifier $ fromRelDir (generatedAppDirInWaspProjectDir </> devTarballsDirInGeneratedAppDir) FP.</> tarballFileName
 
-    -- The root dependency on @wasp/wasp and the `resolved` field of each
-    -- package entry.
-    pointLockAtCopiedTarballs :: [Path' Abs File'] -> Value -> Value
-    pointLockAtCopiedTarballs tarballs lock =
-      lock
-        & key "packages" . key "" . key "dependencies" . key (Key.fromString waspNpmPackageName) . _String %~ rewriteSpecifier
-        & key "packages" . _Object %~ KM.map (key "resolved" . _String %~ rewriteSpecifier)
-      where
-        rewriteSpecifier specifier =
-          maybe specifier (T.pack . tarballSpecifierInDocker) $ find (pointsAt specifier) tarballs
+dependencyFields :: [Key.Key]
+dependencyFields = ["dependencies", "devDependencies"]
 
-        pointsAt specifier tarball =
-          "file:" `T.isPrefixOf` specifier
-            && ("/" ++ fromRelFile (basename tarball)) `isSuffixOf` T.unpack specifier
-
-absTarballFileSpecifier :: Path' Abs File' -> String
-absTarballFileSpecifier = tarballFileSpecifier . fromAbsFile
-
--- | An npm `file:` specifier for a tarball. npm wants forward slashes even on
--- Windows, and a backslash would also be an invalid escape once written into JSON.
-tarballFileSpecifier :: FilePath -> String
-tarballFileSpecifier tarballPath = "file:" ++ map toForwardSlash tarballPath
+-- | An npm `file:` specifier. npm wants forward slashes even on Windows, and a
+-- backslash would also be an invalid escape once written into JSON.
+fileSpecifier :: FilePath -> String
+fileSpecifier filePath = "file:" ++ map toForwardSlash filePath
   where
     toForwardSlash '\\' = '/'
     toForwardSlash c = c
