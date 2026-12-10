@@ -5,6 +5,7 @@ module Wasp.Cli.Command
   ( Command,
     runCommand,
     runCommandSilently,
+    reportUncaughtExceptionsAsBugs,
     getConsole,
     CommandError (..),
 
@@ -28,7 +29,6 @@ module Wasp.Cli.Command
 where
 
 import Control.Concurrent (threadDelay)
-import Control.DeepSeq (deepseq)
 import qualified Control.Exception as E
 import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
@@ -39,11 +39,13 @@ import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
+import GHC.Conc (setUncaughtExceptionHandler)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -64,14 +66,28 @@ runCommand console cmd =
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
       exitFailure
-    HitInternalError e -> do
-      console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
-      exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
+
+-- | Makes Wasp report an exception that nothing caught as a bug. Without it,
+-- the runtime prints such an exception raw before it ends the program.
+--
+-- The runtime doesn't count exit codes and interrupts (e.g. Ctrl+C) as
+-- uncaught exceptions, so they keep working as before.
+reportUncaughtExceptionsAsBugs :: Console -> IO ()
+reportUncaughtExceptionsAsBugs console =
+  setUncaughtExceptionHandler $ \uncaughtException ->
+    console.reporter.send
+      $ Msg.Failure "Unexpected error"
+      $ "This is most likely a bug in Wasp. Please report it at "
+        ++ newIssueUrl
+        ++ " and include the following error:\n"
+        ++ indent 2 (E.displayException uncaughtException)
+  where
+    newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -112,20 +128,12 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
-                  E.Handler $ \PromptInputEnded -> return Aborted,
-                  E.Handler $ return . HitInternalError
+                  E.Handler $ \PromptInputEnded -> return Aborted
                 ]
-  where
-    -- An error's text is lazy, so an internal error hidden in it would only
-    -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ (_errorTitle cmdError, _errorMsg cmdError) `deepseq` Failed cmdError
 
 data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-  | -- | A bug in Wasp: the command called 'error' where it should have ended
-    -- in one of the ways above.
-    HitInternalError E.ErrorCall
