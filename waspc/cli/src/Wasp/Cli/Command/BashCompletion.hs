@@ -18,7 +18,7 @@ import Wasp.Util.TextStyle (styleCode)
 bashCompletion :: Command ()
 bashCompletion = do
   -- COMP_LINE is exposed by the bash `complete` builtin (https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html)
-  inputEntered <- liftIO (ENV.lookupEnv "COMP_LINE") >>= maybe throwNotCalledByBashError return
+  inputEntered <- liftIO (ENV.lookupEnv compLineEnvVarName) >>= maybe throwNotCalledByBashError return
   -- COMP_LINE starts with the name of the program being completed (however the
   -- user invoked it, e.g. `wasp`, `wasp-cli`, or an custom alias), which we
   -- drop to get the arguments they entered.
@@ -32,10 +32,12 @@ bashCompletion = do
     ["show", cmdPrefix] -> listMatchingCommands cmdPrefix showSubCommands
     _ -> cliWriteLineC ""
   where
+    compLineEnvVarName = "COMP_LINE"
     throwNotCalledByBashError =
       throwError
         $ CommandError "Not called by Bash"
-        $ "The `wasp completion:list` command isn't meant to be called directly. Bash calls it to complete Wasp commands as you type.\n"
+        $ "The `wasp completion:list` command isn't meant to be called directly. Bash calls it to complete Wasp commands as you type,"
+          ++ (" and passes it what you typed in the `" ++ compLineEnvVarName ++ "` environment variable, which isn't set.\n")
           ++ "To set up the completion, run `wasp completion`."
     commands =
       [ "new",
