@@ -7,7 +7,7 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    abortCommand,
+    abortBecauseUserDeclined,
 
     -- * Requirements
 
@@ -94,8 +94,8 @@ data AbortedByUser = AbortedByUser
 
 instance E.Exception AbortedByUser
 
-abortCommand :: (MonadIO m) => m a
-abortCommand = liftIO $ E.throwIO AbortedByUser
+abortBecauseUserDeclined :: (MonadIO m) => m a
+abortBecauseUserDeclined = liftIO $ E.throwIO AbortedByUser
 
 getConsole :: Command Console
 getConsole = Command ask

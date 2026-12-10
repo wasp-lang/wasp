@@ -9,7 +9,7 @@ import qualified Data.Text as T
 import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, abortCommand, getConsole)
+import Wasp.Cli.Command (Command, abortBecauseUserDeclined, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
@@ -112,7 +112,7 @@ removeWaspPaths writeRawOutput confirmationPrompter pathsToRemove = do
 
   forM_ confirmationPrompter $ \prompter -> do
     confirmed <- prompter.askForConfirmation "Are you sure you want to continue?"
-    unless confirmed abortCommand
+    unless confirmed abortBecauseUserDeclined
 
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove
