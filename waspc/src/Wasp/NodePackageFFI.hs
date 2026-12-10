@@ -39,7 +39,6 @@ import StrongPath
   )
 import System.Exit (ExitCode (ExitFailure, ExitSuccess))
 import qualified System.Process as P
-import Wasp.BugReport (newIssueUrl)
 import Wasp.Data (DataDir)
 import qualified Wasp.Data as Data
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
@@ -47,7 +46,6 @@ import qualified Wasp.Node.Version as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import qualified Wasp.SemanticVersion as SV
 import qualified Wasp.Util.IO as IOUtil
-import Wasp.Util.TextStyle (styleLiteral)
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.
@@ -172,12 +170,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
     (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ ->
-        throwError $
-          "Failed to install NPM dependencies for package. Please report it at "
-            ++ styleLiteral newIssueUrl
-            ++ " and include the following error:\n"
-            ++ err
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package:\n" ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir
