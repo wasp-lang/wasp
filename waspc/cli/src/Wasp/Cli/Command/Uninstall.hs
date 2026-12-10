@@ -13,7 +13,7 @@ import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Prompter (Prompter, getConfirmationOrAbort)
+import Wasp.Cli.Console.Prompter (Prompter, requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -111,7 +111,7 @@ removeWaspPaths writeRawOutput confirmationPrompter pathsToRemove = do
       ]
 
   forM_ confirmationPrompter $ \prompter ->
-    getConfirmationOrAbort prompter "Are you sure you want to continue?"
+    requireConfirmation prompter "Are you sure you want to continue?"
 
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove

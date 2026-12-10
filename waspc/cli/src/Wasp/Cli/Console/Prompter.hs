@@ -5,7 +5,7 @@ module Wasp.Cli.Console.Prompter
   ( Prompter (..),
     tryGettingConfirmation,
     tryGettingConfirmationWithTimeout,
-    getConfirmationOrAbort,
+    requireConfirmation,
     ConfirmationDeclined (..),
     IsOption (..),
     ConfirmationError (..),
@@ -86,8 +86,8 @@ tryGettingConfirmationWithTimeout prompter message requiredAnswer timeoutSeconds
 
 data ConfirmationError = Timeout | WrongAnswer String
 
-getConfirmationOrAbort :: Prompter -> String -> IO ()
-getConfirmationOrAbort prompter question = do
+requireConfirmation :: Prompter -> String -> IO ()
+requireConfirmation prompter question = do
   confirmed <- prompter.askForConfirmation question
   unless confirmed $ E.throwIO ConfirmationDeclined
 
