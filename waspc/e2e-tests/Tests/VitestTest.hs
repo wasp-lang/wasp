@@ -10,6 +10,7 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
+    useDevWaspNpmPackages,
     waspCliCompile,
     writeToFile,
   )
@@ -48,11 +49,10 @@ vitestTest =
     ]
   where
     -- A user installs \@wasp/test-utils from npm. The dev one isn't there, so
-    -- the project depends on its tarball, which `wasp new` already put into
-    -- the `overrides`. npm wants the same specifier in both places.
+    -- the project lists it and we point it at its tarball.
     addDevWaspTestUtilsPackage :: ShellCommandBuilder WaspProjectContext ShellCommand
     addDevWaspTestUtilsPackage =
-      return "npm pkg set \"devDependencies.@wasp/test-utils=$(jq -r '.overrides[\"@wasp/test-utils\"]' package.json)\""
+      ("npm pkg set 'devDependencies.@wasp/test-utils=*' && " ++) <$> useDevWaspNpmPackages
 
     installTestingLibraries :: ShellCommandBuilder WaspProjectContext ShellCommand
     installTestingLibraries = return "npm install -D vitest jsdom @testing-library/react msw"

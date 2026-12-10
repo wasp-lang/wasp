@@ -1,7 +1,6 @@
 module Wasp.Cli.PnpmWorkspaceFile
   ( pnpmWorkspaceFileName,
     removeTopLevelKey,
-    appendOverrides,
   )
 where
 
@@ -25,11 +24,3 @@ removeTopLevelKey topLevelKey = unlines . removeKey . lines
       | otherwise = line : removeKey restOfLines
 
     isInBlock line = null line || " " `isPrefixOf` line || "#" `isPrefixOf` line
-
--- | Adds an `overrides` block of package names and their specifiers. The file
--- must not have one already.
-appendOverrides :: [(String, String)] -> YamlText -> YamlText
-appendOverrides overrides yamlText =
-  yamlText ++ unlines ("overrides:" : map makeOverrideLine overrides)
-  where
-    makeOverrideLine (packageName, specifier) = "  " ++ show packageName ++ ": " ++ show specifier

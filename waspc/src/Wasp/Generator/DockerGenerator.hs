@@ -16,6 +16,7 @@ import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import StrongPath (Dir, File, File', Path', Rel, reldir, relfile)
 import qualified StrongPath as SP
+import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
 import Wasp.AppSpec.Util (hasEntities)
@@ -66,7 +67,7 @@ genDockerfile spec = do
               -- skips them.
               "installWithoutScriptsCommand" .= makeInstallCommandForDocker ["--ignore-scripts"],
               "dependsOnDevWaspNpmPackages" .= dependsOnDevWaspNpmPackages (AS.packageJson spec),
-              "devWaspNpmPackagesDir" .= SP.fromRelDir devWaspNpmPackagesDirInGeneratedAppDir,
+              "devWaspNpmPackagesDir" .= FP.dropTrailingPathSeparator (SP.fromRelDir devWaspNpmPackagesDirInGeneratedAppDir),
               "userDockerfile" .= fromMaybe "" (AS.userDockerfileContents spec)
             ]
       )
@@ -115,8 +116,8 @@ makeOptionalCopySource fileName = init fileName ++ "[" ++ [last fileName] ++ "]"
 data DevWaspNpmPackagesDir
 
 -- | Where `wasp build` copies the dev tarballs of the unreleased Wasp npm
--- packages (see @Wasp.Cli.DevWaspNpmPackages@), for the Dockerfile to copy
--- them into the image.
+-- packages (see @Wasp.Cli.DevWaspNpmPackages@), under their absolute paths,
+-- for the Dockerfile to copy them to those paths in the image.
 devWaspNpmPackagesDirInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (Dir DevWaspNpmPackagesDir)
 devWaspNpmPackagesDirInGeneratedAppDir = [reldir|dev-packages|]
 

@@ -19,7 +19,7 @@ Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspa
 
 The Wasp projects in this repo, the examples, are part of the pnpm workspace and depend on `@wasp/wasp` through `workspace:*`.
 
-Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on the gitignored dev tarballs under `waspc/.dev-packages/`. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
+Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on the gitignored dev tarballs under `waspc/.dev-packages/`. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it. The tarballs name each other by their absolute paths, so such a project only lists the `@wasp/wasp` tarball.
 
 > [!WARNING]
 > After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.

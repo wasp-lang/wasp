@@ -35,7 +35,9 @@ WORKDIR /app
 # project doesn't have it.
 COPY --link package.json package-lock.jso[n] npm-shrinkwrap.jso[n] ./
 # Unreleased Wasp npm packages, which the project depends on through tarballs.
-COPY --link dev-packages/ .wasp/out/dev-packages/
+# They go to the absolute paths they have on the machine that built them, since
+# the package.json and the tarballs themselves name them by those.
+COPY --link dev-packages/ /
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills the package manager's
 # cache, so the second one doesn't download the packages again.

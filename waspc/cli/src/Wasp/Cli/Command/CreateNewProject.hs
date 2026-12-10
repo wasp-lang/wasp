@@ -63,7 +63,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   createProjectOnDisk newProjectDescription
   isDev <- liftIO isDevWaspCli
-  when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages packageManager absWaspProjectDir
+  when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
   areDepsInstalled <- liftIO $ installDepsForNewProject console packageManager args._shouldInstallDeps absWaspProjectDir
 

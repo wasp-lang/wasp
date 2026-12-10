@@ -41,7 +41,9 @@ WORKDIR /app
 COPY --link package.json {=& optionalInstallInputFiles =} ./
 {=# dependsOnDevWaspNpmPackages =}
 # Unreleased Wasp npm packages, which the project depends on through tarballs.
-COPY --link {= devWaspNpmPackagesDir =} .wasp/out/{= devWaspNpmPackagesDir =}
+# They go to the absolute paths they have on the machine that built them, since
+# the package.json and the tarballs themselves name them by those.
+COPY --link {= devWaspNpmPackagesDir =}/ /
 {=/ dependsOnDevWaspNpmPackages =}
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills the package manager's
