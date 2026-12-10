@@ -67,8 +67,8 @@ runCommand console cmd =
       exitFailure
     HitBug unexpectedException -> do
       console.reporter.send
-        $ Msg.Failure "This is a bug in Wasp"
-        $ "Please report it at "
+        $ Msg.Failure "Unexpected error"
+        $ "This is most likely a bug in Wasp. Please report it at "
           ++ styleLiteral newIssueUrl
           ++ " and include the following error:\n"
           ++ indent 2 (E.displayException unexpectedException)
