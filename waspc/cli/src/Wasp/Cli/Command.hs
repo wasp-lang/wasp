@@ -90,12 +90,10 @@ tryRunningCommand console cmd =
                   E.Handler $ return . HitInternalError
                 ]
 
--- | Stops a command from anywhere in its code, without it being an error that
--- 'runCommand' prints.
-data CommandStop = AbortedByUser
+data AbortedByUser = AbortedByUser
   deriving (Show)
 
-instance E.Exception CommandStop
+instance E.Exception AbortedByUser
 
 -- | For when the user decides not to go on with the command.
 abortCommand :: (MonadIO m) => m a
