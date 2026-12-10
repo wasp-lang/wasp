@@ -39,7 +39,7 @@ import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
-import System.Exit (ExitCode, exitFailure)
+import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -66,13 +66,13 @@ runCommand console cmd =
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
       exitFailure
-    HitBug unexpectedException -> do
+    HitInternalError e -> do
       console.reporter.send
-        $ Msg.Failure "Unexpected error"
-        $ "This is most likely a bug in Wasp. Please report it at "
+        $ Msg.Failure "Internal Wasp error"
+        $ "This is a bug in Wasp. Please report it at "
           ++ styleLiteral newIssueUrl
           ++ " and include the following error:\n"
-          ++ indent 2 (E.displayException unexpectedException)
+          ++ indent 2 (show e)
       exitFailure
   where
     newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
@@ -124,13 +124,7 @@ tryRunningCommand console cmd =
   (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
-                  -- FIXME: `wasp show` runs as a command inside of a command
-                  -- (see `Main`), so its exit comes through here. Remove this
-                  -- once it doesn't.
-                  E.Handler $ \(exitCode :: ExitCode) -> E.throwIO exitCode,
-                  -- Something outside of the command is stopping it (e.g. Ctrl+C).
-                  E.Handler $ \(asyncException :: E.SomeAsyncException) -> E.throwIO asyncException,
-                  E.Handler $ return . HitBug
+                  E.Handler $ return . HitInternalError
                 ]
   where
     -- An error's text is lazy, so an internal error hidden in it would only
@@ -141,6 +135,6 @@ data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-  | -- | A bug in Wasp: the command threw an exception where it should have
-    -- ended in one of the ways above.
-    HitBug E.SomeException
+  | -- | A bug in Wasp: the command called 'error' where it should have ended
+    -- in one of the ways above.
+    HitInternalError E.ErrorCall
