@@ -16,7 +16,7 @@ module Wasp.Cli.Command.Compile
   )
 where
 
-import Control.Monad (unless, when)
+import Control.Monad (unless, void, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
@@ -45,8 +45,8 @@ import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
-compileCommand :: Command ([CompileWarning], AS.AppSpec)
-compileCommand = ProjectLock.acquireExclusive compile
+compileCommand :: Command ()
+compileCommand = void $ ProjectLock.acquireExclusive compile
 
 -- | Same like 'compileWithOptions', but with default compile options.
 compile :: Command ([CompileWarning], AS.AppSpec)
