@@ -162,6 +162,10 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ -> do
         -- The command carries on, so the error is reported here and not thrown.
+        --
+        -- TODO: Review before merging. This runs inside the watcher's task, so
+        -- the errors come before the task's "failed" line. `wasp compile` shows
+        -- them after it.
         reportCommandError console.reporter $ makeCompileError errors compileWarnings
         notifyRecompileOutcome
           compileWarnings
