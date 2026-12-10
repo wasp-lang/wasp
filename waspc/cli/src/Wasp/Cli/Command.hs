@@ -85,7 +85,6 @@ tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
     `E.catches` [ E.Handler $ \AbortedByUser -> return Aborted,
-                  -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
                 ]
