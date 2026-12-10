@@ -50,7 +50,7 @@ import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Problem (Problem (..), ToolOutput, describeProblem)
+import Wasp.Problem (Problem (..), ToolOutput)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
@@ -167,8 +167,9 @@ tryRunningCommand console cmd =
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
-    describeProblemsOf cmdError = map describeProblem $ _errors cmdError ++ _warnings cmdError
+    failWith cmdError = E.evaluate $ showProblemsOf cmdError `deepseq` Failed cmdError
+    -- 'show' goes through every text of a problem, its tool output included.
+    showProblemsOf cmdError = map show $ _errors cmdError ++ _warnings cmdError
 
 -- | Returns 'Nothing' for the exceptions that are not a command's outcome and
 -- have to pass through: the ones that end the program with an exit code, and
