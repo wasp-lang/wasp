@@ -434,6 +434,7 @@ library cli-lib
     bytestring,
     containers,
     cryptonite ^>=0.30,
+    deepseq ^>=1.4.8,
     directory,
     exceptions,
     extra,
