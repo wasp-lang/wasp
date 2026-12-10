@@ -94,7 +94,6 @@ data AbortedByUser = AbortedByUser
 
 instance E.Exception AbortedByUser
 
--- | For when the user decides not to go on with the command.
 abortCommand :: (MonadIO m) => m a
 abortCommand = liftIO $ E.throwIO AbortedByUser
 
