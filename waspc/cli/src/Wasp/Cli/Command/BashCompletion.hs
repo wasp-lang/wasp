@@ -4,11 +4,10 @@ module Wasp.Cli.Command.BashCompletion
   )
 where
 
-import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import qualified System.Environment as ENV
-import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC)
 import qualified Wasp.Cli.Command.Show as Command.Show
 import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
@@ -18,7 +17,7 @@ import Wasp.Util.TextStyle (styleCode)
 bashCompletion :: Command ()
 bashCompletion = do
   -- COMP_LINE is exposed by the bash `complete` builtin (https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html)
-  inputEntered <- liftIO (ENV.lookupEnv "COMP_LINE") >>= maybe throwMissingCompLineError return
+  inputEntered <- liftIO (ENV.getEnv "COMP_LINE")
   -- COMP_LINE starts with the name of the program being completed (however the
   -- user invoked it, e.g. `wasp`, `wasp-cli`, or an custom alias), which we
   -- drop to get the arguments they entered.
@@ -32,11 +31,6 @@ bashCompletion = do
     ["show", cmdPrefix] -> listMatchingCommands cmdPrefix showSubCommands
     _ -> cliWriteDataC "\n"
   where
-    throwMissingCompLineError =
-      throwError
-        $ CommandError "`COMP_LINE` is not set"
-        $ "`wasp completion:list` is called by Bash while it completes a Wasp command, and Bash sets `COMP_LINE` for it.\n"
-          ++ "To set up the completion, run `wasp completion`."
     commands =
       [ "new",
         "help",
