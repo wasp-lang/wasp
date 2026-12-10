@@ -69,7 +69,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 ### 🔧 Small improvements
 
 - When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
-- When the Wasp CLI hits an unexpected error, it now always says that it's most likely a bug in Wasp and asks you to report it. Before, it did that only for some kinds of errors, and printed the raw error for the rest. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), on CI, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
