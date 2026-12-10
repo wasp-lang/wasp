@@ -47,6 +47,7 @@ import qualified Wasp.Node.Version as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import qualified Wasp.SemanticVersion as SV
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.
@@ -174,7 +175,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
       ExitFailure _ ->
         throwError $
           "Failed to install NPM dependencies for package. Please report it at "
-            ++ newIssueUrl
+            ++ styleLiteral newIssueUrl
             ++ " and include the following error:\n"
             ++ err
       ExitSuccess -> pure ()
