@@ -1,0 +1,77 @@
+name: "Automation - Destroy leftover Railway CI projects"
+
+# The deploy tests (ci-deploy-test.yaml) create a temporary `ci-*` project in
+# the Wasp Railway workspace and delete it at the end of the run.
+# That cleanup sometimes fails (e.g., because Railway rate limits the delete
+# request, or because the cleanup job itself dies before running), and every
+# leftover project keeps running and costing us money.
+# This workflow is the safety net: it deletes all old `ci-*` projects.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
+
+concurrency:
+  group: "automation-railway-destroy-leftover-ci-projects"
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_GITHUB_TESTING_TOKEN }}
+  RAILWAY_WASP_WORKSPACE_ID: ${{ secrets.RAILWAY_WASP_WORKSPACE_ID }}
+  # A CI run's project is only in use while its deploy job runs, and GitHub
+  # caps jobs at 6 hours, so anything older than this is certainly a leftover.
+  MAX_PROJECT_AGE_HOURS: 8
+  # Railway rate limits its API, so we space out the delete requests.
+  SECONDS_BETWEEN_DELETES: 5
+
+jobs:
+  destroy-leftover-ci-projects:
+    name: Destroy leftover Railway CI projects
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Install Railway CLI
+        # NOTE: We pinned the Railway version because we don't want the changes in the
+        # Railway CLI to affect our cleanup procedure.
+        run:
+          # The version is pinned, see the note above.
+          # zizmor: ignore[adhoc-packages]
+          |
+          npm install -g @railway/cli@5.64.2
+
+      - name: Destroy leftover CI projects
+        run: |
+          projects=$(railway list --json)
+
+          # The age check is there to make sure we never destroy a project
+          # belonging to a CI run that is still in progress.
+          cutoff_time=$(date --utc --date "$MAX_PROJECT_AGE_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)
+          # NOTE: ISO 8601 UTC timestamps compare correctly as strings.
+          leftover_projects=$(jq --raw-output \
+            --arg workspace_id "$RAILWAY_WASP_WORKSPACE_ID" \
+            --arg cutoff "$cutoff_time" \
+            '.[] | select(.workspace.id == $workspace_id and (.name | startswith("ci-")) and .deletedAt == null and .createdAt < $cutoff) | "\(.id) \(.name)"' \
+            <<< "$projects")
+
+          if [ -z "$leftover_projects" ]; then
+            echo "Nothing to destroy - no leftover projects found."
+            exit 0
+          fi
+
+          # We keep going when a delete fails and exit non-zero at the end,
+          # failing the job so we notice.
+          failed_deletes=0
+          while read -r project_id project_name; do
+            echo "Deleting project $project_name ($project_id)"
+            # We delete by ID because project names are not unique in Railway.
+            railway delete --yes --project "$project_id" || failed_deletes=$((failed_deletes + 1))
+            sleep "$SECONDS_BETWEEN_DELETES"
+          done <<< "$leftover_projects"
+
+          if [ "$failed_deletes" -gt 0 ]; then
+            echo "Failed to delete $failed_deletes project(s)."
+            exit 1
+          fi
