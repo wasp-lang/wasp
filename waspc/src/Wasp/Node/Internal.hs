@@ -4,7 +4,6 @@ module Wasp.Node.Internal
 where
 
 import qualified Text.Parsec as P
-import Wasp.BugReport (bugReportRequest)
 import qualified Wasp.SemanticVersion as SV
 
 type ErrorMessage = String
@@ -22,6 +21,5 @@ parseVersionFromCommandOutput commandOutput =
     makeFailedToParseVersionErrorMessage parseError =
       unlines
         [ "Wasp failed to parse version from string '" ++ commandOutput ++ "'.",
-          show parseError,
-          bugReportRequest
+          show parseError
         ]
