@@ -33,11 +33,7 @@ RUN apk add --no-cache python3 build-base libtool autoconf automake
 WORKDIR /app
 # A name with square brackets is a pattern, so Docker skips the file when the
 # project doesn't have it.
-COPY --link package.json package-lock.jso[n] npm-shrinkwrap.jso[n] ./
-# Unreleased Wasp npm packages, which the project depends on through tarballs.
-# They go to the absolute paths they have on the machine that built them, since
-# the package.json and the tarballs themselves name them by those.
-COPY --link dev-packages/ /
+COPY --link package.json package-lock.jso[n] npm-shrinkwrap.jso[n] .wasp-dev-*.tg[z] ./
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills the package manager's
 # cache, so the second one doesn't download the packages again.
