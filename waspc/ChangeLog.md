@@ -101,7 +101,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 - Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 - When the Wasp CLI hits an internal error, it now shows it the same way as its other errors. ([#5670](https://github.com/wasp-lang/wasp/pull/5670))
-- `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 - The Wasp CLI now says when it starts a step of a compile (e.g. `Installing npm dependencies...`), not only when the step ends. ([#5558](https://github.com/wasp-lang/wasp/pull/5558))
 - `wasp install` now says when it starts installing the npm dependencies and when it's done. ([#5613](https://github.com/wasp-lang/wasp/pull/5613))
 - `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
