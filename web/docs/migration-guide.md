@@ -54,6 +54,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Wasp DevTools
+
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. Read more in the [Vite DevTools docs](./advanced/client-customization/custom-vite-config.md#vite-devtools).
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -710,6 +714,36 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Enjoy your updated Wasp app
+### 17. Enable Wasp DevTools
+
+This step is optional. New Wasp projects come with [Wasp DevTools](./advanced/client-customization/custom-vite-config.md#vite-devtools) enabled. To enable them in your project, add `waspDevTools()` to your Vite config:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="vite.config.ts"
+    import { defineConfig } from "vite";
+    import { wasp } from "wasp/client/vite";
+
+    export default defineConfig({
+      plugins: [wasp()],
+    });
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="vite.config.ts"
+    import { defineConfig } from "vite";
+    // highlight-next-line
+    import { wasp, waspDevTools } from "wasp/client/vite";
+
+    export default defineConfig({
+      // highlight-next-line
+      devtools: waspDevTools(),
+      plugins: [wasp()],
+    });
+    ```
+  </TabItem>
+</Tabs>
+
+### 18. Enjoy your updated Wasp app
 
 That's it!
