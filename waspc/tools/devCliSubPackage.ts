@@ -1,6 +1,6 @@
 // TODO(#2262): Once the repo's Wasp apps join the pnpm workspace, they run the
-// workspace's `@wasp/cli`, which has no `overrides` to find the dev packages
-// through. Point it at the dev binary directly then.
+// workspace's `@wasp/cli`, which has no tarball dependency to find the dev
+// packages through. Point it at the dev binary directly then.
 //
 // The dev stand-in for the platform packages of `@wasp/cli`.
 //
@@ -26,29 +26,33 @@ const { waspBinPath, dataDirPath }: CliSubPackageAPI = JSON.parse(
 
 export default { waspBinPath, dataDirPath } satisfies CliSubPackageAPI;
 
-/**
- * Reads it from the `@wasp/cli` override, which names the dev `@wasp/cli`
- * tarball whether `@wasp/wasp` is a regular or a dev dependency.
- */
+/** Reads it from the project's dependency on the dev `@wasp/wasp` tarball. */
 function findDevPackagesDir(): string {
   let dir = import.meta.dirname;
   while (true) {
     const packageJsonPath = join(dir, "package.json");
     if (existsSync(packageJsonPath)) {
-      const packageJson: { overrides?: Record<string, unknown> } = JSON.parse(
+      const packageJson: PackageJson = JSON.parse(
         readFileSync(packageJsonPath, "utf8"),
       );
-      const specifier = packageJson.overrides?.["@wasp/cli"];
-      if (typeof specifier === "string" && specifier.startsWith("file:")) {
+      const specifier =
+        packageJson.dependencies?.["@wasp/wasp"] ??
+        packageJson.devDependencies?.["@wasp/wasp"];
+      if (specifier?.startsWith("file:")) {
         return dirname(resolve(dir, specifier.slice("file:".length)));
       }
     }
     const parentDir = dirname(dir);
     if (parentDir === dir) {
       throw new Error(
-        "This is a development build of @wasp/cli, but no package.json above it overrides @wasp/cli with the dev tarball.",
+        "This is a development build of @wasp/cli, but no package.json above it depends on the dev @wasp/wasp tarball.",
       );
     }
     dir = parentDir;
   }
 }
+
+type PackageJson = {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};

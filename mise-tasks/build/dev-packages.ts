@@ -8,7 +8,9 @@
 // binary is.
 //
 // The unreleased Wasp isn't on npm, so the repo's Wasp apps depend on tarballs
-// of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The dev `@wasp/cli` runs
+// of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The tarballs depend on
+// each other as files in the same dir, so a project only has to depend on the
+// `@wasp/wasp` tarball. The dev `@wasp/cli` runs
 // the `wasp-cli` binary built in this repo (see `waspc/tools/devCliSubPackage.ts`).
 
 import {
@@ -34,13 +36,14 @@ import { getCurrentPlatformTarget } from "../../packages/cli/scripts/make-cli-np
 import {
   buildWaspPackages,
   getPackageDirPath,
-  WASP_MAIN_PACKAGE_NAME,
   WASP_NPM_SUBPACKAGE_NAMES,
+  WASP_PACKAGE_NAMES,
 } from "../../waspc/tools/packages/utils.ts";
 import {
   assertPackageVersionMatchesWaspc,
   getPackageJson,
   getWaspcDirPath,
+  runCmd,
   runCmdAndGetStdout,
 } from "../../waspc/tools/utils.ts";
 
@@ -58,6 +61,12 @@ const DEV_CLI_SUB_PACKAGE_SOURCE_PATH = join(
 // We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
 const CLI_PACKAGE_NAME = "@wasp/cli";
 
+const DEPENDENCY_FIELDS = [
+  "dependencies",
+  "peerDependencies",
+  "optionalDependencies",
+] as const;
+
 try {
   buildDevPackages();
 } catch (e) {
@@ -73,20 +82,16 @@ function buildDevPackages(): void {
   console.log("Building packages");
   buildWaspPackages(WASP_NPM_SUBPACKAGE_NAMES);
 
-  const dependencyTarballs: Record<string, string> = {};
-  for (const packageName of WASP_NPM_SUBPACKAGE_NAMES) {
-    dependencyTarballs[packageName] =
+  const tarballs: TarballFileNames = {};
+  for (const packageName of WASP_PACKAGE_NAMES) {
+    tarballs[packageName] =
       packageName === CLI_PACKAGE_NAME
         ? packDevCliPackage(devPackagesDir)
         : packPackage(getPackageDirPath(packageName), devPackagesDir);
   }
+  pointTarballsAtEachOther(devPackagesDir, tarballs);
 
-  const waspTarball = packPackage(
-    getPackageDirPath(WASP_MAIN_PACKAGE_NAME),
-    devPackagesDir,
-  );
-
-  writeDevPackagesManifest(devPackagesDir, { waspTarball, dependencyTarballs });
+  writeDevPackagesManifest(devPackagesDir, tarballs);
 
   console.log(`Dev packages are in ${devPackagesDir}`);
 }
@@ -107,6 +112,51 @@ function packPackage(packageDir: string, destinationDir: string): string {
   return basename(packOutput.filename);
 }
 
+/** The tarball's file name of each package, by the package's name. */
+type TarballFileNames = Record<string, string>;
+
+/**
+ * A packed package names the other Wasp packages by their version, which isn't
+ * on npm. We repack each tarball so that it names their tarballs instead, as
+ * files next to it. A project that depends on one tarball then gets the rest
+ * without overrides, and its lockfile holds no path of this machine.
+ */
+function pointTarballsAtEachOther(
+  devPackagesDir: string,
+  tarballs: TarballFileNames,
+): void {
+  for (const tarball of Object.values(tarballs)) {
+    const tmpDir = mkdtempSync(join(tmpdir(), "wasp-dev-package-"));
+    try {
+      runCmd("tar", ["-xzf", join(devPackagesDir, tarball), "-C", tmpDir]);
+      // npm tarballs keep the package in a `package` dir.
+      const packageDir = join(tmpDir, "package");
+      const packageJsonPath = join(packageDir, "package.json");
+      const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+      for (const dependencyField of DEPENDENCY_FIELDS) {
+        for (const dependencyName of Object.keys(
+          packageJson[dependencyField] ?? {},
+        )) {
+          if (dependencyName in tarballs) {
+            // npm resolves the path against the dir of the tarball that names it.
+            packageJson[dependencyField][dependencyName] =
+              `file:./${tarballs[dependencyName]}`;
+          }
+        }
+      }
+      writeFileSync(
+        packageJsonPath,
+        JSON.stringify(packageJson, null, 2) + "\n",
+      );
+      // `pnpm pack` gives the same bytes for the same files, so a rebuild
+      // without changes keeps the integrity hashes in the projects' lockfiles.
+      packPackage(packageDir, devPackagesDir);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+}
+
 // What we packed, for `Wasp.Cli.DevWaspNpmPackages`, and what the dev
 // `@wasp/cli` runs, for `waspc/tools/devCliSubPackage.ts`.
 //
@@ -116,7 +166,7 @@ function packPackage(packageDir: string, destinationDir: string): string {
 // lockfile entries.
 function writeDevPackagesManifest(
   devPackagesDir: string,
-  tarballs: { waspTarball: string; dependencyTarballs: Record<string, string> },
+  tarballs: TarballFileNames,
 ): void {
   const waspBinPath = process.env.WASP_DEV_CLI_BIN ?? getCabalWaspCliBinPath();
   const dataDirPath =
@@ -124,7 +174,7 @@ function writeDevPackagesManifest(
 
   writeFileSync(
     join(devPackagesDir, DEV_PACKAGES_MANIFEST_FILE_NAME),
-    JSON.stringify({ waspBinPath, dataDirPath, ...tarballs }, null, 2) + "\n",
+    JSON.stringify({ waspBinPath, dataDirPath, tarballs }, null, 2) + "\n",
   );
 
   console.log(`Dev @wasp/cli runs ${waspBinPath} with data dir ${dataDirPath}`);

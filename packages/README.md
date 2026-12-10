@@ -55,7 +55,6 @@ Then add the package to:
   - For a CLI command, the `dependencies` of `cli/package.json`.
   - For code that the generated app imports in every app, the `dependencies` of `sdk/package.json`, `client/package.json` or `server/package.json`.
   - For code that only some apps need, like `@wasp/test-utils`, the optional `peerDependencies` of `wasp/package.json`. See [The optional peer dependencies of Wasp](#the-optional-peer-dependencies-of-wasp) below.
-- The `overrides` of the example apps (dev tarballs).
 
 If `waspc` runs the package:
 

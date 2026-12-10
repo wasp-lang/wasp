@@ -323,23 +323,15 @@ useDevWaspNpmPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
 useDevWaspNpmPackages =
   return $ "eval \"npm pkg set $(jq -r --slurpfile packageJson package.json '" ++ npmPkgSetArgsJqProgram ++ "' \"" ++ devPackagesDir ++ "/" ++ fromRelFile devWaspNpmPackagesManifestFile ++ "\")\""
   where
-    -- One shell-quoted `<field>=file:<tarball>` argument per tarball that the
-    -- dev packages manifest lists.
+    -- One shell-quoted `<section>.<package>=file:<tarball>` argument per dev
+    -- tarball of a package that the project lists.
     npmPkgSetArgsJqProgram =
-      "[\"dependencies."
-        ++ waspNpmPackageName
-        ++ "="
-        ++ tarballSpecifier ".waspTarball"
-        ++ "\"]"
-        ++ " + [.dependencyTarballs | to_entries[] | \"overrides.\\(.key)="
-        ++ tarballSpecifier ".value"
-        ++ "\"]"
-        ++ " + [.dependencyTarballs | to_entries[] | select($packageJson[0].devDependencies[.key]) | \"devDependencies.\\(.key)="
-        ++ tarballSpecifier ".value"
-        ++ "\"]"
+      "[.tarballs | to_entries[] | (\"dependencies\", \"devDependencies\") as $section"
+        ++ " | select($packageJson[0][$section][.key])"
+        ++ " | \"\\($section).\\(.key)=file:\\(env."
+        ++ devWaspNpmPackagesDirEnvVarName
+        ++ ")/\\(.value)\"]"
         ++ " | @sh"
-
-    tarballSpecifier tarballFileJqPath = "file:\\(env." ++ devWaspNpmPackagesDirEnvVarName ++ ")/\\(" ++ tarballFileJqPath ++ ")"
 
     devPackagesDir = "$" ++ devWaspNpmPackagesDirEnvVarName
 
