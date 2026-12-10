@@ -32,7 +32,7 @@ import Wasp.Util.IO
     doesDirectoryExist,
     doesFileExist,
   )
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (uninstallationCommand)
 
 -- | Removes Wasp from the system.
@@ -50,7 +50,7 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
       console <- getConsole
       runTaskC "Removing Wasp data..." "Removed Wasp data."
         $ liftIO
-        $ removeWaspPaths console.writeRawOutput confirmationPrompter waspPathsToRemove
+        $ removeWaspPaths console confirmationPrompter waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
@@ -102,9 +102,9 @@ findWaspPathsToRemove =
 
 -- | Asks for confirmation on the given prompter before deleting anything.
 -- Without one (`--force`), deletes right away.
-removeWaspPaths :: WriteOutput -> Maybe Prompter -> PathsToRemove -> IO ()
-removeWaspPaths writeRawOutput confirmationPrompter pathsToRemove = do
-  writeRawOutput Stdout . T.pack $
+removeWaspPaths :: Console -> Maybe Prompter -> PathsToRemove -> IO ()
+removeWaspPaths console confirmationPrompter pathsToRemove = do
+  console.writeRawOutput Stdout . T.pack $
     unlines
       [ "We will remove the following files and directories:",
         indent 2 $ unlines $ toFilePaths pathsToRemove
