@@ -39,6 +39,7 @@ import StrongPath
   )
 import System.Exit (ExitCode (ExitFailure, ExitSuccess))
 import qualified System.Process as P
+import Wasp.BugReport (newIssueUrl)
 import Wasp.Data (DataDir)
 import qualified Wasp.Data as Data
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
@@ -170,7 +171,12 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
     (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package. Please report this issue: " ++ err
+      ExitFailure _ ->
+        throwError $
+          "Failed to install NPM dependencies for package. Please report it at "
+            ++ newIssueUrl
+            ++ " and include the following error:\n"
+            ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir
