@@ -99,7 +99,7 @@ runWaspCli shell = do
       warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
     Command.Call.Clean -> clean
     Command.Call.Install -> install
-    Command.Call.Compile -> void compileCommand
+    Command.Call.Compile -> compileCommand
     Command.Call.Db dbArgs -> dbCli dbArgs
     Command.Call.Version -> printVersion
     Command.Call.Doctor -> doctor
