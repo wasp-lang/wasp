@@ -7,7 +7,7 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    abortBecauseUserDeclined,
+    getConfirmationOrAbort,
 
     -- * Requirements
 
@@ -30,7 +30,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (void)
+import Control.Monad (unless, void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -42,6 +42,7 @@ import Data.Maybe (mapMaybe)
 import Data.String (fromString)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
+import Wasp.Cli.Console.Prompter (Prompter (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -75,8 +76,10 @@ runCommand console cmd =
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
-abortBecauseUserDeclined :: (MonadIO m) => m a
-abortBecauseUserDeclined = liftIO $ E.throwIO AbortedByUser
+getConfirmationOrAbort :: (MonadIO m) => Prompter -> String -> m ()
+getConfirmationOrAbort prompter question = do
+  confirmed <- liftIO $ prompter.askForConfirmation question
+  unless confirmed abortBecauseUserDeclined
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -128,6 +131,9 @@ data CommandOutcome
   | Failed CommandError
   | Aborted
   | HitInternalError E.ErrorCall
+
+abortBecauseUserDeclined :: (MonadIO m) => m a
+abortBecauseUserDeclined = liftIO $ E.throwIO AbortedByUser
 
 data AbortedByUser = AbortedByUser
   deriving (Show)
