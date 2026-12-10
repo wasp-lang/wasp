@@ -8,11 +8,13 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     removeReportedDevDbVolume,
+    reportedDevDbContainerId,
     reportedDevDbVolumeName,
     setWaspDbToPSQL,
     skipIfDockerDisabled,
     waitUntil,
     waitUntilReportedDevDbContainerIsRemoved,
+    waitUntilReportedDevDbIsReady,
     waspCliDbMigrateDev,
     waspCliDbStart,
     (~&&),
@@ -49,7 +51,7 @@ waspDbStartTest =
                   waspCliDbStartInBackground,
                   -- Test 2: Does a Wasp command find the database and connect to it
                   -- after `wasp db start` says it's ready?
-                  waitUntilDevDbReportsItIsReady,
+                  return $ waitUntilReportedDevDbIsReady devDbOutputFile,
                   waspCliDbMigrateDev "first_migration",
                   -- Test 3: Does the second `wasp db start` detect and report
                   -- an already running dev database?
@@ -67,7 +69,7 @@ waspDbStartTest =
                   leaveStoppedDevDbContainerBehind,
                   occupyDefaultDevDbPort,
                   waspCliDbStartInBackground,
-                  waitUntilDevDbReportsItIsReady,
+                  return $ waitUntilReportedDevDbIsReady devDbOutputFile,
                   -- Test 6: Does a Wasp command find and connect to the database
                   -- even when it's running on a non-default port?
                   waspCliDbMigrateDev "no_new_migration",
@@ -139,7 +141,7 @@ holdDevDbSessionOpen =
         )
         "The database session didn't open."
   where
-    devDbContainerId = "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName devDbOutputFile ++ ")\""
+    devDbContainerId = reportedDevDbContainerId devDbOutputFile
     psqlInDevDbContainer sql = "sh -c 'psql -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\" -tAc \"" ++ sql ++ "\"'"
 
 -- | Creates a stopped container with the name of the dev db container that
@@ -151,13 +153,6 @@ leaveStoppedDevDbContainerBehind =
 
 devDbContainerNameFile :: FilePath
 devDbContainerNameFile = "db-container-name.txt"
-
-waitUntilDevDbReportsItIsReady :: ShellCommandBuilder WaspProjectContext ShellCommand
-waitUntilDevDbReportsItIsReady =
-  return $
-    "{ retries=180; until grep -q 'The dev database is ready' "
-      ++ devDbOutputFile
-      ++ "; do retries=$((retries - 1)); [ \"$retries\" -gt 0 ] || exit 1; sleep 1; done ; }"
 
 devDbOutputFile :: FilePath
 devDbOutputFile = "db-start-output.log"
