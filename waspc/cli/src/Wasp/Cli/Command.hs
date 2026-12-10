@@ -40,7 +40,6 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (isJust, mapMaybe)
 import System.Exit (ExitCode, exitFailure)
-import Wasp.BugReport (bugReportRequest)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -69,10 +68,13 @@ runCommand console cmd =
     HitBug unexpectedException -> do
       console.reporter.send
         $ Msg.Failure "Unexpected error"
-        $ bugReportRequest
-          ++ " Include the following error:\n"
+        $ "This is most likely a bug in Wasp. Please report it at "
+          ++ newIssueUrl
+          ++ " and include the following error:\n"
           ++ indent 2 (E.displayException unexpectedException)
       exitFailure
+  where
+    newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
