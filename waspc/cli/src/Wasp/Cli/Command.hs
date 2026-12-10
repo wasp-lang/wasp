@@ -38,14 +38,11 @@ import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
-import Data.String (fromString)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Util (indent)
-import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -67,7 +64,7 @@ runCommand console cmd =
       console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     HitInternalError e -> do
-      console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+      console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
       exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
