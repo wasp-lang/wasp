@@ -33,7 +33,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (void)
+import Control.Monad (void, when)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -43,6 +43,7 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (isJust, mapMaybe)
 import System.Exit (ExitCode, exitFailure)
+import Wasp.BugReport (bugReportRequest)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -50,7 +51,6 @@ import qualified Wasp.Message as Msg
 import Wasp.Problem (Problem (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
-import Wasp.Util.TextStyle (styleLiteral)
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
@@ -62,29 +62,36 @@ instance MonadRetry Command where
 -- only place that prints a command's error and picks the exit code.
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  tryRunningCommand console cmd >>= \case
-    Succeeded -> return ()
-    Failed cmdError -> do
-      reportCommandError console.reporter cmdError
-      exitFailure
-    Aborted -> do
-      console.reporter.send $ Msg.Info "Aborted."
-      exitFailure
-    HitBug unexpectedException -> do
-      console.reporter.send
-        $ Msg.Failure "Unexpected error"
-        $ "This is most likely a bug in Wasp. Please report it at "
-          ++ styleLiteral newIssueUrl
-          ++ " and include the following error:\n"
-          ++ indent 2 (E.displayException unexpectedException)
-      exitFailure
+  runCommandAndReportItsOutcome `E.catch` reportUnexpectedException
   where
-    newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
+    runCommandAndReportItsOutcome =
+      tryRunningCommand console cmd >>= \case
+        Succeeded -> return ()
+        Failed cmdError -> do
+          reportCommandError console.reporter cmdError
+          exitFailure
+        Aborted -> do
+          console.reporter.send $ Msg.Info "Aborted."
+          exitFailure
+
+    reportUnexpectedException :: E.SomeException -> IO ()
+    reportUnexpectedException exception
+      | isMeantToPassThrough exception = E.throwIO exception
+      | otherwise = do
+          console.reporter.send
+            $ Msg.Failure "Unexpected error"
+            $ bugReportRequest
+              ++ " Include the following error:\n"
+              ++ indent 2 (E.displayException exception)
+          exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
-runCommandSilently console cmd = void $ tryRunningCommand console cmd
+runCommandSilently console cmd = void (tryRunningCommand console cmd) `E.catch` ignoreUnexpectedException
+  where
+    ignoreUnexpectedException :: E.SomeException -> IO ()
+    ignoreUnexpectedException exception = when (isMeantToPassThrough exception) $ E.throwIO exception
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -152,25 +159,20 @@ require =
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catch` \(exception :: E.SomeException) ->
-      maybe (E.throwIO exception) return (getOutcomeOfException exception)
-
--- | Returns 'Nothing' for the exceptions that are not a command's outcome and
--- have to pass through: the ones that end the program with an exit code, and
--- the ones that stop a thread from the outside, like Ctrl+C.
-getOutcomeOfException :: E.SomeException -> Maybe CommandOutcome
-getOutcomeOfException exception
-  | Just ConfirmationDeclined <- E.fromException exception = Just Aborted
-  | Just PromptInputEnded <- E.fromException exception = Just Aborted
-  | isExit || isAsyncException = Nothing
-  | otherwise = Just $ HitBug exception
-  where
-    isExit = isJust (E.fromException exception :: Maybe ExitCode)
-    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
+    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
+                  E.Handler $ \PromptInputEnded -> return Aborted
+                ]
 
 data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-  | -- | The command threw an exception that nothing in Wasp expects.
-    HitBug E.SomeException
+
+-- | Tells apart the exceptions that are not a bug: the ones that end the
+-- program with an exit code, and the ones that stop a thread from the outside,
+-- like Ctrl+C.
+isMeantToPassThrough :: E.SomeException -> Bool
+isMeantToPassThrough exception = isExit || isAsyncException
+  where
+    isExit = isJust (E.fromException exception :: Maybe ExitCode)
+    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
