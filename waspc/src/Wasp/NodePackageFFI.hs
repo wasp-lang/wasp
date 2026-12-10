@@ -175,7 +175,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
       ExitFailure _ ->
         throwError $
           "Failed to install NPM dependencies for package. Please report it at "
-            ++ newIssueUrl
+            ++ styleLiteral newIssueUrl
             ++ " and include the following error:\n"
             ++ err
       ExitSuccess -> pure ()
