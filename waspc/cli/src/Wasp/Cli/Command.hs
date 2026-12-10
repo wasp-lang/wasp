@@ -75,25 +75,6 @@ runCommand console cmd =
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
-data CommandOutcome
-  = Succeeded
-  | Failed CommandError
-  | Aborted
-  | HitInternalError E.ErrorCall
-
-tryRunningCommand :: Console -> Command a -> IO CommandOutcome
-tryRunningCommand console cmd =
-  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \AbortedByUser -> return Aborted,
-                  E.Handler $ \PromptInputEnded -> return Aborted,
-                  E.Handler $ return . HitInternalError
-                ]
-
-data AbortedByUser = AbortedByUser
-  deriving (Show)
-
-instance E.Exception AbortedByUser
-
 abortBecauseUserDeclined :: (MonadIO m) => m a
 abortBecauseUserDeclined = liftIO $ E.throwIO AbortedByUser
 
@@ -133,3 +114,22 @@ require =
       req <- checkRequirement
       Command $ modify (Requirement req :)
       return req
+
+tryRunningCommand :: Console -> Command a -> IO CommandOutcome
+tryRunningCommand console cmd =
+  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
+    `E.catches` [ E.Handler $ \AbortedByUser -> return Aborted,
+                  E.Handler $ \PromptInputEnded -> return Aborted,
+                  E.Handler $ return . HitInternalError
+                ]
+
+data CommandOutcome
+  = Succeeded
+  | Failed CommandError
+  | Aborted
+  | HitInternalError E.ErrorCall
+
+data AbortedByUser = AbortedByUser
+  deriving (Show)
+
+instance E.Exception AbortedByUser
