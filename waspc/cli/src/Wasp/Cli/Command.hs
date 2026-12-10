@@ -42,7 +42,7 @@ import Control.Monad.IO.Class (MonadIO, liftIO)
 import Control.Monad.Reader (ReaderT, ask, runReaderT)
 import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
-import Data.Maybe (isJust, mapMaybe)
+import Data.Maybe (mapMaybe)
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
@@ -153,26 +153,21 @@ require =
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
-    `E.catch` \(exception :: E.SomeException) ->
-      maybe (E.throwIO exception) return (getOutcomeOfException exception)
+    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
+                  E.Handler $ \PromptInputEnded -> return Aborted,
+                  -- FIXME: `wasp show` runs as a command inside of a command
+                  -- (see `Main`), so its exit comes through here. Remove this
+                  -- once it doesn't.
+                  E.Handler $ \(exitCode :: ExitCode) -> E.throwIO exitCode,
+                  -- Something outside of the command is stopping it (e.g. Ctrl+C).
+                  E.Handler $ \(asyncException :: E.SomeAsyncException) -> E.throwIO asyncException,
+                  E.Handler $ return . HitBug
+                ]
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
     failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
     describeProblemsOf cmdError = map describeProblem $ _errors cmdError ++ _warnings cmdError
-
--- | Returns 'Nothing' for the exceptions that are not a command's outcome and
--- have to pass through: the ones that end the program with an exit code, and
--- the ones that stop a thread from the outside, like Ctrl+C.
-getOutcomeOfException :: E.SomeException -> Maybe CommandOutcome
-getOutcomeOfException exception
-  | Just ConfirmationDeclined <- E.fromException exception = Just Aborted
-  | Just PromptInputEnded <- E.fromException exception = Just Aborted
-  | isExit || isAsyncException = Nothing
-  | otherwise = Just $ HitBug exception
-  where
-    isExit = isJust (E.fromException exception :: Maybe ExitCode)
-    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
 
 data CommandOutcome
   = Succeeded
