@@ -3,17 +3,17 @@ module Wasp.Cli.Command.Uninstall
   )
 where
 
-import Control.Monad (filterM, forM_, unless)
+import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
 import qualified Data.Text as T
 import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import qualified StrongPath as SP
-import Wasp.Cli.Command (Command, abortCommand, getConsole)
+import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Prompter (Prompter (..))
+import Wasp.Cli.Console.Prompter (requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -53,9 +53,8 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
           [ "We will remove the following files and directories:",
             indent 2 $ unlines $ toFilePaths waspPathsToRemove
           ]
-      forM_ confirmationPrompter $ \prompter -> do
-        confirmed <- liftIO $ prompter.askForConfirmation "Are you sure you want to continue?"
-        unless confirmed abortCommand
+      forM_ confirmationPrompter $ \prompter ->
+        liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
       runTaskC "Removing Wasp data..." "Removed Wasp data." "Failed to remove Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
