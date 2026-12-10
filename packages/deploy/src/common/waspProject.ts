@@ -5,15 +5,19 @@ import { WaspCliExe, WaspProjectDir } from "./brandedTypes.js";
 import { assertDirExists, assertDirPathIsAbsolute } from "./validation.js";
 import { createCommandWithCwd } from "./zx.js";
 
+function runWaspShowSpec(waspProjectDir: WaspProjectDir, waspExe: WaspCliExe) {
+  const waspCli = createCommandWithCwd(waspExe, waspProjectDir);
+  return waspCli(["show", "spec", "--json"], {
+    quiet: true,
+    nothrow: true,
+  });
+}
+
 export async function assertValidWaspProject(
   waspProjectDir: WaspProjectDir,
   waspExe: WaspCliExe,
 ): Promise<void> {
-  const waspCli = createCommandWithCwd(waspExe, waspProjectDir);
-  const result = await waspCli(["show", "spec", "--json"], {
-    quiet: true,
-    nothrow: true,
-  });
+  const result = await runWaspShowSpec(waspProjectDir, waspExe);
   if (result.exitCode !== 0) {
     throw new Error(
       [
@@ -22,6 +26,80 @@ export async function assertValidWaspProject(
       ].join("\n"),
     );
   }
+}
+
+export function appendBaseDir(
+  url: string,
+  baseDir: string | undefined,
+): string {
+  if (baseDir === undefined || baseDir === "/") {
+    return url;
+  }
+  const normalized = baseDir.replace(/\/+$/, "");
+  if (normalized === "") {
+    return url;
+  }
+  return `${url}${normalized}`;
+}
+
+export function clientBaseDirFromSpec(spec: unknown): string | undefined {
+  if (typeof spec !== "object" || spec === null || !("decls" in spec)) {
+    return undefined;
+  }
+  const { decls } = spec;
+  if (!Array.isArray(decls)) {
+    return undefined;
+  }
+  for (const decl of decls) {
+    if (
+      typeof decl !== "object" ||
+      decl === null ||
+      !("declType" in decl) ||
+      decl.declType !== "App"
+    ) {
+      continue;
+    }
+    if (!("declValue" in decl)) {
+      return undefined;
+    }
+    return readClientBaseDir(decl.declValue);
+  }
+  return undefined;
+}
+
+function readClientBaseDir(declValue: unknown): string | undefined {
+  if (
+    typeof declValue !== "object" ||
+    declValue === null ||
+    !("client" in declValue)
+  ) {
+    return undefined;
+  }
+  const { client } = declValue;
+  if (typeof client !== "object" || client === null || !("baseDir" in client)) {
+    return undefined;
+  }
+  const { baseDir } = client;
+  if (typeof baseDir !== "string" || baseDir.length === 0) {
+    return undefined;
+  }
+  return baseDir;
+}
+
+export async function getClientBaseDir(
+  waspProjectDir: WaspProjectDir,
+  waspExe: WaspCliExe,
+): Promise<string | undefined> {
+  const result = await runWaspShowSpec(waspProjectDir, waspExe);
+  if (result.exitCode !== 0) {
+    throw new Error(
+      [
+        "Could not read the Wasp project spec to determine client.baseDir.",
+        "Please double check your Wasp project directory.",
+      ].join("\n"),
+    );
+  }
+  return clientBaseDirFromSpec(JSON.parse(result.stdout));
 }
 
 export function assertWaspProjectDirIsAbsoluteAndPresent(
