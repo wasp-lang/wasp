@@ -20,7 +20,7 @@ export async function init(server: http.Server): Promise<void> {
   // Ref: https://github.com/wasp-lang/wasp/issues/2726
   const io /* : ServerType */ = new Server(server, {
     cors: {
-      origin: config.frontendUrl,
+      origin: config.allowedCORSOrigins,
     }
   })
 
