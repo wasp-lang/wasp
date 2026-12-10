@@ -143,5 +143,6 @@ data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-  | -- | The command threw an exception that nothing in Wasp expects.
+  | -- | A bug in Wasp: the command threw an exception where it should have
+    -- ended in one of the ways above.
     HitBug E.SomeException
