@@ -28,6 +28,7 @@ module Wasp.Cli.Command
 where
 
 import Control.Concurrent (threadDelay)
+import Control.DeepSeq (deepseq)
 import qualified Control.Exception as E
 import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
@@ -111,11 +112,15 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
                 ]
+  where
+    -- An error's text is lazy, so an internal error hidden in it would only
+    -- surface once the text is printed, outside of the handlers above.
+    failWith cmdError = E.evaluate $ (_errorTitle cmdError, _errorMsg cmdError) `deepseq` Failed cmdError
 
 data CommandOutcome
   = Succeeded
