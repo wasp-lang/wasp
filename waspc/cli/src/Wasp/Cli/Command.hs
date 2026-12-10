@@ -45,7 +45,7 @@ import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
-import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -63,8 +63,8 @@ runCommand console cmd =
     Failed cmdError -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
-    Aborted abortReason -> do
-      console.writeRawOutput (getAbortMessageStream abortReason) "Aborted.\n"
+    Aborted -> do
+      console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     HitInternalError e -> do
       console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
@@ -78,24 +78,15 @@ runCommandSilently console cmd = void $ tryRunningCommand console cmd
 data CommandOutcome
   = Succeeded
   | Failed CommandError
-  | Aborted AbortReason
+  | Aborted
   | HitInternalError E.ErrorCall
-
-data AbortReason = DeclinedByUser | EndedPromptInput
-
--- FIXME: The two reasons use different streams only because they did so
--- before one place handled them both. Once we decide where the messages of
--- every command go (stdout or stderr), use one stream.
-getAbortMessageStream :: AbortReason -> OutputStream
-getAbortMessageStream DeclinedByUser = Stderr
-getAbortMessageStream EndedPromptInput = Stdout
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \AbortedByUser -> return $ Aborted DeclinedByUser,
+    `E.catches` [ E.Handler $ \AbortedByUser -> return Aborted,
                   -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-                  E.Handler $ \PromptInputEnded -> return $ Aborted EndedPromptInput,
+                  E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
                 ]
 
