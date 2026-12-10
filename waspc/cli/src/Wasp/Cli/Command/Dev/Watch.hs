@@ -129,6 +129,9 @@ watch console waspProjectDir outDir onWatcherEvent = do
 
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles =
+      -- TODO: Review before merging. The task runs around the compile and the
+      -- `Recompiled` event, so whoever handles the event (see `Dev.hs`) reports
+      -- from inside the task.
       void . runExceptT $
         runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
           compileResult <- liftIO $ compileIO console waspProjectDir outDir
