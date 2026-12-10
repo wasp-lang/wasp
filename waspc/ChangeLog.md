@@ -71,8 +71,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - When the Wasp CLI hits an unexpected error, it now always says that it's a bug in Wasp and asks you to report it. Before, it did that only for some kinds of errors, and printed the raw error for the rest.
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), on CI, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 - Every compile error and warning is now shown as a message of its own, and a failed compile no longer ends with a count of its errors.
+- The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow.
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. In a terminal, a running step shows a spinner that turns into `✔` or `✖` once the step ends.
-- When the Wasp CLI hits an unexpected error, it now says that it's a bug in Wasp and asks you to report it. Before, it did that only for some of them, and printed the raw error for the rest.
 - A compile now ends with one line that says how it went and counts its errors and warnings (e.g. `Compilation failed: 1 error, 2 warnings`). The errors follow it, then the warnings, and nothing is printed twice.
 - The Wasp CLI no longer shows what the tools it runs while compiling print (`npm install`, Prisma, the type check, the analysis of `main.wasp.ts`). If a tool fails, its output is shown inside the error, together with its exit code. `wasp install` hides npm's output in the same way. This also hides what your `main.wasp.ts` prints (e.g. with `console.log`), unless its analysis fails.
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
