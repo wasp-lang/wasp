@@ -55,30 +55,22 @@ instance MonadRetry Command where
 -- only place that prints a command's error and picks the exit code.
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  runCommandAndReportItsOutcome `E.catch` reportInternalError
-  where
-    runCommandAndReportItsOutcome =
-      tryRunningCommand console cmd >>= \case
-        Succeeded -> return ()
-        Failed cmdError -> do
-          console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
-          exitFailure
-        Aborted -> do
-          console.reporter.send $ Msg.Info "Aborted."
-          exitFailure
-
-    reportInternalError :: E.ErrorCall -> IO ()
-    reportInternalError e = do
+  tryRunningCommand console cmd >>= \case
+    Succeeded -> return ()
+    Failed cmdError -> do
+      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
+      exitFailure
+    Aborted -> do
+      console.reporter.send $ Msg.Info "Aborted."
+      exitFailure
+    HitInternalError e -> do
       console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
       exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
-runCommandSilently console cmd = void (tryRunningCommand console cmd) `E.catch` ignoreInternalError
-  where
-    ignoreInternalError :: E.ErrorCall -> IO ()
-    ignoreInternalError _ = return ()
+runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -121,10 +113,12 @@ tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
-                  E.Handler $ \PromptInputEnded -> return Aborted
+                  E.Handler $ \PromptInputEnded -> return Aborted,
+                  E.Handler $ return . HitInternalError
                 ]
 
 data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
+  | HitInternalError E.ErrorCall
