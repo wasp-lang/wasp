@@ -86,6 +86,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The `workspaces` field in `package.json` can now use the object form (`{ "packages": [...] }`). ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 - The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
+- `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 
 ### 📖 Documentation
 
