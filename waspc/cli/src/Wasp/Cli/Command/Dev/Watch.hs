@@ -128,6 +128,9 @@ watch console waspProjectDir outDir onWatcherEvent = do
 
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles =
+      -- TODO: Review before merging. The task runs around the compile and the
+      -- `Recompiled` event, so whoever handles the event (see `Dev.hs`) reports
+      -- from inside the task.
       void $
         runTaskWithStatusReport
           console.reporter
@@ -142,6 +145,9 @@ watch console waspProjectDir outDir onWatcherEvent = do
       onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
       return compileResult
 
+    -- TODO: Review before merging. The check for database migrations is here,
+    -- and not with the rest of the post-compile work in `Dev.hs`, because the
+    -- task's end line counts the warning it gives.
     compileAndCheckDb :: IO CompileResult
     compileAndCheckDb = do
       compileResult <- compileIO console waspProjectDir outDir
