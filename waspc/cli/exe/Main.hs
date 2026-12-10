@@ -10,7 +10,7 @@ import Data.List (intercalate)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, runCommand, runCommandSilently)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportUncaughtExceptionsAsBugs, runCommand, runCommandSilently)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -51,6 +51,7 @@ main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
   console <- newConsoleViaShell shell Stdout
+  reportUncaughtExceptionsAsBugs console
   runCommand console $ runWaspCli shell
 
 runWaspCli :: Shell -> Command ()
@@ -118,6 +119,7 @@ runWaspCli shell = do
       -- stream only because of it. Once we decide where the messages of
       -- every command go (stdout or stderr), remove the argument.
       stderrConsole <- newConsoleViaShell shell Stderr
+      reportUncaughtExceptionsAsBugs stderrConsole
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> news
     Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction
