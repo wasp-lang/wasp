@@ -33,8 +33,9 @@ module Wasp.Cli.Command
 where
 
 import Control.Concurrent (threadDelay)
+import Control.DeepSeq (deepseq)
 import qualified Control.Exception as E
-import Control.Monad (void, when)
+import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -49,7 +50,7 @@ import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
-import Wasp.Problem (Problem (..), ToolOutput)
+import Wasp.Problem (Problem (..), ToolOutput, describeProblem)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
@@ -63,39 +64,29 @@ instance MonadRetry Command where
 -- only place that prints a command's error and picks the exit code.
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  runCommandAndReportItsOutcome `E.catch` reportUnexpectedException
-  where
-    runCommandAndReportItsOutcome =
-      tryRunningCommand console cmd >>= \case
-        Succeeded -> return ()
-        Failed cmdError -> do
-          reportCommandError console.reporter cmdError
-          exitFailure
-        Aborted -> do
-          console.reporter.send $ Msg.Info "Aborted."
-          exitFailure
-
-    reportUnexpectedException :: E.SomeException -> IO ()
-    reportUnexpectedException exception
-      | isMeantToPassThrough exception = E.throwIO exception
-      | otherwise = do
-          console.reporter.send $
-            Msg.Failure
-              "Unexpected error"
-              ( bugReportRequest
-                  ++ " Include the following error:\n"
-                  ++ indent 2 (E.displayException exception)
-              )
-              Nothing
-          exitFailure
+  tryRunningCommand console cmd >>= \case
+    Succeeded -> return ()
+    Failed cmdError -> do
+      reportCommandError console.reporter cmdError
+      exitFailure
+    Aborted -> do
+      console.reporter.send $ Msg.Info "Aborted."
+      exitFailure
+    HitBug unexpectedException -> do
+      console.reporter.send $
+        Msg.Failure
+          "Unexpected error"
+          ( bugReportRequest
+              ++ " Include the following error:\n"
+              ++ indent 2 (E.displayException unexpectedException)
+          )
+          Nothing
+      exitFailure
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
-runCommandSilently console cmd = void (tryRunningCommand console cmd) `E.catch` ignoreUnexpectedException
-  where
-    ignoreUnexpectedException :: E.SomeException -> IO ()
-    ignoreUnexpectedException exception = when (isMeantToPassThrough exception) $ E.throwIO exception
+runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -170,21 +161,31 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
-                  E.Handler $ \PromptInputEnded -> return Aborted
-                ]
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+    `E.catch` \(exception :: E.SomeException) ->
+      maybe (E.throwIO exception) return (getOutcomeOfException exception)
+  where
+    -- An error's text is lazy, so an internal error hidden in it would only
+    -- surface once the text is printed, outside of the handlers above.
+    failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
+    describeProblemsOf cmdError = map describeProblem $ _errors cmdError ++ _warnings cmdError
+
+-- | Returns 'Nothing' for the exceptions that are not a command's outcome and
+-- have to pass through: the ones that end the program with an exit code, and
+-- the ones that stop a thread from the outside, like Ctrl+C.
+getOutcomeOfException :: E.SomeException -> Maybe CommandOutcome
+getOutcomeOfException exception
+  | Just ConfirmationDeclined <- E.fromException exception = Just Aborted
+  | Just PromptInputEnded <- E.fromException exception = Just Aborted
+  | isExit || isAsyncException = Nothing
+  | otherwise = Just $ HitBug exception
+  where
+    isExit = isJust (E.fromException exception :: Maybe ExitCode)
+    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
 
 data CommandOutcome
   = Succeeded
   | Failed CommandError
   | Aborted
-
--- | Tells apart the exceptions that are not a bug: the ones that end the
--- program with an exit code, and the ones that stop a thread from the outside,
--- like Ctrl+C.
-isMeantToPassThrough :: E.SomeException -> Bool
-isMeantToPassThrough exception = isExit || isAsyncException
-  where
-    isExit = isJust (E.fromException exception :: Maybe ExitCode)
-    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
+  | -- | The command threw an exception that nothing in Wasp expects.
+    HitBug E.SomeException
