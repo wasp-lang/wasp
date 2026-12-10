@@ -15,3 +15,5 @@ node_modules/
 
 # Packed unreleased Wasp npm packages for development (see mise-tasks/build/dev-packages.ts).
 waspc/.dev-packages/
+# The dev Wasp CLI copies them into the projects that depend on them.
+.wasp-dev-*.tgz

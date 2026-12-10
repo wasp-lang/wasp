@@ -4,8 +4,6 @@ module Wasp.Generator.DockerGenerator
   ( genDockerFiles,
     genDockerfile,
     compileAndRenderDockerfile,
-    DevWaspNpmPackagesDir,
-    devWaspNpmPackagesDirInGeneratedAppDir,
   )
 where
 
@@ -14,9 +12,8 @@ import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
-import StrongPath (Dir, File, File', Path', Rel, reldir, relfile)
+import StrongPath (File, File', Path', Rel, relfile)
 import qualified StrongPath as SP
-import qualified System.FilePath as FP
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
 import Wasp.AppSpec.Util (hasEntities)
@@ -41,7 +38,7 @@ import Wasp.Node.PackageManager
     npmPackageManager,
     showPackageManagerCommand,
   )
-import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages)
+import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages, devTarballFilePattern)
 
 genDockerFiles :: AppSpec -> Generator [FileDraft]
 genDockerFiles spec = sequence [genDockerfile spec, genDockerignore spec]
@@ -66,8 +63,6 @@ genDockerfile spec = do
               -- in the Dockerfile, which runs before the code is in place,
               -- skips them.
               "installWithoutScriptsCommand" .= makeInstallCommandForDocker ["--ignore-scripts"],
-              "dependsOnDevWaspNpmPackages" .= dependsOnDevWaspNpmPackages (AS.packageJson spec),
-              "devWaspNpmPackagesDir" .= FP.dropTrailingPathSeparator (SP.fromRelDir devWaspNpmPackagesDirInGeneratedAppDir),
               "userDockerfile" .= fromMaybe "" (AS.userDockerfileContents spec)
             ]
       )
@@ -76,7 +71,12 @@ genDockerfile spec = do
 
     lockfileNames = SP.fromRelFile <$> packageManager.lockfiles
 
-    installInputFileNames = lockfileNames ++ (SP.fromRelFile <$> packageManager.configFiles)
+    -- A project that develops Wasp itself has the dev tarballs of the Wasp
+    -- npm packages next to its package.json.
+    installInputFileNames =
+      lockfileNames
+        ++ (SP.fromRelFile <$> packageManager.configFiles)
+        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages (AS.packageJson spec)]
 
     -- Follows the lockfile when the project has one. A project in a workspace
     -- has none of its own, its workspace root does.
@@ -112,14 +112,6 @@ makeInstallPackageManagerCommand packageManager packageJson
 -- character in square brackets.
 makeOptionalCopySource :: FilePath -> String
 makeOptionalCopySource fileName = init fileName ++ "[" ++ [last fileName] ++ "]"
-
-data DevWaspNpmPackagesDir
-
--- | Where `wasp build` copies the dev tarballs of the unreleased Wasp npm
--- packages (see @Wasp.Cli.DevWaspNpmPackages@), under their absolute paths,
--- for the Dockerfile to copy them to those paths in the image.
-devWaspNpmPackagesDirInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (Dir DevWaspNpmPackagesDir)
-devWaspNpmPackagesDirInGeneratedAppDir = [reldir|dev-packages|]
 
 genDockerignore :: AppSpec -> Generator FileDraft
 genDockerignore _ =

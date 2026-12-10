@@ -7,13 +7,16 @@ import Control.Monad (unless, when)
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Data (Typeable)
-import StrongPath (Abs, Dir, Path')
+import StrongPath (Abs, Dir, Path', (</>))
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
+import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, syncDevWaspNpmPackagesIntoProject)
+import qualified Wasp.Message as Msg
 import Wasp.Node.PackageManager (PackageManager, detectProjectPackageManagerOrDefault, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
-import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Project.WaspNpmPackage
   ( InstalledWaspNpmPackageError (..),
     WaspNpmPackageDeclaration (..),
@@ -22,6 +25,7 @@ import Wasp.Project.WaspNpmPackage
     tryGettingInstalledWaspNpmPackageVersion,
   )
 import qualified Wasp.SemanticVersion as SV
+import qualified Wasp.Util.IO as IOUtil
 import Wasp.Util.TextStyle (styleCode)
 import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 
@@ -41,6 +45,8 @@ instance Requirable WaspNpmPackageAvailable where
 
     cliVersion <- liftIO getWaspCliNpmPackageVersion
     packageManager <- liftIO $ detectProjectPackageManagerOrDefault waspProjectDir
+    isDev <- liftIO isDevWaspCli
+    when isDev $ syncDevWaspNpmPackages waspProjectDir
     declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir packageManager cliVersion
     installedVersion <- getInstalledWaspNpmPackageVersion waspProjectDir packageManager
 
@@ -57,6 +63,19 @@ instance Requirable WaspNpmPackageAvailable where
 
     return WaspNpmPackageAvailable
     where
+      -- A dev Wasp CLI keeps the dev tarballs in the project current (see
+      -- "Wasp.Cli.DevWaspNpmPackages").
+      syncDevWaspNpmPackages :: Path' Abs (Dir WaspProjectDir) -> Command ()
+      syncDevWaspNpmPackages waspProjectDir = do
+        haveDevPackagesChanged <- liftIO $ syncDevWaspNpmPackagesIntoProject waspProjectDir
+        areDepsInstalled <- liftIO $ IOUtil.doesDirectoryExist $ waspProjectDir </> nodeModulesDirInWaspProjectDir
+        when (haveDevPackagesChanged && areDepsInstalled)
+          $ cliSendMessageC
+          $ Msg.Warning "The dev Wasp packages changed"
+          $ "The installed ones are old. To install the new ones, see "
+            ++ styleCode "packages/README.md"
+            ++ " in the Wasp repo."
+
       staleInstallError :: PackageManager -> String -> SV.Version -> CommandError
       staleInstallError packageManager declaredVersion installedVersion =
         outOfDateError packageManager $

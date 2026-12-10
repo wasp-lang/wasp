@@ -19,10 +19,26 @@ Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspa
 
 The Wasp projects in this repo, the examples, are part of the pnpm workspace and depend on `@wasp/wasp` through `workspace:*`.
 
-Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on the gitignored dev tarballs under `waspc/.dev-packages/`. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it. The tarballs name each other by their absolute paths, so such a project only lists the `@wasp/wasp` tarball.
+Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on dev tarballs. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into the gitignored `waspc/.dev-packages/`. The dev `wasp-cli` copies the tarballs from there into the project's root dir, when it creates the project and at the start of every command. So the project's `package.json` and lockfile only have paths inside of the project:
+
+```json
+"dependencies": {
+  "@wasp/wasp": "file:./.wasp-dev-wasp.tgz"
+}
+```
+
+The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. They sit next to `package.json` because npm reads such a path as relative to the tarball, and pnpm and Bun as relative to the project. Only there do both mean the same.
 
 > [!WARNING]
 > After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
+
+### Updating the dev packages of a project outside of the workspace
+
+After you change a package and run `mise run build:dev-packages`, the next dev `wasp-cli` command copies the new tarballs into the project and warns you. The project's lockfile still has the checksums of the old tarballs, so each package manager needs something else to take the new ones:
+
+- npm: `npm update`.
+- pnpm: `pnpm install`.
+- Bun: delete `bun.lock` and run `bun install`.
 
 ### Using the dev Wasp through mise
 

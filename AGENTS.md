@@ -33,7 +33,7 @@ All waspc development commands are mise tasks, run with `mise run <task>` from a
 
 Key things to know:
 
-- Two-phase build: the TS packages build first, then Haskell. The Wasp apps in this repo (`examples/`) depend on them through the pnpm workspace. They also get packed into `waspc/.dev-packages/`, for the projects that `wasp-cli new` creates and the e2e test apps. Use `mise run build` for the full build.
+- Two-phase build: the TS packages build first, then Haskell. The Wasp apps in this repo (`examples/`) depend on them through the pnpm workspace. They also get packed into `waspc/.dev-packages/`, for the projects that `wasp-cli new` creates and the e2e test apps. The dev CLI copies the tarballs into such a project's root dir. Use `mise run build` for the full build.
 - Run the dev CLI with `mise run wasp-cli <args>`.
 - Toolchain versions are specified in `mise.toml`.
 - The repo is a pnpm workspace (`pnpm-workspace.yaml`). The example apps (`examples/`) are part of it. The e2e test apps are not.

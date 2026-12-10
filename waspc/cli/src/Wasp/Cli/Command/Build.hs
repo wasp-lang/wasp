@@ -127,7 +127,7 @@ build = ProjectLock.acquireExclusive $ do
       isDev <- liftIO isDevWaspCli
       when isDev
         $ ExceptT
-        $ prepareDevWaspNpmPackagesForDockerBuild packageManager waspProjectDir buildDir packageJsonInBuildDir
+        $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir
 
     -- A project in a workspace has no lockfile of its own, its workspace root
     -- does. The Dockerfile then installs without one.
