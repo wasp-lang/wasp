@@ -91,6 +91,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - Running a command that doesn't exist (e.g. `wasp foo`) now shows an error that names it and points to `wasp help`, instead of printing the whole usage. Running `wasp` or `wasp db` without a command prints the usage and exits with `0`. ([#5655](https://github.com/wasp-lang/wasp/pull/5655))
 - When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
+- Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 
 ### 📖 Documentation
 
