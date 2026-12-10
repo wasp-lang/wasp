@@ -37,7 +37,7 @@ bashCompletion = do
       throwError
         $ CommandError "No input to complete"
         $ ("`wasp completion:list` was called without the input it should complete (`" ++ compLineEnvVarName ++ "` isn't set).\n")
-          ++ "It isn't meant to be called directly. Your shell calls it to complete Wasp commands as you type.\n"
+          ++ "This command isn't meant to be called directly. Your shell calls it to complete Wasp commands as you type.\n"
           ++ "To set up the completion, run `wasp completion`."
     commands =
       [ "new",
