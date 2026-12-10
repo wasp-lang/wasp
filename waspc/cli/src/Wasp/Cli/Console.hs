@@ -1,12 +1,12 @@
 module Wasp.Cli.Console
   ( Console (..),
-    initConsole,
+    newConsoleViaShell,
     PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
@@ -24,16 +24,20 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-initConsole :: Shell -> IO Console
-initConsole shell = do
+newConsoleViaShell :: Shell -> OutputStream -> IO Console
+newConsoleViaShell shell messageStream = do
   interactiveTerminal <- Shell.getInteractiveTerminal shell
   return
     Console
-      { reporter = makeShellReporter shell,
+      { reporter = makeTerminalReporter writeMessageLine,
         writeRawOutput = writeRawOutputToShell shell,
         prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = Shell.isOutputATerminal shell
+        checkIfOutputIsAttended = isMessageOutputATerminal
       }
+  where
+    (writeMessageLine, isMessageOutputATerminal) = case messageStream of
+      Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)
+      Stderr -> (Shell.writeErrorLine shell, Shell.isErrorOutputATerminal shell)
 
 writeRawOutputToShell :: Shell -> WriteOutput
 writeRawOutputToShell shell Stdout = Shell.writeOutput shell

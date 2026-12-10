@@ -37,8 +37,8 @@ import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Console (Console (..), initConsole)
-import Wasp.Cli.Shell (newStdShell)
+import Wasp.Cli.Console (Console (..), newConsoleViaShell)
+import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import qualified Wasp.Message as Msg
@@ -51,11 +51,11 @@ import Wasp.Version (waspVersion)
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- initConsole shell
-  runWaspCli console `E.catch` handleInternalErrors console
+  console <- newConsoleViaShell shell Stdout
+  runWaspCli shell console `E.catch` handleInternalErrors console
 
-runWaspCli :: Console -> IO ()
-runWaspCli console = do
+runWaspCli :: Shell -> Console -> IO ()
+runWaspCli shell console = do
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
   -- SIGHUP (closed terminal), and not only with Ctrl+C.
@@ -109,7 +109,16 @@ runWaspCli console = do
     Command.Call.Telemetry -> runCommand console Telemetry.telemetry
     Command.Call.Deps -> runCommand console deps
     Command.Call.Dockerfile -> runCommand console printDockerfile
-    Command.Call.Show showArgs -> runCommand console $ showCommand showArgs
+    Command.Call.Show showArgs -> do
+      -- The command's stdout holds its result, which another program might
+      -- read, so everything Wasp says to the user goes to stderr.
+      --
+      -- FIXME: No other command does this. `newConsoleViaShell` takes a
+      -- stream and `runWaspCli` takes the shell only because of it. Once we
+      -- decide where the messages of every command go (stdout or stderr),
+      -- remove both arguments.
+      stderrConsole <- newConsoleViaShell shell Stderr
+      runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> runCommand console news
     Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
