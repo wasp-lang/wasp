@@ -95,7 +95,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 - Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 - When the Wasp CLI hits an internal error, it now shows it the same way as its other errors. ([#5670](https://github.com/wasp-lang/wasp/pull/5670))
-- When the Wasp CLI hits an unexpected error, it now always says that it's most likely a bug in Wasp and asks you to report it. Before, it did that only for some kinds of errors, and printed the raw error for the rest.
+- When the Wasp CLI hits an unexpected error, it now always says that it's most likely a bug in Wasp and asks you to report it. Before, it did that only for some kinds of errors, and printed the raw error for the rest. ([#5676](https://github.com/wasp-lang/wasp/pull/5676))
 
 ### 📖 Documentation
 
