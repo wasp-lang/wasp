@@ -59,7 +59,7 @@ instance MonadRetry Command where
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
   tryRunningCommand console cmd >>= \case
-    Succeeded _ -> return ()
+    Succeeded -> return ()
     Failed cmdError -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
@@ -75,8 +75,8 @@ runCommand console cmd =
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
 
-data CommandOutcome a
-  = Succeeded a
+data CommandOutcome
+  = Succeeded
   | Failed CommandError
   | Aborted AbortReason
   | HitInternalError E.ErrorCall
@@ -90,9 +90,9 @@ getAbortMessageStream :: AbortReason -> OutputStream
 getAbortMessageStream DeclinedByUser = Stderr
 getAbortMessageStream EndedPromptInput = Stdout
 
-tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
+tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
+  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
     `E.catches` [ E.Handler $ \AbortedByUser -> return $ Aborted DeclinedByUser,
                   -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
                   E.Handler $ \PromptInputEnded -> return $ Aborted EndedPromptInput,
