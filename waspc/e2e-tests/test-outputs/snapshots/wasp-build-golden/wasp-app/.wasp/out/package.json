@@ -26,15 +26,6 @@
     }
   },
   "name": "wasp-app",
-  "overrides": {
-    "@wasp/cli": "file:.wasp/out/libs/wasp/wasp-cli-0.27.0.tgz",
-    "@wasp/client": "file:.wasp/out/libs/wasp/wasp-client-0.27.0.tgz",
-    "@wasp/deploy": "file:.wasp/out/libs/wasp/wasp-deploy-0.27.0.tgz",
-    "@wasp/sdk": "file:.wasp/out/libs/wasp/wasp-sdk-0.27.0.tgz",
-    "@wasp/server": "file:.wasp/out/libs/wasp/wasp-server-0.27.0.tgz",
-    "@wasp/spec": "file:.wasp/out/libs/wasp/wasp-spec-0.27.0.tgz",
-    "@wasp/studio": "file:.wasp/out/libs/wasp/wasp-studio-0.27.0.tgz"
-  },
   "scripts": {
     "build": "wasp build",
     "dev": "wasp dev",
