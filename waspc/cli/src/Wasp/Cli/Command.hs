@@ -7,7 +7,6 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    abortCommand,
 
     -- * Requirements
 
@@ -41,10 +40,10 @@ import Data.Data (Typeable, cast)
 import Data.Maybe (isJust, mapMaybe)
 import System.Exit (ExitCode, exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
+import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
-import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
 
@@ -59,12 +58,12 @@ instance MonadRetry Command where
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
   tryRunningCommand console cmd >>= \case
-    Succeeded _ -> return ()
+    Succeeded -> return ()
     Failed cmdError -> do
       console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
       exitFailure
-    Aborted abortReason -> do
-      console.writeRawOutput (getAbortMessageStream abortReason) "Aborted.\n"
+    Aborted -> do
+      console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     HitBug unexpectedException -> do
       console.reporter.send
@@ -81,53 +80,6 @@ runCommand console cmd =
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
-
-data CommandOutcome a
-  = Succeeded a
-  | Failed CommandError
-  | Aborted AbortReason
-  | -- | The command threw an exception that nothing in Wasp expects.
-    HitBug E.SomeException
-
-data AbortReason = DeclinedByUser | EndedPromptInput
-
--- FIXME: The two reasons use different streams only because they did so
--- before one place handled them both. Once we decide where the messages of
--- every command go (stdout or stderr), use one stream.
-getAbortMessageStream :: AbortReason -> OutputStream
-getAbortMessageStream DeclinedByUser = Stderr
-getAbortMessageStream EndedPromptInput = Stdout
-
-tryRunningCommand :: Console -> Command a -> IO (CommandOutcome a)
-tryRunningCommand console cmd =
-  (either Failed Succeeded <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catch` \(exception :: E.SomeException) ->
-      maybe (E.throwIO exception) return (getOutcomeOfException exception)
-
--- | Returns 'Nothing' for the exceptions that are not a command's outcome and
--- have to pass through: the ones that end the program with an exit code, and
--- the ones that stop a thread from the outside, like Ctrl+C.
-getOutcomeOfException :: E.SomeException -> Maybe (CommandOutcome a)
-getOutcomeOfException exception
-  | Just AbortedByUser <- E.fromException exception = Just $ Aborted DeclinedByUser
-  -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
-  | Just PromptInputEnded <- E.fromException exception = Just $ Aborted EndedPromptInput
-  | isExit || isAsyncException = Nothing
-  | otherwise = Just $ HitBug exception
-  where
-    isExit = isJust (E.fromException exception :: Maybe ExitCode)
-    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
-
--- | Stops a command from anywhere in its code, without it being an error that
--- 'runCommand' prints.
-data CommandStop = AbortedByUser
-  deriving (Show)
-
-instance E.Exception CommandStop
-
--- | For when the user decides not to go on with the command.
-abortCommand :: (MonadIO m) => m a
-abortCommand = liftIO $ E.throwIO AbortedByUser
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -165,3 +117,29 @@ require =
       req <- checkRequirement
       Command $ modify (Requirement req :)
       return req
+
+tryRunningCommand :: Console -> Command a -> IO CommandOutcome
+tryRunningCommand console cmd =
+  (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
+    `E.catch` \(exception :: E.SomeException) ->
+      maybe (E.throwIO exception) return (getOutcomeOfException exception)
+
+-- | Returns 'Nothing' for the exceptions that are not a command's outcome and
+-- have to pass through: the ones that end the program with an exit code, and
+-- the ones that stop a thread from the outside, like Ctrl+C.
+getOutcomeOfException :: E.SomeException -> Maybe CommandOutcome
+getOutcomeOfException exception
+  | Just ConfirmationDeclined <- E.fromException exception = Just Aborted
+  | Just PromptInputEnded <- E.fromException exception = Just Aborted
+  | isExit || isAsyncException = Nothing
+  | otherwise = Just $ HitBug exception
+  where
+    isExit = isJust (E.fromException exception :: Maybe ExitCode)
+    isAsyncException = isJust (E.fromException exception :: Maybe E.SomeAsyncException)
+
+data CommandOutcome
+  = Succeeded
+  | Failed CommandError
+  | Aborted
+  | -- | The command threw an exception that nothing in Wasp expects.
+    HitBug E.SomeException
