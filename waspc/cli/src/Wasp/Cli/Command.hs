@@ -7,7 +7,6 @@ module Wasp.Cli.Command
     runCommandSilently,
     getConsole,
     CommandError (..),
-    getConfirmationOrAbort,
 
     -- * Requirements
 
@@ -30,7 +29,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (unless, void)
+import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -42,7 +41,7 @@ import Data.Maybe (mapMaybe)
 import Data.String (fromString)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
-import Wasp.Cli.Console.Prompter (Prompter (..))
+import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
@@ -75,11 +74,6 @@ runCommand console cmd =
 -- ends the program, whatever happens in the command.
 runCommandSilently :: Console -> Command a -> IO ()
 runCommandSilently console cmd = void $ tryRunningCommand console cmd
-
-getConfirmationOrAbort :: (MonadIO m) => Prompter -> String -> m ()
-getConfirmationOrAbort prompter question = do
-  confirmed <- liftIO $ prompter.askForConfirmation question
-  unless confirmed abortBecauseUserDeclined
 
 getConsole :: Command Console
 getConsole = Command ask
@@ -121,7 +115,7 @@ require =
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
   (either Failed (const Succeeded) <$> runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd))
-    `E.catches` [ E.Handler $ \AbortedByUser -> return Aborted,
+    `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
                 ]
@@ -131,11 +125,3 @@ data CommandOutcome
   | Failed CommandError
   | Aborted
   | HitInternalError E.ErrorCall
-
-abortBecauseUserDeclined :: (MonadIO m) => m a
-abortBecauseUserDeclined = liftIO $ E.throwIO AbortedByUser
-
-data AbortedByUser = AbortedByUser
-  deriving (Show)
-
-instance E.Exception AbortedByUser
