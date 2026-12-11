@@ -12,7 +12,7 @@
                 },
                 {
                     "name": "@wasp/wasp",
-                    "version": "file:<dev-packages-dir>/wasp-wasp-0.27.0.tgz"
+                    "version": "file:./.wasp-dev-wasp.tgz"
                 },
                 {
                     "name": "chai",
