@@ -19,16 +19,23 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - On the client, failed requests now throw an `HttpError`, whose `data` is the `data` the error was thrown with on the server. Before, they threw an undocumented error whose `data` held the whole response body. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
+- Removed `wasp start db`. Use `wasp db start` instead, or let `wasp start` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
+- Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
+- Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
+- Wasp now fails loudly when it detectes pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 
 ### 🎉 New Features
 
 - The server and the client now share one `HttpError` class, exported from `wasp/errors`. Client code can check for it with `instanceof`, and read the response's headers from its `response`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s status code is now available as `status`. `statusCode` still works, but is deprecated. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
+- `wasp start` now starts the managed PostgreSQL dev database when your app needs it and it isn't running yet, and stops it when you stop `wasp start`. You no longer have to run `wasp db start` in a separate terminal first. ([#4914](https://github.com/wasp-lang/wasp/pull/4914))
+- `wasp db migrate-dev`, `wasp db reset`, `wasp db seed` and `wasp db studio` now start the managed PostgreSQL dev database when your app needs it and it isn't running yet, and stop it when they finish. They accept the same `--db-port`, `--db-image` and `--db-volume-mount-path` options as `wasp db start`. ([#5309](https://github.com/wasp-lang/wasp/pull/5309))
 - When running multiple Wasp instances in the same project, processes will wait for each other to finish compiling, and reuse the compilation if possible. ([#4947](https://github.com/wasp-lang/wasp/pull/4947))
 - We've refreshed the look of our starter templates, Wasp Studio, and the "wrong port" page, to match the design of our website. ([#5040](https://github.com/wasp-lang/wasp/pull/5040), [#5101](https://github.com/wasp-lang/wasp/pull/5101), [#5178](https://github.com/wasp-lang/wasp/pull/5178), [#5328](https://github.com/wasp-lang/wasp/pull/5328))
 - The `basic` starter now has a built-in tutorial to help you kickstart development on your app. Older projects are unaffected. ([#5040](https://github.com/wasp-lang/wasp/pull/5040))
 - `server.onError` and `client.onError` in the app spec receive every unexpected error, so apps can send it to an error tracking service like Sentry. ([#5361](https://github.com/wasp-lang/wasp/pull/5361))
 - `HttpError` can now set response headers through its `headers` option. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- Queries, Actions and `api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it. ([#5539](https://github.com/wasp-lang/wasp/pull/5539))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#4816](https://github.com/wasp-lang/wasp/issues/4816))
 - Queries and actions can be kept on the server with `expose: { client: false }`: they get no HTTP route and no `wasp/client/operations` export, so only server code can call them. See [Keeping an operation on the server](https://wasp.sh/docs/data-model/operations/overview#keeping-an-operation-on-the-server). ([#5541](https://github.com/wasp-lang/wasp/pull/5541))
@@ -41,6 +48,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
+- `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
 
 ### 🐞 Bug fixes
 
@@ -61,6 +69,9 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now shuts down cleanly when it receives SIGTERM or SIGHUP (for example, when you close its terminal), stopping its subprocesses instead of leaving them running. ([#4931](https://github.com/wasp-lang/wasp/pull/4931))
 - Wasp Studio no longer draws nodes on top of each other when their contents are wider than their name (e.g. an API with a long route). ([#5360](https://github.com/wasp-lang/wasp/pull/5360))
 - `Link`, `NavLink`, and `routes.<name>.build()` no longer drop path params that are `0` (by @pcbeingused333). ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
+- `wasp db seed` now type-checks your code like `wasp start` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
+- `wasp start` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
+- `wasp start` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
 
 ### 🔧 Small improvements
 
@@ -75,6 +86,14 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - New projects approve the install scripts of Prisma, esbuild, and fsevents in their `package.json`, so `npm install` no longer warns about them and they keep running once npm starts skipping unapproved scripts. Existing projects can add the same `allowScripts` block. ([#5255](https://github.com/wasp-lang/wasp/pull/5255))
 - `wasp new` now creates and applies the initial database migration, so you can go straight to `wasp start`. ([#5298](https://github.com/wasp-lang/wasp/pull/5298))
 - The Auth UI reset password form now shows a password mismatch under the confirmation field. ([#5303](https://github.com/wasp-lang/wasp/pull/5303))
+- `wasp start` no longer rebundles and restarts the server after a change to a spec file (`*.wasp.ts`) that doesn't affect the server's code, like editing a comment or adding a client route. ([#5576](https://github.com/wasp-lang/wasp/pull/5576))
+- `wasp start` now starts recompiling 0.2 seconds after you save a file instead of 1 second. ([#5577](https://github.com/wasp-lang/wasp/pull/5577))
+- `wasp start` restarts the server faster after a code change, because it no longer type-checks your code twice. ([#5578](https://github.com/wasp-lang/wasp/pull/5578))
+- `package.json` parsing errors now say which field is wrong. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
+- The `workspaces` field in `package.json` can now use the object form (`{ "packages": [...] }`). ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
+- The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
+- Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
+- `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 
 ### 📖 Documentation
 

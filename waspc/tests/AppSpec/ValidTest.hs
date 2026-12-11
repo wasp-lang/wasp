@@ -76,12 +76,12 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (basicAppSpec {AS.decls = [basicAppDecl, basicRouteDecl]}) `shouldBe` []
 
         it "returns an error if 'waspVersion' has an incorrect format" $ do
-          let invalidWaspVerison = "$0.5;2"
+          let invalidWaspVersion = "$0.5;2"
 
-          ASV.validateAppSpec (basicAppSpecWithVersionRange invalidWaspVerison)
+          ASV.validateAppSpec (basicAppSpecWithVersionRange invalidWaspVersion)
             `shouldBe` [ Valid.GenericValidationError $
                            unlines
-                             [ "Invalid Wasp version requirement: " ++ invalidWaspVerison,
+                             [ "Invalid Wasp version requirement: " ++ invalidWaspVersion,
                                "Make sure to use a npm-compatible version range.",
                                "For example: "
                                  ++ show (SV.backwardsCompatibleWith WV.waspVersion)
@@ -318,7 +318,7 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (makeSpec Nothing validUserEntity) `shouldBe` []
         it "returns no error if app.auth is set and user entity is of valid shape" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) validUserEntity) `shouldBe` []
-        it "returns an error if app.auth is set and user entity wihtout an ID field" $ do
+        it "returns an error if app.auth is set and user entity without an ID field" $ do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutIdField)
             `shouldBe` [ Valid.GenericValidationError
                            "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"

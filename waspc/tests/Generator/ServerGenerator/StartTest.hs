@@ -9,13 +9,14 @@ import qualified Data.Text as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
 import qualified StrongPath as SP
-import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, getPermissions, removeDirectoryRecursive, removeFile, setOwnerExecutable, setPermissions)
+import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, removeDirectoryRecursive, removeFile)
 import System.FilePath ((<.>), (</>))
 import System.IO (readFile')
 import System.Info (os)
 import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn)
-import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil)
+import Test.Job.Util (writeOutput)
+import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
 import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
 import Wasp.Generator.ServerGenerator.Start
@@ -29,7 +30,7 @@ import Wasp.Generator.ServerGenerator.Start
     waitUntilCompilesHandled,
   )
 import qualified Wasp.Job as Job
-import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util (secondsToMicroSeconds)
 
@@ -43,7 +44,7 @@ spec_startServer =
         initialPid <- waitForServerStart fixture
         serverPort <- readServerPort fixture
         readBundleCount fixture `shouldReturn` 1
-        readFile' (_waspProjectDirPath fixture </> "runtime-env.txt")
+        readServerRuntimeEnv fixture
           `shouldReturn` "0\nhttp://localhost:0\nhttp://localhost:3000"
         isPortAvailable serverPort `shouldReturn` False
 
@@ -81,6 +82,23 @@ spec_startServer =
         waitForServerExit recoveredPid
         void $ compileAndWaitForServer fixture RestartServer
         readBundleCount fixture `shouldReturn` 4
+
+    it "keeps the server running when a compile only changed spec files" $
+      withServerFixture loopingServerScript $ \fixture -> do
+        initialPid <- waitForServerStart fixture
+
+        notifySuccessfulCompileWithChangedProjectFiles fixture [[SP.relfile|main.wasp.ts|], [SP.relfile|src/feature/feature.wasp.ts|]]
+        waitUntilCompilesHandledOrFail fixture
+        readBundleCount fixture `shouldReturn` 1
+        readServerPid fixture `shouldReturn` initialPid
+        isProcessAlive initialPid `shouldReturn` True
+
+        -- Other user files can be imported by the server, so they are bundled.
+        clearServerPid fixture
+        notifySuccessfulCompileWithChangedProjectFiles fixture [[SP.relfile|src/feature/feature.ts|]]
+        restartedPid <- waitForServerStart fixture
+        restartedPid `shouldNotBe` initialPid
+        readBundleCount fixture `shouldReturn` 2
 
     it "stops the server after a failed bundle and recovers on the next successful compile" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -192,6 +210,24 @@ spec_startServer =
         void $ compileWithRunConfigAndWaitForServer fixture projectRunConfig {databaseUrl = Nothing} RestartServer
         readServerDatabaseUrl fixture >>= (`shouldNotBe` managedDatabaseUrl)
 
+    it "restarts the server without bundling when only the run config changed" $
+      withServerFixture loopingServerScript $ \fixture -> do
+        initialPid <- waitForServerStart fixture
+        let changedProjectRunConfig = projectRunConfig {clientUrl = makeLocalUrl 3000 (Just [SP.absdirP|/app/|])}
+
+        -- E.g. the user changed `client.baseDir`, which only changes client
+        -- files, but the server needs the new client URL.
+        restartedPid <- compileWithRunConfigAndWaitForServer fixture changedProjectRunConfig NoChange
+        restartedPid `shouldNotBe` initialPid
+        readServerRuntimeEnv fixture `shouldReturn` "0\nhttp://localhost:0\nhttp://localhost:3000/app/"
+        readBundleCount fixture `shouldReturn` 1
+
+        -- The server already runs with this run config.
+        notifySuccessfulCompileWithRunConfig fixture changedProjectRunConfig NoChange
+        waitUntilCompilesHandledOrFail fixture
+        readServerPid fixture `shouldReturn` restartedPid
+        isProcessAlive restartedPid `shouldReturn` True
+
 projectRunConfig :: ProjectRunConfig
 projectRunConfig =
   ProjectRunConfig
@@ -228,7 +264,7 @@ withServerFixture serverScript test = do
   writeServerStartScript fixture serverScript
   generatedAppDir <- SP.parseAbsDir $ generatedAppDirPath fixture
   let runController =
-        Job.run
+        Job.run writeOutput
           $ Job.captureOutput
           $ Job.observeOutput (\_ chunk -> modifyIORef' output (<> chunk))
           $ startServer projectRunConfig generatedAppDir inbox
@@ -242,13 +278,12 @@ bundleScript = "require('node:fs').appendFileSync('bundles.log', 'bundled\\n');\
 
 -- | Creates an executable in the server's node_modules/.bin that runs the given
 -- shell command, like npm does when installing a package with a bin.
-createNodeBin :: ServerFixture -> String -> String -> IO ()
+createNodeBin :: ServerFixture -> String -> Text -> IO ()
 createNodeBin fixture binName command = do
   let binDir = serverDirPath fixture </> "node_modules" </> ".bin"
       binPath = binDir </> binName <.> exeExtension
   createDirectoryIfMissing True binDir
-  writeFile binPath $ "#!/bin/sh\n" <> command <> "\n"
-  getPermissions binPath >>= setPermissions binPath . setOwnerExecutable True
+  writeExecutableFile binPath $ "#!/bin/sh\n" <> command <> "\n"
 
 cleanUpFixture :: ServerFixture -> IO ()
 cleanUpFixture fixture = do
@@ -325,6 +360,10 @@ serverPortFileName = "server-port.txt"
 
 serverDatabaseUrlFileName :: FilePath
 serverDatabaseUrlFileName = "server-database-url.txt"
+
+-- | The port, server URL, and client URL the server started with.
+readServerRuntimeEnv :: ServerFixture -> IO String
+readServerRuntimeEnv fixture = readFile' (_waspProjectDirPath fixture </> "runtime-env.txt")
 
 readServerDatabaseUrl :: ServerFixture -> IO String
 readServerDatabaseUrl fixture = readFile' (_waspProjectDirPath fixture </> serverDatabaseUrlFileName)
@@ -409,6 +448,14 @@ notifySuccessfulCompileWithRunConfig :: ServerFixture -> ProjectRunConfig -> Ser
 notifySuccessfulCompileWithRunConfig fixture compiledProjectRunConfig serverEffect = do
   compileStartTime <- getCurrentTime
   notifyServer (_inbox fixture) $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ compileChangesWithEffect compileStartTime serverEffect
+
+notifySuccessfulCompileWithChangedProjectFiles :: ServerFixture -> [SP.Path' (SP.Rel WaspProjectDir) SP.File'] -> IO ()
+notifySuccessfulCompileWithChangedProjectFiles fixture changedProjectFiles = do
+  compileStartTime <- getCurrentTime
+  notifyServer (_inbox fixture)
+    $ Compiled
+    $ SuccessfulCompile projectRunConfig
+    $ (compileChangesWithEffect compileStartTime NoChange) {_changedProjectFiles = changedProjectFiles}
 
 -- | The changes of a compile that started at the given time, that have the
 -- given effect on the server.

@@ -1,6 +1,11 @@
 {
   "name": "__waspAppName__",
   "type": "module",
+  "devEngines": {
+    "packageManager": {
+      "name": "__waspPackageManagerExecutableName__"
+    }
+  },
   "workspaces": [
     ".wasp/out/*",
     ".wasp/out/sdk/wasp"
@@ -28,7 +33,7 @@
     "prisma": "6.19.3",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.32.1",
-    "vite": "^8.1.0",
+    "vite": "^8.4.0",
     "@wasp/spec": "__waspSpecPackageSpecifier__"
   },
   "allowScripts": {

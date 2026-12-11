@@ -11,6 +11,7 @@ module Wasp.Project.Common
     SrcTsConfigFile,
     WaspTsFile,
     mainWaspTsFileInWaspProjectDir,
+    waspTsFilesGlob,
     findFileInWaspProjectDir,
     dotWaspDirInWaspProjectDir,
     generatedAppDirInDotWaspDir,
@@ -64,6 +65,12 @@ data WaspTsFile
 mainWaspTsFileInWaspProjectDir :: Path' (Rel WaspProjectDir) (File WaspTsFile)
 mainWaspTsFileInWaspProjectDir = [relfile|main.wasp.ts|]
 
+-- | Matches the project's spec files (e.g. `main.wasp.ts`,
+-- `src/auth/auth.wasp.ts`), relative to the project dir. It is valid both as a
+-- tsconfig glob and as a "System.FilePath.Glob" pattern.
+waspTsFilesGlob :: String
+waspTsFilesGlob = "**/*.wasp.ts"
+
 data SrcTsConfigFile
 
 instance TsConfigFile SrcTsConfigFile
@@ -82,7 +89,7 @@ data TsConfigPaths = TsConfigPaths
     rootTsConfig :: Maybe (Path' (Rel WaspProjectDir) (File RootTsConfigFile))
   }
 
--- TODO: SHould this be renamed to include word "root"?
+-- TODO: Should this be renamed to include word "root"?
 dotWaspDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir DotWaspDir)
 dotWaspDirInWaspProjectDir = [reldir|.wasp|]
 

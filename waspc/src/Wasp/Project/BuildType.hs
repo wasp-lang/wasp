@@ -6,7 +6,7 @@ import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
 
 data BuildType
-  = -- | Project is being compiled for development purposes (e.g. "wasp start").
+  = -- | Project is being compiled for development purposes (e.g. "wasp dev").
     Development
   | -- | Project is being compiled for production/deployment (e.g. "wasp build").
     Production
