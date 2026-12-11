@@ -135,9 +135,11 @@ runWaspCli shell = do
 
 warnDeprecatedCommand :: String -> String -> Command ()
 warnDeprecatedCommand deprecatedCommand newCommand =
-  cliSendMessageC
-    $ Msg.Warning "Deprecated command"
-    $ "`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead."
+  cliSendMessageC $
+    Msg.Warning
+      "Deprecated command"
+      ("`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead.")
+      Nothing
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]

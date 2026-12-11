@@ -152,7 +152,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
     compileAndCheckDb = do
       compileResult <- compileIO console waspProjectDir outDir
       dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
         Left _ -> return []
       return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
 

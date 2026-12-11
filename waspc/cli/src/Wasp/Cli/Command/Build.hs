@@ -14,8 +14,8 @@ import qualified Data.Aeson.Key as Key
 import Data.Aeson.Lens (key, _Object)
 import Data.Either (isRight)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, describeCompileEnd, makeCompileError, reportWarningsIfAny)
+import Wasp.Cli.Command (Command, getConsole, reportWarnings, require, singleProblemError)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, describeCompileEnd, makeCompileError)
 import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -81,7 +81,7 @@ build = ProjectLock.acquireExclusive $ do
         return compileResult
   let (warnings, errors) = compileResultWarningsAndErrors compileResult
   unless (null errors) $ throwError $ makeCompileError errors warnings
-  liftIO $ reportWarningsIfAny console.reporter warnings
+  liftIO $ reportWarnings console.reporter warnings
   where
     buildFailedText = "Build failed"
 
@@ -159,6 +159,5 @@ buildIO console waspProjectDir buildDir = compileIOWithOptions options waspProje
         { waspProjectDir,
           buildType = BuildType.Production,
           taskRunner = TaskRunner (runTaskWithFixedTexts console.reporter),
-          writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

@@ -10,9 +10,9 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
+import Wasp.Cli.Command (Command, getConsole, reportCommandError, reportWarnings, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, makeCompileError, reportWarningsAndErrorsIfAny, reportWarningsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, makeCompileError, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -73,7 +73,7 @@ dev = withArguments devArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
@@ -152,7 +152,7 @@ handleWatcherEvent console projectLock ongoingCompilationResultMVar makeProjectR
                   _changedProjectFiles = changedProjectFiles,
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
-        reportWarningsIfAny console.reporter compileWarnings
+        reportWarnings console.reporter compileWarnings
         notifyRecompileOutcome
           compileWarnings
           UpToDate
