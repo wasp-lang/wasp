@@ -170,7 +170,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
     (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package:\n" ++ err
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package: " ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir
