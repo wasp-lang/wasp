@@ -27,3 +27,4 @@ This project uses the Wasp framework.
 
 - Run `wasp compile` to check if app is valid.
 - Do not run `tsc` directly for validation.
+- Run `wasp show status --json` to get the running app's URLs and `wasp dev` status.
