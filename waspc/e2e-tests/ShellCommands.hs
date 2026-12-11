@@ -30,7 +30,7 @@ module ShellCommands
     waspCliDbMigrateDev,
     waspCliBuild,
     waspCliBuildStart,
-    waspCliStart,
+    waspCliDev,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -46,6 +46,7 @@ module ShellCommands
     updatePackageJson,
     makeStandalonePackageManagerProject,
     installOptionalFeaturePackages,
+    installedWaspPeerDependencyVersion,
     useDevWaspNpmPackages,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
@@ -53,6 +54,8 @@ module ShellCommands
     assertCommandFailsWith,
     skipIfDockerDisabled,
     reportedDevDbVolumeName,
+    reportedDevDbContainerId,
+    waitUntilReportedDevDbIsReady,
     waitUntilReportedDevDbContainerIsRemoved,
     removeReportedDevDbVolume,
     createSeedFile,
@@ -73,6 +76,7 @@ import Control.Monad.Reader (MonadReader (ask), Reader, asks, runReader)
 import qualified Data.ByteString.Base64 as B64
 import qualified Data.ByteString.Char8 as C8
 import Data.List (intercalate)
+import qualified Data.Map as M
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
@@ -83,7 +87,7 @@ import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion (makePnp
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature, getAllNpmDepsOfOptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
 import Wasp.Node.PackageManager
   ( DependencyType (..),
     PackageManager (..),
@@ -95,12 +99,13 @@ import Wasp.Node.PackageManager
     pnpmPackageManager,
     showPackageManagerCommand,
   )
+import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 import Wasp.Project.WaspNpmPackage (devTarballFilePattern)
 
--- TODO: In future, find a good way to test `wasp-cli start`.
+-- TODO: In future, find a good way to test `wasp-cli dev`.
 
 type ShellCommand = String
 
@@ -221,8 +226,8 @@ waspCliNew waspProjectContext =
 waspCliCompile :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliCompile = return "$WASP_CLI_CMD compile"
 
-waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStart = return "$WASP_CLI_CMD start"
+waspCliDev :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliDev = return "$WASP_CLI_CMD dev"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"
@@ -362,10 +367,26 @@ makeStandalonePackageManagerProject = do
   where
     packagesAllowedToRunInstallScripts = ["@prisma/client", "@prisma/engines", "esbuild", "fsevents", "prisma"]
 
--- | Installs the packages of the features, the way Wasp tells the user to.
-installOptionalFeaturePackages :: [OptionalFeatureNpmDeps] -> ShellCommandBuilder WaspProjectContext ShellCommand
-installOptionalFeaturePackages optionalFeaturesNpmDeps =
-  asks $ \context -> intercalate " && " $ concatMap (makeAddNpmDepsCommands context.packageManager) optionalFeaturesNpmDeps
+-- | Installs the packages of the features, at the versions that the project's
+-- \@wasp/wasp asks for.
+installOptionalFeaturePackages :: [OptionalFeature] -> ShellCommandBuilder WaspProjectContext ShellCommand
+installOptionalFeaturePackages optionalFeatures =
+  asks $ \context ->
+    intercalate " && "
+      $ map showPackageManagerCommand
+      $ concatMap (makeAddOptionalFeatureNpmDepsCommands context.packageManager versionLookups) optionalFeatures
+  where
+    versionLookups =
+      M.fromList
+        [ (packageName, installedWaspPeerDependencyVersion packageName)
+        | packageName <- concatMap getAllNpmDepsOfOptionalFeature optionalFeatures
+        ]
+
+-- | Shell substitution for the version range that the project's installed
+-- \@wasp/wasp asks for the given package.
+installedWaspPeerDependencyVersion :: String -> String
+installedWaspPeerDependencyVersion packageName =
+  "$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")"
 
 -- | Points the Wasp packages that the project lists (e.g. \@wasp/wasp and
 -- \@wasp/test-utils) at their dev tarballs, and puts the tarballs into the
@@ -449,6 +470,21 @@ skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
 reportedDevDbVolumeName :: FilePath -> String
 reportedDevDbVolumeName outputFile =
   "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Shell substitution for the ID of the running container that uses the dev
+-- database volume Wasp printed to the given file.
+reportedDevDbContainerId :: FilePath -> String
+reportedDevDbContainerId outputFile =
+  "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\""
+
+-- | Waits until Wasp reports in the given file that the dev database is ready,
+-- and fails if it doesn't after 180 seconds.
+waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
+waitUntilReportedDevDbIsReady outputFile =
+  waitUntil
+    180
+    ("grep -q 'PostgreSQL dev database is ready' " ++ outputFile)
+    "The dev database didn't report that it's ready."
 
 -- | Waits until no container uses the dev database volume Wasp printed to the
 -- given file, and fails with the given message if one still does after 30

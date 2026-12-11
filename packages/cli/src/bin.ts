@@ -15,7 +15,7 @@ Every Wasp project installs `@wasp/wasp`, which depends on `@wasp/cli`,
 which brings the Wasp binary for the platform.
 So the project's Wasp version is the project's `@wasp/wasp` version.
 
-Users can also install `@wasp/cli` globally, to e.g. `wasp start` instead of
+Users can also install `@wasp/cli` globally, to e.g. `wasp dev` instead of
 `npm run dev`, and to run `wasp new` before any project exists.
 Because that global CLI can be a different version than the project's local
 `@wasp/cli` version, we always want to delegate to it inside of a project.

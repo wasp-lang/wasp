@@ -74,7 +74,7 @@ export declare const env: ClientEnv;
 type ClientEnv = {
   /**
    * The URL of your server, which the client uses to call it. Wasp sets it
-   * during development (`wasp start`). Your deployed app requires it: set it to
+   * during development (`wasp dev`). Your deployed app requires it: set it to
    * the URL of your server as the user's browser sees it (with the DNS and
    * proxies considered).
    */

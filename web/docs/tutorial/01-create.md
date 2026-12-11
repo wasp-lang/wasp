@@ -1,7 +1,7 @@
 ---
 title: "1. Creating a new project: Wasp tutorial"
 sidebar_label: "1. Creating a new project"
-description: "Start the Wasp Todo app tutorial: create a project from the minimal template with wasp new, run it with wasp start and pick JavaScript or TypeScript."
+description: "Start the Wasp Todo app tutorial: create a project from the minimal template with wasp new, run it with wasp dev and pick JavaScript or TypeScript."
 ---
 
 import { TutorialAction } from './TutorialAction';
@@ -43,9 +43,9 @@ We are using the `minimal` template because we're going to implement the app fro
 Enter the newly created directory and start the development server:
 
 <WaspCommand command={`cd TodoApp
-wasp start`} />
+wasp dev`} />
 
-<InlineWaspCommand command="wasp start" /> will take a bit of time to start the server the first time you run it in a new project.
+<InlineWaspCommand command="wasp dev" /> will take a bit of time to start the server the first time you run it in a new project.
 
 You will see log messages from the client, server, and database setting themselves up. When everything is ready, open the client URL that Wasp printed on startup in your browser. It's `http://localhost:3000` unless that port is taken. You will see a simple placeholder page:
 

@@ -28,6 +28,7 @@ data PackageJson = PackageJson
     version :: !(Maybe String),
     dependencies :: !DependenciesMap,
     devDependencies :: !DependenciesMap,
+    peerDependencies :: !DependenciesMap,
     workspaces :: !(Maybe Workspaces),
     packageManager :: !(Maybe String),
     devEngines :: !(Maybe DevEngines)
@@ -44,6 +45,7 @@ instance FromJSON PackageJson where
       -- from dealing with two "empty" states (Nothing + an empty map).
       <*> v .:? "dependencies" .!= M.empty
       <*> v .:? "devDependencies" .!= M.empty
+      <*> v .:? "peerDependencies" .!= M.empty
       <*> v .:? "workspaces"
       <*> v .:? "packageManager"
       <*> v .:? "devEngines"

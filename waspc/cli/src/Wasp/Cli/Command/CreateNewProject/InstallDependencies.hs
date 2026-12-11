@@ -17,7 +17,7 @@ import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | Installs the project's packages with its package manager, and reports
+-- | Installs the project's dependencies with the package manager, and reports
 -- progress while it runs.
 installProjectDependencies :: WriteOutput -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
 installProjectDependencies writeOutput packageManager projectDir =

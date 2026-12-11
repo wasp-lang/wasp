@@ -28,7 +28,6 @@ where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Exception as E
-import Control.Monad (guard)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
 import Control.Monad.Except (ExceptT, runExceptT)
@@ -38,7 +37,7 @@ import Control.Monad.State.Strict (StateT, evalStateT, gets, modify)
 import Data.Data (Typeable, cast)
 import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
-import Wasp.Cli.Console (Console (..), isPromptInputEOF)
+import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Process (OutputStream (Stdout))
@@ -52,8 +51,8 @@ instance MonadRetry Command where
 
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  E.tryJust (guard . isPromptInputEOF) (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
-    Left () -> do
+  E.try (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
+    Left PromptInputEnded -> do
       -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
       console.writeRawOutput Stdout "Aborted.\n"
       exitFailure

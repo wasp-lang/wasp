@@ -358,7 +358,7 @@ export const countTasks: CountTasks<void, number> =
       {
         head: "shell",
         language: "bash",
-        source: `$ wasp db start db
+        source: `$ wasp db start
 $ wasp db migrate-dev | wasp db studio | wasp db seed`,
       },
     ],
@@ -703,8 +703,8 @@ export default function Stats() {
         head: "shell",
         language: "bash",
         source: `$ wasp new my-app      # scaffold a new full-stack app
-$ wasp start           # run client + server in dev
-$ wasp start db        # spin up a local dev database
+$ wasp dev             # run client + server in dev
+$ wasp db start        # spin up a local dev database
 $ wasp db migrate-dev  # run migrations, and more under \`wasp db ...\`
 $ wasp studio          # visualize your app's structure
 $ wasp build           # generate production-ready code

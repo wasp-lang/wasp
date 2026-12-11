@@ -111,6 +111,11 @@ const featureGroups: FeatureGroup[] = [
         title: "Serialization Test",
         isPublic: true,
       },
+      {
+        to: "/slow-calls",
+        title: "Slow Calls",
+        isPublic: true,
+      },
     ],
   },
   {

@@ -7,7 +7,7 @@ module Wasp.Cli.Command.News
     -- The module fetches the news from a remote URL and shows them
     -- to the user. It has two modes of operation. Wasp either:
     --   - Shows all news entries when the user runs `wasp news`.
-    --   - Shows news entries it deems relevant every now and then during `wasp start`.
+    --   - Shows news entries it deems relevant every now and then during `wasp dev`.
     --
     -- The news are published through https://github.com/wasp-lang/wasp-news.
     -- Check the repo's README for more details.

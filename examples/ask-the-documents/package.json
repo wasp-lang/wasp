@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "build": "wasp build",
-    "dev": "wasp start",
+    "dev": "wasp dev",
     "env:pull": "npx dotenv-vault@latest pull development .env.server",
     "env:push": "npx dotenv-vault@latest push development .env.server",
     "preview": "wasp build start",

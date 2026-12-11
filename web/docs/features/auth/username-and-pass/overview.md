@@ -230,7 +230,7 @@ We imported the generated Auth UI components and used them in our pages. Read mo
 
 That's it! We have set up username authentication in our app. 🎉
 
-Running <InlineWaspCommand command="wasp db migrate-dev" /> and then <InlineWaspCommand command="wasp start" /> should give you a working app with username authentication. If you want to put some of the pages behind authentication, read the [auth overview docs](../overview).
+Running <InlineWaspCommand command="wasp db migrate-dev" /> and then <InlineWaspCommand command="wasp dev" /> should give you a working app with username authentication. If you want to put some of the pages behind authentication, read the [auth overview docs](../overview).
 
 <MultipleIdentitiesWarning />
 

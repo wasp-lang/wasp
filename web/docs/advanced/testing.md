@@ -10,9 +10,9 @@ import { CardLink } from '@site/src/components/CardLink'
 
 Wasp provides helpers for testing your client code with [Vitest](https://vitest.dev/) in the `@wasp/test-utils` package.
 
-## Testing server code
-
+:::info
 Wasp doesn't provide helpers for testing server code yet. You can follow the progress in [this GitHub issue](https://github.com/wasp-lang/wasp/issues/2049).
+:::
 
 ## Setting up client tests
 
@@ -106,7 +106,7 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep <InlineWaspCommand command="wasp start" /> running in one terminal, and run your tests in another:
+Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run your tests in another:
 
 <PackageManagerCommand npm="npm test" />
 

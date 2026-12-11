@@ -1,10 +1,10 @@
 ---
 title: "Dependencies: npm packages, package managers and overrides in Wasp"
 sidebar_label: Dependencies
-description: Add npm packages to a Wasp project in package.json, use npm, pnpm, or Bun, install the packages Wasp features need, override a version Wasp manages, and change the 7-day minimum release age.
+description: Add npm packages to a Wasp project in package.json, use npm, pnpm, or Bun, install the packages optional Wasp features need, override a version Wasp manages, and change the 7-day minimum release age.
 ---
 
-import FeaturePackages from '../_feature-packages.md';
+import OptionalFeaturesPackages from '../_optional-features-packages.md';
 
 # Dependencies
 
@@ -73,17 +73,13 @@ To import one of them in your own code, add it to your `package.json`, in a vers
 Wasp brings these packages as peer dependencies. With npm, don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`. With pnpm, keep `autoInstallPeers` on, which is its default.
 :::
 
-### Packages that Wasp features need {#feature-packages}
+### Packages that Optional Wasp Features need {#optional-features-packages}
 
-Some Wasp features need extra packages, like `lucia` for auth. You install them when you start using the feature:
+Some optional Wasp features need extra packages. Install them when you start using the feature:
 
-<FeaturePackages />
+<OptionalFeaturesPackages />
 
-If you forget one, Wasp stops with an error that names the package and the command of your package manager:
-
-```
-Your app uses jobs, so it needs pg-boss. Run `npm install "pg-boss@^8.4.2"`.
-```
+Don't worry, if you forget one, Wasp stops with an error and gives you the command of your package manager that installs the missing packages.
 
 ### Overriding Wasp's Dependencies (Advanced)
 

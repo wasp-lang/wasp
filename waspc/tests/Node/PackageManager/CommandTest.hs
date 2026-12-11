@@ -8,11 +8,6 @@ import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageMan
 
 spec_Node_PackageManager_Command :: Spec
 spec_Node_PackageManager_Command = do
-  describe "showPackageManagerCommand" $ do
-    it "joins the executable and its arguments" $ do
-      showPackageManagerCommand (command "pnpm" ["add", "--save-dev", "vitest"]) `shouldBe` "pnpm add --save-dev vitest"
-      showPackageManagerCommand (command "npm" []) `shouldBe` "npm"
-
   describe "makeInstallCommand" $ do
     it "uses the package manager's executable" $ do
       makeInstallCommand npmPackageManager `shouldBe` command "npm" ["install"]
@@ -60,5 +55,10 @@ spec_Node_PackageManager_Command = do
       makeRunScriptCommand pnpmPackageManager "dev" [] `shouldBe` command "pnpm" ["run", "dev"]
       makeRunScriptCommand yarnBerryPackageManager "dev" [] `shouldBe` command "yarn" ["run", "dev"]
       makeRunScriptCommand bunPackageManager "dev" [] `shouldBe` command "bun" ["run", "dev"]
+
+  describe "showPackageManagerCommand" $ do
+    it "shows the command as the user would type it" $ do
+      showPackageManagerCommand (command "npm" ["run", "wasp", "--", "db", "migrate-dev"]) `shouldBe` "npm run wasp -- db migrate-dev"
+      showPackageManagerCommand (command "pnpm" ["install"]) `shouldBe` "pnpm install"
   where
     command = PackageManagerCommand

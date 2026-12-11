@@ -5,8 +5,7 @@ import qualified Data.Aeson as Aeson
 import Data.List (isPrefixOf, sort)
 import qualified Data.Map as M
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import Wasp.Generator.OptionalFeatureNpmDeps (allOptionalFeaturesNpmDeps)
+import Wasp.Generator.OptionalFeature (allOptionalFeaturesNpmDeps)
 
 spec_waspNpmPackageJson :: Spec
 spec_waspNpmPackageJson = do
@@ -17,21 +16,17 @@ spec_waspNpmPackageJson = do
     -- @wasp/client or @wasp/sdk.
     it "has only @wasp packages as regular dependencies" $ do
       packageJson <- readWaspNpmPackageJson
-      M.keys (dependencies packageJson) `shouldSatisfy` all isWaspPackage
+      M.keys packageJson.dependencies `shouldSatisfy` all isWaspPackage
 
-    -- npm checks the versions of the packages that a feature needs, and
-    -- waspc tells the user to install them at these versions.
+    -- waspc reads the versions of the packages that a feature needs from here.
     it "lists the packages of every feature as optional peer dependencies" $ do
       packageJson <- readWaspNpmPackageJson
-      let optionalPeerDeps = M.restrictKeys (peerDependencies packageJson) (M.keysSet $ M.filter optional $ peerDependenciesMeta packageJson)
+      let optionalPeerDeps = M.restrictKeys packageJson.peerDependencies (M.keysSet $ M.filter (.optional) packageJson.peerDependenciesMeta)
       -- The other optional peer dependencies are the Wasp packages that a
       -- project adds on its own, like @wasp/test-utils.
       let optionalFeaturePeerDeps = M.filterWithKey (\name _ -> not $ isWaspPackage name) optionalPeerDeps
-      sort (M.toList optionalFeaturePeerDeps) `shouldBe` sort (toNameAndVersion <$> allOptionalFeaturesNpmDeps)
+      sort (M.keys optionalFeaturePeerDeps) `shouldBe` sort allOptionalFeaturesNpmDeps
   where
-    toNameAndVersion :: Npm.Dependency.Dependency -> (String, String)
-    toNameAndVersion dep = (Npm.Dependency.name dep, Npm.Dependency.version dep)
-
     isWaspPackage :: String -> Bool
     isWaspPackage = ("@wasp/" `isPrefixOf`)
 

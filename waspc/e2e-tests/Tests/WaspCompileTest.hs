@@ -14,6 +14,7 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     installDependencies,
+    installedWaspPeerDependencyVersion,
     replaceMainWaspTsFile,
     updatePackageJson,
     waspCliCompile,
@@ -22,9 +23,8 @@ import ShellCommands
 import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
-import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
+import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
 import Wasp.Node.PackageManager (DependencyType (..), makeAddPackagesCommand, showPackageManagerCommand)
 
 waspCompileTest :: Test
@@ -111,10 +111,13 @@ waspCompileTest =
                   do
                     packageManager <- asks (.packageManager)
                     assertCommandFailsWith
-                      (showPackageManagerCommand (makeAddPackagesCommand packageManager RuntimeDependency ["\"lucia@"]))
+                      (showPackageManagerCommand (makeAddPackagesCommand packageManager RuntimeDependency ["lucia@"]))
                       waspCliCompile,
                   -- Lists the auth packages without installing them.
-                  return $ updatePackageJson [] $ intercalate " | " $ map listInDependencies (dependencies authNpmDeps),
+                  return $
+                    updatePackageJson
+                      (concatMap passInstalledWaspPeerDependencyVersion authFeature.dependencies)
+                      (intercalate " | " $ map listInDependencies authFeature.dependencies),
                   assertCommandFailsWith
                     "not installed: lucia"
                     waspCliCompile,
@@ -125,8 +128,12 @@ waspCompileTest =
         )
     ]
   where
-    listInDependencies :: Npm.Dependency.Dependency -> String
-    listInDependencies dep = ".dependencies[" ++ show (Npm.Dependency.name dep) ++ "] = " ++ show (Npm.Dependency.version dep)
+    listInDependencies :: String -> String
+    listInDependencies packageName = ".dependencies[" ++ show packageName ++ "] = $ARGS.named[" ++ show packageName ++ "]"
+
+    passInstalledWaspPeerDependencyVersion :: String -> [String]
+    passInstalledWaspPeerDependencyVersion packageName =
+      ["--arg", show packageName, "\"" ++ installedWaspPeerDependencyVersion packageName ++ "\""]
 
     waspCliCompileFails :: ShellCommand
     waspCliCompileFails = "! $WASP_CLI_CMD compile"

@@ -60,7 +60,7 @@ datasource db {
   Read more about how Wasp uses the Prisma schema file in the [Prisma schema file](./prisma-file.md) section.
 </small>
 
-Wasp can start a PostgreSQL development database for commands such as <InlineWaspCommand command="wasp start" /> or <InlineWaspCommand command="wasp db migrate-dev" />.
+Wasp can start a PostgreSQL development database for commands such as <InlineWaspCommand command="wasp dev" /> or <InlineWaspCommand command="wasp db migrate-dev" />.
 
 We cover all supported ways of connecting to a database in [the next section](#connecting-to-a-database).
 
@@ -82,17 +82,17 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 Run migrations, then start the app. Wasp starts the development database automatically:
 
 <WaspCommand command={`wasp db migrate-dev
-wasp start`} />
+wasp dev`} />
 
 Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
 
-If the database is already running, Wasp uses it without stopping it afterward. This applies to <InlineWaspCommand command="wasp start" />, <InlineWaspCommand command="wasp db migrate-dev" />, <InlineWaspCommand command="wasp db reset" />, <InlineWaspCommand command="wasp db seed" />, and <InlineWaspCommand command="wasp db studio" />.
+If the database is already running, Wasp uses it without stopping it afterward. This applies to <InlineWaspCommand command="wasp dev" />, <InlineWaspCommand command="wasp db migrate-dev" />, <InlineWaspCommand command="wasp db reset" />, <InlineWaspCommand command="wasp db seed" />, and <InlineWaspCommand command="wasp db studio" />.
 
 To keep the database running across commands, run <InlineWaspCommand command="wasp db start" /> in a separate terminal. This command fails if the development database is already running. It prints connection credentials for tools such as `psql` or [pgAdmin](https://www.pgadmin.org/).
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
-<WaspCommand command="wasp start --db-port 8080" />
+<WaspCommand command="wasp dev --db-port 8080" />
 
 ##### Customising the dev database {#custom-database}
 
@@ -185,7 +185,7 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 
 3. Run <InlineWaspCommand command="wasp db migrate-dev" /> to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
 
-4. Run <InlineWaspCommand command="wasp start" /> to start your app.
+4. Run <InlineWaspCommand command="wasp dev" /> to start your app.
 
 ## Seeding the Database
 
