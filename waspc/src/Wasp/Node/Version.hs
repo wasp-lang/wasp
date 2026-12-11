@@ -18,7 +18,7 @@ import System.IO.Error (catchIOError, isDoesNotExistError)
 import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
 import qualified Wasp.SemanticVersion as SV
-import Wasp.Util (indent)
+import Wasp.Util (indent, trim)
 import Wasp.Util.TextStyle (styleCode)
 
 -- | Wasp supports any node version equal or greater to this version.
@@ -87,7 +87,7 @@ getToolVersionFromCommandOutput commandName commandArgs = do
     wrapParseErrorMessage parseErr =
       unlines
         [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
-          indent 2 parseErr,
+          indent 2 $ trim parseErr,
           "Make sure the " ++ styleCode commandName ++ " in your PATH is a working installation."
         ]
 
