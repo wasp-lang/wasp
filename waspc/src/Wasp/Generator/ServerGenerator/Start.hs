@@ -10,11 +10,12 @@ module Wasp.Generator.ServerGenerator.Start
   )
 where
 
+import Control.Concurrent.MVar (modifyMVar_, newMVar)
 import Control.Concurrent.STM (TVar, atomically, check, modifyTVar', newTVarIO, readTVar, retry, swapTVar, writeTVar)
-import Control.Monad (join)
+import Control.Monad (join, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.List.NonEmpty (NonEmpty (..), nonEmpty)
-import Data.Maybe (isNothing)
+import Data.Maybe (fromMaybe, isNothing)
 import qualified Data.Text as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
@@ -27,6 +28,13 @@ import qualified Wasp.Generator.ServerGenerator.Common as Common
 import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
+import Wasp.Generator.ServerGenerator.ServerStatus
+  ( CompileStartTime,
+    ServerLifecycleEvent (..),
+    ServerStatus,
+    initialServerStatus,
+    transitionServerStatus,
+  )
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import qualified Wasp.Job as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
@@ -35,16 +43,30 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 -- We disable this lint because we use it for clarity here, because it is
 -- complex code:
-{- HLINT ignore startServer "Redundant return" -}
+{- HLINT ignore startServerWithLifecycleEvents "Redundant return" -}
 
 -- | Bundles and runs the development server, and then keeps it up to date with
 -- the compiles sent to the inbox. Never finishes by itself.
 --
+-- Calls @onServerStatus@ whenever the server's status changes.
+--
 -- The server starts with @initialProjectRunConfig@, and each later server
 -- starts with the run config of the latest compile. The server gets its env vars
 -- from the run config, so a compile that changes it restarts the server.
-startServer :: ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
-startServer initialProjectRunConfig generatedAppDir inbox = do
+startServer :: (ServerStatus -> IO ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
+startServer onServerStatus initialProjectRunConfig generatedAppDir inbox = do
+  serverStatusMVar <- liftIO $ newMVar Nothing
+  let onLifecycleEvent event =
+        liftIO $ modifyMVar_ serverStatusMVar $ \maybeCurrentStatus -> do
+          let currentStatus = fromMaybe initialServerStatus maybeCurrentStatus
+              nextStatus = transitionServerStatus event currentStatus
+          when (maybeCurrentStatus /= Just nextStatus) $
+            onServerStatus nextStatus
+          return $ Just nextStatus
+  startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generatedAppDir inbox
+
+startServerWithLifecycleEvents :: (ServerLifecycleEvent -> J.Job ()) -> ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
+startServerWithLifecycleEvents onLifecycleEvent initialProjectRunConfig generatedAppDir inbox = do
   startTime <- liftIO getCurrentTime
   join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
@@ -71,12 +93,12 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
       let runningServerRunConfig = if isServerRunning then upToDateServerRunConfig else Nothing
 
       case serverUpdate of
-        StopServer -> waitForChanges
+        StopServer -> onLifecycleEvent ServerCompileFailed >> waitForChanges
         ApplyServerEffect compileStartTime projectRunConfig compileServerEffect ->
           case serverEffectOnRunningServer runningServerRunConfig projectRunConfig compileServerEffect of
             RebundleAndRestartServer -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-            RestartServer -> restartServer projectRunConfig
-            NoChange -> produceNextServerJob server upToDateServerRunConfig
+            RestartServer -> restartServer compileStartTime projectRunConfig
+            NoChange -> onLifecycleEvent (ServerUpToDate compileStartTime) >> produceNextServerJob server upToDateServerRunConfig
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
@@ -87,21 +109,25 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
     waitForChanges :: J.Job (J.Job Void)
     waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
-    restartServer :: ProjectRunConfig -> J.Job (J.Job Void)
-    restartServer projectRunConfig = printUpdatingServer >> runServer projectRunConfig
+    restartServer :: CompileStartTime -> ProjectRunConfig -> J.Job (J.Job Void)
+    restartServer compileStartTime projectRunConfig = onLifecycleEvent ServerUpdateStarted >> printUpdatingServer >> runServer compileStartTime projectRunConfig
 
     -- If files change while bundling, the bundle is out of date, so it's
     -- interrupted.
     bundleAndRunServer compileStartTime projectRunConfig onFileChangeInterruption =
-      printUpdatingServer
+      onLifecycleEvent ServerUpdateStarted
+        >> printUpdatingServer
         >> J.race (liftIO $ waitForFileChangeSince compileStartTime) bundle
         >>= \case
-          Right ExitSuccess -> runServer projectRunConfig
-          Right (ExitFailure _) -> waitForChanges
+          Right ExitSuccess -> runServer compileStartTime projectRunConfig
+          Right (ExitFailure _) -> onLifecycleEvent ServerBundleFailed >> waitForChanges
           Left () -> onFileChangeInterruption
 
-    runServer :: ProjectRunConfig -> J.Job (J.Job Void)
-    runServer projectRunConfig = return $ runUntilReplaced (runServerProcess projectRunConfig) (Just projectRunConfig)
+    runServer :: CompileStartTime -> ProjectRunConfig -> J.Job (J.Job Void)
+    runServer compileStartTime projectRunConfig =
+      return $
+        onLifecycleEvent (ServerStarted compileStartTime)
+          >> runUntilReplaced (runServerProcess projectRunConfig) (Just projectRunConfig)
 
     noServer :: J.Job ()
     noServer = return ()
@@ -123,10 +149,11 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
       atomically $ readTVar (_lastFileChange inbox) >>= check . (>= Just time)
 
     runServerProcess :: ProjectRunConfig -> J.Job ()
-    runServerProcess projectRunConfig =
-      J.fromProc (serverProcess projectRunConfig)
-        >>= reportServerExit
-        >> printWaitingForChanges
+    runServerProcess projectRunConfig = do
+      exitCode <- J.fromProc (serverProcess projectRunConfig)
+      onLifecycleEvent $ ServerExited exitCode
+      reportServerExit exitCode
+      printWaitingForChanges
 
     printUpdatingServer :: J.Job ()
     printUpdatingServer =
