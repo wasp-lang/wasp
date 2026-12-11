@@ -212,11 +212,14 @@ Wasp now also requires Vite 8.4 and React Router 8.5.3 or newer. Update them in 
   </TabItem>
 </Tabs>
 
-Wasp also uses newer versions of a few server packages to pick up their security fixes. If your `package.json` lists any of them, set it to the version Wasp uses:
+Wasp also uses newer versions of a few packages to pick up their security fixes. If your `package.json` lists any of them, set it to the version Wasp uses:
 
+- `zod`: `^4.6.7`
 - `socket.io`: `^4.8.4`
 - `rollup`: `^4.69.3`
 - `cookie-parser`: `~1.4.7`
+
+Your `package.json` lists `zod` if you [validate your env vars](./advanced/env-vars.md#custom-env-var-validations). With an older `zod`, npm installs a second copy of Zod next to the one Wasp uses, and type-checking your app runs out of memory.
 
 And run the following command to update the Wasp libraries in your project:
 
