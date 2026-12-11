@@ -71,9 +71,6 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
       access: deriveKey(config.secret, "access token"),
       refresh: deriveKey(config.secret, "refresh token"),
       code: deriveKey(config.secret, "authorization code"),
-      requestState: deriveKey(config.secret, "request state").toString(
-        "base64url",
-      ),
     },
     /** CIMD documents by client ID. Only read at consent and token exchange, so memory is enough. */
     clientCache: new Map<string, { metadata: unknown; fetchedAt: Date }>(),

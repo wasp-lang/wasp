@@ -9,8 +9,6 @@ afterEach(async () => {
   open = [];
 });
 
-const URL_MODE = { elicitation: { url: {} } };
-
 function setup() {
   const app = createTestApp();
   app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
@@ -33,7 +31,6 @@ async function connect(
 
 const structured = (r: { structuredContent?: unknown }) =>
   r.structuredContent as Record<string, any>;
-const actionIdFrom = (url: string) => new URL(url).searchParams.get("action")!;
 
 describe("approval", () => {
   it("stores an error outcome when the result can't be saved, so the client hears back", async () => {
@@ -268,101 +265,6 @@ describe("races and failures", () => {
     const { actionId } = structured(await call("shout", { text: "hi" }));
     await app.callAs("u1")("actions/approve", { actionId });
     expect(seen).toEqual([{ text: "hi!" }]);
-  });
-});
-
-describe("URL-mode elicitation", () => {
-  type Decision = "accept" | "decline" | "cancel";
-
-  async function urlClient(
-    app: TestApp,
-    decide: (actionId: string) => Decision | Promise<Decision>,
-  ) {
-    const prompts: { mode?: string; url?: string; message: string }[] = [];
-    const conn = await connect(app, {
-      capabilities: URL_MODE,
-      onElicit: async (params) => {
-        const p = params as { mode?: string; url: string; message: string };
-        prompts.push(p);
-        return { action: await decide(actionIdFrom(p.url)) };
-      },
-    });
-    return { ...conn, prompts };
-  }
-
-  it("opens the confirm page, and returns the result once the user approves", async () => {
-    const { app } = setup();
-    const c = await urlClient(app, async (actionId): Promise<"accept"> => {
-      expect(app.notes).toHaveLength(1); // nothing happened before the user approved
-      await app.callAs("u1")("actions/approve", { actionId });
-      return "accept";
-    });
-    expect(structured(await c.call("delete_note", { id: "n1" }))).toMatchObject(
-      { status: "completed", result: { id: "n1" } },
-    );
-    expect(c.prompts).toEqual([
-      {
-        mode: "url",
-        url: expect.stringMatching(/\/mcp\/confirm\?action=/),
-        message: "Approve in Notes: Delete note n1",
-      },
-    ]);
-    expect(app.notes).toEqual([]);
-  });
-
-  it("waits for a decision made after the page opened", async () => {
-    const { app } = setup();
-    const c = await urlClient(app, (actionId) => {
-      setTimeout(
-        () => void app.callAs("u1")("actions/approve", { actionId }),
-        50,
-      );
-      return "accept";
-    });
-    expect(structured(await c.call("delete_note", { id: "n1" }))).toMatchObject(
-      { status: "completed" },
-    );
-    expect(c.prompts).toHaveLength(1); // the user was asked once
-  });
-
-  it("withdraws the request when the user declines to open the page", async () => {
-    const { app } = setup();
-    const c = await urlClient(app, () => "decline");
-    expect(structured(await c.call("delete_note", { id: "n1" }))).toMatchObject(
-      { status: "denied" },
-    );
-    expect(app.notes).toHaveLength(1);
-  });
-
-  it("falls back to the link when the user doesn't decide in time", async () => {
-    const { app } = setup();
-    const c = await urlClient(app, () => "accept");
-    const result = structured(await c.call("delete_note", { id: "n1" }));
-    expect(result).toMatchObject({
-      status: "confirmation_required",
-      confirmUrl: expect.stringContaining("/mcp/confirm?action="),
-    });
-    expect(app.notes).toHaveLength(1);
-  }, 10_000);
-});
-
-describe("with elicitation turned off", () => {
-  it("gives the link even to clients that support URL mode", async () => {
-    const app = createTestApp({ confirmation: { elicitation: false } });
-    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
-    let prompted = false;
-    const { call } = await connect(app, {
-      capabilities: URL_MODE,
-      onElicit: async () => {
-        prompted = true;
-        return { action: "accept" };
-      },
-    });
-    expect(structured(await call("delete_note", { id: "n1" }))).toMatchObject({
-      status: "confirmation_required",
-      confirmUrl: expect.stringContaining("/mcp/confirm?action="),
-    });
-    expect(prompted).toBe(false);
   });
 });
 

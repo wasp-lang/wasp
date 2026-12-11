@@ -3,12 +3,9 @@
 // retry. One handler serves both protocol eras.
 import {
   createMcpHandler,
-  isInputRequiredResult,
   McpServer,
   type AuthInfo,
   type CallToolResult,
-  type InputRequiredResult,
-  type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
@@ -97,10 +94,6 @@ export function createMcpEndpoint<User>(
       },
       {
         instructions: rt.config.instructions,
-        requestState: { verify: confirmations.verifierFor(principal) },
-        // Answering input_required for 2025-era clients needs a session, and this
-        // server has none. Those clients never get input_required (they get the link).
-        inputRequired: { legacyShim: false },
       },
     );
 
@@ -141,21 +134,12 @@ export function createMcpEndpoint<User>(
                 }
               : undefined,
         },
-        async (
-          args: Record<string, unknown>,
-          ctx: ServerContext,
-        ): Promise<CallToolResult | InputRequiredResult> => {
+        async (args: Record<string, unknown>): Promise<CallToolResult> => {
           const started = Date.now();
           let outcome: McpLogEntry["outcome"] = "error";
           try {
             if (destructive && principal.requireConfirmation) {
-              const result =
-                (await confirmations.resume(tool, principal, ctx)) ??
-                (await confirmations.request(tool, args, principal, ctx));
-              if (isInputRequiredResult(result)) {
-                outcome = "confirmation_required";
-                return result;
-              }
+              const result = await confirmations.request(tool, args, principal);
               if ("error" in result) return toolErrorResult(result.error);
               outcome =
                 result.status === "confirmation_required"

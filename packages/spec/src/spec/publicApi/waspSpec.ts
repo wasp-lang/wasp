@@ -274,10 +274,9 @@ export interface McpTool {
   /**
    * The tool can't be undone, so a call waits for the user to approve it in
    * your app (on {@link Mcp.confirmRoute}), unless they turned confirmations
-   * off for that connection. Clients that can open web pages show the
-   * approval page themselves; others get a link to share. Only for actions:
-   * queries are always read-only. Your web app's calls to the operation
-   * never wait.
+   * off for that connection. The agent gets a link to share with the user.
+   * Only for actions: queries are always read-only. Your web app's calls to
+   * the operation never wait.
    *
    * `{ describe }` writes what the approval page shows: a function
    * `(args, context) => ({ title, details? })` (`McpDescribeFn` from
