@@ -390,6 +390,7 @@ library
     Wasp.Psl.Parser.WithCtx
     Wasp.Psl.Util
     Wasp.Psl.Valid
+    Wasp.Reporter
     Wasp.SemanticVersion
     Wasp.SemanticVersion.Parsers
     Wasp.SemanticVersion.PartialVersion
@@ -528,7 +529,6 @@ library cli-lib
     Wasp.Cli.Console
     Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
-    Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
     Wasp.Cli.EnvVarWithCtx
