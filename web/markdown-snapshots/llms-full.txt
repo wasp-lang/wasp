@@ -899,7 +899,7 @@ You now have a basic understanding of Wasp and are ready to start building your 
 
 Entities are one of the most important concepts in Wasp and are how you define what gets stored in the database.
 
-Wasp uses [Prisma](https://www.prisma.io/docs/orm?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
+Wasp uses [Prisma](https://www.prisma.io/docs/orm/v6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to talk to the database, and you define Entities by defining Prisma models in the `schema.prisma` file.
 
 Since our Todo app is all about tasks, we'll define a Task entity by adding a Task model in the `schema.prisma` file:
 
@@ -13832,7 +13832,7 @@ To deploy to Fly.io using Wasp CLI:
 Using the Wasp CLI, you can easily deploy a new app to [Fly.io](https://fly.io) with just a single command:
 
 ```shell
-wasp deploy fly launch my-wasp-app dfw
+wasp deploy fly launch my-wasp-app iad
 ```
 
 Please do not CTRL-C or exit your terminal while the commands are running.
@@ -13843,7 +13843,7 @@ Two things to keep in mind:
 
 2. If your account is a member of **more than one organization** on Fly.io, you will need to specify under which one you want to execute the command. To do that, provide an additional `--org <org-slug>` option. You can find out the names (slugs) of your organizations by running `fly orgs list`.
 
-The `launch` command uses the app basename `my-wasp-app` and deploy it to the `dfw` region (`dfw` is short for *Dallas, Texas (US)*). Read more about [Fly.io regions](#flyio-regions).
+The `launch` command uses the app basename `my-wasp-app` and deploy it to the `iad` region (`iad` is short for *Ashburn, Virginia (US)*). Read more about [Fly.io regions](#flyio-regions).
 
 The basename is used to create all three app tiers, resulting in three separate apps in your Fly dashboard:
 
@@ -13953,7 +13953,7 @@ If your app requires any other server-side environment variables (like social au
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
 ```shell
-REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
+REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
 or
@@ -13991,7 +13991,7 @@ fly platform regions
 If you have multiple organizations, you can specify a `--org` option. For example:
 
 ```shell
-wasp deploy fly launch my-wasp-app dfw --org hive
+wasp deploy fly launch my-wasp-app iad --org hive
 ```
 
 ### Building Locally
@@ -14074,7 +14074,7 @@ Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
 ```
-wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
+wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>
 ```
 
 ###### Client
@@ -14082,7 +14082,7 @@ wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --
 If you've added any [client-side environment variables](https://wasp.sh/docs/advanced/env-vars#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
 ```shell
-REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
+REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
 ##### Custom Server URL
@@ -14090,7 +14090,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
 ```shell
-wasp deploy fly launch my-wasp-app dfw --custom-server-url https://api.myapp.com
+wasp deploy fly launch my-wasp-app iad --custom-server-url https://api.myapp.com
 ```
 
 #### `setup`
