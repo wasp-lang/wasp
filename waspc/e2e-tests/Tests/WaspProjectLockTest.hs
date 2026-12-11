@@ -17,7 +17,7 @@ import ShellCommands
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test
@@ -72,7 +72,7 @@ waspProjectLockTest =
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ waspCliCompile,
-                  return $ writeDevStatusFile (makeInitialDevStatus 999999999) {generatedApp = UpToDate},
+                  return $ writeDevStatusFile (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile},
                   return addBlockingNpmPreinstallHook,
                   startWaspInstallInBackground,
                   return waitForLockToBeHeld,
@@ -104,7 +104,7 @@ waspProjectLockTest =
                   -- the generated app is up to date.
                   return startWaspDbMigrateDevInBackground,
                   return $ waitUntil $ "grep -qF " ++ waitingForCompilationMessage ++ " .wasp-e2e-db.log",
-                  return $ setDevStatusGeneratedApp UpToDate,
+                  return $ setDevStatusGeneratedApp (UpToDate InitialCompile),
                   return "wait \"$WASP_E2E_DB_PID\"",
                   return "grep -qF 'is already watching this project, skipping compilation.' .wasp-e2e-db.log",
                   return $ setDevStatusGeneratedApp CompilationFailed,

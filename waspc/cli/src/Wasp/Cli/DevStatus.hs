@@ -2,12 +2,16 @@ module Wasp.Cli.DevStatus
   ( DevStatus (..),
     DevStatusHandle,
     GeneratedAppStatus (..),
-    DevUrls (..),
+    CompileVersion (..),
+    DevUrls,
+    isServerUpToDate,
     withHandle,
     readDevStatus,
     makeDevUrls,
     recordDevUrls,
     recordGeneratedAppStatus,
+    recordCompileSucceeded,
+    recordServerStatus,
   )
 where
 
@@ -15,16 +19,18 @@ import Control.Monad.IO.Class (liftIO)
 import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.DevStatus.Data (DevStatus (..))
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.Data (DevStatus (..), isServerUpToDate)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
+    recordCompileSucceeded,
     recordDevUrls,
     recordGeneratedAppStatus,
+    recordServerStatus,
     withDevStatusHandle,
   )
 import qualified Wasp.Cli.DevStatus.Handle as Handle
-import Wasp.Cli.DevStatus.Urls (DevUrls (..), makeDevUrls)
+import Wasp.Cli.DevStatus.Urls (DevUrls, makeDevUrls)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 
 withHandle :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a

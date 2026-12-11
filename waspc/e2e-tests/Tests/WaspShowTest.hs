@@ -10,7 +10,7 @@ import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, i
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -46,7 +46,7 @@ waspShowTest =
                   return $
                     "mkdir -p .wasp"
                       ~&& ( "printf %s '"
-                              ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate})
+                              ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
                               ++ "' > .wasp/dev-status.json"
                           ),
                   assertCommandFails waspCliShowStatus

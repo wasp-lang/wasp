@@ -6,10 +6,14 @@ where
 
 import Control.Monad.Except (throwError)
 import Data.Aeson (ToJSON (..), object, (.=))
+import Data.Aeson.Types (Pair)
+import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..), isServerUpToDate)
 import qualified Wasp.Cli.DevStatus as DevStatus
+import Wasp.Cli.DevStatus.Urls (DevUrls (..))
+import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Util.Network.URI (showUri)
 
@@ -37,19 +41,55 @@ instance ToJSON StatusReport where
     object
       [ "pid" .= devStatus.pid,
         "urls" .= devStatus.urls,
-        "generatedApp" .= devStatus.generatedApp
+        "generatedApp" .= generatedAppJson devStatus.generatedApp,
+        "server" .= object (serverPairs devStatus.server ++ ["upToDate" .= isServerUpToDate devStatus])
       ]
+    where
+      generatedAppJson :: GeneratedAppStatus -> String
+      generatedAppJson Compiling = "Compiling"
+      generatedAppJson (UpToDate _) = "UpToDate"
+      generatedAppJson CompilationFailed = "CompilationFailed"
+
+      serverPairs :: ServerStatus -> [Pair]
+      serverPairs = \case
+        ServerRunning _ -> ["status" .= ("Running" :: String)]
+        ServerUpdating -> ["status" .= ("Updating" :: String)]
+        ServerDown downReason -> ("status" .= ("Down" :: String)) : serverDownReasonPairs downReason
+
+      serverDownReasonPairs :: ServerDownReason -> [Pair]
+      serverDownReasonPairs = \case
+        ServerCompilationFailed -> ["reason" .= ("CompilationFailed" :: String)]
+        ServerBundlingFailed -> ["reason" .= ("BundlingFailed" :: String)]
+        ServerProcessExited ExitSuccess -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int)]
+        ServerProcessExited (ExitFailure code) -> ["reason" .= ("ProcessExited" :: String), "exitCode" .= code]
 
 instance Inspectable StatusReport where
   inspect (StatusReport devStatus) =
     [ InspectionEntry "wasp dev" [("PID", show devStatus.pid)],
-      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)]
+      InspectionEntry "Generated app" [("Status", showGeneratedAppStatus devStatus.generatedApp)],
+      InspectionEntry "Server" $
+        [ ("Status", showServerStatus devStatus.server),
+          ("Up to date", if isServerUpToDate devStatus then "Yes" else "No")
+        ]
+          ++ serverDownReasonRows devStatus.server
     ]
       ++ maybe [] inspectUrls devStatus.urls
     where
       showGeneratedAppStatus Compiling = "Compiling"
-      showGeneratedAppStatus UpToDate = "Up to date"
+      showGeneratedAppStatus (UpToDate _) = "Up to date"
       showGeneratedAppStatus CompilationFailed = "Compilation failed"
+
+      showServerStatus (ServerRunning _) = "Running"
+      showServerStatus ServerUpdating = "Updating"
+      showServerStatus (ServerDown _) = "Down"
+
+      serverDownReasonRows (ServerDown downReason) = [("Reason", showServerDownReason downReason)]
+      serverDownReasonRows _ = []
+
+      showServerDownReason ServerCompilationFailed = "Compilation failed"
+      showServerDownReason ServerBundlingFailed = "Bundling failed"
+      showServerDownReason (ServerProcessExited ExitSuccess) = "Process exited"
+      showServerDownReason (ServerProcessExited (ExitFailure code)) = "Process exited with code " ++ show code
 
       inspectUrls :: DevUrls -> [InspectionEntry]
       inspectUrls devUrls =

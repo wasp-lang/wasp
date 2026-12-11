@@ -220,6 +220,8 @@ waspDevTest =
           "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
             ++ ".pid == $lockPid"
             ++ " and .generatedApp == \"UpToDate\""
+            ++ " and .server.status == \"Running\""
+            ++ " and .server.upToDate == true"
             ++ " and .urls.client == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""

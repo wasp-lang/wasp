@@ -3,6 +3,8 @@ module Wasp.Cli.DevStatus.Handle
     withDevStatusHandle,
     recordDevUrls,
     recordGeneratedAppStatus,
+    recordCompileSucceeded,
+    recordServerStatus,
     readDevStatus,
   )
 where
@@ -24,6 +26,7 @@ import Wasp.Cli.DevStatus.Urls (DevUrls)
 import qualified Wasp.Cli.FileLock as FileLock
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
+import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
 
 -- | Empty lock file held exclusively while `wasp dev` runs, so readers can
@@ -71,6 +74,12 @@ recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDev
 
 recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
 recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordGeneratedAppStatus
+
+recordCompileSucceeded :: DevStatusHandle -> CompileStartTime -> IO ()
+recordCompileSucceeded devStatusHandle = updateDevStatus devStatusHandle . Data.recordCompileSucceeded
+
+recordServerStatus :: DevStatusHandle -> ServerStatus -> IO ()
+recordServerStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordServerStatus
 
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =
