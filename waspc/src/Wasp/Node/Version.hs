@@ -11,6 +11,7 @@ module Wasp.Node.Version
   )
 where
 
+import Data.Bifunctor (first)
 import Data.Conduit.Process.Typed (ExitCode (..))
 import Data.Functor ((<&>))
 import System.IO.Error (catchIOError, isDoesNotExistError)
@@ -79,7 +80,18 @@ getUserNpmVersion = getToolVersionFromCommandOutput "npm" ["--version"]
 getToolVersionFromCommandOutput :: String -> [String] -> IO (Either ErrorMessage SV.Version)
 getToolVersionFromCommandOutput commandName commandArgs = do
   commandOutput <- readCommandOutput commandName commandArgs
-  return $ commandOutput >>= parseVersionFromCommandOutput
+  return $ commandOutput >>= parseVersion
+  where
+    parseVersion = first wrapParseErrorMessage . parseVersionFromCommandOutput
+
+    wrapParseErrorMessage parseErr =
+      unlines
+        [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
+          indent 2 parseErr,
+          "Make sure the " ++ styleCode commandName ++ " in your PATH is a working installation."
+        ]
+
+    fullCommand = unwords $ commandName : commandArgs
 
 readCommandOutput :: String -> [String] -> IO (Either ErrorMessage String)
 readCommandOutput commandName commandArgs = do
