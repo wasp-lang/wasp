@@ -57,7 +57,7 @@ buildAndStartServerAndClient appSpec config = do
     Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
       >>= throwOnExitFailure "Building server failed." "Building the server"
 
-  cliSendMessageC $ Msg.Start "Starting client and server..."
+  cliSendMessageC $ Msg.Info "Starting client and server..."
   cliSendMessageC
     $ Msg.Info
     $ showRunConfigUrls appSpec config.projectRunConfig
