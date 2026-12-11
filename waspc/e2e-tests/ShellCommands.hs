@@ -371,7 +371,7 @@ waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
 waitUntilReportedDevDbIsReady outputFile =
   waitUntil
     180
-    ("grep -q 'PostgreSQL dev database is ready' " ++ outputFile)
+    ("grep -q 'The dev database is ready' " ++ outputFile)
     "The dev database didn't report that it's ready."
 
 -- | Waits until no container uses the dev database volume Wasp printed to the
@@ -455,8 +455,8 @@ assertCommandFailsWithoutInteractiveTerminal ::
   ShellCommandBuilder context ShellCommand
 assertCommandFailsWithoutInteractiveTerminal commandName commandBuilder =
   assertCommandOutputContainsAll
-    (assertCommandFails commandBuilder)
-    ["stdin is not an interactive terminal", "Usage: " ++ commandName]
+    (("! " ++) <$> commandBuilder)
+    ["it isn't running in an interactive terminal", "Usage: " ++ commandName]
 
 -- 'SnapshotTest' specific commands
 

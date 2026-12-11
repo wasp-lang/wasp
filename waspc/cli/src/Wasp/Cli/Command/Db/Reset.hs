@@ -33,9 +33,9 @@ reset (resetArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ 
           </> generatedAppDirInDotWaspDir
 
   console <- getConsole
-  runTaskC "Resetting the database..." "Database reset successfully!" "Failed to reset the database" . handOverTerminalC $
+  runTaskC "Resetting the database" "Reset the database" "Failed to reset the database" . handOverTerminalC $
     liftIO (dbReset console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir resetArgs)
-      >>= either (throwError . singleProblemError "Database reset failed") return
+      >>= either (throwError . singleProblemError "Failed to reset the database") return
 
 resetArgsParser :: ArgsParser (ResetArgs, DevDbOptions)
 resetArgsParser =

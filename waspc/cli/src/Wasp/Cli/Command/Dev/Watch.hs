@@ -133,8 +133,8 @@ watch reporter waspProjectDir outDir onWatcherEvent = do
       void $
         runTaskWithStatusReport
           reporter
-          "Recompiling on file change..."
-          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
+          "Recompiling on file change"
+          (describeCompileEnd "Recompiled the project" recompilationFailedText)
           recompilationFailedText
           (compileAndNotify compileStartTime changedProjectFiles)
 

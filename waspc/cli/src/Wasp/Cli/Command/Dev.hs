@@ -60,8 +60,6 @@ dev = withArguments devArgsParser $ \args ->
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
-    cliSendMessageC $ Msg.Info "Starting compilation and setup phase. Hold tight..."
-
     (compileWarnings, appSpec) <- compile
 
     withDevDbIfNeeded appSpec args.devDbOptions $ do
@@ -77,7 +75,7 @@ dev = withArguments devArgsParser $ \args ->
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
-      cliSendMessageC $ Msg.Info "Starting up generated project..."
+      cliSendMessageC $ Msg.Info "Starting the app..."
       cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
 
       watchOrStartResult <- liftIO $ do
@@ -103,7 +101,7 @@ dev = withArguments devArgsParser $ \args ->
       case watchOrStartResult of
         Left () -> error "This should never happen, listening for file changes should never end but it did."
         Right startResult -> case startResult of
-          Left startError -> throwError $ singleProblemError "Start failed" startError
+          Left startError -> throwError $ singleProblemError "Failed to start the app" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()

@@ -41,6 +41,7 @@ import Wasp.Project.Common
 import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Builds Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -60,23 +61,23 @@ build = ProjectLock.acquireExclusive $ do
   doesBuildDirExist <- liftIO $ doesDirectoryExist buildDir
   when doesBuildDirExist
     $ runTaskC
-      ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
-      ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-      ("Failed to clear the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+      ("Clearing the " ++ buildDirName ++ " directory")
+      ("Cleared the " ++ buildDirName ++ " directory")
+      ("Failed to clear the " ++ buildDirName ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
   console <- getConsole
   compileResult <-
     runTaskWithResultC
-      "Building wasp project..."
-      (describeCompileEnd ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.") buildFailedText)
+      "Building the project"
+      (describeCompileEnd ("Built the app into the " ++ buildDirName ++ " directory") buildFailedText)
       buildFailedText
       $ do
         compileResult <- liftIO $ buildIO console.reporter waspProjectDir buildDir
         when (isRight $ _compileOutcome compileResult) $
           liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
-            Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
+            Left err -> throwError $ singleProblemError "Failed to prepare the build directory" err
             Right () -> return ()
         return compileResult
   let (warnings, errors) = compileResultWarningsAndErrors compileResult
@@ -84,6 +85,8 @@ build = ProjectLock.acquireExclusive $ do
   liftIO $ reportWarnings console.reporter warnings
   where
     buildFailedText = "Build failed"
+
+    buildDirName = styleLiteral $ fromRelDir generatedAppDirInWaspProjectDir
 
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
       let srcTsConfigPath = srcTsConfig tsConfigPaths
