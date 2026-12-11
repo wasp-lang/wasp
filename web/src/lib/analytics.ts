@@ -16,101 +16,129 @@ function trackAttributeName(name: string): string {
 // starts again from zero in Plausible and PostHog. Plausible counts an event
 // only if a goal with the same name exists, so create the goal first. Never
 // send copied text, an email address or an ID as a property value.
-export type AnalyticsEvents = {
+export enum AnalyticsEventName {
   // A copy of the Wasp install command, with a copy button or by hand.
-  "Install Command: Copy": { method: CopyMethod };
+  InstallCommandCopy = "Install Command: Copy",
   // A copy of a code block with a `wasp` command.
-  "CLI Command: Copy": { method: CopyMethod; command: CliCommand };
+  CliCommandCopy = "CLI Command: Copy",
   // A copy of an agent plugin command or prompt.
-  "Agent Plugin: Copy": { method: CopyMethod; kind: AgentPluginKind };
+  AgentPluginCopy = "Agent Plugin: Copy",
   // Loops accepted a newsletter signup.
-  "Newsletter: Signup": Record<string, never>;
+  NewsletterSignup = "Newsletter: Signup",
   // Loops rejected a signup, or the request failed.
-  "Newsletter: Error": { status: NewsletterErrorStatus };
+  NewsletterError = "Newsletter: Error",
   // A click on a Discord invite link, or on a `/discord/<source>` link.
-  "Discord: Click": Record<string, never>;
-  "Get Started: Click": Record<string, never>;
+  DiscordClick = "Discord: Click",
+  GetStartedClick = "Get Started: Click",
   // A click on a link to `github.com/wasp-lang/...`.
-  "GitHub: Click": { target: GitHubTarget };
+  GitHubClick = "GitHub: Click",
   // A click on a link to `opensaas.sh` or `docs.opensaas.sh`.
-  "Open SaaS: Click": Record<string, never>;
+  OpenSaasClick = "Open SaaS: Click",
   // The banner sends each of these events once with `track()`, and
   // `sendEvent()` sends every event to Plausible and to PostHog. PostHog drops
   // "Reject", because the banner opts the visitor out of PostHog before it
   // sends that event.
-  "Cookie Consent: Accept": Record<string, never>;
-  "Cookie Consent: Reject": Record<string, never>;
+  CookieConsentAccept = "Cookie Consent: Accept",
+  CookieConsentReject = "Cookie Consent: Reject",
   // A visit to a page that does not exist. The Plausible goal for it has this
   // name, not the `Object: Action` form.
-  "404": { path: string };
+  NotFound = "404",
+}
+
+export type AnalyticsEvents = {
+  [AnalyticsEventName.InstallCommandCopy]: { method: CopyMethod };
+  [AnalyticsEventName.CliCommandCopy]: {
+    method: CopyMethod;
+    command: CliCommand;
+  };
+  [AnalyticsEventName.AgentPluginCopy]: {
+    method: CopyMethod;
+    kind: AgentPluginKind;
+  };
+  [AnalyticsEventName.NewsletterSignup]: Record<string, never>;
+  [AnalyticsEventName.NewsletterError]: { status: NewsletterErrorStatus };
+  [AnalyticsEventName.DiscordClick]: Record<string, never>;
+  [AnalyticsEventName.GetStartedClick]: Record<string, never>;
+  [AnalyticsEventName.GitHubClick]: { target: GitHubTarget };
+  [AnalyticsEventName.OpenSaasClick]: Record<string, never>;
+  [AnalyticsEventName.CookieConsentAccept]: Record<string, never>;
+  [AnalyticsEventName.CookieConsentReject]: Record<string, never>;
+  [AnalyticsEventName.NotFound]: { path: string };
 };
 
-export type AnalyticsEventName = keyof AnalyticsEvents;
+export enum CopyMethod {
+  Button = "button",
+  Selection = "selection",
+}
 
-export type CopyMethod = "button" | "selection";
+export enum CliCommand {
+  WaspNew = "wasp_new",
+  WaspStart = "wasp_start",
+}
 
-const CLI_COMMANDS = ["wasp_new", "wasp_start"] as const;
-export type CliCommand = (typeof CLI_COMMANDS)[number];
-
-const AGENT_PLUGIN_KINDS = [
-  "claude_plugin",
+export enum AgentPluginKind {
+  ClaudePlugin = "claude_plugin",
   // `npx skills add wasp-lang/wasp-agent-plugins`.
-  "skills_cli",
+  SkillsCli = "skills_cli",
   // A prompt or a slash command for the plugin, for example `/wasp-plugin-init`.
-  "plugin_prompt",
+  PluginPrompt = "plugin_prompt",
   // The example prompt on `/vibe-coding`.
-  "example_prompt",
-] as const;
-export type AgentPluginKind = (typeof AGENT_PLUGIN_KINDS)[number];
+  ExamplePrompt = "example_prompt",
+}
 
 // The Loops form endpoint answers 200, 400, 429 or 500.
-export type NewsletterErrorStatus =
+export enum NewsletterErrorStatus {
   // Too many signups from one IP address in a short time.
-  | "429"
+  TooManyRequests = "429",
   // Any 5xx answer: an error on the Loops side.
-  | "5xx"
+  ServerError = "5xx",
   // No answer: `fetch` failed, for example offline or blocked by an extension.
-  | "network"
+  Network = "network",
   // Any other answer without `success: true`, for example a 400 for a bad
   // email.
-  | "other";
+  Other = "other",
+}
 
-export type GitHubTarget =
-  | "repo"
-  | "examples"
-  | "issues"
-  | "edit_page"
-  | "other_repo";
+export enum GitHubTarget {
+  Repo = "repo",
+  Examples = "examples",
+  Issues = "issues",
+  EditPage = "edit_page",
+  OtherRepo = "other_repo",
+}
 
 // Every event also gets a `placement`: where on the page it happened.
-const PLACEMENTS = [
-  "header",
-  "mobile_menu",
-  "hero",
-  "newsletter",
+export enum Placement {
+  Header = "header",
+  MobileMenu = "mobile_menu",
+  Hero = "hero",
+  Newsletter = "newsletter",
   // The cards under each blog post.
-  "post_card",
-  "post_list",
-  "sidebar",
-  "doc_footer",
-  "footer",
+  PostCard = "post_card",
+  PostList = "post_list",
+  Sidebar = "sidebar",
+  DocFooter = "doc_footer",
+  Footer = "footer",
   // The cookie banner when it shows by itself.
-  "cookie_banner",
+  CookieBanner = "cookie_banner",
   // The cookie banner when a visitor opens it again with the "Cookie
   // settings" link.
-  "cookie_settings",
+  CookieSettings = "cookie_settings",
   // The box for the email when Wasp 1.0 lands, in some blog posts.
-  "wasp_v1_signup",
+  WaspV1Signup = "wasp_v1_signup",
   // Anywhere else.
-  "body",
-] as const;
-export type Placement = (typeof PLACEMENTS)[number];
+  Body = "body",
+}
+const PLACEMENTS = Object.values(Placement);
 
 export interface TrackOptions {
   leavesPage?: boolean;
 }
 
-type DeclaredAction = "copy" | "click";
+enum DeclaredAction {
+  Copy,
+  Click,
+}
 
 // What the markup may declare for an event: the action that sends it, and the
 // allowed values of each property that the markup sets. The listener adds
@@ -128,10 +156,22 @@ type DeclaredEventSpec<E extends AnalyticsEventName> = {
 // The events that the markup declares with `trackEventAttributes()` or
 // `<Trackable>`.
 const DECLARED_EVENTS = {
-  "Install Command: Copy": { action: "copy", props: {} },
-  "CLI Command: Copy": { action: "copy", props: { command: CLI_COMMANDS } },
-  "Agent Plugin: Copy": { action: "copy", props: { kind: AGENT_PLUGIN_KINDS } },
-  "Get Started: Click": { action: "click", props: {} },
+  [AnalyticsEventName.InstallCommandCopy]: {
+    action: DeclaredAction.Copy,
+    props: {},
+  },
+  [AnalyticsEventName.CliCommandCopy]: {
+    action: DeclaredAction.Copy,
+    props: { command: Object.values(CliCommand) },
+  },
+  [AnalyticsEventName.AgentPluginCopy]: {
+    action: DeclaredAction.Copy,
+    props: { kind: Object.values(AgentPluginKind) },
+  },
+  [AnalyticsEventName.GetStartedClick]: {
+    action: DeclaredAction.Click,
+    props: {},
+  },
 } as const satisfies { [E in AnalyticsEventName]?: DeclaredEventSpec<E> };
 
 type DeclaredEventName = keyof typeof DECLARED_EVENTS;
@@ -218,14 +258,14 @@ export function trackPlacementAttributes(
 }
 
 export function trackDeclaredClick(element: Element): void {
-  const declared = findDeclaredEvent(element, "click");
+  const declared = findDeclaredEvent(element, DeclaredAction.Click);
   if (declared) {
     sendEvent(declared.element, declared.event, declared.props);
   }
 }
 
 export function trackDeclaredCopy(element: Element, method: CopyMethod): void {
-  const declared = findDeclaredEvent(element, "copy");
+  const declared = findDeclaredEvent(element, DeclaredAction.Copy);
   if (declared) {
     sendEvent(declared.element, declared.event, { ...declared.props, method });
   }
@@ -235,7 +275,7 @@ export function getPlacement(element: Element): Placement {
   const placement = element
     .closest(`[${PLACEMENT_ATTRIBUTE}]`)
     ?.getAttribute(PLACEMENT_ATTRIBUTE);
-  return placement && isPlacement(placement) ? placement : "body";
+  return placement && isPlacement(placement) ? placement : Placement.Body;
 }
 
 // Reads the event that the nearest `data-track-event` declares. Returns null if

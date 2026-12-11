@@ -1,6 +1,10 @@
 import Link from "@docusaurus/Link";
 import { Terminal } from "react-feather";
-import { trackEventAttributes } from "../../lib/analytics";
+import {
+  AgentPluginKind,
+  AnalyticsEventName,
+  trackEventAttributes,
+} from "../../lib/analytics";
 import { InstallBlock, VCSection } from "./vcWrappers";
 
 const steps = [
@@ -13,13 +17,19 @@ const steps = [
     number: "2",
     title: "Add agent skills",
     command: "npx skills add wasp-lang/wasp-agent-plugins",
-    trackEvent: { event: "Agent Plugin: Copy", kind: "skills_cli" },
+    trackEvent: {
+      event: AnalyticsEventName.AgentPluginCopy,
+      kind: AgentPluginKind.SkillsCli,
+    },
   },
   {
     number: "3",
     title: "Describe what you want",
     command: "Create a new Todo app with email login and a Postgres db",
-    trackEvent: { event: "Agent Plugin: Copy", kind: "example_prompt" },
+    trackEvent: {
+      event: AnalyticsEventName.AgentPluginCopy,
+      kind: AgentPluginKind.ExamplePrompt,
+    },
   },
 ];
 
@@ -64,7 +74,9 @@ const VCWorkflow = () => {
       <div className="mt-12 text-center">
         <Link
           to="/docs/quick-start"
-          {...trackEventAttributes({ event: "Get Started: Click" })}
+          {...trackEventAttributes({
+            event: AnalyticsEventName.GetStartedClick,
+          })}
         >
           <button className={buttonClass}>
             <Terminal size={16} />

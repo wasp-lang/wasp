@@ -1,10 +1,11 @@
 import classNames from "classnames";
 import { useState, type FormEvent } from "react";
 import {
+  AnalyticsEventName,
   getPlacement,
+  NewsletterErrorStatus,
+  Placement,
   track,
-  type NewsletterErrorStatus,
-  type Placement,
 } from "../lib/analytics";
 
 const createNewEmailSubscriberApiEndpoint =
@@ -12,9 +13,9 @@ const createNewEmailSubscriberApiEndpoint =
 
 // Do not rename these values: Loops stores them on each new contact.
 const LOOPS_SOURCE_BY_PLACEMENT: Partial<Record<Placement, string>> = {
-  newsletter: "web-homepage",
-  footer: "web-footer",
-  post_card: "web-post",
+  [Placement.Newsletter]: "web-homepage",
+  [Placement.Footer]: "web-footer",
+  [Placement.PostCard]: "web-post",
 };
 
 const SUCCESS_MESSAGE = "Thank you for subscribing! 🙏";
@@ -73,17 +74,19 @@ const SubscribeForm = ({
         },
       });
     } catch (error) {
-      track(form, "Newsletter: Error", { status: "network" });
+      track(form, AnalyticsEventName.NewsletterError, {
+        status: NewsletterErrorStatus.Network,
+      });
       setMessage(ERROR_MESSAGE);
       return;
     }
 
     const result = await response.json().catch(() => null);
     if (response.ok && result?.success) {
-      track(form, "Newsletter: Signup", {});
+      track(form, AnalyticsEventName.NewsletterSignup, {});
       setMessage(SUCCESS_MESSAGE);
     } else {
-      track(form, "Newsletter: Error", {
+      track(form, AnalyticsEventName.NewsletterError, {
         status: getErrorStatus(response.status),
       });
       setMessage(ERROR_MESSAGE);
@@ -136,12 +139,12 @@ const SubscribeForm = ({
 
 function getErrorStatus(httpStatus: number): NewsletterErrorStatus {
   if (httpStatus === 429) {
-    return "429";
+    return NewsletterErrorStatus.TooManyRequests;
   }
   if (httpStatus >= 500 && httpStatus < 600) {
-    return "5xx";
+    return NewsletterErrorStatus.ServerError;
   }
-  return "other";
+  return NewsletterErrorStatus.Other;
 }
 
 export default SubscribeForm;

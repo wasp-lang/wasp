@@ -1,6 +1,6 @@
 import Link from "@docusaurus/Link";
 import { Star, Terminal } from "react-feather";
-import { trackEventAttributes } from "../../lib/analytics";
+import { AnalyticsEventName, trackEventAttributes } from "../../lib/analytics";
 import { InstallBlock, VCSection } from "./vcWrappers";
 
 const VCFinalCTA = () => {
@@ -33,7 +33,9 @@ const VCFinalCTA = () => {
         <div className="flex items-center justify-center gap-3">
           <Link
             to="/docs/quick-start"
-            {...trackEventAttributes({ event: "Get Started: Click" })}
+            {...trackEventAttributes({
+              event: AnalyticsEventName.GetStartedClick,
+            })}
           >
             <button className={primaryBtnClass}>
               <Terminal size={16} />

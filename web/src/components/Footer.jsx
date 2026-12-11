@@ -1,6 +1,6 @@
 import Link from "@docusaurus/Link";
 
-import { trackPlacementAttributes } from "../lib/analytics";
+import { Placement, trackPlacementAttributes } from "../lib/analytics";
 import { COOKIE_SETTINGS_ATTRIBUTE } from "../lib/cookie-consent";
 import SectionContainer from "./Layouts/SectionContainer";
 import SubscribeForm from "./SubscribeForm";
@@ -90,7 +90,10 @@ const Segment = ({ title, links }) => (
 
 const Footer = () => {
   return (
-    <footer className="border-t" {...trackPlacementAttributes("footer")}>
+    <footer
+      className="border-t"
+      {...trackPlacementAttributes(Placement.Footer)}
+    >
       <SectionContainer>
         <div className="grid grid-cols-1 gap-8 xl:grid xl:grid-cols-3">
           {/* cols with links */}

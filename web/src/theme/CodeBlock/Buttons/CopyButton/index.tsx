@@ -1,5 +1,5 @@
 import type { WrapperProps } from "@docusaurus/types";
-import { trackDeclaredCopy } from "@site/src/lib/analytics";
+import { CopyMethod, trackDeclaredCopy } from "@site/src/lib/analytics";
 import CopyButton from "@theme-original/CodeBlock/Buttons/CopyButton";
 import type CopyButtonType from "@theme/CodeBlock/Buttons/CopyButton";
 import { type ReactNode } from "react";
@@ -11,7 +11,7 @@ export default function CopyButtonWrapper(props: Props): ReactNode {
     <span
       className="contents"
       onClickCapture={(event) =>
-        trackDeclaredCopy(event.currentTarget, "button")
+        trackDeclaredCopy(event.currentTarget, CopyMethod.Button)
       }
     >
       <CopyButton {...props} />
