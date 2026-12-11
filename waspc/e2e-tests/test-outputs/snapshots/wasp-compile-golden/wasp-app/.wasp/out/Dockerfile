@@ -31,9 +31,7 @@ FROM base AS server-builder
 # `python3` fixes the issue.
 RUN apk add --no-cache python3 build-base libtool autoconf automake
 WORKDIR /app
-COPY --link package.json package-lock.json ./
-# Unreleased Wasp npm packages, which the project depends on through tarballs.
-COPY --link dev-packages/ .wasp/out/dev-packages/
+COPY --link package.json package-lock.json .wasp-dev-*.tgz ./
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills npm's cache, so the
 # second one doesn't download the packages again.
