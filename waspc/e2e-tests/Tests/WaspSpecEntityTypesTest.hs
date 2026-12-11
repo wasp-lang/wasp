@@ -9,8 +9,9 @@ import ShellCommands
     appendToPrismaFile,
     assertCommandFailsWith,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
-    installOptionalFeaturePackagesCommand,
+    installOptionalFeaturePackages,
     replaceMainWaspTsFile,
     waspCliCompile,
   )
@@ -69,10 +70,10 @@ waspSpecEntityTypesTest =
     ]
   where
     compileWaspMainTsFiles :: ShellCommandBuilder WaspProjectContext ShellCommand
-    compileWaspMainTsFiles = return "npx tsc --noEmit -p tsconfig.wasp.json"
+    compileWaspMainTsFiles = executePackageBinary "tsc" ["--noEmit", "-p", "tsconfig.wasp.json"]
 
     installAuthPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
-    installAuthPackages = return $ installOptionalFeaturePackagesCommand [authNpmDeps]
+    installAuthPackages = installOptionalFeaturePackages [authNpmDeps]
 
     prismaUserModel :: T.Text
     prismaUserModel =

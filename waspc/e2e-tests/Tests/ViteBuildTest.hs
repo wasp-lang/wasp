@@ -11,6 +11,7 @@ import ShellCommands
     appendToFile,
     assertCommandFails,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
     setWaspDbToPSQL,
     waspCliBuild,
@@ -95,7 +96,7 @@ viteBuildTest =
         ]
 
     viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
-    viteBuild = return "npx vite build"
+    viteBuild = executePackageBinary "vite" ["build"]
 
     viteBuildWithApiUrl :: ShellCommandBuilder WaspProjectContext ShellCommand
     viteBuildWithApiUrl = appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild

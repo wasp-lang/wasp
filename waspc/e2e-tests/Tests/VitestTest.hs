@@ -7,9 +7,12 @@ import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
     WaspProjectContext (..),
+    addDevelopmentPackages,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
+    updatePackageJson,
     useDevWaspNpmPackages,
     waspCliCompile,
     writeToFile,
@@ -42,7 +45,7 @@ vitestTest =
                   -- dependencies are installed.
                   writeProjectFile [relfile|src/TaskList.test.tsx|] taskListTestTsx,
                   waspCliCompile,
-                  return "npx vitest run"
+                  executePackageBinary "vitest" ["run"]
                 ]
             ]
         )
@@ -52,10 +55,10 @@ vitestTest =
     -- the project lists it and we point it at its tarball.
     addDevWaspTestUtilsPackage :: ShellCommandBuilder WaspProjectContext ShellCommand
     addDevWaspTestUtilsPackage =
-      ("npm pkg set 'devDependencies.@wasp/test-utils=*' && " ++) <$> useDevWaspNpmPackages
+      ((updatePackageJson [] ".devDependencies[\"@wasp/test-utils\"] = \"*\"" ++ " && ") ++) <$> useDevWaspNpmPackages
 
     installTestingLibraries :: ShellCommandBuilder WaspProjectContext ShellCommand
-    installTestingLibraries = return "npm install -D vitest jsdom @testing-library/react msw"
+    installTestingLibraries = addDevelopmentPackages ["vitest", "jsdom", "@testing-library/react", "msw"]
 
     writeProjectFile :: Path' (Rel WaspProjectDir) File' -> T.Text -> ShellCommandBuilder WaspProjectContext ShellCommand
     writeProjectFile fileInProject content = do

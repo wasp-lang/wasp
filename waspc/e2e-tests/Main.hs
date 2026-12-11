@@ -1,16 +1,18 @@
 import Control.Concurrent (getNumCapabilities)
+import Data.List (intercalate)
 {- HLINT ignore "Avoid restricted function" -}
 
 import FileSystem (devWaspNpmPackagesDirInWaspcDir, getWaspcDirPath, waspCliDevToolInWaspcDir)
-import SnapshotTest (testTreeFromSnapshotTest)
+import SnapshotTest (SnapshotTest, getSnapshotTestPackageManagers, testTreeFromSnapshotTest)
 import StrongPath ((</>))
 import qualified StrongPath as SP
 import System.Environment (lookupEnv, setEnv)
 import System.FilePath (dropTrailingPathSeparator)
 import System.Info (os)
 import System.Process (callCommand)
-import Test (testTreeFromTest)
-import Test.Tasty (TestTree, defaultMain, testGroup)
+import Test (Test, testTreeFromTest)
+import Test.Tasty (TestTree, defaultMain, inOrderTestGroup, testGroup)
+import TestPackageManagers (getSelectedPackageManagers, selectedPackageManagersEnvVarName)
 import Tests.IncrementalTypeCheckingTest (incrementalTypeCheckingTest)
 import Tests.SdkPackageExportsTest (makeSdkPackageExportsTestTree)
 import Tests.ServerTypeCheckingTest (serverTypeCheckingTest)
@@ -43,6 +45,7 @@ import Tests.WaspVersionTest (waspVersionTest)
 import Text.Read (readMaybe)
 import UnliftIO.Async (pooledMapConcurrentlyN)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName)
+import Wasp.Node.PackageManager (PackageManager (..))
 
 main :: IO ()
 main = do
@@ -66,7 +69,7 @@ ensureE2eTestsEnvironment = do
     setEnvIfUnset name value = lookupEnv name >>= maybe (setEnv name value) (const $ return ())
 
 -- | Builds the dev Wasp CLI once, serially, before the snapshot tests start
--- invoking it concurrently (via 'pooledMapConcurrentlyN' in 'e2eTests').
+-- invoking it concurrently (via 'pooledMapConcurrentlyN' in 'makeSnapshotTestTrees').
 --
 -- The dev CLI runs through `cabal run`, and Cabal does not support several
 -- concurrent invocations sharing a single `dist-newstyle`: if the first build
@@ -82,67 +85,96 @@ warmUpWaspCli = callCommand "$WASP_CLI_CMD version >/dev/null 2>&1" -- We don't 
 --       See: github.com/wasp-lang/wasp/issues/3404
 e2eTests :: IO TestTree
 e2eTests = do
-  maxConcurrentSnapshotBuilds <- getMaxConcurrentSnapshotBuilds
-  putStrLn $ "Preparing snapshot tests with up to " ++ show maxConcurrentSnapshotBuilds ++ " concurrent build(s). Override with WASP_E2E_TEST_MAX_JOBS."
-  snapshotTestTrees <-
-    pooledMapConcurrentlyN
-      maxConcurrentSnapshotBuilds
-      testTreeFromSnapshotTest
-      [ waspNewSnapshotTest,
-        waspCompileSnapshotTest,
-        waspBuildSnapshotTest,
-        waspMigrateSnapshotTest,
-        kitchenSinkSnapshotTest
-      ]
-  shellTestTrees <-
-    mapM
-      testTreeFromTest
-      [ -- general Wasp commads
-        waspNewTest,
-        waspTelemetryTest,
-        waspCompletionTest,
-        waspVersionTest,
-        -- Wasp project commands
-        waspCompileTest,
-        waspStartTest,
-        -- NOTE(Franjo): The following tests have the `FIXME` comment because they
-        -- are long running processes, which we haven't implmemented support for yet.
-        -- These will be fixed as part of the refactor to pure Haskell tests.
-        waspBuildTest,
-        waspTsSpecNodeEnvTest,
-        viteBuildTest,
-        viteConfigTest,
-        vitestTest,
-        -- FIXME: waspBuildStartTest,
-        waspCleanTest,
-        waspProjectLockTest,
-        waspNpmPackageAvailableTest,
-        waspShowTest,
-        waspDockerfileTest,
-        -- FIXME: waspStudioTest,
-        -- Wasp project db commands
-        waspDbStartTest,
-        -- FIXME: waspDbStudioTest,
-        waspDbSeedTest,
-        waspDbResetTest,
-        waspDbMigrateDevTest,
-        waspSpecEntityTypesTest,
-        incrementalTypeCheckingTest,
-        serverTypeCheckingTest
-      ]
+  -- Comes first so that a bad package manager selection fails before the
+  -- snapshot tests get prepared.
+  shellTestTrees <- makeShellTestTreesPerPackageManager
+  snapshotTestTrees <- makeSnapshotTestTrees
   sdkPackageExportsTestTree <- makeSdkPackageExportsTestTree
 
   return $
     testGroup
       "E2E tests"
       [ testGroup "Snapshot Tests" snapshotTestTrees,
-        testGroup "Shell tests" shellTestTrees,
+        -- One package manager after another: their test cases share ports and
+        -- Docker container names.
+        inOrderTestGroup "Shell tests" shellTestTrees,
         testGroup "Tests" [sdkPackageExportsTestTree]
       ]
 
+-- | The snapshot tests are the same in every run: the package managers
+-- selected for the shell tests don't affect them.
+makeSnapshotTestTrees :: IO [TestTree]
+makeSnapshotTestTrees = do
+  maxConcurrentSnapshotBuilds <- getMaxConcurrentSnapshotBuilds
+  putStrLn $ "Preparing snapshot tests with up to " ++ show maxConcurrentSnapshotBuilds ++ " concurrent build(s). Override with WASP_E2E_TEST_MAX_JOBS."
+  pooledMapConcurrentlyN
+    maxConcurrentSnapshotBuilds
+    (uncurry testTreeFromSnapshotTest)
+    [ (packageManager, snapshotTest)
+    | snapshotTest <- snapshotTests,
+      packageManager <- getSnapshotTestPackageManagers snapshotTest
+    ]
+
+-- | One group of all the shell tests for each selected package manager, with
+-- the test apps created and run with it.
+makeShellTestTreesPerPackageManager :: IO [TestTree]
+makeShellTestTreesPerPackageManager = do
+  packageManagers <- getSelectedPackageManagers
+  putStrLn $ "Running the shell tests with " ++ intercalate ", " (map (.executableName) packageManagers) ++ ". Override with " ++ selectedPackageManagersEnvVarName ++ "."
+  mapM makeShellTestTree packageManagers
+  where
+    makeShellTestTree :: PackageManager -> IO TestTree
+    makeShellTestTree packageManager =
+      testGroup packageManager.executableName <$> mapM (testTreeFromTest packageManager) shellTests
+
+snapshotTests :: [SnapshotTest]
+snapshotTests =
+  [ waspNewSnapshotTest,
+    waspCompileSnapshotTest,
+    waspBuildSnapshotTest,
+    waspMigrateSnapshotTest,
+    kitchenSinkSnapshotTest
+  ]
+
+shellTests :: [Test]
+shellTests =
+  [ -- general Wasp commads
+    waspNewTest,
+    waspTelemetryTest,
+    waspCompletionTest,
+    waspVersionTest,
+    -- Wasp project commands
+    waspCompileTest,
+    waspStartTest,
+    -- NOTE(Franjo): The following tests have the `FIXME` comment because they
+    -- are long running processes, which we haven't implmemented support for yet.
+    -- These will be fixed as part of the refactor to pure Haskell tests.
+    waspBuildTest,
+    waspTsSpecNodeEnvTest,
+    viteBuildTest,
+    viteConfigTest,
+    vitestTest,
+    -- FIXME: waspBuildStartTest,
+    waspCleanTest,
+    waspProjectLockTest,
+    waspNpmPackageAvailableTest,
+    waspShowTest,
+    waspDockerfileTest,
+    -- FIXME: waspStudioTest,
+    -- Wasp project db commands
+    waspDbStartTest,
+    -- FIXME: waspDbStudioTest,
+    waspDbSeedTest,
+    waspDbResetTest,
+    waspDbMigrateDevTest,
+    waspSpecEntityTypesTest,
+    incrementalTypeCheckingTest,
+    serverTypeCheckingTest
+  ]
+
 -- | How many snapshot tests we prepare concurrently.
 --
--- Each snapshot test shells out to Node tooling (`npm install`, `tsc`,
+-- Each snapshot test shells out to Node tooling (`pnpm install`, `tsc`,
 -- `vite build`, ...) that already parallelizes across every core, so preparing
 -- all of them at once oversubscribes the CPU. We therefore cap the fan-out.
 --

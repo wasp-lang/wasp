@@ -57,7 +57,7 @@ shell = "bash -c"
 run = 'cabal test waspc-tests --test-option=--hide-successes --test-option=--pattern="$usage_pattern"'
 
 ["test:waspc:e2e"]
-description = "Executes only cli e2e tests. Builds the project first if needed."
+description = "Executes only cli e2e tests. Builds the project first if needed. The snapshot tests are always the same. The other tests run with pnpm, or with the package managers in WASP_E2E_TEST_PACKAGE_MANAGERS (e.g. `pnpm,npm`, or `all`)."
 dir = "waspc"
 env.WASP_CLI_CMD = "{{vars.wasp_cli_dev}}"
 run = "cabal test waspc-e2e-tests --test-option=--hide-successes"

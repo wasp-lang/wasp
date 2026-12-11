@@ -1,16 +1,19 @@
 module Tests.WaspNewTest (waspNewTest) where
 
+import Control.Monad.Reader (asks)
+import Data.List (intercalate)
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
-    WaspProjectContext,
+    TestContext (..),
+    WaspProjectContext (..),
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
     createTestWaspProject,
-    createTestWaspProjectWithPackageManager,
     inTestWaspProjectDir,
+    runWaspScriptCommandText,
     waspCliCompile,
-    waspCliNew,
+    waspCliNewWithPackageManagerName,
     waspCliNewWithPipedAnswersFails,
   )
 import StrongPath (Dir, File, Path', Rel, (</>))
@@ -18,7 +21,8 @@ import qualified StrongPath as SP
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (basicStarterTemplate, minimalStarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbRootDirInGeneratedAppDir)
-import Wasp.Node.PackageManager (pnpmPackageManager)
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
+import Wasp.Node.PackageManager.PackageManager (ProjectRootDir)
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Db.Dev.Sqlite (devDbFileInDbRootDir)
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
@@ -31,18 +35,9 @@ waspNewTest =
         "create-minimal"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
-              inTestWaspProjectDir [assertDirectoryDoesNotExist dbMigrationsDirInWaspProjectDir]
-            ]
-        ),
-      TestCase
-        "create-minimal-with-pnpm"
-        ( sequence
-            [ createTestWaspProjectWithPackageManager pnpmPackageManager minimalStarterTemplate,
               inTestWaspProjectDir
-                [ return "[ -f pnpm-workspace.yaml ]",
-                  return "[ -f pnpm-lock.yaml ]",
-                  return "[ ! -f .npmrc ]",
-                  return "[ ! -f package-lock.json ]",
+                [ assertDirectoryDoesNotExist dbMigrationsDirInWaspProjectDir,
+                  assertProjectIsSetUpForItsPackageManager,
                   waspCliCompile
                 ]
             ]
@@ -71,9 +66,11 @@ waspNewTest =
       TestCase
         "create-basic-leaves-database-from-environment-alone"
         ( sequence
-            [ assertCommandOutputContainsAll
-                (("DATABASE_URL=file:./unrelated.db " ++) <$> createTestWaspProject basicStarterTemplate)
-                ["Migration skipped", "npm run wasp -- db migrate-dev"],
+            [ do
+                packageManager <- asks (.waspProjectContext.packageManager)
+                assertCommandOutputContainsAll
+                  (("DATABASE_URL=file:./unrelated.db " ++) <$> createTestWaspProject basicStarterTemplate)
+                  ["Migration skipped", runWaspScriptCommandText packageManager ["db", "migrate-dev"]],
               inTestWaspProjectDir [assertDirectoryDoesNotExist dbMigrationsDirInWaspProjectDir]
             ]
         ),
@@ -90,8 +87,24 @@ waspNewTest =
         --   (sequence [waspCliNewWithPipedAnswersFails "wasp-app" SaaS])
     ]
   where
-    waspCliNewWithPackageManagerName packageManagerName appName starterTemplate =
-      (++ " --package-manager " ++ packageManagerName) <$> waspCliNew appName starterTemplate
+    -- The project has the lockfile and the config files of its package
+    -- manager, and no lockfile of another one.
+    assertProjectIsSetUpForItsPackageManager :: ShellCommandBuilder WaspProjectContext ShellCommand
+    assertProjectIsSetUpForItsPackageManager = do
+      packageManager <- asks (.packageManager)
+      let otherPackageManagers = filter (/= packageManager) supportedPackageManagers
+      return
+        $ intercalate " && "
+        $ [assertAnyProjectRootFileExists packageManager.lockfiles]
+          ++ map (assertAnyProjectRootFileExists . (: [])) packageManager.configFiles
+          ++ map assertProjectRootFileDoesNotExist (concatMap (.lockfiles) otherPackageManagers)
+
+    assertAnyProjectRootFileExists :: [Path' (Rel ProjectRootDir) (File f)] -> ShellCommand
+    assertAnyProjectRootFileExists files =
+      "(" ++ intercalate " || " ["[ -f '" ++ SP.fromRelFile file ++ "' ]" | file <- files] ++ ")"
+
+    assertProjectRootFileDoesNotExist :: Path' (Rel ProjectRootDir) (File f) -> ShellCommand
+    assertProjectRootFileDoesNotExist file = "[ ! -f '" ++ SP.fromRelFile file ++ "' ]"
 
     devDbFileInWaspProjectDir =
       generatedAppDirInWaspProjectDir </> dbRootDirInGeneratedAppDir </> devDbFileInDbRootDir

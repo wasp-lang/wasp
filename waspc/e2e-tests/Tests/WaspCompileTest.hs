@@ -1,6 +1,7 @@
 module Tests.WaspCompileTest (waspCompileTest) where
 
-import Control.Monad.Reader (ask)
+import Control.Monad.Reader (ask, asks)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands
@@ -12,7 +13,9 @@ import ShellCommands
     assertCommandFailsWith,
     createTestWaspProject,
     inTestWaspProjectDir,
+    installDependencies,
     replaceMainWaspTsFile,
+    updatePackageJson,
     waspCliCompile,
     writeToFile,
   )
@@ -22,6 +25,7 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
 import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.Node.PackageManager (DependencyType (..), makeAddPackagesCommand, showPackageManagerCommand)
 
 waspCompileTest :: Test
 waspCompileTest =
@@ -104,15 +108,17 @@ waspCompileTest =
               inTestWaspProjectDir
                 [ appendToPrismaFile prismaUserModel,
                   replaceMainWaspTsFile mainWaspTsWithAuth,
-                  assertCommandFailsWith
-                    "npm install \"lucia@"
-                    waspCliCompile,
+                  do
+                    packageManager <- asks (.packageManager)
+                    assertCommandFailsWith
+                      (showPackageManagerCommand (makeAddPackagesCommand packageManager RuntimeDependency ["\"lucia@"]))
+                      waspCliCompile,
                   -- Lists the auth packages without installing them.
-                  return $ unwords $ "npm pkg set" : map listInDependencies (dependencies authNpmDeps),
+                  return $ updatePackageJson [] $ intercalate " | " $ map listInDependencies (dependencies authNpmDeps),
                   assertCommandFailsWith
                     "not installed: lucia"
                     waspCliCompile,
-                  return "npm install",
+                  installDependencies,
                   waspCliCompile
                 ]
             ]
@@ -120,7 +126,7 @@ waspCompileTest =
     ]
   where
     listInDependencies :: Npm.Dependency.Dependency -> String
-    listInDependencies dep = "'dependencies." ++ Npm.Dependency.name dep ++ "=" ++ Npm.Dependency.version dep ++ "'"
+    listInDependencies dep = ".dependencies[" ++ show (Npm.Dependency.name dep) ++ "] = " ++ show (Npm.Dependency.version dep)
 
     waspCliCompileFails :: ShellCommand
     waspCliCompileFails = "! $WASP_CLI_CMD compile"

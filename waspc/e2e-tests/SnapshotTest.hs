@@ -3,6 +3,8 @@
 module SnapshotTest
   ( SnapshotTest,
     makeSnapshotTest,
+    makeSnapshotTestWithPackageManagerFiles,
+    getSnapshotTestPackageManagers,
     testTreeFromSnapshotTest,
   )
 where
@@ -21,39 +23,89 @@ import FileSystem
     SnapshotFileListManifestFile,
     SnapshotType (..),
     TestLogFile,
+    getSnapshotName,
     getSnapshotsDir,
     snapshotDirInSnapshotsDir,
     snapshotFileListManifestFileInSnapshotDir,
     snapshotLogFileInSnapshotsDir,
   )
 import ShellCommands (ShellCommand, ShellCommandBuilder, SnapshotTestContext (..), WaspProjectContext (..), buildShellCommand, (~&&))
-import StrongPath (Abs, Dir, File, Path', parseRelDir, (</>))
+import StrongPath (Abs, Dir, File, Path', Rel, reldir, (</>))
 import qualified StrongPath as SP
 import System.Directory (doesFileExist)
 import System.Directory.Recursive (getDirFiltered)
 import System.Exit (ExitCode (..))
 import System.FilePath (equalFilePath, isExtensionOf, makeRelative, splitDirectories, takeFileName)
+import qualified System.FilePath as FP
 import System.Process (CreateProcess (..), StdStream (..), callCommand, createProcess, interruptProcessGroupOf, shell, waitForProcess)
 import Test.Tasty (TestTree, testGroup)
 import Test.Tasty.Golden (goldenVsFileDiff)
 import TestLogging (formatCommandFailure, openLogForCommand)
+import TestPackageManagers (defaultTestPackageManager)
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
+import Wasp.Project.Common (WaspProjectDir)
 
 data SnapshotTest = SnapshotTest
   { name :: String,
-    shellCommandBuilder :: ShellCommandBuilder SnapshotTestContext [ShellCommand]
+    shellCommandBuilder :: ShellCommandBuilder SnapshotTestContext [ShellCommand],
+    hasPackageManagerFilesSnapshots :: Bool
   }
 
 makeSnapshotTest :: String -> [ShellCommandBuilder SnapshotTestContext ShellCommand] -> SnapshotTest
 makeSnapshotTest name shellCommandBuilders =
   SnapshotTest
     { name,
-      shellCommandBuilder = sequence shellCommandBuilders
+      shellCommandBuilder = sequence shellCommandBuilders,
+      hasPackageManagerFilesSnapshots = False
     }
+
+-- | Like 'makeSnapshotTest', but the test also has a small golden snapshot
+-- for each package manager other than the default one. It holds only the
+-- files that differ between package managers.
+makeSnapshotTestWithPackageManagerFiles :: String -> [ShellCommandBuilder SnapshotTestContext ShellCommand] -> SnapshotTest
+makeSnapshotTestWithPackageManagerFiles name shellCommandBuilders =
+  (makeSnapshotTest name shellCommandBuilders) {hasPackageManagerFilesSnapshots = True}
+
+-- | The package managers a snapshot test always runs with: the default one,
+-- and for a test with small package manager snapshots every other one too.
+getSnapshotTestPackageManagers :: SnapshotTest -> [PackageManager]
+getSnapshotTestPackageManagers snapshotTest =
+  defaultTestPackageManager
+    : [ packageManager
+      | snapshotTest.hasPackageManagerFilesSnapshots,
+        packageManager <- supportedPackageManagers,
+        packageManager /= defaultTestPackageManager
+      ]
 
 -- | Prepares a 'SnapshotTest' (executing shell commands and generating snapshots),
 --  and then creates a test tree for comparing the generated files to the "golden" (expected) versions.
-testTreeFromSnapshotTest :: SnapshotTest -> IO TestTree
-testTreeFromSnapshotTest = fmap createSnapshotTestTree . prepareSnapshotTestData
+testTreeFromSnapshotTest :: PackageManager -> SnapshotTest -> IO TestTree
+testTreeFromSnapshotTest packageManager = fmap createSnapshotTestTree . prepareSnapshotTestData packageManager
+
+-- | The full golden snapshots hold what the default package manager produces.
+-- For another one, only the files that the package manager decides are compared.
+data SnapshotComparison = CompareAllFiles | ComparePackageManagerFiles
+
+getSnapshotComparison :: PackageManager -> SnapshotComparison
+getSnapshotComparison packageManager
+  | packageManager == defaultTestPackageManager = CompareAllFiles
+  | otherwise = ComparePackageManagerFiles
+
+isComparedSnapshotFile :: SnapshotComparison -> Path' Abs (Dir SnapshotDir) -> Path' Abs (File SnapshotFile) -> Bool
+isComparedSnapshotFile comparison snapshotDir snapshotFile = case comparison of
+  CompareAllFiles -> True
+  ComparePackageManagerFiles -> fileInSnapshotDir `elem` (manifestFileInSnapshotDir : packageManagerFilesInSnapshotDir)
+  where
+    fileInSnapshotDir = makeRelative (SP.fromAbsDir snapshotDir) (SP.fromAbsFile snapshotFile)
+    manifestFileInSnapshotDir = SP.fromRelFile snapshotFileListManifestFileInSnapshotDir
+
+    packageManagerFilesInSnapshotDir =
+      map (SP.fromRelDir waspProjectDirInSnapshotDir FP.</>) $
+        ["package.json", "README.md", "AGENTS.md", ".npmrc", ".wasp/out/Dockerfile"]
+          ++ concatMap (\packageManager -> map SP.fromRelFile $ packageManager.configFiles ++ packageManager.lockfiles) supportedPackageManagers
+
+waspProjectDirInSnapshotDir :: Path' (Rel SnapshotDir) (Dir WaspProjectDir)
+waspProjectDirInSnapshotDir = [reldir|wasp-app|]
 
 -- | Data needed to create a snapshot test tree.
 data SnapshotTestData = SnapshotTestData
@@ -63,22 +115,24 @@ data SnapshotTestData = SnapshotTestData
     currentSnapshotFilesForContentCheck :: [Path' Abs (File SnapshotFile)]
   }
 
-prepareSnapshotTestData :: SnapshotTest -> IO SnapshotTestData
-prepareSnapshotTestData snapshotTest = do
+prepareSnapshotTestData :: PackageManager -> SnapshotTest -> IO SnapshotTestData
+prepareSnapshotTestData packageManager snapshotTest = do
   snapshotsDir <- getSnapshotsDir
-  let goldenSnapshotDir = snapshotsDir </> snapshotDirInSnapshotsDir snapshotTest.name Golden
-      currentSnapshotDir = snapshotsDir </> snapshotDirInSnapshotsDir snapshotTest.name Current
+  let snapshotName = getSnapshotName packageManager snapshotTest.name
+      comparison = getSnapshotComparison packageManager
+      goldenSnapshotDir = snapshotsDir </> snapshotDirInSnapshotsDir snapshotName Golden
+      currentSnapshotDir = snapshotsDir </> snapshotDirInSnapshotsDir snapshotName Current
       currentSnapshotFileListManifestFile = currentSnapshotDir </> snapshotFileListManifestFileInSnapshotDir
-      logFile = snapshotsDir </> snapshotLogFileInSnapshotsDir snapshotTest.name
+      logFile = snapshotsDir </> snapshotLogFileInSnapshotsDir snapshotName
 
   setupSnapshotTestEnvironment currentSnapshotDir goldenSnapshotDir
-  executeSnapshotTestCommand snapshotTest currentSnapshotDir logFile
-  generateSnapshotFileListManifest currentSnapshotDir currentSnapshotFileListManifestFile
-  currentSnapshotFilesForContentCheck <- getNormalizedSnapshotFilesForContentCheck currentSnapshotDir
+  executeSnapshotTestCommand packageManager snapshotTest currentSnapshotDir logFile
+  generateSnapshotFileListManifest comparison currentSnapshotDir currentSnapshotFileListManifestFile
+  currentSnapshotFilesForContentCheck <- getNormalizedSnapshotFilesForContentCheck comparison currentSnapshotDir
 
   return
     SnapshotTestData
-      { name = snapshotTest.name,
+      { name = snapshotName,
         currentSnapshotDir,
         goldenSnapshotDir,
         currentSnapshotFilesForContentCheck
@@ -100,12 +154,11 @@ createSnapshotTestTree snapshotTestData =
 setupSnapshotTestEnvironment :: Path' Abs (Dir SnapshotDir) -> Path' Abs (Dir SnapshotDir) -> IO ()
 setupSnapshotTestEnvironment currentSnapshotDir goldenSnapshotDir = do
   callCommand $ "rm -rf " ++ SP.fromAbsDir currentSnapshotDir
-
   callCommand $ "mkdir " ++ SP.fromAbsDir currentSnapshotDir
   callCommand $ "mkdir -p " ++ SP.fromAbsDir goldenSnapshotDir
 
-executeSnapshotTestCommand :: SnapshotTest -> Path' Abs (Dir SnapshotDir) -> Path' Abs (File TestLogFile) -> IO ()
-executeSnapshotTestCommand snapshotTest snapshotDir logFile =
+executeSnapshotTestCommand :: PackageManager -> SnapshotTest -> Path' Abs (Dir SnapshotDir) -> Path' Abs (File TestLogFile) -> IO ()
+executeSnapshotTestCommand packageManager snapshotTest snapshotDir logFile =
   callCommandInProcessGroup fullCommand logFile snapshotTest.name
   where
     fullCommand :: ShellCommand
@@ -120,19 +173,22 @@ executeSnapshotTestCommand snapshotTest snapshotDir logFile =
     waspProjectContext :: WaspProjectContext
     waspProjectContext =
       WaspProjectContext
-        { waspProjectDir = snapshotDir </> (fromJust . parseRelDir $ "wasp-app"),
-          waspProjectName = "wasp-app"
+        { waspProjectDir = snapshotDir </> waspProjectDirInSnapshotDir,
+          waspProjectName = "wasp-app",
+          packageManager
         }
 
-generateSnapshotFileListManifest :: Path' Abs (Dir SnapshotDir) -> Path' Abs (File SnapshotFileListManifestFile) -> IO ()
-generateSnapshotFileListManifest snapshotDir snapshotFileListManifestFile =
+generateSnapshotFileListManifest :: SnapshotComparison -> Path' Abs (Dir SnapshotDir) -> Path' Abs (File SnapshotFileListManifestFile) -> IO ()
+generateSnapshotFileListManifest comparison snapshotDir snapshotFileListManifestFile =
   getSnapshotFilesForExistenceCheck >>= writeSnapshotFileListManifest
   where
     getSnapshotFilesForExistenceCheck :: IO [Path' Abs (File SnapshotFile)]
     getSnapshotFilesForExistenceCheck =
-      getDirFiltered (return . filterIgnoredFilePaths) (SP.fromAbsDir snapshotDir)
-        >>= filterM doesFileExist -- only files, no directories
-        >>= mapM SP.parseAbsFile
+      filter (isComparedSnapshotFile comparison snapshotDir)
+        <$> ( getDirFiltered (return . filterIgnoredFilePaths) (SP.fromAbsDir snapshotDir)
+                >>= filterM doesFileExist -- only files, no directories
+                >>= mapM SP.parseAbsFile
+            )
       where
         filterIgnoredFilePaths =
           keepUnlessMatched
@@ -152,17 +208,19 @@ generateSnapshotFileListManifest snapshotDir snapshotFileListManifestFile =
       where
         normalizeFile = makeRelative (SP.fromAbsDir snapshotDir) . SP.fromAbsFile
 
-getNormalizedSnapshotFilesForContentCheck :: Path' Abs (Dir SnapshotDir) -> IO [Path' Abs (File SnapshotFile)]
-getNormalizedSnapshotFilesForContentCheck snapshotDir = do
+getNormalizedSnapshotFilesForContentCheck :: SnapshotComparison -> Path' Abs (Dir SnapshotDir) -> IO [Path' Abs (File SnapshotFile)]
+getNormalizedSnapshotFilesForContentCheck comparison snapshotDir = do
   snapshotFiles <- getSnapshotFilesForContentCheck
   normalizeJsonFiles snapshotFiles
   return snapshotFiles
   where
     getSnapshotFilesForContentCheck :: IO [Path' Abs (File SnapshotFile)]
     getSnapshotFilesForContentCheck =
-      getDirFiltered (return . filterIgnoredFilePaths) (SP.fromAbsDir snapshotDir)
-        >>= filterM doesFileExist -- only files, no directories
-        >>= mapM SP.parseAbsFile
+      filter (isComparedSnapshotFile comparison snapshotDir)
+        <$> ( getDirFiltered (return . filterIgnoredFilePaths) (SP.fromAbsDir snapshotDir)
+                >>= filterM doesFileExist -- only files, no directories
+                >>= mapM SP.parseAbsFile
+            )
       where
         filterIgnoredFilePaths =
           keepUnlessMatched
@@ -175,7 +233,6 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
                   "dev.db-journal",
                   ".gitignore",
                   ".waspinfo",
-                  "package-lock.json",
                   "tsconfig.wasp.tsbuildinfo",
                   "tsconfig.src.tsbuildinfo",
                   "dist"
@@ -188,6 +245,7 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
                      isSubpathOf ".wasp/.projectlock",
                      isExtensionOf ".tgz"
                    ]
+                ++ map (isBasenameOf . SP.fromRelFile) (concatMap (.lockfiles) supportedPackageManagers)
             )
 
     -- Normalizes the JSON files that differ between machines. It reformats

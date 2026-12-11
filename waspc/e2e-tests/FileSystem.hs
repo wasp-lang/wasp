@@ -20,6 +20,7 @@ module FileSystem
     SnapshotFileListManifestFile,
     SnapshotFile,
     getSnapshotsDir,
+    getSnapshotName,
     snapshotDirInSnapshotsDir,
     snapshotDirInGitRootDir,
     snapshotLogFileInSnapshotsDir,
@@ -35,6 +36,8 @@ import StrongPath (Abs, Dir, File, File', Path', Rel, parseRelDir, parseRelFile,
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory)
 import System.FilePath (joinPath, takeFileName)
+import TestPackageManagers (defaultTestPackageManager)
+import Wasp.Node.PackageManager (PackageManager (..))
 import Wasp.Project (WaspProjectDir)
 
 data GitRootDir
@@ -88,14 +91,15 @@ data TestLogFile
 -- | A directory inside the 'TestOutputsDir' where outputs of a specific e2e test case are stored.
 data TestCaseDir
 
--- | Get the directory for a specific test case: test-outputs/{testName}/{testCaseName}
-getTestCaseDir :: String -> String -> IO (Path' Abs (Dir TestCaseDir))
-getTestCaseDir testName testCaseName = do
+-- | Get the directory for a specific test case: test-outputs/{packageManager}/{testName}/{testCaseName}
+getTestCaseDir :: PackageManager -> String -> String -> IO (Path' Abs (Dir TestCaseDir))
+getTestCaseDir packageManager testName testCaseName = do
   testOutputsDir <- getTestOutputsDir
-  return $ testOutputsDir </> testCaseDirInTestOutputsDir testName testCaseName
+  return $ testOutputsDir </> testCaseDirInTestOutputsDir packageManager testName testCaseName
 
-testCaseDirInTestOutputsDir :: String -> String -> Path' (Rel TestOutputsDir) (Dir TestCaseDir)
-testCaseDirInTestOutputsDir testName testCaseName = fromJust . parseRelDir $ joinPath [testName, testCaseName]
+testCaseDirInTestOutputsDir :: PackageManager -> String -> String -> Path' (Rel TestOutputsDir) (Dir TestCaseDir)
+testCaseDirInTestOutputsDir packageManager testName testCaseName =
+  fromJust . parseRelDir $ joinPath [packageManager.executableName, testName, testCaseName]
 
 testCaseLogFileInTestCaseDir :: Path' (Rel TestCaseDir) (File TestLogFile)
 testCaseLogFileInTestCaseDir = [relfile|output.log|]
@@ -113,9 +117,18 @@ data SnapshotsDir
 
 -- | The directory inside a 'SnapshotsDir' where a snapshot is stored.
 -- The snapshot is either a "golden" (expected) or a "current" (actual) snapshot.
--- It follows a @<snapshot-test-name>-<snapshot-type>@ naming convention.
--- e.g. @testName-golden@, @kitchen-sink-current@
+-- It follows a @<snapshot-name>-<snapshot-type>@ naming convention.
+-- e.g. @testName-golden@, @kitchen-sink-current@, @wasp-compile-npm-golden@
 data SnapshotDir
+
+-- | The snapshots of the default package manager go by the name of the
+-- snapshot test, and the ones of another package manager add its name to it.
+-- The snapshot dirs of all package managers are siblings, since
+-- 'gitRootFromSnapshotDir' counts on their depth.
+getSnapshotName :: PackageManager -> String -> String
+getSnapshotName packageManager snapshotTestName
+  | packageManager == defaultTestPackageManager = snapshotTestName
+  | otherwise = snapshotTestName ++ "-" ++ packageManager.executableName
 
 -- | Represent any file inside of a 'SnapshotDir'.
 data SnapshotFile
@@ -131,12 +144,12 @@ snapshotsDirInE2eTests :: Path' (Rel TestOutputsDir) (Dir SnapshotsDir)
 snapshotsDirInE2eTests = [reldir|snapshots|]
 
 snapshotDirInSnapshotsDir :: String -> SnapshotType -> Path' (Rel SnapshotsDir) (Dir SnapshotDir)
-snapshotDirInSnapshotsDir snapshotTestName snapshotType = (fromJust . parseRelDir) (snapshotTestName ++ "-" ++ show snapshotType)
+snapshotDirInSnapshotsDir snapshotName snapshotType = (fromJust . parseRelDir) (snapshotName ++ "-" ++ show snapshotType)
 
 -- | A log file for a snapshot test, kept as a sibling of the snapshot dir so
 -- it doesn't pollute the snapshot's file-list / content comparison against golden.
 snapshotLogFileInSnapshotsDir :: String -> Path' (Rel SnapshotsDir) (File TestLogFile)
-snapshotLogFileInSnapshotsDir snapshotTestName = fromJust . parseRelFile $ snapshotTestName ++ ".log"
+snapshotLogFileInSnapshotsDir snapshotName = fromJust . parseRelFile $ snapshotName ++ ".log"
 
 snapshotFileListManifestFileInSnapshotDir :: Path' (Rel SnapshotDir) (File SnapshotFileListManifestFile)
 snapshotFileListManifestFileInSnapshotDir = [relfile|snapshot-file-list.manifest|]
@@ -144,11 +157,11 @@ snapshotFileListManifestFileInSnapshotDir = [relfile|snapshot-file-list.manifest
 -- | Inverse of 'gitRootFromSnapshotDir'.
 -- NOTE: If you change this function, change the other one too.
 snapshotDirInGitRootDir :: String -> SnapshotType -> Path' (Rel GitRootDir) (Dir SnapshotDir)
-snapshotDirInGitRootDir snapshotTestName snapshotType =
+snapshotDirInGitRootDir snapshotName snapshotType =
   waspcDirInGitRootDir
     </> testsOutputsDirInWaspcDir
     </> snapshotsDirInE2eTests
-    </> snapshotDirInSnapshotsDir snapshotTestName snapshotType
+    </> snapshotDirInSnapshotsDir snapshotName snapshotType
 
 -- | Inverse of 'snapshotDirInGitRootDir'.
 -- NOTE: If you change this function, change the other one too.

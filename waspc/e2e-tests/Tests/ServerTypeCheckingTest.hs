@@ -9,8 +9,9 @@ import ShellCommands
     WaspProjectContext (..),
     appendToPrismaFile,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
-    installOptionalFeaturePackagesCommand,
+    installOptionalFeaturePackages,
     replaceMainWaspTsFile,
     setWaspDbToPSQL,
     waspCliCompile,
@@ -37,7 +38,7 @@ serverTypeCheckingTest =
                   appendToPrismaFile prismaTaskModel,
                   writeServerFeaturesFile,
                   replaceMainWaspTsFile serverFeaturesWithoutAuthMainWaspTs,
-                  installOptionalFeaturePackages,
+                  installJobsAndWebSocketsPackages,
                   waspCliCompile,
                   typeCheckServer
                 ]
@@ -45,11 +46,11 @@ serverTypeCheckingTest =
         )
     ]
   where
-    installOptionalFeaturePackages :: ShellCommandBuilder WaspProjectContext ShellCommand
-    installOptionalFeaturePackages = return $ installOptionalFeaturePackagesCommand [jobsNpmDeps, webSocketsNpmDeps]
+    installJobsAndWebSocketsPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
+    installJobsAndWebSocketsPackages = installOptionalFeaturePackages [jobsNpmDeps, webSocketsNpmDeps]
 
     typeCheckServer :: ShellCommandBuilder WaspProjectContext ShellCommand
-    typeCheckServer = return "(cd .wasp/out/server && npx tsc --build)"
+    typeCheckServer = executePackageBinary "tsc" ["--build", ".wasp/out/server"]
 
     prismaTaskModel :: T.Text
     prismaTaskModel =

@@ -710,7 +710,7 @@ test-suite waspc-e2e-tests
     neat-interpolation,
     process,
     strong-path,
-    tasty,
+    tasty ^>=1.5.4,
     tasty-golden ^>=2.3.6,
     tasty-hspec,
     text,
@@ -723,6 +723,7 @@ test-suite waspc-e2e-tests
     SnapshotTest
     Test
     TestLogging
+    TestPackageManagers
     Tests.IncrementalTypeCheckingTest
     Tests.SdkPackageExportsTest
     Tests.ServerTypeCheckingTest

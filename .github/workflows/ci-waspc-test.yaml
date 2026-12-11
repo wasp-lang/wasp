@@ -10,6 +10,14 @@ on:
         required: false
         type: string
         default: ""
+      e2e-package-managers:
+        description: >
+          Package managers to run the e2e shell tests with: a comma-separated
+          list (e.g. `pnpm,npm`), or `all`. The e2e snapshot tests don't depend
+          on it.
+        required: false
+        type: string
+        default: pnpm
   workflow_dispatch:
 
 env:
@@ -91,5 +99,7 @@ jobs:
         env:
           WASP_E2E_TESTS_SKIP_DOCKER: ${{ runner.os == 'macOS' && '1' || '' }}
           EXTRA_TOOLS: ${{ matrix.extra-tools }}
+          # A manual run has no inputs, and runs the shell tests with every package manager.
+          WASP_E2E_TEST_PACKAGE_MANAGERS: ${{ inputs.e2e-package-managers || 'all' }}
         run: |
           mise run ${EXTRA_TOOLS:+--tool "$EXTRA_TOOLS"} test:waspc:e2e

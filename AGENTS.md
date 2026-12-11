@@ -36,7 +36,7 @@ Key things to know:
 - Two-phase build: the TS packages build first, then Haskell. The Wasp apps in this repo (`examples/`) depend on them through the pnpm workspace. They also get packed into `waspc/.dev-packages/`, for the projects that `wasp-cli new` creates and the e2e test apps. The dev CLI copies the tarballs into such a project's root dir. Use `mise run build` for the full build.
 - Run the dev CLI with `mise run wasp-cli <args>`.
 - Toolchain versions are specified in `mise.toml`.
-- The repo is a pnpm workspace (`pnpm-workspace.yaml`). The example apps (`examples/`) are part of it. The e2e test apps are not.
+- The repo is a pnpm workspace (`pnpm-workspace.yaml`). The example apps (`examples/`) are part of it. The e2e test apps are not: each is its own project of the package manager its test runs with. The snapshot tests always use pnpm, plus a small snapshot for each other package manager. The other e2e tests use pnpm by default, and `WASP_E2E_TEST_PACKAGE_MANAGERS` chooses others.
 
 ## Code Conventions
 

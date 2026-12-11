@@ -176,9 +176,11 @@ waspStartTest =
         });
       |]
 
-    -- Kills the Vite dev server of this test case's project.
+    -- Kills the Vite dev server of this test case's project. npm and Bun link
+    -- the executable itself into `.bin`, while pnpm puts a script there that
+    -- runs it from the package's dir.
     crashWebApp :: ShellCommand
-    crashWebApp = "pkill -KILL -f \"$PWD/node_modules/.bin/vite\""
+    crashWebApp = "pkill -KILL -f \"$PWD/node_modules/.bin/(.*/vite/bin/)?vite\""
 
 -- | Runs `wasp start` in the background until the app is up, and then stops
 -- it with the given signal (e.g. @INT@). Checks that Wasp stops the processes

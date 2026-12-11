@@ -13,7 +13,7 @@ module ShellCommands
     appendToFile,
     replaceLineInFile,
     waspCliNewWithPipedAnswersFails,
-    waspCliNew,
+    waspCliNewWithPackageManagerName,
     waspCliCompletion,
     waspCliVersion,
     waspCliTelemetry,
@@ -39,8 +39,13 @@ module ShellCommands
     waspCliShowBuild,
     waspCliShowBuildJson,
     waspCliDeploy,
-    npmInstall,
-    installOptionalFeaturePackagesCommand,
+    installDependencies,
+    addDevelopmentPackages,
+    executePackageBinary,
+    runWaspScriptCommandText,
+    updatePackageJson,
+    makeStandalonePackageManagerProject,
+    installOptionalFeaturePackages,
     useDevWaspNpmPackages,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
@@ -57,7 +62,6 @@ module ShellCommands
     TestContext (..),
     inTestWaspProjectDir,
     createTestWaspProject,
-    createTestWaspProjectWithPackageManager,
     SnapshotTestContext (..),
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
@@ -65,23 +69,31 @@ module ShellCommands
   )
 where
 
-import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
+import Control.Monad.Reader (MonadReader (ask), Reader, asks, runReader)
 import qualified Data.ByteString.Base64 as B64
 import qualified Data.ByteString.Char8 as C8
 import Data.List (intercalate)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
-import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, fromRelFile, parent, (</>))
+import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, fromRelFile, parent, relfile, (</>))
 import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion (makePnpmWorkspaceFileContent)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
 import Wasp.Node.PackageManager
-  ( PackageManager (..),
+  ( DependencyType (..),
+    PackageManager (..),
+    bunPackageManager,
+    makeAddPackagesCommand,
+    makeInstallCommand,
+    makeRunScriptCommand,
     npmPackageManager,
+    pnpmPackageManager,
+    showPackageManagerCommand,
   )
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
@@ -175,13 +187,9 @@ waspCliNewWithPipedAnswersFails appName starterTemplate =
     $ return
     $ unwords ["printf", "\"" ++ appName ++ "\n" ++ show starterTemplate ++ "\n\""] ~| "$WASP_CLI_CMD new"
 
-waspCliNew :: String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
-waspCliNew appName starterTemplate =
-  return $ unwords ["$WASP_CLI_CMD", "new", appName, "-t", show starterTemplate]
-
-waspCliNewWithPackageManager :: PackageManager -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
-waspCliNewWithPackageManager packageManager appName starterTemplate =
-  (++ " --package-manager " ++ packageManager.executableName) <$> waspCliNew appName starterTemplate
+waspCliNewWithPackageManagerName :: String -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
+waspCliNewWithPackageManagerName packageManagerName appName starterTemplate =
+  return $ unwords ["$WASP_CLI_CMD", "new", appName, "-t", show starterTemplate, "--package-manager", packageManagerName]
 
 waspCliCompletion :: ShellCommandBuilder context ShellCommand
 waspCliCompletion = return "$WASP_CLI_CMD completion"
@@ -200,8 +208,15 @@ waspCliNews = return "$WASP_CLI_CMD news"
 -- | Context for commands which are run from inside of a Wasp app project.
 data WaspProjectContext = WaspProjectContext
   { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
-    waspProjectName :: String
+    waspProjectName :: String,
+    -- | The project is created with it, and the commands that go through a
+    -- package manager use it.
+    packageManager :: PackageManager
   }
+
+waspCliNew :: WaspProjectContext -> StarterTemplate -> ShellCommandBuilder context ShellCommand
+waspCliNew waspProjectContext =
+  waspCliNewWithPackageManagerName waspProjectContext.packageManager.executableName waspProjectContext.waspProjectName
 
 waspCliCompile :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliCompile = return "$WASP_CLI_CMD compile"
@@ -303,13 +318,54 @@ waspCliDockerfile = return "$WASP_CLI_CMD dockerfile"
 waspCliStudio :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliStudio = return "$WASP_CLI_CMD studio"
 
-npmInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
-npmInstall = return "npm install"
+installDependencies :: ShellCommandBuilder WaspProjectContext ShellCommand
+installDependencies = asks $ showPackageManagerCommand . makeInstallCommand . (.packageManager)
+
+addDevelopmentPackages :: [String] -> ShellCommandBuilder WaspProjectContext ShellCommand
+addDevelopmentPackages packageNames =
+  asks $ \context -> showPackageManagerCommand $ makeAddPackagesCommand context.packageManager DevelopmentDependency packageNames
+
+{- HLINT ignore executePackageBinary "Avoid npm and npx" -}
+
+-- | Runs the executable of a package that the project has installed, e.g. `tsc`.
+executePackageBinary :: String -> [String] -> ShellCommandBuilder WaspProjectContext ShellCommand
+executePackageBinary binaryName binaryArgs =
+  asks $ \context -> unwords $ executeCommand context.packageManager ++ binaryName : binaryArgs
+  where
+    executeCommand packageManager
+      | packageManager == npmPackageManager = ["npx"]
+      | packageManager == bunPackageManager = ["bunx"]
+      | otherwise = [packageManager.executableName, "exec"]
+
+-- | How Wasp tells the user to run a Wasp command through the project's `wasp` script.
+runWaspScriptCommandText :: PackageManager -> [String] -> String
+runWaspScriptCommandText packageManager = showPackageManagerCommand . makeRunScriptCommand packageManager "wasp"
+
+-- | Changes the project's package.json with a jq filter.
+updatePackageJson :: [String] -> String -> ShellCommand
+updatePackageJson jqArgs jqFilter =
+  unwords (["jq"] ++ jqArgs ++ ["'" ++ jqFilter ++ "'", "package.json", ">", "package.json.tmp"])
+    ~&& "mv package.json.tmp package.json"
+
+-- | A project copied out of the repo, e.g. an example, has no package manager
+-- files of its own. Under pnpm it would join the repo's workspace, since the
+-- test dir is inside the repo, so it gets its own workspace file, like the
+-- one `wasp new` writes.
+makeStandalonePackageManagerProject :: ShellCommandBuilder WaspProjectContext ShellCommand
+makeStandalonePackageManagerProject = do
+  context <- ask
+  if context.packageManager == pnpmPackageManager
+    then
+      writeToFile (context.waspProjectDir </> [relfile|pnpm-workspace.yaml|]) $
+        T.pack (makePnpmWorkspaceFileContent packagesAllowedToRunInstallScripts)
+    else return "true"
+  where
+    packagesAllowedToRunInstallScripts = ["@prisma/client", "@prisma/engines", "esbuild", "fsevents", "prisma"]
 
 -- | Installs the packages of the features, the way Wasp tells the user to.
-installOptionalFeaturePackagesCommand :: [OptionalFeatureNpmDeps] -> ShellCommand
-installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
-  intercalate " && " $ concatMap (makeAddNpmDepsCommands npmPackageManager) optionalFeaturesNpmDeps
+installOptionalFeaturePackages :: [OptionalFeatureNpmDeps] -> ShellCommandBuilder WaspProjectContext ShellCommand
+installOptionalFeaturePackages optionalFeaturesNpmDeps =
+  asks $ \context -> intercalate " && " $ concatMap (makeAddNpmDepsCommands context.packageManager) optionalFeaturesNpmDeps
 
 -- | Points the Wasp packages that the project lists (e.g. \@wasp/wasp and
 -- \@wasp/test-utils) at their dev tarballs, and puts the tarballs into the
@@ -320,26 +376,15 @@ installOptionalFeaturePackagesCommand optionalFeaturesNpmDeps =
 useDevWaspNpmPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
 useDevWaspNpmPackages =
   return $
-    "cp \""
-      ++ devPackagesDir
-      ++ "\"/"
-      ++ devTarballFilePattern
-      ++ " ."
-        ~&& "eval \"npm pkg set $(jq -r --slurpfile packageJson package.json '"
-      ++ npmPkgSetArgsJqProgram
-      ++ "' \""
-      ++ devPackagesDir
-      ++ "/"
-      ++ fromRelFile devWaspNpmPackagesManifestFile
-      ++ "\")\""
+    ("cp \"" ++ devPackagesDir ++ "\"/" ++ devTarballFilePattern ++ " .")
+      ~&& updatePackageJson
+        ["--slurpfile", "manifest", "\"" ++ devPackagesDir ++ "/" ++ fromRelFile devWaspNpmPackagesManifestFile ++ "\""]
+        pointListedPackagesAtDevTarballs
   where
-    -- One shell-quoted `<section>.<package>=file:./<tarball>` argument per dev
-    -- tarball of a package that the project lists.
-    npmPkgSetArgsJqProgram =
-      "[.tarballs | to_entries[] | (\"dependencies\", \"devDependencies\") as $section"
-        ++ " | select($packageJson[0][$section][.key])"
-        ++ " | \"\\($section).\\(.key)=file:./\\(.value)\"]"
-        ++ " | @sh"
+    pointListedPackagesAtDevTarballs =
+      "reduce ($manifest[0].tarballs | to_entries[]) as $tarball (.;"
+        ++ " reduce (\"dependencies\", \"devDependencies\") as $section (.;"
+        ++ " if .[$section][$tarball.key] then .[$section][$tarball.key] = \"file:./\\($tarball.value)\" else . end))"
 
     devPackagesDir = "$" ++ devWaspNpmPackagesDirEnvVarName
 
@@ -386,7 +431,7 @@ skipIfDockerDisabled commandsBuilder = do
 buildAndRemoveWaspProjectDockerImage :: ShellCommandBuilder WaspProjectContext ShellCommand
 buildAndRemoveWaspProjectDockerImage = do
   context <- ask
-  let dockerImageTag = "waspc-e2e-tests-" ++ context.waspProjectName
+  let dockerImageTag = intercalate "-" ["waspc-e2e-tests", context.waspProjectName, context.packageManager.executableName]
    in return $
         isDockerEnabledCondition
           ~? unwords ["cd", fromAbsDir (context.waspProjectDir </> dotWaspDirInWaspProjectDir </> generatedAppDirInDotWaspDir)]
@@ -438,12 +483,7 @@ inTestWaspProjectDir waspProjectCommandBuilders = do
 createTestWaspProject :: StarterTemplate -> ShellCommandBuilder TestContext ShellCommand
 createTestWaspProject template = do
   context <- ask
-  waspCliNew context.waspProjectContext.waspProjectName template
-
-createTestWaspProjectWithPackageManager :: PackageManager -> StarterTemplate -> ShellCommandBuilder TestContext ShellCommand
-createTestWaspProjectWithPackageManager packageManager template = do
-  context <- ask
-  waspCliNewWithPackageManager packageManager context.waspProjectContext.waspProjectName template
+  waspCliNew context.waspProjectContext template
 
 assertCommandOutputContains ::
   ShellCommandBuilder context ShellCommand ->
@@ -505,7 +545,7 @@ data SnapshotTestContext = SnapshotTestContext
 createSnapshotWaspProjectFromMinimalStarter :: ShellCommandBuilder SnapshotTestContext ShellCommand
 createSnapshotWaspProjectFromMinimalStarter = do
   context <- ask
-  waspCliNew context.waspProjectContext.waspProjectName minimalStarterTemplate
+  waspCliNew context.waspProjectContext minimalStarterTemplate
 
 inSnapshotWaspProjectDir ::
   [ShellCommandBuilder WaspProjectContext ShellCommand] ->
