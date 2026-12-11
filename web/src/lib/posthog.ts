@@ -46,7 +46,8 @@ export async function startPostHog(
   const { default: posthog } = await import("posthog-js/no-external");
 
   posthog.init("CdDd2A0jKTI2vFAsrI9JWm3MqpOcgHz1bMyogAcwsE4", {
-    api_host: "https://us.i.posthog.com",
+    api_host: "https://my.wasp.sh",
+    ui_host: "https://us.posthog.com",
     person_profiles: "identified_only",
     // Docusaurus uses client-side navigation, so page changes don't trigger a
     // full page load. This tells PostHog to capture a page view on each path
