@@ -26,18 +26,18 @@ import Paths_waspc (version)
 import StrongPath (Abs, Dir, File', Path')
 import qualified StrongPath as SP
 import qualified System.Environment as ENV
-import qualified System.IO as SIO
 import qualified System.Info
 import Wasp.Cli.Command (Command, require)
 import qualified Wasp.Cli.Command.Call as Command.Call
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Telemetry.Common (TelemetryCacheDir)
 import Wasp.Cli.Command.Telemetry.User (UserSignature (..))
+import Wasp.Cli.Console (Console (..))
 import Wasp.Util (checkIfOnCi, ifM, isOlderThanNHours)
 import qualified Wasp.Util.IO as IOUtil
 
-considerSendingData :: Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
-considerSendingData telemetryCacheDirPath userSignature projectHash cmdCall = do
+considerSendingData :: Console -> Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
+considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall = do
   projectCache <- readOrCreateProjectTelemetryFile telemetryCacheDirPath projectHash
 
   let relevantLastSendAttempt = case cmdCall of
@@ -56,7 +56,7 @@ considerSendingData telemetryCacheDirPath userSignature projectHash cmdCall = do
     --   cache unchanged, and we would keep attempting to send on every invocation.
     projectCache' <- newProjectCache projectCache
     writeProjectTelemetryFile telemetryCacheDirPath projectHash projectCache'
-    telemetryContext <- getTelemetryContext
+    telemetryContext <- getTelemetryContext console
     sendTelemetryData $ getProjectTelemetryData userSignature projectHash cmdCall telemetryContext
   where
     newProjectCache :: ProjectTelemetryCache -> IO ProjectTelemetryCache
@@ -73,8 +73,8 @@ considerSendingData telemetryCacheDirPath userSignature projectHash cmdCall = do
               _ -> _lastSendAttemptDeploy currentProjectCache
           }
 
-getTelemetryContext :: IO String
-getTelemetryContext = do
+getTelemetryContext :: Console -> IO String
+getTelemetryContext console = do
   unwords . filter (not . null)
     <$> sequence
       [ fromMaybe "" <$> ENV.lookupEnv "WASP_TELEMETRY_CONTEXT",
@@ -82,7 +82,7 @@ getTelemetryContext = do
         -- NOTE(martin): We are not 100% sure how correctly does `hIsTerminalDevice` detect
         --   if shell is non-interactive or not, so let's use this info with regard to that and
         --   revise this in the future once we have more data.
-        (SIO.hIsTerminalDevice SIO.stdout `catchError` const (return True))
+        (console.checkIfOutputIsAttended `catchError` const (return True))
           <&> \case True -> ""; False -> "NON_INTERACTIVE_SHELL"
       ]
 

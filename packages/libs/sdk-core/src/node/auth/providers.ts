@@ -5,7 +5,7 @@ export type ProviderConfig = {
   id: ProviderName;
   displayName: string;
   // Every provider must have a setupRouter method which returns the Express router.
-  // In this function we are flexibile to do what ever is necessary to make the provider work.
+  // In this function we are flexible to do whatever is necessary to make the provider work.
   createRouter(provider: ProviderConfig): Router;
 };
 
