@@ -184,12 +184,14 @@ async function setupServer({
     serviceName: dbServiceName,
   });
   const jwtSecret = generateRandomHexString();
+  const mcpSecret = generateRandomHexString();
   await railwayCli(
     [
       "add",
       ["--service", serverServiceName],
       ["--variables", `PORT=${serverAppPort}`],
       ["--variables", `JWT_SECRET=${jwtSecret}`],
+      ["--variables", `MCP_SECRET=${mcpSecret}`],
       ["--variables", `WASP_SERVER_URL=${serverUrl}`],
       ["--variables", `WASP_WEB_CLIENT_URL=${clientUrl}`],
       ["--variables", `DATABASE_URL=${databaseUrl}`],

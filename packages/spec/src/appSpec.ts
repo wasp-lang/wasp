@@ -67,6 +67,17 @@ export type Query = {
 
 export type Expose = {
   client: Optional<boolean>;
+  mcp: Optional<McpTool>;
+};
+
+export type McpTool = {
+  name: Optional<string>;
+  title: Optional<string>;
+  description: string;
+  input: ExtImport;
+  output: Optional<ExtImport>;
+  idempotent: Optional<boolean>;
+  openWorld: Optional<boolean>;
 };
 
 export type Job = {
@@ -120,6 +131,13 @@ export type App = {
   db: Optional<Db>;
   emailSender: Optional<EmailSender>;
   webSocket: Optional<WebSocket>;
+  mcp: Optional<Mcp>;
+};
+
+export type Mcp = {
+  instructions: string;
+  consentRoute: Ref<"Route">;
+  whoami: Optional<boolean>;
 };
 
 export type Deployment = {

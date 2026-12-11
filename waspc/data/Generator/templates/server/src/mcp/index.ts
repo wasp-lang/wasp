@@ -1,0 +1,80 @@
+{{={= =}=}}
+// The app's MCP server, from `app.mcp` and the operations with `expose.mcp`.
+import {
+  createPrismaStore,
+  createWaspMcp,
+  defineMcpToolFor,
+  type McpOperationContext,
+} from '@wasp/lib-mcp/node'
+import type { AuthUser } from 'wasp/auth'
+import { makeAuthUserIfPossible } from 'wasp/auth/user'
+import { config, env, prisma } from 'wasp/server'
+import { getAuthUserData } from 'wasp/server/auth/session'
+import { describeUser } from 'wasp/server/mcp'
+import {
+  {=# tools =}
+  {= operationName =},
+  {=/ tools =}
+} from 'wasp/server/operations'
+{=# tools =}
+{=& input.importStatement =}
+{=# output.isDefined =}
+{=& output.importStatement =}
+{=/ output.isDefined =}
+{=/ tools =}
+
+const defineTool = defineMcpToolFor<AuthUser>()
+
+// An operation as a tool calls it. In the server build, `wasp/server/operations`
+// only knows operations as `Payload` in and out (their own types come from the
+// user's code), so the tool's schemas can't be checked against them here. The
+// schemas move onto the operations in v1 (D4), which brings that check.
+type ToolOperation = (
+  args: unknown,
+  context: McpOperationContext<AuthUser>,
+) => Promise<any>
+
+// Tools call their operation through an arrow instead of a direct reference,
+// because `wasp/server/operations` and this module can import each other.
+const tools = [
+  {=# tools =}
+  defineTool({
+    name: {=& nameLiteral =},
+    {=# titleLiteral =}
+    title: {=& titleLiteral =},
+    {=/ titleLiteral =}
+    description: {=& descriptionLiteral =},
+    input: {= input.importIdentifier =},
+    {=# output.isDefined =}
+    output: {= output.importIdentifier =},
+    {=/ output.isDefined =}
+    readOnly: {= readOnly =},
+    idempotent: {= idempotent =},
+    openWorld: {= openWorld =},
+    operation: (args, context) =>
+      ({= operationName =} as unknown as ToolOperation)(args, context),
+  }),
+  {=/ tools =}
+]
+
+export const mcp = createWaspMcp<AuthUser>({
+  name: {=& appNameLiteral =},
+  title: {=& appTitleLiteral =},
+  instructions: {=& instructionsLiteral =},
+  whoami: {= whoami =},
+  tools,
+  urls: {
+    serverUrl: config.serverUrl,
+    frontendUrl: config.frontendUrl,
+    consentPath: {=& consentPathLiteral =},
+  },
+  // The McpConnection model Wasp adds to the Prisma schema.
+  store: createPrismaStore(prisma, {
+    userIdToDb: (userId) => {=& userIdFromString =},
+  }),
+  getUser: async (userId) =>
+    makeAuthUserIfPossible(await getAuthUserData({=& userIdFromString =})),
+  describeUser,
+  secret: env.{= mcpSecretEnvVarName =},
+  allowLoopbackClients: config.isDevelopment,
+})
