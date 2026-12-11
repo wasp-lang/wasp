@@ -330,10 +330,10 @@ To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpCon
 
 What happens when an agent calls a destructive tool:
 
-1. Nothing runs yet. If the agent can open web pages for the user (URL-mode elicitation), it opens your confirm page and waits. Otherwise it gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
+1. Nothing runs yet. The agent gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
 2. The user opens the page. If they're logged out, they log in and open the link again. `<McpConfirmAction />` shows what the agent wants to do and which agent asked.
 3. When they click **Approve**, the operation runs right away, once, as the connected user, and Wasp stores the result. **Deny** cancels it.
-4. An agent that opened the page gets the outcome as soon as the user decides. One that got the link gets it when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes.
+4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes.
 
 Doing nothing is safe: a call nobody approves just expires. If the server stops while an approved call runs, the agent is told it may or may not have happened.
 
@@ -372,7 +372,7 @@ export const describeDeleteTask: McpDescribeFn<DeleteTaskInput> = async (
 };
 ```
 
-It gets the call's arguments and `{ user, mcp }`, and runs before the user approves, so it should only read. Agents that open the page show its `title` too.
+It gets the call's arguments and `{ user, mcp }`, and runs before the user approves, so it should only read.
 
 Users decide per connection whether destructive calls wait. The consent screen and `<McpConnections />` both have an "Ask me before it does anything that can't be undone" setting, which is on by default. With it off, destructive tools run right away.
 
@@ -449,7 +449,7 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
-- **Not every agent supports step-up or URL-mode elicitation yet.** Agents that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed. Agents that can't open the confirm page get the link instead.
+- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
 - **Logged-out users connect twice.** A user who isn't logged in when the consent page opens lands on `onAuthSucceededRedirectTo` after logging in, not back on the consent page. Their agent's connection attempt fails, and connecting again works.

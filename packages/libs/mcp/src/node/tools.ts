@@ -88,7 +88,7 @@ export function destructiveOutput(output: z.ZodType | undefined) {
 }
 
 export const DESTRUCTIVE_DESCRIPTION_SUFFIX =
-  " This changes something that can't be undone, so the user may have to approve it in the app first: clients that can open web pages show the approval page themselves, otherwise the result has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve.";
+  " This changes something that can't be undone, so the user may have to approve it in the app first: the result then has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve.";
 
 export function whoamiTool<User>(rt: Runtime<User>): AnyMcpTool<User> {
   const describeUser = rt.config.describeUser;

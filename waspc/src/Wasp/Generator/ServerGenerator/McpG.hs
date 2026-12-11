@@ -34,7 +34,7 @@ import Wasp.Util.Js (makeJsStringLiteral)
 mcpAppRouteInRootRouter :: String
 mcpAppRouteInRootRouter = "mcp-app"
 
--- | Seals OAuth codes and tokens and signs `requestState`.
+-- | Seals OAuth codes and tokens.
 mcpSecretEnvVarName :: String
 mcpSecretEnvVarName = "MCP_SECRET"
 
