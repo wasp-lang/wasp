@@ -53,14 +53,6 @@ export {
   setSessionId,
 } from "./auth/session.js";
 export {
-  makeUseActionFor,
-  makeUseQueryFor,
-  type OperationInput,
-  type OperationOutput,
-  type UseActionFor,
-  type UseQueryFor,
-} from "./crud/operations.js";
-export {
   listenForUncaughtClientErrors,
   registerClientOnErrorFn,
   reportClientError,

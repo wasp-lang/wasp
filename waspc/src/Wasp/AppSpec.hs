@@ -18,7 +18,6 @@ module Wasp.AppSpec
     resolveRef,
     getApp,
     getApiNamespaces,
-    getCruds,
     userNodeVersionRange,
     isProduction,
     isDevelopment,
@@ -36,7 +35,6 @@ import Wasp.AppSpec.App (App)
 import Wasp.AppSpec.Core.Decl (Decl, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
-import Wasp.AppSpec.Crud (Crud)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Job (Job)
 import Wasp.AppSpec.Operation (Operation)
@@ -103,9 +101,6 @@ getApis = getDecls
 
 getApiNamespaces :: AppSpec -> [ApiNamespace]
 getApiNamespaces = getDecls
-
-getCruds :: AppSpec -> [Crud]
-getCruds = getDecls
 
 getPages :: AppSpec -> [Page]
 getPages = getDecls

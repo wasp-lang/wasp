@@ -3,7 +3,6 @@ import operations from './operations/index.js'
 import { globalMiddlewareConfigForExpress } from '../middleware/index.js'
 import auth from './auth/index.js'
 import apis from './apis/index.js'
-import { rootCrudRouter } from './crud/index.js'
 import { config } from 'wasp/server'
 import { makeWrongPortPage } from '../views/wrong-port.js'
 
@@ -13,7 +12,6 @@ const middleware = globalMiddlewareConfigForExpress()
 
 router.use('/auth', middleware, auth)
 router.use('/operations', middleware, operations)
-router.use('/crud', middleware, rootCrudRouter)
 router.get('/up', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })

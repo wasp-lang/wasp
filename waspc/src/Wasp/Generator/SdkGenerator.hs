@@ -49,17 +49,14 @@ import qualified Wasp.Generator.NpmDependencies as N
 import Wasp.Generator.SdkGenerator.AuthG (genAuth)
 import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
-import Wasp.Generator.SdkGenerator.Client.CrudG (genClientCrudApi)
 import qualified Wasp.Generator.SdkGenerator.Client.OperationsGenerator as ClientOpsGen
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
 import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins)
 import qualified Wasp.Generator.SdkGenerator.Common as C
-import Wasp.Generator.SdkGenerator.CrudG (genCrud)
 import Wasp.Generator.SdkGenerator.EnvValidation (depsRequiredByEnvValidation, genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
 import qualified Wasp.Generator.SdkGenerator.NodeCommands as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
-import Wasp.Generator.SdkGenerator.Server.CrudG (genServerCrudApi)
 import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, devDepsRequiredByEmail, genEmailSenderApi)
 import Wasp.Generator.SdkGenerator.Server.JobGenerator
   ( depsRequiredByJobs,
@@ -125,14 +122,11 @@ genSdk spec =
     <++> genAuth spec
     <++> genEntitiesAndServerTypesDirs spec
     <++> genCoreSerializationDir spec
-    <++> genCrud spec
     <++> genServerApi spec
     <++> genWebSockets spec
     <++> genServerMiddleware
     <++> genClientAuth spec
     <++> genServerAuth spec
-    <++> genServerCrudApi spec
-    <++> genClientCrudApi spec
     <++> genEmailSenderApi spec
     <++> genJobsApi spec
     <++> genClientRouterApi spec

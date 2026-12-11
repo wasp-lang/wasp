@@ -1,8 +1,7 @@
 // Without this import, Prisma types are resolved incorrectly.
 import * as runtime from '@prisma/client/runtime';
 
-// Prisma generated types which we use as default input and output types for CRUD
-// operations internally use interfaces for some types.
+// Prisma generated types internally use interfaces for some types.
 // Our SuperJSON serialization types throw a type error when used with interfaces
 // because interfaces don't have an implicit index signature.
 // Read more https://github.com/microsoft/TypeScript/issues/15300#issuecomment-1320528385

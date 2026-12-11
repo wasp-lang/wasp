@@ -54,6 +54,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Wasp no longer includes the Automatic CRUD feature (`crud()` in `main.wasp.ts`, `wasp/client/crud`, and `wasp/server/crud`). Replace any CRUD declarations with regular [Operations](./features/data/operations/overview.md).
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -710,6 +714,14 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Enjoy your updated Wasp app
+### 17. Replace Automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Automatic CRUD has been removed from Wasp. Replace each `crud()` declaration in `main.wasp.ts` with regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), and update your client imports from `wasp/client/crud` to `wasp/client/operations`.
+
+If you had custom overrides in `wasp/server/crud`, move those functions to regular query or action implementations and type them with types from `wasp/server/operations` instead.
+
+### 18. Enjoy your updated Wasp app
 
 That's it!

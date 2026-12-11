@@ -1739,7 +1739,7 @@ You build your app by:
 3. Calling `app({ ... })` with your app's configuration, listing all the pages, routes, queries, actions, etc. in the `spec` property.
 4. Exporting the result as the **default export** of the file.
 
-`spec` is short for specification: the pages, routes, queries, actions, APIs, jobs and CRUDs that make up your app.
+`spec` is short for specification: the pages, routes, queries, actions, APIs, and jobs that make up your app.
 
 ### `wasp install`
 
@@ -3331,334 +3331,9 @@ Here are the key differences between Queries and Actions:
 [How to define an optimistic update, and the rules it must follow.](https://wasp.sh/docs/api/wasp/client/operations#optimisticupdatedefinition)
 
 
-## Features / Data / Automatic CRUD
-
-If you have a lot of experience writing full-stack apps, you probably ended up doing some of the same things many times: listing data, adding data, editing it, and deleting it.
-
-Wasp makes handling these boring bits easy by offering a higher-level concept called Automatic CRUD.
-
-With a single spec, you can tell Wasp to automatically generate server-side logic (i.e., Queries and Actions) for creating, reading, updating and deleting [Entities](https://wasp.sh/docs/features/data/entities). As you update definitions for your Entities, Wasp automatically regenerates the backend logic.
-
-:::caution[Early preview]
-This feature is currently in early preview and we are actively working on it. Read more about [our plans](#future-of-crud-operations-in-wasp) for CRUD operations.
-:::
-
-### Overview
-
-Imagine we have a `Task` entity and we want to enable CRUD operations for it:
-
-```prisma title="schema.prisma"
-model Task {
-  id          Int     @id @default(autoincrement())
-  description String
-  isDone      Boolean
-}
-```
-
-We can then define a new `crud` called `Tasks`.
-
-We specify to use the `Task` entity and we enable the `getAll`, `get`, `create` and `update` operations (let's say we don't need the `delete` operation).
-
-```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec"
-import { createTask } from "./src/tasks" with { type: "ref" }
-
-export default app({
-  // ...
-  spec: [
-    crud("Tasks", "Task", {
-      getAll: {
-        isPublic: true, // by default only logged in users can perform operations
-      },
-      get: {},
-      create: {
-        overrideFn: createTask,
-      },
-      update: {},
-    }),
-  ],
-})
-```
-
-1. It uses default implementation for `getAll`, `get`, and `update`,
-2. ... while specifying a custom implementation for `create`.
-3. `getAll` will be public (no auth needed), while `get` and `update` will be private. Wasp doesn't check auth for custom implementations, so `createTask` must do it itself.
-
-Here's what it looks like when visualized:
-
-![Automatic CRUD with Wasp](https://wasp.sh/img/docs/features/data/crud/crud_diagram.png)
-
-Visualization of the Tasks crud spec
-
-We can now use the CRUD queries and actions we just specified in our client code.
-
-Keep reading for an example of Automatic CRUD in action, or skip ahead for the [API Reference](#api-reference).
-
-### Example: A Simple ToDo App
-
-Let's create a full-app example that uses automatic CRUD. We'll stick to using the `Task` entity from the previous example, but we'll add a `User` entity and enable [username and password](https://wasp.sh/docs/features/auth/username-and-pass/overview) based auth.
-
-![Automatic CRUD with Wasp](https://wasp.sh/img/docs/features/data/crud/crud-guide.gif)
-
-We are building a simple tasks app with username based auth
-
-#### Creating the App
-
-We can start by running `wasp new tasksCrudApp` and then adding the following to the `main.wasp.ts` file:
-
-```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
-
-export default app({
-  name: "tasksCrudApp",
-  wasp: { version: "^0.26" },
-  title: "Tasks Crud App",
-  head: ["<link rel='icon' href='/favicon.ico' />"],
-
-  // We enabled auth and set the auth method to username and password
-  auth: {
-    userEntity: "User",
-    methods: {
-      usernameAndPassword: {},
-    },
-    onAuthFailedRedirectTo: "/login",
-  },
-  spec: [
-    // Tasks app routes
-    route("RootRoute", "/", page(MainPage, { authRequired: true, })),
-    route("LoginRoute", "/login", page(LoginPage)),
-    route("SignupRoute", "/signup", page(SignupPage)),
-  ],
-})
-```
-
-And let's define our entities in the `schema.prisma` file:
-
-```prisma title="schema.prisma"
-model User {
-  id    Int    @id @default(autoincrement())
-  tasks Task[]
-}
-
-// We defined a Task entity on which we'll enable CRUD later on
-model Task {
-  id          Int     @id @default(autoincrement())
-  description String
-  isDone      Boolean
-  userId      Int
-  user        User    @relation(fields: [userId], references: [id])
-}
-```
-
-We can then run `wasp db migrate-dev` to create the database and run the migrations.
-
-#### Adding CRUD to the `Task` Entity ✨
-
-Let's add the following `crud` spec to our `main.wasp.ts` file:
-
-```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec"
-import { createTask } from "./src/tasks" with { type: "ref" }
-
-export default app({
-  // ...
-  spec: [
-    crud("Tasks", "Task", {
-      getAll: {},
-      create: {
-        overrideFn: createTask,
-      },
-    }),
-  ],
-})
-```
-
-You'll notice that we enabled only `getAll` and `create` operations. This means that only these operations will be available.
-
-We also overrode the `create` operation with a custom implementation. This means that the `create` operation will not be generated, but instead, the `createTask` function from `src/tasks.ts` will be used.
-
-#### Our Custom `create` Operation
-
-We need a custom `create` operation because we want to make sure that the task is connected to the user creating it. Automatic CRUD doesn't yet support this by default. Read more about the default implementations in the [`CrudOperations` API Reference](https://wasp.sh/docs/api/@wasp/spec#crudoperations-1).
-
-Here's the `src/tasks.ts` file:
-
-```ts title="src/tasks.ts"
-import { type Tasks } from "wasp/server/crud"
-import { type Task } from "wasp/entities"
-import { HttpError } from "wasp/errors"
-
-type CreateTaskInput = { description: string; isDone: boolean }
-
-export const createTask: Tasks.CreateAction<CreateTaskInput, Task> = async (
-  args,
-  context
-) => {
-  if (!context.user) {
-    throw new HttpError(401, "User not authenticated.")
-  }
-
-  const { description, isDone } = args
-  const { Task } = context.entities
-
-  return await Task.create({
-    data: {
-      description,
-      isDone,
-      // Connect the task to the user that is creating it
-      user: {
-        connect: {
-          id: context.user.id,
-        },
-      },
-    },
-  })
-}
-```
-
-Wasp automatically generates the `Tasks.CreateAction` type based on the CRUD spec in your Wasp file. Use it to type the CRUD action's implementation.
-
-The `Tasks.CreateAction` type works exactly like the types Wasp generates for [Queries](https://wasp.sh/docs/features/data/operations/queries#type-support-for-queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions#type-support-for-actions). In other words, annotating the action with `Tasks.CreateAction` tells TypeScript about the type of the Action's `context` object, while the two type arguments allow you to specify the Action's inputs and outputs.
-
-Read more about type support for CRUD overrides in the [API reference](#defining-the-overrides).
-
-#### Using the Generated CRUD Operations on the Client
-
-And let's use the generated operations in our client code:
-
-```tsx title="src/MainPage.tsx"
-import { Tasks } from "wasp/client/crud"
-import { useState } from "react"
-
-export const MainPage = () => {
-  // Thanks to full-stack type safety, all payload types are inferred
-  // automatically
-  const { data: tasks, isLoading, error } = Tasks.getAll.useQuery()
-  const createTask = Tasks.create.useAction()
-  const [taskDescription, setTaskDescription] = useState("")
-
-  function handleCreateTask() {
-    createTask({ description: taskDescription, isDone: false })
-    setTaskDescription("")
-  }
-
-  if (isLoading) return <div>Loading...</div>
-  if (error) return <div>Error: {error.message}</div>
-  return (
-    <div
-      style={{
-        fontSize: "1.5rem",
-        display: "grid",
-        placeContent: "center",
-        height: "100vh",
-      }}
-    >
-      <div>
-        <input
-          value={taskDescription}
-          onChange={(e) => setTaskDescription(e.target.value)}
-        />
-        <button onClick={handleCreateTask}>Create task</button>
-      </div>
-      <ul>
-        {tasks.map((task) => (
-          <li key={task.id}>{task.description}</li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-```
-
-And here are the login and signup pages, where we are using Wasp's [Auth UI](https://wasp.sh/docs/features/auth/ui) components:
-
-```tsx title="src/LoginPage.tsx"
-import { LoginForm } from "wasp/client/auth"
-import { Link } from "react-router"
-
-export function LoginPage() {
-  return (
-    <div
-      style={{
-        display: "grid",
-        placeContent: "center",
-      }}
-    >
-      <LoginForm />
-      <div>
-        <Link to="/signup">Create an account</Link>
-      </div>
-    </div>
-  )
-}
-```
-
-```tsx title="src/SignupPage.tsx"
-import { SignupForm } from "wasp/client/auth"
-
-export function SignupPage() {
-  return (
-    <div
-      style={{
-        display: "grid",
-        placeContent: "center",
-      }}
-    >
-      <SignupForm />
-    </div>
-  )
-}
-```
-
-That's it. You can now run `wasp dev` and see the app in action. ⚡️
-
-You should see a login page and a signup page. After you log in, you should see a page with a list of tasks and a form to create new tasks.
-
-### Future of CRUD Operations in Wasp
-
-CRUD operations currently have a limited set of knowledge about the business logic they are implementing.
-
-- For example, they don't know that a task should be connected to the user that is creating it. This is why we had to override the `create` operation in the example above.
-- Another thing: they are not aware of the authorization rules. For example, they don't know that a user should not be able to create a task for another user. In the future, we will be adding role-based authorization to Wasp, and we plan to make CRUD operations aware of the authorization rules.
-- Another issue is input validation and sanitization. For example, we might want to make sure that the task description is not empty.
-
-CRUD operations are a mechanism for getting a backend up and running quickly, but it depends on the information it can get from the Wasp app. The more information that it can pick up from your app, the more powerful it will be out of the box.
-
-We plan on supporting CRUD operations and growing them to become the easiest way to create your backend. Follow along on [this GitHub issue](https://github.com/wasp-lang/wasp/issues/1253) to see how we are doing.
-
-### API Reference
-
-#### Specifying CRUD Operations
-
-[API reference](https://wasp.sh/docs/api/@wasp/spec#crud-1)
-
-#### [crud »](https://wasp.sh/docs/api/@wasp/spec#crud-1)
-
-[All the options for declaring CRUD operations in the Wasp Spec.](https://wasp.sh/docs/api/@wasp/spec#crud-1)
-
-#### Defining the overrides
-
-[API reference](https://wasp.sh/docs/api/wasp/server/crud)
-
-#### [wasp/server/crud »](https://wasp.sh/docs/api/wasp/server/crud)
-
-[The arguments of the CRUD overrides, and the types Wasp generates for typing them.](https://wasp.sh/docs/api/wasp/server/crud)
-
-#### Using the CRUD operations in client code
-
-[API reference](https://wasp.sh/docs/api/wasp/client/crud#crud)
-
-#### [Crud »](https://wasp.sh/docs/api/wasp/client/crud#crud)
-
-[The client-side object Wasp generates for each crud spec, with its Queries and Actions.](https://wasp.sh/docs/api/wasp/client/crud#crud)
-
-
 ## Features / Data / Databases
 
-[Entities](https://wasp.sh/docs/features/data/entities), [Operations](https://wasp.sh/docs/features/data/operations/overview) and [Automatic CRUD](https://wasp.sh/docs/features/data/crud) together make a high-level interface for working with your app's data. Still, all that data has to live somewhere, so let's see how Wasp deals with databases.
+[Entities](https://wasp.sh/docs/features/data/entities) and [Operations](https://wasp.sh/docs/features/data/operations/overview) together make a high-level interface for working with your app's data. Still, all that data has to live somewhere, so let's see how Wasp deals with databases.
 
 ### Supported Database Backends
 
@@ -13238,7 +12913,7 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 ```
 
 - `wasp deps` lists the dependencies that Wasp uses in your project.
-- `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, CRUDs, and jobs. It also supports the `--json` flag.
+- `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
 - `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
@@ -15090,6 +14765,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+#### Automatic CRUD removed
+
+Wasp no longer includes the Automatic CRUD feature (`crud()` in `main.wasp.ts`, `wasp/client/crud`, and `wasp/server/crud`). Replace any CRUD declarations with regular [Operations](https://wasp.sh/docs/features/data/operations/overview).
+
 ### How to migrate?
 
 #### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -15685,7 +15364,15 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 17. Enjoy your updated Wasp app
+#### 17. Replace Automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Automatic CRUD has been removed from Wasp. Replace each `crud()` declaration in `main.wasp.ts` with regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions), and update your client imports from `wasp/client/crud` to `wasp/client/operations`.
+
+If you had custom overrides in `wasp/server/crud`, move those functions to regular query or action implementations and type them with types from `wasp/server/operations` instead.
+
+#### 18. Enjoy your updated Wasp app
 
 That's it!
 
@@ -23783,37 +23470,6 @@ export default app({
 });
 ```
 
-#### CRUD
-
-**Wasp DSL**
-
-```wasp title="main.wasp"
-crud tasks {
-  entity: Task,
-  operations: {
-    getAll: {},
-    create: { overrideFn: import { createTask } from "@src/actions" }
-  }
-}
-```
-
-**Wasp Spec**
-
-```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec";
-import { createTask } from "./src/actions" with { type: "ref" };
-
-export default app({
-  // ...
-  spec: [
-    crud("tasks", "Task", {
-      getAll: {},
-      create: { overrideFn: createTask },
-    }),
-  ],
-});
-```
-
 #### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
 These were top-level fields of the `app` declaration's dictionary in the DSL. In the Wasp Spec they are keys of the `app({ ... })` object.
@@ -23957,7 +23613,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
 
 8. Rewrite your config:
 
-   You can use the mapping above. Top-level concerns (e.g. `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`) become keys of the `app({ ... })` object; pages, routes, queries, actions, APIs, jobs, and CRUDs go into the `spec` property.
+   You can use the mapping above. Top-level concerns (e.g. `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`) become keys of the `app({ ... })` object; pages, routes, queries, actions, APIs, and jobs go into the `spec` property.
 
 9. Run your app with `wasp dev`. If everything is correct, your app should behave exactly as before.
 
@@ -24164,37 +23820,6 @@ export default app({
       executor: "PgBoss",
       entities: ["Task"],
       performExecutorOptions: { pgBoss: { retryLimit: 1 } },
-    }),
-  ],
-});
-```
-
-#### CRUD
-
-**TS Config**
-
-```ts title="main.wasp.ts"
-app.crud("tasks", {
-  entity: "Task",
-  operations: {
-    getAll: {},
-    create: { overrideFn: { import: "createTask", from: "@src/actions" } },
-  },
-});
-```
-
-**Wasp Spec**
-
-```ts title="main.wasp.ts"
-import { app, crud } from "@wasp/spec";
-import { createTask } from "./src/actions" with { type: "ref" };
-
-export default app({
-  // ...
-  spec: [
-    crud("tasks", "Task", {
-      getAll: {},
-      create: { overrideFn: createTask },
     }),
   ],
 });
@@ -25438,7 +25063,7 @@ Configuration for the server part of the resulting Wasp app.
 
 The specification ([Spec](#spec-1)) of the app.
 
-Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1), [crud](#crud-1)).
+Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
 ###### title
 
@@ -25548,7 +25173,7 @@ Configuration for the server part of the resulting Wasp app.
 
 The specification ([Spec](#spec-1)) of the app.
 
-Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1), [crud](#crud-1)).
+Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
 ###### title {#title}
 
@@ -25772,58 +25397,6 @@ apiNamespace('/bar', { middlewareConfigFn: barMiddleware })
 
 ---
 
-#### crud() {#crud-1}
-
-> **crud**(`name`, `entity`, `operations`): [`Crud`](#crud)
-
-Creates a [Crud](#crud) definition.
-
-Auto-generates queries and actions for a Prisma entity. Each operation in `operations` can be enabled with defaults (an empty object), made public via `isPublic`, or replaced by a custom implementation via `overrideFn`.
-
-See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
-
-##### Parameters
-
-###### name {#name-1}
-
-`string`
-
-Unique name for the generated CRUD.
-
-###### entity
-
-`string`
-
-Name of the Prisma entity to generate operations for.
-
-###### operations
-
-[`CrudOperations`](#crudoperations-1)
-
-Which operations to generate and how to configure each.
-
-Use [reference imports](https://wasp.sh/docs/features/spec#reference-imports) when passing values from your app into the Wasp spec. If a direct import is not practical, use [ref](#ref) as a fallback.
-
-##### Returns
-
-[`Crud`](#crud)
-
-##### Example
-
-```ts
-import { crud } from '@wasp/spec'
-import { createTaskOverride } from './src/actions' with { type: 'ref' }
-
-crud('tasks', 'Task', {
-  getAll: { isPublic: true },
-  get: {},
-  create: { overrideFn: createTaskOverride },
-  update: {},
-})
-```
-
----
-
 #### job() {#job-1}
 
 > **job**(`fn`, `config`): [`Job`](#job)
@@ -26028,7 +25601,7 @@ Use `config.prerender` to render the route to static HTML at build time: `true` 
 
 ##### Parameters
 
-###### name {#name-2}
+###### name {#name-1}
 
 `string`
 
@@ -26272,50 +25845,6 @@ Path prefix the namespace applies to (e.g. `"/webhooks"`).
 
 ---
 
-#### Crud {#crud}
-
-Auto-generated CRUD operations for an entity.
-
-Create one with the [crud](#crud-1) constructor.
-
-See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
-
-##### Extends
-
-- [`BaseSpecElement`](#basespecelement)<`"crud"`>
-
-##### Properties
-
-###### entity {#entity}
-
-> **entity**: `string`
-
-Entity to generate operations for.
-
-###### kind {#kind-5}
-
-> **kind**: `"crud"`
-
-The internal Wasp type of a [SpecElement](#specelement). Used by the compiler. You should not set this field directly, instead use the dedicated constructors.
-
-###### Inherited from
-
-[`BaseSpecElement`](#basespecelement).[`kind`](#kind-4)
-
-###### name {#name-1}
-
-> **name**: `string`
-
-Unique name for this CRUD.
-
-###### operations {#operations}
-
-> **operations**: [`CrudOperations`](#crudoperations-1)
-
-Which operations to generate and how to configure each one.
-
----
-
 #### Job {#job}
 
 A background job. Can be submitted ad-hoc or run on a recurring schedule.
@@ -26354,7 +25883,7 @@ Reference to the job's NodeJS implementation. It receives the submitted args and
 
 See [Jobs documentation](https://wasp.sh/docs/features/jobs#worker-api) for more details.
 
-###### kind {#kind-6}
+###### kind {#kind-5}
 
 > **kind**: `"job"`
 
@@ -26418,7 +25947,7 @@ false
 
 React component rendered for this page.
 
-###### kind {#kind-7}
+###### kind {#kind-6}
 
 > **kind**: `"page"`
 
@@ -26468,7 +25997,7 @@ Reference to the Query's NodeJS implementation.
 
 See [the docs](https://wasp.sh/docs/features/data/operations/queries#implementing-queries) for details on the implementation and its context.
 
-###### kind {#kind-8}
+###### kind {#kind-7}
 
 > **kind**: `"query"`
 
@@ -26494,7 +26023,7 @@ See [Pages & Routes](https://wasp.sh/docs/features/pages-and-routes) for path pa
 
 ##### Properties
 
-###### kind {#kind-9}
+###### kind {#kind-8}
 
 > **kind**: `"route"`
 
@@ -26518,7 +26047,7 @@ Set to `false` to include the page in the initial client bundle, which avoids th
 true
 ```
 
-###### name {#name-3}
+###### name {#name-2}
 
 > **name**: `string`
 
@@ -26605,7 +26134,7 @@ export default app({
 
 #### SpecElement
 
-> **SpecElement** = [`Page`](#page) | [`Route`](#route) | [`Query`](#query) | [`Action`](#action) | [`Api`](#api) | [`ApiNamespace`](#apinamespace) | [`Job`](#job) | [`Crud`](#crud)
+> **SpecElement** = [`Page`](#page) | [`Route`](#route) | [`Query`](#query) | [`Action`](#action) | [`Api`](#api) | [`ApiNamespace`](#apinamespace) | [`Job`](#job)
 
 Union of every kind of specification element that can appear in [App.spec](#spec).
 
@@ -27115,94 +26644,6 @@ export default async function mySetupFunction(): Promise<void> {
 
 ---
 
-#### CrudOperationOptions
-
-Configuration for a single CRUD operation.
-
-##### Properties
-
-###### isPublic?
-
-> `optional` **isPublic?**: `boolean`
-
-If `true`, the operation skips Wasp's auth check and can be called by anyone.
-
-###### Default
-
-```ts
-false
-```
-
-###### overrideFn?
-
-> `optional` **overrideFn?**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
-
-Reference to a custom implementation that replaces Wasp's auto-generated one. Use this when you need custom business logic for an operation (e.g. attaching `userId` on `create`).
-
-See the [CRUD guide](https://wasp.sh/docs/features/data/crud#adding-crud-to-the-task-entity-) for an override example.
-
-The override receives the caller-provided `args` payload and a Wasp-provided `context` containing the current user and the entity being operated on.
-
-**Important** Use an override to validate or filter input before saving it; the default `create` and `update` implementations pass client-sent data to Prisma.
-
-Wasp doesn't check auth for an override, and `isPublic` has no effect on it, so check `context.user` yourself.
-
----
-
-#### CrudOperations {#crudoperations-1}
-
-Mapping of CRUD operations to their options.
-
-Each key enables the matching operation; an empty object enables it with Wasp's defaults.
-
-The default implementations map directly to Prisma calls on the entity, and use the field marked with `@id` in the Prisma schema as the entity ID. Unless an operation is marked with [CrudOperationOptions.isPublic](#ispublic), its default implementation checks that an authenticated user is making the request.
-
-CRUD operations are implemented with Wasp queries and actions. See [Operations](https://wasp.sh/docs/features/data/operations/overview).
-
-##### Properties
-
-###### create?
-
-> `optional` **create?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.create({ data: args })`
-
-###### delete?
-
-> `optional` **delete?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.delete({ where: { id: args.id } })`
-
-###### get?
-
-> `optional` **get?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.findUnique({ where: { id: args.id } })`
-
-###### getAll?
-
-> `optional` **getAll?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.findMany()`
-
-###### update?
-
-> `optional` **update?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.update({ where: { id }, data })`, where `{ id, ...data } = args`
-
----
-
 #### Db {#db-1}
 
 Database configuration.
@@ -27442,7 +26883,7 @@ Sender identity used in outgoing emails.
 
 Email address the message is sent from.
 
-###### name? {#name-2}
+###### name? {#name-1}
 
 > `optional` **name?**: `string`
 
@@ -28154,7 +27595,6 @@ export const userSignupFields = defineUserSignupFields({
 - [`Api`](#api)
 - [`ApiNamespace`](#apinamespace)
 - [`Job`](#job)
-- [`Crud`](#crud)
 
 ##### Type Parameters
 
@@ -28332,7 +27772,6 @@ You don't need to install anything, and the package isn't published to npm. The 
 | [client](https://wasp.sh/docs/api/wasp/client)                       | Runtime configuration and environment variables of your app's client.                                                                                                                                                                                                                                                                                                                                                                               |
 | [client/api](https://wasp.sh/docs/api/wasp/client/api)               | An HTTP client for calling your app's server, including your [custom APIs](https://wasp.sh/docs/features/apis).                                                                                                                                                                                                                                                                                                                                     |
 | [client/auth](https://wasp.sh/docs/api/wasp/client/auth)             | Client-side auth APIs: getting the logged-in user, logging out, the generated [Auth UI](https://wasp.sh/docs/features/auth/ui) components, and the functions and helpers for building your own auth UI.                                                                                                                                                                                                                                             |
-| [client/crud](https://wasp.sh/docs/api/wasp/client/crud)             | Client-side APIs for the Queries and Actions of your [Automatic CRUD](https://wasp.sh/docs/features/data/crud) specs.                                                                                                                                                                                                                                                                                                                               |
 | [client/operations](https://wasp.sh/docs/api/wasp/client/operations) | Client-side APIs for calling your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions).                                                                                                                                                                                                                                                                            |
 | [client/router](https://wasp.sh/docs/api/wasp/client/router)         | Type-safe links and URLs for the [routes](https://wasp.sh/docs/features/pages-and-routes) you declare in your Wasp Spec.                                                                                                                                                                                                                                                                                                                            |
 | [client/test](https://wasp.sh/docs/api/wasp/client/test)             | Helpers for [testing](https://wasp.sh/docs/advanced/testing) your client code with [Vitest](https://vitest.dev/) and [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/). The helper for configuring Vitest is in [`wasp/test`](https://wasp.sh/docs/api/wasp/test).                                                                                                                                             |
@@ -28344,7 +27783,6 @@ You don't need to install anything, and the package isn't published to npm. The 
 | [server](https://wasp.sh/docs/api/wasp/server)                       | Server-side APIs you can use in your Operations, APIs, Jobs, and server setup code.                                                                                                                                                                                                                                                                                                                                                                 |
 | [server/api](https://wasp.sh/docs/api/wasp/server/api)               | Types for implementing your app's [APIs](https://wasp.sh/docs/features/apis) (custom HTTP endpoints).                                                                                                                                                                                                                                                                                                                                               |
 | [server/auth](https://wasp.sh/docs/api/wasp/server/auth)             | Server-side auth APIs: types for your [auth hooks](https://wasp.sh/docs/features/auth/hooks), defining extra signup fields, helpers for working with users' auth identities, the validators Wasp uses in its default auth flows, and the OAuth clients of your social auth providers. You can use the helpers and the validators in [custom sign-up actions](https://wasp.sh/docs/features/auth/advanced/custom-auth-actions).                      |
-| [server/crud](https://wasp.sh/docs/api/wasp/server/crud)             | Types for overriding the Queries and Actions of your [Automatic CRUD](https://wasp.sh/docs/features/data/crud) specs.                                                                                                                                                                                                                                                                                                                               |
 | [server/email](https://wasp.sh/docs/api/wasp/server/email)           | [Send emails](https://wasp.sh/docs/features/email) from your server code.                                                                                                                                                                                                                                                                                                                                                                           |
 | [server/jobs](https://wasp.sh/docs/api/wasp/server/jobs)             | Your app's [Jobs](https://wasp.sh/docs/features/jobs), which you can submit from your server code.                                                                                                                                                                                                                                                                                                                                                  |
 | [server/operations](https://wasp.sh/docs/api/wasp/server/operations) | Server-side APIs for your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions): the types for implementing them, and the functions for calling them from other server code.                                                                                                                                                                                        |
@@ -30682,220 +30120,6 @@ All extra properties (metadata) found on a Query object type.
 ###### route
 
 > **route**: [`Route`](https://wasp.sh/docs/api/wasp/client#route)
-
-
-## wasp/client/crud
-
-Client-side APIs for the Queries and Actions of your [Automatic CRUD](https://wasp.sh/docs/features/data/crud) specs.
-
-Wasp generates one export for each `crud` spec you declare, named after it (e.g. `Tasks` for `crud("Tasks", "Task", { ... })`). Each one is a [Crud](#crud) object.
-
-All CRUD operations are implemented with [Queries and Actions](https://wasp.sh/docs/features/data/operations/overview), so they have the same features (e.g. automatic SuperJSON serialization, full-stack type safety when using TypeScript).
-
-### Placeholder Types
-
-#### Crud
-
-:::note[Placeholder]
-You can't import this name. Wasp generates the real exports from your Wasp Spec, named as the top of this page explains. This entry documents their general type.
-:::
-
-The type of the client-side object for a `crud` spec.
-
-It only has the fields for the operations you enabled in the spec. In TypeScript, their input and output types come from the operations' default implementations, or from your overrides (see [`wasp/server/crud`](https://wasp.sh/docs/api/wasp/server/crud)).
-
-##### Example
-
-```tsx
-import { Tasks } from "wasp/client/crud";
-
-export const MainPage = () => {
-  const { data: tasks, isLoading, error } = Tasks.getAll.useQuery();
-  const createTask = Tasks.create.useAction();
-  // ...
-};
-```
-
-##### See
-
-[Using the generated CRUD operations on the client](https://wasp.sh/docs/features/data/crud#using-the-generated-crud-operations-on-the-client)
-
-##### Properties
-
-###### create?
-
-> `optional` **create?**: [`CrudAction`](#crudaction)<`any`, `any`>
-
-Creates an Entity.
-
-By default, it takes the new Entity's data, and returns the created Entity.
-
-###### Example
-
-```ts
-const createTask = Tasks.create.useAction();
-await createTask({ description: "Buy some eggs", isDone: false });
-```
-
-###### delete?
-
-> `optional` **delete?**: [`CrudAction`](#crudaction)<`any`, `any`>
-
-Deletes an Entity.
-
-By default, it takes the Entity's ID (e.g. `{ id: 1 }`), and returns the deleted Entity.
-
-###### Example
-
-```ts
-const deleteTask = Tasks.delete.useAction();
-await deleteTask({ id: 1 });
-```
-
-###### get?
-
-> `optional` **get?**: [`CrudQuery`](#crudquery)<`any`, `any`>
-
-Gets a single Entity.
-
-By default, it takes the Entity's ID (e.g. `{ id: 1 }`), and returns the matching Entity, or `null` if there isn't one.
-
-###### Example
-
-```ts
-const { data: task } = Tasks.get.useQuery({ id: 1 });
-```
-
-###### getAll?
-
-> `optional` **getAll?**: [`CrudQuery`](#crudquery)<`any`, `any`>
-
-Gets all the Entities.
-
-By default, it takes no arguments, and returns an array with all the Entities. In TypeScript, pass an empty object (`{}`) when you call its `query` function directly.
-
-###### Example
-
-```ts
-const { data: tasks } = Tasks.getAll.useQuery();
-```
-
-###### update?
-
-> `optional` **update?**: [`CrudAction`](#crudaction)<`any`, `any`>
-
-Updates an Entity.
-
-By default, it takes the Entity's ID (e.g. `id`) and the fields to update, and returns the updated Entity.
-
-###### Example
-
-```ts
-const updateTask = Tasks.update.useAction();
-await updateTask({ id: 1, isDone: true });
-```
-
-### Referenced Types
-
-#### CrudAction
-
-A CRUD Action (`create`, `update`, or `delete`) on the client.
-
-##### Type Parameters
-
-###### Input
-
-`Input`
-
-The type of the Action's input payload.
-
-###### Output
-
-`Output`
-
-The type of the Action's return value.
-
-##### Properties
-
-###### action
-
-> **action**: [`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
-
-The Action itself. You can call it directly.
-
-###### useAction
-
-> **useAction**: (`actionOptions?`) => [`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
-
-Enhances the Action with [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction) (e.g. to add optimistic updates).
-
-###### Parameters
-
-###### actionOptions?
-
-The options for [useAction](https://wasp.sh/docs/api/wasp/client/operations#useaction).
-
-###### optimisticUpdates
-
-[`OptimisticUpdateDefinition`](https://wasp.sh/docs/api/wasp/client/operations#optimisticupdatedefinition)<`Input`, `any`>\[]
-
-###### Returns
-
-[`Action`](https://wasp.sh/docs/api/wasp/client/operations#action)<`Input`, `Output`>
-
-A function with the same API as the Action.
-
----
-
-#### CrudQuery
-
-A CRUD Query (`get` or `getAll`) on the client.
-
-##### Type Parameters
-
-###### Input
-
-`Input`
-
-The type of the Query's input payload.
-
-###### Output
-
-`Output`
-
-The type of the Query's return value.
-
-##### Properties
-
-###### query
-
-> **query**: [`Query`](https://wasp.sh/docs/api/wasp/client/operations#query)<`Input`, `Output`>
-
-The Query itself. You can call it directly, or pass it to [useQuery](https://wasp.sh/docs/api/wasp/client/operations#usequery).
-
-###### useQuery
-
-> **useQuery**: (`queryFnArgs?`, `options?`) => `UseQueryResult`<`Output`, `Error`>
-
-Calls the Query with [useQuery](https://wasp.sh/docs/api/wasp/client/operations#usequery).
-
-###### Parameters
-
-###### queryFnArgs?
-
-`Input`
-
-The arguments object (payload) to pass to the Query.
-
-###### options?
-
-`any`
-
-A *react-query* `options` object for this particular Query.
-
-###### Returns
-
-`UseQueryResult`<`Output`, `Error`>
 
 
 ## wasp/client/operations
@@ -36010,55 +35234,6 @@ The object [defineUserSignupFields](#defineusersignupfields) receives.
 ##### Index Signature
 
 \[`field`: `string`]: [`UserSignupFieldFn`](#usersignupfieldfn)
-
-
-## wasp/server/crud
-
-Types for overriding the Queries and Actions of your [Automatic CRUD](https://wasp.sh/docs/features/data/crud) specs.
-
-Wasp generates one type-only namespace export for each `crud` spec you declare, named after it (e.g. `Tasks` for `crud("Tasks", "Task", { ... })`). It has a generic type for each operation you enabled in the spec, which you can use to type its override:
-
-- `<crud name>.GetAllQuery<Input, Output>`
-- `<crud name>.GetQuery<Input, Output>`
-- `<crud name>.CreateAction<Input, Output>`
-- `<crud name>.UpdateAction<Input, Output>`
-- `<crud name>.DeleteAction<Input, Output>`
-
-They work exactly like the types Wasp generates for Queries and Actions: the `GetAllQuery` and `GetQuery` types are [AuthenticatedQueryDefinition](https://wasp.sh/docs/api/wasp/server/operations#authenticatedquerydefinition)s, and the `CreateAction`, `UpdateAction`, and `DeleteAction` types are [AuthenticatedActionDefinition](https://wasp.sh/docs/api/wasp/server/operations#authenticatedactiondefinition)s, with the CRUD's Entity in `context.entities`. If your app doesn't use auth, they're [UnauthenticatedQueryDefinition](https://wasp.sh/docs/api/wasp/server/operations#unauthenticatedquerydefinition)s and [UnauthenticatedActionDefinition](https://wasp.sh/docs/api/wasp/server/operations#unauthenticatedactiondefinition)s instead, and `context` doesn't include the `user`.
-
-The two type arguments specify the operation's inputs and outputs. `Input` defaults to `never`, and `Output` defaults to any serializable value.
-
-Like with Queries and Actions, you can define the implementation of a CRUD operation (an override) in a JavaScript/TypeScript file. The overrides are functions that take the following arguments:
-
-- `args`: The arguments of the operation, i.e., the data sent from the client.
-- `context`: Contains the `user` making the request, and the `entities` object with the Entity that's being operated on.
-
-Wasp only checks that the request is authenticated in its default implementations, so an override runs for anonymous requests too, and `isPublic` has no effect on it. If your override requires a logged-in user, check `context.user` yourself.
-
-For a complete example, see [our custom `create` operation](https://wasp.sh/docs/features/data/crud#our-custom-create-operation).
-
-### Example
-
-If you have a CRUD named `Tasks`, you can type a `getAll` override that only returns the logged-in user's tasks like this:
-
-```ts
-import { type Task } from "wasp/entities";
-import { HttpError } from "wasp/errors";
-import { type Tasks } from "wasp/server/crud";
-
-export const getAllOverride: Tasks.GetAllQuery<void, Task[]> = async (
-  _args,
-  context,
-) => {
-  if (!context.user) {
-    throw new HttpError(401, "User not authenticated.");
-  }
-
-  return context.entities.Task.findMany({
-    where: { user: { id: context.user.id } },
-  });
-};
-```
 
 
 ## wasp/server/email

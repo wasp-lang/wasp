@@ -121,7 +121,7 @@ Configuration for the server part of the resulting Wasp app.
 
 The specification ([Spec](#spec-1)) of the app.
 
-Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1), [crud](#crud-1)).
+Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
 ##### title
 
@@ -231,7 +231,7 @@ Configuration for the server part of the resulting Wasp app.
 
 The specification ([Spec](#spec-1)) of the app.
 
-Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1), [crud](#crud-1)).
+Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
 ###### title {#title}
 
@@ -455,58 +455,6 @@ apiNamespace('/bar', { middlewareConfigFn: barMiddleware })
 
 ---
 
-### crud() {#crud-1}
-
-> **crud**(`name`, `entity`, `operations`): [`Crud`](#crud)
-
-Creates a [Crud](#crud) definition.
-
-Auto-generates queries and actions for a Prisma entity. Each operation in `operations` can be enabled with defaults (an empty object), made public via `isPublic`, or replaced by a custom implementation via `overrideFn`.
-
-See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
-
-#### Parameters
-
-##### name {#name-1}
-
-`string`
-
-Unique name for the generated CRUD.
-
-##### entity
-
-`string`
-
-Name of the Prisma entity to generate operations for.
-
-##### operations
-
-[`CrudOperations`](#crudoperations-1)
-
-Which operations to generate and how to configure each.
-
-Use [reference imports](https://wasp.sh/docs/features/spec#reference-imports) when passing values from your app into the Wasp spec. If a direct import is not practical, use [ref](#ref) as a fallback.
-
-#### Returns
-
-[`Crud`](#crud)
-
-#### Example
-
-```ts
-import { crud } from '@wasp/spec'
-import { createTaskOverride } from './src/actions' with { type: 'ref' }
-
-crud('tasks', 'Task', {
-  getAll: { isPublic: true },
-  get: {},
-  create: { overrideFn: createTaskOverride },
-  update: {},
-})
-```
-
----
-
 ### job() {#job-1}
 
 > **job**(`fn`, `config`): [`Job`](#job)
@@ -711,7 +659,7 @@ Use `config.prerender` to render the route to static HTML at build time: `true` 
 
 #### Parameters
 
-##### name {#name-2}
+##### name {#name-1}
 
 `string`
 
@@ -955,50 +903,6 @@ Path prefix the namespace applies to (e.g. `"/webhooks"`).
 
 ---
 
-### Crud {#crud}
-
-Auto-generated CRUD operations for an entity.
-
-Create one with the [crud](#crud-1) constructor.
-
-See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
-
-#### Extends
-
-- [`BaseSpecElement`](#basespecelement)<`"crud"`>
-
-#### Properties
-
-##### entity {#entity}
-
-> **entity**: `string`
-
-Entity to generate operations for.
-
-##### kind {#kind-5}
-
-> **kind**: `"crud"`
-
-The internal Wasp type of a [SpecElement](#specelement). Used by the compiler. You should not set this field directly, instead use the dedicated constructors.
-
-###### Inherited from
-
-[`BaseSpecElement`](#basespecelement).[`kind`](#kind-4)
-
-##### name {#name-1}
-
-> **name**: `string`
-
-Unique name for this CRUD.
-
-##### operations {#operations}
-
-> **operations**: [`CrudOperations`](#crudoperations-1)
-
-Which operations to generate and how to configure each one.
-
----
-
 ### Job {#job}
 
 A background job. Can be submitted ad-hoc or run on a recurring schedule.
@@ -1037,7 +941,7 @@ Reference to the job's NodeJS implementation. It receives the submitted args and
 
 See [Jobs documentation](https://wasp.sh/docs/features/jobs#worker-api) for more details.
 
-##### kind {#kind-6}
+##### kind {#kind-5}
 
 > **kind**: `"job"`
 
@@ -1101,7 +1005,7 @@ false
 
 React component rendered for this page.
 
-##### kind {#kind-7}
+##### kind {#kind-6}
 
 > **kind**: `"page"`
 
@@ -1151,7 +1055,7 @@ Reference to the Query's NodeJS implementation.
 
 See [the docs](https://wasp.sh/docs/features/data/operations/queries#implementing-queries) for details on the implementation and its context.
 
-##### kind {#kind-8}
+##### kind {#kind-7}
 
 > **kind**: `"query"`
 
@@ -1177,7 +1081,7 @@ See [Pages & Routes](https://wasp.sh/docs/features/pages-and-routes) for path pa
 
 #### Properties
 
-##### kind {#kind-9}
+##### kind {#kind-8}
 
 > **kind**: `"route"`
 
@@ -1201,7 +1105,7 @@ Set to `false` to include the page in the initial client bundle, which avoids th
 true
 ```
 
-##### name {#name-3}
+##### name {#name-2}
 
 > **name**: `string`
 
@@ -1288,7 +1192,7 @@ export default app({
 
 ### SpecElement
 
-> **SpecElement** = [`Page`](#page) | [`Route`](#route) | [`Query`](#query) | [`Action`](#action) | [`Api`](#api) | [`ApiNamespace`](#apinamespace) | [`Job`](#job) | [`Crud`](#crud)
+> **SpecElement** = [`Page`](#page) | [`Route`](#route) | [`Query`](#query) | [`Action`](#action) | [`Api`](#api) | [`ApiNamespace`](#apinamespace) | [`Job`](#job)
 
 Union of every kind of specification element that can appear in [App.spec](#spec).
 
@@ -1798,94 +1702,6 @@ export default async function mySetupFunction(): Promise<void> {
 
 ---
 
-### CrudOperationOptions
-
-Configuration for a single CRUD operation.
-
-#### Properties
-
-##### isPublic?
-
-> `optional` **isPublic?**: `boolean`
-
-If `true`, the operation skips Wasp's auth check and can be called by anyone.
-
-###### Default
-
-```ts
-false
-```
-
-##### overrideFn?
-
-> `optional` **overrideFn?**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
-
-Reference to a custom implementation that replaces Wasp's auto-generated one. Use this when you need custom business logic for an operation (e.g. attaching `userId` on `create`).
-
-See the [CRUD guide](https://wasp.sh/docs/features/data/crud#adding-crud-to-the-task-entity-) for an override example.
-
-The override receives the caller-provided `args` payload and a Wasp-provided `context` containing the current user and the entity being operated on.
-
-**Important** Use an override to validate or filter input before saving it; the default `create` and `update` implementations pass client-sent data to Prisma.
-
-Wasp doesn't check auth for an override, and `isPublic` has no effect on it, so check `context.user` yourself.
-
----
-
-### CrudOperations {#crudoperations-1}
-
-Mapping of CRUD operations to their options.
-
-Each key enables the matching operation; an empty object enables it with Wasp's defaults.
-
-The default implementations map directly to Prisma calls on the entity, and use the field marked with `@id` in the Prisma schema as the entity ID. Unless an operation is marked with [CrudOperationOptions.isPublic](#ispublic), its default implementation checks that an authenticated user is making the request.
-
-CRUD operations are implemented with Wasp queries and actions. See [Operations](https://wasp.sh/docs/features/data/operations/overview).
-
-#### Properties
-
-##### create?
-
-> `optional` **create?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.create({ data: args })`
-
-##### delete?
-
-> `optional` **delete?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.delete({ where: { id: args.id } })`
-
-##### get?
-
-> `optional` **get?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.findUnique({ where: { id: args.id } })`
-
-##### getAll?
-
-> `optional` **getAll?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.findMany()`
-
-##### update?
-
-> `optional` **update?**: [`CrudOperationOptions`](#crudoperationoptions)
-
-###### Default
-
-`Entity.update({ where: { id }, data })`, where `{ id, ...data } = args`
-
----
-
 ### Db {#db-1}
 
 Database configuration.
@@ -2125,7 +1941,7 @@ Sender identity used in outgoing emails.
 
 Email address the message is sent from.
 
-##### name? {#name-2}
+##### name? {#name-1}
 
 > `optional` **name?**: `string`
 
@@ -2837,7 +2653,6 @@ export const userSignupFields = defineUserSignupFields({
 - [`Api`](#api)
 - [`ApiNamespace`](#apinamespace)
 - [`Job`](#job)
-- [`Crud`](#crud)
 
 #### Type Parameters
 

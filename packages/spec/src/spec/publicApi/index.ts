@@ -5,7 +5,6 @@ export {
   api,
   apiNamespace,
   app,
-  crud,
   job,
   page,
   query,

@@ -139,7 +139,6 @@ studio = withArguments studioArgsParser $ \args -> do
                   "auth" .= getAuthInfo appSpec app,
                   "db" .= getDbInfo appSpec
                 ]
-                -- TODO: Add CRUDs.
           ]
 
   let generatedProjectDir =

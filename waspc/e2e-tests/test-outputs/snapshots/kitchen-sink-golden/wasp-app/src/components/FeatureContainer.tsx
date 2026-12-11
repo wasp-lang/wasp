@@ -103,10 +103,6 @@ const featureGroups: FeatureGroup[] = [
         title: "Operations",
       },
       {
-        to: "/crud",
-        title: "Automatic CRUD",
-      },
-      {
         to: "/serialization",
         title: "Serialization Test",
         isPublic: true,

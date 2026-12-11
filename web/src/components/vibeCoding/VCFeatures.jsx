@@ -4,7 +4,6 @@ import {
   BookOpen,
   Eye,
   FileText,
-  Grid,
   Link2,
   Send,
   Settings,
@@ -47,13 +46,6 @@ const features = [
     description:
       "Google, Slack, email login, etc. Just say which ones you want. Wasp sets it all up and even handles the UI for you.",
     url: "/docs/features/auth/overview",
-  },
-  {
-    Icon: Grid,
-    title: "Automatic CRUD",
-    description:
-      "Describe your data and Wasp creates all the basic create, read, update, delete operations automatically.",
-    url: "/docs/features/data/crud",
   },
   {
     Icon: Link2,

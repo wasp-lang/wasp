@@ -23,6 +23,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
 - Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
 - Wasp now fails loudly when it detectes pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
+- Removed the Automatic CRUD feature (`crud()` in `main.wasp.ts`, `wasp/client/crud`, and `wasp/server/crud`). Replace any CRUD declarations with regular [Operations](https://wasp.sh/docs/features/data/operations/overview).
 
 ### 🎉 New Features
 

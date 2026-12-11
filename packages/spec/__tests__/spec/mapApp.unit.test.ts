@@ -96,7 +96,6 @@ describe("convertWaspSpecToAppSpec", () => {
     const api = Fixtures.getApi("full");
     const apiNamespace = Fixtures.getApiNamespace("full");
     const job = Fixtures.getJob("full");
-    const crud = Fixtures.getCrud("full");
     const emailVerifyRoute = Fixtures.getEmailVerifyRoute();
     const passwordResetRoute = Fixtures.getPasswordResetRoute();
     const authConfig = Fixtures.getAuthConfig("full");
@@ -127,7 +126,6 @@ describe("convertWaspSpecToAppSpec", () => {
         api,
         apiNamespace,
         job,
-        crud,
         emailVerifyRoute,
         passwordResetRoute,
       ],
@@ -165,7 +163,6 @@ describe("convertWaspSpecToAppSpec", () => {
       SpecElementMapper.mapApiSpec(api, ctx),
       SpecElementMapper.mapApiNamespaceSpec(apiNamespace, ctx),
       SpecElementMapper.mapJobSpec(job, ctx),
-      SpecElementMapper.mapCrudSpec(crud, ctx),
       SpecElementMapper.mapPageSpec(emailVerifyRoute.page, ctx),
       SpecElementMapper.mapRouteSpec(emailVerifyRoute, ctx),
       SpecElementMapper.mapPageSpec(passwordResetRoute.page, ctx),
@@ -1026,103 +1023,6 @@ describe("mapJob", () => {
         entities: job.entities?.map(ctx.resolveEntityRef),
       },
     } satisfies AppSpec.GetDeclForType<"Job">);
-  }
-});
-
-describe("mapCrud", () => {
-  test("should map minimal config correctly", () => {
-    testMapCrud(Fixtures.getCrud("minimal"));
-  });
-
-  test("should map full config correctly", () => {
-    testMapCrud(Fixtures.getCrud("full"));
-  });
-
-  test("should throw if entity ref is not provided", () => {
-    const crudDecl = Fixtures.getCrud("full");
-    const ctx = makeMapperContext({ entityNames: [] });
-
-    expect(() => SpecElementMapper.mapCrudSpec(crudDecl, ctx)).toThrow();
-  });
-
-  function testMapCrud(crudDecl: WaspSpec.Crud): void {
-    const ctx = makeMapperContext({ entityNames: [crudDecl.entity] });
-
-    const result = SpecElementMapper.mapCrudSpec(crudDecl, ctx);
-
-    expect(result).toStrictEqual({
-      declType: "Crud",
-      declValue: {
-        name: crudDecl.name,
-        entity: ctx.resolveEntityRef(crudDecl.entity),
-        operations: SpecElementMapper.mapCrudOperations(
-          crudDecl.operations,
-          ctx,
-        ),
-      },
-    } satisfies AppSpec.GetDeclForType<"Crud">);
-  }
-});
-
-describe("mapCrudOperations", () => {
-  test("should map minimal config correctly", () => {
-    testMapCrudOperations(Fixtures.getCrudOperations("minimal"));
-  });
-
-  test("should map full config correctly", () => {
-    testMapCrudOperations(Fixtures.getCrudOperations("full"));
-  });
-
-  function testMapCrudOperations(
-    crudOperations: WaspSpec.CrudOperations,
-  ): void {
-    const ctx = makeMapperContext();
-    const result = SpecElementMapper.mapCrudOperations(crudOperations, ctx);
-
-    expect(result).toStrictEqual({
-      get:
-        crudOperations.get &&
-        SpecElementMapper.mapCrudOperationOptions(crudOperations.get, ctx),
-      getAll:
-        crudOperations.getAll &&
-        SpecElementMapper.mapCrudOperationOptions(crudOperations.getAll, ctx),
-      create:
-        crudOperations.create &&
-        SpecElementMapper.mapCrudOperationOptions(crudOperations.create, ctx),
-      update:
-        crudOperations.update &&
-        SpecElementMapper.mapCrudOperationOptions(crudOperations.update, ctx),
-      delete:
-        crudOperations.delete &&
-        SpecElementMapper.mapCrudOperationOptions(crudOperations.delete, ctx),
-    } satisfies AppSpec.CrudOperations);
-  }
-});
-
-describe("mapCrudOperationOptions", () => {
-  test("should map minimal config correctly", () => {
-    testMapCrudOperationOptions(Fixtures.getCrudOperationOptions("minimal"));
-  });
-
-  test("should map full config correctly", () => {
-    testMapCrudOperationOptions(Fixtures.getCrudOperationOptions("full"));
-  });
-
-  function testMapCrudOperationOptions(
-    crudOperationOptions: WaspSpec.CrudOperationOptions,
-  ): void {
-    const ctx = makeMapperContext();
-    const result = SpecElementMapper.mapCrudOperationOptions(
-      crudOperationOptions,
-      ctx,
-    );
-
-    expect(result).toStrictEqual({
-      isPublic: crudOperationOptions.isPublic,
-      overrideFn:
-        crudOperationOptions.overrideFn &&
-        mapRefObjectForMockProjectDir(crudOperationOptions.overrideFn),
-    } satisfies AppSpec.CrudOperationOptions);
   }
 });
 

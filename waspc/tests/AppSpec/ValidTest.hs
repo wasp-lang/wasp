@@ -18,7 +18,6 @@ import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import qualified Wasp.AppSpec.App.Wasp as AS.Wasp
 import qualified Wasp.AppSpec.Core.Decl as AS.Decl
 import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
-import qualified Wasp.AppSpec.Crud as AS.Crud
 import qualified Wasp.AppSpec.Entity as AS.Entity
 import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
 import qualified Wasp.AppSpec.Job as AS.Job
@@ -432,9 +431,6 @@ spec_AppSpecValid = do
       -- Using a different path not to trigger duplicate route errors
       let apiNamespaceDecl2 = makeBasicApiNamespaceDecl "testApiNamespace" "/different/path"
 
-      -- Crud
-      let crudDecl = makeBasicCrudDecl "testCrud" "TestEntity"
-
       -- Entity
       let entityDecl = makeBasicEntityDecl "TestEntity"
 
@@ -451,7 +447,6 @@ spec_AppSpecValid = do
       testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" "There are duplicate query declarations with name 'testQuery'."
       testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" "There are duplicate api declarations with name 'testApi'."
       testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" "There are duplicate apiNamespace declarations with name 'testApiNamespace'."
-      testDuplicateDecls [basicAppDecl, crudDecl, crudDecl, entityDecl] "crud" "There are duplicate crud declarations with name 'testCrud'."
       testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" "There are duplicate entity declarations with name 'TestEntity'."
       testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" "There are duplicate job declarations with name 'testJob'."
 
@@ -726,28 +721,6 @@ spec_AppSpecValid = do
           { AS.ApiNamespace.name = name,
             AS.ApiNamespace.middlewareConfigFn = dummyExtImport,
             AS.ApiNamespace.path = path
-          }
-
-    makeBasicCrudDecl name entityName =
-      AS.Decl.makeDecl
-        AS.Crud.Crud
-          { AS.Crud.name = name,
-            -- CRUD references testEntity, which is defined below,
-            -- it needs to be included in the test declarations.
-            AS.Crud.entity = AS.Core.Ref.Ref entityName,
-            AS.Crud.operations =
-              AS.Crud.CrudOperations
-                { AS.Crud.get =
-                    Just $
-                      AS.Crud.CrudOperationOptions
-                        { AS.Crud.isPublic = Nothing,
-                          AS.Crud.overrideFn = Nothing
-                        },
-                  AS.Crud.getAll = Nothing,
-                  AS.Crud.create = Nothing,
-                  AS.Crud.update = Nothing,
-                  AS.Crud.delete = Nothing
-                }
           }
 
     makeBasicEntityDecl name =

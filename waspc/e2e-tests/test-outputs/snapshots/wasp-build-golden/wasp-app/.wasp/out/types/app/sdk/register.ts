@@ -10,7 +10,5 @@ declare module "wasp/types" {
   interface Register {
     operations: {
     }
-    crudOverrides: {
-    }
   }
 }

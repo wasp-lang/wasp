@@ -32,7 +32,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "58b91a137082b1668c89b0b20dd137dee2624fb587c5e20b60820b43aa4db10b"
+        "e4db967ec55c1459b9bcf953a89c5d1af2e3769bf72a8d12b8703b4079078b63"
     ],
     [
         [
@@ -277,14 +277,14 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "68621aadfdb428f347f88181e1c27d31e29cc43bf298a2cc7aef63b847c6e786"
+        "4adc51ca094e626c745a1685ebfd97342b079370bfdc1d6239c1ac53efba9fa3"
     ],
     [
         [
             "file",
             "sdk/wasp/prisma-runtime-library.d.ts"
         ],
-        "063a149e73066606948a7be815239e2446048dd066b28d542efb405c78bb3b35"
+        "c5675e6cb1f9328630fb6ecf29fefc402da134b4052f1718fce0ceedc99b19ef"
     ],
     [
         [
@@ -592,6 +592,6 @@
             "file",
             "types/app/sdk/register.ts"
         ],
-        "670e891604d8b6a65bb3b5e9d901afc14b18aa12a5eb316cc860fecaec6cc4ec"
+        "f145c2803d7f758cb47b7cfa874d521e4d43991d11793482380e1d524e022559"
     ]
 ]

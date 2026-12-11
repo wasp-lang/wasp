@@ -28,7 +28,6 @@ export const docsReorganizationRedirectPaths: { from: string; to: string }[] = [
   { from: "/docs/auth/ui",                                            to: "/docs/features/auth/ui" },
   { from: "/docs/auth/username-and-pass",                             to: "/docs/features/auth/username-and-pass/overview" },
   { from: "/docs/auth/username-and-pass/create-your-own-ui",          to: "/docs/features/auth/username-and-pass/create-your-own-ui" },
-  { from: "/docs/data-model/crud",                                    to: "/docs/features/data/crud" },
   { from: "/docs/data-model/databases",                               to: "/docs/features/data/databases" },
   { from: "/docs/data-model/entities",                                to: "/docs/features/data/entities" },
   { from: "/docs/data-model/operations/actions",                      to: "/docs/features/data/operations/actions" },

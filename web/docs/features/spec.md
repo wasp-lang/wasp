@@ -38,7 +38,7 @@ You build your app by:
 3. Calling `app({ ... })` with your app's configuration, listing all the pages, routes, queries, actions, etc. in the `spec` property.
 4. Exporting the result as the **default export** of the file.
 
-`spec` is short for specification: the pages, routes, queries, actions, APIs, jobs and CRUDs that make up your app.
+`spec` is short for specification: the pages, routes, queries, actions, APIs, and jobs that make up your app.
 
 ## `wasp install`
 

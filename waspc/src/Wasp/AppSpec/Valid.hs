@@ -5,7 +5,6 @@ module Wasp.AppSpec.Valid
     getApp,
     isAuthEnabled,
     doesUserEntityContainField,
-    getIdFieldFromCrudEntity,
     getLowestNodeVersionUserAllows,
     getValidDbSystem,
   )
@@ -14,7 +13,7 @@ where
 import Control.Monad (unless)
 import Data.Bifunctor (first)
 import Data.List (find, groupBy, intercalate, sortBy)
-import Data.Maybe (fromJust, fromMaybe, isJust, isNothing)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import qualified Text.Parsec as P
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
@@ -31,7 +30,6 @@ import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import qualified Wasp.AppSpec.App.Wasp as Wasp
 import Wasp.AppSpec.Core.Decl (getDeclName, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
-import qualified Wasp.AppSpec.Crud as AS.Crud
 import qualified Wasp.AppSpec.Entity as Entity
 import Wasp.AppSpec.Identifier (isValidWaspIdentifier)
 import qualified Wasp.AppSpec.Job as AS.Job
@@ -70,7 +68,6 @@ validateAppSpec spec =
           validateDbIsPostgresIfPgBossUsed spec,
           validateApiRoutesAreUnique spec,
           validateApiNamespacePathsAreUnique spec,
-          validateCrudOperations spec,
           validateOperationEntitiesAreUnique spec,
           validateUniqueDeclarationNames spec,
           validateDeclarationNames spec,
@@ -227,48 +224,6 @@ validateApiNamespacePathsAreUnique spec =
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
 
-validateCrudOperations :: AppSpec -> [ValidationError]
-validateCrudOperations spec =
-  concat
-    [ concatMap checkIfAtLeastOneOperationIsUsedForCrud cruds,
-      concatMap checkIfSimpleIdFieldIsDefinedForEntity cruds
-    ]
-  where
-    cruds = AS.getCruds spec
-
-    checkIfAtLeastOneOperationIsUsedForCrud :: AS.Crud.Crud -> [ValidationError]
-    checkIfAtLeastOneOperationIsUsedForCrud crud =
-      if not . null $ crudOperations
-        then []
-        else [GenericValidationError $ "CRUD \"" ++ crud.name ++ "\" must have at least one operation defined."]
-      where
-        crudOperations = AS.Crud.toOperationList crud.operations
-
-    checkIfSimpleIdFieldIsDefinedForEntity :: AS.Crud.Crud -> [ValidationError]
-    checkIfSimpleIdFieldIsDefinedForEntity crud = case (maybeIdField, maybeIdBlockAttribute) of
-      (Just _, Nothing) -> []
-      (Nothing, Just _) ->
-        [ GenericValidationError $
-            "Entity '"
-              ++ entityName
-              ++ "' (referenced by CRUD declaration '"
-              ++ crud.name
-              ++ "') must have an ID field (specified with the '@id' attribute) and not a composite ID (specified with the '@@id' attribute)."
-        ]
-      _missingIdFieldWithoutBlockIdAttributeDefined ->
-        [ GenericValidationError $
-            "Entity '"
-              ++ entityName
-              ++ "' (referenced by CRUD declaration '"
-              ++ crud.name
-              ++ "') must have an ID field (specified with the '@id' attribute)."
-        ]
-      where
-        maybeIdField = Entity.getIdField entity
-        maybeIdBlockAttribute = Entity.getIdBlockAttribute entity
-        entity = AS.resolveRef spec crud.entity
-        entityName = Entity.getName entity
-
 validateOperationEntitiesAreUnique :: AppSpec -> [ValidationError]
 validateOperationEntitiesAreUnique spec =
   concatMap validateOperation (AS.getOperations spec)
@@ -304,7 +259,6 @@ validateUniqueDeclarationNames spec =
       checkIfDeclarationsAreUnique "query" (AS.getQueries spec),
       checkIfDeclarationsAreUnique "api" (AS.getApis spec),
       checkIfDeclarationsAreUnique "apiNamespace" (AS.getApiNamespaces spec),
-      checkIfDeclarationsAreUnique "crud" (AS.getCruds spec),
       checkIfDeclarationsAreUnique "entity" (AS.getEntities spec),
       checkIfDeclarationsAreUnique "job" (AS.getJobs spec)
     ]
@@ -532,13 +486,6 @@ doesUserEntityContainField spec fieldName = do
 
 findFieldByName :: String -> [Psl.Model.Field] -> Maybe Psl.Model.Field
 findFieldByName name = find ((== name) . Psl.Model._name)
-
--- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
--- We validated that entity field exists, so we can safely use fromJust here.
-getIdFieldFromCrudEntity :: AppSpec -> AS.Crud.Crud -> Psl.Model.Field
-getIdFieldFromCrudEntity spec crud = fromJust $ Entity.getIdField crudEntity
-  where
-    crudEntity = AS.resolveRef spec crud.entity
 
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 -- Example: If user specified their node version range to be [22.12, 24), then this function will return 22.12.
