@@ -24,6 +24,7 @@ import { db } from "./src/features/db/db.wasp";
 import { errorsSpec } from "./src/features/errors/errors.wasp";
 import { jobsSpec } from "./src/features/jobs/jobs.wasp";
 import { lazyLoadingSpec } from "./src/features/lazy-loading/lazyLoading.wasp";
+import { mcpConfig, mcpSpec } from "./src/features/mcp/mcp.wasp";
 import { operationsSpec } from "./src/features/operations/operations.wasp";
 import { prerenderSpec } from "./src/features/prerender/prerender.wasp";
 import { slowCallsSpec } from "./src/features/slow-calls/slowCalls.wasp";
@@ -40,6 +41,7 @@ export default app({
   ],
   webSocket,
   auth: authConfig,
+  mcp: mcpConfig,
   server: {
     setupFn: serverSetup,
     onError: onServerError,
@@ -74,5 +76,6 @@ export default app({
     lazyLoadingSpec,
     prerenderSpec,
     rpcTestsSpec,
+    mcpSpec,
   ],
 });
