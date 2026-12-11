@@ -3,19 +3,17 @@ module Wasp.Cli.Command.Uninstall
   )
 where
 
-import Control.Monad (filterM, forM_, unless)
+import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
 import qualified Data.Text as T
 import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import qualified StrongPath as SP
-import System.Exit (exitFailure)
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Prompter (Prompter (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Console.Prompter (Prompter, requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -112,11 +110,8 @@ removeWaspPaths console confirmationPrompter pathsToRemove = do
         indent 2 $ unlines $ toFilePaths pathsToRemove
       ]
 
-  forM_ confirmationPrompter $ \prompter -> do
-    confirmed <- prompter.askForConfirmation "Are you sure you want to continue?"
-    unless confirmed $ do
-      console.reporter.send $ Msg.Info "Aborted."
-      exitFailure
+  forM_ confirmationPrompter $ \prompter ->
+    requireConfirmation prompter "Are you sure you want to continue?"
 
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove

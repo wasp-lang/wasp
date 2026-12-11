@@ -2,16 +2,15 @@ module Main where
 
 import Control.Concurrent (threadDelay)
 import qualified Control.Concurrent.Async as Async
-import qualified Control.Exception as E
 import Control.Monad (void)
 import Control.Monad.Except (throwError)
+import Control.Monad.IO.Class (liftIO)
 import Data.Char (isSpace)
 import Data.List (intercalate)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
-import System.Exit (exitFailure)
-import Wasp.Cli.Command (Command, CommandError (..), runCommand)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, runCommand, runCommandSilently)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -37,8 +36,7 @@ import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
-import Wasp.Cli.Console (Console (..), newConsoleViaShell)
-import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Console (newConsoleViaShell)
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -53,16 +51,16 @@ main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
   console <- newConsoleViaShell shell Stdout
-  runWaspCli shell console `E.catch` handleInternalErrors console
+  runCommand console $ runWaspCli shell
 
-runWaspCli :: Shell -> Console -> IO ()
-runWaspCli shell console = do
+runWaspCli :: Shell -> Command ()
+runWaspCli shell = do
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
   -- SIGHUP (closed terminal), and not only with Ctrl+C.
-  handleTerminationSignalsLikeInterrupt
+  liftIO handleTerminationSignalsLikeInterrupt
 
-  args <- getArgs
+  args <- liftIO getArgs
   let commandCall = case args of
         [] -> Command.Call.Help
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
@@ -89,56 +87,51 @@ runWaspCli shell console = do
         ("deploy" : deployArgs) -> Command.Call.Deploy deployArgs
         _unknownCommand -> Command.Call.Unknown args
 
-  telemetryThread <- Async.async $ runCommand console $ Telemetry.considerSendingData commandCall
+  console <- getConsole
+  telemetryThread <- liftIO $ Async.async $ runCommandSilently console $ Telemetry.considerSendingData commandCall
 
-  setDefaultCliEnvVars
+  liftIO setDefaultCliEnvVars
 
   case commandCall of
-    Command.Call.New newArgs -> runCommand console $ createNewProject newArgs
-    Command.Call.Dev devArgs -> runCommand console $ dev devArgs
+    Command.Call.New newArgs -> createNewProject newArgs
+    Command.Call.Dev devArgs -> dev devArgs
     Command.Call.DeprecatedStart startArgs ->
-      runCommand console $ warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
-    Command.Call.Clean -> runCommand console clean
-    Command.Call.Install -> runCommand console install
-    Command.Call.Compile -> runCommand console compileCommand
-    Command.Call.Db dbArgs -> dbCli console dbArgs
-    Command.Call.Version -> runCommand console printVersion
-    Command.Call.Doctor -> runCommand console doctor
-    Command.Call.Studio studioArgs -> runCommand console $ studio studioArgs
-    Command.Call.Uninstall uninstallArgs -> runCommand console $ uninstall uninstallArgs
-    Command.Call.Build -> runCommand console build
-    Command.Call.BuildStart buildStartArgs -> runCommand console $ buildStart buildStartArgs
-    Command.Call.Telemetry -> runCommand console Telemetry.telemetry
-    Command.Call.Deps -> runCommand console deps
-    Command.Call.Dockerfile -> runCommand console printDockerfile
-    Command.Call.Show showArgs -> do
+      warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
+    Command.Call.Clean -> clean
+    Command.Call.Install -> install
+    Command.Call.Compile -> compileCommand
+    Command.Call.Db dbArgs -> dbCli dbArgs
+    Command.Call.Version -> printVersion
+    Command.Call.Doctor -> doctor
+    Command.Call.Studio studioArgs -> studio studioArgs
+    Command.Call.Uninstall uninstallArgs -> uninstall uninstallArgs
+    Command.Call.Build -> build
+    Command.Call.BuildStart buildStartArgs -> buildStart buildStartArgs
+    Command.Call.Telemetry -> Telemetry.telemetry
+    Command.Call.Deps -> deps
+    Command.Call.Dockerfile -> printDockerfile
+    Command.Call.Show showArgs -> liftIO $ do
       -- The command's stdout holds its result, which another program might
       -- read, so everything Wasp says to the user goes to stderr.
       --
       -- FIXME: No other command does this. `newConsoleViaShell` takes a
-      -- stream and `runWaspCli` takes the shell only because of it. Once we
-      -- decide where the messages of every command go (stdout or stderr),
-      -- remove both arguments.
+      -- stream only because of it. Once we decide where the messages of
+      -- every command go (stdout or stderr), remove the argument.
       stderrConsole <- newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
-    Command.Call.News -> runCommand console news
-    Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
-    Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
-    Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
-    Command.Call.Help -> runCommand console printUsage
-    Command.Call.Unknown unknownArgs -> runCommand console $ throwUnknownCommandError unknownArgs "wasp help"
+    Command.Call.News -> news
+    Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction
+    Command.Call.BashCompletionListCommands -> bashCompletion
+    Command.Call.Deploy deployArgs -> deploy deployArgs
+    Command.Call.Help -> printUsage
+    Command.Call.Unknown unknownArgs -> throwUnknownCommandError unknownArgs "wasp help"
   -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
-  void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
+  liftIO $ void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
   where
     threadDelaySeconds =
       let microsecondsInASecond = 1000000
        in threadDelay . (* microsecondsInASecond)
-
-handleInternalErrors :: Console -> E.ErrorCall -> IO ()
-handleInternalErrors console e = do
-  console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
-  exitFailure
 
 warnDeprecatedCommand :: String -> String -> Command ()
 warnDeprecatedCommand deprecatedCommand newCommand =
@@ -243,18 +236,18 @@ printVersion = do
       ]
 
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?
-dbCli :: Console -> [String] -> IO ()
-dbCli console args = case args of
-  [] -> runCommand console printDbUsage
-  [helpArg] | isHelpArg helpArg -> runCommand console printDbUsage
+dbCli :: [String] -> Command ()
+dbCli args = case args of
+  [] -> printDbUsage
+  [helpArg] | isHelpArg helpArg -> printDbUsage
   -- These commands don't require an existing and running database.
-  "start" : startArgs -> runCommand console $ Command.Db.Start.start startArgs
+  "start" : startArgs -> Command.Db.Start.start startArgs
   -- These commands require an existing and running database.
-  "reset" : resetArgs -> runCommand console $ withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
-  "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
-  "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
-  "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> runCommand console $ throwUnknownCommandError args "wasp db help"
+  "reset" : resetArgs -> withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
+  "migrate-dev" : optionalMigrateArgs -> withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
+  "seed" : seedArgs -> withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
+  "studio" : studioArgs -> withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
+  _unknownDbCommand -> throwUnknownCommandError args "wasp db help"
 
 {- ORMOLU_DISABLE -}
 printDbUsage :: Command ()
