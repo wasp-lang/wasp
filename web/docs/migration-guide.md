@@ -179,7 +179,9 @@ Update the version field in your Wasp config to `^0.27.0`.
   </TabItem>
 </Tabs>
 
-Wasp now also requires Vite 8.4, React Router 8.5.3 and Zod 4.6.7 or newer. Update them in your `package.json`:
+Wasp now also requires newer versions of some packages.
+
+**a)** Every Wasp app lists Vite and React Router. Update them in your `package.json`:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -187,9 +189,7 @@ Wasp now also requires Vite 8.4, React Router 8.5.3 and Zod 4.6.7 or newer. Upda
     {
       "dependencies": {
         // highlight-next-line
-        "react-router": "^8.0.1",
-        // highlight-next-line
-        "zod": "^4.3.6" // only if already present
+        "react-router": "^8.0.1"
       },
       "devDependencies": {
         // highlight-next-line
@@ -203,9 +203,7 @@ Wasp now also requires Vite 8.4, React Router 8.5.3 and Zod 4.6.7 or newer. Upda
     {
       "dependencies": {
         // highlight-next-line
-        "react-router": "^8.5.3",
-        // highlight-next-line
-        "zod": "^4.6.7" // only if already present
+        "react-router": "^8.5.3"
       },
       "devDependencies": {
         // highlight-next-line
@@ -215,6 +213,13 @@ Wasp now also requires Vite 8.4, React Router 8.5.3 and Zod 4.6.7 or newer. Upda
     ```
   </TabItem>
 </Tabs>
+
+**b)** If your `package.json` lists any of these packages, update them too:
+
+- `zod`: `^4.6.7`
+- `socket.io`: `^4.8.4`
+- `rollup`: `^4.69.3`
+- `cookie-parser`: `~1.4.7`
 
 And run the following command to update the Wasp libraries in your project:
 
