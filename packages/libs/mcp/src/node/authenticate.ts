@@ -1,11 +1,13 @@
 // Turns `Authorization: Bearer <token>` into a principal. Permissions come
-// from the connection at request time, not from the token, so revoking a
-// connection takes effect on the next call.
+// from the connection at request time, not from the token, so unticking a
+// scope or revoking a connection takes effect on the next call.
 import type { McpPrincipal } from "./config";
 import { unseal } from "./crypto";
 import type { AccessTokenPayload } from "./oauth/token";
 import type { Runtime } from "./runtime";
 import type { ConnectionRecord } from "./store";
+
+const LAST_USED_THROTTLE_MS = 60_000;
 
 export function principalFromConnection(
   connection: ConnectionRecord,
@@ -37,5 +39,15 @@ export async function authenticate(
   if (token.resource !== rt.urls.mcpResource) return null;
   const connection = await rt.connections.getConnection(token.connectionId);
   if (!connection || connection.revokedAt) return null;
+
+  if (
+    !connection.lastUsedAt ||
+    now.getTime() - connection.lastUsedAt.getTime() > LAST_USED_THROTTLE_MS
+  ) {
+    // Fire and forget: usage tracking must never slow down or fail a request.
+    rt.connections
+      .updateConnection(connection.id, { lastUsedAt: now })
+      .catch(() => {});
+  }
   return principalFromConnection(connection);
 }

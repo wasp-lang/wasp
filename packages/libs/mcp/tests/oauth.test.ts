@@ -15,9 +15,6 @@ const tokenRequest = (params: Record<string, string>) => ({
   body: new URLSearchParams(params),
 });
 
-const activeConnections = (store: ReturnType<typeof createMemoryStore>) =>
-  [...store.records.connections.values()].filter((c) => !c.revokedAt);
-
 describe("discovery", () => {
   it("answers an unauthenticated MCP request with 401 pointing at the metadata", async () => {
     const app = createTestApp({ initialScopes: ["notes:read"] });
@@ -142,7 +139,7 @@ describe("tokens", () => {
     expect(tokens.access_token).toMatch(/^mcp_at_/);
     expect(tokens.refresh_token).toMatch(/^mcp_rt_/);
     expect(tokens.scope).toBe("notes:read notes:write");
-    expect(activeConnections(app.store)).toMatchObject([
+    expect(await app.listConnections("u1")).toMatchObject([
       { clientName: "Test Client", scopes: ["notes:read", "notes:write"] },
     ]);
   });
@@ -190,7 +187,7 @@ describe("tokens", () => {
     const other = await exchange("https://other.example/mcp");
     expect(other.status).toBe(400);
     expect(await other.json()).toMatchObject({ error: "invalid_target" });
-    expect(activeConnections(app.store)).toHaveLength(0);
+    expect(await app.listConnections("u1")).toHaveLength(0);
 
     expect((await exchange(`${SERVER_URL}/mcp/`)).status).toBe(200);
   });
@@ -225,7 +222,7 @@ describe("tokens", () => {
       }),
     );
     expect(await again.json()).toMatchObject({ error: "invalid_grant" });
-    expect(activeConnections(app.store)).toEqual([]);
+    expect(await app.listConnections("u1")).toEqual([]);
     expect((await app.rawCall(first.access_token, "list_notes")).status).toBe(
       401,
     );
@@ -334,7 +331,7 @@ describe("tokens", () => {
       error: "invalid_grant",
     });
     // The first authorization is untouched.
-    expect(activeConnections(app.store)).toMatchObject([
+    expect(await app.listConnections("u1")).toMatchObject([
       { scopes: ["notes:read"] },
     ]);
   });
@@ -354,6 +351,16 @@ describe("tokens", () => {
       );
       expect(res.status).toBe(200);
     }
+    // One entry on the connections page; disconnecting it ends both.
+    const listed = await app.listConnections("u1");
+    expect(listed).toHaveLength(1);
+    await app.callAs("u1")("connections/revoke", {
+      clientId: listed[0]!.clientId,
+    });
+    for (const install of [laptop, desktop])
+      expect(
+        (await app.rawCall(install.access_token, "list_notes")).status,
+      ).toBe(401);
   });
 
   it("refuses redirect URIs that aren't https or loopback http", async () => {
@@ -394,5 +401,81 @@ describe("tokens", () => {
     const conn = await after.connect(access_token);
     expect((await conn.toolNames()).sort()).toEqual(["explode", "whoami"]);
     await conn.close();
+  });
+
+  it("keeps one connection per user and client, updated on re-consent", async () => {
+    const app = createTestApp();
+    await app.authorize("u1", { scopes: ["notes:read"] });
+    await app.authorize("u1", { scopes: ["notes:write"] });
+    expect(await app.listConnections("u1")).toMatchObject([
+      { scopes: ["notes:read", "notes:write"] },
+    ]);
+  });
+});
+
+describe("connections", () => {
+  it("applies narrowed scopes and revocation on the next call", async () => {
+    const app = createTestApp();
+    const { access_token } = await app.authorize("u1", {
+      scopes: ["notes:write"],
+    });
+    const [connection] = await app.listConnections("u1");
+
+    await app.callAs("u1")("connections/update", {
+      clientId: connection!.clientId,
+      scopes: ["notes:read"],
+    });
+    expect(
+      (await app.rawCall(access_token, "create_note", { text: "hi" })).status,
+    ).toBe(403);
+
+    await app.callAs("u1")("connections/revoke", {
+      clientId: connection!.clientId,
+    });
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(401);
+  });
+
+  it("never grants more than the client asked for", async () => {
+    const app = createTestApp();
+    await app.authorize("u1", {
+      scopes: ["notes:read"],
+      requested: ["notes:read"],
+    });
+    const [connection] = await app.listConnections("u1");
+    const updated = await app.callAs("u1")("connections/update", {
+      clientId: connection!.clientId,
+      scopes: ["notes:write"],
+    });
+    expect(updated.scopes).toEqual(["notes:read"]);
+  });
+
+  it("serves the app endpoints with validated bodies", async () => {
+    const app = createTestApp();
+    await app.authorize("u1");
+    const listed = (await app.mcp.user.handle(
+      "u1",
+      "connections/list",
+      {},
+    )) as {
+      connections: unknown[];
+    };
+    expect(listed.connections).toHaveLength(1);
+    await expect(
+      app.mcp.user.handle("u1", "connections/update", { clientId: 42 }),
+    ).rejects.toThrow(/Invalid request body/);
+    await expect(app.mcp.user.handle("u1", "nope", {})).rejects.toThrow(
+      /Not found/,
+    );
+  });
+
+  it("hides other users' connections", async () => {
+    const app = createTestApp();
+    await app.authorize("u1");
+    const [connection] = await app.listConnections("u1");
+    await expect(
+      app.callAs("u2")("connections/revoke", {
+        clientId: connection!.clientId,
+      }),
+    ).rejects.toThrow(/not found/);
   });
 });

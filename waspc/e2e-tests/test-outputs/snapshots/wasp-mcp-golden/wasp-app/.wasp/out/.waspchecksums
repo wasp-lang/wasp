@@ -18,7 +18,7 @@
             "file",
             "db/schema.prisma"
         ],
-        "6f64dbb0e8c8e6b7343d9e82cca3cab617ef9957c11cbd2c7e791a11ceba894d"
+        "0705d93f8aca38b3dc17523967893b9f192aff8f1606f99029724a804d67ff75"
     ],
     [
         [
@@ -32,7 +32,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "1b5eb3761358bc5b1b3e357c202fc1a4e50e51f3349254271f10cbc6cc62d7cb"
+        "47ba350b1228a7f065b902e310958c66dae9176ffb085c1a50550131545cd406"
     ],
     [
         [
@@ -270,7 +270,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "88768edaadf303737bc9219e7da613eb1ec5ee7bdf7a40b5b208baebff1261e6"
+        "41933984c0643aff52e919780a016d8aa81caed98fdba1a695df384561a534a1"
     ],
     [
         [
@@ -333,7 +333,7 @@
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "d82bcbac62968be20c1e4d31e452e04c641fa7435144a77e5c3f957c834e7720"
+        "af90c1ab192737c45ead5351ba12e08b26b4c64a2404b8a9f557e9356e847a6a"
     ],
     [
         [
@@ -389,7 +389,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/routes.tsx"
         ],
-        "2ecb5a3f2c4f320aacc85f99de480d12e01d9bd31ab481a4b4102dd1d0a97db4"
+        "06666e82108de33b04e2d28b78865d62a6f9cc5776a3fc4ca83fbb6c03c751ee"
     ],
     [
         [

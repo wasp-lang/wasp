@@ -1,5 +1,6 @@
 import { action, app, page, query, route } from "@wasp/spec";
 import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
+import { ConnectionsPage } from "./src/mcp/ConnectionsPage" with { type: "ref" };
 import { LoginPage, SignupPage } from "./src/auth/AuthPages" with { type: "ref" };
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 import {
@@ -61,6 +62,11 @@ export default app({
         },
       },
     }),
+    route(
+      "ConnectionsRoute",
+      "/connections",
+      page(ConnectionsPage, { authRequired: true }),
+    ),
     query(getTasks, {
       entities: ["Task"],
       expose: {

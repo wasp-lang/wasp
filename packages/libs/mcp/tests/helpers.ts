@@ -158,6 +158,10 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
   const callAs = (userId: string): McpAppCall =>
     ((endpoint, body) => mcp.user.handle(userId, endpoint, body)) as McpAppCall;
 
+  /** What user `userId` sees on the connections page. */
+  const listConnections = async (userId: string) =>
+    (await callAs(userId)("connections/list", {})).connections;
+
   type AuthorizeOptions = {
     scopes?: string[];
     requested?: string[];
@@ -272,6 +276,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     users,
     send,
     callAs,
+    listConnections,
     approve,
     authorize,
     connect,

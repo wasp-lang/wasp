@@ -9,7 +9,9 @@ import type { ConnectionStore, McpStore } from "./store";
 export type McpPrismaDelegate = {
   findUnique(args: unknown): Promise<any>;
   findFirst(args: unknown): Promise<any>;
+  findMany(args: unknown): Promise<any[]>;
   create(args: unknown): Promise<any>;
+  update(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
 };
 
@@ -62,6 +64,13 @@ export function createPrismaStore(
         }),
       );
     },
+    async listActiveConnections(userId) {
+      const rows = await connection.findMany({
+        where: { userId: userIdToDb(userId), revokedAt: null },
+        orderBy: { createdAt: "desc" },
+      });
+      return rows.map(connectionFromRow);
+    },
     async createConnection(record) {
       try {
         return connectionFromRow(
@@ -78,6 +87,19 @@ export function createPrismaStore(
         if (isUniqueViolation(e)) return null;
         throw e;
       }
+    },
+    async updateConnection(id, patch) {
+      const { scopes, requestedScopes, ...rest } = patch;
+      await connection.update({
+        where: { id },
+        data: {
+          ...rest,
+          ...(scopes && { scopes: fromList(scopes) }),
+          ...(requestedScopes && {
+            requestedScopes: fromList(requestedScopes),
+          }),
+        },
+      });
     },
     async advanceGeneration(id, from) {
       const { count } = await connection.updateMany({

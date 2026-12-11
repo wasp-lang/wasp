@@ -278,6 +278,7 @@ query(getTasks, {
   },
   ```
 
+- Users can narrow a connection's scopes later on `<McpConnections />`, or restore ones they removed, but never grant more than the agent asked for. Changes apply on the agent's next request.
 - Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
 
 Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
@@ -289,6 +290,22 @@ const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
 Scopes only limit agents. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
 
 If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
+
+## Letting users manage connections
+
+`<McpConnections />` lists the user's connected agents, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each agent is allowed. A disconnected agent loses access on its next request.
+
+Each time a user allows an agent, that's a new connection with its own tokens, so the same agent on two machines, or one that asked for more scopes, has several. `<McpConnections />` shows each agent once, and changes apply to all of its connections.
+
+```tsx title="src/mcp/ConnectionsPage.tsx"
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
 ## Connecting an agent
 
@@ -331,7 +348,7 @@ See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 While MCP support is experimental:
 
-- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error. Set `insufficientScope: "hide"` so those tools aren't listed.
+- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
 - **Logged-out users connect twice.** A user who isn't logged in when the consent page opens lands on `onAuthSucceededRedirectTo` after logging in, not back on the consent page. Their agent's connection attempt fails, and connecting again works.

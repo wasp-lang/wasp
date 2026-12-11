@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { expandScopes, normalizeScopes, toggleScope } from "../src/scopes";
+import {
+  capScopes,
+  expandScopes,
+  normalizeScopes,
+  toggleScope,
+} from "../src/scopes";
 
 const SCOPES = {
   "links:read": { label: "View links" },
@@ -49,5 +54,11 @@ describe("scopes", () => {
         false,
       ),
     ).toEqual(["links:read", "analytics:read"]);
+  });
+
+  it("caps a choice to what was requested", () => {
+    expect(
+      capScopes(SCOPES, ["links:write", "analytics:read"], ["links:write"]),
+    ).toEqual(["links:read", "links:write"]);
   });
 });

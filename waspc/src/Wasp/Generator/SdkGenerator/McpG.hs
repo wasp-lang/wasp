@@ -1,5 +1,6 @@
 -- | The SDK's MCP modules (experimental): `wasp/server/mcp` (the
--- `context.mcp` type) and `wasp/client/mcp` (the consent component).
+-- `context.mcp` type) and `wasp/client/mcp` (the consent and
+-- connections components).
 module Wasp.Generator.SdkGenerator.McpG
   ( genMcp,
   )

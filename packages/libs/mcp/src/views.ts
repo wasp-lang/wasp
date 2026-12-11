@@ -1,5 +1,5 @@
-// What the user-facing functions return to the consent page. Plain JSON,
-// so they can travel through Wasp operations.
+// What the user-facing functions return to the consent and connections
+// pages. Plain JSON, so they can travel through Wasp operations.
 
 export type AuthorizeParams = {
   response_type?: string;
@@ -42,6 +42,19 @@ export type RedirectableAuthorizeError = {
   redirectTo: string;
   error: string;
   errorDescription: string;
+};
+
+/** A connected client, with all its connections (one per authorization) as one. */
+export type ConnectionView = {
+  clientId: string;
+  clientName: string;
+  clientHost: string;
+  scopes: string[];
+  /** The most the user can grant: what the client asked for. */
+  requestedScopes: string[];
+  /** When it was first connected. */
+  createdAt: string;
+  lastUsedAt: string | null;
 };
 
 export type ToolErrorView = {
