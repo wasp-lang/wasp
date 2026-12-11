@@ -12,7 +12,7 @@ import qualified StrongPath as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, makeCompileError, reportSuccessfulCompile, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, makeCompileError, reportWarningsAndErrorsIfAny, reportWarningsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -155,7 +155,7 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
                   _changedProjectFiles = changedProjectFiles,
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
-        reportSuccessfulCompile console.reporter warnings
+        reportWarningsIfAny console.reporter warnings
         notifyRecompileOutcome
           warnings
           UpToDate
