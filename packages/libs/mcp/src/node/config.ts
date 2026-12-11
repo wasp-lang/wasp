@@ -165,7 +165,8 @@ export type McpServerConfig<User = unknown> = {
   describeUser?: (user: User) => Record<string, unknown>;
   /**
    * The server secret, at least 32 bytes and the same on every instance.
-   * Seals auth codes, access tokens and refresh tokens. Changing it signs every client out
+   * Seals auth codes, access tokens and refresh tokens, and signs the
+   * `requestState` clients echo back. Changing it signs every client out
    * (their connections stay, so users only re-consent).
    */
   secret: string;
@@ -178,6 +179,16 @@ export type McpServerConfig<User = unknown> = {
   now?: () => Date;
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
   log?: (entry: McpLogEntry) => void;
+  confirmation?: {
+    /**
+     * Lets clients that support URL-mode elicitation open the confirm page
+     * themselves. Off, every client gets the link (`confirmUrl`). Defaults to true.
+     */
+    elicitation?: boolean;
+    waitMs?: number;
+    pollMs?: number;
+    maxWaits?: number;
+  };
 };
 
 export type McpLogEntry = {

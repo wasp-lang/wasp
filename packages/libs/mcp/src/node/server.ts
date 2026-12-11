@@ -1,11 +1,14 @@
 // The MCP endpoint. Stateless: a fresh server is built for each request's
-// principal, so any instance can answer any request. One handler serves both
-// protocol eras.
+// principal, so any instance can answer any request, including a 2026-07-28
+// retry. One handler serves both protocol eras.
 import {
   createMcpHandler,
+  isInputRequiredResult,
   McpServer,
   type AuthInfo,
   type CallToolResult,
+  type InputRequiredResult,
+  type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
@@ -94,6 +97,10 @@ export function createMcpEndpoint<User>(
       },
       {
         instructions: rt.config.instructions,
+        requestState: { verify: confirmations.verifierFor(principal) },
+        // Answering input_required for 2025-era clients needs a session, and this
+        // server has none. Those clients never get input_required (they get the link).
+        inputRequired: { legacyShim: false },
       },
     );
 
@@ -134,12 +141,21 @@ export function createMcpEndpoint<User>(
                 }
               : undefined,
         },
-        async (args: Record<string, unknown>): Promise<CallToolResult> => {
+        async (
+          args: Record<string, unknown>,
+          ctx: ServerContext,
+        ): Promise<CallToolResult | InputRequiredResult> => {
           const started = Date.now();
           let outcome: McpLogEntry["outcome"] = "error";
           try {
             if (destructive && principal.requireConfirmation) {
-              const result = await confirmations.request(tool, args, principal);
+              const result =
+                (await confirmations.resume(tool, principal, ctx)) ??
+                (await confirmations.request(tool, args, principal, ctx));
+              if (isInputRequiredResult(result)) {
+                outcome = "confirmation_required";
+                return result;
+              }
               if ("error" in result) return toolErrorResult(result.error);
               outcome =
                 result.status === "confirmation_required"
