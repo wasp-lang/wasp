@@ -27,15 +27,15 @@ This guide shows you how to deploy the client, the server, and provision a datab
 To get started, follow these steps:
 
 1. Make sure your Wasp app is built by running `wasp build` in the project dir.
-1. Create a [Railway](https://railway.com/?utm_medium=integration&utm_source=docs&utm_campaign=wasp) account.
-1. Install the [Railway CLI](https://docs.railway.com/develop/cli?utm_medium=integration&utm_source=docs&utm_campaign=wasp#installing-the-cli).
+1. Create a [Railway](https://railway.com/) account.
+1. Install the [Railway CLI](https://docs.railway.com/develop/cli#installing-the-cli).
 1. Run `railway login` and a browser tab will open to authenticate you.
 
 ### Create New Project
 
 Let's create our Railway project:
 
-1. Go to your [Railway dashboard](https://railway.com/dashboard?utm_medium=integration&utm_source=docs&utm_campaign=wasp), click on **New Project**, and select **Deploy PostgreSQL** from the dropdown menu.
+1. Go to your [Railway dashboard](https://railway.com/dashboard), click on **New Project**, and select **Deploy PostgreSQL** from the dropdown menu.
 1. Once the project is created, left-click on the **Create** button in the top right corner and select **Empty Service**.
 1. Click on the new service, and change the name to `server`.
 1. Create another empty service and name it `client`.
@@ -206,7 +206,7 @@ You'll deploy the server first:
 
 And now your Wasp should be deployed!
 
-Back in your [Railway dashboard](https://railway.com/dashboard?utm_medium=integration&utm_source=docs&utm_campaign=wasp), click on your project and you should see your newly deployed services: PostgreSQL, Server, and Client.
+Back in your [Railway dashboard](https://railway.com/dashboard), click on your project and you should see your newly deployed services: PostgreSQL, Server, and Client.
 
 ### Updates & Redeploying
 
