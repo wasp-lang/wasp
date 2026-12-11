@@ -56,7 +56,7 @@ genDockerfile spec = do
             [ "usingPrisma" .= hasEntities spec,
               "dbSchemaFileFromServerDir" .= SP.fromRelFile dbSchemaFileFromServerDir,
               "nodeVersion" .= show (getLowestNodeVersionUserAllows spec),
-              "installPackageManagerCommand" .= makeInstallPackageManagerCommand packageManager (AS.packageJson spec),
+              "installPackageManagerCommand" .= makeInstallPackageManagerCommand packageManager spec.userPackageJson,
               "optionalInstallInputFiles" .= unwords (makeOptionalCopySource <$> installInputFileNames),
               "installCommand" .= makeInstallCommandForDocker [],
               -- Install scripts can read project files, so the first install
@@ -67,7 +67,7 @@ genDockerfile spec = do
             ]
       )
   where
-    packageManager = AS.packageManager spec
+    packageManager = spec.packageManager
 
     lockfileNames = SP.fromRelFile <$> packageManager.lockfiles
 
@@ -76,7 +76,7 @@ genDockerfile spec = do
     installInputFileNames =
       lockfileNames
         ++ (SP.fromRelFile <$> packageManager.configFiles)
-        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages (AS.packageJson spec)]
+        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages spec.userPackageJson]
 
     -- Follows the lockfile when the project has one. A project in a workspace
     -- has none of its own, its workspace root does.

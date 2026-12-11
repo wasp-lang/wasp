@@ -16,7 +16,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
 
 waspSpecEntityTypesTest :: Test
 waspSpecEntityTypesTest =
@@ -72,7 +72,7 @@ waspSpecEntityTypesTest =
     compileWaspMainTsFiles = return "npx tsc --noEmit -p tsconfig.wasp.json"
 
     installAuthPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
-    installAuthPackages = return $ installOptionalFeaturePackagesCommand [authNpmDeps]
+    installAuthPackages = return $ installOptionalFeaturePackagesCommand [authFeature]
 
     prismaUserModel :: T.Text
     prismaUserModel =

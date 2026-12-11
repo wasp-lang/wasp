@@ -7,40 +7,45 @@ where
 import Data.List (intercalate)
 import qualified Data.Map as M
 import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import Wasp.Generator.OptionalFeatureNpmDeps (getUsedOptionalFeaturesWithNpmDeps)
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps, makeAddNpmDepsCommands)
-import qualified Wasp.Generator.OptionalFeatureNpmDeps.Common as OptionalFeatureNpmDeps
-import Wasp.Node.PackageManager (PackageManager)
+import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
+import qualified Wasp.Generator.OptionalFeature.Common as OptionalFeature
+import Wasp.Node.PackageManager (PackageManager, showPackageManagerCommand)
 import qualified Wasp.Validator as V
 
 dependenciesValidator :: AS.AppSpec -> V.Validator P.PackageJson
-dependenciesValidator spec = V.all $ optionalFeatureNpmDepsValidator (AS.packageManager spec) <$> getUsedOptionalFeaturesWithNpmDeps spec
+dependenciesValidator spec =
+  V.all $
+    optionalFeatureNpmDepsValidator
+      spec.packageManager
+      spec.waspPackageJson.peerDependencies
+      <$> getUsedOptionalFeaturesWithNpmDeps spec
 
--- | Checks that the project lists the packages of a feature the app uses. The
--- peer dependencies already take care of their versions.
-optionalFeatureNpmDepsValidator :: PackageManager -> OptionalFeatureNpmDeps -> V.Validator P.PackageJson
-optionalFeatureNpmDepsValidator packageManager optionalFeatureNpmDeps packageJson
+-- | Checks that the project lists the packages of optional features it uses.
+optionalFeatureNpmDepsValidator :: PackageManager -> P.DependenciesMap -> OptionalFeature -> V.Validator P.PackageJson
+optionalFeatureNpmDepsValidator packageManager waspPeerDependencies optionalFeature packageJson
   | null missingDeps && null missingDevDeps = V.success
   | otherwise =
       V.failure $
-        "Your app uses "
-          ++ OptionalFeatureNpmDeps.featureDescription optionalFeatureNpmDeps
-          ++ ", so it needs "
-          ++ intercalate ", " (Npm.Dependency.name <$> missingDeps ++ missingDevDeps)
+        "Your app is missing packages for "
+          ++ optionalFeature.description
           ++ ". Run "
-          ++ intercalate " and " (map (\command -> "`" ++ command ++ "`") installCommands)
+          ++ intercalate " and " (map (\command -> "`" ++ showPackageManagerCommand command ++ "`") addMissingDepsCommands)
           ++ "."
   where
-    missingDeps = filter isMissing $ OptionalFeatureNpmDeps.dependencies optionalFeatureNpmDeps
-    missingDevDeps = filter isMissing $ OptionalFeatureNpmDeps.devDependencies optionalFeatureNpmDeps
-
-    -- The user may list a package in either field.
-    isMissing dep =
-      not $ any (M.member $ Npm.Dependency.name dep) [P.dependencies packageJson, P.devDependencies packageJson]
-
-    installCommands =
-      makeAddNpmDepsCommands
+    addMissingDepsCommands =
+      makeAddOptionalFeatureNpmDepsCommands
         packageManager
-        optionalFeatureNpmDeps {OptionalFeatureNpmDeps.dependencies = missingDeps, OptionalFeatureNpmDeps.devDependencies = missingDevDeps}
+        waspPeerDependencies
+        optionalFeature
+          { OptionalFeature.dependencies = missingDeps,
+            OptionalFeature.devDependencies = missingDevDeps
+          }
+
+    missingDeps = filter isUserMissingDeps optionalFeature.dependencies
+    missingDevDeps = filter isUserMissingDeps optionalFeature.devDependencies
+
+    -- TODO: In future, consider checking that dependencies are not installed as devDependecies.
+    isUserMissingDeps packageName =
+      not $ any (M.member packageName) [packageJson.dependencies, packageJson.devDependencies]

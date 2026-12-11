@@ -31,7 +31,7 @@ instance Requirable GeneratedAppIsDevelopment where
       noDevelopmentCodeError =
         CommandError
           "Built app does not exist"
-          "You can build the app with the `wasp start` or `wasp compile` commands."
+          "You can build the app with the `wasp dev` or `wasp compile` commands."
 
 data GeneratedAppIsProduction
   = GeneratedAppIsProduction (Path' Abs (Dir GeneratedAppDir))

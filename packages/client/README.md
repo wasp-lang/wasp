@@ -1,6 +1,6 @@
-# @wasp/client
+# The Wasp client
 
-The Wasp Vite plugin, and the npm packages that the client of every Wasp app needs.
+Contains the Wasp Vite plugin and the logic that the client of every Wasp app needs.
 
 This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself. In your `vite.config.ts`, you import the plugin from `@wasp/wasp/vite`, which re-exports it from this package.
 
@@ -24,3 +24,6 @@ Read more about the naming convention for exports in the parent [README](../READ
 The plugin reads the data that Wasp generates from the app. `Wasp.Generator.SdkGenerator.Client.VitePluginG` writes that data, so keep it in sync with `src/node/vite/generatedViteConfig.ts`.
 
 See the parent [README](../README.md#packages-the-generated-code-imports) for development and packaging.
+
+> [!NOTE]
+> The process of moving client related logic to this package is still ongoing.

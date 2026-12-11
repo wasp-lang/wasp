@@ -68,7 +68,9 @@ data AppSpec = AppSpec
     -- | Parsed Prisma schema file.
     prismaSchema :: Psl.Schema.Schema,
     -- | The contents of the package.json file found in the root directory of the wasp project.
-    packageJson :: PackageJson,
+    userPackageJson :: PackageJson,
+    -- | The contents of the package.json file of the \@wasp/wasp package that the project has installed.
+    waspPackageJson :: PackageJson,
     -- | The package manager that installs the project's packages.
     packageManager :: PackageManager,
     -- | Absolute path to the directory containing the wasp project.

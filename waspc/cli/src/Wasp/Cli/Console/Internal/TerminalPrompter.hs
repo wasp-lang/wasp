@@ -12,9 +12,9 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
 import qualified Wasp.Util.TextStyle as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -23,7 +23,6 @@ makeTerminalPrompter interactiveTerminal =
     { Prompter.askForInput = askForInput interactiveTerminal,
       Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
       Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
-      Prompter.askForConfirmationDefaultingToYes = askForConfirmationDefaultingToYes interactiveTerminal,
       Prompter.askToChoose = askToChoose interactiveTerminal
     }
 
@@ -35,13 +34,6 @@ askForConfirmation :: InteractiveTerminal -> String -> IO Bool
 askForConfirmation terminal question = do
   answer <- askForInput terminal (question <> " [y/N]")
   return $ map toLower answer `elem` ["y", "yes"]
-
--- | Asks a yes/no question that an empty answer confirms. Only "n" or "no"
--- (case-insensitive) count as no.
-askForConfirmationDefaultingToYes :: InteractiveTerminal -> String -> IO Bool
-askForConfirmationDefaultingToYes terminal question = do
-  answer <- askForInput terminal (question <> " [Y/n]")
-  return $ map toLower answer `notElem` ["n", "no"]
 
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
@@ -119,8 +111,7 @@ repeatUntil terminal predicate errorMessage action = do
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
--- while waiting for an answer (Ctrl+D) throws an error 'isPromptInputEOF'
--- recognizes.
+-- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal

@@ -179,7 +179,7 @@ Yay, we've successfully set up Microsoft Auth! 🎉
 
 ![Microsoft Auth](/img/docs/features/auth/social-auth/microsoft/microsoft.jpeg)
 
-Running <InlineWaspCommand command="wasp db migrate-dev" /> and <InlineWaspCommand command="wasp start" /> should now give you a working app with authentication.
+Running <InlineWaspCommand command="wasp db migrate-dev" /> and <InlineWaspCommand command="wasp dev" /> should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Default Behaviour

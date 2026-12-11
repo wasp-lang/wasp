@@ -18,8 +18,8 @@ import Wasp.Node.PackageManager (PackageManager, detectProjectPackageManagerOrDe
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Project.WaspNpmPackage
-  ( InstalledWaspNpmPackageError (..),
-    WaspNpmPackageDeclaration (..),
+  ( WaspNpmPackageDeclaration (..),
+    describeInstalledWaspNpmPackageError,
     doesVersionMatchDeclaredVersion,
     getWaspNpmPackageDeclaration,
     tryGettingInstalledWaspNpmPackageVersion,
@@ -149,20 +149,5 @@ getDeclaredWaspNpmPackageVersion waspProjectDir packageManager cliVersion =
 
 getInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> PackageManager -> Command SV.Version
 getInstalledWaspNpmPackageVersion waspProjectDir packageManager =
-  liftIO (tryGettingInstalledWaspNpmPackageVersion waspProjectDir) >>= \case
-    Right version -> return version
-    Left WaspNpmPackageNotInstalled -> throwError notInstalledError
-    Left (BrokenWaspNpmPackage reason) -> throwError $ brokenInstallError reason
-  where
-    notInstalledError :: CommandError
-    notInstalledError =
-      CommandError "Wasp is not installed" $
-        "Run " ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager) ++ " to install it."
-
-    brokenInstallError :: String -> CommandError
-    brokenInstallError reason =
-      CommandError "The installed Wasp is broken" $
-        "Run "
-          ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager)
-          ++ " to reinstall it.\nDetails: "
-          ++ reason
+  liftIO (tryGettingInstalledWaspNpmPackageVersion waspProjectDir)
+    >>= either (throwError . uncurry CommandError . describeInstalledWaspNpmPackageError packageManager) return

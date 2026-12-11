@@ -29,7 +29,7 @@
   "name": "wasp-app",
   "scripts": {
     "build": "wasp build",
-    "dev": "wasp start",
+    "dev": "wasp dev",
     "preview": "wasp build start",
     "wasp": "wasp"
   },

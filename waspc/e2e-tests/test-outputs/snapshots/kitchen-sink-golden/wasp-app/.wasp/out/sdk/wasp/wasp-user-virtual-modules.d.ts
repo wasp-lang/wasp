@@ -99,6 +99,10 @@ declare module "virtual:wasp/user/features/operations/actions" {
   export const toggleAllTasks: import("./server/operations/actions/index").RegisteredToggleAllTasks;
 }
 
+declare module "virtual:wasp/user/features/slow-calls/actions" {
+  export const slowCall: import("./server/operations/actions/index").RegisteredSlowCall;
+}
+
 declare module "virtual:wasp/user/features/jobs/uppercaseText" {
   export const requestUppercaseText: import("./server/operations/actions/index").RegisteredRequestUppercaseText;
 }

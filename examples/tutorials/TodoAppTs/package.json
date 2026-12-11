@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "build": "wasp build",
-    "dev": "wasp start",
+    "dev": "wasp dev",
     "preview": "wasp build start",
     "test": "pnpm run test:e2e",
     "test:e2e": "pnpm run test:e2e:install-deps && DEBUG=pw:webserver playwright test --config e2e-tests/",

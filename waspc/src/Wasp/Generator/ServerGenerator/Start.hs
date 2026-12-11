@@ -41,46 +41,51 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- the compiles sent to the inbox. Never finishes by itself.
 --
 -- The server starts with @initialProjectRunConfig@, and each later server
--- starts with the run config of the latest compile.
+-- starts with the run config of the latest compile. The server gets its env vars
+-- from the run config, so a compile that changes it restarts the server.
 startServer :: ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer initialProjectRunConfig generatedAppDir inbox = do
   startTime <- liftIO getCurrentTime
-  join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer False
+  join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
     -- Runs the server job, and handles compiles until it has to be replaced.
     -- `withAsync` waits for the server job to stop, and the server process to
     -- exit with it, before the next job starts, so that the port is free.
-    runUntilReplaced :: J.Job () -> Bool -> J.Job Void
-    runUntilReplaced currentServerJob isBundleUpToDate =
+    --
+    -- @upToDateServerRunConfig@ is the run config the server job started with,
+    -- if it runs an up-to-date bundle.
+    runUntilReplaced :: J.Job () -> Maybe ProjectRunConfig -> J.Job Void
+    runUntilReplaced currentServerJob upToDateServerRunConfig =
       join $ UnliftIO.withAsync currentServerJob $ \server -> do
         UnliftIO.link server -- Rethrows the server job's exception.
-        nextServerJob <- produceNextServerJob server isBundleUpToDate
+        nextServerJob <- produceNextServerJob server upToDateServerRunConfig
         return nextServerJob
 
     -- Handles compiles while the server job keeps running. Returns the `Job` to
     -- switch to.
-    produceNextServerJob :: UnliftIO.Async () -> Bool -> J.Job (J.Job Void)
-    produceNextServerJob server isBundleUpToDate = do
+    produceNextServerJob :: UnliftIO.Async () -> Maybe ProjectRunConfig -> J.Job (J.Job Void)
+    produceNextServerJob server upToDateServerRunConfig = do
       serverUpdate <- takeServerUpdate
 
       isServerRunning <- isNothing <$> UnliftIO.poll server
-      let hasUpToDateServer = isServerRunning && isBundleUpToDate
+      let runningServerRunConfig = if isServerRunning then upToDateServerRunConfig else Nothing
 
-      case (hasUpToDateServer, serverUpdate) of
-        (_, StopServer) -> waitForChanges
-        (False, ApplyServerEffect compileStartTime projectRunConfig _) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (True, ApplyServerEffect compileStartTime projectRunConfig RebundleAndRestartServer) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (True, ApplyServerEffect _ projectRunConfig RestartServer) -> restartServer projectRunConfig
-        (True, ApplyServerEffect _ _ NoChange) -> produceNextServerJob server isBundleUpToDate
+      case serverUpdate of
+        StopServer -> waitForChanges
+        ApplyServerEffect compileStartTime projectRunConfig compileServerEffect ->
+          case serverEffectOnRunningServer runningServerRunConfig projectRunConfig compileServerEffect of
+            RebundleAndRestartServer -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
+            RestartServer -> restartServer projectRunConfig
+            NoChange -> produceNextServerJob server upToDateServerRunConfig
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
-          produceNextServerJob server False
+          produceNextServerJob server Nothing
 
     -- No server runs until the next successful compile, which bundles and
     -- starts it.
     waitForChanges :: J.Job (J.Job Void)
-    waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer False
+    waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
     restartServer :: ProjectRunConfig -> J.Job (J.Job Void)
     restartServer projectRunConfig = printUpdatingServer >> runServer projectRunConfig
@@ -96,7 +101,7 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
           Left () -> onFileChangeInterruption
 
     runServer :: ProjectRunConfig -> J.Job (J.Job Void)
-    runServer projectRunConfig = return $ runUntilReplaced (runServerProcess projectRunConfig) True
+    runServer projectRunConfig = return $ runUntilReplaced (runServerProcess projectRunConfig) (Just projectRunConfig)
 
     noServer :: J.Job ()
     noServer = return ()
@@ -143,6 +148,19 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
 
     serverDir = generatedAppDir </> Common.serverRootDirInGeneratedAppDir
     waspProjectDir = generatedAppDir </> waspProjectDirFromGeneratedAppDir
+
+-- | What the running server needs, given the run config it started with (if
+-- it's up to date), for a compile with the given run config and effect.
+serverEffectOnRunningServer :: Maybe ProjectRunConfig -> ProjectRunConfig -> ServerEffect -> ServerEffect
+serverEffectOnRunningServer runningServerRunConfig compileRunConfig compileServerEffect =
+  case runningServerRunConfig of
+    -- No up-to-date server is running, so it needs a fresh bundle.
+    Nothing -> RebundleAndRestartServer
+    -- The server gets its env vars from the run config, so it has to restart to
+    -- get the new ones.
+    Just serverRunConfig
+      | serverRunConfig /= compileRunConfig -> max RestartServer compileServerEffect
+      | otherwise -> compileServerEffect
 
 -- | What the compiles that `startServer` hasn't handled yet, newest first,
 -- require of the server.

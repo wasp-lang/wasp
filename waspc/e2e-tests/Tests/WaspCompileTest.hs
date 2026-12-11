@@ -19,9 +19,9 @@ import ShellCommands
 import StrongPath (relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import Wasp.Generator.OptionalFeatureNpmDeps.Common (OptionalFeatureNpmDeps (..))
-import Wasp.Generator.SdkGenerator.Server.AuthG (authNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
+import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
+import Wasp.NpmPackageNames (waspNpmPackageName)
 
 waspCompileTest :: Test
 waspCompileTest =
@@ -105,10 +105,10 @@ waspCompileTest =
                 [ appendToPrismaFile prismaUserModel,
                   replaceMainWaspTsFile mainWaspTsWithAuth,
                   assertCommandFailsWith
-                    "npm install \"lucia@"
+                    "npm install lucia@"
                     waspCliCompile,
                   -- Lists the auth packages without installing them.
-                  return $ unwords $ "npm pkg set" : map listInDependencies (dependencies authNpmDeps),
+                  return $ unwords $ "npm pkg set" : map listInDependencies authFeature.dependencies,
                   assertCommandFailsWith
                     "not installed: lucia"
                     waspCliCompile,
@@ -119,8 +119,10 @@ waspCompileTest =
         )
     ]
   where
-    listInDependencies :: Npm.Dependency.Dependency -> String
-    listInDependencies dep = "'dependencies." ++ Npm.Dependency.name dep ++ "=" ++ Npm.Dependency.version dep ++ "'"
+    -- Takes the version from the peer dependencies of the installed @wasp/wasp.
+    listInDependencies :: String -> String
+    listInDependencies packageName =
+      "\"dependencies." ++ packageName ++ "=$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")\""
 
     waspCliCompileFails :: ShellCommand
     waspCliCompileFails = "! $WASP_CLI_CMD compile"

@@ -169,7 +169,6 @@ function isWaspPackageName(packageName: string): boolean {
 /** Returns the tarball's path. */
 function packPackage(packageDir: string, destinationDir: string): string {
   const { name, version } = getPackageJson(packageDir);
-  // The repo's Wasp apps name the tarballs at the Wasp version in their package.json.
   assertPackageVersionMatchesWaspc(name, version);
   console.log(`Packing ${name}`);
   const packOutput: { filename: string } = JSON.parse(

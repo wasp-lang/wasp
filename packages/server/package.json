@@ -1,7 +1,7 @@
 {
   "name": "@wasp/server",
   "version": "0.27.0",
-  "description": "The npm packages that the server of every Wasp app needs.",
+  "description": "Contains the logic that the server of every Wasp app needs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",

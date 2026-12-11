@@ -10,7 +10,7 @@ export function DummyEmailSenderNotice() {
     <div className={styles.notice}>
       <p>You are using the Dummy email sender.</p>
       <p>
-        To see sent emails, check the <code>wasp start</code> terminal.
+        To see sent emails, check the <code>wasp dev</code> terminal.
       </p>
     </div>
   );

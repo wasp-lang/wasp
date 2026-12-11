@@ -1,7 +1,7 @@
 ---
 title: "Local network testing: Wasp on phones and tablets"
 sidebar_label: Local Network Testing
-description: "Test a Wasp app on phones and tablets on your local network: pass network URLs to wasp start, allow the nip.io host in Vite and update OAuth redirects."
+description: "Test a Wasp app on phones and tablets on your local network: pass network URLs to wasp dev, allow the nip.io host in Vite and update OAuth redirects."
 comments: true
 ---
 
@@ -15,14 +15,14 @@ This guide shows you how to test your Wasp application on other devices (phones,
 
 ## Prerequisites
 
-- A Wasp project running locally with <InlineWaspCommand command="wasp start" />
+- A Wasp project running locally with <InlineWaspCommand command="wasp dev" />
 - Other devices connected to the same network as your development machine
 
 ## Step 1: Start Your App
 
 Run your application normally:
 
-<WaspCommand command="wasp start" />
+<WaspCommand command="wasp dev" />
 
 ## Step 2: Find Your Network URL
 
@@ -45,7 +45,7 @@ If you have multiple network interfaces, you'll see multiple Network URLs. Note 
 By default, Wasp tells the client and the server that they live on `localhost`, which other devices can't reach. Stop the app and start it again with the URLs the other devices will use:
 
 <WaspCommand>{`
-wasp start \\
+wasp dev \\
 --client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \\
 --server-port 3001 --server-url http://192.168.1.39.nip.io:3001
 `}</WaspCommand>
@@ -115,7 +115,7 @@ http://192.168.1.39.nip.io:3001/auth/google/callback
 
 ### API calls failing
 
-1. Verify the server URL you passed to <InlineWaspCommand command="wasp start" /> is correct
+1. Verify the server URL you passed to <InlineWaspCommand command="wasp dev" /> is correct
 2. Make sure the server is accessible on port 3001
 3. Check browser console for CORS errors
 

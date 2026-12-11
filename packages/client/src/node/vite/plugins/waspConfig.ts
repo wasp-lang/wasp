@@ -34,7 +34,7 @@ function getForcedOptions(generatedConfig: GeneratedViteConfig) {
 const forcedOptionHints: Partial<Record<keyof ForcedOptions, string>> = {
   base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
   "server.port":
-    "To run the client on a different port, use `wasp start --client-port <port>`.",
+    "To run the client on a different port, use `wasp dev --client-port <port>`.",
   "preview.port":
     "To run the client on a different port, use `wasp build start --client-port <port>`.",
 };

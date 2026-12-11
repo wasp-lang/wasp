@@ -11,9 +11,9 @@ import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import qualified Wasp.AppSpec.Core.Decl as AS.Decl
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.InstalledNpmDeps (findNotInstalledNpmDeps)
-import Wasp.Generator.OptionalFeatureNpmDeps (getNpmDepsOfUsedOptionalFeatures)
+import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
+import Wasp.Generator.OptionalFeature.Common (getAllNpmDepsOfOptionalFeature)
 
 spec_findNotInstalledNpmDeps :: Spec
 spec_findNotInstalledNpmDeps =
@@ -41,7 +41,7 @@ spec_findNotInstalledNpmDeps =
     installFeaturePackages dir =
       mapM_ (\packageName -> createDirectoryIfMissing True $ dir </> "node_modules" </> packageName) featurePackageNames
 
-    featurePackageNames = Npm.Dependency.name <$> getNpmDepsOfUsedOptionalFeatures (appSpecIn "/")
+    featurePackageNames = concatMap getAllNpmDepsOfOptionalFeature $ getUsedOptionalFeaturesWithNpmDeps (appSpecIn "/")
 
     appSpecIn projectDir =
       Fixtures.basicAppSpec

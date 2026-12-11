@@ -1,7 +1,9 @@
 module Wasp.Project.WaspNpmPackage
   ( -- * Versions
     InstalledWaspNpmPackageError (..),
+    describeInstalledWaspNpmPackageError,
     tryGettingInstalledWaspNpmPackageVersion,
+    readInstalledWaspNpmPackageJson,
     doesVersionMatchDeclaredVersion,
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
@@ -27,16 +29,32 @@ import System.Exit (ExitCode (..))
 import qualified System.Process as P
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.NodeCommand (NodeCommand (..))
+import Wasp.Node.PackageManager.Command (makeInstallCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager.PackageManager (PackageManager)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util (trim)
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.TextStyle (styleCode)
 
 data InstalledWaspNpmPackageError
   = WaspNpmPackageNotInstalled
   | BrokenWaspNpmPackage String
+
+describeInstalledWaspNpmPackageError :: PackageManager -> InstalledWaspNpmPackageError -> (String, String)
+describeInstalledWaspNpmPackageError packageManager = \case
+  WaspNpmPackageNotInstalled ->
+    ( "Wasp is not installed",
+      "Run " ++ styleCode installCommand ++ " to install it."
+    )
+  BrokenWaspNpmPackage reason ->
+    ( "The installed Wasp is broken",
+      "Run " ++ styleCode installCommand ++ " to reinstall it.\nDetails: " ++ reason
+    )
+  where
+    installCommand = showPackageManagerCommand $ makeInstallCommand packageManager
 
 tryGettingInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError SV.Version)
 tryGettingInstalledWaspNpmPackageVersion waspProjectDir =
@@ -102,7 +120,7 @@ dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
 dependsOnDevWaspNpmPackages packageJson =
   any
     (maybe False (\specifier -> any (`isPrefixOf` specifier) devSpecifierPrefixes) . M.lookup waspNpmPackageName)
-    [PJ.dependencies packageJson, PJ.devDependencies packageJson]
+    [packageJson.dependencies, packageJson.devDependencies]
   where
     devSpecifierPrefixes = ["file:", "workspace:"]
 

@@ -30,13 +30,13 @@ import Tests.WaspDbMigrateDevTest (waspDbMigrateDevTest)
 import Tests.WaspDbResetTest (waspDbResetTest)
 import Tests.WaspDbSeedTest (waspDbSeedTest)
 import Tests.WaspDbStartTest (waspDbStartTest)
+import Tests.WaspDevTest (waspDevTest)
 import Tests.WaspDockerfileTest (waspDockerfileTest)
 import Tests.WaspNewTest (waspNewTest)
 import Tests.WaspNpmPackageAvailableTest (waspNpmPackageAvailableTest)
 import Tests.WaspProjectLockTest (waspProjectLockTest)
 import Tests.WaspShowTest (waspShowTest)
 import Tests.WaspSpecEntityTypesTest (waspSpecEntityTypesTest)
-import Tests.WaspStartTest (waspStartTest)
 import Tests.WaspTelemetryTest (waspTelemetryTest)
 import Tests.WaspTsSpecNodeEnvTest (waspTsSpecNodeEnvTest)
 import Tests.WaspVersionTest (waspVersionTest)
@@ -104,7 +104,7 @@ e2eTests = do
         waspVersionTest,
         -- Wasp project commands
         waspCompileTest,
-        waspStartTest,
+        waspDevTest,
         -- NOTE(Franjo): The following tests have the `FIXME` comment because they
         -- are long running processes, which we haven't implmemented support for yet.
         -- These will be fixed as part of the refactor to pure Haskell tests.

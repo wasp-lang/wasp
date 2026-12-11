@@ -44,7 +44,7 @@ spec_startServer =
         initialPid <- waitForServerStart fixture
         serverPort <- readServerPort fixture
         readBundleCount fixture `shouldReturn` 1
-        readFile' (_waspProjectDirPath fixture </> "runtime-env.txt")
+        readServerRuntimeEnv fixture
           `shouldReturn` "0\nhttp://localhost:0\nhttp://localhost:3000"
         isPortAvailable serverPort `shouldReturn` False
 
@@ -210,6 +210,24 @@ spec_startServer =
         void $ compileWithRunConfigAndWaitForServer fixture projectRunConfig {databaseUrl = Nothing} RestartServer
         readServerDatabaseUrl fixture >>= (`shouldNotBe` managedDatabaseUrl)
 
+    it "restarts the server without bundling when only the run config changed" $
+      withServerFixture loopingServerScript $ \fixture -> do
+        initialPid <- waitForServerStart fixture
+        let changedProjectRunConfig = projectRunConfig {clientUrl = makeLocalUrl 3000 (Just [SP.absdirP|/app/|])}
+
+        -- E.g. the user changed `client.baseDir`, which only changes client
+        -- files, but the server needs the new client URL.
+        restartedPid <- compileWithRunConfigAndWaitForServer fixture changedProjectRunConfig NoChange
+        restartedPid `shouldNotBe` initialPid
+        readServerRuntimeEnv fixture `shouldReturn` "0\nhttp://localhost:0\nhttp://localhost:3000/app/"
+        readBundleCount fixture `shouldReturn` 1
+
+        -- The server already runs with this run config.
+        notifySuccessfulCompileWithRunConfig fixture changedProjectRunConfig NoChange
+        waitUntilCompilesHandledOrFail fixture
+        readServerPid fixture `shouldReturn` restartedPid
+        isProcessAlive restartedPid `shouldReturn` True
+
 projectRunConfig :: ProjectRunConfig
 projectRunConfig =
   ProjectRunConfig
@@ -342,6 +360,10 @@ serverPortFileName = "server-port.txt"
 
 serverDatabaseUrlFileName :: FilePath
 serverDatabaseUrlFileName = "server-database-url.txt"
+
+-- | The port, server URL, and client URL the server started with.
+readServerRuntimeEnv :: ServerFixture -> IO String
+readServerRuntimeEnv fixture = readFile' (_waspProjectDirPath fixture </> "runtime-env.txt")
 
 readServerDatabaseUrl :: ServerFixture -> IO String
 readServerDatabaseUrl fixture = readFile' (_waspProjectDirPath fixture </> serverDatabaseUrlFileName)
