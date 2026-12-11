@@ -7,7 +7,6 @@ import Control.Monad (void)
 import Control.Monad.Except (throwError)
 import Data.Char (isSpace)
 import Data.List (intercalate)
-import Data.String (fromString)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
@@ -39,6 +38,7 @@ import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (Console (..), newConsoleViaShell)
+import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
@@ -137,7 +137,7 @@ runWaspCli shell console = do
 
 handleInternalErrors :: Console -> E.ErrorCall -> IO ()
 handleInternalErrors console e = do
-  console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+  console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
   exitFailure
 
 warnDeprecatedCommand :: String -> String -> Command ()
