@@ -137,14 +137,7 @@ generateSnapshotFileListManifest snapshotDir snapshotFileListManifestFile =
         filterIgnoredFilePaths =
           keepUnlessMatched
             ( map isBasenameOf [".DS_Store", "node_modules"]
-                ++ [
-                     -- The @wasp/spec package copied into .wasp/spec is identical to
-                     -- what we ship in waspc/data/packages/spec (built from packages/spec).
-                     -- It is only copied into .wasp because we need to reach it with `npm install`.
-                     -- If there are errors in this package, they will surface either during package tests or
-                     -- manifest in the project snapshot. We can therefore skip it.
-                     isSubpathOf ".wasp/spec",
-                     -- The project lock file persists by design and contains the PID
+                ++ [ -- The project lock file persists by design and contains the PID
                      -- of the last Wasp command, which is not deterministic.
                      isSubpathOf ".wasp/.projectlock",
                      isExtensionOf ".tgz"
@@ -162,7 +155,7 @@ generateSnapshotFileListManifest snapshotDir snapshotFileListManifestFile =
 getNormalizedSnapshotFilesForContentCheck :: Path' Abs (Dir SnapshotDir) -> IO [Path' Abs (File SnapshotFile)]
 getNormalizedSnapshotFilesForContentCheck snapshotDir = do
   snapshotFiles <- getSnapshotFilesForContentCheck
-  formatPackageJsonFiles snapshotFiles
+  normalizeJsonFiles snapshotFiles
   return snapshotFiles
   where
     getSnapshotFilesForContentCheck :: IO [Path' Abs (File SnapshotFile)]
@@ -187,10 +180,7 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
                   "tsconfig.src.tsbuildinfo",
                   "dist"
                 ]
-                ++ [ -- The @wasp/spec package copied into .wasp/spec is identical to
-                     -- what we ship in waspc/data/packages/spec (built from packages/spec), so we skip it.
-                     isSubpathOf ".wasp/spec",
-                     -- What `tsc` emits for the user's code. Like the SDK's `dist`,
+                ++ [ -- What `tsc` emits for the user's code. Like the SDK's `dist`,
                      -- it's TypeScript's output, not Wasp's.
                      isSubpathOf ".wasp/out/user",
                      -- The project lock file persists by design and contains the PID
@@ -200,15 +190,16 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
                    ]
             )
 
-    -- Normalizes @package.json@ files into deterministic format for snapshot comparison.
-    -- Ref: https://github.com/wasp-lang/wasp/issues/482
-    formatPackageJsonFiles :: [Path' Abs (File file)] -> IO ()
-    formatPackageJsonFiles = mapM_ formatPackageJsonFile . filter isPackageJsonFile
+    -- Normalizes the JSON files that differ between machines. It reformats
+    -- @package.json@ files (ref: https://github.com/wasp-lang/wasp/issues/482).
+    normalizeJsonFiles :: [Path' Abs (File file)] -> IO ()
+    normalizeJsonFiles snapshotFiles =
+      mapM_ (normalizeJsonFile formatPackageJson) $ filter isPackageJsonFile snapshotFiles
       where
-        formatPackageJsonFile :: Path' Abs (File file) -> IO ()
-        formatPackageJsonFile packageJsonFile =
-          BS.readFile (SP.fromAbsFile packageJsonFile)
-            >>= BSL.writeFile (SP.fromAbsFile packageJsonFile) . formatJson . unsafeDecodeJson
+        normalizeJsonFile :: (Aeson.Value -> BSL.ByteString) -> Path' Abs (File file) -> IO ()
+        normalizeJsonFile format jsonFile =
+          BS.readFile (SP.fromAbsFile jsonFile)
+            >>= BSL.writeFile (SP.fromAbsFile jsonFile) . format . unsafeDecodeJson
 
         isPackageJsonFile :: Path' Abs (File file) -> Bool
         isPackageJsonFile = equalFilePath "package.json" . takeFileName . SP.fromAbsFile
@@ -216,8 +207,8 @@ getNormalizedSnapshotFilesForContentCheck snapshotDir = do
         unsafeDecodeJson :: BS.ByteString -> Aeson.Value
         unsafeDecodeJson = fromJust . Aeson.decodeStrict
 
-        formatJson :: Aeson.Value -> BSL.ByteString
-        formatJson =
+        formatPackageJson :: Aeson.Value -> BSL.ByteString
+        formatPackageJson =
           AesonPretty.encodePretty'
             AesonPretty.Config
               { AesonPretty.confIndent = AesonPretty.Spaces 2,

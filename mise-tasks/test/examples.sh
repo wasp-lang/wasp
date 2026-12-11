@@ -30,7 +30,7 @@ copy_env_server_example_if_needed() {
 test_example() {
   cd "$EXAMPLES_DIR/$1" || return 1
   copy_env_server_example_if_needed || return 1
-  "$WASP_CLI_CMD" install || return 1
+  node "$REPOSITORY_ROOT/mise-tasks/reinstall-dev-wasp-app-deps.ts" || return 1
 
   if [ "${WASP_RUN_MODE:-}" = "build" ] && uses_sqlite; then
     echo -e "\033[33mSkipping examples/$1: it uses SQLite, which Wasp doesn't support in build mode\033[0m"

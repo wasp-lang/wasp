@@ -6,7 +6,7 @@ A tool for creating platform-specific npm packages for distributing native execu
 
 This tool solves the problem of distributing native executables through npm. It creates:
 
-1. **CLI package** - The package users install, which contains a CLI wrapper. Its source is the `packages/cli` workspace package. This tool adds the version and the sub-package wiring.
+1. **CLI package** - The package users install, which contains a CLI wrapper. Its source is `packages/cli`, the package this tool is part of. This tool adds the version, the versions of the Wasp packages it depends on, and the sub-package wiring.
 2. **Sub-packages** - Platform-specific packages containing the actual executables
 
 The CLI package uses npm's `optionalDependencies` to install the correct platform-specific sub-package based on the user's system. The CLI wrapper then detects and runs the appropriate executable.
@@ -30,7 +30,7 @@ The CLI package uses npm's `optionalDependencies` to install the correct platfor
 Build the CLI wrapper first, since the tool copies its `dist/` into the CLI package:
 
 ```bash
-pnpm --filter @wasp/cli run build
+pnpm --filter "@wasp/cli..." run build
 ```
 
 Then run the tool:
@@ -46,7 +46,6 @@ node src/index.ts \
 - `-h, --help` - Show help and exit
 - `--input-dir` (required) - Directory containing `data.json` and tarballs
 - `--output-dir` (required) - Directory where packages will be created
-- `--cli-package-name` - Name of the CLI package (default: `@wasp/cli`)
 - `--sub-package-name` - Template for sub-package names (default: `@wasp/cli-$os-$cpu-$libc`)
   - Must include placeholders: `$os`, `$cpu`, `$libc`
 

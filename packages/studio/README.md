@@ -1,5 +1,15 @@
 # Wasp Studio
 
+Wasp Studio, as an npm package.
+
+This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, so you don't install it yourself. To use it, run `wasp studio` in your app.
+
+- Learn more about Wasp: https://wasp.sh/
+- Read the docs: https://wasp.sh/docs
+- Join our community: https://discord.gg/rzdnErX
+
+## Development
+
 Wasp Studio has two components:
 
 - the server

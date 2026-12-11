@@ -1,0 +1,37 @@
+{
+  "name": "@wasp/client",
+  "version": "0.27.0",
+  "description": "The npm packages that the client of every Wasp app needs.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wasp-lang/wasp.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://wasp.sh/",
+  "bugs": {
+    "url": "https://github.com/wasp-lang/wasp/issues"
+  },
+  "author": {
+    "name": "Wasp, Inc.",
+    "url": "https://wasp.sh"
+  },
+  "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
+  "license": "MIT",
+  "files": [],
+  "peerDependencies": {
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-router": "^8.0.1",
+    "typescript": "6.0.3",
+    "vite": "^8.4.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "//": [
+    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "name": "@wasp/wasp",
+  "version": "0.27.0",
+  "type": "module",
+  "description": "Wasp is a full-stack web framework for React, Node.js and Prisma.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wasp-lang/wasp.git",
+    "directory": "packages/wasp"
+  },
+  "homepage": "https://wasp.sh/",
+  "bugs": {
+    "url": "https://github.com/wasp-lang/wasp/issues"
+  },
+  "author": {
+    "name": "Wasp, Inc.",
+    "url": "https://wasp.sh"
+  },
+  "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
+  "license": "MIT",
+  "engines": {
+    "node": ">=26.13.1"
+  },
+  "bin": {
+    "wasp": "bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./internal/run-spec": "./scripts/run-spec.js"
+  },
+  "files": [
+    "bin.js",
+    "scripts"
+  ],
+  "peerDependencies": {
+    "@wasp/client": "workspace:*",
+    "@wasp/sdk": "workspace:*",
+    "@wasp/server": "workspace:*"
+  },
+  "dependencies": {
+    "@wasp/cli": "workspace:*",
+    "@wasp/spec": "workspace:*"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "//": [
+    "Older global Wasp CLIs find this package through the `./package.json` export (see packages/cli/src/find-project-wasp-cli.ts), so changing it breaks their hand-over.",
+    "`@wasp/server`, `@wasp/client` and `@wasp/sdk` are peer dependencies, so that npm installs them next to `@wasp/wasp`, and checks their own peer dependencies against the project's versions. See \"The peer dependencies of Wasp\" in packages/README.md."
+  ]
+}

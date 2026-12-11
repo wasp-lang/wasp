@@ -1,34 +1,16 @@
 module Wasp.Cli.Command.Install
   ( install,
-    installIO,
   )
 where
 
 import Control.Monad.Except (throwError)
-import Control.Monad.IO.Class (liftIO)
-import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
-import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
-import Wasp.Cli.Console (Console (..))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
-import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
-import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), ensurePackageIsAtInstallationPathInProject)
-import Wasp.Project.Common (WaspProjectDir)
-import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Util.TextStyle (styleCode)
 
--- | Standalone `wasp install` command: copies @wasp/spec and runs npm install.
+-- | TODO: Remove this stub in Wasp 0.28.
+-- Wasp 0.27 dropped `wasp install`, because `npm install` installs Wasp now.
 install :: Command ()
-install = ProjectLock.acquireExclusive $ do
-  ValidNodeAndProjectPackageManager <- require
-  InWaspProject waspProjectDir <- require
-  console <- getConsole
-  liftIO (installIO console.writeRawOutput waspProjectDir)
-    >>= either
-      (throwError . CommandError "Couldn't install npm dependencies")
-      return
-
-installIO :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
-installIO writeOutput waspProjectDir = do
-  ensurePackageIsAtInstallationPathInProject waspProjectDir WaspSpecPackage
-  installProjectNpmDependencies writeOutput waspProjectDir
+install =
+  throwError
+    $ CommandError "The `wasp install` command was removed"
+    $ "Run " ++ styleCode "npm install" ++ " instead."

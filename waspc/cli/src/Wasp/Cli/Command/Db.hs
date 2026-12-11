@@ -13,7 +13,7 @@ import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
-import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
+import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Compile (waitEnsureCompile)
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions)
@@ -31,7 +31,7 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 makeDbCommand :: DevDbOptions -> [SetupGoal] -> (AS.AppSpec -> ProjectRunConfig -> Command a) -> Command a
 makeDbCommand devDbOptions setupGoals cmd = do
   InWaspProject waspProjectDir <- require
-  WaspSpecAvailable <- require
+  WaspNpmPackageAvailable <- require
   console <- getConsole
   appSpec <- waitEnsureCompile $ withSetupGoals setupGoals $ defaultCompileOptions console waspProjectDir
   withDevDbIfNeeded appSpec devDbOptions $ do

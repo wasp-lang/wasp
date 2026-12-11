@@ -7,59 +7,50 @@ import Data.List (foldl')
 import Data.Text (Text)
 import qualified Data.Text as T
 import StrongPath (Abs, Dir, File, Path')
-import Wasp.Cli.Command.CreateNewProject.Common (defaultWaspVersionBounds)
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), NewProjectName)
 import Wasp.Node.PackageManager (PackageManager (..))
-import Wasp.NodePackageFFI
-  ( InstallablePackage (WaspSpecPackage),
-    getPackageJsonSpecifierForPackage,
-  )
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspFile (findWaspFile)
 import Wasp.Util (camelToKebabCase)
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Version (getWaspCliNpmPackageVersion)
 
 replaceTemplatePlaceholdersInTemplateFiles :: NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
 replaceTemplatePlaceholdersInTemplateFiles appName projectName packageManager projectDir = do
-  replaceTemplatePlaceholdersInWaspFile appName projectName packageManager projectDir
-  replaceTemplatePlaceholdersInPackageJsonFile appName projectName packageManager projectDir
+  waspNpmPackageVersion <- show <$> getWaspCliNpmPackageVersion
+  replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir
+  replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir
 
--- | Template file for wasp file has placeholders in it that we want to replace
--- in the .wasp file we have written to the disk.
--- If no .wasp file was found in the project, do nothing.
-replaceTemplatePlaceholdersInWaspFile ::
-  NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInWaspFile appName projectName packageManager projectDir =
+replaceTemplatePlaceholdersInWaspSpec ::
+  NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir =
   findWaspFile projectDir >>= \case
     Left _error -> return ()
-    Right absMainTsFile -> replaceTemplatePlaceholders absMainTsFile
-  where
-    replaceTemplatePlaceholders = replaceTemplatePlaceholdersInFileOnDisk appName projectName packageManager
+    Right absMainTsFile ->
+      replaceTemplatePlaceholdersInFileOnDisk
+        [ ("__waspAppName__", show appName),
+          ("__waspProjectName__", show projectName)
+        ]
+        absMainTsFile
 
--- | Template file for package.json file has placeholders in it that we want to replace
--- in the package.json file we have written to the disk.
--- If no package.json file was found in the project, do nothing.
-replaceTemplatePlaceholdersInPackageJsonFile ::
-  NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
-replaceTemplatePlaceholdersInPackageJsonFile appName projectName packageManager projectDir =
+replaceTemplatePlaceholdersInPackageJson ::
+  String -> NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO ()
+replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir =
   findUserPackageJsonFile projectDir >>= \case
     Nothing -> return ()
-    Just absPackageJsonFile -> do
-      let kebabCaseAppName = NewProjectAppName . camelToKebabCase . show $ appName
-      replaceTemplatePlaceholdersInFileOnDisk kebabCaseAppName projectName packageManager absPackageJsonFile
-
-replaceTemplatePlaceholdersInFileOnDisk :: NewProjectAppName -> NewProjectName -> PackageManager -> Path' Abs (File f) -> IO ()
-replaceTemplatePlaceholdersInFileOnDisk appName projectName packageManager file = do
-  let waspSpecPackageSpecifier = getPackageJsonSpecifierForPackage WaspSpecPackage
-  let waspTemplateReplacements =
-        [ ("__waspSpecPackageSpecifier__", waspSpecPackageSpecifier),
-          ("__waspAppName__", show appName),
+    Just absPackageJsonFile ->
+      replaceTemplatePlaceholdersInFileOnDisk
+        [ ("__waspNpmPackageVersion__", waspNpmPackageVersion),
+          ("__waspAppName__", camelToKebabCase $ show appName),
           ("__waspProjectName__", show projectName),
-          ("__waspVersion__", defaultWaspVersionBounds),
           ("__waspPackageManagerExecutableName__", packageManager.executableName)
         ]
-  updateFileContentWith (replacePlaceholders waspTemplateReplacements) file
+        absPackageJsonFile
+
+replaceTemplatePlaceholdersInFileOnDisk :: [(String, String)] -> Path' Abs (File f) -> IO ()
+replaceTemplatePlaceholdersInFileOnDisk placeholdersWithValues file =
+  updateFileContentWith (replacePlaceholders placeholdersWithValues) file
   where
     updateFileContentWith :: (Text -> Text) -> Path' Abs (File f) -> IO ()
     updateFileContentWith updateFn absFilePath = IOUtil.readFileStrict absFilePath >>= IOUtil.writeFileFromText absFilePath . updateFn

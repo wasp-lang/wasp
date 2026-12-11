@@ -2,6 +2,7 @@ import slugify from "@sindresorhus/slugify";
 import fs from "fs-extra";
 import * as path from "node:path";
 import { parseArgs } from "node:util";
+import { CLI_PACKAGE_NAME } from "./common.ts";
 import { makeCliPackage } from "./generator/cli-package.ts";
 import { makeSubPackage } from "./generator/sub-package.ts";
 import { ARGS_OPTIONS, ArgsSchema } from "./schema/args.ts";
@@ -19,7 +20,6 @@ if (args.values.help) {
   const {
     "input-dir": inputDir,
     "output-dir": outputDir,
-    "cli-package-name": cliPackageName,
     "sub-package-name": makeSubPackageName,
   } = ArgsSchema.parse(args.values);
 
@@ -63,13 +63,12 @@ if (args.values.help) {
 
   console.group("Creating CLI package in:", outputDir);
 
-  const cliPackageOutputDir = path.join(outputDir, slugify(cliPackageName));
+  const cliPackageOutputDir = path.join(outputDir, slugify(CLI_PACKAGE_NAME));
 
-  console.log(`CLI package name: ${cliPackageName}`);
+  console.log(`CLI package name: ${CLI_PACKAGE_NAME}`);
   console.log(`CLI package output dir: ${cliPackageOutputDir}`);
 
   makeCliPackage({
-    packageName: cliPackageName,
     packageVersion: data.version,
     subPackages: createdSubPackages,
     outputDirPath: cliPackageOutputDir,

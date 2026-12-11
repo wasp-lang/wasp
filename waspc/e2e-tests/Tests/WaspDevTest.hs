@@ -26,7 +26,6 @@ import ShellCommands
 import StrongPath (fromAbsDir, relfile, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Version (waspVersion)
 
 waspDevTest :: Test
 waspDevTest =
@@ -208,7 +207,6 @@ waspDevTest =
         export default app({
           name: "specChange",
           title: "Spec change",
-          wasp: { version: "$textWaspVersion" },
           spec: [
             route("RootRoute", "/", page(MainPage)),
             route("SecondRoute", "/second", page(MainPage)),
@@ -286,16 +284,12 @@ waspDevTest =
         export default app({
           name: "movedDb",
           title: "Moved database",
-          wasp: { version: "$textWaspVersion" },
           spec: [
             route("RootRoute", "/", page(MainPage)),
             api("GET", "/db-check", dbCheck),
           ],
         });
       |]
-
-    textWaspVersion :: T.Text
-    textWaspVersion = T.pack . show $ waspVersion
 
     -- Kills the Vite dev server of this test case's project.
     crashWebApp :: ShellCommand

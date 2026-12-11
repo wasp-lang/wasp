@@ -20,5 +20,28 @@ jobs:
           # Not `packages/`, which is where the repo's package sources live.
           path: npm-packages/
 
+      # pkg.pr.new points the `dependencies` on this commit's other packages at
+      # their preview URLs, but it leaves `peerDependencies` to npm, which would
+      # look for them on the registry. So we point those at the preview ourselves.
+      # We only do this here for the preview builds, not for an actual release.
+      - name: Point the Wasp peer dependencies at this commit's packages
+        env:
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          for package_json in ./npm-packages/*/package.json; do
+            jq --arg preview_url "https://pkg.pr.new/$GITHUB_REPOSITORY" --arg sha "$COMMIT_SHA" '
+              if .peerDependencies then
+                .peerDependencies |= with_entries(
+                  if .key | startswith("@wasp/")
+                    then .value = "\($preview_url)/\(.key)@\($sha)"
+                    else .
+                  end
+                )
+              else .
+              end
+            ' "$package_json" > "$package_json.tmp"
+            mv "$package_json.tmp" "$package_json"
+          done
+
       - name: Publish Wasp npm packages
         run: pnpm dlx pkg-pr-new publish --bin --compact ./npm-packages/*
