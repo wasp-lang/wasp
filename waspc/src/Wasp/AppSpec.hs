@@ -9,6 +9,8 @@ module Wasp.AppSpec
     refName,
     getActions,
     getQueries,
+    getClientActions,
+    getClientQueries,
     getOperations,
     getApis,
     getEntities,
@@ -92,6 +94,14 @@ getQueries = getDecls
 
 getActions :: AppSpec -> [Action]
 getActions = getDecls
+
+-- | Actions with an HTTP route and a client export (see 'AS.Operation.isExposedToClient').
+getClientActions :: AppSpec -> [Action]
+getClientActions = filter (AS.Operation.isExposedToClient . AS.Operation.ActionOp) . getActions
+
+-- | Queries with an HTTP route and a client export (see 'AS.Operation.isExposedToClient').
+getClientQueries :: AppSpec -> [Query]
+getClientQueries = filter (AS.Operation.isExposedToClient . AS.Operation.QueryOp) . getQueries
 
 getOperations :: AppSpec -> [Operation]
 getOperations spec =
