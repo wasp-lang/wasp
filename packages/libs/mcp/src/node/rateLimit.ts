@@ -7,13 +7,12 @@ type RateLimiter = {
   hit(key: string): Promise<number | null>;
 };
 
+export type McpRateLimit = { windowMs?: number; max?: number };
+
 export function createRateLimiter({
-  windowMs,
-  max,
-}: {
-  windowMs: number;
-  max: number;
-}): RateLimiter {
+  windowMs = 60_000,
+  max = 120,
+}: McpRateLimit = {}): RateLimiter {
   const limiter = new RateLimiterMemory({
     points: max,
     duration: windowMs / 1000,

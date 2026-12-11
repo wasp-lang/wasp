@@ -110,9 +110,9 @@ export const mcp = createWaspMcp<AuthUser>({
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => {=& userIdFromString =},
   }),
-  {=# rateLimitLiteral =}
-  rateLimit: {=& rateLimitLiteral =},
-  {=/ rateLimitLiteral =}
+  {=# rateLimitJson =}
+  rateLimit: {=& rateLimitJson =},
+  {=/ rateLimitJson =}
   getUser: async (userId) =>
     makeAuthUserIfPossible(await getAuthUserData({=& userIdFromString =})),
   describeUser,

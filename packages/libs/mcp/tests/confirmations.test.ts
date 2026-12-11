@@ -50,7 +50,7 @@ describe("approval", () => {
     });
     const { call } = await connect(app);
     const { actionId } = structured(await call("wipe"));
-    const view = await app.mcp.user.approvePendingAction("u1", { actionId });
+    const view = await app.callAs("u1")("actions/approve", { actionId });
     expect(view.outcome).toMatchObject({
       ok: false,
       error: { message: "It ran, but its result couldn't be saved." },
@@ -90,7 +90,7 @@ describe("the confirm link (any client)", () => {
     expect(app.notes).toHaveLength(1);
 
     // The confirm page.
-    const view = await app.mcp.user.getPendingAction("u1", {
+    const view = await app.callAs("u1")("actions/get", {
       actionId: first.actionId,
     });
     expect(view).toMatchObject({
@@ -103,7 +103,7 @@ describe("the confirm link (any client)", () => {
       clientHost: "client.example",
     });
 
-    const approved = await app.mcp.user.approvePendingAction("u1", {
+    const approved = await app.callAs("u1")("actions/approve", {
       actionId: first.actionId,
     });
     expect(approved).toMatchObject({
@@ -135,7 +135,7 @@ describe("the confirm link (any client)", () => {
     const { app } = setup();
     const { call } = await connect(app);
     const { actionId } = structured(await call("delete_note", { id: "n1" }));
-    await app.mcp.user.denyPendingAction("u1", { actionId });
+    await app.callAs("u1")("actions/deny", { actionId });
     expect(structured(await call("delete_note", { id: "n1" }))).toMatchObject({
       status: "denied",
       actionId,
@@ -149,7 +149,7 @@ describe("the confirm link (any client)", () => {
     const { actionId } = structured(
       await call("delete_note", { id: "missing" }),
     );
-    const view = await app.mcp.user.approvePendingAction("u1", { actionId });
+    const view = await app.callAs("u1")("actions/approve", { actionId });
     expect(view.outcome).toMatchObject({
       ok: false,
       error: { code: "not_found" },
@@ -168,15 +168,15 @@ describe("the confirm link (any client)", () => {
     const { app } = setup();
     const { call } = await connect(app);
     const { actionId } = structured(await call("delete_note", { id: "n1" }));
+    await expect(app.callAs("u2")("actions/get", { actionId })).rejects.toThrow(
+      /isn't valid for your account/,
+    );
     await expect(
-      app.mcp.user.getPendingAction("u2", { actionId }),
+      app.callAs("u2")("actions/approve", { actionId }),
     ).rejects.toThrow(/isn't valid for your account/);
+    await app.callAs("u1")("actions/approve", { actionId });
     await expect(
-      app.mcp.user.approvePendingAction("u2", { actionId }),
-    ).rejects.toThrow(/isn't valid for your account/);
-    await app.mcp.user.approvePendingAction("u1", { actionId });
-    await expect(
-      app.mcp.user.approvePendingAction("u1", { actionId }),
+      app.callAs("u1")("actions/approve", { actionId }),
     ).rejects.toThrow(/approved and can't be approved/);
   });
 
@@ -184,11 +184,11 @@ describe("the confirm link (any client)", () => {
     const { app } = setup();
     const { call } = await connect(app);
     const { actionId } = structured(await call("delete_note", { id: "n1" }));
-    const [connection] = await app.mcp.user.listConnections("u1");
-    await app.mcp.user.revokeConnection("u1", {
+    const [connection] = await app.listConnections("u1");
+    await app.callAs("u1")("connections/revoke", {
       clientId: connection!.clientId,
     });
-    const view = await app.mcp.user.approvePendingAction("u1", { actionId });
+    const view = await app.callAs("u1")("actions/approve", { actionId });
     expect(view.outcome).toMatchObject({
       ok: false,
       error: { code: "unauthorized" },
@@ -266,7 +266,7 @@ describe("races and failures", () => {
     });
     const { call } = await connect(app);
     const { actionId } = structured(await call("shout", { text: "hi" }));
-    await app.mcp.user.approvePendingAction("u1", { actionId });
+    await app.callAs("u1")("actions/approve", { actionId });
     expect(seen).toEqual([{ text: "hi!" }]);
   });
 });
@@ -294,7 +294,7 @@ describe("URL-mode elicitation", () => {
     const { app } = setup();
     const c = await urlClient(app, async (actionId): Promise<"accept"> => {
       expect(app.notes).toHaveLength(1); // nothing happened before the user approved
-      await app.mcp.user.approvePendingAction("u1", { actionId });
+      await app.callAs("u1")("actions/approve", { actionId });
       return "accept";
     });
     expect(structured(await c.call("delete_note", { id: "n1" }))).toMatchObject(
@@ -314,7 +314,7 @@ describe("URL-mode elicitation", () => {
     const { app } = setup();
     const c = await urlClient(app, (actionId) => {
       setTimeout(
-        () => void app.mcp.user.approvePendingAction("u1", { actionId }),
+        () => void app.callAs("u1")("actions/approve", { actionId }),
         50,
       );
       return "accept";

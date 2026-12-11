@@ -194,10 +194,16 @@ export function createConfirmations<User>(rt: Runtime<User>) {
    * oldest open one wins and this one is deleted, so the user sees one request.
    */
   async function createOnce(
-    record: Parameters<PendingActionStore["createPendingAction"]>[0],
+    record: Omit<
+      Parameters<PendingActionStore["createPendingAction"]>[0],
+      "createdAt"
+    >,
     now: Date,
   ): Promise<PendingActionRecord> {
-    const created = await rt.pendingActions.createPendingAction(record);
+    const created = await rt.pendingActions.createPendingAction({
+      ...record,
+      createdAt: now,
+    });
     const oldest = await rt.pendingActions.findOpenPendingAction(
       record.connectionId,
       record.toolName,
