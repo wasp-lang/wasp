@@ -27,13 +27,25 @@ function isFramed(): boolean {
   return window.top !== window.self;
 }
 
-/** Loads once on mount. `setData` replaces the data after a change. */
-function useLoad<T>(load: () => Promise<T>) {
+/**
+ * Loads once on mount. `setData` replaces the data after a change. The signal
+ * aborts when the component unmounts: the result is then dropped, and `load`
+ * must check the signal before a side effect.
+ */
+function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
   React.useEffect(() => {
-    load()
-      .then((data) => setState({ status: "ready", data }))
-      .catch((e) => setState({ status: "error", message: errorMessage(e) }));
+    const controller = new AbortController();
+    const { signal } = controller;
+    const setIfMounted = (loaded: Loadable<T>) => {
+      if (!signal.aborted) setState(loaded);
+    };
+    load(signal)
+      .then((data) => setIfMounted({ status: "ready", data }))
+      .catch((e) =>
+        setIfMounted({ status: "error", message: errorMessage(e) }),
+      );
+    return () => controller.abort();
     // Loads once: `load` only reads values fixed for the page's lifetime.
   }, []);
   const setData = (update: (data: T) => T) =>
@@ -82,9 +94,10 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-    const { state: request } = useLoad(async () => {
+    const { state: request } = useLoad(async (signal) => {
       if (isFramed()) throw new Error(FRAMED_MESSAGE);
       const described = await call("authorize/describe", { query });
+      signal.throwIfAborted();
       // Problems the client should hear about go back to it. A bad client or
       // redirect URI throws instead, so it's shown here and never redirected.
       if (!described.ok) {

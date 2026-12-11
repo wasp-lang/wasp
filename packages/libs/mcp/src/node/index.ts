@@ -1,20 +1,9 @@
 import type { McpAppEndpoints } from "../appEndpoints";
-import type { AuthorizeParams } from "../views";
 import { createAppEndpoints, isAppEndpoint } from "./appEndpoints";
 import type { McpServerConfig } from "./config";
 import { McpUserError } from "./errors";
 import { createHttpHandler } from "./http";
 import { toNodeMiddleware } from "./nodeAdapter";
-import {
-  approveAuthorization,
-  denyAuthorization,
-  describeAuthorizeRequest,
-} from "./oauth/authorize";
-import {
-  listConnections,
-  revokeConnection,
-  updateConnection,
-} from "./oauth/connections";
 import {
   authorizationServerMetadata,
   protectedResourceMetadata,
@@ -77,31 +66,6 @@ export function createWaspMcp<User>(config: McpServerConfig<User>) {
           throw new McpUserError(404, "Not found.");
         return appEndpoints[endpoint](userId, body);
       },
-
-      describeAuthorizeRequest: (userId: string, params: AuthorizeParams) =>
-        describeAuthorizeRequest(rt, userId, params),
-      approveAuthorization: (
-        userId: string,
-        input: {
-          params: AuthorizeParams;
-          scopes: string[];
-        },
-      ) => approveAuthorization(rt, userId, input),
-      denyAuthorization: (
-        _userId: string,
-        input: { params: AuthorizeParams },
-      ) => denyAuthorization(rt, input),
-
-      listConnections: (userId: string) => listConnections(rt, userId),
-      updateConnection: (
-        userId: string,
-        input: {
-          clientId: string;
-          scopes?: string[];
-        },
-      ) => updateConnection(rt, userId, input),
-      revokeConnection: (userId: string, input: { clientId: string }) =>
-        revokeConnection(rt, userId, input),
     },
 
     metadata: {
