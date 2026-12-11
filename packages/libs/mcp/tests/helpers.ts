@@ -90,6 +90,12 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
       scope: "notes:write",
+      destructive: {
+        describe: ({ id }) => ({
+          title: `Delete note ${id}`,
+          details: notes.find((n) => n.id === id)?.text,
+        }),
+      },
       operation: async ({ id }, context: { user: User }) => {
         const index = notes.findIndex(
           (n) => n.id === id && n.userId === context.user.id,
@@ -134,6 +140,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       serverUrl: SERVER_URL,
       frontendUrl: FRONTEND_URL,
       consentPath: "/mcp/connect",
+      confirmPath: (id) => `/mcp/confirm?action=${id}`,
     },
     store,
     getUser: async (id) => users.get(id)!,
@@ -165,6 +172,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
   type AuthorizeOptions = {
     scopes?: string[];
     requested?: string[];
+    requireConfirmation?: boolean;
   };
 
   /** User `userId` approves `scopes` on the consent page: an unused authorization code. */
@@ -183,6 +191,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     const { redirectTo } = await callAs(userId)("authorize/approve", {
       query: toQuery(params),
       scopes: opts.scopes ?? ["notes:write"],
+      requireConfirmation: opts.requireConfirmation ?? true,
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     return { code, verifier, redirectTo };

@@ -1,8 +1,10 @@
 import { action, app, page, query, route } from "@wasp/spec";
 import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
 import { ConnectionsPage } from "./src/mcp/ConnectionsPage" with { type: "ref" };
+import { ConfirmPage } from "./src/mcp/ConfirmPage" with { type: "ref" };
 import { LoginPage, SignupPage } from "./src/auth/AuthPages" with { type: "ref" };
 import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { describeDeleteTask } from "./src/tasks/describe" with { type: "ref" };
 import {
   createTask,
   deleteTask,
@@ -31,6 +33,7 @@ export default app({
     instructions:
       "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
     consentRoute: "McpConsentRoute",
+    confirmRoute: "McpConfirmRoute",
     scopes: {
       "tasks:read": { label: "View your tasks" },
       "tasks:write": {
@@ -52,6 +55,11 @@ export default app({
       "/connect",
       page(ConnectPage, { authRequired: true }),
     ),
+    route(
+      "McpConfirmRoute",
+      "/confirm",
+      page(ConfirmPage, { authRequired: true }),
+    ),
     action(deleteTask, {
       entities: ["Task"],
       expose: {
@@ -59,6 +67,7 @@ export default app({
           description: "Deletes one of the user's tasks for good.",
           input: deleteTaskInput,
           scope: "tasks:write",
+          destructive: { describe: describeDeleteTask },
         },
       },
     }),

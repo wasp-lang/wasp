@@ -22,6 +22,7 @@ wasp-app/.wasp/out/db/migrations/20251127110727_add_on_after_email_verified_hook
 wasp-app/.wasp/out/db/migrations/20261201113045_add_mcp/migration.sql
 wasp-app/.wasp/out/db/migrations/20261201113921_add_mcp_scopes/migration.sql
 wasp-app/.wasp/out/db/migrations/20261201114626_add_mcp_connections/migration.sql
+wasp-app/.wasp/out/db/migrations/20261201115657_add_mcp_pending_actions/migration.sql
 wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/schema.prisma
 wasp-app/.wasp/out/db/schema.prisma.wasp-generate-checksum
@@ -1041,6 +1042,7 @@ wasp-app/migrations/20251127110727_add_on_after_email_verified_hook_call_count/m
 wasp-app/migrations/20261201113045_add_mcp/migration.sql
 wasp-app/migrations/20261201113921_add_mcp_scopes/migration.sql
 wasp-app/migrations/20261201114626_add_mcp_connections/migration.sql
+wasp-app/migrations/20261201115657_add_mcp_pending_actions/migration.sql
 wasp-app/migrations/migration_lock.toml
 wasp-app/package-lock.json
 wasp-app/package.json

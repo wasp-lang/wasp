@@ -41,6 +41,8 @@ const tools = [
     readOnly: true,
     idempotent: false,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: false,
     operation: (args, context) =>
       (getTasks as unknown as ToolOperation)(args, context),
   }),
@@ -51,6 +53,8 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: false,
     operation: (args, context) =>
       (createTask as unknown as ToolOperation)(args, context),
   }),
@@ -68,7 +72,7 @@ export const mcp = createWaspMcp<AuthUser>({
     frontendUrl: config.frontendUrl,
     consentPath: "/oauth/authorize",
   },
-  // The McpConnection model Wasp adds to the Prisma schema.
+  // The McpConnection and McpPendingAction models Wasp adds to the Prisma schema.
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => Number(userId),
   }),

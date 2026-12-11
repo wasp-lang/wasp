@@ -147,6 +147,7 @@ export function mapMcpTool(
     output,
     idempotent,
     openWorld,
+    destructive,
   } = tool;
   return {
     name,
@@ -158,6 +159,12 @@ export function mapMcpTool(
     output: output && ctx.parseRefObject(output),
     idempotent,
     openWorld,
+    // `{ describe }` means destructive, with a summary for the approval page.
+    destructive: typeof destructive === "object" ? true : destructive,
+    describe:
+      typeof destructive === "object"
+        ? ctx.parseRefObject(destructive.describe)
+        : undefined,
   };
 }
 

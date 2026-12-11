@@ -49,7 +49,7 @@ function assertJsonSchemas(tool: AnyMcpTool<any>) {
 
 /**
  * The config is generated from a Wasp app that `wasp compile` validated
- * (Valid/Mcp.hs: tool names, scopes; env.ts: the secret), so
+ * (Valid/Mcp.hs: tool names, scopes, confirm route; env.ts: the secret), so
  * only what needs the runtime's zod is checked here.
  */
 export function createRuntime<User>(config: McpServerConfig<User>) {
@@ -66,6 +66,7 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
   return {
     config,
     connections: config.store.connections,
+    pendingActions: config.store.pendingActions,
     keys: {
       access: deriveKey(config.secret, "access token"),
       refresh: deriveKey(config.secret, "refresh token"),
@@ -90,6 +91,8 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
       authorizationEndpoint: `${frontendUrl}${config.urls.consentPath}`,
       tokenEndpoint: `${serverUrl}${OAUTH_PATHS.token}`,
       revocationEndpoint: `${serverUrl}${OAUTH_PATHS.revoke}`,
+      confirmUrl: (actionId: string) =>
+        `${frontendUrl}${config.urls.confirmPath!(actionId)}`,
     },
   };
 }

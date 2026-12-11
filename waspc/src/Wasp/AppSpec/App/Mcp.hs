@@ -11,6 +11,7 @@ module Wasp.AppSpec.App.Mcp
     isWhoamiEnabled,
     getScopes,
     connectionEntityName,
+    pendingActionEntityName,
     mcpEntityNames,
     mcpConnectionsFieldOnUserEntityName,
   )
@@ -28,6 +29,8 @@ data Mcp = Mcp
   { instructions :: String,
     -- | Where the app shows the consent form. Also the OAuth authorization endpoint.
     consentRoute :: Ref Route,
+    -- | Where the app shows the confirm page for destructive tool calls.
+    confirmRoute :: Maybe (Ref Route),
     whoami :: Maybe Bool,
     -- | Permissions users can grant a client, in declaration order (the
     -- consent screen's order).
@@ -77,9 +80,12 @@ getScopes mcp = fromMaybe [] mcp.scopes
 connectionEntityName :: String
 connectionEntityName = "McpConnection"
 
+pendingActionEntityName :: String
+pendingActionEntityName = "McpPendingAction"
+
 -- | Names users can't give their own entities when MCP is on.
 mcpEntityNames :: [String]
-mcpEntityNames = [connectionEntityName]
+mcpEntityNames = [connectionEntityName, pendingActionEntityName]
 
 -- | The relation Wasp adds to the user entity.
 mcpConnectionsFieldOnUserEntityName :: String

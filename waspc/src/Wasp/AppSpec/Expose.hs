@@ -10,6 +10,7 @@ module Wasp.AppSpec.Expose
     isExposedToClient,
     getMcpTool,
     getMcpToolName,
+    isDestructive,
   )
 where
 
@@ -43,9 +44,17 @@ data McpTool = McpTool
     -- | A zod schema describing the result. Never used to validate it.
     output :: Maybe ExtImport,
     idempotent :: Maybe Bool,
-    openWorld :: Maybe Bool
+    openWorld :: Maybe Bool,
+    destructive :: Maybe Bool,
+    -- | Writes the confirm page's summary of a call. Set by
+    -- @destructive: { describe }@, which also sets 'destructive'.
+    describe :: Maybe ExtImport
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
+
+-- | Whether calls wait for the user's approval (`destructive: true` or `{ describe }`).
+isDestructive :: McpTool -> Bool
+isDestructive tool = tool.destructive == Just True
 
 -- | Operations get an HTTP route and a client export unless they opt out.
 isExposedToClient :: Maybe Expose -> Bool

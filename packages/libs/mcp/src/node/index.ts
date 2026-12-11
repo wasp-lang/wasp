@@ -1,6 +1,7 @@
 import type { McpAppEndpoints } from "../appEndpoints";
 import { createAppEndpoints, isAppEndpoint } from "./appEndpoints";
 import type { McpServerConfig } from "./config";
+import { createConfirmations } from "./confirmations";
 import { McpUserError } from "./errors";
 import { createHttpHandler } from "./http";
 import { toNodeMiddleware } from "./nodeAdapter";
@@ -17,6 +18,7 @@ export {
   type AnyMcpTool,
   type InsufficientScopeBehavior,
   type McpCallContext,
+  type McpDescribeResult,
   type McpLogEntry,
   type McpOperation,
   type McpOperationContext,
@@ -32,18 +34,25 @@ export {
   type McpPrismaDelegate,
   type McpPrismaStoreOptions,
 } from "./prismaStore";
-export type { ConnectionRecord, ConnectionStore, McpStore } from "./store";
+export type {
+  ConnectionRecord,
+  ConnectionStore,
+  McpStore,
+  PendingActionRecord,
+  PendingActionStore,
+} from "./store";
 
 /**
  * The MCP feature for one app: the MCP endpoint and OAuth routes (`handle`,
- * `nodeMiddleware`), and the functions behind the consent and connections
- * pages (`user`). Each user function takes the logged-in user's id;
+ * `nodeMiddleware`), and the functions behind the consent, connections, and
+ * confirm pages (`user`). Each user function takes the logged-in user's id;
  * the caller is responsible for the session.
  */
 export function createWaspMcp<User>(config: McpServerConfig<User>) {
   const rt = createRuntime(config);
-  const http = createHttpHandler(rt, createMcpEndpoint(rt));
-  const appEndpoints = createAppEndpoints(rt);
+  const confirmations = createConfirmations(rt);
+  const http = createHttpHandler(rt, createMcpEndpoint(rt, confirmations));
+  const appEndpoints = createAppEndpoints(rt, confirmations);
 
   return {
     /** Web-standard handler: a Response for MCP routes, null for anything else. */

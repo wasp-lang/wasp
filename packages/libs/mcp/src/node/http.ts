@@ -1,7 +1,7 @@
 // Every HTTP route the MCP feature owns, as one web-standard handler:
 // the MCP endpoint, OAuth metadata, and the token and revocation endpoints.
-// The consent page isn't here: it's an app page that calls the user-facing
-// functions.
+// The consent and confirm pages aren't here: they're app pages that call the
+// user-facing functions.
 import { readRequestBody } from "@modelcontextprotocol/server";
 import { authenticate } from "./authenticate";
 import type { McpPrincipal } from "./config";

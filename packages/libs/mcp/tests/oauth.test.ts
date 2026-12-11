@@ -406,9 +406,12 @@ describe("tokens", () => {
   it("keeps one connection per user and client, updated on re-consent", async () => {
     const app = createTestApp();
     await app.authorize("u1", { scopes: ["notes:read"] });
-    await app.authorize("u1", { scopes: ["notes:write"] });
+    await app.authorize("u1", {
+      scopes: ["notes:write"],
+      requireConfirmation: false,
+    });
     expect(await app.listConnections("u1")).toMatchObject([
-      { scopes: ["notes:read", "notes:write"] },
+      { scopes: ["notes:read", "notes:write"], requireConfirmation: false },
     ]);
   });
 });

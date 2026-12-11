@@ -174,13 +174,14 @@ export function getMcpToolConfig(scope: ConfigScope): Config<WaspSpec.McpTool> {
         output: getRefObject("full", "named"),
         idempotent: true,
         openWorld: false,
+        destructive: { describe: getRefObject("full", "named") },
       } satisfies FullConfig<WaspSpec.McpTool>;
     default:
       assertUnreachable(scope);
   }
 }
 
-/** Points `consentRoute` at the full route fixture. */
+/** Points `consentRoute` and `confirmRoute` at the full route fixture. */
 export function getMcpConfig<Scope extends ConfigScope>(
   scope: Scope,
 ): ConfigFor<Scope, WaspSpec.Mcp>;
@@ -195,6 +196,7 @@ export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
       return {
         instructions: "Tasks keeps a to-do list. Start with list_tasks.",
         consentRoute: getRoute("full").name,
+        confirmRoute: getRoute("full").name,
         whoami: false,
         scopes: {
           "tasks:read": {
