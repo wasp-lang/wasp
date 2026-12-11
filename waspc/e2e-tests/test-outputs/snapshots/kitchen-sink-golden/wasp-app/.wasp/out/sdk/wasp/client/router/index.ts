@@ -359,6 +359,19 @@ export const routes = {
         options?.hash
       ),
   },
+  McpConsentRoute: {
+    to: "/oauth/authorize",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/oauth/authorize",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
 } as const;
 
 // PRIVATE API
