@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/client";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import type { McpAppCall } from "../src/appEndpoints";
 import {
   createMemoryStore,
   createWaspMcp,
@@ -33,6 +34,10 @@ class HttpError extends Error {
     super(message);
   }
 }
+
+/** An authorization request as the consent page's query string. */
+export const toQuery = (params: Record<string, string>): string =>
+  `?${new URLSearchParams(params)}`;
 
 export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
   const store = createMemoryStore();
@@ -139,8 +144,12 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     (await mcp.handle(new Request(`${SERVER_URL}${path}`, init))) ??
     new Response("not found", { status: 404 });
 
-  /** Runs the OAuth flow as user `userId` approving on the consent page. */
-  async function authorize(userId: string) {
+  /** Calls the app endpoints as user `userId`, like the browser pages do. */
+  const callAs = (userId: string): McpAppCall =>
+    ((endpoint, body) => mcp.user.handle(userId, endpoint, body)) as McpAppCall;
+
+  /** User `userId` approves on the consent page: an unused authorization code. */
+  async function approve(userId: string) {
     const verifier = randomBytes(32).toString("base64url");
     const params = {
       response_type: "code",
@@ -151,10 +160,16 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       state: "xyz",
       resource: `${SERVER_URL}/mcp`,
     };
-    const { redirectTo } = await mcp.user.approveAuthorization(userId, {
-      params,
+    const { redirectTo } = await callAs(userId)("authorize/approve", {
+      query: toQuery(params),
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
+    return { code, verifier, redirectTo };
+  }
+
+  /** Runs the OAuth flow as user `userId` approving on the consent page. */
+  async function authorize(userId: string) {
+    const { code, verifier, redirectTo } = await approve(userId);
     const res = await send("/mcp/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -232,7 +247,18 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       }),
     });
 
-  return { mcp, store, notes, users, send, authorize, connect, rawCall };
+  return {
+    mcp,
+    store,
+    notes,
+    users,
+    send,
+    callAs,
+    approve,
+    authorize,
+    connect,
+    rawCall,
+  };
 }
 
 export type TestApp = ReturnType<typeof createTestApp>;

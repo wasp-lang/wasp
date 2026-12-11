@@ -17,12 +17,10 @@ export class SsrfError extends Error {
   }
 }
 
-export const LOOPBACK_HOSTNAMES = new Set([
-  "localhost",
-  "127.0.0.1",
-  "[::1]",
-  "::1",
-]);
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+export const isLoopbackHost = (hostname: string): boolean =>
+  LOOPBACK_HOSTNAMES.has(hostname);
 
 /** Public addresses only. Loopback too when the local-dev exception applies. */
 function addressFilter(allowLoopback: boolean): RequestFilteringAgentOptions {

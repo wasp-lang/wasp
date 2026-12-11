@@ -62,18 +62,22 @@ const oauthError = (
   body: { error, error_description },
 });
 
-type Params = Record<string, string | undefined>;
+/** The parameters of a token or revocation request. */
+export type OAuthParams = Record<string, string | undefined>;
+
+/**
+ * A token request may name the resource again (RFC 8707), but only the one
+ * the grant is for.
+ */
+const namesAnotherResource = (
+  requested: string | undefined,
+  granted: string,
+): boolean => Boolean(requested) && requested!.replace(/\/+$/, "") !== granted;
 
 export async function exchangeToken(
   rt: Runtime,
-  params: Record<string, unknown>,
+  p: OAuthParams,
 ): Promise<TokenResult> {
-  const p: Params = Object.fromEntries(
-    Object.entries(params).map(([k, v]) => [
-      k,
-      typeof v === "string" ? v : undefined,
-    ]),
-  );
   switch (p.grant_type) {
     case "authorization_code":
       return exchangeCode(rt, p);
@@ -89,7 +93,7 @@ export async function exchangeToken(
   }
 }
 
-async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
+async function exchangeCode(rt: Runtime, p: OAuthParams): Promise<TokenResult> {
   const now = rt.now();
   if (!p.code || !p.redirect_uri || !p.client_id || !p.code_verifier) {
     return oauthError(
@@ -116,6 +120,12 @@ async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
   // can't end the victim's connection.
   if (pkceChallenge(p.code_verifier) !== code.codeChallenge)
     return oauthError("invalid_grant", "PKCE verification failed.");
+  if (namesAnotherResource(p.resource, code.resource)) {
+    return oauthError(
+      "invalid_target",
+      "An authorization code can only mint tokens for the resource it was issued for.",
+    );
+  }
 
   const created = await rt.connections.createConnection({
     id: code.connectionId,
@@ -139,7 +149,7 @@ async function exchangeCode(rt: Runtime, p: Params): Promise<TokenResult> {
   });
 }
 
-async function refresh(rt: Runtime, p: Params): Promise<TokenResult> {
+async function refresh(rt: Runtime, p: OAuthParams): Promise<TokenResult> {
   const now = rt.now();
   if (!p.refresh_token)
     return oauthError("invalid_request", "refresh_token is required.");
@@ -157,7 +167,7 @@ async function refresh(rt: Runtime, p: Params): Promise<TokenResult> {
     return oauthError("invalid_grant", "The connection was revoked.");
   if (p.client_id && p.client_id !== connection.clientId)
     return oauthError("invalid_grant", "client_id doesn't match.");
-  if (p.resource && p.resource.replace(/\/+$/, "") !== token.resource) {
+  if (namesAnotherResource(p.resource, token.resource)) {
     return oauthError(
       "invalid_target",
       "A refresh token can only mint tokens for its original resource.",

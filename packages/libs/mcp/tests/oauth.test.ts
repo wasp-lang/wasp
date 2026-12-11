@@ -6,6 +6,7 @@ import {
   FRONTEND_URL,
   REDIRECT_URI,
   SERVER_URL,
+  toQuery,
 } from "./helpers";
 
 const tokenRequest = (params: Record<string, string>) => ({
@@ -70,10 +71,9 @@ describe("consent", () => {
   };
 
   it("describes the request with the client's verified domain", async () => {
-    const view = await createTestApp().mcp.user.describeAuthorizeRequest(
-      "u1",
-      params,
-    );
+    const view = await createTestApp().callAs("u1")("authorize/describe", {
+      query: toQuery(params),
+    });
     expect(view).toMatchObject({
       ok: true,
       clientName: "Test Client",
@@ -84,17 +84,18 @@ describe("consent", () => {
   it("never redirects to an unregistered redirect_uri", async () => {
     const app = createTestApp();
     await expect(
-      app.mcp.user.describeAuthorizeRequest("u1", {
-        ...params,
-        redirect_uri: "https://evil.example/cb",
+      app.callAs("u1")("authorize/describe", {
+        query: toQuery({
+          ...params,
+          redirect_uri: "https://evil.example/cb",
+        }),
       }),
     ).rejects.toThrow(/redirect_uri isn't one of/);
   });
 
   it("redirects other problems back to the client", async () => {
-    const view = await createTestApp().mcp.user.describeAuthorizeRequest("u1", {
-      ...params,
-      response_type: "token",
+    const view = await createTestApp().callAs("u1")("authorize/describe", {
+      query: toQuery({ ...params, response_type: "token" }),
     });
     expect(view).toMatchObject({
       ok: false,
@@ -108,17 +109,19 @@ describe("consent", () => {
   it("refuses localhost client IDs unless allowed", async () => {
     const app = createTestApp();
     await expect(
-      app.mcp.user.describeAuthorizeRequest("u1", {
-        ...params,
-        client_id: "http://localhost:5555/client.json",
+      app.callAs("u1")("authorize/describe", {
+        query: toQuery({
+          ...params,
+          client_id: "http://localhost:5555/client.json",
+        }),
       }),
     ).rejects.toThrow(/localhost/);
   });
 
   it("sends the user back with access_denied when they deny", async () => {
-    const { redirectTo } = await createTestApp().mcp.user.denyAuthorization(
-      "u1",
-      { params },
+    const { redirectTo } = await createTestApp().callAs("u1")(
+      "authorize/deny",
+      { query: toQuery(params) },
     );
     const url = new URL(redirectTo);
     expect(url.searchParams.get("error")).toBe("access_denied");
@@ -141,16 +144,7 @@ describe("tokens", () => {
     const app = createTestApp();
     const { code } = await app.authorize("u1");
     // The code was already used by authorize(); a fresh flow is needed for this check.
-    const fresh = await app.mcp.user.approveAuthorization("u1", {
-      params: {
-        response_type: "code",
-        client_id: CLIENT_ID,
-        redirect_uri: REDIRECT_URI,
-        code_challenge: "b".repeat(43),
-        code_challenge_method: "S256",
-      },
-    });
-    const freshCode = new URL(fresh.redirectTo).searchParams.get("code")!;
+    const { code: freshCode } = await app.approve("u1");
     expect(freshCode).not.toBe(code);
     const res = await app.send(
       "/mcp/oauth/token",
@@ -167,6 +161,47 @@ describe("tokens", () => {
       error: "invalid_grant",
       error_description: "PKCE verification failed.",
     });
+  });
+
+  it("refuses a code exchange that names another resource", async () => {
+    const app = createTestApp();
+    const exchange = async (resource: string) => {
+      const { code, verifier } = await app.approve("u1");
+      return app.send(
+        "/mcp/oauth/token",
+        tokenRequest({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT_URI,
+          client_id: CLIENT_ID,
+          code_verifier: verifier,
+          resource,
+        }),
+      );
+    };
+
+    const other = await exchange("https://other.example/mcp");
+    expect(other.status).toBe(400);
+    expect(await other.json()).toMatchObject({ error: "invalid_target" });
+    expect(activeConnections(app.store)).toHaveLength(0);
+
+    expect((await exchange(`${SERVER_URL}/mcp/`)).status).toBe(200);
+  });
+
+  it("reads a JSON body that isn't an object as no parameters", async () => {
+    const app = createTestApp();
+    for (const body of ["null", "[]", '"grant_type"', "{"]) {
+      const res = await app.send("/mcp/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: "invalid_request",
+        error_description: "grant_type is required.",
+      });
+    }
   });
 
   it("revokes the connection when a code is used twice", async () => {
@@ -328,10 +363,12 @@ describe("tokens", () => {
         }),
       });
       await expect(
-        app.mcp.user.describeAuthorizeRequest("u1", {
-          response_type: "x",
-          client_id: CLIENT_ID,
-          redirect_uri: redirect,
+        app.callAs("u1")("authorize/describe", {
+          query: toQuery({
+            response_type: "x",
+            client_id: CLIENT_ID,
+            redirect_uri: redirect,
+          }),
         }),
       ).rejects.toThrow(/must use https/);
     }

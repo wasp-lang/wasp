@@ -9,7 +9,7 @@ import {
   authorizationServerMetadata,
   protectedResourceMetadata,
 } from "./oauth/metadata";
-import { exchangeToken, revokeToken } from "./oauth/token";
+import { exchangeToken, revokeToken, type OAuthParams } from "./oauth/token";
 import { OAUTH_PATHS, type Runtime } from "./runtime";
 import { authInfoFor } from "./server";
 
@@ -66,21 +66,28 @@ const jsonRpcError = (
 const MAX_OAUTH_BODY_BYTES = 64 * 1024;
 
 /** The token or revocation request's parameters; null if the body is too large. */
-async function readParams(
-  request: Request,
-): Promise<Record<string, unknown> | null> {
+async function readParams(request: Request): Promise<OAuthParams | null> {
   const body = await readRequestBody(request, MAX_OAUTH_BODY_BYTES);
   if (body.tooLarge) return null;
-  const { text } = body;
   const type = request.headers.get("content-type") ?? "";
-  if (type.includes("application/json")) {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return {};
-    }
+  return type.includes("application/json")
+    ? jsonParams(body.text)
+    : Object.fromEntries(new URLSearchParams(body.text));
+}
+
+/** The string members of a JSON object. Any other body has no parameters. */
+function jsonParams(text: string): OAuthParams {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {};
   }
-  return Object.fromEntries(new URLSearchParams(text));
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    return {};
+  return Object.fromEntries(
+    Object.entries(parsed).filter(([, value]) => typeof value === "string"),
+  );
 }
 
 const tooLarge = {
@@ -180,10 +187,7 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
     } else {
       try {
         const params = await readParams(request);
-        await revokeToken(
-          rt,
-          typeof params?.token === "string" ? params.token : undefined,
-        );
+        await revokeToken(rt, params?.token);
       } catch (e) {
         console.error(e);
       }
