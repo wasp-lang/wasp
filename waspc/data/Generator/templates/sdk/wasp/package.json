@@ -58,7 +58,7 @@
       Public API for users. Documented.
       These are the modules that users import in their own code.
       Some of the modules are also imported by the generated server project.
-      Those have additioanl comments saying which exports user/server uses.
+      Those have additional comments saying which exports user/server uses.
       ===============================================================
     =}
     "./auth": "./dist/auth/index.js",

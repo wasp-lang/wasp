@@ -3,12 +3,13 @@ module Job.CreateProcess.SearchPathTest where
 import Data.List (isSuffixOf)
 import Data.Maybe (fromJust)
 import qualified StrongPath as SP
-import System.Directory (canonicalizePath, createDirectoryIfMissing, exeExtension, findExecutable, getPermissions, setOwnerExecutable, setPermissions)
+import System.Directory (canonicalizePath, createDirectoryIfMissing, exeExtension, findExecutable)
 import System.Environment (lookupEnv)
 import System.FilePath (splitSearchPath, (<.>), (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import qualified System.Process as P
 import Test.Hspec
+import Test.Process.Util (writeExecutableFile)
 import Wasp.Job.CreateProcess.SearchPath (findExecutableFrom, findExecutableInSearchPath, getSearchPathEnvVars)
 
 {- HLINT ignore spec_JobCreateProcessSearchPath "Avoid npm and npx" -}
@@ -93,8 +94,7 @@ createExecutable :: FilePath -> String -> IO FilePath
 createExecutable dir executableName = do
   let executablePath = dir </> executableName <.> exeExtension
   createDirectoryIfMissing True dir
-  writeFile executablePath "#!/bin/sh\n"
-  getPermissions executablePath >>= setPermissions executablePath . setOwnerExecutable True
+  writeExecutableFile executablePath "#!/bin/sh\n"
   return executablePath
 
 toAbsDir :: FilePath -> SP.Path' SP.Abs (SP.Dir ())

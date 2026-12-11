@@ -200,7 +200,7 @@ jobs:
           # The version is pinned, see the note above.
           # zizmor: ignore[adhoc-packages]
           |
-          npm install -g @railway/cli@4.23.0
+          npm install -g @railway/cli@5.64.2
 
       - name: Clean up test project
         run: railway delete --yes --project "$APP_PREFIX" || true
