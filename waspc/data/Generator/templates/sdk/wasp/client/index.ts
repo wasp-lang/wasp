@@ -1,11 +1,11 @@
 // PUBLIC API
-export { HttpMethod, type ClientConfig, type Route } from '@wasp/lib-sdk-core'
+export { HttpMethod, type ClientConfig, type Route } from '@wasp/sdk'
 
 // PUBLIC API
 export type {
   ClientErrorContext,
   ClientOnErrorFn,
-} from "@wasp/lib-sdk-core/browser";
+} from "@wasp/sdk/browser";
 
 // PUBLIC API
 export { config } from './config';

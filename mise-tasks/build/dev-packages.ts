@@ -36,14 +36,14 @@ import {
 import { getCurrentPlatformTarget } from "../../packages/cli/scripts/make-cli-npm-packages/src/schema/output-data.ts";
 import type { CliSubPackageAPI } from "../../packages/cli/src/package-data.ts";
 import {
+  buildWaspPackages,
   getPackageDirPath,
-  getPackageName,
-  WASP_PACKAGE_DIR_NAMES,
+  WASP_NPM_SUBPACKAGE_NAMES,
+  WASP_PACKAGE_NAMES,
 } from "../../waspc/tools/packages/utils.ts";
 import {
   assertPackageVersionMatchesWaspc,
   getPackageJson,
-  getRepoRootPath,
   getWaspcDirPath,
   runCmd,
   runCmdAndGetStdout,
@@ -54,9 +54,10 @@ const DEV_PACKAGES_DIR_NAME = ".dev-packages";
 // `Wasp.Cli.DevWaspNpmPackages` and `waspc/tools/reinstallDevWaspAppDeps.ts`.
 const DEV_PACKAGES_MANIFEST_FILE_NAME = "dev-packages.json";
 const DEV_CLI_SUB_PACKAGE_FILE_NAME = "dev-sub-package.js";
+const WASP_NPM_SCOPE_PREFIX = "@wasp/";
 
 // We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
-const CLI_PACKAGE_DIR_NAME = "cli";
+const CLI_PACKAGE_NAME = "@wasp/cli";
 
 const DEPENDENCY_FIELDS = [
   "dependencies",
@@ -76,31 +77,19 @@ function buildDevPackages(): void {
   rmSync(devPackagesDir, { recursive: true, force: true });
   mkdirSync(devPackagesDir, { recursive: true });
 
+  console.log("Building packages");
+  buildWaspPackages(WASP_NPM_SUBPACKAGE_NAMES);
+
   const devCliSubPackage = getDevCliSubPackage();
   const packedDir = mkdtempSync(join(tmpdir(), "wasp-dev-packages-"));
   try {
     const tarballs: TarballFileNames = {};
-    for (const packageDirName of WASP_PACKAGE_DIR_NAMES) {
-      const packageName = getPackageName(packageDirName);
-      console.log(`Building ${packageName}`);
-      runCmd(
-        "pnpm",
-        [
-          "--filter",
-          packageName,
-          "--fail-if-no-match",
-          "run",
-          // Some packages only list dependencies, and have nothing to build.
-          "--if-present",
-          "build",
-        ],
-        { cwd: getRepoRootPath() },
-      );
+    for (const packageName of WASP_PACKAGE_NAMES) {
       const packedTarballPath =
-        packageDirName === CLI_PACKAGE_DIR_NAME
+        packageName === CLI_PACKAGE_NAME
           ? packDevCliPackage(packedDir, devPackagesDir, devCliSubPackage)
-          : packPackage(getPackageDirPath(packageDirName), packedDir);
-      tarballs[packageName] = makeDevTarballFileName(packageDirName);
+          : packPackage(getPackageDirPath(packageName), packedDir);
+      tarballs[packageName] = makeDevTarballFileName(packageName);
       packTarballPointingAtItsSiblings(
         packedTarballPath,
         join(devPackagesDir, tarballs[packageName]),
@@ -130,8 +119,8 @@ type TarballFileNames = Record<string, string>;
  * Keep in sync with `devTarballFilePattern` in `Wasp.Project.WaspNpmPackage`
  * and the root `.gitignore`.
  */
-function makeDevTarballFileName(packageDirName: string): string {
-  return `.wasp-dev-${packageDirName}.tgz`;
+function makeDevTarballFileName(packageName: string): string {
+  return `.wasp-dev-${packageName.slice(WASP_NPM_SCOPE_PREFIX.length)}.tgz`;
 }
 
 /**
@@ -157,12 +146,9 @@ function packTarballPointingAtItsSiblings(
       for (const dependencyName of Object.keys(
         packageJson[dependencyField] ?? {},
       )) {
-        const dependencyDirName = WASP_PACKAGE_DIR_NAMES.find(
-          (packageDirName) => getPackageName(packageDirName) === dependencyName,
-        );
-        if (dependencyDirName) {
+        if (isWaspPackageName(dependencyName)) {
           packageJson[dependencyField][dependencyName] =
-            `file:./${makeDevTarballFileName(dependencyDirName)}`;
+            `file:./${makeDevTarballFileName(dependencyName)}`;
         }
       }
     }
@@ -173,6 +159,10 @@ function packTarballPointingAtItsSiblings(
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+function isWaspPackageName(packageName: string): boolean {
+  return (WASP_PACKAGE_NAMES as string[]).includes(packageName);
 }
 
 /** Returns the tarball's path. */

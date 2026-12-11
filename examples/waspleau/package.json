@@ -1,10 +1,6 @@
 {
   "name": "waspleau",
   "type": "module",
-  "workspaces": [
-    ".wasp/out/*",
-    ".wasp/out/sdk/wasp"
-  ],
   "scripts": {
     "build": "wasp build",
     "dev": "wasp dev",
@@ -17,9 +13,11 @@
   "dependencies": {
     "@wasp/wasp": "file:./.wasp-dev-wasp.tgz",
     "ky": "^2.0.0",
+    "pg-boss": "^8.4.2",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
-    "react-router": "^8.0.1"
+    "react-router": "^8.0.1",
+    "wasp": "file:.wasp/out/sdk/wasp"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

@@ -13,6 +13,7 @@ import StrongPath (Dir, Dir', Path', Rel, Rel', reldir)
 import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir)
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import qualified Wasp.Cli.GithubRepo as GhRepo
+import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project (WaspProjectDir)
 
 -- More on how starter templates work in Wasp, including the development process,
@@ -52,7 +53,7 @@ data TemplateMetadata = TemplateMetadata
     -- setup (i.e. SQLite) and that define entities.
     _migratesDbOnCreation :: !Bool,
     -- | Given the name of the project directory, makes the starting instructions.
-    _buildStartingInstructions :: !(String -> String)
+    _buildStartingInstructions :: !(PackageManager -> String -> String)
   }
 
 instance Show StarterTemplate where
@@ -70,10 +71,10 @@ instance Prompter.IsOption StarterTemplate where
 -- | Returns instructions for running the newly created (from the template) Wasp project.
 -- Instructions assume that user is positioned right next to the just created project directory,
 -- whose name is provided via projectDirName.
-getTemplateStartingInstructions :: String -> StarterTemplate -> String
-getTemplateStartingInstructions projectDirName = \case
-  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' projectDirName
-  BundledStarterTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' projectDirName
+getTemplateStartingInstructions :: PackageManager -> String -> StarterTemplate -> String
+getTemplateStartingInstructions packageManager projectDirName = \case
+  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' packageManager projectDirName
+  BundledStarterTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' packageManager projectDirName
 
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates

@@ -91,7 +91,14 @@ export default app({
 
 ### Using the SMTP Provider {#smtp}
 
-First, set the provider to `SMTP` in your `main.wasp.ts` file.
+The SMTP provider needs the `nodemailer` and `@types/nodemailer` packages in your project:
+
+<PackageManagerCommand>{`
+npm install nodemailer@8
+npm install --save-dev @types/nodemailer@8
+`}</PackageManagerCommand>
+
+Set the provider to `SMTP` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -105,7 +112,7 @@ export default app({
 })
 ```
 
-Then, add the following env variables to your `.env.server` file.
+Then, add the following env variables to your `.env.server` file:
 
 ```properties title=".env.server"
 SMTP_HOST=
@@ -123,7 +130,11 @@ If you run into issues, check their documentation for a solution, or consider us
 
 ### Using the Mailgun Provider {#mailgun}
 
-Set the provider to `Mailgun` in the `main.wasp.ts` file.
+The Mailgun provider needs the `mailgun.js` package in your project:
+
+<PackageManagerCommand npm="npm install mailgun.js@10" />
+
+Set the provider to `Mailgun` in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -166,7 +177,11 @@ MAILGUN_API_URL=https://api.eu.mailgun.net
 As of May 27, 2025, SendGrid has [retired its free plans](https://www.twilio.com/en-us/changelog/sendgrid-free-plan). A paid SendGrid plan is now required to send emails. Consider using [Mailgun](#mailgun) or [SMTP](#smtp) with another provider if you need a free tier option.
 :::
 
-Set the provider field to `SendGrid` in your `main.wasp.ts` file.
+The SendGrid provider needs the `@sendgrid/mail` package in your project:
+
+<PackageManagerCommand npm="npm install @sendgrid/mail@7" />
+
+Set the provider field to `SendGrid` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -186,15 +201,18 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 
 1. Go to [SendGrid](https://sendgrid.com/) and create an account (paid plan required).
 2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
-
-```properties title=".env.server"
-SENDGRID_API_KEY=
-```
+3. Copy the API key and add it to your `.env.server` file:
+   ```properties title=".env.server"
+   SENDGRID_API_KEY=
+   ```
 
 ### Using the Resend Provider {#resend}
 
-Set the provider field to `Resend` in your `main.wasp.ts` file.
+The Resend provider needs the `resend` package in your project:
+
+<PackageManagerCommand npm="npm install resend@6" />
+
+Set the provider field to `Resend` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -214,11 +232,10 @@ Then, get the Resend API key and add it to your `.env.server` file.
 
 1. Go to [Resend](https://resend.com/) and create an account.
 2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
-
-```properties title=".env.server"
-RESEND_API_KEY=
-```
+3. Copy the API key and add it to your `.env.server` file:
+   ```properties title=".env.server"
+   RESEND_API_KEY=
+   ```
 
 ## API Reference
 

@@ -9,7 +9,8 @@ import Wasp.Cli.Util.Parser (ArgsParser (..))
 
 data NewProjectArgs = NewProjectArgs
   { _projectName :: Maybe String,
-    _templateName :: Maybe String
+    _templateName :: Maybe String,
+    _shouldInstallDeps :: Bool
   }
 
 newProjectArgsParser :: ArgsParser NewProjectArgs
@@ -18,6 +19,7 @@ newProjectArgsParser =
     NewProjectArgs
       <$> Opt.optional projectNameParser
       <*> Opt.optional templateNameParser
+      <*> shouldInstallDepsParser
   where
     projectNameParser :: Opt.Parser String
     projectNameParser =
@@ -32,3 +34,9 @@ newProjectArgsParser =
           <> Opt.short 't'
           <> Opt.metavar "TEMPLATE_NAME"
           <> Opt.help "Template to use for the new project"
+
+    shouldInstallDepsParser :: Opt.Parser Bool
+    shouldInstallDepsParser =
+      fmap not . Opt.switch $
+        Opt.long "no-install"
+          <> Opt.help "Skip installing the project's dependencies"

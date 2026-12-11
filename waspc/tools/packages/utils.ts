@@ -1,73 +1,97 @@
 import { join } from "node:path";
-import { getPackageJson, getRepoRootPath } from "../utils.ts";
+import { getPackageJson, getRepoRootPath, runCmd } from "../utils.ts";
 
 const WASP_NPM_SCOPE = "@wasp/";
 
-// The dir of `@wasp/wasp`, the package Wasp projects depend on.
-export const WASP_MAIN_PACKAGE_DIR_NAME = "wasp";
+type WaspPackageName = `${typeof WASP_NPM_SCOPE}${string}`;
+
+// `@wasp/wasp`, the package Wasp projects depend on.
+export const WASP_MAIN_PACKAGE_NAME: WaspPackageName = `${WASP_NPM_SCOPE}wasp`;
 
 const waspMainPackageJson = getPackageJson(
-  getPackageDirPath(WASP_MAIN_PACKAGE_DIR_NAME),
+  getPackageDirPath(WASP_MAIN_PACKAGE_NAME),
 );
 
-// The dirs of the packages `@wasp/wasp` always brings, e.g. `cli` and `server`,
-// and the packages those bring, e.g. `deploy`.
-const REQUIRED_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
-  getWaspDependenciesDirNames(WASP_MAIN_PACKAGE_DIR_NAME);
+// The packages `@wasp/wasp` always brings, e.g. `@wasp/cli` and `@wasp/server`,
+// and the packages those bring, e.g. `@wasp/deploy`.
+const REQUIRED_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] =
+  getWaspDependencyNames(WASP_MAIN_PACKAGE_NAME);
 
-// The dirs of the packages a project can add next to `@wasp/wasp`, which lists
-// them as optional peer dependencies. None yet.
-const OPTIONAL_WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] =
-  getWaspPackageDirNames(
-    Object.keys(waspMainPackageJson.peerDependencies ?? {}).filter(
-      (packageName) =>
-        waspMainPackageJson.peerDependenciesMeta?.[packageName]?.optional,
-    ),
+// The packages a project can add next to `@wasp/wasp`, which lists them as
+// optional peer dependencies, e.g. `@wasp/test-utils`.
+const OPTIONAL_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = Object.keys(
+  waspMainPackageJson.peerDependencies ?? {},
+)
+  .filter(isWaspPackageName)
+  .filter(
+    (packageName) =>
+      waspMainPackageJson.peerDependenciesMeta?.[packageName]?.optional,
   );
 
-export const WASP_NPM_SUBPACKAGES_DIR_NAMES: string[] = [
-  ...REQUIRED_WASP_NPM_SUBPACKAGES_DIR_NAMES,
-  ...OPTIONAL_WASP_NPM_SUBPACKAGES_DIR_NAMES,
+export const WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = [
+  ...REQUIRED_WASP_NPM_SUBPACKAGE_NAMES,
+  ...OPTIONAL_WASP_NPM_SUBPACKAGE_NAMES,
 ];
 
-// The dirs of the packages we publish to npm at the Wasp version: `@wasp/wasp`
-// and its subpackages.
-export const WASP_PACKAGE_DIR_NAMES: string[] = [
-  WASP_MAIN_PACKAGE_DIR_NAME,
-  ...WASP_NPM_SUBPACKAGES_DIR_NAMES,
+// The packages we publish to npm at the Wasp version: `@wasp/wasp` and its
+// subpackages.
+export const WASP_PACKAGE_NAMES: WaspPackageName[] = [
+  WASP_MAIN_PACKAGE_NAME,
+  ...WASP_NPM_SUBPACKAGE_NAMES,
 ];
 
-export function getPackageDirPath(packageDirName: string): string {
-  return join(getRepoRootPath(), "packages", packageDirName);
+/** `@wasp/cli` is in `packages/cli`. */
+export function getPackageDirPath(packageName: WaspPackageName): string {
+  return join(
+    getRepoRootPath(),
+    "packages",
+    packageName.slice(WASP_NPM_SCOPE.length),
+  );
 }
 
-export function getPackageName(packageDirName: string): string {
-  return `${WASP_NPM_SCOPE}${packageDirName}`;
+function isWaspPackageName(
+  packageName: string,
+): packageName is WaspPackageName {
+  return packageName.startsWith(WASP_NPM_SCOPE);
 }
 
 /** Dependencies come before the packages that depend on them. */
-function getWaspDependenciesDirNames(packageDirName: string): string[] {
+function getWaspDependencyNames(
+  packageName: WaspPackageName,
+): WaspPackageName[] {
   const { dependencies, peerDependencies, peerDependenciesMeta } =
-    getPackageJson(getPackageDirPath(packageDirName));
+    getPackageJson(getPackageDirPath(packageName));
   const requiredPeerDependencyNames = Object.keys(
     peerDependencies ?? {},
-  ).filter((packageName) => !peerDependenciesMeta?.[packageName]?.optional);
-  const directDependenciesDirNames = getWaspPackageDirNames([
+  ).filter((peerName) => !peerDependenciesMeta?.[peerName]?.optional);
+  const directDependencyNames = [
     ...Object.keys(dependencies ?? {}),
     ...requiredPeerDependencyNames,
-  ]);
+  ].filter(isWaspPackageName);
   return [
     ...new Set(
-      directDependenciesDirNames.flatMap((dependencyDirName) => [
-        ...getWaspDependenciesDirNames(dependencyDirName),
-        dependencyDirName,
+      directDependencyNames.flatMap((dependencyName) => [
+        ...getWaspDependencyNames(dependencyName),
+        dependencyName,
       ]),
     ),
   ];
 }
 
-function getWaspPackageDirNames(packageNames: string[]): string[] {
-  return packageNames
-    .filter((packageName) => packageName.startsWith(WASP_NPM_SCOPE))
-    .map((packageName) => packageName.slice(WASP_NPM_SCOPE.length));
+/**
+ * Builds the packages in dependency order, so each one finds the build output
+ * of the packages it depends on.
+ */
+export function buildWaspPackages(packageNames: WaspPackageName[]): void {
+  runCmd(
+    "pnpm",
+    [
+      ...packageNames.flatMap((packageName) => ["--filter", packageName]),
+      "--fail-if-no-match",
+      "run",
+      "--if-present",
+      "build",
+    ],
+    { cwd: getRepoRootPath(), stdio: "inherit" },
+  );
 }

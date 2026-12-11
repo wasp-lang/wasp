@@ -26,10 +26,10 @@ fi
 publish_packages=()
 while IFS= read -r package; do publish_packages+=("$package"); done < <(
   cd "$repo_root" && node --input-type=module --eval '
-    import { WASP_PACKAGE_DIR_NAMES } from "./waspc/tools/packages/utils.ts";
-    const publishedPackageDirNames = WASP_PACKAGE_DIR_NAMES.filter(
-      (packageDirName) => packageDirName !== "cli",
-    );
+    import { WASP_PACKAGE_NAMES } from "./waspc/tools/packages/utils.ts";
+    const publishedPackageDirNames = WASP_PACKAGE_NAMES.filter(
+      (packageName) => packageName !== "@wasp/cli",
+    ).map((packageName) => packageName.slice("@wasp/".length));
     console.log(publishedPackageDirNames.join("\n"));
   '
 )

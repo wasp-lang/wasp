@@ -15,8 +15,9 @@ import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
+import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (NewProjectArgs (..), newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
+import Wasp.Cli.Command.CreateNewProject.InstallDependencies (installProjectDependencies)
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription
   ( NewProjectDescription (..),
     getAbsWaspProjectDir,
@@ -38,8 +39,8 @@ import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
-import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import qualified Wasp.Message as Msg
+import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -61,7 +62,10 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   isDev <- liftIO isDevWaspCli
   when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
-  areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
+  areDepsInstalled <-
+    if args._shouldInstallDeps
+      then liftIO $ installDepsForNewProject console packageManager absWaspProjectDir
+      else return False
 
   isDbMigrated <-
     if needsMigration && areDepsInstalled
@@ -72,8 +76,9 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   liftIO
     $ printExtraInstructionsForProject console.writeRawOutput
-    $ ["npm install" | not areDepsInstalled]
-      ++ ["npm run wasp -- db migrate-dev" | needsMigration && not isDbMigrated]
+    $ map showPackageManagerCommand
+    $ [makeInstallCommand packageManager | not areDepsInstalled]
+      ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
@@ -86,9 +91,9 @@ createProjectOnDisk
         liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
 
 -- | Returns whether the dependencies got installed.
-installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
-installDepsForNewProject console absWaspProjectDir =
-  installProjectNpmDependencies console.writeRawOutput absWaspProjectDir >>= \case
+installDepsForNewProject :: Console -> PackageManager -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
+installDepsForNewProject console packageManager absWaspProjectDir =
+  installProjectDependencies console.writeRawOutput packageManager absWaspProjectDir >>= \case
     Right () -> return True
     Left _err -> do
       console.writeRawOutput Stdout . T.pack . (++ "\n") $
@@ -140,7 +145,7 @@ migrateDbForNewProject absWaspProjectDir =
 printGettingStartedInstructionsForProject :: Console -> NewProjectDescription -> IO ()
 printGettingStartedInstructionsForProject console projectDescription = do
   let projectDirName = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
-  let instructions = getTemplateStartingInstructions projectDirName projectDescription.template
+  let instructions = getTemplateStartingInstructions projectDescription.packageManager projectDirName projectDescription.template
   console.reporter.send $ Msg.Success $ "Created a new Wasp app in `./" ++ projectDirName ++ "`."
   console.writeRawOutput Stdout . T.pack $ instructions ++ "\n"
 
@@ -151,5 +156,5 @@ printExtraInstructionsForProject writeOutput steps =
     . T.pack
     $ (++ "\n")
     $ TextStyle.applyStyles [TextStyle.Yellow]
-    $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
+    $ "Note: Before running your project, run the following setup steps:\n"
       ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps

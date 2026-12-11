@@ -8,7 +8,7 @@ import {
   FullPageWrapper,
   Loader,
   MessageError,
-} from '@wasp/lib-sdk-core/browser'
+} from '@wasp/sdk/browser'
 
 export const createAuthRequiredPage = (Page) => {
   return (props) => {

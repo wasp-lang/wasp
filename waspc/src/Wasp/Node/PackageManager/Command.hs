@@ -5,6 +5,7 @@ module Wasp.Node.PackageManager.Command
     makeLockedInstallCommand,
     makeAddPackagesCommand,
     makeRunScriptCommand,
+    showPackageManagerCommand,
   )
 where
 
@@ -20,6 +21,9 @@ data PackageManagerCommand = PackageManagerCommand
     arguments :: [String]
   }
   deriving (Eq, Show)
+
+showPackageManagerCommand :: PackageManagerCommand -> String
+showPackageManagerCommand command = unwords $ command.executable : command.arguments
 
 -- | E.g.: @npm install@.
 makeInstallCommand :: PackageManager -> PackageManagerCommand

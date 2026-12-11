@@ -167,6 +167,8 @@ printUsage =
               "      OPTIONS:",
               "        -t|--template <template-name>",
               "           Available starter templates are: " <> intercalate ", " (map show availableStarterTemplates) <> ".",
+              "        --no-install",
+              "           Skips installing the project's dependencies.",
               "",
         cmd   "    help                  Prints this help message.",
         cmd   "    version               Prints current version of CLI.",

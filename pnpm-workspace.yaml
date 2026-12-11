@@ -3,6 +3,7 @@
 # Still on npm:
 # - examples/ and the e2e test apps: Wasp apps require npm.
 packages:
+  - packages/auth
   - packages/cli
   - packages/client
   - packages/sdk
@@ -11,8 +12,9 @@ packages:
   - packages/spec
   - packages/studio
   - packages/studio/client
+  - packages/test-utils
+  - packages/vite-ssr
   - packages/wasp
-  - packages/libs/*
   - packages/wasp-app-runner
   - web
   - web/sdk-api-docs

@@ -5,7 +5,7 @@ import {
   getRoutesTsxFile,
   getSsrEntryTsxFile,
 } from "../virtual-files/index.js";
-import { makeVirtualFilesResolver, type VirtualFiles } from "@wasp/lib-sdk-core/node/vite";
+import { makeVirtualFilesResolver, type VirtualFiles } from "@wasp/sdk/node/vite";
 
 const resolveVirtualFiles = makeVirtualFilesResolver([
   { id: "{= clientEntryPointPath =}", ...getClientEntryTsxFile() },

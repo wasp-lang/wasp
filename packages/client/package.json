@@ -1,7 +1,7 @@
 {
   "name": "@wasp/client",
   "version": "0.27.0",
-  "description": "The npm packages that the client of every Wasp app needs.",
+  "description": "Contains the logic that the client of every Wasp app needs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",
@@ -28,10 +28,13 @@
     "typescript": "6.0.3",
     "vite": "^8.4.0"
   },
+  "dependencies": {
+    "@wasp/vite-ssr": "workspace:*"
+  },
   "publishConfig": {
     "access": "public"
   },
   "//": [
-    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+    "TODO: This package has no code of its own yet. Move the code that imports its peer dependencies here, and make the ones only Wasp imports regular dependencies."
   ]
 }

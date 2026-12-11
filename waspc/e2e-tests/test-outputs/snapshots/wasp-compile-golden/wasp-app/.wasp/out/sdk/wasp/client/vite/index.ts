@@ -1,2 +1,2 @@
-export type { WaspPluginOptions } from '@wasp/lib-sdk-core/node/vite'
+export type { WaspPluginOptions } from '@wasp/sdk/node/vite'
 export { wasp } from "./plugins/wasp.js";

@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import type { VirtualFileDefinition } from "@wasp/lib-sdk-core/node/vite";
+import type { VirtualFileDefinition } from "@wasp/sdk/node/vite";
 
 type VirtualFileSource = Omit<VirtualFileDefinition, "id">;
 
