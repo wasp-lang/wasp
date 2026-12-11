@@ -2498,7 +2498,7 @@ Written for the model: what the tool does, what it returns, and which tool to us
 
 > `optional` **destructive?**: `boolean` | { `describe`: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>; }
 
-The tool can't be undone, so a call waits for the user to approve it in your app (on [Mcp.confirmRoute](#confirmroute)), unless they turned confirmations off for that connection. The agent gets a link to share with the user. Only for actions: queries are always read-only. Your web app's calls to the operation never wait.
+The tool can't be undone, so a call waits for the user to approve it in your app (on [Mcp.confirmRoute](#confirmroute)), unless they turned confirmations off for that connection. Clients that can open web pages show the approval page themselves; others get a link to share. Only for actions: queries are always read-only. Your web app's calls to the operation never wait.
 
 `{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`), e.g. "Delete the short link summer-sale". Without it, the page shows the tool and its arguments.
 
