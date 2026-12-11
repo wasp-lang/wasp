@@ -1,0 +1,40 @@
+module Wasp.Cli.Console
+  ( Console (..),
+    initConsole,
+    PromptInputEnded (..),
+  )
+where
+
+import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
+import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Prompter (Prompter)
+import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
+import qualified Wasp.Cli.Shell as Shell
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+
+-- | Everything the CLI uses to talk to the user.
+data Console = Console
+  { reporter :: Reporter,
+    writeRawOutput :: WriteOutput,
+    -- | Missing when there is nobody to answer the questions. The code that
+    -- wants to ask one decides what to do then.
+    prompter :: Maybe Prompter,
+    -- | Whether what Wasp writes ends up in a terminal.
+    checkIfOutputIsAttended :: IO Bool
+  }
+
+initConsole :: Shell -> IO Console
+initConsole shell = do
+  interactiveTerminal <- Shell.getInteractiveTerminal shell
+  return
+    Console
+      { reporter = makeShellReporter shell,
+        writeRawOutput = writeRawOutputToShell shell,
+        prompter = makeTerminalPrompter <$> interactiveTerminal,
+        checkIfOutputIsAttended = Shell.isOutputATerminal shell
+      }
+
+writeRawOutputToShell :: Shell -> WriteOutput
+writeRawOutputToShell shell Stdout = Shell.writeOutput shell
+writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell

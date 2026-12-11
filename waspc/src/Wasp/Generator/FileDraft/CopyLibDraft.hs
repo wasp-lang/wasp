@@ -7,8 +7,8 @@ import qualified Data.ByteString as BS
 import StrongPath (Abs, File', Path', Rel, (</>))
 import qualified StrongPath as SP
 import Wasp.Generator.Common (GeneratedAppDir)
-import Wasp.Generator.FileDraft.Writeable
-import Wasp.Generator.FileDraft.WriteableMonad
+import Wasp.Generator.FileDraft.Writable
+import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Generator.WaspLibs.Common (LibsSourceDir, getAbsLibsSourceDirPath)
 import Wasp.Util (checksumFromByteString)
 
@@ -21,7 +21,7 @@ data CopyLibDraft = CopyLibDraft
   }
   deriving (Show, Eq)
 
-instance Writeable CopyLibDraft where
+instance Writable CopyLibDraft where
   write absDstDirPath draft = do
     libsSourceDirAbsPath <- getLibsSourceDirAbsPath
     let absSrcPath = libsSourceDirAbsPath </> _srcPathInLibsSourceDir draft

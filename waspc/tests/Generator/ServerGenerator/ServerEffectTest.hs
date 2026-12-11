@@ -17,6 +17,22 @@ spec_classifyServerEffect =
     it "ignores project src files that are not server runtime inputs" $ do
       classifyServerEffect [[SP.relfile|src/styles/foo.css|]] [] `shouldBe` NoChange
 
+    it "ignores spec files in project src" $ do
+      classifyServerEffect [[SP.relfile|src/feature.wasp.ts|]] [] `shouldBe` NoChange
+      classifyServerEffect [[SP.relfile|src/features/operations/operations.wasp.ts|]] [] `shouldBe` NoChange
+
+    it "detects project src files that only look like spec files" $ do
+      classifyServerEffect [[SP.relfile|src/wasp.ts|]] [] `shouldBe` RebundleAndRestartServer
+      classifyServerEffect [[SP.relfile|src/feature.wasp.js|]] [] `shouldBe` RebundleAndRestartServer
+      classifyServerEffect [[SP.relfile|src/feature.wasp.mts|]] [] `shouldBe` RebundleAndRestartServer
+      classifyServerEffect [[SP.relfile|src/feature.wasp.ts.json|]] [] `shouldBe` RebundleAndRestartServer
+
+    it "rebundles when a spec file change changes generated server code" $ do
+      classifyServerEffect
+        [[SP.relfile|src/features/operations/operations.wasp.ts|]]
+        [Left [SP.relfile|server/src/queries/getTasks.ts|]]
+        `shouldBe` RebundleAndRestartServer
+
     it "ignores top-level project changes unless generated server runtime inputs changed" $ do
       classifyServerEffect [[SP.relfile|main.wasp.ts|]] [] `shouldBe` NoChange
 

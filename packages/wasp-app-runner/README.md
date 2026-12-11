@@ -2,7 +2,7 @@
 
 A robust script to run your Wasp application (programmatically), including automated database setup and migrations. There are two modes:
 
-- `dev`: Runs the Wasp app in development mode using `wasp start`.
+- `dev`: Runs the Wasp app in development mode using `wasp dev` (or `wasp start` for Wasp versions before 0.27).
 - `build`: Builds the Wasp app for production using `wasp build` and runs it.
 
 When installed, it provides a `run-wasp-app` command that can be used to run your Wasp app.
@@ -88,13 +88,13 @@ You can override the Docker image used for Postgres via `--db-image`. If not pro
 Examples: `--db-image postgres:15`, `--db-image pgvector/pgvector:pg16`, `--db-image postgis/postgis:14-3.2`.
 
 > [!NOTE]
-> The same requirements as in `wasp start db` apply for the Postgres image used. See [Wasp docs](../../web/docs/features/data/databases.md#custom-database) for more details.
+> The same requirements as in `wasp db start` apply for the Postgres image used. See [Wasp docs](../../web/docs/features/data/databases.md#custom-database) for more details.
 
 ### Env variables
 
 When using the `dev` mode:
 
-- If the app you are trying to run has `.env.server` or `.env.client` env files defined, the `wasp start` will use them as expected.
+- If the app you are trying to run has `.env.server` or `.env.client` env files defined, `wasp dev` will use them as expected.
 
 When using the `build` mode:
 
