@@ -9,12 +9,14 @@ module Wasp.Cli.Shell
     newStdShell,
     newShellWith,
     writeLine,
+    writeErrorLine,
     writeOutput,
     writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
     isOutputATerminal,
+    isErrorOutputATerminal,
     PromptInputEnded (..),
     putStrFlush,
     readLine,
@@ -50,6 +52,9 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
 
+writeErrorLine :: Shell -> String -> IO ()
+writeErrorLine shell = hPutStrLn shell.errorOutput
+
 writeOutput :: Shell -> T.Text -> IO ()
 writeOutput shell = writeAndFlush shell.output
 
@@ -77,6 +82,9 @@ getShell (InteractiveTerminal shell) = shell
 
 isOutputATerminal :: Shell -> IO Bool
 isOutputATerminal shell = hIsTerminalDevice shell.output
+
+isErrorOutputATerminal :: Shell -> IO Bool
+isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
