@@ -36,7 +36,7 @@ Created a new Wasp app in `./MyFirstProject`.
 
 To run your new app, do:
     cd MyFirstProject
-    wasp start
+    wasp dev
 ```
 
 ## Available Templates

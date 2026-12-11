@@ -30,8 +30,7 @@ module ShellCommands
     waspCliDbMigrateDev,
     waspCliBuild,
     waspCliBuildStart,
-    waspCliStart,
-    waspCliStartDb,
+    waspCliDev,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -47,6 +46,11 @@ module ShellCommands
     assertCommandFails,
     assertCommandFailsWith,
     skipIfDockerDisabled,
+    reportedDevDbVolumeName,
+    reportedDevDbContainerId,
+    waitUntilReportedDevDbIsReady,
+    waitUntilReportedDevDbContainerIsRemoved,
+    removeReportedDevDbVolume,
     createSeedFile,
     createFileInWaspProjectDir,
     replaceMainWaspTsFile,
@@ -74,9 +78,10 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
+import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
--- TODO: In future, find a good way to test `wasp-cli start`.
+-- TODO: In future, find a good way to test `wasp-cli dev`.
 
 type ShellCommand = String
 
@@ -190,11 +195,8 @@ data WaspProjectContext = WaspProjectContext
 waspCliCompile :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliCompile = return "$WASP_CLI_CMD compile"
 
-waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStart = return "$WASP_CLI_CMD start"
-
-waspCliStartDb :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStartDb = return "$WASP_CLI_CMD start db"
+waspCliDev :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliDev = return "$WASP_CLI_CMD dev"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"
@@ -358,6 +360,38 @@ isDockerEnabledCondition = "[ -z \"$" ++ skipDockerEnvVarName ++ "\" ]"
 
 skipDockerEnvVarName :: String
 skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
+
+-- | Shell substitution for the dev database volume name Wasp printed to the given file.
+reportedDevDbVolumeName :: FilePath -> String
+reportedDevDbVolumeName outputFile =
+  "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Shell substitution for the ID of the running container that uses the dev
+-- database volume Wasp printed to the given file.
+reportedDevDbContainerId :: FilePath -> String
+reportedDevDbContainerId outputFile =
+  "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\""
+
+-- | Waits until Wasp reports in the given file that the dev database is ready,
+-- and fails if it doesn't after 180 seconds.
+waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
+waitUntilReportedDevDbIsReady outputFile =
+  waitUntil
+    180
+    ("grep -q 'PostgreSQL dev database is ready' " ++ outputFile)
+    "The dev database didn't report that it's ready."
+
+-- | Waits until no container uses the dev database volume Wasp printed to the
+-- given file, and fails with the given message if one still does after 30
+-- seconds.
+waitUntilReportedDevDbContainerIsRemoved :: FilePath -> String -> ShellCommand
+waitUntilReportedDevDbContainerIsRemoved outputFile =
+  waitUntil 30 ("[ -z \"$(docker ps -a -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\" ]")
+
+-- | Removes the dev database volume Wasp printed to the given file.
+removeReportedDevDbVolume :: FilePath -> ShellCommandBuilder context ShellCommand
+removeReportedDevDbVolume outputFile =
+  return $ "docker volume rm \"" ++ reportedDevDbVolumeName outputFile ++ "\""
 
 -- 'Test' specific commands
 

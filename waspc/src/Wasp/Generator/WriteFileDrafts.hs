@@ -25,7 +25,7 @@ import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (catch, throwIO)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, write)
-import Wasp.Generator.FileDraft.Writeable (FileOrDirPathRelativeTo, Writeable (getChecksum, getDstPath))
+import Wasp.Generator.FileDraft.Writable (FileOrDirPathRelativeTo, Writable (getChecksum, getDstPath))
 import Wasp.Util (Checksum, findDuplicateElems)
 
 -- | Writes given file drafts to disk, in the provided destination directory.

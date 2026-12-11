@@ -37,8 +37,7 @@ import StrongPath
     relfile,
     (</>),
   )
-import System.Exit (ExitCode (ExitFailure, ExitSuccess), exitFailure)
-import System.IO (hPutStrLn, stderr)
+import System.Exit (ExitCode (ExitFailure, ExitSuccess))
 import qualified System.Process as P
 import Wasp.Data (DataDir)
 import qualified Wasp.Data as Data
@@ -88,17 +87,14 @@ scriptInPackageDir = [relfile|dist/index.js|]
 -- If the package does not have its dependencies installed yet (for example,
 -- when the package is run for the first time after installing Wasp), we install
 -- the dependencies.
-getPackageProcessOptions :: RunnablePackage -> [String] -> IO P.CreateProcess
-getPackageProcessOptions package args = do
-  NodeVersion.checkUserNodeAndNpmMeetWaspRequirements >>= \case
-    Left errorMsg -> do
-      hPutStrLn stderr errorMsg
-      exitFailure
-    Right () -> pure ()
+getPackageProcessOptions :: RunnablePackage -> [String] -> IO (Either String P.CreateProcess)
+getPackageProcessOptions package args = runExceptT $ do
+  ExceptT NodeVersion.checkUserNodeMeetsWaspRequirements
+  ExceptT NodeVersion.checkUserNpmMeetsWaspRequirements
 
-  packageDir <- getRunnablePackageDir package
+  packageDir <- liftIO $ getRunnablePackageDir package
   let scriptFile = packageDir </> scriptInPackageDir
-  ensurePackageDependenciesAreInstalled packageDir
+  ExceptT $ ensurePackageDependenciesAreInstalled packageDir
   return $ packageCreateProcess packageDir "node" (fromAbsFile scriptFile : args)
 
 getPackageJsonSpecifierForPackage :: InstallablePackage -> String
@@ -168,16 +164,13 @@ getRunnablePackageDir package = do
 {- HLINT ignore ensurePackageDependenciesAreInstalled "Avoid npm and npx" -}
 
 -- | Runs @npm install@ if @node_modules@ does not exist in the package directory.
-ensurePackageDependenciesAreInstalled :: Path' Abs (Dir PackageDir) -> IO ()
-ensurePackageDependenciesAreInstalled packageDir =
-  unlessM nodeModulesDirExists $ do
+ensurePackageDependenciesAreInstalled :: Path' Abs (Dir PackageDir) -> IO (Either String ())
+ensurePackageDependenciesAreInstalled packageDir = runExceptT $
+  unlessM (liftIO nodeModulesDirExists) $ do
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
-    (exitCode, _out, err) <- P.readCreateProcessWithExitCode npmInstallCreateProcess ""
+    (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ -> do
-        -- Exit if node_modules fails to install
-        hPutStrLn stderr $ "Failed to install NPM dependencies for package. Please report this issue: " ++ err
-        exitFailure
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package. Please report this issue: " ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir

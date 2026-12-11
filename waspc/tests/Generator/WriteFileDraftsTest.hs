@@ -7,7 +7,7 @@ import Data.Maybe (fromJust)
 import Data.Text (pack)
 import qualified StrongPath as SP
 import Test.Hspec (Spec, anyErrorCall, describe, it, shouldBe, shouldMatchList, shouldReturn, shouldThrow)
-import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writeable (getDstPath))
+import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writable (getDstPath))
 import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft)
 import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
 import Wasp.Generator.WriteFileDrafts
