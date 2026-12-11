@@ -89,7 +89,7 @@ dev = withArguments devArgsParser $ \args ->
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource =
-              watch console waspProjectDir outDir $
+              watch console.reporter waspProjectDir outDir $
                 handleWatcherEvent console projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:

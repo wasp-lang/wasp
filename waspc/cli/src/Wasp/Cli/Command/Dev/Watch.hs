@@ -17,7 +17,6 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd)
-import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Project (WaspProjectDir, warnIfDbNeedsMigration)
@@ -45,12 +44,12 @@ data WatcherEvent
 -- It reports watch startup, file changes, triggered recompiles, and finished
 -- recompiles to @onWatcherEvent@.
 watch ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir onWatcherEvent = do
+watch reporter waspProjectDir outDir onWatcherEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -133,7 +132,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
       -- from inside the task.
       void $
         runTaskWithStatusReport
-          console.reporter
+          reporter
           "Recompiling on file change..."
           (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
           recompilationFailedText
@@ -150,7 +149,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
     -- task's end line counts the warning it gives.
     compileAndCheckDb :: IO CompileResult
     compileAndCheckDb = do
-      compileResult <- compileIO console waspProjectDir outDir
+      compileResult <- compileIO reporter waspProjectDir outDir
       dbWarnings <- case _compileOutcome compileResult of
         Right appSpec -> warnIfDbNeedsMigration appSpec outDir
         Left _ -> return []

@@ -21,7 +21,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (runTaskWithFixedTexts)
+import Wasp.Cli.Console.Reporter (Reporter (..), runTaskWithFixedTexts)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
@@ -73,7 +73,7 @@ build = ProjectLock.acquireExclusive $ do
       (describeCompileEnd ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.") buildFailedText)
       buildFailedText
       $ do
-        compileResult <- liftIO $ buildIO console waspProjectDir buildDir
+        compileResult <- liftIO $ buildIO console.reporter waspProjectDir buildDir
         when (isRight $ _compileOutcome compileResult) $
           liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
             Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
@@ -148,16 +148,16 @@ build = ProjectLock.acquireExclusive $ do
     waspSpecPackageName = getInstallablePackageName WaspSpecPackage
 
 buildIO ::
-  Console ->
+  Reporter ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
   IO CompileResult
-buildIO console waspProjectDir buildDir = compileIOWithOptions options waspProjectDir buildDir
+buildIO reporter waspProjectDir buildDir = compileIOWithOptions options waspProjectDir buildDir
   where
     options =
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          taskRunner = TaskRunner (runTaskWithFixedTexts console.reporter),
+          taskRunner = TaskRunner (runTaskWithFixedTexts reporter),
           setupGoals = allSetupGoals
         }
