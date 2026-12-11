@@ -10,6 +10,7 @@ where
 import Data.Aeson (object, (.=))
 import qualified Data.Aeson as Aeson
 import qualified Data.Aeson.Text as Aeson.Text
+import Data.List (intercalate)
 import Data.Maybe (fromMaybe)
 import qualified Data.Text.Lazy as TL
 import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
@@ -114,16 +115,19 @@ toolData (op, tool) =
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]
 
--- | The lib wants both numbers, so the defaults are filled in here.
+-- | Only the numbers the app set: the lib owns the defaults.
 rateLimitLiteral :: AS.Mcp.McpRateLimit -> String
 rateLimitLiteral limit
   | not (AS.Mcp.enabled limit) = "false"
-  | otherwise =
-      "{ windowMs: "
-        ++ show (fromMaybe 60000 $ AS.Mcp.windowMs limit)
-        ++ ", max: "
-        ++ show (fromMaybe 120 $ AS.Mcp.max limit)
-        ++ " }"
+  | otherwise = "{ " ++ intercalate ", " setFields ++ " }"
+  where
+    setFields =
+      [ name ++ ": " ++ show value
+      | (name, Just value) <-
+          [ ("windowMs", AS.Mcp.windowMs limit),
+            ("max", AS.Mcp.max limit)
+          ]
+      ]
 
 -- | A JS object literal of the scopes, keeping their declaration order (the
 -- consent screen's checkbox order), which an Aeson object wouldn't.

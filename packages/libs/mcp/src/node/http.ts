@@ -100,7 +100,7 @@ const tooLarge = {
 } as const;
 
 export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
-  const limit = rt.config.rateLimit ?? { windowMs: 60_000, max: 120 };
+  const limit = rt.config.rateLimit;
   const limiter = limit === false ? null : createRateLimiter(limit);
   const mcpPath = rt.urls.mcpPath;
   const protectedResourcePaths = new Set([

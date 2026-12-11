@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { ScopeDefinitions } from "../scopes";
+import type { McpRateLimit } from "./rateLimit";
 import type { McpStore } from "./store";
 
 export type InsufficientScopeBehavior = "stepUp" | "hide";
@@ -170,7 +171,7 @@ export type McpServerConfig<User = unknown> = {
    */
   secret: string;
   /** Per-connection rate limit. Defaults to 120 requests per minute; false turns it off. */
-  rateLimit?: { windowMs: number; max: number } | false;
+  rateLimit?: McpRateLimit | false;
   /** Allows http://localhost client IDs, for local development. Defaults to false. */
   allowLoopbackClients?: boolean;
 
