@@ -4,6 +4,7 @@ import { globalMiddlewareConfigForExpress } from '../middleware/index.js'
 import auth from './auth/index.js'
 import apis from './apis/index.js'
 import { rootCrudRouter } from './crud/index.js'
+import { mcpRouter, mcpAppRouter } from '../mcp/router.js'
 import { config } from 'wasp/server'
 import { makeWrongPortPage } from '../views/wrong-port.js'
 
@@ -12,6 +13,8 @@ const router = express.Router()
 const middleware = globalMiddlewareConfigForExpress()
 
 router.use('/auth', middleware, auth)
+router.use(mcpRouter)
+router.use('/mcp-app', middleware, mcpAppRouter)
 router.use('/operations', middleware, operations)
 router.use('/crud', middleware, rootCrudRouter)
 router.get('/up', middleware, function (_req, res) {

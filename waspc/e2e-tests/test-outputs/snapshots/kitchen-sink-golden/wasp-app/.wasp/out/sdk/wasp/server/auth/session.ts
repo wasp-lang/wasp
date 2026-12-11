@@ -56,7 +56,8 @@ export async function getSessionAndUserFromSessionId(sessionId: string): Promise
   }
 }
 
-async function getAuthUserData(userId: User['id']): Promise<AuthUserData> {
+// PRIVATE API
+export async function getAuthUserData(userId: User['id']): Promise<AuthUserData> {
   const user = await prisma.user
     .findUnique({
       where: { id: userId },
