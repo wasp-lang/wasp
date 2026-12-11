@@ -39,7 +39,7 @@ genAuth spec =
           genValidationTs auth,
           genIndexTs auth,
           genProvidersTypes auth,
-          genProvdersIndex auth
+          genProvidersIndex auth
         ]
         -- client stuff
         <++> sequence
@@ -63,7 +63,7 @@ genValidationTs auth =
 
 -- | Generates React hook that Wasp developer can use in a component to get
 --   access to the currently logged in user (and check whether user is logged in
---   ot not).
+--   or not).
 genUseAuth :: AS.Auth.Auth -> Generator FileDraft
 genUseAuth auth =
   return $
@@ -107,8 +107,8 @@ genIndexTs auth =
     isEmailAuthEnabled = AS.Auth.isEmailAuthEnabled auth
     isUsernameAndPasswordAuthEnabled = AS.Auth.isUsernameAndPasswordAuthEnabled auth
 
-genProvdersIndex :: AS.Auth.Auth -> Generator FileDraft
-genProvdersIndex auth =
+genProvidersIndex :: AS.Auth.Auth -> Generator FileDraft
+genProvidersIndex auth =
   return $
     mkTmplFdWithData
       (authDirInSdkTemplatesDir </> [relfile|providers/index.ts|])

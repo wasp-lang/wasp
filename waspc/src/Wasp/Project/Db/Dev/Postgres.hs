@@ -123,7 +123,7 @@ runPgIsReady devDbSpec = do
           ["--dbname", "postgres"]
         ]
 
--- | Returns all relevant info about this Wasp project's dev detabase if its
+-- | Returns all relevant info about this Wasp project's dev database if its
 -- container is running, 'Nothing' otherwise.
 discoverProjectsRunningDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> IO (Maybe DevDbSpec)
 discoverProjectsRunningDevDb waspProjectDir appName = do

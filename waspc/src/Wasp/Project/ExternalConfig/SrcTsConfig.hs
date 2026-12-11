@@ -9,7 +9,7 @@ where
 import StrongPath (Abs, Dir, File, Path', Rel)
 import Validation (Validation (..))
 import qualified Wasp.ExternalConfig.TsConfig as T
-import Wasp.Project.Common (CompileError, SrcTsConfigFile, WaspProjectDir)
+import Wasp.Project.Common (CompileError, SrcTsConfigFile, WaspProjectDir, waspTsFilesGlob)
 import Wasp.Project.ExternalConfig.TsConfig (parseAndValidateTsConfigFile)
 import qualified Wasp.Validator as V
 
@@ -32,7 +32,7 @@ srcTsConfigValidator :: V.Validator T.TsConfig
 srcTsConfigValidator =
   V.all
     [ V.inField ("include", T.include) $ V.required $ V.containsAll ["src", ".wasp/out/types/app"],
-      V.inField ("exclude", T.exclude) $ V.required $ V.containsAll ["**/*.wasp.ts"],
+      V.inField ("exclude", T.exclude) $ V.required $ V.containsAll [waspTsFilesGlob],
       V.inField ("compilerOptions", T.compilerOptions) $ V.required compilerOptionsValidator
     ]
   where
@@ -67,6 +67,11 @@ srcTsConfigValidator =
           -- `outDir` and keep `noEmit` off.
           V.inField ("outDir", T.outDir) $ V.eqJust ".wasp/out/user",
           V.inField ("noEmit", T.noEmit) $ V.ifJust $ V.eq False,
+          -- Type errors must fail the compile. Wasp relies on the type check to
+          -- reject code the bundler would accept (e.g., importing a spec file
+          -- from `src/`, which `exclude` turns into a type error), and
+          -- `noCheck` would silence it.
+          V.inField ("noCheck", T.noCheck) $ V.ifJust $ V.eq False,
           -- The composite flag is required because Wasp uses project references
           -- (i.e., web app and server reference user code as a subproject)
           V.inField ("composite", T.composite) $ V.eqJust True,

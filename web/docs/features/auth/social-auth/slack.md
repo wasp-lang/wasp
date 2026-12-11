@@ -145,7 +145,7 @@ Yay, we've successfully set up Slack Auth! 🎉
 
 ![Slack Auth](/img/docs/features/auth/social-auth/slack/slack.png)
 
-Running `wasp db migrate-dev` and `wasp start` should now give you a working app with authentication.
+Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Developing with Slack auth and HTTPS {#slack-https}
@@ -179,7 +179,7 @@ what your IP is, you can find it by running `curl ifconfig.me` or going to [ifco
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
 ```bash
-wasp start --server-port 3001 --server-url https://<subdomain>.loca.lt
+wasp dev --server-port 3001 --server-url https://<subdomain>.loca.lt
 ```
 
 </Collapse>
