@@ -4,22 +4,22 @@ data Call
   = New Arguments
   | Dev Arguments
   | DeprecatedStart Arguments -- old name of 'Dev'
-  | Clean
-  | Install
+  | Clean Arguments
+  | Install Arguments
   | Uninstall Arguments
-  | Compile
+  | Compile Arguments
   | Db Arguments -- db args
-  | Build
+  | Build Arguments
   | BuildStart Arguments
-  | Version
-  | Doctor
-  | Telemetry
-  | Deps
-  | Dockerfile
+  | Version Arguments
+  | Doctor Arguments
+  | Telemetry Arguments
+  | Deps Arguments
+  | Dockerfile Arguments
   | Show Arguments
-  | News
+  | News Arguments
   | Studio Arguments
-  | PrintBashCompletionInstruction
+  | PrintBashCompletionInstruction Arguments
   | BashCompletionListCommands
   | Deploy Arguments -- deploy cmd passthrough args
   | Help

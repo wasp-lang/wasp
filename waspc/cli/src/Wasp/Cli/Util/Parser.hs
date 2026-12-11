@@ -1,6 +1,7 @@
 module Wasp.Cli.Util.Parser
   ( ArgsParser (..),
     withArguments,
+    withNoArguments,
     getParserHelpMessage,
     requirePrompter,
   )
@@ -28,6 +29,13 @@ withArguments argsParser onSuccess args =
     (ArgsParsed result) -> onSuccess result
     (ParseFailure helpMessage) -> throwError $ CommandError "Parsing arguments failed" helpMessage
     (ShowHelp helpMessage) -> cliSendMessageC $ Msg.Info helpMessage
+
+-- | For a command that takes no arguments, so that it still answers `--help`
+-- and rejects anything else it is given.
+withNoArguments :: String -> Command () -> Arguments -> Command ()
+withNoArguments commandName command = withArguments noArgsParser (const command)
+  where
+    noArgsParser = ArgsParser commandName $ pure ()
 
 getParserHelpMessage :: ArgsParser a -> String
 getParserHelpMessage argsParser =

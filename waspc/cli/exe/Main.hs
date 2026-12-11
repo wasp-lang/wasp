@@ -40,7 +40,7 @@ import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (Console (..), initConsole)
 import Wasp.Cli.Shell (newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
-import Wasp.Cli.Util.Parser (withArguments)
+import Wasp.Cli.Util.Parser (withArguments, withNoArguments)
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
@@ -67,22 +67,22 @@ runWaspCli console = do
         ("new" : newArgs) -> Command.Call.New newArgs
         ("dev" : devArgs) -> Command.Call.Dev devArgs
         ("start" : startArgs) -> Command.Call.DeprecatedStart startArgs
-        ["clean"] -> Command.Call.Clean
-        ["install"] -> Command.Call.Install
-        ["compile"] -> Command.Call.Compile
+        ("clean" : cleanArgs) -> Command.Call.Clean cleanArgs
+        ("install" : installArgs) -> Command.Call.Install installArgs
+        ("compile" : compileArgs) -> Command.Call.Compile compileArgs
         ("db" : dbArgs) -> Command.Call.Db dbArgs
         ("uninstall" : uninstallArgs) -> Command.Call.Uninstall uninstallArgs
-        ["version"] -> Command.Call.Version
-        ["doctor"] -> Command.Call.Doctor
-        ["build"] -> Command.Call.Build
+        ("version" : versionArgs) -> Command.Call.Version versionArgs
+        ("doctor" : doctorArgs) -> Command.Call.Doctor doctorArgs
         ("build" : "start" : buildStartArgs) -> Command.Call.BuildStart buildStartArgs
-        ["telemetry"] -> Command.Call.Telemetry
-        ["deps"] -> Command.Call.Deps
-        ["dockerfile"] -> Command.Call.Dockerfile
+        ("build" : buildArgs) -> Command.Call.Build buildArgs
+        ("telemetry" : telemetryArgs) -> Command.Call.Telemetry telemetryArgs
+        ("deps" : depsArgs) -> Command.Call.Deps depsArgs
+        ("dockerfile" : dockerfileArgs) -> Command.Call.Dockerfile dockerfileArgs
         ("show" : showArgs) -> Command.Call.Show showArgs
-        ["news"] -> Command.Call.News
+        ("news" : newsArgs) -> Command.Call.News newsArgs
         ("studio" : studioArgs) -> Command.Call.Studio studioArgs
-        ["completion"] -> Command.Call.PrintBashCompletionInstruction
+        ("completion" : completionArgs) -> Command.Call.PrintBashCompletionInstruction completionArgs
         ["completion:list"] -> Command.Call.BashCompletionListCommands
         ("deploy" : deployArgs) -> Command.Call.Deploy deployArgs
         _unknownCommand -> Command.Call.Unknown args
@@ -96,22 +96,22 @@ runWaspCli console = do
     Command.Call.Dev devArgs -> runCommand console $ dev devArgs
     Command.Call.DeprecatedStart startArgs ->
       runCommand console $ warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
-    Command.Call.Clean -> runCommand console clean
-    Command.Call.Install -> runCommand console install
-    Command.Call.Compile -> runCommand console compileCommand
+    Command.Call.Clean cleanArgs -> runCommand console $ withNoArguments "wasp clean" clean cleanArgs
+    Command.Call.Install installArgs -> runCommand console $ withNoArguments "wasp install" install installArgs
+    Command.Call.Compile compileArgs -> runCommand console $ withNoArguments "wasp compile" (void compileCommand) compileArgs
     Command.Call.Db dbArgs -> dbCli console dbArgs
-    Command.Call.Version -> runCommand console printVersion
-    Command.Call.Doctor -> runCommand console doctor
+    Command.Call.Version versionArgs -> runCommand console $ withNoArguments "wasp version" printVersion versionArgs
+    Command.Call.Doctor doctorArgs -> runCommand console $ withNoArguments "wasp doctor" doctor doctorArgs
     Command.Call.Studio studioArgs -> runCommand console $ studio studioArgs
     Command.Call.Uninstall uninstallArgs -> runCommand console $ uninstall uninstallArgs
-    Command.Call.Build -> runCommand console build
+    Command.Call.Build buildArgs -> runCommand console $ withNoArguments "wasp build" build buildArgs
     Command.Call.BuildStart buildStartArgs -> runCommand console $ buildStart buildStartArgs
-    Command.Call.Telemetry -> runCommand console Telemetry.telemetry
-    Command.Call.Deps -> runCommand console deps
-    Command.Call.Dockerfile -> runCommand console printDockerfile
+    Command.Call.Telemetry telemetryArgs -> runCommand console $ withNoArguments "wasp telemetry" Telemetry.telemetry telemetryArgs
+    Command.Call.Deps depsArgs -> runCommand console $ withNoArguments "wasp deps" deps depsArgs
+    Command.Call.Dockerfile dockerfileArgs -> runCommand console $ withNoArguments "wasp dockerfile" printDockerfile dockerfileArgs
     Command.Call.Show showArgs -> runCommand console $ showCommand showArgs
-    Command.Call.News -> runCommand console news
-    Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
+    Command.Call.News newsArgs -> runCommand console $ withNoArguments "wasp news" news newsArgs
+    Command.Call.PrintBashCompletionInstruction completionArgs -> runCommand console $ withNoArguments "wasp completion" printBashCompletionInstruction completionArgs
     Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
     Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
     Command.Call.Help -> runCommand console printUsage

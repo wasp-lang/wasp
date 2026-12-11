@@ -41,7 +41,7 @@ considerSendingData console telemetryCacheDirPath userSignature projectHash cmdC
   projectCache <- readOrCreateProjectTelemetryFile telemetryCacheDirPath projectHash
 
   let relevantLastSendAttempt = case cmdCall of
-        Command.Call.Build -> _lastSendAttemptBuild projectCache
+        Command.Call.Build _ -> _lastSendAttemptBuild projectCache
         Command.Call.Deploy _ -> _lastSendAttemptDeploy projectCache
         _ -> _lastSendAttempt projectCache
 
@@ -66,7 +66,7 @@ considerSendingData console telemetryCacheDirPath userSignature projectHash cmdC
         currentProjectCache
           { _lastSendAttempt = Just now,
             _lastSendAttemptBuild = case cmdCall of
-              Command.Call.Build -> Just now
+              Command.Call.Build _ -> Just now
               _ -> _lastSendAttemptBuild currentProjectCache,
             _lastSendAttemptDeploy = case cmdCall of
               Command.Call.Deploy _ -> Just now
@@ -173,7 +173,7 @@ getProjectTelemetryData userSignature projectHash cmdCall context =
       _os = System.Info.os,
       _arch = System.Info.arch,
       _isBuild = case cmdCall of
-        Command.Call.Build -> True
+        Command.Call.Build _ -> True
         _ -> False,
       _deployCmdArgs = case cmdCall of
         Command.Call.Deploy deployCmdArgs -> intercalate ";" $ extractKeyDeployArgs deployCmdArgs
