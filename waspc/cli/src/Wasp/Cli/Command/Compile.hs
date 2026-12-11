@@ -40,7 +40,6 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.TaskRunner (TaskRunner (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
@@ -168,7 +167,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
+      runTask = runTaskWithStatusReport console.reporter,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }

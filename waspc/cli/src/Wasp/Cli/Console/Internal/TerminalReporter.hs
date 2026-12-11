@@ -17,7 +17,6 @@ makeTerminalReporter writeTerminalLine =
   where
     sendMessage = writeTerminalLine . renderMessage
 
--- | Reports a task with a start message and a success message.
 runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a
 runTaskBySendingMessages sendMessage runningText successText task = do
   liftIO $ sendMessage $ Msg.Start runningText

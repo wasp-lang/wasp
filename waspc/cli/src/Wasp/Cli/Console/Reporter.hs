@@ -15,8 +15,5 @@ data Reporter = Reporter
     -- to show while the step runs and the text to show once it succeeds. A
     -- step that fails says nothing of its own, and its error passes on
     -- unchanged.
-    --
-    -- Record dot syntax doesn't work on this field, so call it as
-    -- @runTaskWithStatusReport reporter@.
     runTaskWithStatusReport :: forall m a. (MonadIO m) => String -> String -> m a -> m a
   }
