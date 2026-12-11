@@ -163,7 +163,7 @@ npmDepsFromWasp spec =
     N.NpmDepsForPackage
       { N.dependencies =
           Npm.Dependency.fromList
-            [ ("cookie-parser", "~1.4.6"),
+            [ ("cookie-parser", "~1.4.7"),
               ("cors", "^2.8.5"),
               ("express", show expressVersionRange),
               ("morgan", "~1.12.1"),
@@ -183,7 +183,7 @@ npmDepsFromWasp spec =
               ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
               ("@tsconfig/node" <> majorNodeVersionStr, "latest"),
               ("@types/cors", "^2.8.5"),
-              ("rollup", "^4.9.6"),
+              ("rollup", "^4.69.3"),
               ("rollup-plugin-esbuild", "^6.1.1"),
               ("@rollup/plugin-node-resolve", "^16.0.0"),
               -- Used by `prepareProduction.ts` when building the Docker image.

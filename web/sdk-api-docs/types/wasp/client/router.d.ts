@@ -76,7 +76,7 @@ export type LinkProps = Omit<
  * A link to one of your app's routes.
  *
  * It behaves the same as
- * [React Router's `Link`](https://reactrouter.com/8.0.1/api/components/Link)
+ * [React Router's `Link`](https://reactrouter.com/8.5.3/api/components/Link)
  * and accepts all of its props, but `to` must be a route path from your
  * Wasp Spec, and `params` must match the params in that path.
  *
@@ -116,7 +116,7 @@ export type NavLinkProps = Omit<
  * pending.
  *
  * It behaves the same as
- * [React Router's `NavLink`](https://reactrouter.com/8.0.1/api/components/NavLink)
+ * [React Router's `NavLink`](https://reactrouter.com/8.5.3/api/components/NavLink)
  * and accepts all of its props, with the same `to`, `params`, `search`, and
  * `hash` props as {@link Link}. Use it when the current page should be
  * highlighted, or to show a spinner during a pending navigation.
@@ -129,7 +129,7 @@ export type NavLinkProps = Omit<
  *   - `isActive`: the link points to the current page.
  *   - `isPending`: the user clicked the link, and the page is still loading.
  *   - `isTransitioning`: a
- *     [view transition](https://reactrouter.com/8.0.1/how-to/view-transitions)
+ *     [view transition](https://reactrouter.com/8.5.3/how-to/view-transitions)
  *     to the page is in progress.
  * - `end: boolean`: by default, a link is also active on nested paths. For
  *   example, a link to `/tasks` is active on `/tasks/123`. Set `end` to only

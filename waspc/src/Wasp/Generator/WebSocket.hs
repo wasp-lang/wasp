@@ -16,7 +16,7 @@ areWebSocketsUsed :: AppSpec -> Bool
 areWebSocketsUsed spec = isJust $ AS.App.webSocket $ getApp spec
 
 socketIoVersionRange :: SV.Range
-socketIoVersionRange = [SV.r|^4.6.1|]
+socketIoVersionRange = [SV.r|^4.8.4|]
 
 socketIoComponentEmitterVersionRange :: SV.Range
 socketIoComponentEmitterVersionRange = [SV.r|^4.0.0|]
