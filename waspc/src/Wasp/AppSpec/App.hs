@@ -43,7 +43,7 @@ instance IsDecl App where
 
 getDeploymentMode :: App -> Deployment.DeploymentMode
 getDeploymentMode app =
-  fromMaybe Deployment.Split $ deployment app >>= Deployment.mode
+  fromMaybe Deployment.Split $ app.deployment >>= Deployment.mode
 
 instance Inspectable App where
   inspect app =
@@ -55,6 +55,6 @@ instance Inspectable App where
     where
       inspectAuth' Nothing = []
       inspectAuth' (Just appAuth) =
-        [ ("Auth", intercalate ", " $ enabledAuthMethodNames $ Auth.methods appAuth),
-          ("User entity", refName (Auth.userEntity appAuth))
+        [ ("Auth", intercalate ", " $ enabledAuthMethodNames appAuth.methods),
+          ("User entity", refName appAuth.userEntity)
         ]

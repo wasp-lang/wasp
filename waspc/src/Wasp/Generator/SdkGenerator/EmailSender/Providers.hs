@@ -82,7 +82,7 @@ dummy =
     }
 
 getEmailSenderProvider :: AS.EmailSender.EmailSender -> EmailSenderProvider
-getEmailSenderProvider email = case AS.EmailSender.provider email of
+getEmailSenderProvider email = case email.provider of
   AS.EmailSender.SMTP -> smtp
   AS.EmailSender.SendGrid -> sendGrid
   AS.EmailSender.Mailgun -> mailgun

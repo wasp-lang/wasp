@@ -36,7 +36,7 @@ genClientAuth spec =
         <++> genAuthGitHub auth
         <++> genAuthMicrosoft auth
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
 
 genAuthIndex :: AS.Auth.Auth -> Generator FileDraft
 genAuthIndex auth =

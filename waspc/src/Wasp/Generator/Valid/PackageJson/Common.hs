@@ -60,7 +60,7 @@ getAllWaspDependencies spec =
       <> optionalUserDeps
       <> serverDeps
   where
-    serverDeps = getAllDepsFromPackage $ N.fromWasp $ Server.npmDepsFromWasp spec
+    serverDeps = getAllDepsFromPackage (Server.npmDepsFromWasp spec).fromWasp
 
     dedupeVersions pkgName v1 v2
       | v1 == v2 = v1

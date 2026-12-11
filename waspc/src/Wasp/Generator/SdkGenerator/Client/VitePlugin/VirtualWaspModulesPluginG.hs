@@ -64,7 +64,7 @@ genVirtualClientEntryTsx spec =
           "onErrorFn" .= jsImportToImportJson (extImportToRelativeSrcImportFromViteExecution <$> maybeOnErrorJsFunction),
           "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec))
         ]
-    maybeOnErrorJsFunction = AS.App.Client.onError =<< AS.App.client (getApp spec)
+    maybeOnErrorJsFunction = AS.App.Client.onError =<< (getApp spec).client
 
 genVirtualSsrEntryTsx :: AppSpec -> Generator FileDraft
 genVirtualSsrEntryTsx spec =

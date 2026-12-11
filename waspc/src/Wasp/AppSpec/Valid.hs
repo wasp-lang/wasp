@@ -82,7 +82,7 @@ validateAppSpec spec =
 
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
 validateExactlyOneAppExists spec =
-  case AS.takeDecls @App (AS.decls spec) of
+  case AS.takeDecls @App spec.decls of
     [] -> Just $ GenericValidationError "You are missing an 'app' declaration in your Wasp app."
     [_] -> Nothing
     apps ->
@@ -135,7 +135,7 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
 
 validateUserEntity :: AppSpec -> [ValidationError]
 validateUserEntity spec =
-  case App.auth (getApp spec) of
+  case (getApp spec).auth of
     Nothing -> []
     Just auth ->
       case Entity.getIdField userEntity of
@@ -162,7 +162,7 @@ validateAppAuthIsSetIfAnyPageRequiresAuth spec =
 
 validateOnlyEmailOrUsernameAndPasswordAuthIsUsed :: AppSpec -> [ValidationError]
 validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
-  case App.auth (getApp spec) of
+  case (getApp spec).auth of
     Nothing -> []
     Just auth ->
       [ GenericValidationError
@@ -180,10 +180,10 @@ validateDbIsPostgresIfPgBossUsed spec =
   ]
 
 validateEmailSenderIsDefinedIfEmailAuthIsUsed :: AppSpec -> [ValidationError]
-validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case App.auth app of
+validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
   Nothing -> []
   Just auth ->
-    if Auth.isEmailAuthEnabled auth && isNothing (App.emailSender app)
+    if Auth.isEmailAuthEnabled auth && isNothing app.emailSender
       then [GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
       else []
   where
@@ -195,7 +195,7 @@ validateDummyEmailSenderIsNotUsedInProduction spec =
     then [GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
     else []
   where
-    isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender (App.emailSender app)
+    isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender app.emailSender
     app = getApp spec
 
 validateApiRoutesAreUnique :: AppSpec -> [ValidationError]
@@ -378,7 +378,7 @@ validateDeclarationNames spec =
         - Keeping the rule in Haskell avoids duplicating it in TypeScript and
           potential future spec runtimes.
       -}
-      let invalidIdentifierDeclNames = filter (not . isValidWaspIdentifier) $ map getDeclName $ AS.decls spec
+      let invalidIdentifierDeclNames = filter (not . isValidWaspIdentifier) $ map getDeclName spec.decls
           waspIdentifierNameRules =
             [ "must start with a letter or an underscore",
               "must contain only letters, numbers, or underscores",
@@ -400,7 +400,7 @@ validateWebAppBaseDir spec = case maybeBaseDir of
         [GenericValidationError "The app.client.baseDir should start with a slash e.g. \"/test\""]
   _anyOtherCase -> []
   where
-    maybeBaseDir = Client.baseDir =<< AS.App.client (getApp spec)
+    maybeBaseDir = Client.baseDir =<< (getApp spec).client
 
     startsWithSlash :: String -> Bool
     startsWithSlash ('/' : _) = True
@@ -481,21 +481,21 @@ validatePrerenderRoutes spec =
                 ++ path
                 ++ ") which contains dynamic segments. Prerender paths must be fully static."
           ]
-      | not (doesConcretePathMatchRoutePattern (Route.path route) path) =
+      | not (doesConcretePathMatchRoutePattern route.path path) =
           [ GenericValidationError $
               "Route '"
                 ++ route.name
                 ++ "' lists prerender path ("
                 ++ path
                 ++ ") which does not match the route's path pattern ("
-                ++ Route.path route
+                ++ route.path
                 ++ ")."
           ]
       | otherwise = []
 
     prerenderPaths = Route.prerender
     pathHasDynamicSegments path = any (`elem` path) [':', '*', '?']
-    pageRequiresAuth page = Page.authRequired page == Just True
+    pageRequiresAuth page = page.authRequired == Just True
 
     getPage route = AS.resolveRef spec route.to
 
@@ -503,7 +503,7 @@ validatePrerenderRoutes spec =
 -- TODO: It would be great if we could ensure this at type level, but we decided that was too much work for now.
 --   Check https://github.com/wasp-lang/wasp/pull/455 for considerations on this and analysis of different approaches.
 getApp :: AppSpec -> App
-getApp spec = case takeDecls @App (AS.decls spec) of
+getApp spec = case takeDecls @App spec.decls of
   [app] -> app
   apps ->
     error $
@@ -512,7 +512,7 @@ getApp spec = case takeDecls @App (AS.decls spec) of
 
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 isAuthEnabled :: AppSpec -> Bool
-isAuthEnabled spec = isJust (App.auth $ getApp spec)
+isAuthEnabled spec = isJust (getApp spec).auth
 
 getValidDbSystem :: AppSpec -> AS.Db.DbSystem
 getValidDbSystem = getValidDbSystemFromPrismaSchema . AS.prismaSchema
@@ -525,7 +525,7 @@ isPostgresUsed = (AS.Db.PostgreSQL ==) . getValidDbSystem
 -- If there is no user entity, it returns Nothing.
 doesUserEntityContainField :: AppSpec -> String -> Maybe Bool
 doesUserEntityContainField spec fieldName = do
-  auth <- App.auth (getApp spec)
+  auth <- (getApp spec).auth
   let userEntity = AS.resolveRef spec auth.userEntity
   let userEntityFields = Entity.getFields userEntity
   Just $ isJust $ findFieldByName fieldName userEntityFields

@@ -34,7 +34,7 @@ genEmailSenderApi spec = case maybeEmailSender of
       <++> genCore emailSender
   Nothing -> return []
   where
-    maybeEmailSender = AS.App.emailSender $ getApp spec
+    maybeEmailSender = (getApp spec).emailSender
 
 genIndex :: EmailSender -> Generator FileDraft
 genIndex emailSender =
@@ -73,7 +73,7 @@ genCoreTypes emailSender =
     tmplData =
       object ["isDefaultFromFieldDefined" .= isDefaultFromFieldDefined]
     isDefaultFromFieldDefined = isJust defaultFromField
-    defaultFromField = AS.EmailSender.defaultFrom emailSender
+    defaultFromField = emailSender.defaultFrom
 
 genCoreHelpers :: EmailSender -> Generator FileDraft
 genCoreHelpers emailSender =
@@ -95,19 +95,19 @@ genCoreHelpers emailSender =
     isDefaultFromFieldDefined = isJust defaultFromField
     maybeEmail = AS.EmailSender.email <$> defaultFromField
     maybeName = defaultFromField >>= AS.EmailSender.name
-    defaultFromField = AS.EmailSender.defaultFrom emailSender
+    defaultFromField = emailSender.defaultFrom
 
 genEmailSenderProviderSetupFn :: AS.EmailSender.EmailSender -> Generator FileDraft
 genEmailSenderProviderSetupFn emailSender =
   genFileCopy ([reldir|server/email/core/providers|] </> setupFnFromProvidersDir)
   where
-    setupFnFromProvidersDir = Providers.setupFnFile . Providers.getEmailSenderProvider $ emailSender
+    setupFnFromProvidersDir = (Providers.getEmailSenderProvider emailSender).setupFnFile
 
 depsRequiredByEmail :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByEmail spec = maybeToList $ getEmailSenderProvider spec >>= Providers.npmDependency
 
 getEmailSenderProvider :: AppSpec -> Maybe Providers.EmailSenderProvider
-getEmailSenderProvider spec = Providers.getEmailSenderProvider <$> (AS.App.emailSender . getApp $ spec)
+getEmailSenderProvider spec = Providers.getEmailSenderProvider <$> (getApp spec).emailSender
 
 serverEmailDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverEmailDirInSdkTemplatesDir = [reldir|server/email|]

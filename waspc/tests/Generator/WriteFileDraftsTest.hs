@@ -28,7 +28,7 @@ genMockTextFileDrafts n = take n (map genMockTextFileDraft [1 ..])
 
 genFdsWithChecksums :: Int -> [(FileDraft, Checksum)]
 genFdsWithChecksums n =
-  map (\fd -> (FileDraftTextFd fd, checksumFromText $ TextFD._content fd)) (genMockTextFileDrafts n)
+  map (\fd -> (FileDraftTextFd fd, checksumFromText fd._content)) (genMockTextFileDrafts n)
 
 spec_WriteDuplicatedDstFileDrafts :: Spec
 spec_WriteDuplicatedDstFileDrafts =

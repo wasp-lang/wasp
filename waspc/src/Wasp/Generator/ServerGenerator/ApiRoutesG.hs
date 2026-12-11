@@ -52,13 +52,13 @@ genApiRoutes spec =
     getNamespaceTmplData :: ApiNamespace.ApiNamespace -> Aeson.Value
     getNamespaceTmplData namespace =
       object
-        [ "namespacePath" .= makeJsStringLiteral (ApiNamespace.path namespace),
+        [ "namespacePath" .= makeJsStringLiteral namespace.path,
           "namespaceMiddlewareConfigFnImportStatement" .= middlewareConfigFnImport,
           "namespaceMiddlewareConfigFnImportAlias" .= middlewareConfigFnAlias
         ]
       where
         namespaceConfigFnAlias = "_wasp" ++ namespace.name ++ "namespaceMiddlewareConfigFn"
-        (middlewareConfigFnImport, middlewareConfigFnAlias) = getAliasedJsImportStmtAndIdentifier namespaceConfigFnAlias relPathFromApisRoutesToServerSrcDir (ApiNamespace.middlewareConfigFn namespace)
+        (middlewareConfigFnImport, middlewareConfigFnAlias) = getAliasedJsImportStmtAndIdentifier namespaceConfigFnAlias relPathFromApisRoutesToServerSrcDir namespace.middlewareConfigFn
 
     getApiRoutesTmplData :: Api.Api -> Aeson.Value
     getApiRoutesTmplData api =
@@ -78,7 +78,7 @@ genApiRoutes spec =
         middlewareConfigFnTmplData :: Aeson.Value
         middlewareConfigFnTmplData =
           let middlewareConfigFnAlias = "_wasp" ++ api.name ++ "middlewareConfigFn"
-              maybeMiddlewareConfigFnImport = getAliasedJsImportStmtAndIdentifier middlewareConfigFnAlias relPathFromApisRoutesToServerSrcDir <$> Api.middlewareConfigFn api
+              maybeMiddlewareConfigFnImport = getAliasedJsImportStmtAndIdentifier middlewareConfigFnAlias relPathFromApisRoutesToServerSrcDir <$> api.middlewareConfigFn
            in object
                 [ "isDefined" .= isJust maybeMiddlewareConfigFnImport,
                   "importStatement" .= maybe "" fst maybeMiddlewareConfigFnImport,
@@ -89,10 +89,10 @@ relPathFromApisRoutesToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.Se
 relPathFromApisRoutesToServerSrcDir = [reldirP|../..|]
 
 getApiEntitiesObject :: Api.Api -> [Aeson.Value]
-getApiEntitiesObject api = maybe [] (map (makeJsonWithEntityData . AS.refName)) (Api.entities api)
+getApiEntitiesObject api = maybe [] (map (makeJsonWithEntityData . AS.refName)) api.entities
 
 isAuthEnabledGlobally :: AppSpec -> Bool
 isAuthEnabledGlobally = isAuthEnabled
 
 isAuthEnabledForApi :: AppSpec -> Api.Api -> Bool
-isAuthEnabledForApi spec api = fromMaybe (isAuthEnabled spec) (Api.auth api)
+isAuthEnabledForApi spec api = fromMaybe (isAuthEnabled spec) api.auth

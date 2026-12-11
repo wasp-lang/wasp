@@ -39,12 +39,12 @@ genOAuth auth
           genRedirectHelper,
           genFileCopyInServerOAuth [relfile|oneTimeCode.ts|]
         ]
-        <++> genOAuthProvider slackAuthProvider (AS.Auth.slack . AS.Auth.methods $ auth)
-        <++> genOAuthProvider discordAuthProvider (AS.Auth.discord . AS.Auth.methods $ auth)
-        <++> genOAuthProvider googleAuthProvider (AS.Auth.google . AS.Auth.methods $ auth)
-        <++> genOAuthProvider keycloakAuthProvider (AS.Auth.keycloak . AS.Auth.methods $ auth)
-        <++> genOAuthProvider gitHubAuthProvider (AS.Auth.gitHub . AS.Auth.methods $ auth)
-        <++> genOAuthProvider microsoftAuthProvider (AS.Auth.microsoft . AS.Auth.methods $ auth)
+        <++> genOAuthProvider slackAuthProvider auth.methods.slack
+        <++> genOAuthProvider discordAuthProvider auth.methods.discord
+        <++> genOAuthProvider googleAuthProvider auth.methods.google
+        <++> genOAuthProvider keycloakAuthProvider auth.methods.keycloak
+        <++> genOAuthProvider gitHubAuthProvider auth.methods.gitHub
+        <++> genOAuthProvider microsoftAuthProvider auth.methods.microsoft
   | otherwise = return []
 
 genIndexTs :: AS.Auth.Auth -> Generator FileDraft
@@ -103,7 +103,7 @@ depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByOAuth spec =
   [Npm.Dependency.make ("arctic", "^1.2.1") | (AS.App.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
   where
-    maybeAuth = AS.App.auth $ AS.Valid.getApp spec
+    maybeAuth = (AS.Valid.getApp spec).auth
 
 serverOAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverOAuthDirInSdkTemplatesDir = [reldir|server/auth/oauth|]

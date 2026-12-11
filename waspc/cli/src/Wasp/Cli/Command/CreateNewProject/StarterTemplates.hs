@@ -42,7 +42,7 @@ waspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOut
 waspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
   [reldir|.|]
 waspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
-  _waspProjectDirFromTemplateOutputDir template
+  template._waspProjectDirFromTemplateOutputDir
 
 data TemplateMetadata = TemplateMetadata
   { _name :: !String,
@@ -56,14 +56,14 @@ data TemplateMetadata = TemplateMetadata
   }
 
 instance Show StarterTemplate where
-  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = _name metadata'
-  show (BundledStarterTemplate {metadata = metadata'}) = _name metadata'
+  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = metadata'._name
+  show (BundledStarterTemplate {metadata = metadata'}) = metadata'._name
 
 instance Prompter.IsOption StarterTemplate where
   showOption = show
 
-  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just $ _description metadata'
-  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just $ _description metadata'
+  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just metadata'._description
+  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just metadata'._description
 
 {- HLINT ignore getTemplateStartingInstructions "Redundant $" -}
 
@@ -72,8 +72,8 @@ instance Prompter.IsOption StarterTemplate where
 -- whose name is provided via projectDirName.
 getTemplateStartingInstructions :: String -> StarterTemplate -> String
 getTemplateStartingInstructions projectDirName = \case
-  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' projectDirName
-  BundledStarterTemplate {metadata = metadata'} -> _buildStartingInstructions metadata' projectDirName
+  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
+  BundledStarterTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
 
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates

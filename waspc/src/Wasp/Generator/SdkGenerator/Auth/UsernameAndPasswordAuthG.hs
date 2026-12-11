@@ -50,8 +50,8 @@ genSignupAction auth =
         [ "signupPath" .= serverSignupUrl usernameAndPasswordAuthProvider,
           "isUsernameAndPasswordUserSignupFieldsDefined" .= isJust usernameAndPasswordUserSignupFields
         ]
-    usernameAndPasswordUserSignupFields = AS.Auth.usernameAndPassword authMethods >>= AS.Auth.userSignupFieldsForUsernameAuth
-    authMethods = AS.Auth.methods auth
+    usernameAndPasswordUserSignupFields = authMethods.usernameAndPassword >>= (.userSignupFields)
+    authMethods = auth.methods
 
 usernameAndPasswordAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 usernameAndPasswordAuthDirInSdkTemplatesDir = [reldir|auth/username|]

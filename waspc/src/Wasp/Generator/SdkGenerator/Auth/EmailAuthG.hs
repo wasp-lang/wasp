@@ -58,8 +58,8 @@ genSignupAction auth =
         [ "signupPath" .= serverSignupUrl emailAuthProvider,
           "isEmailUserSignupFieldsDefined" .= isJust emailUserSignupFields
         ]
-    emailUserSignupFields = AS.Auth.email authMethods >>= AS.Auth.userSignupFieldsForEmailAuth
-    authMethods = AS.Auth.methods auth
+    emailUserSignupFields = authMethods.email >>= (.userSignupFields)
+    authMethods = auth.methods
 
 genPasswordResetActions :: Generator FileDraft
 genPasswordResetActions =

@@ -147,7 +147,7 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case _compileOutcome compileResult of
+    case compileResult._compileOutcome of
       Right appSpec -> do
         dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
         projectRunConfig <- makeProjectRunConfig appSpec
@@ -156,7 +156,7 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
               ServerGenerator.Start.CompileChanges
                 { _compileStartTime = compileStartTime,
                   _changedProjectFiles = changedProjectFiles,
-                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                  _changedGeneratedAppPaths = compileResult._compileChangedGeneratedAppPaths
                 }
         notifyRecompileOutcome
           warnings

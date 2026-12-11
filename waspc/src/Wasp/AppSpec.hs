@@ -139,7 +139,7 @@ userNodeVersionRange :: AppSpec -> SV.Range
 userNodeVersionRange _ = SV.backwardsCompatibleWith oldestWaspSupportedNodeVersion
 
 isProduction :: AppSpec -> Bool
-isProduction spec = buildType spec == BuildType.Production
+isProduction spec = spec.buildType == BuildType.Production
 
 isDevelopment :: AppSpec -> Bool
-isDevelopment spec = buildType spec == BuildType.Development
+isDevelopment spec = spec.buildType == BuildType.Development

@@ -72,12 +72,12 @@ genJob job =
       object
         [ "jobName" .= job.name,
           "typeName" .= toUpperFirst job.name,
-          "jobExecutorImportPath" .= getJobExecutorSdkInternalImportPath (J.executor job),
-          "entities" .= maybe [] (map (makeJsonWithEntityData . AS.refName)) (J.entities job),
+          "jobExecutorImportPath" .= getJobExecutorSdkInternalImportPath job.executor,
+          "entities" .= maybe [] (map (makeJsonWithEntityData . AS.refName)) job.entities,
           -- NOTE: You cannot directly input an Aeson.object for Mustache to substitute.
           -- This is why we must get a text representation of the object, either by
           -- `Aeson.Text.encodeToLazyText` on an Aeson.Object, or `show` on an AS.JSON.
-          "jobSchedule" .= getJobScheduleData (J.schedule job),
+          "jobSchedule" .= getJobScheduleData job.schedule,
           "jobPerformOptions" .= show (fromMaybe AS.JSON.emptyObject maybeJobPerformOptions)
         ]
     maybeJobPerformOptions = J.performExecutorOptionsJson job
@@ -87,8 +87,8 @@ genJob job =
         ( \schedule ->
             object
               [ "isDefined" .= True,
-                "cron" .= makeJsStringLiteral (J.cron schedule),
-                "args" .= getJobScheduleArgs (J.args schedule),
+                "cron" .= makeJsStringLiteral schedule.cron,
+                "args" .= getJobScheduleArgs schedule.args,
                 "options" .= getJobScheduleOptions (J.scheduleExecutorOptionsJson job)
               ]
         )

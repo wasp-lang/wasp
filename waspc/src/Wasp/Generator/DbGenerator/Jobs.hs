@@ -53,9 +53,9 @@ asPrismaCliArgs migrateArgs = do
   concat (createOnlyArg ++ nameArg)
   where
     createOnlyArg =
-      [["--create-only"] | _isCreateOnlyMigration migrateArgs]
+      [["--create-only"] | migrateArgs._isCreateOnlyMigration]
     nameArg =
-      [["--name", name] | Just name <- [_migrationName migrateArgs]]
+      [["--name", name] | Just name <- [migrateArgs._migrationName]]
 
 -- | Diffs the Prisma schema file against the db.
 -- Because of the --exit-code flag, it changes the exit code behavior
@@ -121,7 +121,7 @@ reset envVars generatedAppDir resetArgs =
           --   happening automatically on reset is too aggressive / confusing.
           "--skip-seed"
         ]
-          ++ (["--force" | force resetArgs])
+          ++ (["--force" | resetArgs.force])
       )
   where
     schema = generatedAppDir </> dbSchemaFileInGeneratedAppDir

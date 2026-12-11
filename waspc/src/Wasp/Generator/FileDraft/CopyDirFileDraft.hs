@@ -54,7 +54,7 @@ instance Writable CopyDirFileDraft where
     srcDirExists <- doesDirectoryExist $ SP.fromAbsDir srcPathAbsDir
     dstDirExists <- doesDirectoryExist $ SP.fromAbsDir dstPathAbsDir
 
-    case _dstDirStrategy draft of
+    case draft._dstDirStrategy of
       RemoveExistingDstDir ->
         when dstDirExists $ removeDirectoryRecursive dstPathAbsDir
       WriteOverExistingDstDir -> pure ()
@@ -63,14 +63,14 @@ instance Writable CopyDirFileDraft where
       createDirectoryIfMissing True (SP.fromAbsDir dstPathAbsDir)
       copyDirectoryRecursive srcPathAbsDir dstPathAbsDir
     where
-      srcPathAbsDir = _srcPath draft
-      dstPathAbsDir = generatedAppAbsPath </> _dstPath draft
+      srcPathAbsDir = draft._srcPath
+      dstPathAbsDir = generatedAppAbsPath </> draft._dstPath
 
-  getDstPath draft = Right $ _dstPath draft
+  getDstPath draft = Right draft._dstPath
 
   -- NOTE: This is relatively expensive operation here, since we are reading all the files in the directory.
   getChecksum draft = do
-    descendentFiles <- listDirectoryDeep $ _srcPath draft
+    descendentFiles <- listDirectoryDeep draft._srcPath
     descendentFilesChecksums <-
-      mapM ((checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . (_srcPath draft SP.</>)) descendentFiles
+      mapM ((checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . (draft._srcPath SP.</>)) descendentFiles
     return $ checksumFromChecksums descendentFilesChecksums

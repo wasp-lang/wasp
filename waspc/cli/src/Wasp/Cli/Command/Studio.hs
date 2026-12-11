@@ -67,7 +67,7 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \page ->
                     object
                       [ "name" .= page.name,
-                        "authRequired" .= AS.Page.authRequired page
+                        "authRequired" .= page.authRequired
                         -- "operations" .= [] -- TODO: Add operations that page uses. Not easy.
                       ]
                 )
@@ -77,10 +77,10 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \route ->
                     object
                       [ "name" .= route.name,
-                        "path" .= AS.Route.path route,
+                        "path" .= route.path,
                         "toPage"
                           .= object
-                            [ "name" .= AS.Page.name (AS.resolveRef appSpec route.to)
+                            [ "name" .= (AS.resolveRef appSpec route.to).name
                             ]
                       ]
                 )
@@ -91,13 +91,13 @@ studio = withArguments studioArgsParser $ \args -> do
                     object
                       [ "name" .= api.name,
                         "httpRoute"
-                          .= let (method, path) = AS.Api.httpRoute api
+                          .= let (method, path) = api.httpRoute
                               in object
                                    [ "method" .= show method,
                                      "path" .= path
                                    ],
-                        "auth" .= AS.Api.auth api,
-                        "entities" .= getLinkedEntitiesData appSpec (AS.Api.entities api)
+                        "auth" .= api.auth,
+                        "entities" .= getLinkedEntitiesData appSpec api.entities
                       ]
                 )
                 (AS.getApis appSpec),
@@ -106,8 +106,8 @@ studio = withArguments studioArgsParser $ \args -> do
                 ( \job ->
                     object
                       [ "name" .= job.name,
-                        "schedule" .= (AS.Job.cron <$> AS.Job.schedule job),
-                        "entities" .= getLinkedEntitiesData appSpec (AS.Job.entities job)
+                        "schedule" .= (AS.Job.cron <$> job.schedule),
+                        "entities" .= getLinkedEntitiesData appSpec job.entities
                       ]
                 )
                 (AS.getJobs appSpec),
@@ -190,7 +190,7 @@ studio = withArguments studioArgsParser $ \args -> do
         ]
 
     getAuthInfo spec app = do
-      auth <- AS.App.auth app
+      auth <- app.auth
       return $
         object
           [ "userEntity"
@@ -198,31 +198,31 @@ studio = withArguments studioArgsParser $ \args -> do
                 [ "name" .= AS.Entity.getName (AS.resolveRef spec auth.userEntity)
                 ],
             "methods"
-              .= let methods = AS.App.Auth.methods auth
+              .= let methods = auth.methods
                   in -- TODO: Make this type safe, so it gives compile time error/warning if
                      --   new field is added to AuthMethods and we haven't covered it here.
                      --   Best to use TH here to generate this object from AuthMethods?
                      concat
                        [ [ "usernameAndPassword"
-                         | isJust $ AS.App.Auth.usernameAndPassword methods
+                         | isJust methods.usernameAndPassword
                          ],
                          [ "slack"
-                         | isJust $ AS.App.Auth.slack methods
+                         | isJust methods.slack
                          ],
                          [ "discord"
-                         | isJust $ AS.App.Auth.discord methods
+                         | isJust methods.discord
                          ],
                          [ "google"
-                         | isJust $ AS.App.Auth.google methods
+                         | isJust methods.google
                          ],
                          [ "keycloak"
-                         | isJust $ AS.App.Auth.keycloak methods
+                         | isJust methods.keycloak
                          ],
                          [ "gitHub"
-                         | isJust $ AS.App.Auth.gitHub methods
+                         | isJust methods.gitHub
                          ],
                          [ "email"
-                         | isJust $ AS.App.Auth.email methods
+                         | isJust methods.email
                          ]
                        ] ::
                        [String]

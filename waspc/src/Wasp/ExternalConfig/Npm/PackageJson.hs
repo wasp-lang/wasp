@@ -117,14 +117,14 @@ type PackageName = String
 type PackageVersion = String
 
 getDependencies :: PackageJson -> [Dependency]
-getDependencies packageJson = D.fromList . M.toList $ dependencies packageJson
+getDependencies packageJson = D.fromList . M.toList $ packageJson.dependencies
 
 getDevDependencies :: PackageJson -> [Dependency]
-getDevDependencies packageJson = D.fromList . M.toList $ devDependencies packageJson
+getDevDependencies packageJson = D.fromList . M.toList $ packageJson.devDependencies
 
 getOverriddenDeps :: PackageJson -> [Dependency]
 getOverriddenDeps pkgJson =
-  maybe [] (D.fromList . M.toList) $ overriddenDeps =<< wasp pkgJson
+  maybe [] (D.fromList . M.toList) $ overriddenDeps =<< pkgJson.wasp
 
 class PackageJsonFile f
 

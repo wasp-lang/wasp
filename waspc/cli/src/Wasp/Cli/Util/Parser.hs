@@ -33,7 +33,7 @@ getParserHelpMessage :: ArgsParser a -> String
 getParserHelpMessage argsParser =
   case parseArguments argsParser [helpFlag] of
     ShowHelp helpMessage -> helpMessage
-    _unexpected -> error $ "Asking '" <> commandName argsParser <> "' for " <> helpFlag <> " didn't produce help, but this should never happen"
+    _unexpected -> error $ "Asking '" <> argsParser.commandName <> "' for " <> helpFlag <> " didn't produce help, but this should never happen"
   where
     -- Must match the flag 'Opt.helper' defines.
     helpFlag = "--help"

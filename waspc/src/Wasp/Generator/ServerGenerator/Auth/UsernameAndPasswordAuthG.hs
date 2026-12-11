@@ -37,7 +37,7 @@ genUsernameAndPasswordAuth auth = case usernameAndPasswordAuth of
       ]
   Nothing -> return []
   where
-    usernameAndPasswordAuth = AS.Auth.usernameAndPassword $ AS.Auth.methods auth
+    usernameAndPasswordAuth = auth.methods.usernameAndPassword
 
 genUsernameAndPasswordAuthConfig :: AS.Auth.UsernameAndPasswordConfig -> Generator FileDraft
 genUsernameAndPasswordAuthConfig usernameAndPasswordConfig = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tmplData)
@@ -52,7 +52,7 @@ genUsernameAndPasswordAuthConfig usernameAndPasswordConfig = return $ C.mkTmplFd
           "userSignupFields" .= extImportToImportJson relPathToServerSrcDir maybeUserSignupFields
         ]
 
-    maybeUserSignupFields = AS.Auth.userSignupFieldsForUsernameAuth usernameAndPasswordConfig
+    maybeUserSignupFields = usernameAndPasswordConfig.userSignupFields
 
     authIndexFileInSrcDir :: Path' (Rel C.ServerSrcDir) File'
     authIndexFileInSrcDir = [relfile|auth/providers/config/username.ts|]
@@ -68,7 +68,7 @@ genLoginRoute auth = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tm
     dstFile = C.serverSrcDirInServerRootDir </> C.asServerSrcFile loginRouteRelToSrc
 
     tmplData =
-      let userEntityName = AS.refName $ AS.Auth.userEntity auth
+      let userEntityName = AS.refName auth.userEntity
        in object
             [ "userEntityUpper" .= (userEntityName :: String),
               "userEntityLower" .= (Util.toLowerFirst userEntityName :: String)
@@ -83,5 +83,5 @@ genSignupRoute auth = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just t
 
     tmplData =
       object
-        [ "userEntityLower" .= (Util.toLowerFirst (AS.refName $ AS.Auth.userEntity auth) :: String)
+        [ "userEntityLower" .= (Util.toLowerFirst (AS.refName auth.userEntity) :: String)
         ]

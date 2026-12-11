@@ -109,6 +109,6 @@ getOnLastDbConcurrenceChecksumFileRefreshAction :: MigrateArgs -> RefreshOnLastD
 getOnLastDbConcurrenceChecksumFileRefreshAction migrateArgs =
   -- Since a create-only migration allows users to write any SQL, we remove the file to force
   -- revalidation with the DB. If it is a regular migration, we write it since they will be in sync.
-  if _isCreateOnlyMigration migrateArgs
+  if migrateArgs._isCreateOnlyMigration
     then RemoveOnLastDbConcurrenceChecksumFile
     else WriteOnLastDbConcurrenceChecksumFile
