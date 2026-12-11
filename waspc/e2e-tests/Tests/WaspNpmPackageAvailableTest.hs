@@ -1,6 +1,6 @@
 module Tests.WaspNpmPackageAvailableTest (waspNpmPackageAvailableTest) where
 
-import Control.Monad.Reader (ask)
+import Control.Monad.Reader (ask, asks)
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
@@ -9,6 +9,7 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     setWaspDbToPSQL,
+    updatePackageJson,
     waspCliBuild,
     waspCliBuildStart,
     waspCliClean,
@@ -29,6 +30,7 @@ import ShellCommands
 import StrongPath (fromAbsDir, reldir, (</>))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Node.PackageManager (makeInstallCommand, showPackageManagerCommand)
 import Wasp.Util.TextStyle (styleCode)
 import Wasp.Version (waspVersion)
 
@@ -43,7 +45,7 @@ waspNpmPackageAvailableTest =
               inTestWaspProjectDir $
                 removeNodeModules
                   : map
-                    (assertCommandFailsWith installHint)
+                    assertCommandFailsWithInstallHint
                     [ waspCliCompile,
                       waspCliBuild,
                       waspCliShowSpec,
@@ -119,7 +121,7 @@ waspNpmPackageAvailableTest =
                 [ setWaspDbToPSQL,
                   waspCliBuild,
                   removeNodeModules,
-                  assertCommandFailsWith installHint (waspCliBuildStart "")
+                  assertCommandFailsWithInstallHint (waspCliBuildStart "")
                 ]
             ]
         ),
@@ -147,24 +149,26 @@ waspNpmPackageAvailableTest =
 
     -- A project from before Wasp 0.27, which never declared @wasp/wasp.
     removeWaspNpmPackageDependency :: ShellCommandBuilder WaspProjectContext ShellCommand
-    removeWaspNpmPackageDependency = return "npm pkg delete dependencies.@wasp/wasp"
+    removeWaspNpmPackageDependency = return $ updatePackageJson [] "del(.dependencies[\"@wasp/wasp\"])"
 
     moveWaspNpmPackageToDevDependencies :: ShellCommandBuilder WaspProjectContext ShellCommand
     moveWaspNpmPackageToDevDependencies =
-      return
-        "npm pkg set \"devDependencies.@wasp/wasp=$(npm pkg get dependencies.@wasp/wasp | jq -r .)\" && npm pkg delete dependencies.@wasp/wasp"
+      return $
+        updatePackageJson
+          []
+          ".devDependencies[\"@wasp/wasp\"] = .dependencies[\"@wasp/wasp\"] | del(.dependencies[\"@wasp/wasp\"])"
 
     nonexistentWaspVersion :: String
     nonexistentWaspVersion = "0.0.0-e2e-nonexistent"
 
     setDeclaredWaspNpmPackageVersion :: String -> ShellCommandBuilder WaspProjectContext ShellCommand
-    setDeclaredWaspNpmPackageVersion version = return $ "npm pkg set dependencies.@wasp/wasp=" ++ version
+    setDeclaredWaspNpmPackageVersion version = return $ updatePackageJson [] $ ".dependencies[\"@wasp/wasp\"] = " ++ show version
 
     setInstalledWaspNpmPackageVersion :: String -> ShellCommandBuilder WaspProjectContext ShellCommand
     setInstalledWaspNpmPackageVersion version = do
       context <- ask
       let waspNpmPackageDir = context.waspProjectDir </> [reldir|node_modules/@wasp/wasp|]
-      return $ "(cd " ++ fromAbsDir waspNpmPackageDir ++ " && npm pkg set version=" ++ version ++ ")"
+      return $ "(cd " ++ fromAbsDir waspNpmPackageDir ++ " && " ++ updatePackageJson [] (".version = " ++ show version) ++ ")"
 
     -- Like the npm \@wasp/cli, which tells the binary its version.
     runAsNpmCli ::
@@ -172,8 +176,14 @@ waspNpmPackageAvailableTest =
       ShellCommandBuilder WaspProjectContext ShellCommand
     runAsNpmCli = fmap (("WASP_CLI_NPM_PACKAGE_VERSION=" ++ show waspVersion ++ " ") ++)
 
-    installHint :: String
-    installHint = "Run " ++ styleCode "npm install"
+    assertCommandFailsWithInstallHint ::
+      ShellCommandBuilder WaspProjectContext ShellCommand ->
+      ShellCommandBuilder WaspProjectContext ShellCommand
+    assertCommandFailsWithInstallHint commandBuilder = do
+      packageManager <- asks (.packageManager)
+      assertCommandFailsWith
+        ("Run " ++ styleCode (showPackageManagerCommand $ makeInstallCommand packageManager))
+        commandBuilder
 
     staleInstallError :: String
     staleInstallError = "The package.json asks for"

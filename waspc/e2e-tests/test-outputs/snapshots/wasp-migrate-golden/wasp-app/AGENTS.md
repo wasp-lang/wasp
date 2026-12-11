@@ -19,15 +19,15 @@ This project uses the Wasp framework.
 ### Running Wasp
 
 - Prefer using `package.json` scripts.
-- Run Wasp with `npm run wasp -- <command>`. Don't run `wasp` with a package runner like `npx`. In a fresh clone, that downloads an unrelated package named `wasp`.
+- Run Wasp with `pnpm run wasp <command>`. Don't run `wasp` with a package runner like `npx`. In a fresh clone, that downloads an unrelated package named `wasp`.
 
 ### Fresh checkout
 
-- Run `npm install` before other Wasp commands in a fresh clone or worktree.
+- Run `pnpm install` before other Wasp commands in a fresh clone or worktree.
 - Set up `.env.server` and `.env.client` from the example files or the project README.
-- Run `npm run wasp -- db migrate-dev`. Check the project README to see whether you also need to run a seed.
+- Run `pnpm run wasp db migrate-dev`. Check the project README to see whether you also need to run a seed.
 
 ### Verification
 
-- Run `npm run wasp -- compile` to check if app is valid.
+- Run `pnpm run wasp compile` to check if app is valid.
 - Do not run `tsc` directly for validation.

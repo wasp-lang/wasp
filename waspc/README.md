@@ -337,6 +337,9 @@ Easiest way to do this is to use the convenient command from the `mise run` scri
 mise run test:waspc:e2e:accept-all
 ```
 
+The e2e tests that aren't snapshot tests run the test apps with pnpm, and can run them with the other package managers too.
+See ["Package managers" in the e2e tests README](e2e-tests/README.md#package-managers).
+
 ### Playwright tests on unsupported Linux distributions (e.g. Arch)
 
 Some of the test suites (examples, starters) test Wasp apps via Playwright.

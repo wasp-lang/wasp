@@ -2,7 +2,7 @@ import { mergeConfig, type Plugin } from "vite";
 import originalConfig from "./vite.config.ts";
 
 export default mergeConfig(originalConfig, {
-  plugins: [externalizeNodeModules()],
+  plugins: [externalizeNodeModules(), omitPackageManagerStoreDirs()],
   build: {
     // Keep output readable for easier snapshot diffing.
     minify: false,
@@ -38,6 +38,24 @@ function externalizeNodeModules(): Plugin {
         // We let resolution proceed as normal
         return null;
       }
+    },
+  };
+}
+
+// pnpm keeps a package in a dir named after the versions of the package
+// and its peers. The bundler names the bundled modules by their paths.
+function omitPackageManagerStoreDirs(): Plugin {
+  return {
+    name: "omit-package-manager-store-dirs",
+    apply: "build",
+    renderChunk(code) {
+      return {
+        code: code.replaceAll(
+          /node_modules\/\.pnpm\/[^/\s]+\/node_modules\//g,
+          "node_modules/",
+        ),
+        map: null,
+      };
     },
   };
 }

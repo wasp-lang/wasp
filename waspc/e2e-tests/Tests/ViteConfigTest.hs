@@ -9,6 +9,7 @@ import ShellCommands
     assertCommandFails,
     assertCommandFailsWith,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
     waspCliCompile,
     writeToFile,
@@ -90,4 +91,4 @@ writeViteConfigOverridingForcedOptions = do
     |]
 
 viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
-viteBuild = return "npx vite build"
+viteBuild = executePackageBinary "vite" ["build"]

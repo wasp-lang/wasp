@@ -43,6 +43,10 @@ concurrency:
 # macOS Intel runners are scarce, so PRs skip them and don't hold up releases.
 # Pushes to `main` and `release`, release tags, and manual runs still build and
 # test on every platform.
+#
+# The same goes for the package managers of the waspc e2e shell tests: PRs run
+# them with pnpm, and everything else with every package manager Wasp supports.
+# The e2e snapshot tests are the same everywhere.
 
 jobs:
   deploy-test: # zizmor: ignore[excessive-permissions]
@@ -133,6 +137,7 @@ jobs:
     secrets: inherit # zizmor: ignore[secrets-inherit]
     with:
       exclude-runner: ${{ github.event_name == 'pull_request' && 'macos-15-intel' || '' }}
+      e2e-package-managers: ${{ github.event_name == 'pull_request' && 'pnpm' || 'all' }}
 
   actions-check: # zizmor: ignore[excessive-permissions]
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-ci') }}

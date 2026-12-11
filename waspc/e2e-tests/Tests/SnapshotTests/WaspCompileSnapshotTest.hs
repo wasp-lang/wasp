@@ -5,11 +5,11 @@ import ShellCommands
     inSnapshotWaspProjectDir,
     waspCliCompile,
   )
-import SnapshotTest (SnapshotTest, makeSnapshotTest)
+import SnapshotTest (SnapshotTest, makeSnapshotTestWithPackageManagerFiles)
 
 waspCompileSnapshotTest :: SnapshotTest
 waspCompileSnapshotTest =
-  makeSnapshotTest
+  makeSnapshotTestWithPackageManagerFiles
     "wasp-compile"
     [ createSnapshotWaspProjectFromMinimalStarter,
       inSnapshotWaspProjectDir

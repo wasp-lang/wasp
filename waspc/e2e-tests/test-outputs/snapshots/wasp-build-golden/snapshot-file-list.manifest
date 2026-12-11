@@ -1,12 +1,12 @@
 wasp-app/.gitignore
-wasp-app/.npmrc
 wasp-app/.wasp/out/.dockerignore
 wasp-app/.wasp/out/.waspchecksums
 wasp-app/.wasp/out/.waspinfo
 wasp-app/.wasp/out/Dockerfile
 wasp-app/.wasp/out/db/schema.prisma
-wasp-app/.wasp/out/package-lock.json
 wasp-app/.wasp/out/package.json
+wasp-app/.wasp/out/pnpm-lock.yaml
+wasp-app/.wasp/out/pnpm-workspace.yaml
 wasp-app/.wasp/out/sdk/wasp/api/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/app/components/WaspApp.tsx
 wasp-app/.wasp/out/sdk/wasp/client/app/index.tsx
@@ -268,8 +268,9 @@ wasp-app/.wasproot
 wasp-app/AGENTS.md
 wasp-app/CLAUDE.md
 wasp-app/main.wasp.ts
-wasp-app/package-lock.json
 wasp-app/package.json
+wasp-app/pnpm-lock.yaml
+wasp-app/pnpm-workspace.yaml
 wasp-app/public/favicon.ico
 wasp-app/schema.prisma
 wasp-app/src/Main.css

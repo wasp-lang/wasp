@@ -6,7 +6,8 @@ import ShellCommands
     WaspProjectContext,
     copyContentsOfGitTrackedDirToSnapshotWaspProjectDir,
     inSnapshotWaspProjectDir,
-    npmInstall,
+    installDependencies,
+    makeStandalonePackageManagerProject,
     useDevWaspNpmPackages,
     waspCliCompile,
   )
@@ -22,7 +23,8 @@ kitchenSinkSnapshotTest =
         [ createDotEnvServerFile,
           normalizePostgresConnectionString,
           useDevWaspNpmPackages,
-          npmInstall,
+          makeStandalonePackageManagerProject,
+          installDependencies,
           waspCliCompile
         ]
     ]

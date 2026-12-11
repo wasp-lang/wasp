@@ -1,6 +1,7 @@
 module Tests.WaspCompileTest (waspCompileTest) where
 
-import Control.Monad.Reader (ask)
+import Control.Monad.Reader (ask, asks)
+import Data.List (intercalate)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import ShellCommands
@@ -12,7 +13,10 @@ import ShellCommands
     assertCommandFailsWith,
     createTestWaspProject,
     inTestWaspProjectDir,
+    installDependencies,
+    installedWaspPeerDependencyVersion,
     replaceMainWaspTsFile,
+    updatePackageJson,
     waspCliCompile,
     writeToFile,
   )
@@ -21,7 +25,7 @@ import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
-import Wasp.NpmPackageNames (waspNpmPackageName)
+import Wasp.Node.PackageManager (DependencyType (..), makeAddPackagesCommand, showPackageManagerCommand)
 
 waspCompileTest :: Test
 waspCompileTest =
@@ -104,25 +108,32 @@ waspCompileTest =
               inTestWaspProjectDir
                 [ appendToPrismaFile prismaUserModel,
                   replaceMainWaspTsFile mainWaspTsWithAuth,
-                  assertCommandFailsWith
-                    "npm install lucia@"
-                    waspCliCompile,
+                  do
+                    packageManager <- asks (.packageManager)
+                    assertCommandFailsWith
+                      (showPackageManagerCommand (makeAddPackagesCommand packageManager RuntimeDependency ["lucia@"]))
+                      waspCliCompile,
                   -- Lists the auth packages without installing them.
-                  return $ unwords $ "npm pkg set" : map listInDependencies authFeature.dependencies,
+                  return $
+                    updatePackageJson
+                      (concatMap passInstalledWaspPeerDependencyVersion authFeature.dependencies)
+                      (intercalate " | " $ map listInDependencies authFeature.dependencies),
                   assertCommandFailsWith
                     "not installed: lucia"
                     waspCliCompile,
-                  return "npm install",
+                  installDependencies,
                   waspCliCompile
                 ]
             ]
         )
     ]
   where
-    -- Takes the version from the peer dependencies of the installed @wasp/wasp.
     listInDependencies :: String -> String
-    listInDependencies packageName =
-      "\"dependencies." ++ packageName ++ "=$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")\""
+    listInDependencies packageName = ".dependencies[" ++ show packageName ++ "] = $ARGS.named[" ++ show packageName ++ "]"
+
+    passInstalledWaspPeerDependencyVersion :: String -> [String]
+    passInstalledWaspPeerDependencyVersion packageName =
+      ["--arg", show packageName, "\"" ++ installedWaspPeerDependencyVersion packageName ++ "\""]
 
     waspCliCompileFails :: ShellCommand
     waspCliCompileFails = "! $WASP_CLI_CMD compile"

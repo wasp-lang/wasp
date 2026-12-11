@@ -33,11 +33,6 @@ jobs:
       - name: Install node dependencies
         run: pnpm install --filter starters-e2e-tests... && pnpm --filter @wasp/wasp-app-runner run build
 
-      # The other package managers come with the tools set up above.
-      - name: Install Bun
-        if: matrix.package-manager == 'bun'
-        run: npm install --global bun
-
       - name: Run starters e2e tests
         working-directory: waspc/starters-e2e-tests
         env:

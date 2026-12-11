@@ -222,15 +222,16 @@ waspDbSeedTest =
         }
       |]
 
-    -- `dotenv` is in the project root's `node_modules`. We move it into a
-    -- `node_modules` in the server dir and leave a decoy in its place, so the seed
-    -- only passes if `dotenv` gets resolved from the server dir. The decoy
+    -- We put `dotenv` into a `node_modules` in the server dir and a decoy into
+    -- the project root's `node_modules`, where npm installs the real one, so the
+    -- seed only passes if `dotenv` gets resolved from the server dir. The decoy
     -- still provides `parse`, which the Prisma CLI uses to check the db connection.
     replaceRootDotenvWithDecoy :: ShellCommand
     replaceRootDotenvWithDecoy =
       "mkdir -p .wasp/out/server/node_modules"
         ~&& "rm -rf .wasp/out/server/node_modules/dotenv"
-        ~&& "mv node_modules/dotenv .wasp/out/server/node_modules/dotenv"
+        ~&& "cp -RL \"$(dirname \"$(node -p 'require.resolve(\"dotenv/package.json\", { paths: [process.cwd() + \"/.wasp/out/server\"] })')\")\" .wasp/out/server/node_modules/dotenv"
+        ~&& "rm -rf node_modules/dotenv"
         ~&& "mkdir node_modules/dotenv"
         ~&& "echo '{\"name\": \"dotenv\"}' > node_modules/dotenv/package.json"
         ~&& "echo 'exports.parse = require(\"../../.wasp/out/server/node_modules/dotenv\").parse;' > node_modules/dotenv/index.js"
