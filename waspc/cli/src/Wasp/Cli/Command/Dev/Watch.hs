@@ -7,10 +7,7 @@ where
 import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
-import Control.Monad (void, when)
-import Control.Monad.Except (runExceptT, throwError)
-import Control.Monad.IO.Class (liftIO)
-import Data.Either (isLeft)
+import Control.Monad (void)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -19,11 +16,11 @@ import qualified StrongPath as SP
 import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO)
+import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
-import Wasp.Project (WaspProjectDir)
+import Wasp.Project (WaspProjectDir, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 
 data WatcherEvent
@@ -127,16 +124,37 @@ watch console waspProjectDir outDir onWatcherEvent = do
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
 
+    recompilationFailedText = "Recompilation failed"
+
     recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
     recompile compileStartTime changedProjectFiles =
       -- TODO: Review before merging. The task runs around the compile and the
       -- `Recompiled` event, so whoever handles the event (see `Dev.hs`) reports
       -- from inside the task.
-      void . runExceptT $
-        runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed" $ do
-          compileResult <- liftIO $ compileIO console waspProjectDir outDir
-          liftIO $ onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
-          when (isLeft $ _compileOutcome compileResult) $ throwError ()
+      void $
+        runTaskWithStatusReport
+          console.reporter
+          "Recompiling on file change..."
+          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
+          recompilationFailedText
+          (compileAndNotify compileStartTime changedProjectFiles)
+
+    compileAndNotify :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO CompileResult
+    compileAndNotify compileStartTime changedProjectFiles = do
+      compileResult <- compileAndCheckDb
+      onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
+      return compileResult
+
+    -- TODO: Review before merging. The check for database migrations is here,
+    -- and not with the rest of the post-compile work in `Dev.hs`, because the
+    -- task's end line counts the warning it gives.
+    compileAndCheckDb :: IO CompileResult
+    compileAndCheckDb = do
+      compileResult <- compileIO console waspProjectDir outDir
+      dbWarnings <- case _compileOutcome compileResult of
+        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        Left _ -> return []
+      return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

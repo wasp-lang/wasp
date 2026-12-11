@@ -90,7 +90,7 @@ dev = withArguments devArgsParser $ \args ->
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource =
               watch console waspProjectDir outDir $
-                handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+                handleWatcherEvent console projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -124,14 +124,13 @@ dev = withArguments devArgsParser $ \args ->
 
 handleWatcherEvent ::
   Console ->
-  Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+handleWatcherEvent console projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
@@ -146,18 +145,16 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
     case _compileOutcome compileResult of
       Right appSpec -> do
-        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
         projectRunConfig <- makeProjectRunConfig appSpec
-        let warnings = compileWarnings ++ dbWarnings
-            compileChanges =
+        let compileChanges =
               ServerGenerator.Start.CompileChanges
                 { _compileStartTime = compileStartTime,
                   _changedProjectFiles = changedProjectFiles,
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
-        reportWarningsIfAny console.reporter warnings
+        reportWarningsIfAny console.reporter compileWarnings
         notifyRecompileOutcome
-          warnings
+          compileWarnings
           UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ -> do

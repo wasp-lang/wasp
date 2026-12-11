@@ -74,6 +74,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Every compile error and warning is now shown as a message of its own, and a failed compile no longer ends with a count of its errors.
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow.
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. In a terminal, a running step shows a spinner that turns into `✔` or `✖` once the step ends.
+- A compile now ends with one line that says how it went and counts its errors and warnings (e.g. `Compilation failed: 1 error, 2 warnings`). The errors follow it, then the warnings, and nothing is printed twice.
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))

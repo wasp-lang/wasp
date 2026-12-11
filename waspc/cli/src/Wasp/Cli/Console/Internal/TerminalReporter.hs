@@ -13,7 +13,7 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..))
 import Wasp.Cli.Shell (Shell)
 import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
@@ -30,12 +30,12 @@ makeTerminalReporter shell writeTerminalLine outputStyle =
       runTaskWithStatusReport = runTask
     }
   where
-    runTask :: (MonadIO m, MonadMask m) => String -> String -> String -> m a -> m a
-    runTask runningText successText failedText task =
+    runTask :: (MonadIO m, MonadMask m) => String -> (a -> TaskEnd) -> String -> m a -> m a
+    runTask runningText describeTaskEnd failedText task =
       fst
         <$> generalBracket
           (liftIO $ announceTask runningText)
-          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd successText failedText taskExitCase)
+          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd describeTaskEnd failedText taskExitCase)
           (const task)
 
     -- The interactive reporter shows a running task on the live line, which
@@ -44,13 +44,17 @@ makeTerminalReporter shell writeTerminalLine outputStyle =
       Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
       Plain -> (writeTerminalLine . renderTaskStart outputStyle, return ())
 
-    reportTaskEnd :: String -> String -> ExitCase a -> IO ()
-    reportTaskEnd successText failedText = \case
-      ExitCaseSuccess _ -> writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
+    reportTaskEnd :: (a -> TaskEnd) -> String -> ExitCase a -> IO ()
+    reportTaskEnd describeTaskEnd failedText = \case
+      ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
+        TaskSucceeded successText -> writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
+        TaskFailed resultFailedText -> writeFailedLine resultFailedText
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
         | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
-      _failed -> writeTerminalLine $ renderTaskFailure outputStyle failedText
+      _failed -> writeFailedLine failedText
+
+    writeFailedLine = writeTerminalLine . renderTaskFailure outputStyle
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
