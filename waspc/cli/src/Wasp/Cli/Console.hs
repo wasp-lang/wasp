@@ -1,3 +1,5 @@
+{-# LANGUAGE RankNTypes #-}
+
 module Wasp.Cli.Console
   ( Console (..),
     newConsoleViaShell,
@@ -5,6 +7,8 @@ module Wasp.Cli.Console
   )
 where
 
+import Control.Monad.Catch (MonadMask, bracket_)
+import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
 import qualified Data.Text as T
 import System.Environment (lookupEnv)
@@ -32,7 +36,14 @@ data Console = Console
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
     -- | Whether what Wasp writes ends up in a terminal.
-    checkIfOutputIsAttended :: IO Bool
+    checkIfOutputIsAttended :: IO Bool,
+    -- | Runs an action that writes to the terminal or reads from it on its
+    -- own, e.g. a tool that asks the user questions. Wasp keeps its own
+    -- changing parts (like a spinner) off the screen until the action ends.
+    --
+    -- Record dot syntax doesn't work on this field, so call it as
+    -- @handOverTerminal console@.
+    handOverTerminal :: forall m a. (MonadIO m, MonadMask m) => m a -> m a
   }
 
 newConsoleViaShell :: Shell -> OutputStream -> IO Console
@@ -42,11 +53,15 @@ newConsoleViaShell shell messageStream = do
   let outputStyle = if capabilities.canStyleOutput then Styled else Plain
   return
     Console
-      { reporter = makeTerminalReporter writeMessageLine outputStyle,
+      { reporter = makeTerminalReporter shell writeMessageLine outputStyle,
         writeRawOutput = makeWriteRawOutput shell outputStyle,
         writeData = Shell.writeOutput shell . T.pack,
         prompter = if capabilities.canPrompt then makeTerminalPrompter outputStyle <$> interactiveTerminal else Nothing,
-        checkIfOutputIsAttended = isMessageOutputATerminal
+        checkIfOutputIsAttended = isMessageOutputATerminal,
+        handOverTerminal =
+          bracket_
+            (liftIO $ Shell.suspendLiveLine shell)
+            (liftIO $ Shell.resumeLiveLine shell)
       }
   where
     (writeMessageLine, isMessageOutputATerminal) = case messageStream of

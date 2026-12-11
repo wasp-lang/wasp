@@ -10,7 +10,7 @@ import qualified Options.Applicative as Opt
 import StrongPath (Abs, Dir, Path', (</>))
 import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Db (makeDbCommand)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (handOverTerminalC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
@@ -43,7 +43,7 @@ migrateDev (migrateArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliRe
 migrateDatabase :: [EnvVar] -> MigrateArgs -> Path' Abs (Dir GeneratedAppDir) -> Path' Abs (Dir DbMigrationsDir) -> Command ()
 migrateDatabase envVars migrateArgs generatedAppDir dbMigrationsDir = do
   console <- getConsole
-  runTaskC "Starting database migration..." "Database successfully migrated." "Failed to migrate the database" $
+  runTaskC "Starting database migration..." "Database successfully migrated." "Failed to migrate the database" . handOverTerminalC $
     liftIO (DbOps.migrateDevAndCopyToSource console.writeRawOutput envVars dbMigrationsDir generatedAppDir migrateArgs)
       >>= either (throwError . singleProblemError "Migrate dev failed") return
 

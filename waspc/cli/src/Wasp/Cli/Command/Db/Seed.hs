@@ -18,7 +18,7 @@ import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
 import qualified Wasp.AppSpec.Valid as ASV
 import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Db (makeDbCommand)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (handOverTerminalC, runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
@@ -43,7 +43,7 @@ seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCo
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running database seed " <> nameOfSeedToRun <> "...") "Database seeded successfully!" ("Failed to run the " <> nameOfSeedToRun <> " seed") $
+  runTaskC ("Running database seed " <> nameOfSeedToRun <> "...") "Database seeded successfully!" ("Failed to run the " <> nameOfSeedToRun <> " seed") . handOverTerminalC $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . singleProblemError "Database seeding failed") return
 

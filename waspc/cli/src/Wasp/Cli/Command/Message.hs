@@ -4,6 +4,7 @@ module Wasp.Cli.Command.Message
     cliWriteLineC,
     cliWriteDataC,
     runTaskC,
+    handOverTerminalC,
   )
 where
 
@@ -38,3 +39,9 @@ runTaskC :: String -> String -> String -> Command a -> Command a
 runTaskC runningText successText failedText task = do
   console <- getConsole
   runTaskWithStatusReport console.reporter runningText successText failedText task
+
+-- | See 'handOverTerminal'.
+handOverTerminalC :: Command a -> Command a
+handOverTerminalC action = do
+  console <- getConsole
+  handOverTerminal console action

@@ -14,6 +14,8 @@ import Data.List (dropWhileEnd, intercalate)
 import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Console.Reporter (Reporter (..))
+import Wasp.Cli.Shell (Shell)
+import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
 import qualified Wasp.Util.TextStyle as TextStyle
@@ -21,8 +23,8 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
 -- terminal that can't show styles.
-makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
-makeTerminalReporter writeTerminalLine outputStyle =
+makeTerminalReporter :: Shell -> (String -> IO ()) -> OutputStyle -> Reporter
+makeTerminalReporter shell writeTerminalLine outputStyle =
   Reporter
     { send = writeTerminalLine . renderMessage outputStyle,
       runTaskWithStatusReport = runTask
@@ -32,9 +34,15 @@ makeTerminalReporter writeTerminalLine outputStyle =
     runTask runningText successText failedText task =
       fst
         <$> generalBracket
-          (liftIO $ writeTerminalLine $ renderTaskStart outputStyle runningText)
-          (\_ taskExitCase -> liftIO $ reportTaskEnd successText failedText taskExitCase)
+          (liftIO $ announceTask runningText)
+          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd successText failedText taskExitCase)
           (const task)
+
+    -- The interactive reporter shows a running task on the live line, which
+    -- leaves nothing behind. The plain one writes a line that stays.
+    (announceTask, concludeTask) = case outputStyle of
+      Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
+      Plain -> (writeTerminalLine . renderTaskStart outputStyle, return ())
 
     reportTaskEnd :: String -> String -> ExitCase a -> IO ()
     reportTaskEnd successText failedText = \case
