@@ -4,23 +4,24 @@
 // TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps join the pnpm
 // workspace and depend on `@wasp/wasp` through `workspace:*`, so they stop
 // needing the tarballs. What stays is for projects outside the workspace
-// (`wasp new` with the dev CLI) and for telling `@wasp/cli` where the dev
-// binary is.
+// (`wasp new` with the dev CLI).
 //
 // The unreleased Wasp isn't on npm, so the repo's Wasp apps depend on tarballs
-// of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The tarballs depend on
-// each other as files in the same dir, so a project only has to depend on the
-// `@wasp/wasp` tarball. The dev `@wasp/cli` runs
-// the `wasp-cli` binary built in this repo (see `waspc/tools/devCliSubPackage.ts`).
+// of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The tarballs get copied
+// into a project's root dir, and they depend on each other by their paths
+// there, so a project only has to depend on the `@wasp/wasp` tarball.
+//
+// The dev `@wasp/cli` runs the `wasp-cli` binary built in this repo, whose
+// path is written into its tarball.
 
 import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import {
@@ -33,6 +34,7 @@ import {
   readCliPackageJsonForPublishing,
 } from "../../packages/cli/scripts/make-cli-npm-packages/src/generator/cli-package.ts";
 import { getCurrentPlatformTarget } from "../../packages/cli/scripts/make-cli-npm-packages/src/schema/output-data.ts";
+import type { CliSubPackageAPI } from "../../packages/cli/src/package-data.ts";
 import {
   buildWaspPackages,
   getPackageDirPath,
@@ -48,15 +50,11 @@ import {
 } from "../../waspc/tools/utils.ts";
 
 const DEV_PACKAGES_DIR_NAME = ".dev-packages";
-// Keep in sync with `waspc/tools/devCliSubPackage.ts` and
-// `devWaspNpmPackagesManifestFile` in `Wasp.Cli.DevWaspNpmPackages`.
+// Keep in sync with `devWaspNpmPackagesManifestFile` in
+// `Wasp.Cli.DevWaspNpmPackages` and `waspc/tools/reinstallDevWaspAppDeps.ts`.
 const DEV_PACKAGES_MANIFEST_FILE_NAME = "dev-packages.json";
 const DEV_CLI_SUB_PACKAGE_FILE_NAME = "dev-sub-package.js";
-const DEV_CLI_SUB_PACKAGE_SOURCE_PATH = join(
-  getWaspcDirPath(),
-  "tools",
-  "devCliSubPackage.ts",
-);
+const WASP_NPM_SCOPE_PREFIX = "@wasp/";
 
 // We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
 const CLI_PACKAGE_NAME = "@wasp/cli";
@@ -82,24 +80,94 @@ function buildDevPackages(): void {
   console.log("Building packages");
   buildWaspPackages(WASP_NPM_SUBPACKAGE_NAMES);
 
-  const tarballs: TarballFileNames = {};
-  for (const packageName of WASP_PACKAGE_NAMES) {
-    tarballs[packageName] =
-      packageName === CLI_PACKAGE_NAME
-        ? packDevCliPackage(devPackagesDir)
-        : packPackage(getPackageDirPath(packageName), devPackagesDir);
-  }
-  pointTarballsAtEachOther(devPackagesDir, tarballs);
+  const devCliSubPackage = getDevCliSubPackage();
+  const packedDir = mkdtempSync(join(tmpdir(), "wasp-dev-packages-"));
+  try {
+    const tarballs: TarballFileNames = {};
+    for (const packageName of WASP_PACKAGE_NAMES) {
+      const packedTarballPath =
+        packageName === CLI_PACKAGE_NAME
+          ? packDevCliPackage(packedDir, devPackagesDir, devCliSubPackage)
+          : packPackage(getPackageDirPath(packageName), packedDir);
+      tarballs[packageName] = makeDevTarballFileName(packageName);
+      packTarballPointingAtItsSiblings(
+        packedTarballPath,
+        join(devPackagesDir, tarballs[packageName]),
+      );
+    }
 
-  writeDevPackagesManifest(devPackagesDir, tarballs);
+    writeFileSync(
+      join(devPackagesDir, DEV_PACKAGES_MANIFEST_FILE_NAME),
+      JSON.stringify({ tarballs }, null, 2) + "\n",
+    );
+  } finally {
+    rmSync(packedDir, { recursive: true, force: true });
+  }
 
   console.log(`Dev packages are in ${devPackagesDir}`);
 }
 
-/** Returns the tarball's file name. */
+/** The tarball's file name of each package, by the package's name. */
+type TarballFileNames = Record<string, string>;
+
+/**
+ * The tarballs get copied into a project's root dir, next to its
+ * package.json, so the names are hidden files that say what they are. They
+ * don't have the version, so a version bump doesn't change the project's
+ * package.json.
+ *
+ * Keep in sync with `devTarballFilePattern` in `Wasp.Project.WaspNpmPackage`
+ * and the root `.gitignore`.
+ */
+function makeDevTarballFileName(packageName: string): string {
+  return `.wasp-dev-${packageName.slice(WASP_NPM_SCOPE_PREFIX.length)}.tgz`;
+}
+
+/**
+ * A packed package names the other Wasp packages by their version, which isn't
+ * on npm, so our tarballs name each other's files instead. A project that
+ * depends on one tarball then gets the rest without overrides.
+ *
+ * npm reads a relative path inside a tarball as relative to that tarball's
+ * dir, which is the project's dir.
+ */
+function packTarballPointingAtItsSiblings(
+  packedTarballPath: string,
+  devTarballPath: string,
+): void {
+  const tmpDir = mkdtempSync(join(tmpdir(), "wasp-dev-package-"));
+  try {
+    runCmd("tar", ["-xzf", packedTarballPath, "-C", tmpDir]);
+    // npm tarballs keep the package in a `package` dir.
+    const packageDir = join(tmpDir, "package");
+    const packageJsonPath = join(packageDir, "package.json");
+    const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
+    for (const dependencyField of DEPENDENCY_FIELDS) {
+      for (const dependencyName of Object.keys(
+        packageJson[dependencyField] ?? {},
+      )) {
+        if (isWaspPackageName(dependencyName)) {
+          packageJson[dependencyField][dependencyName] =
+            `file:./${makeDevTarballFileName(dependencyName)}`;
+        }
+      }
+    }
+    writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + "\n");
+    // `pnpm pack` gives the same bytes for the same files, so a rebuild
+    // without changes keeps the integrity hashes in the projects' lockfiles.
+    renameSync(packPackage(packageDir, tmpDir), devTarballPath);
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function isWaspPackageName(packageName: string): boolean {
+  return (WASP_PACKAGE_NAMES as string[]).includes(packageName);
+}
+
+/** Returns the tarball's path. */
 function packPackage(packageDir: string, destinationDir: string): string {
   const { name, version } = getPackageJson(packageDir);
-  // The repo's Wasp apps name the tarballs at the Wasp version in their package.json.
   assertPackageVersionMatchesWaspc(name, version);
   console.log(`Packing ${name}`);
   const packOutput: { filename: string } = JSON.parse(
@@ -109,75 +177,16 @@ function packPackage(packageDir: string, destinationDir: string): string {
       { cwd: packageDir },
     ),
   );
-  return basename(packOutput.filename);
+  return join(destinationDir, basename(packOutput.filename));
 }
 
-/** The tarball's file name of each package, by the package's name. */
-type TarballFileNames = Record<string, string>;
-
-/**
- * A packed package names the other Wasp packages by their version, which isn't
- * on npm. We repack each tarball so that it names their tarballs instead, as
- * files next to it. A project that depends on one tarball then gets the rest
- * without overrides, and its lockfile holds no path of this machine.
- */
-function pointTarballsAtEachOther(
-  devPackagesDir: string,
-  tarballs: TarballFileNames,
-): void {
-  for (const tarball of Object.values(tarballs)) {
-    const tmpDir = mkdtempSync(join(tmpdir(), "wasp-dev-package-"));
-    try {
-      runCmd("tar", ["-xzf", join(devPackagesDir, tarball), "-C", tmpDir]);
-      // npm tarballs keep the package in a `package` dir.
-      const packageDir = join(tmpDir, "package");
-      const packageJsonPath = join(packageDir, "package.json");
-      const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
-      for (const dependencyField of DEPENDENCY_FIELDS) {
-        for (const dependencyName of Object.keys(
-          packageJson[dependencyField] ?? {},
-        )) {
-          if (dependencyName in tarballs) {
-            // npm resolves the path against the dir of the tarball that names it.
-            packageJson[dependencyField][dependencyName] =
-              `file:./${tarballs[dependencyName]}`;
-          }
-        }
-      }
-      writeFileSync(
-        packageJsonPath,
-        JSON.stringify(packageJson, null, 2) + "\n",
-      );
-      // `pnpm pack` gives the same bytes for the same files, so a rebuild
-      // without changes keeps the integrity hashes in the projects' lockfiles.
-      packPackage(packageDir, devPackagesDir);
-    } finally {
-      rmSync(tmpDir, { recursive: true, force: true });
-    }
-  }
-}
-
-// What we packed, for `Wasp.Cli.DevWaspNpmPackages`, and what the dev
-// `@wasp/cli` runs, for `waspc/tools/devCliSubPackage.ts`.
-//
-// Next to the tarballs, not inside them, because the paths are of this
-// checkout. The tarballs still differ between platforms (see the `data.json`
-// of the dev `@wasp/cli`), so `reinstall-dev-wasp-app-deps` always drops their
-// lockfile entries.
-function writeDevPackagesManifest(
-  devPackagesDir: string,
-  tarballs: TarballFileNames,
-): void {
+/** The Wasp binary built in this repo, and its data dir. */
+function getDevCliSubPackage(): CliSubPackageAPI {
   const waspBinPath = process.env.WASP_DEV_CLI_BIN ?? getCabalWaspCliBinPath();
   const dataDirPath =
     process.env.WASP_DEV_DATA_DIR ?? join(getWaspcDirPath(), "data");
-
-  writeFileSync(
-    join(devPackagesDir, DEV_PACKAGES_MANIFEST_FILE_NAME),
-    JSON.stringify({ waspBinPath, dataDirPath, tarballs }, null, 2) + "\n",
-  );
-
   console.log(`Dev @wasp/cli runs ${waspBinPath} with data dir ${dataDirPath}`);
+  return { waspBinPath, dataDirPath };
 }
 
 function getCabalWaspCliBinPath(): string {
@@ -186,21 +195,21 @@ function getCabalWaspCliBinPath(): string {
   }).trim();
 }
 
-/** Returns the tarball's file name. */
-function packDevCliPackage(devPackagesDir: string): string {
+/** Returns the tarball's path. */
+function packDevCliPackage(
+  destinationDir: string,
+  devPackagesDir: string,
+  devCliSubPackage: CliSubPackageAPI,
+): string {
   const tmpDir = mkdtempSync(join(tmpdir(), "wasp-dev-cli-"));
   try {
     // The published package (see `packages/cli/scripts/make-cli-npm-packages`),
     // with the dev CLI sub-package next to the compiled CLI in place of the
     // platform packages.
     copyStaticFiles(CLI_PACKAGE_STATIC_FILES, CLI_PACKAGE_SOURCE_DIR, tmpDir);
-    // Node.js doesn't run TypeScript from `node_modules`, where the dev
-    // `@wasp/cli` ends up.
     writeFileSync(
       join(tmpDir, "dist", DEV_CLI_SUB_PACKAGE_FILE_NAME),
-      stripTypeScriptTypes(
-        readFileSync(DEV_CLI_SUB_PACKAGE_SOURCE_PATH, "utf8"),
-      ),
+      makeDevCliSubPackageModule(devPackagesDir, devCliSubPackage),
     );
 
     writeFileSync(
@@ -218,8 +227,27 @@ function packDevCliPackage(devPackagesDir: string): string {
     ]);
     writeFileSync(join(tmpDir, "data.json"), JSON.stringify(data));
 
-    return packPackage(tmpDir, devPackagesDir);
+    return packPackage(tmpDir, destinationDir);
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
+}
+
+/**
+ * The dev stand-in for the platform packages of `@wasp/cli`. `@wasp/cli`
+ * passes its environment on to the Wasp binary, which uses the dev packages
+ * only with the variable set (see `Wasp.Cli.DevWaspNpmPackages`).
+ *
+ * The paths are of this checkout, so the tarball differs between machines,
+ * and `reinstall-dev-wasp-app-deps` always drops its lockfile entry.
+ */
+function makeDevCliSubPackageModule(
+  devPackagesDir: string,
+  devCliSubPackage: CliSubPackageAPI,
+): string {
+  return [
+    `process.env.WASP_DEV_PACKAGES_DIR ??= ${JSON.stringify(devPackagesDir)};`,
+    `export default ${JSON.stringify(devCliSubPackage, null, 2)};`,
+    "",
+  ].join("\n");
 }

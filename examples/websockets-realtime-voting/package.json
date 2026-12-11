@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@socket.io/component-emitter": "^4.0.0",
-    "@wasp/wasp": "file:../../waspc/.dev-packages/wasp-wasp-0.27.0.tgz",
+    "@wasp/wasp": "file:./.wasp-dev-wasp.tgz",
     "express": "~5.1.0",
     "flowbite": "^4.0.1",
     "flowbite-react": "^0.12.15",
@@ -37,5 +37,5 @@
     "typescript": "6.0.3",
     "vite": "^8.4.0"
   },
-  "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Install with `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, since plain `npm install` fails on the tarballs' stale lockfile entries. Switch to `workspace:*` once the examples join the pnpm workspace."
+  "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Run `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, which copies the tarballs here and installs them. Plain `npm install` fails on the tarballs' stale lockfile entries. Switch to `workspace:*` once the examples join the pnpm workspace."
 }

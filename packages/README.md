@@ -17,12 +17,22 @@ Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspa
 
 ## Build outputs
 
-Wasp projects in this repo depend on the gitignored dev tarballs under `waspc/.dev-packages/`.
+Wasp projects in this repo depend on the gitignored dev tarballs from `waspc/.dev-packages/`.
 
 `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
 
+A project depends on copies of the tarballs in its own root dir, which git ignores. So its `package.json` and lockfile only have paths inside of the project:
+
+```json
+"dependencies": {
+  "@wasp/wasp": "file:./.wasp-dev-wasp.tgz"
+}
+```
+
+The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. `mise run reinstall-dev-wasp-app-deps` copies the tarballs into the project, and so does the dev `wasp-cli`, when it creates a project and at the start of every command.
+
 > [!WARNING]
-> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It forces `npm` to reinstall the dev tarballs.
+> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It copies the new tarballs into the app and forces `npm` to reinstall them. Plain `npm install` keeps the old ones.
 
 ### Using the dev Wasp through mise
 

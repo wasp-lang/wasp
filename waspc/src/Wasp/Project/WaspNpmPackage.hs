@@ -8,6 +8,7 @@ module Wasp.Project.WaspNpmPackage
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
     dependsOnDevWaspNpmPackages,
+    devTarballFilePattern,
 
     -- * Scripts
     WaspNpmPackageScript (..),
@@ -119,6 +120,13 @@ dependsOnDevWaspNpmPackages packageJson =
   any
     (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
     [packageJson.dependencies, packageJson.devDependencies]
+
+-- | Matches the dev tarballs of the Wasp npm packages, which sit next to the
+-- package.json of a project that depends on them (see
+-- @Wasp.Cli.DevWaspNpmPackages@). Keep in sync with
+-- @mise-tasks/build/dev-packages.ts@.
+devTarballFilePattern :: String
+devTarballFilePattern = ".wasp-dev-*.tgz"
 
 -- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript

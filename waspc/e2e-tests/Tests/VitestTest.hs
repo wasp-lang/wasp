@@ -10,7 +10,6 @@ import ShellCommands
     createTestWaspProject,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
-    useDevWaspNpmPackages,
     waspCliCompile,
     writeToFile,
   )
@@ -49,10 +48,11 @@ vitestTest =
     ]
   where
     -- A user installs \@wasp/test-utils from npm. The dev one isn't there, so
-    -- the project lists it and we point it at its tarball.
+    -- the project lists its tarball, which `wasp new` put into the project
+    -- (see "Wasp.Cli.DevWaspNpmPackages").
     addDevWaspTestUtilsPackage :: ShellCommandBuilder WaspProjectContext ShellCommand
     addDevWaspTestUtilsPackage =
-      ("npm pkg set 'devDependencies.@wasp/test-utils=*' && " ++) <$> useDevWaspNpmPackages
+      return "npm pkg set 'devDependencies.@wasp/test-utils=file:./.wasp-dev-test-utils.tgz'"
 
     installTestingLibraries :: ShellCommandBuilder WaspProjectContext ShellCommand
     installTestingLibraries = return "npm install -D vitest jsdom @testing-library/react msw"

@@ -41,7 +41,6 @@ function bumpWaspVersion(bumpType: BumpType): void {
   bumpPackagesVersion(nextVersion);
   rebuildDevPackages();
 
-  bumpWaspProjectsVersion(nextVersion);
   reinstallWaspProjectsDeps();
 }
 
@@ -63,12 +62,6 @@ function bumpWaspcCabalVersion(nextVersion: string): void {
 function bumpPackagesVersion(nextVersion: string): void {
   for (const packageDirPath of WASP_PACKAGE_NAMES.map(getPackageDirPath)) {
     bumpPackageJsonVersion(packageDirPath, nextVersion);
-  }
-}
-
-function bumpWaspProjectsVersion(nextVersion: string): void {
-  for (const waspProjectDirAbsPath of waspProjectDirsPaths) {
-    bumpWaspProjectVersion(waspProjectDirAbsPath, nextVersion);
   }
 }
 
@@ -109,34 +102,11 @@ function bumpPackageJsonVersion(dir: string, nextVersion: string): void {
 }
 
 // TODO(#2262): Once the Wasp projects in this repo join the pnpm workspace,
-// they depend on `@wasp/wasp` through `workspace:*`, so this and
-// `rebuildDevPackages` go away.
+// they depend on `@wasp/wasp` through `workspace:*`, so this goes away.
 //
-// The Wasp projects in this repo depend on the dev Wasp npm package tarballs
-// (see `mise-tasks/build/dev-packages.ts`), whose file names carry the version.
-function bumpWaspProjectVersion(projectDir: string, nextVersion: string): void {
-  const packageJsonPath = join(projectDir, "package.json");
-  const packageJsonContent = readFileSync(packageJsonPath, "utf-8");
-
-  // Matches every tarball in `.dev-packages/`, named `wasp-<package>-<version>.tgz`.
-  const devTarballRegex =
-    /(file:[^"]*\/\.dev-packages\/wasp-[a-z-]+-)\d+\.\d+\.\d+(\.tgz)/g;
-  const updatedPackageJsonContent = packageJsonContent.replace(
-    devTarballRegex,
-    `$1${nextVersion}$2`,
-  );
-  if (packageJsonContent === updatedPackageJsonContent) {
-    throw new Error(
-      `Failed to update the dev Wasp npm package tarball paths in ${packageJsonPath}`,
-    );
-  }
-
-  writeFileSync(packageJsonPath, updatedPackageJsonContent);
-}
-
-// The Wasp projects in this repo depend on the dev tarballs by version (see
-// `bumpWaspProjectVersion`), so the tarballs must exist at the new version
-// before `reinstallWaspProjectsDeps` reinstalls the projects.
+// The Wasp projects in this repo install the dev tarballs, so the tarballs
+// must be at the new version before `reinstallWaspProjectsDeps` reinstalls the
+// projects.
 function rebuildDevPackages(): void {
   runCmd("mise", ["run", "build:dev-packages"], {
     cwd: waspcDirPath,
