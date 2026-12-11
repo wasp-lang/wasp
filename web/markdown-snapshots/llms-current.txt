@@ -115,6 +115,7 @@
 - [Cloudflare](https://wasp.sh/docs/guides/deployment/cloud-providers/cloudflare.md)
 - [Fly.io](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio.md)
 - [Heroku](https://wasp.sh/docs/guides/deployment/cloud-providers/heroku.md)
+- [Modelence](https://wasp.sh/docs/guides/deployment/cloud-providers/modelence.md)
 - [Netlify](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify.md)
 - [Railway](https://wasp.sh/docs/guides/deployment/cloud-providers/railway.md)
 - [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render.md)

@@ -14650,6 +14650,12 @@ We have step-by-step guides for deploying your Wasp app to some of the most popu
 
 [Uses Heroku, heroku CLI, Docker](https://wasp.sh/docs/guides/deployment/cloud-providers/heroku)
 
+[Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/modelence)
+
+#### [Deploying Wasp to Modelence »](https://wasp.sh/docs/guides/deployment/cloud-providers/modelence)
+
+[Uses Modelence, a coding agent](https://wasp.sh/docs/guides/deployment/cloud-providers/modelence)
+
 [Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify)
 
 #### [Deploying Wasp to Netlify »](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify)
