@@ -1,6 +1,6 @@
 // The MCP endpoint. Stateless: a fresh server is built for each request's
-// principal, so any instance can answer any request, including a 2026-07-28
-// retry. One handler serves both protocol eras.
+// principal, so any instance can answer any request. One handler serves both
+// protocol eras.
 import {
   createMcpHandler,
   McpServer,
