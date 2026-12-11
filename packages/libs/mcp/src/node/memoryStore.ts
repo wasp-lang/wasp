@@ -17,6 +17,14 @@ export function createMemoryStore(): {
     async getConnection(id) {
       return copy(connections.get(id));
     },
+    async findActiveConnection(userId, clientId) {
+      const newest = [...connections.values()]
+        .filter(
+          (c) => c.userId === userId && c.clientId === clientId && !c.revokedAt,
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+      return copy(newest);
+    },
     async createConnection(record) {
       if (connections.has(record.id)) return null;
       const connection: ConnectionRecord = {

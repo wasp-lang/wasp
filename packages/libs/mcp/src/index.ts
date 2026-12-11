@@ -1,3 +1,11 @@
+export {
+  expandScopes,
+  normalizeScopes,
+  toggleScope,
+  type ScopeDefinition,
+  type ScopeDefinitions,
+} from "./scopes";
+
 export type {
   McpAppCall,
   McpAppEndpoint,
@@ -7,5 +15,6 @@ export type {
   AuthorizeParams,
   AuthorizeRequestView,
   RedirectableAuthorizeError,
+  ScopeView,
   ToolErrorView,
 } from "./views";

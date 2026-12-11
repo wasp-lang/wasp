@@ -5,6 +5,8 @@ export function protectedResourceMetadata(rt: Runtime) {
   return {
     resource: rt.urls.mcpResource,
     authorization_servers: [rt.urls.issuer],
+    // The starting set (clients request all of it); the rest comes by step-up.
+    scopes_supported: rt.initialScopes,
     bearer_methods_supported: ["header"],
     resource_name: `${rt.config.title ?? rt.config.name} MCP server`,
   };
@@ -22,6 +24,7 @@ export function authorizationServerMetadata(rt: Runtime) {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
+    scopes_supported: Object.keys(rt.scopes),
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
   };

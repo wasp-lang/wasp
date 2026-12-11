@@ -9,7 +9,9 @@ where
 
 import Data.Aeson (object, (.=))
 import qualified Data.Aeson as Aeson
+import qualified Data.Aeson.Text as Aeson.Text
 import Data.Maybe (fromMaybe)
+import qualified Data.Text.Lazy as TL
 import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
@@ -67,6 +69,9 @@ genMcpIndex spec mcp auth =
           "whoami" .= jsBool (AS.Mcp.isWhoamiEnabled mcp),
           "consentPathLiteral" .= makeJsStringLiteral (AS.Route.path consentRoute),
           "userIdFromString" .= userIdFromString "userId",
+          "scopesLiteral" .= scopesLiteral (AS.Mcp.getScopes mcp),
+          "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
+          "initialScopesLiteral" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
@@ -86,6 +91,8 @@ toolData (op, tool) =
     [ "operationName" .= operationName,
       "nameLiteral" .= makeJsStringLiteral (AS.Operation.getMcpToolName op tool),
       "titleLiteral" .= (makeJsStringLiteral <$> AS.Expose.title tool),
+      "scopeLiteral" .= (makeJsStringLiteral <$> AS.Expose.scope tool),
+      "insufficientScopeJson" .= (encodeJson <$> AS.Expose.insufficientScope tool),
       "descriptionLiteral" .= makeJsStringLiteral (AS.Expose.description tool),
       "input" .= schemaImport "Input" (Just $ AS.Expose.input tool),
       "output" .= schemaImport "Output" (AS.Expose.output tool),
@@ -102,6 +109,23 @@ toolData (op, tool) =
 
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]
+
+-- | A JS object literal of the scopes, keeping their declaration order (the
+-- consent screen's checkbox order), which an Aeson object wouldn't.
+scopesLiteral :: [AS.Mcp.McpScope] -> String
+scopesLiteral [] = "{}"
+scopesLiteral scopes = "{\n" ++ concatMap scopeEntry scopes ++ "}"
+  where
+    scopeEntry scope =
+      "  " ++ makeJsStringLiteral (AS.Mcp.name scope) ++ ": " ++ encodeJson (scopeJson scope) ++ ",\n"
+    scopeJson scope =
+      object $
+        ["label" .= AS.Mcp.label scope]
+          ++ ["description" .= d | Just d <- [AS.Mcp.description scope]]
+          ++ ["implies" .= i | Just i <- [AS.Mcp.implies scope]]
+
+encodeJson :: (Aeson.ToJSON a) => a -> String
+encodeJson = TL.unpack . Aeson.Text.encodeToLazyText
 
 jsBool :: Bool -> String
 jsBool b = if b then "true" else "false"

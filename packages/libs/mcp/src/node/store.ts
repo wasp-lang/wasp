@@ -6,7 +6,8 @@
 
 /**
  * One authorization a user gave a client. A client installed twice (say on
- * two machines), or authorized again, has one per authorization.
+ * two machines), or authorized again for more scopes, has one per
+ * authorization.
  */
 export type ConnectionRecord = {
   id: string;
@@ -14,6 +15,9 @@ export type ConnectionRecord = {
   /** The client's CIMD URL. */
   clientId: string;
   clientName: string;
+  scopes: string[];
+  /** What the client asked for. */
+  requestedScopes: string[];
   /**
    * Bumped each time a code is exchanged or a refresh token is used. Codes
    * and refresh tokens carry the generation they expect, so each works once.
@@ -25,6 +29,11 @@ export type ConnectionRecord = {
 
 export interface ConnectionStore {
   getConnection(id: string): Promise<ConnectionRecord | null>;
+  /** The newest unrevoked connection from this user to this client. */
+  findActiveConnection(
+    userId: string,
+    clientId: string,
+  ): Promise<ConnectionRecord | null>;
   /**
    * Null if a connection with this id already exists: the id comes from the
    * authorization code, so that means the code was used twice.

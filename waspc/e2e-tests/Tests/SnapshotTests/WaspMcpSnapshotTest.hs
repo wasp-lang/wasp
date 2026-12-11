@@ -13,9 +13,10 @@ import ShellCommands
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile)
 
--- | An app with the experimental MCP feature: `app.mcp`, tools from
--- `expose.mcp` on queries and actions, and an MCP-only query
--- (`expose.client: false`). Wasp adds the MCP models to the Prisma schema.
+-- | An app with the experimental MCP feature: `app.mcp` with scopes and
+-- initialScopes, tools from `expose.mcp` on queries and actions, and an
+-- MCP-only query (`expose.client: false`). Wasp adds the MCP models to the
+-- Prisma schema.
 waspMcpSnapshotTest :: SnapshotTest
 waspMcpSnapshotTest =
   makeSnapshotTest
@@ -67,6 +68,16 @@ waspMcpSnapshotTest =
             instructions:
               "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
             consentRoute: "McpConsentRoute",
+            scopes: {
+              "tasks:read": { label: "View your tasks" },
+              "tasks:write": {
+                label: "Add and change your tasks",
+                description: "Including marking them done.",
+                implies: ["tasks:read"],
+              },
+            },
+            // Clients start read-only and ask for tasks:write when they need it.
+            initialScopes: ["tasks:read"],
           },
           spec: [
             route("RootRoute", "/", page(MainPage)),
@@ -84,6 +95,7 @@ waspMcpSnapshotTest =
                 mcp: {
                   description: "Deletes one of the user's tasks for good.",
                   input: deleteTaskInput,
+                  scope: "tasks:write",
                 },
               },
             }),
@@ -93,6 +105,7 @@ waspMcpSnapshotTest =
                 mcp: {
                   // Overrides the default name, get_tasks.
                   name: "list_tasks",
+                  scope: "tasks:read",
                   title: "List tasks",
                   description:
                     "Lists the user's tasks, newest first. Pass `done` to filter by status.",
@@ -105,6 +118,7 @@ waspMcpSnapshotTest =
               entities: ["Task"],
               expose: {
                 mcp: {
+                  scope: "tasks:write",
                   description: "Adds a task to the user's list and returns it.",
                   input: createTaskInput,
                   output: taskOut,

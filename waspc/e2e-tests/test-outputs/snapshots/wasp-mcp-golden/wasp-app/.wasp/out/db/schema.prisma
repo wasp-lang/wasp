@@ -56,6 +56,8 @@ model McpConnection {
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   clientId          String
   clientName        String
+  scopes            String    @default("[]")
+  requestedScopes   String    @default("[]")
   refreshGeneration Int       @default(0)
   createdAt         DateTime  @default(now())
   revokedAt         DateTime?
