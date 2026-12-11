@@ -59,7 +59,7 @@ genWebSocketInitialization spec =
             ]
       )
   where
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeWebSocket = (getApp spec).webSocket
 
 mkWebSocketFnImport :: Maybe WebSocket -> Path Posix (Rel importLocation) (Dir C.ServerSrcDir) -> Aeson.Value
 mkWebSocketFnImport maybeWebSocket relPathToServerSrcDir = extImportToImportJson relPathToServerSrcDir maybeWebSocketFn

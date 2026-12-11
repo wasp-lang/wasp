@@ -29,10 +29,10 @@ getCrudOperationJson crud idField =
       "entityUpper" .= crudEntityName,
       "entityLower" .= Util.toLowerFirst crudEntityName,
       "entitiesArray" .= makeJsArrayFromHaskellList [crudEntityName],
-      "idFieldName" .= Psl.Model._name idField
+      "idFieldName" .= idField._name
     ]
   where
-    crudEntityName = AS.refName $ AS.Crud.entity crud
+    crudEntityName = AS.refName crud.entity
 
     crudOperations = AS.Crud.toOperationList crud.operations
 
@@ -43,7 +43,7 @@ getCrudOperationJson crud idField =
         ( object
             [ "route" .= Routes.getRoute operation,
               "fullPath" .= Routes.makeFullPath crud.name operation,
-              "isPublic" .= fromMaybe False (AS.Crud.isPublic options)
+              "isPublic" .= fromMaybe False options.isPublic
             ]
         )
 

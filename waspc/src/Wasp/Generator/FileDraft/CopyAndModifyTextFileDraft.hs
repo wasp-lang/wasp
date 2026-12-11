@@ -26,29 +26,29 @@ data CopyAndModifyTextFileDraft = CopyAndModifyTextFileDraft
 
 instance Writable CopyAndModifyTextFileDraft where
   write absDstDirPath draft = do
-    srcFileExists <- doesFileExist (SP.fromAbsFile $ _srcPath draft)
+    srcFileExists <- doesFileExist (SP.fromAbsFile draft._srcPath)
     if srcFileExists
       then do
         createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
-        readFileAsText (SP.fromAbsFile $ _srcPath draft)
-          >>= writeFileFromText (SP.fromAbsFile absDraftDstPath) . _modify draft
+        readFileAsText (SP.fromAbsFile draft._srcPath)
+          >>= writeFileFromText (SP.fromAbsFile absDraftDstPath) . draft._modify
       else
         when
-          (_failIfSrcDoesNotExist draft)
+          draft._failIfSrcDoesNotExist
           ( throwIO $
               mkIOError
                 doesNotExistErrorType
                 "Source file of CopyTextFileDraft does not exist."
                 Nothing
-                (Just $ SP.fromAbsFile $ _srcPath draft)
+                (Just $ SP.fromAbsFile draft._srcPath)
           )
     where
-      absDraftDstPath = absDstDirPath </> _dstPath draft
+      absDraftDstPath = absDstDirPath </> draft._dstPath
 
   -- NOTE: We are reading file here, but then also again later in the "write", so
   --   we are reading file at least twice! Any way to avoid it?
   --   Idea: We could cache it in an mvar in the CopyTextFileDraft.
   getChecksum draft =
-    checksumFromText . _modify draft <$> T.IO.readFile (SP.fromAbsFile $ _srcPath draft)
+    checksumFromText . draft._modify <$> T.IO.readFile (SP.fromAbsFile draft._srcPath)
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft._dstPath

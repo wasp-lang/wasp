@@ -17,7 +17,7 @@ findIdField :: Psl.Model.Body -> Maybe Psl.Model.Field
 findIdField body = find isIdField (getModelFields body)
   where
     isIdField :: Psl.Model.Field -> Bool
-    isIdField Psl.Model.Field {_attrs = attrs} = any (\attr -> Psl.Attribute._attrName attr == attrNameAssociatedWitIdField) attrs
+    isIdField Psl.Model.Field {_attrs = attrs} = any (\attr -> attr._attrName == attrNameAssociatedWitIdField) attrs
 
     -- We define an ID field as a field that has the @id attribute.
     attrNameAssociatedWitIdField :: String

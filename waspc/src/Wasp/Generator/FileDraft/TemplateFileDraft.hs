@@ -34,7 +34,7 @@ instance Writable TemplateFileDraft where
       (writeFileFromText $ SP.toFilePath absDraftDstPath)
     where
       absDraftDstPath :: Path' Abs File'
-      absDraftDstPath = absDstDirPath </> _dstPath draft
+      absDraftDstPath = absDstDirPath </> draft._dstPath
 
   -- NOTE: we are doing reading of the file twice. Once here, once above in write.
   --  Idea: We could cache it in an mvar in the TemplateFileDraft.
@@ -44,13 +44,13 @@ instance Writable TemplateFileDraft where
       ((checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile)
       (return . checksumFromText)
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft._dstPath
 
 processBasedOnTmplDataExistence :: (WritableMonad m) => TemplateFileDraft -> (Path' Abs File' -> m b) -> (Text -> m b) -> m b
-processBasedOnTmplDataExistence draft onNoTmplData onTmplData = case _tmplData draft of
+processBasedOnTmplDataExistence draft onNoTmplData onTmplData = case draft._tmplData of
   Nothing -> do
-    absDraftSrcPath <- getTemplateFileAbsPath (_srcPathInTmplDir draft)
+    absDraftSrcPath <- getTemplateFileAbsPath draft._srcPathInTmplDir
     onNoTmplData absDraftSrcPath
   Just tmplData -> do
-    content <- compileAndRenderTemplate (_srcPathInTmplDir draft) tmplData
+    content <- compileAndRenderTemplate draft._srcPathInTmplDir tmplData
     onTmplData content

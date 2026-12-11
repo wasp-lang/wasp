@@ -19,9 +19,6 @@ module Wasp.AppSpec.App.Auth
     isMicrosoftAuthEnabled,
     isEmailAuthEnabled,
     enabledAuthMethodNames,
-    userSignupFieldsForEmailAuth,
-    userSignupFieldsForUsernameAuth,
-    userSignupFieldsForExternalAuth,
     getPasswordValidationSchema,
   )
 where
@@ -128,33 +125,21 @@ enabledAuthMethodNames authMethods =
   [ methodName
   | (methodName, isEnabled) <-
       -- NOTE: Make sure to add new auth methods here.
-      [ ("usernameAndPassword", isJust $ usernameAndPassword authMethods),
-        ("slack", isJust $ slack authMethods),
-        ("discord", isJust $ discord authMethods),
-        ("google", isJust $ google authMethods),
-        ("gitHub", isJust $ gitHub authMethods),
-        ("keycloak", isJust $ keycloak authMethods),
-        ("microsoft", isJust $ microsoft authMethods),
-        ("email", isJust $ email authMethods)
+      [ ("usernameAndPassword", isJust authMethods.usernameAndPassword),
+        ("slack", isJust authMethods.slack),
+        ("discord", isJust authMethods.discord),
+        ("google", isJust authMethods.google),
+        ("gitHub", isJust authMethods.gitHub),
+        ("keycloak", isJust authMethods.keycloak),
+        ("microsoft", isJust authMethods.microsoft),
+        ("email", isJust authMethods.email)
       ],
     isEnabled
   ]
-
--- These helper functions are used to avoid ambiguity when using the
--- `userSignupFields` function (otherwise we need to use DuplicateRecordFields
--- and OverloadedRecordDot extension in each module that uses them).
-userSignupFieldsForEmailAuth :: EmailAuthConfig -> Maybe ExtImport
-userSignupFieldsForEmailAuth = (.userSignupFields)
-
-userSignupFieldsForUsernameAuth :: UsernameAndPasswordConfig -> Maybe ExtImport
-userSignupFieldsForUsernameAuth = (.userSignupFields)
-
-userSignupFieldsForExternalAuth :: ExternalAuthConfig -> Maybe ExtImport
-userSignupFieldsForExternalAuth = (.userSignupFields)
 
 -- | Only one local auth method can be enabled, so at most one schema exists.
 getPasswordValidationSchema :: Auth -> Maybe ExtImport
 getPasswordValidationSchema auth = emailSchema <|> usernameSchema
   where
-    emailSchema = email (methods auth) >>= (.passwordValidationSchema)
-    usernameSchema = usernameAndPassword (methods auth) >>= (.passwordValidationSchema)
+    emailSchema = auth.methods.email >>= (.passwordValidationSchema)
+    usernameSchema = auth.methods.usernameAndPassword >>= (.passwordValidationSchema)

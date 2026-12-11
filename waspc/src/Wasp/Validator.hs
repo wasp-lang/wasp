@@ -59,7 +59,7 @@ inField (fieldName, fieldGetter) innerValidator =
 withFieldName :: String -> Validation -> Validation
 withFieldName fieldName = mapErrors prependFieldName
   where
-    prependFieldName err = err {fieldPath = fieldName : fieldPath err}
+    prependFieldName err = err {fieldPath = fieldName : err.fieldPath}
 
 mapErrors :: (ValidationError -> ValidationError) -> Validation -> Validation
 mapErrors = first . fmap

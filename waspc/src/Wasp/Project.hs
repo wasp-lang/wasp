@@ -38,7 +38,7 @@ data CompileResult = CompileResult
   }
 
 compileResultWarningsAndErrors :: CompileResult -> ([CompileWarning], [CompileError])
-compileResultWarningsAndErrors compileResult = (_compileWarnings compileResult, fromLeft [] $ _compileOutcome compileResult)
+compileResultWarningsAndErrors compileResult = (compileResult._compileWarnings, fromLeft [] compileResult._compileOutcome)
 
 compile ::
   Path' Abs (Dir WaspProjectDir) ->
@@ -59,10 +59,10 @@ compile waspDir outDir options = do
         generateResult <- generateCode appSpec outDir options
         return
           generateResult
-            { _compileWarnings = _compileWarnings generateResult <> analyzerWarnings
+            { _compileWarnings = generateResult._compileWarnings <> analyzerWarnings
             }
   dotEnvWarnings <- maybeToList <$> Project.Env.warnIfTheDotEnvPresent waspDir
-  return compileResult {_compileWarnings = _compileWarnings compileResult <> dotEnvWarnings}
+  return compileResult {_compileWarnings = compileResult._compileWarnings <> dotEnvWarnings}
 
 generateCode ::
   AS.AppSpec ->
@@ -71,7 +71,7 @@ generateCode ::
   IO CompileResult
 generateCode appSpec outDir options = do
   (generatorWarnings, generatorErrors, changedGeneratedAppPaths) <-
-    Generator.writeWebAppCode appSpec outDir (sendMessage options) (writeJobOutput options) (setupGoals options)
+    Generator.writeWebAppCode appSpec outDir options.sendMessage options.writeJobOutput options.setupGoals
   return
     CompileResult
       { _compileWarnings = show <$> generatorWarnings,

@@ -24,16 +24,16 @@ data CopyLibDraft = CopyLibDraft
 instance Writable CopyLibDraft where
   write absDstDirPath draft = do
     libsSourceDirAbsPath <- getLibsSourceDirAbsPath
-    let absSrcPath = libsSourceDirAbsPath </> _srcPathInLibsSourceDir draft
+    let absSrcPath = libsSourceDirAbsPath </> draft._srcPathInLibsSourceDir
     createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
     copyFile (SP.fromAbsFile absSrcPath) (SP.fromAbsFile absDraftDstPath)
     where
       absDraftDstPath :: Path' Abs File'
-      absDraftDstPath = absDstDirPath </> _dstPath draft
+      absDraftDstPath = absDstDirPath </> draft._dstPath
 
   getChecksum draft = do
     libsSourceDirAbsPath <- getAbsLibsSourceDirPath
-    let absSrcPath = libsSourceDirAbsPath </> _srcPathInLibsSourceDir draft
+    let absSrcPath = libsSourceDirAbsPath </> draft._srcPathInLibsSourceDir
     checksumFromByteString <$> BS.readFile (SP.fromAbsFile absSrcPath)
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft._dstPath

@@ -40,11 +40,11 @@ instance ToJSON ExtImport where
     object
       [ "kind" .= kindStr,
         "name" .= nameStr,
-        "path" .= showExtImportPathFromProjectDir (path extImport),
-        "alias" .= alias extImport
+        "path" .= showExtImportPathFromProjectDir extImport.path,
+        "alias" .= extImport.alias
       ]
     where
-      (kindStr, nameStr) = case name extImport of
+      (kindStr, nameStr) = case extImport.name of
         ExtImportModule n -> ("default" :: String, n)
         ExtImportField n -> ("named", n)
 
@@ -92,12 +92,12 @@ parseExtImportPath extImportPath = case stripImportPrefix extImportPath of
     stripImportPrefix = stripPrefix extSrcPrefix
 
 showExtImportFromProjectDir :: ExtImport -> String
-showExtImportFromProjectDir extImport = importClause ++ " from \"" ++ showExtImportPathFromProjectDir (path extImport) ++ "\""
+showExtImportFromProjectDir extImport = importClause ++ " from \"" ++ showExtImportPathFromProjectDir extImport.path ++ "\""
   where
-    importClause = case name extImport of
+    importClause = case extImport.name of
       ExtImportModule n -> withAlias n
       ExtImportField n -> "{ " ++ withAlias n ++ " }"
-    withAlias n = case alias extImport of
+    withAlias n = case extImport.alias of
       Just a | a /= n -> n ++ " as " ++ a
       _ -> n
 

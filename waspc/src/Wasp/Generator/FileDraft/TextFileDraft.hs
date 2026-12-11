@@ -22,10 +22,10 @@ data TextFileDraft = TextFileDraft
 instance Writable TextFileDraft where
   write dstDir draft = do
     createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
-    writeFileFromText (SP.fromAbsFile absDraftDstPath) (_content draft)
+    writeFileFromText (SP.fromAbsFile absDraftDstPath) draft._content
     where
-      absDraftDstPath = dstDir </> _dstPath draft
+      absDraftDstPath = dstDir </> draft._dstPath
 
   getChecksum = return . checksumFromText . _content
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft._dstPath

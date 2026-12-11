@@ -47,7 +47,7 @@ instance ToJSON Entity where
     where
       fieldToJSON field =
         object
-          [ "name" .= Psl.Model._name field,
+          [ "name" .= field._name,
             "type" .= generateModelFieldTypeAndModifiers field
           ]
 

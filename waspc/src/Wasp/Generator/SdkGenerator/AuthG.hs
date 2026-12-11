@@ -51,8 +51,8 @@ genAuth spec =
         <++> genOAuthAuth auth
         <++> genEmailAuth auth
   where
-    maybeEmailSender = AS.App.emailSender app
-    maybeAuth = AS.App.auth app
+    maybeEmailSender = app.emailSender
+    maybeAuth = app.auth
     app = getApp spec
 
 genValidationTs :: AS.Auth.Auth -> Generator FileDraft
@@ -72,7 +72,7 @@ genUseAuth auth =
       tmplData
   where
     tmplData = object ["entitiesGetMeDependsOn" .= makeJsArrayFromHaskellList [userEntityName]]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genUserTs :: AS.Auth.Auth -> Generator FileDraft
 genUserTs auth =
@@ -90,7 +90,7 @@ genUserTs auth =
           "identitiesFieldOnAuthEntityName" .= DbAuth.identitiesFieldOnAuthEntityName,
           "enabledProviders" .= AuthProviders.getEnabledAuthProvidersJson auth
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genIndexTs :: AS.Auth.Auth -> Generator FileDraft
 genIndexTs auth =
@@ -119,9 +119,9 @@ genProvidersIndex auth =
         [ "isEmailUserSignupFieldsDefined" .= isJust emailUserSignupFields,
           "isUsernameAndPasswordUserSignupFieldsDefined" .= isJust usernameAndPasswordUserSignupFields
         ]
-    emailUserSignupFields = AS.Auth.email authMethods >>= AS.Auth.userSignupFieldsForEmailAuth
-    usernameAndPasswordUserSignupFields = AS.Auth.usernameAndPassword authMethods >>= AS.Auth.userSignupFieldsForUsernameAuth
-    authMethods = AS.Auth.methods auth
+    emailUserSignupFields = authMethods.email >>= (.userSignupFields)
+    usernameAndPasswordUserSignupFields = authMethods.usernameAndPassword >>= (.userSignupFields)
+    authMethods = auth.methods
 
 genProvidersTypes :: AS.Auth.Auth -> Generator FileDraft
 genProvidersTypes auth =
@@ -136,10 +136,10 @@ genProvidersTypes auth =
           "isEmailUserSignupFieldsDefined" .= isJust emailUserSignupFields,
           "isUsernameAndPasswordUserSignupFieldsDefined" .= isJust usernameAndPasswordUserSignupFields
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
-    emailUserSignupFields = AS.Auth.email authMethods >>= AS.Auth.userSignupFieldsForEmailAuth
-    usernameAndPasswordUserSignupFields = AS.Auth.usernameAndPassword authMethods >>= AS.Auth.userSignupFieldsForUsernameAuth
-    authMethods = AS.Auth.methods auth
+    userEntityName = AS.refName auth.userEntity
+    emailUserSignupFields = authMethods.email >>= (.userSignupFields)
+    usernameAndPasswordUserSignupFields = authMethods.usernameAndPassword >>= (.userSignupFields)
+    authMethods = auth.methods
 
 authDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 authDirInSdkTemplatesDir = [reldir|auth|]

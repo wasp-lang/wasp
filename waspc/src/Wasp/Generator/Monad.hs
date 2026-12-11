@@ -62,7 +62,7 @@ runGenerator generator =
   let (errorOrResult, finalState) =
         runIdentity $
           runStateT (runExceptT (_runGenerator generator)) initialState
-   in (warnings finalState, loggedErrorsOrResult (errorOrResult, errors finalState))
+   in (finalState.warnings, loggedErrorsOrResult (errorOrResult, finalState.errors))
   where
     initialState = GeneratorState {warnings = [], errors = []}
 

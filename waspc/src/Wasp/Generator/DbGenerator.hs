@@ -117,7 +117,7 @@ genPrismaSchema spec = do
     entityToPslModelSchema =
       Psl.Generator.Schema.generateSchemaBlock . Psl.Schema.ModelBlock . AS.Entity.getPslModel
 
-    prismaSchemaAst = AS.prismaSchema spec
+    prismaSchemaAst = spec.prismaSchema
 
 -- | Returns a list of entities that should be included in the Prisma schema.
 -- We put user defined entities as well as inject auth entities into the Prisma schema.
@@ -128,12 +128,12 @@ getEntitiesForPrismaSchema spec = maybe (return userDefinedEntities) (DbAuth.inj
 
     maybeUserEntity :: Maybe AS.Entity.Entity
     maybeUserEntity = do
-      auth <- AS.App.auth $ getApp spec
-      let userEntityName = AS.refName . AS.Auth.userEntity $ auth
+      auth <- (getApp spec).auth
+      let userEntityName = AS.refName auth.userEntity
       find ((== userEntityName) . AS.Entity.getName) userDefinedEntities
 
 genMigrationsDir :: AppSpec -> Generator (Maybe FileDraft)
-genMigrationsDir spec = return $ createCopyDirFileDraft RemoveExistingDstDir genProjectMigrationsDir <$> AS.migrationsDir spec
+genMigrationsDir spec = return $ createCopyDirFileDraft RemoveExistingDstDir genProjectMigrationsDir <$> spec.migrationsDir
   where
     genProjectMigrationsDir = Wasp.Generator.DbGenerator.Common.dbRootDirInGeneratedAppDir </> Wasp.Generator.DbGenerator.Common.dbMigrationsDirInDbRootDir
 

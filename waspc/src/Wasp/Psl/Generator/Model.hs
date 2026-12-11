@@ -14,10 +14,10 @@ generateModelBody (Psl.Model.Body elements) = unlines $ generateWithCtx generate
 
 generateModelElement :: Psl.Model.Element -> PslSource
 generateModelElement (Psl.Model.ElementField field) =
-  Psl.Model._name field
+  field._name
     ++ " "
     ++ generateModelFieldTypeAndModifiers field
-    ++ concatMap ((" " ++) . generateAttribute) (Psl.Model._attrs field)
+    ++ concatMap ((" " ++) . generateAttribute) field._attrs
 generateModelElement (Psl.Model.ElementBlockAttribute attribute) =
   "@" ++ generateAttribute attribute
 
@@ -25,8 +25,8 @@ generateModelElement (Psl.Model.ElementBlockAttribute attribute) =
 -- e.g. "Int", "String?", "Tag[]".
 generateModelFieldTypeAndModifiers :: Psl.Model.Field -> PslSource
 generateModelFieldTypeAndModifiers field =
-  generateModelFieldType (Psl.Model._type field)
-    ++ concatMap generateModelFieldTypeModifier (Psl.Model._typeModifiers field)
+  generateModelFieldType field._type
+    ++ concatMap generateModelFieldTypeModifier field._typeModifiers
 
 generateModelFieldType :: Psl.Model.FieldType -> PslSource
 generateModelFieldType fieldType = case fieldType of

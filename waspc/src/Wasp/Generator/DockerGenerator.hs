@@ -46,7 +46,7 @@ genDockerfile spec = do
             [ "usingPrisma" .= hasEntities spec,
               "dbSchemaFileFromServerDir" .= SP.fromRelFile dbSchemaFileFromServerDir,
               "nodeVersion" .= show (getLowestNodeVersionUserAllows spec),
-              "userDockerfile" .= fromMaybe "" (AS.userDockerfileContents spec)
+              "userDockerfile" .= fromMaybe "" spec.userDockerfileContents
             ]
       )
 
@@ -65,6 +65,6 @@ compileAndRenderDockerfile spec = do
   case generatorResult of
     Left generatorErrors -> return $ Left generatorErrors
     Right (FileDraftTemplateFd draft) -> do
-      content <- compileAndRenderTemplate (TmplFD._srcPathInTmplDir draft) (fromMaybe (object []) (TmplFD._tmplData draft))
+      content <- compileAndRenderTemplate draft._srcPathInTmplDir (fromMaybe (object []) draft._tmplData)
       return $ Right content
     Right _ -> error "Attempted to display Dockerfile, but it was not a Template FileDraft!"

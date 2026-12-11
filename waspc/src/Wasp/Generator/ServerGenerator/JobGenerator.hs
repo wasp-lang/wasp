@@ -48,7 +48,7 @@ genRegisterJob job =
     ( Just $
         object
           [ "jobPerformFn" .= jobPerformFn,
-            "jobExecutorImportPath" .= SP.fromRelFileP (getJobExecutorSdkPackageImportPath (J.executor job)),
+            "jobExecutorImportPath" .= SP.fromRelFileP (getJobExecutorSdkPackageImportPath job.executor),
             "jobDefinition" .= getImportJsonForJobDefinition job.name
           ]
     )
@@ -57,9 +57,8 @@ genRegisterJob job =
     dstFile = jobsDirInServerRootDir </> fromJust (SP.parseRelFile $ job.name ++ ".ts")
 
     jobPerformFn =
-      SJI.extImportToImportJson relPathFromJobsDirToServerSrcDir
-        $ Just
-        $ (J.fn . J.perform) job
+      SJI.extImportToImportJson relPathFromJobsDirToServerSrcDir $
+        Just job.perform.fn
 
     relPathFromJobsDirToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathFromJobsDirToServerSrcDir = [reldirP|../|]

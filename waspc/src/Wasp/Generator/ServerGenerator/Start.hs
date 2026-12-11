@@ -110,17 +110,17 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
     -- what they require of the server.
     takeServerUpdate :: J.Job ServerUpdate
     takeServerUpdate = liftIO $ do
-      atomically $ writeTVar (_isWaitingForCompiles inbox) True
+      atomically $ writeTVar inbox._isWaitingForCompiles True
       atomically $
-        swapTVar (_pendingCompiles inbox) [] >>= \pendingCompiles -> case nonEmpty pendingCompiles of
+        swapTVar inbox._pendingCompiles [] >>= \pendingCompiles -> case nonEmpty pendingCompiles of
           Nothing -> retry
           Just compiles -> do
-            writeTVar (_isWaitingForCompiles inbox) False
+            writeTVar inbox._isWaitingForCompiles False
             return $ serverUpdateFor compiles
 
     waitForFileChangeSince :: UTCTime -> IO ()
     waitForFileChangeSince time =
-      atomically $ readTVar (_lastFileChange inbox) >>= check . (>= Just time)
+      atomically $ readTVar inbox._lastFileChange >>= check . (>= Just time)
 
     runServerProcess :: ProjectRunConfig -> J.Job ()
     runServerProcess projectRunConfig =
@@ -167,14 +167,14 @@ serverEffectOnRunningServer runningServerRunConfig compileRunConfig compileServe
 serverUpdateFor :: NonEmpty CompileOutcome -> ServerUpdate
 serverUpdateFor compiles@(latestCompile :| _) = case latestCompile of
   FailedCompile -> StopServer
-  SuccessfulCompile projectRunConfig changes -> ApplyServerEffect (_compileStartTime changes) projectRunConfig $ maximum $ compileServerEffect <$> compiles
+  SuccessfulCompile projectRunConfig changes -> ApplyServerEffect changes._compileStartTime projectRunConfig $ maximum $ compileServerEffect <$> compiles
   where
     compileServerEffect :: CompileOutcome -> ServerEffect
     compileServerEffect = \case
       -- Handled on its own, a failed compile would have stopped the server, and
       -- the next successful one would have bundled it again.
       FailedCompile -> RebundleAndRestartServer
-      SuccessfulCompile _ changes -> classifyServerEffect (_changedProjectFiles changes) (_changedGeneratedAppPaths changes)
+      SuccessfulCompile _ changes -> classifyServerEffect changes._changedProjectFiles changes._changedGeneratedAppPaths
 
 newServerInbox :: IO ServerInbox
 newServerInbox = ServerInbox <$> newTVarIO [] <*> newTVarIO Nothing <*> newTVarIO False
@@ -182,17 +182,17 @@ newServerInbox = ServerInbox <$> newTVarIO [] <*> newTVarIO Nothing <*> newTVarI
 notifyServer :: ServerInbox -> ServerEvent -> IO ()
 notifyServer inbox = \case
   FilesChanged changeTime ->
-    atomically $ modifyTVar' (_lastFileChange inbox) (max $ Just changeTime)
+    atomically $ modifyTVar' inbox._lastFileChange (max $ Just changeTime)
   Compiled compileOutcome ->
-    atomically $ modifyTVar' (_pendingCompiles inbox) (compileOutcome :)
+    atomically $ modifyTVar' inbox._pendingCompiles (compileOutcome :)
 
 -- | Returns once `startServer` has handled all the compiles it was notified
 -- about, and is waiting for more. For tests, which otherwise couldn't tell when
 -- a compile that changes nothing has been handled.
 waitUntilCompilesHandled :: ServerInbox -> IO ()
 waitUntilCompilesHandled inbox = atomically $ do
-  isWaitingForCompiles <- readTVar $ _isWaitingForCompiles inbox
-  pendingCompiles <- readTVar $ _pendingCompiles inbox
+  isWaitingForCompiles <- readTVar inbox._isWaitingForCompiles
+  pendingCompiles <- readTVar inbox._pendingCompiles
   check $ isWaitingForCompiles && null pendingCompiles
 
 reportServerExit :: ExitCode -> J.Job ()

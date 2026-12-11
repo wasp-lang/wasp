@@ -217,16 +217,16 @@ emptyPackageJson =
 
 withDep :: P.PackageJson -> (DependencyType, (String, String)) -> P.PackageJson
 withDep pkgJson (Runtime, (name, version)) =
-  pkgJson {P.dependencies = M.insert name version (P.dependencies pkgJson)}
+  pkgJson {P.dependencies = M.insert name version pkgJson.dependencies}
 withDep pkgJson (Development, (name, version)) =
-  pkgJson {P.devDependencies = M.insert name version (P.devDependencies pkgJson)}
+  pkgJson {P.devDependencies = M.insert name version pkgJson.devDependencies}
 
 withOverriddenDep :: P.PackageJson -> (String, String) -> P.PackageJson
 withOverriddenDep pkgJson (name, version) =
   pkgJson {P.wasp = Just updatedWaspConfig}
   where
-    existingWaspConfig = fromMaybe emptyWaspConfig $ P.wasp pkgJson
-    existingOverrides = fromMaybe M.empty $ P.overriddenDeps existingWaspConfig
+    existingWaspConfig = fromMaybe emptyWaspConfig pkgJson.wasp
+    existingOverrides = fromMaybe M.empty existingWaspConfig.overriddenDeps
     updatedOverrides = M.insert name version existingOverrides
     updatedWaspConfig = existingWaspConfig {P.overriddenDeps = Just updatedOverrides}
 

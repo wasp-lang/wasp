@@ -57,7 +57,7 @@ runCommand console cmd =
       console.writeRawOutput Stdout "Aborted.\n"
       exitFailure
     Right (Left cmdError) -> do
-      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
+      console.reporter.send $ Msg.Failure cmdError._errorTitle cmdError._errorMsg
       exitFailure
     Right (Right _) -> return ()
 

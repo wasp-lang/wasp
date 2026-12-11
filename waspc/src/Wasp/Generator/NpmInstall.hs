@@ -59,7 +59,7 @@ installNpmDependenciesWithInstallRecord writeOutput spec dstDir = runExceptT $ d
     onLeftThrowError =
       either (\e -> throwError $ GenericGeneratorError $ "npm install failed: " ++ e) pure
 
-    waspProjectDirPath = waspProjectDir spec
+    waspProjectDirPath = spec.waspProjectDir
 
 -- Runs `npm install` in the user's Wasp project directory, which also installs the deps of all of
 -- its npm workspaces (the generated server and the Wasp SDK).

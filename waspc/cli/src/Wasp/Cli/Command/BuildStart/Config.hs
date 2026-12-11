@@ -84,10 +84,10 @@ makeBuildStartConfig appSpec args projectDir' = do
       CommandError
         "No env vars specified"
         $ "You called "
-          ++ styleCode (commandName buildStartArgsParser)
+          ++ styleCode buildStartArgsParser.commandName
           ++ " without specifying any environment variables for the started apps (client and server). This is likely a mistake, as all apps require some env vars: https://wasp.sh/docs/advanced/env-vars.\n\n"
           ++ "To faithfully simulate the production environment, "
-          ++ styleCode (commandName buildStartArgsParser)
+          ++ styleCode buildStartArgsParser.commandName
           ++ " won't automatically read your "
           ++ styleCode ".env"
           ++ " files unless you explicitly tell it.\n"
@@ -96,9 +96,9 @@ makeBuildStartConfig appSpec args projectDir' = do
 dockerImageName :: BuildStartConfig -> String
 dockerImageName config =
   -- Lowercase because Docker image names require it.
-  map toLower $ appUniqueId config <> "-server"
+  map toLower $ config.appUniqueId <> "-server"
 
 dockerContainerName :: BuildStartConfig -> String
 dockerContainerName config =
   -- Lowercase because Docker container names require it.
-  map toLower $ appUniqueId config <> "-server-container"
+  map toLower $ config.appUniqueId <> "-server-container"

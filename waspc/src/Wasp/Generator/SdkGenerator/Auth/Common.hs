@@ -4,4 +4,4 @@ import Data.Maybe (fromMaybe)
 import qualified Wasp.AppSpec.App.Auth as AS.Auth
 
 getOnAuthSucceededRedirectToOrDefault :: AS.Auth.Auth -> String
-getOnAuthSucceededRedirectToOrDefault auth = fromMaybe "/" (AS.Auth.onAuthSucceededRedirectTo auth)
+getOnAuthSucceededRedirectToOrDefault auth = fromMaybe "/" auth.onAuthSucceededRedirectTo

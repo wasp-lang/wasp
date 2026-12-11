@@ -126,9 +126,9 @@ migrateDbForNewProject absWaspProjectDir =
       cliWriteLineC
         $ TextStyle.applyStyles [TextStyle.Yellow]
         $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ _errorTitle commandError
+          ++ commandError._errorTitle
           ++ ": "
-          ++ _errorMsg commandError
+          ++ commandError._errorMsg
           ++ "\n"
       return False
 

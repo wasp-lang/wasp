@@ -55,7 +55,7 @@ writeWebAppCode spec dstDir sendMessage writeJobOutput setupGoals = do
         Left generatorErrors -> return (generatorWarnings, toList generatorErrors, [])
         Right fileDrafts -> do
           changedGeneratedAppPaths <- synchronizeFileDraftsWithDisk dstDir fileDrafts
-          WaspInfo.persist dstDir $ AS.buildType spec
+          WaspInfo.persist dstDir spec.buildType
           (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir sendMessage writeJobOutput
           return (generatorWarnings ++ setupGeneratorWarnings, setupGeneratorErrors, changedGeneratedAppPaths)
 
@@ -80,4 +80,4 @@ warnOverriddenDeps spec =
         ++ "\". You are using an unsupported version. "
         ++ "Wasp cannot guarantee compatibility."
   where
-    overriddenDepNames = D.name <$> PJ.getOverriddenDeps (AS.packageJson spec)
+    overriddenDepNames = D.name <$> PJ.getOverriddenDeps spec.packageJson

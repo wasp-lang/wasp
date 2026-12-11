@@ -139,8 +139,8 @@ makeAuthEntity userEntityIdField userEntity = case Psl.Parser.Model.parseBody au
     sessionsFieldOnAuthEntityNameText = T.pack sessionsFieldOnAuthEntityName
     sessionEntityNameText = T.pack sessionEntityName
 
-    userEntityIdTypeText = T.pack $ show . Psl.Model._type $ userEntityIdField
-    userEntityIdFieldName = T.pack $ Psl.Model._name userEntityIdField
+    userEntityIdTypeText = T.pack $ show userEntityIdField._type
+    userEntityIdFieldName = T.pack userEntityIdField._name
     userEntityIdFieldAttributesText = T.pack $ makeUserEntityIdFieldAttributes userEntityIdField
 
 makeUserEntityIdFieldAttributes :: Psl.Model.Field -> String
@@ -148,7 +148,7 @@ makeUserEntityIdFieldAttributes field = unwords attrs
   where
     attrs = waspDefinedAttrs ++ (Psl.Generator.Attribute.generateAttribute <$> userDefinedNativeDbTypeAttributes)
     waspDefinedAttrs = ["@unique"]
-    userDefinedNativeDbTypeAttributes = filter Psl.Attribute.isNativeDbTypeAttr $ Psl.Model._attrs field
+    userDefinedNativeDbTypeAttributes = filter Psl.Attribute.isNativeDbTypeAttr field._attrs
 
 makeSessionEntity :: Generator AS.Entity.Entity
 makeSessionEntity = case Psl.Parser.Model.parseBody sessionEntityPslBody of

@@ -56,7 +56,7 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
             "Then you can try creating your project again."
           ]
 
-    releasesUrl = intercalate "/" ["https://github.com", _repoOwner ghRepoRef, _repoName ghRepoRef, "releases"]
+    releasesUrl = intercalate "/" ["https://github.com", ghRepoRef._repoOwner, ghRepoRef._repoName, "releases"]
 
     templateName = show newProjectDescription.template
     absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

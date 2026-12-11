@@ -34,7 +34,7 @@ displayName = _displayName
 -- Generates the string used in JS e.g. ["profile"] list in Haskell becomes "[\"profile\"]"
 -- string which can be outputted in JS code verbatim.
 scopeStr :: OAuthAuthProvider -> String
-scopeStr oai = makeJsArrayFromHaskellList $ _requiredScope oai
+scopeStr oai = makeJsArrayFromHaskellList oai._requiredScope
 
 clientOAuthCallbackPath :: String
 clientOAuthCallbackPath = "/oauth/callback"

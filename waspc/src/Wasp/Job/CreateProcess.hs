@@ -59,7 +59,7 @@ asCreateProcess cjp = do
   let fullEnv = cjp.envVars `Env.addEnvVarsOverride` (searchPathEnvVars `Env.addEnvVarsOverride` inheritedEnv)
   pure $
     (P.proc bin cjp.args)
-      { P.cwd = SP.fromAbsDir <$> cwd cjp,
+      { P.cwd = SP.fromAbsDir <$> cjp.cwd,
         P.env = Just fullEnv,
         P.std_in =
           if cjp.interactive

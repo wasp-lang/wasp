@@ -171,7 +171,7 @@ genEntitiesAndServerTypesDirs spec =
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
-    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> AS.App.auth (AS.Valid.getApp spec)
+    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> (AS.Valid.getApp spec).auth
 
 genPackageJson :: AppSpec -> Generator FileDraft
 genPackageJson spec = do
@@ -310,7 +310,7 @@ genServerDbClient spec = do
       [relfile|server/dbClient.ts|]
       tmplData
   where
-    maybePrismaSetupFn = AS.App.db app >>= AS.Db.prismaSetupFn
+    maybePrismaSetupFn = app.db >>= AS.Db.prismaSetupFn
     app = getApp spec
 
 -- | Declares only those virtual user modules that are used by the SDK.
