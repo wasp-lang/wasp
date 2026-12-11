@@ -9,7 +9,7 @@ import Control.Monad.Except (ExceptT (..), runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Data (Typeable)
 import Data.Either (fromRight)
-import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
+import Wasp.Cli.Command (Command, Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Node.PackageManager
   ( PackageManager,
@@ -60,12 +60,12 @@ validateNodeAndPackageManager :: Either UnsupportedPackageManager PackageManager
 validateNodeAndPackageManager = \case
   Left unsupportedPackageManager ->
     throwError
-      $ CommandError "Unsupported package manager"
+      $ singleProblemError "Unsupported package manager"
       $ getUnsupportedPackageManagerErrorMessage unsupportedPackageManager
   Right packageManager ->
     liftIO (runExceptT $ mapM_ ExceptT $ getVersionChecks packageManager) >>= \case
       Left errorMsg ->
-        throwError $ CommandError "Node.js or package manager requirement not met" errorMsg
+        throwError $ singleProblemError "Node.js or package manager requirement not met" errorMsg
       Right () -> return packageManager
   where
     getVersionChecks packageManager =

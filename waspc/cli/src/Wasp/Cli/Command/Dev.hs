@@ -10,9 +10,9 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, makeCompileError, reportSuccessfulCompile, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -20,7 +20,6 @@ import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
@@ -104,7 +103,7 @@ dev = withArguments devArgsParser $ \args ->
       case watchOrStartResult of
         Left () -> error "This should never happen, listening for file changes should never end but it did."
         Right startResult -> case startResult of
-          Left startError -> throwError $ CommandError "Start failed" startError
+          Left startError -> throwError $ singleProblemError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
@@ -141,9 +140,7 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
     setWatcherStatus projectLock Compiling
   Recompiled compileStartTime changedProjectFiles compileResult -> do
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        notifyRecompileOutcome warnings maybeStatusMessage watcherStatus compileOutcome = do
-          reportCompilationResult console.reporter (warnings, errors)
-          mapM_ console.reporter.send maybeStatusMessage
+        notifyRecompileOutcome warnings watcherStatus compileOutcome = do
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
@@ -158,16 +155,20 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
                   _changedProjectFiles = changedProjectFiles,
                   _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
                 }
+        reportSuccessfulCompile console.reporter warnings
         notifyRecompileOutcome
           warnings
-          -- The watcher says that the recompile succeeded, when its task ends.
-          Nothing
           UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-      Left _ ->
+      Left _ -> do
+        -- The command carries on, so the error is reported here and not thrown.
+        --
+        -- TODO: Review before merging. This runs inside the watcher's task, so
+        -- the errors come before the task's "failed" line. `wasp compile` shows
+        -- them after it.
+        reportCommandError console.reporter $ makeCompileError errors compileWarnings
         notifyRecompileOutcome
           compileWarnings
-          (Just $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           CompilationFailed
           ServerGenerator.Start.FailedCompile
 

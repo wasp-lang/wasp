@@ -10,7 +10,7 @@ import Data.List (intercalate)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, runCommand, runCommandSilently)
+import Wasp.Cli.Command (Command, getConsole, runCommand, runCommandSilently, singleProblemError)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -156,7 +156,7 @@ setDefaultCliEnvVars = do
       ]
 
 throwUnknownCommandError :: [String] -> String -> Command a
-throwUnknownCommandError unknownArgs helpCommand = throwError $ CommandError errorTitle errorMessage
+throwUnknownCommandError unknownArgs helpCommand = throwError $ singleProblemError errorTitle errorMessage
   where
     errorTitle = "Unknown command `" ++ unwords unknownArgs ++ "`"
     errorMessage = "Run `" ++ helpCommand ++ "` to see the available commands."
