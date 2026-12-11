@@ -10,8 +10,10 @@ import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..))
+import qualified Wasp.Cli.DevStatus as DevStatus
 import qualified Wasp.Cli.ProjectLock as ProjectLock
-import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
+import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId)
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Message as Msg
 import Wasp.Util (secondsToMicroSeconds)
@@ -72,14 +74,19 @@ data EnsureCompileResult
 
 attemptEnsureCompile :: CompileOptions -> Command EnsureCompileResult
 attemptEnsureCompile options =
-  ProjectLock.acquire Nothing $ \case
+  ProjectLock.acquire $ \case
     Right _ -> GeneratedAppUpToDate . snd <$> compileWithOptions options
-    Left (Just ProjectLockData {pid, watcherStatus = Just UpToDate}) -> do
-      cliSendMessageC $ makeCompilationSkippedInfo pid
-      GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
-    Left (Just ProjectLockData {pid, watcherStatus = Just CompilationFailed}) ->
-      throwError $ makeCompilationFailedError pid
-    Left maybeProjectLockData -> return $ ProjectBusy $ (.pid) <$> maybeProjectLockData
+    Left maybeLockHolder ->
+      DevStatus.readDevStatus >>= \case
+        Just DevStatus {pid, generatedApp = UpToDate} -> do
+          cliSendMessageC $ makeCompilationSkippedInfo pid
+          GeneratedAppUpToDate <$> analyzeWithOptions options.waspProjectDir options
+        Just DevStatus {pid, generatedApp = CompilationFailed} ->
+          throwError $ makeCompilationFailedError pid
+        Just DevStatus {pid, generatedApp = Compiling} ->
+          return $ ProjectBusy $ Just pid
+        Nothing ->
+          return $ ProjectBusy $ (.pid) <$> maybeLockHolder
   where
     makeCompilationSkippedInfo pid =
       Msg.Info $
