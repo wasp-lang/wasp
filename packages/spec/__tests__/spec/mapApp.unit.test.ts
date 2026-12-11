@@ -1107,6 +1107,19 @@ describe("mapMcp", () => {
     ).toThrow();
   });
 
+  test("maps rateLimit: false to a disabled rate limit", () => {
+    const mcp = {
+      ...Fixtures.getMcpConfig("minimal"),
+      rateLimit: false as const,
+    };
+    const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
+    expect(AppSpecMapper.mapMcp(mcp, ctx).rateLimit).toStrictEqual({
+      enabled: false,
+      windowMs: undefined,
+      max: undefined,
+    });
+  });
+
   function testMapMcp(mcp: WaspSpec.Mcp): void {
     const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
     expect(AppSpecMapper.mapMcp(mcp, ctx)).toStrictEqual({
@@ -1120,6 +1133,16 @@ describe("mapMcp", () => {
       scopes: mcp.scopes && AppSpecMapper.mapMcpScopes(mcp.scopes),
       initialScopes: mcp.initialScopes,
       insufficientScope: mcp.insufficientScope,
+      rateLimit:
+        mcp.rateLimit === undefined
+          ? undefined
+          : mcp.rateLimit === false
+            ? { enabled: false, windowMs: undefined, max: undefined }
+            : {
+                enabled: true,
+                windowMs: mcp.rateLimit.windowMs,
+                max: mcp.rateLimit.max,
+              },
     } satisfies AppSpec.Mcp);
   }
 });

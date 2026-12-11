@@ -73,6 +73,7 @@ genMcpIndex spec mcp auth =
           "confirmPathLiteral" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
           "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
           "initialScopesLiteral" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
+          "rateLimitJson" .= (encodeJson . rateLimitJson <$> AS.Mcp.rateLimit mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
@@ -112,6 +113,15 @@ toolData (op, tool) =
 
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]
+
+-- | Only the numbers the app set: the lib owns the defaults.
+rateLimitJson :: AS.Mcp.McpRateLimit -> Aeson.Value
+rateLimitJson limit
+  | not (AS.Mcp.enabled limit) = Aeson.Bool False
+  | otherwise =
+      object $
+        ["windowMs" .= windowMs | Just windowMs <- [AS.Mcp.windowMs limit]]
+          ++ ["max" .= max' | Just max' <- [AS.Mcp.max limit]]
 
 -- | A JS object literal of the scopes, keeping their declaration order (the
 -- consent screen's checkbox order), which an Aeson object wouldn't.

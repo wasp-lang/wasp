@@ -44,6 +44,7 @@ export default app({
     },
     // Clients start read-only and ask for tasks:write when they need it.
     initialScopes: ["tasks:read"],
+    rateLimit: { max: 50 },
   },
   spec: [
     route("RootRoute", "/", page(MainPage)),

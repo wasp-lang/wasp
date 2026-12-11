@@ -14,7 +14,7 @@ import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile)
 
 -- | An app with the experimental MCP feature: `app.mcp` with scopes,
--- initialScopes and confirmations; tools from `expose.mcp` on
+-- initialScopes, confirmations and a rate limit; tools from `expose.mcp` on
 -- queries and actions (one destructive, with `describe`), and an MCP-only
 -- query (`expose.client: false`). Wasp adds the MCP
 -- models to the Prisma schema.
@@ -86,6 +86,7 @@ waspMcpSnapshotTest =
             },
             // Clients start read-only and ask for tasks:write when they need it.
             initialScopes: ["tasks:read"],
+            rateLimit: { max: 50 },
           },
           spec: [
             route("RootRoute", "/", page(MainPage)),

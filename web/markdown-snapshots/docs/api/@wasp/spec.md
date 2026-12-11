@@ -2409,6 +2409,18 @@ A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
 "stepUp"
 ```
 
+##### rateLimit?
+
+> `optional` **rateLimit?**: `false` | { `max?`: `number`; `windowMs?`: `number`; }
+
+Limits each connection's requests, so one runaway agent can't overload the app. Each server instance counts in its own memory. `false` turns it off.
+
+###### Default
+
+```ts
+{ windowMs: 60000, max: 120 }
+```
+
 ##### scopes?
 
 > `optional` **scopes?**: `Record`<`string`, [`McpScope`](#mcpscope)>

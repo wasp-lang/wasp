@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "rate-limiter-flexible": "11.5.0",
     "request-filtering-agent": "3.3.1"
   },
   "devDependencies": {

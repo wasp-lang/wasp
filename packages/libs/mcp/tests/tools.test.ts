@@ -342,3 +342,32 @@ describe("insufficient scope", () => {
     expect(await toolNames()).toEqual(["create_note", "whoami"]);
   });
 });
+
+describe("rate limiting", () => {
+  it("answers 429 with Retry-After per connection", async () => {
+    const app = createTestApp({ rateLimit: { windowMs: 60_000, max: 2 } });
+    const { access_token } = await app.authorize("u1");
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    const limited = await app.rawCall(access_token, "list_notes");
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+    // Another connection isn't affected.
+    const other = await app.authorize("u2");
+    expect((await app.rawCall(other.access_token, "list_notes")).status).toBe(
+      200,
+    );
+  });
+  it("fills in the number the app left out", async () => {
+    const app = createTestApp({ rateLimit: { max: 1 } });
+    const { access_token } = await app.authorize("u1");
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    const limited = await app.rawCall(access_token, "list_notes");
+    expect(limited.status).toBe(429);
+    // The default window is a minute.
+    const retryAfter = Number(limited.headers.get("Retry-After"));
+    expect(retryAfter).toBeGreaterThan(50);
+    expect(retryAfter).toBeLessThanOrEqual(60);
+  });
+});
