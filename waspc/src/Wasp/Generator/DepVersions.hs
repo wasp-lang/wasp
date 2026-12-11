@@ -46,7 +46,7 @@ reactDomTypesVersionRange :: SV.Range
 reactDomTypesVersionRange = [SV.r|^19.2.3|]
 
 reactRouterVersionRange :: SV.Range
-reactRouterVersionRange = [SV.r|^8.0.1|]
+reactRouterVersionRange = [SV.r|^8.5.3|]
 
 reactQueryVersionRange :: SV.Range
 reactQueryVersionRange = [SV.r|~4.42.0|]

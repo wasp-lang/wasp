@@ -1,7 +1,6 @@
 module Wasp.Generator.SdkGenerator.Server.EmailSenderG
   ( genEmailSenderApi,
     depsRequiredByEmail,
-    devDepsRequiredByEmail,
   )
 where
 
@@ -106,9 +105,6 @@ genEmailSenderProviderSetupFn emailSender =
 
 depsRequiredByEmail :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByEmail spec = maybeToList $ getEmailSenderProvider spec >>= Providers.npmDependency
-
-devDepsRequiredByEmail :: AppSpec -> [Npm.Dependency.Dependency]
-devDepsRequiredByEmail spec = maybeToList $ getEmailSenderProvider spec >>= Providers.npmDevDependency
 
 getEmailSenderProvider :: AppSpec -> Maybe Providers.EmailSenderProvider
 getEmailSenderProvider spec = Providers.getEmailSenderProvider <$> (AS.App.emailSender . getApp $ spec)

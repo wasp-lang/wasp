@@ -5,7 +5,7 @@
     "@wasp/lib-sdk-core": "file:../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz",
     "@wasp/lib-test-utils": "file:../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz",
     "@wasp/lib-vite-ssr": "file:../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz",
-    "cookie-parser": "~1.4.6",
+    "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "~5.1.0",
@@ -21,7 +21,7 @@
     "@types/express-serve-static-core": "^5.0.0",
     "@types/node": "^26.0.0",
     "nf3": "0.4.2",
-    "rollup": "^4.9.6",
+    "rollup": "^4.69.3",
     "rollup-plugin-esbuild": "^6.1.1",
     "typescript": "6.0.3"
   },

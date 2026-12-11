@@ -82,5 +82,5 @@ genClientEnvSchema spec = return $ mkTmplFdWithData tmplPath tmplData
 depsRequiredByEnvValidation :: [Npm.Dependency.Dependency]
 depsRequiredByEnvValidation =
   Npm.Dependency.fromList
-    [ ("zod", "^4.3.6")
+    [ ("zod", "^4.6.7")
     ]
