@@ -10,7 +10,6 @@ where
 import Data.Aeson (object, (.=))
 import qualified Data.Aeson as Aeson
 import qualified Data.Aeson.Text as Aeson.Text
-import Data.List (intercalate)
 import Data.Maybe (fromMaybe)
 import qualified Data.Text.Lazy as TL
 import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
@@ -74,7 +73,7 @@ genMcpIndex spec mcp auth =
           "confirmPathLiteral" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
           "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
           "initialScopesLiteral" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
-          "rateLimitLiteral" .= (rateLimitLiteral <$> AS.Mcp.rateLimit mcp),
+          "rateLimitJson" .= (encodeJson . rateLimitJson <$> AS.Mcp.rateLimit mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
@@ -116,18 +115,13 @@ relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]
 
 -- | Only the numbers the app set: the lib owns the defaults.
-rateLimitLiteral :: AS.Mcp.McpRateLimit -> String
-rateLimitLiteral limit
-  | not (AS.Mcp.enabled limit) = "false"
-  | otherwise = "{ " ++ intercalate ", " setFields ++ " }"
-  where
-    setFields =
-      [ name ++ ": " ++ show value
-      | (name, Just value) <-
-          [ ("windowMs", AS.Mcp.windowMs limit),
-            ("max", AS.Mcp.max limit)
-          ]
-      ]
+rateLimitJson :: AS.Mcp.McpRateLimit -> Aeson.Value
+rateLimitJson limit
+  | not (AS.Mcp.enabled limit) = Aeson.Bool False
+  | otherwise =
+      object $
+        ["windowMs" .= windowMs | Just windowMs <- [AS.Mcp.windowMs limit]]
+          ++ ["max" .= max' | Just max' <- [AS.Mcp.max limit]]
 
 -- | A JS object literal of the scopes, keeping their declaration order (the
 -- consent screen's checkbox order), which an Aeson object wouldn't.
