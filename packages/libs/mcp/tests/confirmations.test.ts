@@ -71,7 +71,7 @@ describe("without confirmation", () => {
   });
 });
 
-describe("the confirm link (any client)", () => {
+describe("the confirm link", () => {
   it("returns a link, runs the tool when the user approves, and reports the result once", async () => {
     const { app } = setup();
     const { call } = await connect(app);
