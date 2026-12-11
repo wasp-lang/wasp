@@ -73,6 +73,19 @@ export const routes = {
         options?.hash
       ),
   },
+  ConnectionsRoute: {
+    to: "/connections",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/connections",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
 } as const;
 
 // PRIVATE API
