@@ -19,6 +19,7 @@ import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
 import qualified Wasp.SemanticVersion as SV
 import Wasp.Util (indent, trim)
+import Wasp.Util.TextStyle (styleCode)
 
 -- | Wasp supports any node version equal or greater to this version.
 -- | We usually keep this one equal to the latest LTS.
@@ -85,9 +86,9 @@ getToolVersionFromCommandOutput commandName commandArgs = do
 
     wrapParseErrorMessage parseErr =
       unlines
-        [ "Couldn't read a version from the output of `" ++ fullCommand ++ "`.",
+        [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
           indent 2 $ trim parseErr,
-          "Make sure the `" ++ commandName ++ "` in your PATH is a working installation."
+          "Make sure the " ++ styleCode commandName ++ " in your PATH is a working installation."
         ]
 
     fullCommand = unwords $ commandName : commandArgs
@@ -104,19 +105,19 @@ readCommandOutput commandName commandArgs = do
     Right (ExitSuccess, stdout, _) -> Right stdout
   where
     makeIOErrorMessage ioErr
-      | isDoesNotExistError ioErr = "`" ++ fullCommand ++ "` command not found!"
+      | isDoesNotExistError ioErr = styleCode fullCommand ++ " command not found!"
       | otherwise = show ioErr
 
     wrapCommandIOErrorMessage innerErr =
       unlines
-        [ "Running `" ++ fullCommand ++ "` failed.",
+        [ "Running " ++ styleCode fullCommand ++ " failed.",
           indent 2 innerErr,
-          "Make sure you have `" ++ commandName ++ "` installed and in your PATH."
+          "Make sure you have " ++ styleCode commandName ++ " installed and in your PATH."
         ]
 
     wrapCommandExitCodeErrorMessage exitCode commandErr =
       unlines
-        [ "Running `" ++ fullCommand ++ "` failed (exit code " ++ show exitCode ++ "):",
+        [ "Running " ++ styleCode fullCommand ++ " failed (exit code " ++ show exitCode ++ "):",
           indent 2 commandErr
         ]
 
