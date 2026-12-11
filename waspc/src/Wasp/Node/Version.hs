@@ -86,9 +86,9 @@ getToolVersionFromCommandOutput commandName commandArgs = do
 
     wrapParseErrorMessage parseErr =
       unlines
-        [ "Couldn't read a version from the output of `" ++ fullCommand ++ "`.",
+        [ "Couldn't read a version from the output of " ++ styleCode fullCommand ++ ".",
           indent 2 parseErr,
-          "Make sure the `" ++ commandName ++ "` in your PATH is a working installation."
+          "Make sure the " ++ styleCode commandName ++ " in your PATH is a working installation."
         ]
 
     fullCommand = unwords $ commandName : commandArgs
