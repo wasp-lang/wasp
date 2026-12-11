@@ -4,8 +4,9 @@ import Control.Exception (ErrorCall (..), try)
 import StrongPath (relfile, (</>))
 import qualified StrongPath as SP
 import System.Directory (doesFileExist)
+import System.IO (readFile')
 import Test.Hspec
-import Wasp.Cli.FileLock (isFileLockHeld, withFileLock)
+import Wasp.Cli.FileLock (isFileLockHeld, overwriteLockedFile, tryWithFileLock, withFileLock)
 import Wasp.Cli.FileSystem (withTempDir)
 
 spec_FileLock :: Spec
@@ -33,3 +34,21 @@ spec_FileLock = do
           Left (ErrorCall _) -> return ()
           Right () -> expectationFailure "Expected action to throw"
         isFileLockHeld lockFilePath `shouldReturn` False
+
+  describe "tryWithFileLock" $ do
+    it "acquires an unlocked file and releases it on exit" $
+      withTempDir $ \tempDir -> do
+        let lockFilePath = tempDir </> [relfile|.test.lock|]
+        tryWithFileLock lockFilePath $ \case
+          Just _ -> doesFileExist (SP.fromAbsFile lockFilePath) `shouldReturn` True
+          Nothing -> expectationFailure "Expected to acquire file lock"
+        isFileLockHeld lockFilePath `shouldReturn` False
+
+  describe "overwriteLockedFile" $ do
+    it "truncates the file before writing so shorter content leaves no trailing bytes" $
+      withTempDir $ \tempDir -> do
+        let lockFilePath = tempDir </> [relfile|.test.lock|]
+        withFileLock lockFilePath $ \fileLock -> do
+          overwriteLockedFile fileLock "longer-initial-content"
+          overwriteLockedFile fileLock "short"
+        readFile' (SP.fromAbsFile lockFilePath) `shouldReturn` "short"
