@@ -141,9 +141,9 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
     setWatcherStatus projectLock Compiling
   Recompiled compileStartTime changedProjectFiles compileResult -> do
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
+        notifyRecompileOutcome warnings maybeStatusMessage watcherStatus compileOutcome = do
           reportCompilationResult console.reporter (warnings, errors)
-          console.reporter.send statusMessage
+          mapM_ console.reporter.send maybeStatusMessage
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
@@ -160,13 +160,14 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
                 }
         notifyRecompileOutcome
           warnings
-          (Msg.Success "Recompilation on file change succeeded.")
+          -- The watcher says that the recompile succeeded, when its task ends.
+          Nothing
           UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ ->
         notifyRecompileOutcome
           compileWarnings
-          (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          (Just $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           CompilationFailed
           ServerGenerator.Start.FailedCompile
 
