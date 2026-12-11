@@ -8,7 +8,8 @@ module Wasp.Project
     CompileError,
     CompileWarning,
     analyzeWaspProject,
-    warnIfDbNeedsMigration,
+    checkDbMigrationStatus,
+    dbMigrationWarnings,
     compileAndRenderDockerfile,
   )
 where
@@ -23,6 +24,7 @@ import qualified Wasp.AppSpec as AS
 import Wasp.CompileOptions (CompileOptions (sendMessage, setupGoals, writeJobOutput))
 import qualified Wasp.Generator as Generator
 import qualified Wasp.Generator.DbGenerator as DbGenerator
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus, dbMigrationWarning)
 import qualified Wasp.Generator.DockerGenerator as DockerGenerator
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import Wasp.Project.Analyze (analyzeWaspProject)
@@ -79,12 +81,19 @@ generateCode appSpec outDir options = do
         _compileChangedGeneratedAppPaths = changedGeneratedAppPaths
       }
 
--- | Warns if the dev database needs a migration.
+-- | Checks whether the dev database needs a migration.
 -- Needs 'PrismaCliReady'.
-warnIfDbNeedsMigration :: WriteOutput -> AS.AppSpec -> Path' Abs (Dir Generator.GeneratedAppDir) -> IO [CompileWarning]
-warnIfDbNeedsMigration writeOutput appSpec outDir = do
+checkDbMigrationStatus ::
+  WriteOutput ->
+  AS.AppSpec ->
+  Path' Abs (Dir Generator.GeneratedAppDir) ->
+  IO DbMigrationStatus
+checkDbMigrationStatus writeOutput appSpec outDir = do
   envVars <- devDatabaseEnvVars <$> findDevDatabaseUrl appSpec
-  map show . maybeToList <$> DbGenerator.warnIfDbNeedsMigration writeOutput envVars appSpec outDir
+  DbGenerator.checkDbMigrationStatus writeOutput envVars appSpec outDir
+
+dbMigrationWarnings :: DbMigrationStatus -> [CompileWarning]
+dbMigrationWarnings = map show . maybeToList . dbMigrationWarning
 
 compileAndRenderDockerfile :: Path' Abs (Dir WaspProjectDir) -> CompileOptions -> IO (Either [CompileError] Text)
 compileAndRenderDockerfile waspDir compileOptions = do
