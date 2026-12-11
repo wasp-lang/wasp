@@ -34,7 +34,7 @@ generateFromJsonInstanceForDecl = do
         --     <caseMatches[0]>
         --     <caseMatches[1]>
         --     ...
-        --     <defultCaseMatch>
+        --     <defaultCaseMatch>
         $( pure $
              CaseE
                (VarE (mkName "declType"))

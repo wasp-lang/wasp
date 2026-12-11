@@ -70,7 +70,7 @@ analyzeWaspTsFile compileOptions prismaSchemaAst waspFilePath = do
 data SpecResultFile
 
 -- | Gives each analysis its own result file, so analyses running at the same
--- time (e.g. `wasp show spec` next to `wasp start`) don't conflict. The file
+-- time (e.g. `wasp show spec` next to `wasp dev`) don't conflict. The file
 -- is deleted afterwards.
 withSpecResultFile :: CompileOptions -> (Path' Abs (File SpecResultFile) -> IO a) -> IO a
 withSpecResultFile compileOptions action =
@@ -102,7 +102,7 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
   -- `npx` requires the bin file to be executable, and `cabal install`
   -- strips executable permissions from data files.
   runExitCode <-
-    Job.run
+    Job.run compileOptions.writeJobOutput
       $ Job.prefixWith Job.Wasp
       $ Job.fromProc
       $ Job.addEnvVarsOverride

@@ -6,12 +6,12 @@ import qualified Control.Exception as E
 import Control.Monad (void)
 import Data.Char (isSpace)
 import Data.List (intercalate)
+import Data.String (fromString)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
 import qualified System.Environment as Env
 import System.Exit (exitFailure)
-import System.IO (BufferMode (LineBuffering), hPutStrLn, hSetBuffering, stderr, stdout)
-import Wasp.Cli.Command (runCommand)
+import Wasp.Cli.Command (Command, runCommand)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
@@ -23,33 +23,39 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTem
 import qualified Wasp.Cli.Command.Db.Migrate as Command.Db.Migrate
 import qualified Wasp.Cli.Command.Db.Reset as Command.Db.Reset
 import qualified Wasp.Cli.Command.Db.Seed as Command.Db.Seed
+import qualified Wasp.Cli.Command.Db.Start as Command.Db.Start
 import qualified Wasp.Cli.Command.Db.Studio as Command.Db.Studio
 import Wasp.Cli.Command.Deploy (deploy)
 import Wasp.Cli.Command.Deps (deps)
+import Wasp.Cli.Command.Dev (dev)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
+import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
-import Wasp.Cli.Command.Start (start)
-import qualified Wasp.Cli.Command.Start.Db as Command.Start.Db
 import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
+import Wasp.Cli.Console (Console (..), initConsole)
+import Wasp.Cli.Shell (newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
+import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
+import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
 import qualified Wasp.Util.TextStyle as TextStyle
 import Wasp.Version (waspVersion)
 
 main :: IO ()
-main = withUtf8 . (`E.catch` handleInternalErrors) $ do
-  -- If we don't explicitly set line buffering, the output gets block-buffered
-  -- when stdout is not a terminal (e.g. redirected to a file or another program),
-  -- so messages from long-running commands don't show up until the command exits.
-  hSetBuffering stdout LineBuffering
+main = withUtf8 $ do
+  shell <- newStdShell
+  console <- initConsole shell
+  runWaspCli console `E.catch` handleInternalErrors console
 
+runWaspCli :: Console -> IO ()
+runWaspCli console = do
   -- So that Wasp also cleans up after itself (e.g. stops the processes it
   -- started) when it's stopped with SIGTERM (process managers, `kill`) or
   -- SIGHUP (closed terminal), and not only with Ctrl+C.
@@ -59,8 +65,8 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
   let commandCall = case args of
         [helpArg] | isHelpArg helpArg -> Command.Call.Help
         ("new" : newArgs) -> Command.Call.New newArgs
-        ("start" : "db" : startDbArgs) -> Command.Call.StartDb startDbArgs
-        ("start" : startArgs) -> Command.Call.Start startArgs
+        ("dev" : devArgs) -> Command.Call.Dev devArgs
+        ("start" : startArgs) -> Command.Call.DeprecatedStart startArgs
         ["clean"] -> Command.Call.Clean
         ["install"] -> Command.Call.Install
         ["compile"] -> Command.Call.Compile
@@ -81,35 +87,36 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
         ("deploy" : deployArgs) -> Command.Call.Deploy deployArgs
         _unknownCommand -> Command.Call.Unknown args
 
-  telemetryThread <- Async.async $ runCommand $ Telemetry.considerSendingData commandCall
+  telemetryThread <- Async.async $ runCommand console $ Telemetry.considerSendingData commandCall
 
   setDefaultCliEnvVars
 
   case commandCall of
-    Command.Call.New newArgs -> runCommand $ createNewProject newArgs
-    Command.Call.Start startArgs -> runCommand $ start startArgs
-    Command.Call.StartDb startDbArgs -> runCommand $ Command.Start.Db.start startDbArgs
-    Command.Call.Clean -> runCommand clean
-    Command.Call.Install -> runCommand install
-    Command.Call.Compile -> runCommand compileCommand
-    Command.Call.Db dbArgs -> dbCli dbArgs
-    Command.Call.Version -> printVersion
-    Command.Call.Doctor -> doctor
-    Command.Call.Studio studioArgs -> runCommand $ studio studioArgs
-    Command.Call.Uninstall uninstallArgs -> runCommand $ uninstall uninstallArgs
-    Command.Call.Build -> runCommand build
-    Command.Call.BuildStart buildStartArgs -> runCommand $ buildStart buildStartArgs
-    Command.Call.Telemetry -> runCommand Telemetry.telemetry
-    Command.Call.Deps -> runCommand deps
-    Command.Call.Dockerfile -> runCommand printDockerfile
-    Command.Call.Show showArgs -> runCommand $ showCommand showArgs
-    Command.Call.News -> runCommand news
-    Command.Call.PrintBashCompletionInstruction -> runCommand printBashCompletionInstruction
-    Command.Call.BashCompletionListCommands -> runCommand bashCompletion
-    Command.Call.Deploy deployArgs -> runCommand $ deploy deployArgs
-    Command.Call.Help -> printUsage
-    Command.Call.Unknown _ -> printUsage >> exitFailure
-  -- If sending of telemetry data is still not done 1 second since commmand finished, abort it.
+    Command.Call.New newArgs -> runCommand console $ createNewProject newArgs
+    Command.Call.Dev devArgs -> runCommand console $ dev devArgs
+    Command.Call.DeprecatedStart startArgs ->
+      runCommand console $ warnDeprecatedCommand "wasp start" "wasp dev" >> dev startArgs
+    Command.Call.Clean -> runCommand console clean
+    Command.Call.Install -> runCommand console install
+    Command.Call.Compile -> runCommand console compileCommand
+    Command.Call.Db dbArgs -> dbCli console dbArgs
+    Command.Call.Version -> runCommand console printVersion
+    Command.Call.Doctor -> runCommand console doctor
+    Command.Call.Studio studioArgs -> runCommand console $ studio studioArgs
+    Command.Call.Uninstall uninstallArgs -> runCommand console $ uninstall uninstallArgs
+    Command.Call.Build -> runCommand console build
+    Command.Call.BuildStart buildStartArgs -> runCommand console $ buildStart buildStartArgs
+    Command.Call.Telemetry -> runCommand console Telemetry.telemetry
+    Command.Call.Deps -> runCommand console deps
+    Command.Call.Dockerfile -> runCommand console printDockerfile
+    Command.Call.Show showArgs -> runCommand console $ showCommand showArgs
+    Command.Call.News -> runCommand console news
+    Command.Call.PrintBashCompletionInstruction -> runCommand console printBashCompletionInstruction
+    Command.Call.BashCompletionListCommands -> runCommand console bashCompletion
+    Command.Call.Deploy deployArgs -> runCommand console $ deploy deployArgs
+    Command.Call.Help -> runCommand console printUsage
+    Command.Call.Unknown _ -> runCommand console printUsage >> exitFailure
+  -- If sending of telemetry data is still not done 1 second since command finished, abort it.
   -- We also make sure here to catch all errors that might get thrown and silence them.
   void $ Async.race (threadDelaySeconds 1) (Async.waitCatch telemetryThread)
   where
@@ -117,10 +124,16 @@ main = withUtf8 . (`E.catch` handleInternalErrors) $ do
       let microsecondsInASecond = 1000000
        in threadDelay . (* microsecondsInASecond)
 
-    handleInternalErrors :: E.ErrorCall -> IO ()
-    handleInternalErrors e = do
-      putStrLn $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
-      exitFailure
+handleInternalErrors :: Console -> E.ErrorCall -> IO ()
+handleInternalErrors console e = do
+  console.writeRawOutput Stdout . fromString . (++ "\n") $ "\nInternal Wasp error (bug in the compiler):\n" ++ indent 2 (show e)
+  exitFailure
+
+warnDeprecatedCommand :: String -> String -> Command ()
+warnDeprecatedCommand deprecatedCommand newCommand =
+  cliSendMessageC
+    $ Msg.Warning "Deprecated command"
+    $ "`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead."
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]
@@ -139,9 +152,9 @@ setDefaultCliEnvVars = do
       ]
 
 {- ORMOLU_DISABLE -}
-printUsage :: IO ()
+printUsage :: Command ()
 printUsage =
-  putStrLn $
+  cliWriteLineC $
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp <command> [command-args]",
@@ -159,16 +172,14 @@ printUsage =
         cmd   "    completion            Prints help on bash completion.",
         cmd   "    uninstall [--force]   Removes Wasp from your system.",
         TextStyle.styleTitle "  IN PROJECT",
-        cmd   "    start [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
+        cmd   "    dev [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]",
+              "        [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "                          Runs Wasp app in development mode, watching for file changes.",
+              "                          Starts the managed development database if the app needs it and it isn't running.",
               "                          Optionally specify the ports the client and the server run on.",
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
               "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
-        cmd   "    start db [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
-              "                          Starts managed development database for you.",
-              "                          Optionally specify a custom port, Docker image, or Docker volume mount path.",
-              "                          If the port is not specified, Wasp picks the first free port when the default one is taken.",
         cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
         cmd   "    install               Sets up all internal Wasp npm dependencies and runs npm install.",
         cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
@@ -189,7 +200,7 @@ printUsage =
               "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp new MyApp",
-              "  wasp start",
+              "  wasp dev",
               "  wasp db migrate-dev",
               "",
         TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
@@ -198,10 +209,10 @@ printUsage =
       ]
 {- ORMOLU_ENABLE -}
 
-printVersion :: IO ()
+printVersion :: Command ()
 printVersion = do
-  print waspVersion
-  hPutStrLn stderr $
+  cliWriteLineC $ show waspVersion
+  cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
         "If you wish to install/switch to the latest version of Wasp, do:",
@@ -215,22 +226,22 @@ printVersion = do
       ]
 
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?
-dbCli :: [String] -> IO ()
-dbCli args = case args of
-  [helpArg] | isHelpArg helpArg -> printDbUsage
+dbCli :: Console -> [String] -> IO ()
+dbCli console args = case args of
+  [helpArg] | isHelpArg helpArg -> runCommand console printDbUsage
   -- These commands don't require an existing and running database.
-  "start" : optionalStartArgs -> runCommand $ Command.Start.Db.start optionalStartArgs
+  "start" : startArgs -> runCommand console $ Command.Db.Start.start startArgs
   -- These commands require an existing and running database.
-  "reset" : resetArgs -> runCommand $ withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
-  "migrate-dev" : optionalMigrateArgs -> runCommand $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
-  "seed" : seedArgs -> runCommand $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
-  "studio" : studioArgs -> runCommand $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
-  _unknownDbCommand -> printDbUsage >> exitFailure
+  "reset" : resetArgs -> runCommand console $ withArguments Command.Db.Reset.resetArgsParser Command.Db.Reset.reset resetArgs
+  "migrate-dev" : optionalMigrateArgs -> runCommand console $ withArguments Command.Db.Migrate.migrateArgsParser Command.Db.Migrate.migrateDev optionalMigrateArgs
+  "seed" : seedArgs -> runCommand console $ withArguments Command.Db.Seed.seedArgsParser Command.Db.Seed.seed seedArgs
+  "studio" : studioArgs -> runCommand console $ withArguments Command.Db.Studio.studioArgsParser Command.Db.Studio.studio studioArgs
+  _unknownDbCommand -> runCommand console printDbUsage >> exitFailure
 
 {- ORMOLU_DISABLE -}
-printDbUsage :: IO ()
+printDbUsage :: Command ()
 printDbUsage =
-  putStrLn $
+  cliWriteLineC $
     unlines
       [ TextStyle.styleTitle "USAGE",
               "  wasp db <command> [command-args]",
@@ -238,7 +249,6 @@ printDbUsage =
         TextStyle.styleTitle "COMMANDS",
         cmd $ intercalate "\n" [
               "  start [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
-              "                               Alias for `wasp start db`.",
               "                               Starts managed development database for you.",
               "                               Optionally specify a custom port, Docker image, or Docker volume mount path.",
               "                               If the port is not specified, Wasp picks the first free port when the default one is taken."
@@ -260,6 +270,10 @@ printDbUsage =
               "  studio [--port <port>]       GUI for inspecting your database.",
               "                               If the port is not specified, Wasp picks a free port."
         ],
+              "",
+              "  reset, seed, migrate-dev and studio start the managed dev database if it isn't running,",
+              "  and stop it when they finish. They accept the same options as start for it:",
+              "  [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]",
               "",
         TextStyle.styleTitle "EXAMPLES",
               "  wasp db migrate-dev",

@@ -1,7 +1,7 @@
 module Generator.FileDraft.CopyLibDraftTest where
 
 import Fixtures.Paths (systemSPRoot)
-import qualified Generator.MockWriteableMonad as Mock
+import qualified Generator.MockWritableMonad as Mock
 import qualified StrongPath as SP
 import Test.Hspec
 import Wasp.Generator.FileDraft

@@ -50,7 +50,7 @@ data Style
   deriving (Show, Eq)
 
 -- | Given a string, returns decorated string that when printed in terminal
--- will have same content as original string but will also exibit specified styles.
+-- will have same content as original string but will also exhibit specified styles.
 applyStyles :: [Style] -> String -> String
 applyStyles [] str = str
 applyStyles _ "" = ""

@@ -59,7 +59,7 @@ These are some general env variables used for various Wasp features:
 
 <EnvVarsTable
   envVars={[
-{ name: "REACT_APP_API_URL", type: "URL", isRequired: true, note: <>The client uses this as the server URL. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp start --server-port</code></a> or <a href="./cli#project-commands"><code>wasp start --server-url</code></a>.</> }
+{ name: "REACT_APP_API_URL", type: "URL", isRequired: true, note: <>The client uses this as the server URL. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a> or <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> }
 ]}
 />
 
@@ -99,11 +99,11 @@ These are some general env variables used for various Wasp features:
 
 <EnvVarsTable
   envVars={[
-{ name: "DATABASE_URL", type: "String", isRequired: true, note: "The URL of the database you want your app to use." },
-{ name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp start --client-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp start --client-url</code></a>.</> },
-{ name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp start --server-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp start --server-url</code></a>.</> },
+{ name: "DATABASE_URL", type: "String", isRequired: true, note: <>The URL of the database you want your app to use. Wasp also uses it to apply migrations. If your provider gives you a pooled and a direct connection string, read <a href="../deployment/database#connection-poolers">Connection poolers</a>.</> },
+{ name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --client-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --client-url</code></a>.</> },
+{ name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> },
 { name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
-{ name: "PORT", type: "Integer", isRequired: true, note: <>This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp start --server-port</code></a>.</> }
+{ name: "PORT", type: "Integer", isRequired: true, note: <>This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>.</> }
 ]}
 />
 
@@ -207,7 +207,7 @@ We provide some helper env variables in development:
 
 ## Defining Env Vars in Development
 
-During development (`wasp start`), there are two ways to provide env vars to your Wasp project:
+During development (`wasp dev`), there are two ways to provide env vars to your Wasp project:
 
 1. Using `.env` files. **(recommended)**
 2. Using shell. (useful for overrides)
@@ -244,9 +244,9 @@ By default, in the `.gitignore` file that comes with a new Wasp app, we ignore a
 
 ### 2. Using Shell
 
-If you set environment variables in the shell where you run your Wasp commands (e.g., `wasp start`), Wasp will recognize them.
+If you set environment variables in the shell where you run your Wasp commands (e.g., `wasp dev`), Wasp will recognize them.
 
-You can set environment variables in the `.profile` or a similar file, which will set them permanently, or you can set them temporarily by defining them at the start of a command (`SOME_VAR_NAME=SOMEVALUE wasp start`).
+You can set environment variables in the `.profile` or a similar file, which will set them permanently, or you can set them temporarily by defining them at the start of a command (`SOME_VAR_NAME=SOMEVALUE wasp dev`).
 
 This is not specific to Wasp and is simply how environment variables can be set in the shell.
 

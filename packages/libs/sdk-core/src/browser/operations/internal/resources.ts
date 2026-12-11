@@ -65,7 +65,7 @@ export async function invalidateAndRemoveQueries(): Promise<void> {
   // For more details: https://github.com/wasp-lang/wasp/pull/1014/files#r1111862125
   queryClient.resetQueries();
   // If we don't remove the queries after invalidating them, the old query data
-  // remains in the cache, casuing a potential privacy issue.
+  // remains in the cache, causing a potential privacy issue.
   queryClient.removeQueries();
 }
 
