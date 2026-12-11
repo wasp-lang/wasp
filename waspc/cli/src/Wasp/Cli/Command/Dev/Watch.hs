@@ -1,12 +1,12 @@
-module Wasp.Cli.Command.Watch
+module Wasp.Cli.Command.Dev.Watch
   ( watch,
+    WatcherEvent (..),
   )
 where
 
-import Control.Concurrent (MVar, threadDelay)
+import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
-import Control.Concurrent.MVar (tryPutMVar, tryTakeMVar)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -15,18 +15,22 @@ import qualified StrongPath as SP
 import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
-import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, reportCompilationResult)
+import Wasp.Cli.Command.Compile (CompileResult, compileIO)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
-import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import qualified Wasp.Generator.Common as Wasp.Generator
-import Wasp.Generator.ServerGenerator.Start (CompileChanges (..), CompileOutcome (..), ServerEvent (..))
 import qualified Wasp.Message as Msg
-import Wasp.Project (CompileError, CompileWarning, WaspProjectDir, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
+import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
-import Wasp.Project.RunConfig (ProjectRunConfig)
+
+data WatcherEvent
+  = WatchStarted
+  | -- | Comes for every file change, also for the ones that don't lead to a
+    -- recompile.
+    FileChanged UTCTime
+  | -- | Comes once per recompile, as soon as the first of its changes arrives.
+    RecompileTriggered
+  | Recompiled UTCTime [Path' (Rel WaspProjectDir) File'] CompileResult
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -37,26 +41,16 @@ import Wasp.Project.RunConfig (ProjectRunConfig)
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- compiles Wasp source files in @waspProjectDir@ and regenerates files in
 -- @outDir@. It will defer recompilation until no new change was detected for
--- a short while (see 'quietPeriodBeforeRecompileInMicroseconds'). It also
--- takes 'ongoingCompilationResultMVar' MVar, into which it stores the result
--- (warnings, errors) of the latest (re)compile whenever it happens. If there is already something in the MVar, it will get overwritten.
--- It reports file changes as they happen, and compiles once they finish, to
--- 'onServerEvent'. Each successful compile comes with the run config that
--- @makeProjectRunConfig@ makes for the compiled 'AppSpec'.
---
--- It assumes the project was successfully compiled just before calling it, so
--- it starts as 'UpToDate', and from then on it uses the given @projectLock@ to
--- keep other Wasp processes posted about the state of the generated app.
+-- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
+-- It reports watch startup, file changes, triggered recompiles, and finished
+-- recompiles to @onWatcherEvent@.
 watch ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
-  ProjectLock ->
-  MVar ([CompileWarning], [CompileError]) ->
-  (AppSpec -> IO ProjectRunConfig) ->
-  (ServerEvent -> IO ()) ->
+  (WatcherEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig onServerEvent = do
+watch console waspProjectDir outDir onWatcherEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -64,7 +58,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
-    setWatcherStatus projectLock UpToDate
+    onWatcherEvent WatchStarted
     listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
@@ -82,7 +76,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
 
     onEvent :: Chan FSN.Event -> FSN.Event -> IO ()
     onEvent chan event = do
-      onServerEvent $ FilesChanged $ FSN.eventTime event
+      onWatcherEvent $ FileChanged $ FSN.eventTime event
       writeChan chan event
 
     -- TODO: Might be valuable to also filter out files from .gitignore.
@@ -99,25 +93,12 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
           listenForEvents canonicalWaspProjectDir chan lastCompileTime
         else do
           -- Even though we wait for a quiet period before triggering the
-          -- recompile, the app is already out of date, so we set the status to
-          -- Compiling immediately.
-          setWatcherStatus projectLock Compiling
+          -- recompile, the app is already out of date, so we notify right away.
+          onWatcherEvent RecompileTriggered
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
-
-    updateOngoingCompilationResultMVar :: ([CompileWarning], [CompileError]) -> IO ()
-    updateOngoingCompilationResultMVar (warnings, errors) =
-      -- Here we first ensure that MVar is empty, by taking from it if there is anything in it,
-      -- and then we put into it the new compilation result.
-      -- This is not atomic so in theory somebody could interject and put their own value
-      -- just before we put the new value, but there is nobody else putting stuff into it
-      -- at this moment so it will always be ok. We still use `tryPut` to avoid blocking in such
-      -- case, even if only theoretical.
-      tryTakeMVar ongoingCompilationResultMVar
-        >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
-        >> return ()
 
     -- Collects events until no new events are received for
     -- 'quietPeriodBeforeRecompileInMicroseconds'. If a stale event arrives during an active
@@ -147,31 +128,7 @@ watch console waspProjectDir outDir projectLock ongoingCompilationResultMVar mak
     recompile compileStartTime changedProjectFiles = do
       console.reporter.send $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO console waspProjectDir outDir
-      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      dbWarnings <- case _compileOutcome compileResult of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        Left _ -> return []
-      let warnings = compileWarnings ++ dbWarnings
-
-      reportCompilationResult console.reporter (warnings, errors)
-      compileOutcome <- case _compileOutcome compileResult of
-        Right appSpec -> do
-          console.reporter.send $ Msg.Success "Recompilation on file change succeeded."
-          projectRunConfig <- makeProjectRunConfig appSpec
-          return $
-            SuccessfulCompile
-              projectRunConfig
-              CompileChanges
-                { _compileStartTime = compileStartTime,
-                  _changedProjectFiles = changedProjectFiles,
-                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
-                }
-        Left _ -> do
-          console.reporter.send (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          return FailedCompile
-      setWatcherStatus projectLock $ if null errors then UpToDate else CompilationFailed
-      updateOngoingCompilationResultMVar (warnings, errors)
-      onServerEvent $ Compiled compileOutcome
+      onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

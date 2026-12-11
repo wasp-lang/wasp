@@ -39,6 +39,7 @@ import Wasp.Cli.Command.Studio (studio)
 import qualified Wasp.Cli.Command.Telemetry as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (Console (..), initConsole)
+import Wasp.Cli.Shell (newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
 import qualified Wasp.Message as Msg
@@ -51,7 +52,8 @@ import Wasp.Version (getWaspCliNpmPackageVersion)
 
 main :: IO ()
 main = withUtf8 $ do
-  console <- initConsole
+  shell <- newStdShell
+  console <- initConsole shell
   runWaspCli console `E.catch` handleInternalErrors console
 
 runWaspCli :: Console -> IO ()
