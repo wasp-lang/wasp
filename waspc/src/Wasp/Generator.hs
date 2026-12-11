@@ -1,3 +1,5 @@
+{-# LANGUAGE RankNTypes #-}
+
 module Wasp.Generator
   ( writeWebAppCode,
     Wasp.Generator.Start.start,
@@ -25,14 +27,13 @@ import Wasp.Generator.Monad
   )
 import Wasp.Generator.SdkGenerator (genSdk)
 import Wasp.Generator.ServerGenerator (genServer)
-import Wasp.Generator.Setup (SetupGoal, runSetup, setUpGeneratedApp)
+import Wasp.Generator.Setup (RunTask, SetupGoal, runSetup, setUpGeneratedApp)
 import qualified Wasp.Generator.Start
 import Wasp.Generator.TypeAugmentationGenerator (genTypeAugmentation)
 import Wasp.Generator.Valid (validateExternalConfigsWithAppSpec)
 import qualified Wasp.Generator.WaspInfo as WaspInfo
 import Wasp.Generator.WaspLibs (genWaspLibs)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath, synchronizeFileDraftsWithDisk)
-import Wasp.TaskRunner (TaskRunner)
 import Wasp.Util ((<++>))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -44,8 +45,8 @@ import Wasp.Util.IO.Process (WriteOutput)
 --   NOTE(martin): What if there is already smth in the dstDir? It is probably best
 --     if we clean it up first? But we don't want this to end up with us deleting stuff
 --     from user's machine. Maybe we just overwrite and we are good?
-writeWebAppCode :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> TaskRunner -> WriteOutput -> [SetupGoal] -> IO ([GeneratorWarning], [GeneratorError], [ChangedGeneratedAppPath])
-writeWebAppCode spec dstDir taskRunner writeJobOutput setupGoals = do
+writeWebAppCode :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> [SetupGoal] -> IO ([GeneratorWarning], [GeneratorError], [ChangedGeneratedAppPath])
+writeWebAppCode spec dstDir runTask writeJobOutput setupGoals = do
   case validateExternalConfigsWithAppSpec spec of
     validationErrors@(_ : _) -> return ([], validationErrors, [])
     [] -> do
@@ -56,7 +57,7 @@ writeWebAppCode spec dstDir taskRunner writeJobOutput setupGoals = do
         Right fileDrafts -> do
           changedGeneratedAppPaths <- synchronizeFileDraftsWithDisk dstDir fileDrafts
           WaspInfo.persist dstDir $ AS.buildType spec
-          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir taskRunner writeJobOutput
+          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir runTask writeJobOutput
           return (generatorWarnings ++ setupGeneratorWarnings, setupGeneratorErrors, changedGeneratedAppPaths)
 
 genApp :: AppSpec -> Generator [FileDraft]
