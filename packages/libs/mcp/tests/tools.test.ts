@@ -359,4 +359,15 @@ describe("rate limiting", () => {
       200,
     );
   });
+  it("fills in the number the app left out", async () => {
+    const app = createTestApp({ rateLimit: { max: 1 } });
+    const { access_token } = await app.authorize("u1");
+    expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    const limited = await app.rawCall(access_token, "list_notes");
+    expect(limited.status).toBe(429);
+    // The default window is a minute.
+    const retryAfter = Number(limited.headers.get("Retry-After"));
+    expect(retryAfter).toBeGreaterThan(50);
+    expect(retryAfter).toBeLessThanOrEqual(60);
+  });
 });
