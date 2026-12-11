@@ -29,7 +29,6 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Generator
@@ -40,6 +39,7 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
@@ -167,7 +167,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      sendMessage = console.reporter.send,
+      reporter = console.reporter,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
