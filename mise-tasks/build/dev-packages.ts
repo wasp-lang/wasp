@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 //MISE description="Packs the unreleased @wasp/wasp and the packages it depends on into waspc/.dev-packages/, for Wasp projects to depend on the Wasp in this repo."
 /// <reference types="node" />
-// TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps join the pnpm
-// workspace and depend on `@wasp/wasp` through `workspace:*`, so they stop
-// needing the tarballs. What stays is for projects outside the workspace
-// (`wasp new` with the dev CLI).
+// The unreleased Wasp isn't on npm. The repo's Wasp apps get it through the
+// pnpm workspace. Projects outside of the workspace, which `wasp new` creates
+// with the dev CLI, depend on tarballs of it instead, and so do the Docker
+// builds of both (see `Wasp.Cli.DevWaspNpmPackages`).
 //
-// The unreleased Wasp isn't on npm, so the repo's Wasp apps depend on tarballs
-// of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The tarballs get copied
-// into a project's root dir, and they depend on each other by their paths
-// there, so a project only has to depend on the `@wasp/wasp` tarball.
+// The dev CLI copies the tarballs into the project's root dir, and they depend
+// on each other by their paths there, so a project only has to depend on the
+// `@wasp/wasp` tarball.
 //
-// The dev `@wasp/cli` runs the `wasp-cli` binary built in this repo, whose
-// path is written into its tarball.
+// The dev `@wasp/cli` runs the `wasp-cli` binary built in this repo. The one
+// in a tarball has its path written into it, and the one in the workspace
+// reads it from the manifest this task writes (see
+// `packages/cli/src/repo-dev-sub-package.ts`).
 
 import {
   mkdirSync,
@@ -50,20 +51,19 @@ import {
 } from "../../waspc/tools/utils.ts";
 
 const DEV_PACKAGES_DIR_NAME = ".dev-packages";
-// Keep in sync with `devWaspNpmPackagesManifestFile` in
-// `Wasp.Cli.DevWaspNpmPackages` and `waspc/tools/reinstallDevWaspAppDeps.ts`.
+// Keep in sync with `packages/cli/src/repo-dev-sub-package.ts` and
+// `devWaspNpmPackagesManifestFile` in `Wasp.Cli.DevWaspNpmPackages`.
 const DEV_PACKAGES_MANIFEST_FILE_NAME = "dev-packages.json";
 const DEV_CLI_SUB_PACKAGE_FILE_NAME = "dev-sub-package.js";
 const WASP_NPM_SCOPE_PREFIX = "@wasp/";
-
-// We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
-const CLI_PACKAGE_NAME = "@wasp/cli";
-
 const DEPENDENCY_FIELDS = [
   "dependencies",
   "peerDependencies",
   "optionalDependencies",
 ] as const;
+
+// We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
+const CLI_PACKAGE_NAME = "@wasp/cli";
 
 try {
   buildDevPackages();
@@ -98,7 +98,7 @@ function buildDevPackages(): void {
 
     writeFileSync(
       join(devPackagesDir, DEV_PACKAGES_MANIFEST_FILE_NAME),
-      JSON.stringify({ tarballs }, null, 2) + "\n",
+      JSON.stringify({ ...devCliSubPackage, tarballs }, null, 2) + "\n",
     );
   } finally {
     rmSync(packedDir, { recursive: true, force: true });
@@ -111,13 +111,13 @@ function buildDevPackages(): void {
 type TarballFileNames = Record<string, string>;
 
 /**
- * The tarballs get copied into a project's root dir, next to its
+ * The dev CLI puts the tarballs into a project's root dir, next to its
  * package.json, so the names are hidden files that say what they are. They
  * don't have the version, so a version bump doesn't change the project's
  * package.json.
  *
  * Keep in sync with `devTarballFilePattern` in `Wasp.Project.WaspNpmPackage`
- * and the root `.gitignore`.
+ * and with the root `.gitignore`.
  */
 function makeDevTarballFileName(packageName: string): string {
   return `.wasp-dev-${packageName.slice(WASP_NPM_SCOPE_PREFIX.length)}.tgz`;
@@ -129,7 +129,8 @@ function makeDevTarballFileName(packageName: string): string {
  * depends on one tarball then gets the rest without overrides.
  *
  * npm reads a relative path inside a tarball as relative to that tarball's
- * dir, which is the project's dir.
+ * dir, and pnpm and Bun as relative to the project's dir. The tarballs sit in
+ * the project's dir, where both mean the same.
  */
 function packTarballPointingAtItsSiblings(
   packedTarballPath: string,
@@ -237,9 +238,6 @@ function packDevCliPackage(
  * The dev stand-in for the platform packages of `@wasp/cli`. `@wasp/cli`
  * passes its environment on to the Wasp binary, which uses the dev packages
  * only with the variable set (see `Wasp.Cli.DevWaspNpmPackages`).
- *
- * The paths are of this checkout, so the tarball differs between machines,
- * and `reinstall-dev-wasp-app-deps` always drops its lockfile entry.
  */
 function makeDevCliSubPackageModule(
   devPackagesDir: string,

@@ -41,6 +41,7 @@ module ShellCommands
     waspCliDeploy,
     npmInstall,
     installOptionalFeaturePackagesCommand,
+    useDevWaspNpmPackages,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
     assertCommandFails,
@@ -58,11 +59,11 @@ module ShellCommands
     TestContext (..),
     inTestWaspProjectDir,
     createTestWaspProject,
+    createTestWaspProjectWithPackageManager,
     SnapshotTestContext (..),
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
     copyContentsOfGitTrackedDirToSnapshotWaspProjectDir,
-    reinstallDevWaspAppDepsInSnapshotWaspProjectDir,
   )
 where
 
@@ -74,17 +75,23 @@ import qualified Data.Map as M
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
-import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, relfile, (</>))
+import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, fromRelFile, parent, (</>))
 import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
+import Wasp.Cli.DevWaspNpmPackages (devWaspNpmPackagesDirEnvVarName, devWaspNpmPackagesManifestFile)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature, getAllNpmDepsOfOptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
-import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
+import Wasp.Node.PackageManager
+  ( PackageManager (..),
+    npmPackageManager,
+    showPackageManagerCommand,
+  )
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
+import Wasp.Project.WaspNpmPackage (devTarballFilePattern)
 
 -- TODO: In future, find a good way to test `wasp-cli dev`.
 
@@ -176,6 +183,10 @@ waspCliNewWithPipedAnswersFails appName starterTemplate =
 waspCliNew :: String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
 waspCliNew appName starterTemplate =
   return $ unwords ["$WASP_CLI_CMD", "new", appName, "-t", show starterTemplate]
+
+waspCliNewWithPackageManager :: PackageManager -> String -> StarterTemplate -> ShellCommandBuilder context ShellCommand
+waspCliNewWithPackageManager packageManager appName starterTemplate =
+  (++ " --package-manager " ++ packageManager.executableName) <$> waspCliNew appName starterTemplate
 
 waspCliCompletion :: ShellCommandBuilder context ShellCommand
 waspCliCompletion = return "$WASP_CLI_CMD completion"
@@ -311,6 +322,38 @@ installOptionalFeaturePackagesCommand optionalFeatures =
     lookUpVersionInShell packageName =
       "$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")"
 
+-- | Points the Wasp packages that the project lists (e.g. \@wasp/wasp and
+-- \@wasp/test-utils) at their dev tarballs, and puts the tarballs into the
+-- project. Projects copied from the repo, e.g. the examples, depend on the
+-- packages through the repo's pnpm workspace, which the test dir isn't part
+-- of. `wasp new` does the same for a new project (see
+-- "Wasp.Cli.DevWaspNpmPackages").
+useDevWaspNpmPackages :: ShellCommandBuilder WaspProjectContext ShellCommand
+useDevWaspNpmPackages =
+  return $
+    "cp \""
+      ++ devPackagesDir
+      ++ "\"/"
+      ++ devTarballFilePattern
+      ++ " ."
+        ~&& "eval \"npm pkg set $(jq -r --slurpfile packageJson package.json '"
+      ++ npmPkgSetArgsJqProgram
+      ++ "' \""
+      ++ devPackagesDir
+      ++ "/"
+      ++ fromRelFile devWaspNpmPackagesManifestFile
+      ++ "\")\""
+  where
+    -- One shell-quoted `<section>.<package>=file:./<tarball>` argument per dev
+    -- tarball of a package that the project lists.
+    npmPkgSetArgsJqProgram =
+      "[.tarballs | to_entries[] | (\"dependencies\", \"devDependencies\") as $section"
+        ++ " | select($packageJson[0][$section][.key])"
+        ++ " | \"\\($section).\\(.key)=file:./\\(.value)\"]"
+        ++ " | @sh"
+
+    devPackagesDir = "$" ++ devWaspNpmPackagesDirEnvVarName
+
 -- NOTE: Fragile, assumes line numbers do not change.
 setWaspDbToPSQL :: ShellCommandBuilder WaspProjectContext ShellCommand
 setWaspDbToPSQL = replaceLineInFile "schema.prisma" 2 "  provider = \"postgresql\""
@@ -423,6 +466,11 @@ createTestWaspProject template = do
   context <- ask
   waspCliNew context.waspProjectContext.waspProjectName template
 
+createTestWaspProjectWithPackageManager :: PackageManager -> StarterTemplate -> ShellCommandBuilder TestContext ShellCommand
+createTestWaspProjectWithPackageManager packageManager template = do
+  context <- ask
+  waspCliNewWithPackageManager packageManager context.waspProjectContext.waspProjectName template
+
 assertCommandOutputContains ::
   ShellCommandBuilder context ShellCommand ->
   String ->
@@ -519,22 +567,3 @@ copyContentsOfGitTrackedDirToSnapshotWaspProjectDir srcDirFromGitRootDir = do
           ~&& listRelPathsOfGitTrackedFilesInSrcDir
           ~| stripSrcDirRelPrefixFromPaths
           ~| copyFromSrcDirToSnapshotWaspProjectDir
-
--- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
--- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir.
--- Point the project at the dev tarballs then, like `wasp new` does.
---
--- Installs the dependencies of a Wasp app copied from the repo, e.g. an
--- example, like `mise run reinstall-dev-wasp-app-deps` does. The copy comes
--- without the dev tarballs of the Wasp npm packages, since git ignores them,
--- and its lockfile can have entries of tarballs packed on another machine.
-reinstallDevWaspAppDepsInSnapshotWaspProjectDir :: ShellCommandBuilder SnapshotTestContext ShellCommand
-reinstallDevWaspAppDepsInSnapshotWaspProjectDir = do
-  context <- ask
-  let reinstallDevWaspAppDepsTask = context.snapshotDir </> gitRootFromSnapshotDir </> [relfile|mise-tasks/reinstall-dev-wasp-app-deps.ts|]
-  return $
-    "(cd "
-      ++ fromAbsDir context.waspProjectContext.waspProjectDir
-      ++ " && node "
-      ++ fromAbsFile reinstallDevWaspAppDepsTask
-      ++ ")"

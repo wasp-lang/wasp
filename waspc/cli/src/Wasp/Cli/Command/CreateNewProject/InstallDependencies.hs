@@ -48,7 +48,7 @@ reportInstallationProgress =
       liftIO $ threadDelay $ secondsToMicroSeconds 5
 
     possibleMessages =
-      [ "Still installing npm dependencies!",
+      [ "Still installing dependencies!",
         "Installation going great - we'll get there soon!",
         "The installation is taking a while, but we'll get there!",
         "Yup, still not done installing.",

@@ -22,6 +22,7 @@
     "node": ">=26.13.1"
   },
   "exports": {
+    "./package.json": "./package.json",
     ".": {
       "types": "./dist/src/index.d.ts",
       "default": "./dist/src/index.js"

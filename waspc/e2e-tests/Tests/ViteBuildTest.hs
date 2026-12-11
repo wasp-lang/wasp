@@ -121,7 +121,7 @@ viteBuildTest =
       writeToFile
         (waspProjectContext.waspProjectDir </> [relfile|vite.config.ts|])
         [trimming|
-          import { wasp } from "wasp/client/vite";
+          import { wasp } from "@wasp/wasp/vite";
           import { defineConfig } from "vite";
 
           export default defineConfig({

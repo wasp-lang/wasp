@@ -34,11 +34,12 @@ Install Vitest, the libraries for testing React components, and Wasp's testing h
 Vitest reads its configuration from your `vite.config.ts`, so your tests use the same Vite setup as your app. Add a `test` section to it, built with Wasp's `waspTestConfig` helper:
 
 ```ts title="vite.config.ts" auto-js
+
 // highlight-next-line
 import { waspTestConfig } from "@wasp/test-utils/config";
 // highlight-next-line
 import { defineConfig } from "vitest/config";
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 
 export default defineConfig({
   plugins: [wasp()],

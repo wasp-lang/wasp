@@ -11,7 +11,7 @@ where
 
 import Control.Monad.IO.Class (liftIO)
 import Data.Char (isAlpha, isAlphaNum)
-import Data.List (intercalate)
+import Data.List (find, intercalate)
 import Data.List.NonEmpty (fromList)
 import Path.IO (doesDirExist)
 import StrongPath (Abs, Dir, Path', (</>))
@@ -33,7 +33,7 @@ import Wasp.Cli.Console.Prompter (Prompter)
 import qualified Wasp.Cli.Console.Prompter as Prompter
 import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
-import Wasp.Node.PackageManager (PackageManager)
+import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
 
@@ -63,7 +63,7 @@ instance Show NewProjectAppName where
   There are two ways of getting the project description:
   1. From CLI arguments
 
-     wasp new <project-name> [-t <template-name>]
+     wasp new <project-name> [-t <template-name>] [--package-manager <name>]
 
     - Project name is required.
     - Template name is optional, if not provided, we use the default template.
@@ -73,12 +73,17 @@ instance Show NewProjectAppName where
 
     - Project name is required.
     - Template name is required, we ask the user to choose from available templates.
+
+  Either way, the package manager is the one from `--package-manager`. If not
+  provided, we use the one that ran Wasp (e.g. pnpm for
+  `pnpm dlx @wasp/cli new`), or the default one.
 -}
 obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg} starterTemplates packageManager = do
+obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg, _packageManagerName = packageManagerNameArg} starterTemplates invokingPackageManager = do
   (projectName, appName, template) <- case projectNameArg of
     Just projectName -> obtainArgumentsFromCliCall projectName
     Nothing -> obtainArgumentsInteractively
+  packageManager <- maybe (return invokingPackageManager) findPackageManagerOrThrow packageManagerNameArg
 
   absTemplateOutputDir <- obtainAvailableTemplateOutputDirPath projectName
   return $ mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager
@@ -135,6 +140,18 @@ findTemplateOrThrow availableTemplates templateName = case findTemplateByString 
         <> templateName
         <> "' doesn't exist. Available starter templates are: "
         <> intercalate ", " (map show availableTemplates)
+        <> "."
+
+findPackageManagerOrThrow :: String -> Command PackageManager
+findPackageManagerOrThrow packageManagerName =
+  maybe (throwProjectCreationError invalidPackageManagerError) return $
+    find ((== packageManagerName) . (.executableName)) supportedPackageManagers
+  where
+    invalidPackageManagerError =
+      "Wasp doesn't work with the package manager '"
+        <> packageManagerName
+        <> "'. Choose one of: "
+        <> intercalate ", " ((.executableName) <$> supportedPackageManagers)
         <> "."
 
 obtainAvailableTemplateOutputDirPath :: String -> Command (Path' Abs (Dir TemplateOutputDir))

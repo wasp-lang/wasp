@@ -2,7 +2,7 @@ import TabItem from "@theme/TabItem";
 import Tabs from "@theme/Tabs";
 import { type ReactNode } from "react";
 import PackageManagerCommand from "./PackageManagerCommand";
-import { getCommandFromChildren, PACKAGE_MANAGERS } from "./packageManagers";
+import { getCommandFromChildren } from "./packageManagers";
 import {
   runsWasp,
   toPackageManagerCommands,
@@ -21,13 +21,7 @@ export type WaspCommandProps =
 export const WASP_CLI_TAB_GROUP_ID = "wasp-cli";
 
 const WASP_CLI_TABS: { waspCli: WaspCli; label: string }[] = [
-  {
-    waspCli: "project",
-    label:
-      PACKAGE_MANAGERS.length === 1
-        ? PACKAGE_MANAGERS[0].label
-        : "Package manager",
-  },
+  { waspCli: "project", label: "Package manager" },
   { waspCli: "global", label: "Global CLI" },
 ];
 

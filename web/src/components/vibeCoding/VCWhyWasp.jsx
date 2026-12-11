@@ -99,13 +99,13 @@ const conversation = [
   },
 ];
 
-const codeEmpty = `import { app } from "@wasp/spec";
+const codeEmpty = `import { app } from "wasp/spec";
 
 export default app({
   name: "mySaasApp"
 });`;
 
-const codeBase = `import { api, app, page, query, route } from "@wasp/spec";
+const codeBase = `import { api, app, page, query, route } from "wasp/spec";
 
 import { paymentStripe } from "./src/apis" with { type: "ref" };
 import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };
@@ -126,7 +126,7 @@ export default app({
   ]
 });`;
 
-const codeWithSlack = `import { api, app, page, query, route } from "@wasp/spec";
+const codeWithSlack = `import { api, app, page, query, route } from "wasp/spec";
 
 import { paymentStripe } from "./src/apis" with { type: "ref" };
 import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };

@@ -13,17 +13,16 @@ import qualified Wasp.AppSpec as AS
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
 import Wasp.Generator.OptionalFeature.Common (getAllNpmDepsOfOptionalFeature)
-import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 
 -- | The packages that Wasp needs and that are missing from the `node_modules`
 -- of the project and of its parent dirs.
 --
--- It looks for the Wasp SDK and for the packages of the used optional features.
+-- It looks for the packages of the used optional features.
 -- It doesn't look for \@wasp/wasp and its required peer dependencies.
 findNotInstalledNpmDeps :: AppSpec -> IO [P.PackageName]
 findNotInstalledNpmDeps spec = filterM (fmap not . isInstalled) expectedPackageNames
   where
-    expectedPackageNames = sdkPackageName : npmDepsOfUsedOptionalFeatures spec
+    expectedPackageNames = npmDepsOfUsedOptionalFeatures spec
     npmDepsOfUsedOptionalFeatures =
       concatMap getAllNpmDepsOfOptionalFeature . getUsedOptionalFeaturesWithNpmDeps
 

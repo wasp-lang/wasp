@@ -5,6 +5,7 @@ import Test.Hspec
 import qualified Wasp.ExternalConfig.Npm.PackageJson as P
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.Valid.PackageJson.Dependencies (optionalFeatureNpmDepsValidator)
+import Wasp.Node.PackageManager (npmPackageManager, pnpmPackageManager)
 import qualified Wasp.Validator as V
 
 spec_optionalFeatureNpmDepsValidator :: Spec
@@ -16,7 +17,7 @@ spec_optionalFeatureNpmDepsValidator = do
     it "accepts a package in either dependency field" $ do
       validate (packageJsonWith [("@types/mailer", "^1.0.0")] [("mailer", "^1.0.0")]) `shouldBe` []
 
-    it "doesn't check the versions, since npm does" $ do
+    it "doesn't check the versions, since the package manager does" $ do
       validate (packageJsonWith [("mailer", "0.0.1")] [("@types/mailer", "0.0.1")]) `shouldBe` []
 
     it "says how to install the missing packages" $ do
@@ -25,11 +26,19 @@ spec_optionalFeatureNpmDepsValidator = do
                        ++ " Run `npm install mailer@^1.0.0` and `npm install --save-dev @types/mailer@^1.0.0`."
                    ]
 
+    it "names the command of the project's package manager" $ do
+      validateWith pnpmPackageManager (packageJsonWith [] [])
+        `shouldBe` [ "Your app is missing packages for email."
+                       ++ " Run `pnpm add mailer@^1.0.0` and `pnpm add --save-dev @types/mailer@^1.0.0`."
+                   ]
+
     it "only installs what is missing" $ do
       validate (packageJsonWith [("mailer", "^1.0.0")] [])
         `shouldBe` ["Your app is missing packages for email. Run `npm install --save-dev @types/mailer@^1.0.0`."]
   where
-    validate = map (.message) . V.execValidator (optionalFeatureNpmDepsValidator waspPeerDependencies emailFeature)
+    validate = validateWith npmPackageManager
+
+    validateWith packageManager = map (.message) . V.execValidator (optionalFeatureNpmDepsValidator packageManager waspPeerDependencies emailFeature)
 
     emailFeature =
       OptionalFeature

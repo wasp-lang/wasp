@@ -12,7 +12,7 @@ import { ShowForTs, ShowForJs } from "@site/src/components/TsJsHelpers";
 You can configure the behavior of the server via the `server` field of `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
 
 export default app({
@@ -148,7 +148,7 @@ For the full description of the `setupFn` field, check the [`Server` API Referen
 `onError` declares a function that Wasp calls with every unexpected error on the server. Wasp logs the error first, so use the function for anything on top of that, like sending the error to an error tracking service.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec";
+import { app } from "wasp/spec";
 import { onServerError } from "./src/serverErrors" with { type: "ref" };
 
 export default app({

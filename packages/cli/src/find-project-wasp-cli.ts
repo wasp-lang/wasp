@@ -78,7 +78,7 @@ async function findWaspCliFromWaspPackageJson(
   );
   if (waspCliPackageJsonPath === undefined) {
     throw new CLIError(
-      `Missing \`${WASP_CLI_PACKAGE_NAME}\`. Run \`npm install\` in the project.`,
+      `Missing \`${WASP_CLI_PACKAGE_NAME}\`. Install the project's packages again.`,
     );
   }
 

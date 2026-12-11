@@ -29,6 +29,8 @@ import System.Exit (ExitCode (..))
 import qualified System.Process as P
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.NodeCommand (NodeCommand (..))
+import Wasp.Node.PackageManager.Command (makeInstallCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager.PackageManager (PackageManager)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
@@ -41,16 +43,18 @@ data InstalledWaspNpmPackageError
   = WaspNpmPackageNotInstalled
   | BrokenWaspNpmPackage String
 
-describeInstalledWaspNpmPackageError :: InstalledWaspNpmPackageError -> (String, String)
-describeInstalledWaspNpmPackageError = \case
+describeInstalledWaspNpmPackageError :: PackageManager -> InstalledWaspNpmPackageError -> (String, String)
+describeInstalledWaspNpmPackageError packageManager = \case
   WaspNpmPackageNotInstalled ->
     ( "Wasp is not installed",
-      "Run " ++ styleCode "npm install" ++ " to install it."
+      "Run " ++ styleCode installCommand ++ " to install it."
     )
   BrokenWaspNpmPackage reason ->
     ( "The installed Wasp is broken",
-      "Run " ++ styleCode "npm install" ++ " to reinstall it.\nDetails: " ++ reason
+      "Run " ++ styleCode installCommand ++ " to reinstall it.\nDetails: " ++ reason
     )
+  where
+    installCommand = showPackageManagerCommand $ makeInstallCommand packageManager
 
 tryGettingInstalledWaspNpmPackageVersion :: Path' Abs (Dir WaspProjectDir) -> IO (Either InstalledWaspNpmPackageError SV.Version)
 tryGettingInstalledWaspNpmPackageVersion waspProjectDir =
@@ -109,22 +113,20 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
 
--- | TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps stop
--- depending on dev tarballs, and only projects that the dev CLI creates
--- outside the repo do.
---
--- Whether the project depends on \@wasp/wasp through a `file:` tarball. Only
+-- | Whether the project depends on the unreleased \@wasp/wasp: through a
+-- `file:` tarball, or through the pnpm workspace of the Wasp repo. Only
 -- projects that develop Wasp itself do (see @Wasp.Cli.DevWaspNpmPackages@).
 dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
 dependsOnDevWaspNpmPackages packageJson =
   any
-    (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
+    (maybe False (\specifier -> any (`isPrefixOf` specifier) devSpecifierPrefixes) . M.lookup waspNpmPackageName)
     [packageJson.dependencies, packageJson.devDependencies]
+  where
+    devSpecifierPrefixes = ["file:", "workspace:"]
 
--- | Matches the dev tarballs of the Wasp npm packages, which sit next to the
--- package.json of a project that depends on them (see
--- @Wasp.Cli.DevWaspNpmPackages@). Keep in sync with
--- @mise-tasks/build/dev-packages.ts@.
+-- | Matches the dev tarballs of the Wasp npm packages, which the dev Wasp CLI
+-- puts next to a project's package.json (see @Wasp.Cli.DevWaspNpmPackages@).
+-- Keep in sync with @mise-tasks/build/dev-packages.ts@.
 devTarballFilePattern :: String
 devTarballFilePattern = ".wasp-dev-*.tgz"
 
@@ -133,6 +135,9 @@ data WaspNpmPackageScript
   = WaspSpecAnalyzerScript
   | WaspDeployScript
   | WaspStudioScript
+  | -- | Links the packages that come with \@wasp/wasp into the generated app
+    -- dir, where the generated code finds them under any package manager.
+    WaspDependencyLinksScript
 
 -- | Runs the script from the project's \@wasp/wasp, or from the \@wasp/cli it brings.
 -- The scripts must handle `--eval` arguments, which have no script path in `process.argv`.
@@ -145,6 +150,7 @@ waspNpmPackageScriptCommand script args =
       WaspSpecAnalyzerScript -> importFromWaspNpmPackage "internal/run-spec"
       WaspDeployScript -> importFromWaspCliNpmPackage "internal/run-deploy"
       WaspStudioScript -> importFromWaspCliNpmPackage "internal/run-studio"
+      WaspDependencyLinksScript -> importFromWaspNpmPackage "internal/link-dependencies"
 
     importFromWaspNpmPackage :: String -> String
     importFromWaspNpmPackage exportName =

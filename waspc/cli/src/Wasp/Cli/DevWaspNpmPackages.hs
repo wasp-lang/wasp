@@ -1,5 +1,6 @@
 module Wasp.Cli.DevWaspNpmPackages
   ( devWaspNpmPackagesDirEnvVarName,
+    devWaspNpmPackagesManifestFile,
     isDevWaspCli,
     checkDirectlyRunWaspCanCreateProjects,
     pointProjectAtDevWaspNpmPackages,
@@ -10,7 +11,7 @@ where
 
 import Control.Lens ((%~), (&))
 import Control.Monad (filterM, forM_, unless, when, (>=>))
-import Control.Monad.Except (runExceptT, throwError)
+import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value (String), (.:))
 import qualified Data.Aeson as Aeson
@@ -18,6 +19,7 @@ import qualified Data.Aeson.Key as Key
 import qualified Data.Aeson.KeyMap as KM
 import Data.Aeson.Lens (key, _Object)
 import qualified Data.ByteString as BS
+import Data.List (isPrefixOf)
 import qualified Data.Map as M
 import Data.Maybe (isJust)
 import qualified Data.Text as T
@@ -27,6 +29,7 @@ import qualified System.Directory as SD
 import System.Environment (lookupEnv)
 import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
+import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages)
@@ -36,18 +39,13 @@ import Wasp.Util.Json (updateJsonFile)
 import Wasp.Version (isRunByWaspCliNpmPackage)
 
 {-
-TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps join the pnpm
-workspace and depend on \@wasp/wasp through `workspace:*`. Then this module is
-only needed for projects outside the workspace, which `wasp new` creates with
-the dev CLI, and for their Docker builds.
+Lets Wasp projects run against the Wasp in this repo, before its npm packages
+are published. Only the dev Wasp CLI (@waspc/tools/wasp-cli-dev@ and the dev
+\@wasp/cli) sets 'devWaspNpmPackagesDirEnvVarName'.
 
-Lets the Wasp apps in this repo run against the Wasp in this repo, before its
-npm packages are published. Only the dev Wasp CLI (@waspc/tools/wasp-cli-dev@
-and the dev \@wasp/cli) sets 'devWaspNpmPackagesDirEnvVarName', and only
-projects that develop Wasp itself depend on the tarballs, so this does nothing
-for Wasp users.
-
-Such a project depends on a tarball in its own dir:
+The repo's own Wasp apps are part of its pnpm workspace and depend on
+\@wasp/wasp through `workspace:*`. A project outside of the workspace, which
+`wasp new` creates with the dev CLI, depends on a tarball instead:
 
 > "dependencies": {
 >   "@wasp/wasp": "file:./.wasp-dev-wasp.tgz"
@@ -59,12 +57,21 @@ from there into the project's dir ('syncDevWaspNpmPackagesIntoProject'). The
 tarballs name each other by relative paths, so the project only names the
 ones it lists itself, and nothing names a path of this machine.
 
+The tarballs sit next to the project's package.json because npm reads a
+relative path inside a tarball as relative to that tarball's dir, and pnpm and
+Bun as relative to the project's dir. Only there do both mean the same.
+
 A Docker build can only read its build context, so `wasp build` copies the
 tarballs into it, and the Dockerfile copies them next to the package.json.
 -}
 
 devWaspNpmPackagesDirEnvVarName :: String
 devWaspNpmPackagesDirEnvVarName = "WASP_DEV_PACKAGES_DIR"
+
+-- | Written by `mise run build:dev-packages` into the dev packages dir. Names
+-- the tarball of each dev Wasp npm package.
+devWaspNpmPackagesManifestFile :: Path' (SP.Rel d) File'
+devWaspNpmPackagesManifestFile = [relfile|dev-packages.json|]
 
 -- | Whether this is a dev Wasp CLI, which runs against the Wasp npm packages
 -- built in this repo. Only those set 'devWaspNpmPackagesDirEnvVarName'.
@@ -106,26 +113,35 @@ pointProjectAtDevWaspNpmPackages projectDir = do
 syncDevWaspNpmPackagesIntoProject :: Path' Abs (Dir WaspProjectDir) -> IO Bool
 syncDevWaspNpmPackagesIntoProject projectDir =
   readProjectPackageJson projectDir >>= \case
-    Right packageJson | dependsOnDevWaspNpmPackages packageJson -> do
+    Right packageJson | dependsOnDevTarballs packageJson -> do
       devPackages <- findDevWaspNpmPackages
       copyDevTarballsInto devPackages projectDir
     _doesNotDependOnDevTarballs -> return False
+  where
+    dependsOnDevTarballs :: PJ.PackageJson -> Bool
+    dependsOnDevTarballs packageJson =
+      any
+        (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
+        [packageJson.dependencies, packageJson.devDependencies]
 
 -- | Docker's build context is `.wasp/out/`, so we copy the tarballs into it,
 -- for the Dockerfile to copy them next to the package.json.
 --
 -- Only for a dev Wasp CLI ('isDevWaspCli'). Does nothing for a project that
 -- doesn't depend on the dev packages (see 'dependsOnDevWaspNpmPackages').
+-- A project of the repo's pnpm workspace names the packages through
+-- `workspace:`, so the build's package.json gets pointed at the tarballs.
 prepareDevWaspNpmPackagesForDockerBuild ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir GeneratedAppDir) ->
+  Path' Abs (File packageJson) ->
   IO (Either String ())
-prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir = runExceptT $ do
+prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir = runExceptT $ do
   packageJson <- either throwError return =<< liftIO (readProjectPackageJson waspProjectDir)
-  when (dependsOnDevWaspNpmPackages packageJson) $ liftIO $ do
-    devPackages <- findDevWaspNpmPackages
-    _ <- copyDevTarballsInto devPackages buildDir
-    return ()
+  when (dependsOnDevWaspNpmPackages packageJson) $ do
+    devPackages <- liftIO findDevWaspNpmPackages
+    _ <- liftIO $ copyDevTarballsInto devPackages buildDir
+    ExceptT $ pointPackageJsonAtDevTarballs devPackages packageJsonInBuildDir
 
 readProjectPackageJson :: Path' Abs (Dir WaspProjectDir) -> IO (Either String PJ.PackageJson)
 readProjectPackageJson projectDir =
@@ -159,11 +175,6 @@ findDevWaspNpmPackages =
       manifest :: DevWaspNpmPackagesManifest <- IOUtil.readFileBytes manifestFile >>= either (failWith . ("is not valid: " ++)) return . Aeson.eitherDecode
       either (failWith . ("lists an invalid tarball: " ++) . show) (return . DevWaspNpmPackages devPackagesDir) $
         traverse parseRelFile manifest.tarballs
-
--- | Written by `mise run build:dev-packages` into the dev packages dir. Names
--- the tarball of each dev Wasp npm package.
-devWaspNpmPackagesManifestFile :: Path' (Rel d) File'
-devWaspNpmPackagesManifestFile = [relfile|dev-packages.json|]
 
 -- | The 'devWaspNpmPackagesManifestFile' as `mise run build:dev-packages`
 -- writes it.

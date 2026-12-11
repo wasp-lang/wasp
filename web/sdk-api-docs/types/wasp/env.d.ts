@@ -44,7 +44,7 @@
  *
  * ```ts
  * // main.wasp.ts
- * import { app } from "@wasp/spec";
+ * import { app } from "wasp/spec";
  * import {
  *   clientEnvValidationSchema,
  *   serverEnvValidationSchema,

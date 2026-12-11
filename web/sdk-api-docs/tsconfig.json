@@ -5,7 +5,16 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // pnpm installs `@wasp/sdk` as a copy inside `node_modules` (see
+    // `injectWorkspacePackages` in `pnpm-workspace.yaml`), and TypeDoc leaves
+    // out the types of everything in `node_modules`. These paths point at the
+    // package itself, so its types get documented.
+    "paths": {
+      "@wasp/sdk": ["../../packages/sdk/dist/index.d.mts"],
+      "@wasp/sdk/browser": ["../../packages/sdk/dist/browser.d.mts"],
+      "@wasp/sdk/node": ["../../packages/sdk/dist/node.d.mts"]
+    }
   },
   "include": ["types/**/*.d.ts"],
   "exclude": ["node_modules"]

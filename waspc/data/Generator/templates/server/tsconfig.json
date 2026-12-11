@@ -1,5 +1,7 @@
 {{={= =}=}}
 {
+  // Maps the `wasp/*` imports to the generated SDK.
+  "extends": "../tsconfig.paths.json",
   "compilerOptions": {
     /* Strictness and type checking */
     // TODO: Enable `strict` once the server code is typed for it.

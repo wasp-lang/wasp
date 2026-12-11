@@ -46,6 +46,7 @@ import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Route (Route)
 import Wasp.Env (EnvVar)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJson)
+import Wasp.Node.PackageManager.PackageManager (PackageManager)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir)
@@ -70,6 +71,8 @@ data AppSpec = AppSpec
     userPackageJson :: PackageJson,
     -- | The contents of the package.json file of the \@wasp/wasp package that the project has installed.
     waspPackageJson :: PackageJson,
+    -- | The package manager that installs the project's packages.
+    packageManager :: PackageManager,
     -- | Absolute path to the directory containing the wasp project.
     waspProjectDir :: Path' Abs (Dir WaspProjectDir),
     migrationsDir :: Maybe (Path' Abs (Dir DbMigrationsDir)),

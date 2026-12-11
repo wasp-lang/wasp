@@ -11,17 +11,15 @@ The most important ones are:
 - `@wasp/server`, `@wasp/client` and `@wasp/sdk`
   - They each encapsulate a part of every Wasp app. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
 - `@wasp/spec`
-  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
+  - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files as `wasp/spec`.
 
 Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
-Wasp projects in this repo depend on the gitignored dev tarballs from `waspc/.dev-packages/`.
+The Wasp projects in this repo, the examples, are part of the pnpm workspace and depend on `@wasp/wasp` through `workspace:*`.
 
-`mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into it.
-
-A project depends on copies of the tarballs in its own root dir, which git ignores. So its `package.json` and lockfile only have paths inside of the project:
+Projects outside of the workspace, like the ones `wasp-cli new` creates, depend on dev tarballs. `mise run build:dev-packages` builds and packs `@wasp/wasp` and every package it depends on into the gitignored `waspc/.dev-packages/`. The dev `wasp-cli` copies the tarballs from there into the project's root dir, when it creates the project and at the start of every command. So the project's `package.json` and lockfile only have paths inside of the project:
 
 ```json
 "dependencies": {
@@ -29,10 +27,18 @@ A project depends on copies of the tarballs in its own root dir, which git ignor
 }
 ```
 
-The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. `mise run reinstall-dev-wasp-app-deps` copies the tarballs into the project, and so does the dev `wasp-cli`, when it creates a project and at the start of every command.
+The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. They sit next to `package.json` because npm reads such a path as relative to the tarball, and pnpm and Bun as relative to the project. Only there do both mean the same.
 
 > [!WARNING]
-> After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It copies the new tarballs into the app and forces `npm` to reinstall them. Plain `npm install` keeps the old ones.
+> After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
+
+### Updating the dev packages of a project outside of the workspace
+
+After you change a package and run `mise run build:dev-packages`, the next dev `wasp-cli` command copies the new tarballs into the project and warns you. The project's lockfile still has the checksums of the old tarballs, so each package manager needs something else to take the new ones:
+
+- npm: `npm update`.
+- pnpm: `pnpm install`.
+- Bun: delete `bun.lock` and run `bun install`.
 
 ### Using the dev Wasp through mise
 
@@ -76,7 +82,11 @@ If `waspc` runs the package:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still lists the packages that only the generated SDK imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+Under pnpm, the generated code in `.wasp/out/` can't see packages that the project doesn't list itself. So Wasp links the three packages and what they bring into `.wasp/out/node_modules` on every compile. See `sdk/src/node/sdk/dependencyLinks.ts`.
+
+`@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
+
+TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 

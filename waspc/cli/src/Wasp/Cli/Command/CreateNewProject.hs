@@ -3,7 +3,7 @@ module Wasp.Cli.Command.CreateNewProject
   )
 where
 
-import Control.Monad (when)
+import Control.Monad (unless, when)
 import Control.Monad.Catch (bracket_)
 import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
@@ -11,7 +11,7 @@ import Data.Functor (($>))
 import Data.Maybe (isJust)
 import qualified Data.Text as T
 import qualified StrongPath as SP
-import System.Directory (getCurrentDirectory, setCurrentDirectory)
+import System.Directory (findExecutable, getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
@@ -40,7 +40,7 @@ import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDev
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
-import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -51,12 +51,14 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
-  ValidNodeAndInvokingPackageManager packageManager <- require
+  ValidNodeAndInvokingPackageManager invokingPackageManager <- require
   liftIO checkDirectlyRunWaspCanCreateProjects
     >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
-  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
+  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates invokingPackageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata._migratesDbOnCreation
+      packageManager = newProjectDescription.packageManager
+  ensurePackageManagerIsInstalled packageManager
 
   createProjectOnDisk newProjectDescription
   isDev <- liftIO isDevWaspCli
@@ -79,6 +81,16 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     $ map showPackageManagerCommand
     $ [makeInstallCommand packageManager | not areDepsInstalled]
       ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
+
+-- | Every next step of a new project needs its package manager, so Wasp looks
+-- for it before it creates anything.
+ensurePackageManagerIsInstalled :: PackageManager -> Command ()
+ensurePackageManagerIsInstalled packageManager = do
+  isInstalled <- liftIO $ isJust <$> findExecutable packageManager.executableName
+  unless isInstalled
+    $ throwError
+    $ CommandError "Package manager not found"
+    $ "Couldn't find " ++ styleCode packageManager.executableName ++ ". Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk

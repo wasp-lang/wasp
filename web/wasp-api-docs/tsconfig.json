@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    // pnpm installs `@wasp/client` as a copy inside `node_modules` (see
+    // `injectWorkspacePackages` in `pnpm-workspace.yaml`), and TypeDoc leaves
+    // out the types of everything in `node_modules`. These paths point at the
+    // package itself, so its types get documented.
+    "paths": {
+      "@wasp/client/node/vite": ["../../packages/client/dist/vite.d.mts"]
+    }
+  },
+  "include": ["types/**/*.d.ts"],
+  "exclude": ["node_modules"]
+}

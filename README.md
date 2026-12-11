@@ -61,7 +61,7 @@ A simple Wasp spec file in which you describe the high-level details of your web
 ```ts
 // file: main.wasp.ts
 
-import { app, page, query, route } from "@wasp/spec";
+import { app, page, query, route } from "wasp/spec";
 
 import { MainPage } from "./src/MainPage" with { type: "ref" }; // Your React code.
 import { DashboardPage } from "./src/dashboard/DashboardPage" with { type: "ref" };
