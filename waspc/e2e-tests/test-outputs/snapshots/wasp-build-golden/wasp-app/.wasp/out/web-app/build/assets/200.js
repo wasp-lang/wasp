@@ -5,8 +5,8 @@ import { Outlet, createBrowserRouter, useRouteError } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { jsx, jsxs } from "react/jsx-runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import ky, { isHTTPError } from "ky";
 import mitt from "mitt";
+import ky, { isHTTPError } from "ky";
 import * as z from "zod";
 import "superjson";
 // \0vite/modulepreload-polyfill.js
@@ -469,6 +469,7 @@ var config = { apiUrl: stripTrailingSlash(ensureEnvSchema({
 }))["REACT_APP_API_URL"]) };
 ky.extend({
 	prefix: config.apiUrl,
+	timeout: false,
 	hooks: {
 		beforeRequest: [({ request }) => {
 			const sessionId = getSessionId();
@@ -520,6 +521,7 @@ var assetsURL = function(dep) {
 	return "/" + dep;
 };
 var seen = {};
+var failedCssLinks = {};
 var isCssPreloadUrl = function isCssPreloadUrl(url) {
 	return url.pathname.endsWith(".css");
 };
@@ -533,7 +535,7 @@ var preloadOnce = function preloadOnce(seen, href, preload) {
 	const preloadPromise = promise.then(() => {
 		seen[href] = void 0;
 	}, (err) => {
-		seen[href] = void 0;
+		delete seen[href];
 		throw err;
 	});
 	seen[href] = preloadPromise;
@@ -579,20 +581,26 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 						if (link.rel === "stylesheet") preloadedHrefs.styles.add(link.href);
 					}
 				}
-				if ((isCss ? preloadedHrefs.styles : preloadedHrefs.all).has(dep.href)) return;
+				const preloadedHrefSet = isCss ? preloadedHrefs.styles : preloadedHrefs.all;
+				const failedCssLink = isCss ? failedCssLinks[dep.href] : void 0;
+				if (!failedCssLink && preloadedHrefSet.has(dep.href)) return;
 				const link = document.createElement("link");
 				link.rel = isCss ? "stylesheet" : scriptRel;
 				if (!isCss) link.as = "script";
 				link.crossOrigin = "";
 				link.href = dep.href;
 				if (cspNonce) link.setAttribute("nonce", cspNonce);
-				document.head.appendChild(link);
+				if (failedCssLink) delete failedCssLinks[dep.href];
+				if (failedCssLink?.isConnected) failedCssLink.replaceWith(link);
+				else document.head.appendChild(link);
 				if (isCss) return new Promise((res, rej) => {
 					const handleSettle = (e) => {
 						link.removeEventListener("load", handleSettle);
 						link.removeEventListener("error", handleSettle);
-						if (e.type === "error") rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`));
-						else res(e);
+						if (e.type === "error") {
+							failedCssLinks[dep.href] = link;
+							rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`));
+						} else res(e);
 					};
 					link.addEventListener("load", handleSettle);
 					link.addEventListener("error", handleSettle);

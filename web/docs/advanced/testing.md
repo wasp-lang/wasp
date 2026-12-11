@@ -74,6 +74,25 @@ It prepares every test file in two ways:
 - It adds matchers for checking the page, like `expect(button).toBeInTheDocument()`.
 - It removes what a test rendered when the test ends, so the next test starts with an empty page.
 
+:::caution Keep Vitest out of `.wasp`
+When Wasp compiles your app, it puts a compiled copy of your `src` folder in `.wasp/out/user`, test files included.
+`waspTestConfig` only looks for tests in `src`, so Vitest ignores the copies.
+If you set your own `include`, or configure Vitest without `waspTestConfig`, make sure Vitest doesn't find them. Otherwise, it runs each test twice, and keeps running the copy of a test you deleted.
+Either limit `include` to your `src` folder, or exclude the copies:
+
+```ts title="vite.config.ts" auto-js
+import { configDefaults, defineConfig } from "vitest/config";
+
+export default defineConfig({
+  // ...
+  test: {
+    // ...
+    exclude: [...configDefaults.exclude, ".wasp/out/user/**"],
+  },
+});
+```
+:::
+
 ### Running your tests
 
 Add a script for running your tests to your `package.json`:
@@ -87,7 +106,7 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep `wasp start` running in one terminal, and run your tests in another:
+Keep `wasp dev` running in one terminal, and run your tests in another:
 
 ```sh
 npm test

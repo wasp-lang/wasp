@@ -4,10 +4,12 @@ module Wasp.Cli.Command.BashCompletion
   )
 where
 
+import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import qualified System.Environment as ENV
-import Wasp.Cli.Command (Command)
+import Wasp.Cli.Command (Command, CommandError (..))
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import qualified Wasp.Cli.Command.Show as Command.Show
 import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
 import Wasp.Util.TextStyle (styleCode)
@@ -16,7 +18,7 @@ import Wasp.Util.TextStyle (styleCode)
 bashCompletion :: Command ()
 bashCompletion = do
   -- COMP_LINE is exposed by the bash `complete` builtin (https://www.gnu.org/software/bash/manual/html_node/Bash-Variables.html)
-  inputEntered <- liftIO (ENV.getEnv "COMP_LINE")
+  inputEntered <- liftIO (ENV.lookupEnv compLineEnvVarName) >>= maybe throwNoInputToCompleteError return
   -- COMP_LINE starts with the name of the program being completed (however the
   -- user invoked it, e.g. `wasp`, `wasp-cli`, or an custom alias), which we
   -- drop to get the arguments they entered.
@@ -28,8 +30,15 @@ bashCompletion = do
     [cmdPrefix] -> listMatchingCommands cmdPrefix commands
     ["db", cmdPrefix] -> listMatchingCommands cmdPrefix dbSubCommands
     ["show", cmdPrefix] -> listMatchingCommands cmdPrefix showSubCommands
-    _ -> liftIO . putStrLn $ ""
+    _ -> cliWriteLineC ""
   where
+    compLineEnvVarName = "COMP_LINE"
+    throwNoInputToCompleteError =
+      throwError
+        $ CommandError "No input to complete"
+        $ ("`wasp completion:list` was called without the input it should complete (`" ++ compLineEnvVarName ++ "` isn't set).\n")
+          ++ "This command isn't meant to be called directly. Your shell calls it to complete Wasp commands as you type.\n"
+          ++ "To set up the completion, run `wasp completion`."
     commands =
       [ "new",
         "help",
@@ -37,7 +46,7 @@ bashCompletion = do
         "doctor",
         "completion",
         "uninstall",
-        "start",
+        "dev",
         "db",
         "clean",
         "compile",
@@ -54,11 +63,11 @@ bashCompletion = do
     listMatchingCommands :: String -> [String] -> Command ()
     listMatchingCommands cmdPrefix cmdList = listCommands $ filter (cmdPrefix `isPrefixOf`) cmdList
     listCommands :: [String] -> Command ()
-    listCommands cmdList = liftIO . putStrLn $ unlines cmdList
+    listCommands cmdList = cliWriteLineC $ unlines cmdList
 
 printBashCompletionInstruction :: Command ()
 printBashCompletionInstruction =
-  liftIO . putStrLn $
+  cliWriteLineC $
     unlines
       [ "Setting up Bash auto-completion for Wasp:",
         "",

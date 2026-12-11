@@ -1,7 +1,7 @@
 module Generator.FileDraft.CopyAndModifyTextFileDraftTest where
 
 import Fixtures.Paths (systemSPRoot)
-import qualified Generator.MockWriteableMonad as Mock
+import qualified Generator.MockWritableMonad as Mock
 import StrongPath (parent, reldir, relfile, toFilePath, (</>))
 import Test.Hspec
 import Wasp.Generator.FileDraft

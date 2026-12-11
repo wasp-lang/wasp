@@ -20,9 +20,11 @@ While it's not identical to a real production environment, it's the closest you 
 
 ## Usage
 
+`wasp build start` doesn't start a database. Run `wasp db start` in a separate terminal before previewing the production build.
+
 ```bash
 # Start a local database, copy the connection URL
-wasp start db
+wasp db start
 
 # Start the local production build server
 # (this is an example, you'll probably need to add more environment variables)
@@ -46,7 +48,7 @@ This command will:
 
 The main reason for using `wasp build start` is to catch dependencies on your local development environment that might not work in production.
 
-For example, your app might rely on environment variables that are set in your local `.env` files. `wasp start` by default will read these files and use them. While this makes it easy to develop your app locally, it also makes it easy to lose track of which environment variables your app actually needs in production.
+For example, your app might rely on environment variables that are set in your local `.env` files. `wasp dev` by default will read these files and use them. While this makes it easy to develop your app locally, it also makes it easy to lose track of which environment variables your app actually needs in production.
 
 `wasp build start` forces you to explicitly specify the environment variables your app needs to run in production. This helps you double-check which ones you also need to set in your deployment environment for the app to work correctly.
 
@@ -54,9 +56,9 @@ Your code might also depend on some development-only features in your libraries,
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 
-## Differences from `wasp start`
+## Differences from `wasp dev`
 
-| Aspect                                   | `wasp start`        | `wasp build start`                                |
+| Aspect                                   | `wasp dev`          | `wasp build start`                                |
 | ---------------------------------------- | ------------------- | ------------------------------------------------- |
 | Runs your app for general production use | **No**              | **No** (check our [deployment guide](./overview.md)) |
 | Intended for                             | Local development   | Local production testing                          |

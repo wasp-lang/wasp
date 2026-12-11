@@ -17,7 +17,7 @@ import {
 } from "./utils.js";
 
 /**
- * Turns an unkown error into a `HttpError`.
+ * Turns an unknown error into a `HttpError`.
  *
  * - It keeps the status code and headers when there is a valid status code,
  *   otherwise defaults to a generic 500 error.
