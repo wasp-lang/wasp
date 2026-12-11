@@ -21,6 +21,5 @@ parseVersionFromCommandOutput commandOutput =
     makeFailedToParseVersionErrorMessage parseError =
       unlines
         [ "Wasp failed to parse version from string '" ++ commandOutput ++ "'.",
-          show parseError,
-          "This is most likely a bug in Wasp, please file an issue at https://github.com/wasp-lang/wasp/issues."
+          show parseError
         ]

@@ -107,7 +107,7 @@ genPrismaSchema spec = do
     -- We validated the Prisma schema so we know there is exactly one datasource block.
     theOnlyDatasource = case Psl.Schema.getDatasources prismaSchemaAst of
       [datasource] -> datasource
-      _ -> error "Prisma schema doesn't have exactly one datasource block. This is probably a bug in the Wasp compiler, please report it."
+      _ -> error "Prisma schema doesn't have exactly one datasource block."
 
     generators =
       -- We are not overriding any values for now in the generator blocks.

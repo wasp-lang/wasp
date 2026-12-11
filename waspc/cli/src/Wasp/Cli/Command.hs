@@ -44,6 +44,7 @@ import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
 newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
@@ -65,8 +66,15 @@ runCommand console cmd =
       console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     HitInternalError e -> do
-      console.reporter.send $ Msg.Failure "Internal Wasp error (bug in the compiler)" (show e)
+      console.reporter.send
+        $ Msg.Failure "Internal Wasp error"
+        $ "This is a bug in Wasp. Please report it at "
+          ++ newIssueUrl
+          ++ " and include the following error:\n"
+          ++ indent 2 (show e)
       exitFailure
+  where
+    newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
 
 -- | Runs the command for its effects only: it never prints an error and never
 -- ends the program, whatever happens in the command.
