@@ -66,7 +66,7 @@ const pendingFields = ({
   ...rest
 }: Omit<
   PendingActionRecord,
-  "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt" | "createdAt"
+  "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt"
 >) => rest;
 
 /** Prisma's error for a unique constraint violation. */

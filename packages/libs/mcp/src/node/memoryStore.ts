@@ -77,7 +77,6 @@ export function createMemoryStore(): {
         approvedAt: null,
         deniedAt: null,
         reportedAt: null,
-        createdAt: new Date(),
       };
       pendingActions.set(action.id, action);
       return { ...action };

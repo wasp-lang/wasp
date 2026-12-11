@@ -96,7 +96,7 @@ export interface PendingActionStore {
   createPendingAction(
     record: Omit<
       New<PendingActionRecord>,
-      "outcome" | "approvedAt" | "deniedAt" | "reportedAt" | "createdAt"
+      "outcome" | "approvedAt" | "deniedAt" | "reportedAt"
     >,
   ): Promise<PendingActionRecord>;
   getPendingAction(id: string): Promise<PendingActionRecord | null>;

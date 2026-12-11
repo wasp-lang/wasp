@@ -3,7 +3,7 @@
 // can connect: there is no allowlist. The consent screen is the boundary.
 import { McpUserError } from "../errors";
 import type { Runtime } from "../runtime";
-import { fetchJsonGuarded, LOOPBACK_HOSTNAMES, SsrfError } from "./ssrf";
+import { fetchJsonGuarded, isLoopbackHost, SsrfError } from "./ssrf";
 
 export type ClientMetadata = {
   clientId: string;
@@ -37,7 +37,7 @@ export function parseClientIdUrl(
       "client_id must be a URL pointing to the client's metadata document.",
     );
   }
-  const loopback = LOOPBACK_HOSTNAMES.has(url.hostname);
+  const loopback = isLoopbackHost(url.hostname);
   if (loopback && !allowLoopback)
     throw new InvalidClientError("client_id can't point at localhost.");
   if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
@@ -112,9 +112,6 @@ export function validateMetadataDocument(
     redirectUris: redirectUris as string[],
   };
 }
-
-const isLoopbackHost = (hostname: string) =>
-  hostname === "127.0.0.1" || hostname === "localhost" || hostname === "[::1]";
 
 /** Exact match, except loopback redirects match on any port (RFC 8252 §7.3). */
 export function redirectUriMatches(
