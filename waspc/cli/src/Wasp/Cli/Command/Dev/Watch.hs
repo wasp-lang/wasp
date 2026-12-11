@@ -17,11 +17,11 @@ import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.Cli.Command.Compile (CompileResult, compileIO)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
 import qualified Wasp.Message as Msg
 import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
+import Wasp.Reporter (Reporter (..))
 
 data WatcherEvent
   = WatchStarted

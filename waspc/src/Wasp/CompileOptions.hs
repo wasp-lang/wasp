@@ -5,9 +5,9 @@ where
 
 import StrongPath (Abs, Dir, Path')
 import Wasp.Generator.Setup (SetupGoal)
-import Wasp.Message (SendMessage)
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Reporter (Reporter)
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- TODO(martin): Should these be merged with Wasp data? Is it really a separate thing or not?
@@ -19,7 +19,7 @@ data CompileOptions = CompileOptions
     -- We give the compiler the ability to send messages. The code that
     -- invokes the compiler (such as the CLI) can then implement a way
     -- to display these messages.
-    sendMessage :: SendMessage,
+    reporter :: Reporter,
     -- Where the jobs that the compiler runs (npm install, Prisma, the type
     -- check, ...) write their output.
     --

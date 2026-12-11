@@ -1,4 +1,4 @@
-module Wasp.Cli.Console.Reporter
+module Wasp.Reporter
   ( Reporter (..),
   )
 where

@@ -3,8 +3,8 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Reporter (Reporter (..))
 import qualified Wasp.Util.TextStyle as TextStyle
 
 makeTerminalReporter :: (String -> IO ()) -> Reporter
