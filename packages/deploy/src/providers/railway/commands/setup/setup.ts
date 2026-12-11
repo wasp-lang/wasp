@@ -3,7 +3,9 @@ import { generateRandomHexString } from "../../../../common/random.js";
 import { waspSays } from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
 import {
+  appendBaseDir,
   ensureClientDeploymentDir,
+  getClientBaseDir,
   getServerDeploymentDir,
 } from "../../../../common/waspProject.js";
 import { createCommandWithCwd } from "../../../../common/zx.js";
@@ -174,10 +176,16 @@ async function setupServer({
     serverDeploymentDir,
   );
 
-  const clientUrl = `https://${getRailwayEnvVarValueReference(
-    "RAILWAY_PUBLIC_DOMAIN",
-    { serviceName: clientServiceName },
-  )}`;
+  const clientBaseDir = await getClientBaseDir(
+    options.waspProjectDir,
+    options.waspExe,
+  );
+  const clientUrl = appendBaseDir(
+    `https://${getRailwayEnvVarValueReference("RAILWAY_PUBLIC_DOMAIN", {
+      serviceName: clientServiceName,
+    })}`,
+    clientBaseDir,
+  );
   // If we reference the service URL in its OWN env variables, we don't prefix it with the service name.
   const serverUrl = `https://${getRailwayEnvVarValueReference("RAILWAY_PUBLIC_DOMAIN")}`;
   const databaseUrl = getRailwayEnvVarValueReference("DATABASE_URL", {
