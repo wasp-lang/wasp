@@ -30,14 +30,16 @@ FROM base AS server-builder
 # throws `node-gyp` errors when it tries to compile native deps. Installing
 # `python3` fixes the issue.
 RUN apk add --no-cache python3 build-base libtool autoconf automake
+# The Node.js image doesn't come with the project's package manager.
+RUN npm install --global pnpm
 WORKDIR /app
 # A name with square brackets is a pattern, so Docker skips the file when the
 # project doesn't have it.
-COPY --link package.json package-lock.jso[n] npm-shrinkwrap.jso[n] .wasp-dev-*.tg[z] ./
+COPY --link package.json pnpm-lock.yam[l] pnpm-workspace.yam[l] .wasp-dev-*.tg[z] ./
 # Install scripts can read project files, so the full install runs again below,
 # once the code is in place. This first install fills the package manager's
 # cache, so the second one doesn't download the packages again.
-RUN if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then npm ci --ignore-scripts; else npm install --ignore-scripts; fi
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --ignore-scripts; else pnpm install --ignore-scripts; fi
 COPY --link db/schema.prisma .wasp/out/db/
 # We mirror the same directory structure as the Wasp project.
 COPY --link tsconfig*.json ./
@@ -47,7 +49,7 @@ COPY --link types .wasp/out/types
 COPY --link sdk .wasp/out/sdk
 COPY --link server .wasp/out/server
 COPY --link src ./src
-RUN if [ -f package-lock.json ] || [ -f npm-shrinkwrap.json ]; then npm ci; else npm install; fi
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 # The generated code imports the packages that come with @wasp/wasp, and finds
 # them through these links.
 RUN node --input-type=module --eval 'import "@wasp/wasp/internal/link-dependencies"'

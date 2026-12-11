@@ -1,0 +1,5 @@
+wasp-app/.npmrc
+wasp-app/.wasp/out/Dockerfile
+wasp-app/AGENTS.md
+wasp-app/package-lock.json
+wasp-app/package.json

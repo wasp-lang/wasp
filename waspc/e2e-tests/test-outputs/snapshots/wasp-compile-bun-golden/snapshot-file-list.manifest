@@ -1,0 +1,4 @@
+wasp-app/.wasp/out/Dockerfile
+wasp-app/AGENTS.md
+wasp-app/bun.lock
+wasp-app/package.json
