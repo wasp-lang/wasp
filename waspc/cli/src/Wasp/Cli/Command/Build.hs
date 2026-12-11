@@ -120,9 +120,7 @@ build = ProjectLock.acquireExclusive $ do
           tsconfigJsonInBuildDir
 
       isDev <- liftIO isDevWaspCli
-      when isDev
-        $ ExceptT
-        $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir packageJsonInBuildDir packageLockJsonInBuildDir
+      when isDev $ ExceptT $ prepareDevWaspNpmPackagesForDockerBuild waspProjectDir buildDir
 
 buildIO ::
   Console ->

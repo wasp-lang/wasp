@@ -18,3 +18,5 @@ waspc/data/Generator/libs/
 
 # Packed unreleased Wasp npm packages for development (see mise-tasks/build/dev-packages.ts).
 waspc/.dev-packages/
+# They get copied into the projects that depend on them.
+.wasp-dev-*.tgz

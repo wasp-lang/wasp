@@ -5,6 +5,8 @@ module Wasp.Project.WaspNpmPackage
     doesVersionMatchDeclaredVersion,
     WaspNpmPackageDeclaration (..),
     getWaspNpmPackageDeclaration,
+    dependsOnDevWaspNpmPackages,
+    devTarballFilePattern,
 
     -- * Scripts
     WaspNpmPackageScript (..),
@@ -16,7 +18,7 @@ where
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
 import qualified Data.Aeson as Aeson
 import Data.Bifunctor (first)
-import Data.List (find, isInfixOf)
+import Data.List (find, isInfixOf, isPrefixOf)
 import qualified Data.Map as M
 import Data.Maybe (fromMaybe)
 import StrongPath (Abs, Dir, File', Path', fromAbsDir)
@@ -92,6 +94,25 @@ getWaspNpmPackageDeclaration waspProjectDir =
         (Just version, _) -> DeclaredInDependencies version
         (Nothing, Just version) -> DeclaredInDevDependencies version
         (Nothing, Nothing) -> NotDeclared
+
+-- | TODO(#2262): Once Wasp works with pnpm, the repo's Wasp apps stop
+-- depending on dev tarballs, and only projects that the dev CLI creates
+-- outside the repo do.
+--
+-- Whether the project depends on \@wasp/wasp through a `file:` tarball. Only
+-- projects that develop Wasp itself do (see @Wasp.Cli.DevWaspNpmPackages@).
+dependsOnDevWaspNpmPackages :: PJ.PackageJson -> Bool
+dependsOnDevWaspNpmPackages packageJson =
+  any
+    (maybe False ("file:" `isPrefixOf`) . M.lookup waspNpmPackageName)
+    [packageJson.dependencies, packageJson.devDependencies]
+
+-- | Matches the dev tarballs of the Wasp npm packages, which sit next to the
+-- package.json of a project that depends on them (see
+-- @Wasp.Cli.DevWaspNpmPackages@). Keep in sync with
+-- @mise-tasks/build/dev-packages.ts@.
+devTarballFilePattern :: String
+devTarballFilePattern = ".wasp-dev-*.tgz"
 
 -- | The scripts that the project's Wasp npm packages export for the CLI to run.
 data WaspNpmPackageScript
