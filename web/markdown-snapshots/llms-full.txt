@@ -15203,9 +15203,7 @@ export default app({
 });
 ```
 
-Wasp now also requires newer versions of some packages.
-
-**a)** Every Wasp app lists Vite and React Router. Update them in your `package.json`:
+Wasp now also requires newer versions of some packages. Update these in your `package.json`:
 
 **Before**
 
@@ -15233,12 +15231,37 @@ Wasp now also requires newer versions of some packages.
 }
 ```
 
-**b)** If your `package.json` lists any of these packages, update them too:
+If your `package.json` lists any of these packages, update them too:
 
-- `zod`: `^4.6.7`
-- `socket.io`: `^4.8.4`
-- `rollup`: `^4.69.3`
-- `cookie-parser`: `~1.4.7`
+**Before**
+
+```json title="package.json"
+{
+  "dependencies": {
+    "cookie-parser": "~1.4.6",
+    "socket.io": "^4.6.1",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "rollup": "^4.9.6"
+  }
+}
+```
+
+**After**
+
+```json title="package.json"
+{
+  "dependencies": {
+    "cookie-parser": "~1.4.7",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "rollup": "^4.69.3"
+  }
+}
+```
 
 And run the following command to update the Wasp libraries in your project:
 
