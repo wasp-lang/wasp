@@ -51,17 +51,37 @@ model Session {
 }
 
 model McpConnection {
-  id                String    @id @default(uuid())
-  userId            Int
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  clientId          String
-  clientName        String
-  scopes            String    @default("[]")
-  requestedScopes   String    @default("[]")
-  refreshGeneration Int       @default(0)
-  createdAt         DateTime  @default(now())
-  lastUsedAt        DateTime?
-  revokedAt         DateTime?
+  id                  String             @id @default(uuid())
+  userId              Int
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId            String
+  clientName          String
+  scopes              String             @default("[]")
+  requestedScopes     String             @default("[]")
+  requireConfirmation Boolean            @default(true)
+  refreshGeneration   Int                @default(0)
+  createdAt           DateTime           @default(now())
+  lastUsedAt          DateTime?
+  revokedAt           DateTime?
+  pendingActions      McpPendingAction[]
 
   @@index([userId, clientId])
+}
+
+model McpPendingAction {
+  id           String        @id @default(uuid())
+  connectionId String
+  connection   McpConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  toolName     String
+  args         String
+  argsKey      String
+  summary      String
+  outcome      String?
+  expiresAt    DateTime
+  approvedAt   DateTime?
+  deniedAt     DateTime?
+  reportedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([connectionId, toolName, argsKey])
 }

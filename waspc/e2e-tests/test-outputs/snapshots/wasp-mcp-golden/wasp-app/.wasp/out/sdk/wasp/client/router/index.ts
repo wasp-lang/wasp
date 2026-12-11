@@ -73,6 +73,19 @@ export const routes = {
         options?.hash
       ),
   },
+  McpConfirmRoute: {
+    to: "/confirm",
+    build: (
+      options?:
+      OptionalRouteOptions
+    ) => interpolatePath(
+        
+        "/confirm",
+        undefined,
+        options?.search,
+        options?.hash
+      ),
+  },
   ConnectionsRoute: {
     to: "/connections",
     build: (
