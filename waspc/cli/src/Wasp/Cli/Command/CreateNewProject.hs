@@ -9,7 +9,7 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.List (intercalate)
-import Data.Maybe (isJust)
+import Data.Maybe (isJust, listToMaybe, mapMaybe)
 import qualified Data.Text as T
 import qualified StrongPath as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
@@ -32,7 +32,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Install (installIO)
-import Wasp.Cli.Command.Message (cliWriteLineC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
@@ -40,13 +40,12 @@ import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import qualified Wasp.Message as Msg
-import Wasp.Problem (describeProblem)
+import Wasp.Problem (Problem (..), describeProblem)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import Wasp.Util.TextStyle (styleCode)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
@@ -77,7 +76,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   liftIO $ printGettingStartedInstructionsForProject console.writeRawOutput newProjectDescription
 
   liftIO
-    $ printExtraInstructionsForProject console.writeRawOutput
+    $ printExtraInstructionsForProject console.reporter
     $ ["wasp install" | not areDepsInstalled]
       ++ ["wasp db migrate-dev" | needsMigration && not isDbMigrated]
 
@@ -131,11 +130,11 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration migrationError = do
-      cliWriteLineC
-        $ TextStyle.styleWarning
-        $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ intercalate "\n" (map describeProblem $ _errors migrationError)
-          ++ "\n"
+      cliSendMessageC $
+        Msg.Warning
+          "The project was created, but its database wasn't migrated"
+          (intercalate "\n" $ map describeProblem $ _errors migrationError)
+          (listToMaybe $ mapMaybe (.toolOutput) $ _errors migrationError)
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -147,12 +146,13 @@ printGettingStartedInstructionsForProject writeRawOutput projectDescription = do
 getProjectDirName :: NewProjectDescription -> String
 getProjectDirName projectDescription = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
 
-printExtraInstructionsForProject :: WriteOutput -> [String] -> IO ()
+printExtraInstructionsForProject :: Reporter -> [String] -> IO ()
 printExtraInstructionsForProject _ [] = return ()
-printExtraInstructionsForProject writeOutput steps =
-  writeOutput Stdout
-    . T.pack
-    $ (++ "\n")
-    $ TextStyle.styleWarning
-    $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-      ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
+printExtraInstructionsForProject reporter steps =
+  reporter.send $
+    Msg.Warning
+      "Some setup steps were skipped"
+      ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
+          ++ indent 2 (intercalate "\n" $ map styleLiteral steps)
+      )
+      Nothing
