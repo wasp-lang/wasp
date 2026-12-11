@@ -69,6 +69,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 ### 🔧 Small improvements
 
 - When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
+- When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), on CI, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 - Every compile error and warning is now shown as a message of its own, and a failed compile no longer ends with a count of its errors.
 - The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow.
