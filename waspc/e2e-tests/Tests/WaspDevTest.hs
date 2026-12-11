@@ -222,6 +222,7 @@ waspDevTest =
             ++ " and .generatedApp == \"UpToDate\""
             ++ " and .server.status == \"Running\""
             ++ " and .server.upToDate == true"
+            ++ " and .database.status == \"UpToDate\""
             ++ " and .urls.client == \"http://localhost:"
             ++ show showStatusTestPorts.clientPort
             ++ "/\""

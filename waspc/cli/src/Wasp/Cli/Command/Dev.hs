@@ -77,6 +77,7 @@ dev = withArguments devArgsParser $ \args ->
 
         throwIfDbConnectionNotEstablished projectRunConfig
         dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        liftIO $ DevStatus.recordDbMigrationStatus devStatusHandle dbMigrationStatus
         let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
@@ -164,7 +165,7 @@ handleWatcherEvent console outDir devStatusHandle ongoingCompilationResultMVar m
         notifyRecompileOutcome
           warnings
           (Msg.Success "Recompilation on file change succeeded.")
-          (DevStatus.recordCompileSucceeded devStatusHandle compileStartTime)
+          (DevStatus.recordCompileSucceeded devStatusHandle compileStartTime dbMigrationStatus)
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ ->
         notifyRecompileOutcome

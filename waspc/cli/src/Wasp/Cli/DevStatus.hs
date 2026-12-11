@@ -12,6 +12,7 @@ module Wasp.Cli.DevStatus
     recordGeneratedAppStatus,
     recordCompileSucceeded,
     recordServerStatus,
+    recordDbMigrationStatus,
   )
 where
 
@@ -24,6 +25,7 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppS
 import Wasp.Cli.DevStatus.Handle
   ( DevStatusHandle,
     recordCompileSucceeded,
+    recordDbMigrationStatus,
     recordDevUrls,
     recordGeneratedAppStatus,
     recordServerStatus,
