@@ -167,7 +167,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      runTask = runTaskWithStatusReport console.reporter,
+      sendMessage = console.reporter.send,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }

@@ -1,10 +1,7 @@
-{-# LANGUAGE RankNTypes #-}
-
 module Wasp.Generator.Setup
   ( SetupGoal (..),
     allSetupGoals,
     setUpGeneratedApp,
-    RunTask,
     runSetup,
     SetupStep (..), -- Exported for testing.
     allSetupSteps, -- Exported for testing.
@@ -15,7 +12,7 @@ where
 
 import Control.Monad (forM_)
 import Control.Monad.Except (ExceptT, runExceptT, throwError)
-import Control.Monad.IO.Class (MonadIO, liftIO)
+import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Writer.Strict (WriterT, runWriterT)
 import Data.Either (fromLeft)
 import Data.List (nub)
@@ -31,6 +28,7 @@ import qualified Wasp.Generator.NodeCommands as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
 import qualified Wasp.Job as J
+import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
@@ -72,20 +70,12 @@ prerequisites TypeCheckUserCode = [InstallNpmDeps, BuildSdk]
 
 type Setup = ExceptT [GeneratorError] (WriterT [GeneratorWarning] IO)
 
--- | Runs a step of work and tells the user how it goes. It takes the text to
--- show while the step runs and the text to show once it succeeds. A step that
--- fails says nothing of its own, and its error passes on unchanged.
---
--- It gives the compiler a way to report its progress without being able to
--- say anything else.
-type RunTask = forall m a. (MonadIO m) => String -> String -> m a -> m a
-
 -- | Runs the setup steps the goals need, each after its prerequisites.
 -- Stops at the first step that fails.
-setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> Setup ()
-setUpGeneratedApp goals spec generatedAppDir runTask writeOutput =
+setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
+setUpGeneratedApp goals spec generatedAppDir sendMessage writeOutput =
   forM_ (resolveSetupSteps goals) $ \step ->
-    runSetupStep step spec generatedAppDir runTask writeOutput
+    runSetupStep step spec generatedAppDir sendMessage writeOutput
 
 runSetup :: Setup a -> IO ([GeneratorWarning], [GeneratorError])
 runSetup setupAction = do
@@ -108,19 +98,19 @@ withPrerequisites = nub . concatMap prerequisitesThenStep
   where
     prerequisitesThenStep step = concatMap prerequisitesThenStep (prerequisites step) ++ [step]
 
-runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> Setup ()
-runSetupStep step spec generatedAppDir runTask writeOutput = case step of
-  InstallNpmDeps -> installDependencies spec generatedAppDir runTask writeOutput
+runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
+runSetupStep step spec generatedAppDir sendMessage writeOutput = case step of
+  InstallNpmDeps -> installDependencies spec generatedAppDir sendMessage writeOutput
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
-  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir runTask writeOutput
+  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir sendMessage writeOutput
   -- todo(filip): Should we consider building SDK as part of code generation?
   -- todo(filip): Avoid building on each setup if we don't need to.
-  BuildSdk -> buildSdk generatedAppDir runTask writeOutput
-  TypeCheckUserCode -> typeCheckUserCode spec runTask writeOutput
+  BuildSdk -> buildSdk generatedAppDir sendMessage writeOutput
+  TypeCheckUserCode -> typeCheckUserCode spec sendMessage writeOutput
 
-installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> Setup ()
-installDependencies spec generatedAppDir runTask writeOutput =
-  runTask "Installing npm dependencies..." "Successfully completed npm install." $ do
+installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
+installDependencies spec generatedAppDir sendMessage writeOutput =
+  Msg.runTaskWithStatusReport sendMessage "Installing npm dependencies..." "Successfully completed npm install." $ do
     result <- liftIO $ installNpmDependenciesWithInstallRecord writeOutput spec generatedAppDir
     either (throwError . pure) return result
 
@@ -131,21 +121,21 @@ formatPrismaSchema generatedAppDir = do
     Just generatorError -> throwError [generatorError]
     Nothing -> return ()
 
-generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> Setup ()
-generatePrismaClient spec generatedAppDir runTask writeOutput =
-  runTask "Generating Prisma client..." "Prisma client is up to date." $ do
+generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
+generatePrismaClient spec generatedAppDir sendMessage writeOutput =
+  Msg.runTaskWithStatusReport sendMessage "Generating Prisma client..." "Prisma client is up to date." $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
-buildSdk :: Path' Abs (Dir GeneratedAppDir) -> RunTask -> WriteOutput -> Setup ()
-buildSdk generatedAppDir runTask writeOutput =
-  runTask "Building SDK..." "SDK built successfully." $ do
+buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
+buildSdk generatedAppDir sendMessage writeOutput =
+  Msg.runTaskWithStatusReport sendMessage "Building SDK..." "SDK built successfully." $ do
     result <- liftIO $ SdkGenerator.buildSdk writeOutput generatedAppDir
     either (throwError . pure . GenericGeneratorError) return result
 
-typeCheckUserCode :: AppSpec -> RunTask -> WriteOutput -> Setup ()
-typeCheckUserCode spec runTask writeOutput =
-  runTask "Type-checking user code..." "User code type-checked successfully." $ do
+typeCheckUserCode :: AppSpec -> Msg.SendMessage -> WriteOutput -> Setup ()
+typeCheckUserCode spec sendMessage writeOutput =
+  Msg.runTaskWithStatusReport sendMessage "Type-checking user code..." "User code type-checked successfully." $ do
     exitCode <- liftIO $ J.run writeOutput $ J.prefixWith J.Wasp typeCheck
     case exitCode of
       ExitSuccess -> return ()

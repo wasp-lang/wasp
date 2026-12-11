@@ -1,4 +1,11 @@
-module Wasp.Message (Message (..)) where
+module Wasp.Message
+  ( Message (..),
+    SendMessage,
+    runTaskWithStatusReport,
+  )
+where
+
+import Control.Monad.IO.Class (MonadIO, liftIO)
 
 -- This module defines a simple protocol for sending progress messages to a
 -- UI (like the CLI).
@@ -10,3 +17,15 @@ module Wasp.Message (Message (..)) where
 -- If you need success or failure another purpose use return values.
 
 data Message = Info String | Start String | Success String | Failure String String | Warning String String
+
+type SendMessage = Message -> IO ()
+
+-- | Runs a step of work and tells the user how it goes. It takes the text to
+-- show while the step runs and the text to show once it succeeds. A step that
+-- fails says nothing of its own, and its error passes on unchanged.
+runTaskWithStatusReport :: (MonadIO m) => SendMessage -> String -> String -> m a -> m a
+runTaskWithStatusReport sendMessage runningText successText task = do
+  liftIO $ sendMessage $ Start runningText
+  result <- task
+  liftIO $ sendMessage $ Success successText
+  return result
