@@ -28,8 +28,7 @@ import qualified Wasp.Generator.NodeCommands as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import qualified Wasp.Generator.SdkGenerator as SdkGenerator
 import qualified Wasp.Job as J
-import qualified Wasp.Message as Msg
-import Wasp.Reporter (Reporter (..))
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
@@ -110,11 +109,10 @@ runSetupStep step spec generatedAppDir reporter writeOutput = case step of
   TypeCheckUserCode -> typeCheckUserCode spec reporter writeOutput
 
 installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-installDependencies spec generatedAppDir reporter writeOutput = do
-  result <- liftIO $ installNpmDependenciesWithInstallRecord writeOutput spec generatedAppDir
-  case result of
-    Left npmInstallError -> throwError [npmInstallError]
-    Right () -> liftIO $ reporter.send $ Msg.Success "Successfully completed npm install."
+installDependencies spec generatedAppDir reporter writeOutput =
+  runTaskWithStatusReport reporter "Installing npm dependencies..." "Successfully completed npm install." $ do
+    result <- liftIO $ installNpmDependenciesWithInstallRecord writeOutput spec generatedAppDir
+    either (throwError . pure) return result
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
 formatPrismaSchema generatedAppDir = do
@@ -124,32 +122,25 @@ formatPrismaSchema generatedAppDir = do
     Nothing -> return ()
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-generatePrismaClient spec generatedAppDir reporter writeOutput = do
-  result <- liftIO $ do
-    reporter.send $ Msg.Start "Generating Prisma client..."
-    DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
-  case result of
-    Just generatorError -> throwError [generatorError]
-    Nothing -> liftIO $ reporter.send $ Msg.Success "Prisma client is up to date."
+generatePrismaClient spec generatedAppDir reporter writeOutput =
+  runTaskWithStatusReport reporter "Generating Prisma client..." "Prisma client is up to date." $ do
+    maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
+    forM_ maybeGeneratorError $ throwError . pure
 
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
-buildSdk generatedAppDir reporter writeOutput = do
-  result <- liftIO $ do
-    reporter.send $ Msg.Start "Building SDK..."
-    SdkGenerator.buildSdk writeOutput generatedAppDir
-  case result of
-    Left errorMessage -> throwError [GenericGeneratorError errorMessage]
-    Right () -> liftIO $ reporter.send $ Msg.Success "SDK built successfully."
+buildSdk generatedAppDir reporter writeOutput =
+  runTaskWithStatusReport reporter "Building SDK..." "SDK built successfully." $ do
+    result <- liftIO $ SdkGenerator.buildSdk writeOutput generatedAppDir
+    either (throwError . pure . GenericGeneratorError) return result
 
 typeCheckUserCode :: AppSpec -> Reporter -> WriteOutput -> Setup ()
-typeCheckUserCode spec reporter writeOutput = do
-  exitCode <- liftIO $ do
-    reporter.send $ Msg.Start "Type-checking user code..."
-    J.run writeOutput $ J.prefixWith J.Wasp typeCheck
-  case exitCode of
-    ExitSuccess -> liftIO $ reporter.send $ Msg.Success "User code type-checked successfully."
-    ExitFailure code ->
-      throwError [GenericGeneratorError $ "User code type-check failed with exit code: " ++ show code]
+typeCheckUserCode spec reporter writeOutput =
+  runTaskWithStatusReport reporter "Type-checking user code..." "User code type-checked successfully." $ do
+    exitCode <- liftIO $ J.run writeOutput $ J.prefixWith J.Wasp typeCheck
+    case exitCode of
+      ExitSuccess -> return ()
+      ExitFailure code ->
+        throwError [GenericGeneratorError $ "User code type-check failed with exit code: " ++ show code]
   where
     typeCheck :: J.Job ExitCode
     typeCheck =

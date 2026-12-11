@@ -24,7 +24,7 @@ import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -77,27 +77,29 @@ compileWithOptions options = do
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
-  when (outDirExists && not generatedAppIsCompatible) $ do
-    cliSendMessageC
-      $ Msg.Start
-      $ "Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory..."
-    liftIO $ removeDirectory outDir
-    cliSendMessageC
-      $ Msg.Success
-      $ "Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
+  when (outDirExists && not generatedAppIsCompatible)
+    $ runTaskC
+      ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
+      ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    $ liftIO
+    $ removeDirectory outDir
 
-  cliSendMessageC $ Msg.Start "Compiling wasp project..."
-  compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
-  let (warnings, errors) = compileResultWarningsAndErrors compileResult
-
+  (warnings, appSpec) <-
+    runTaskC "Compiling wasp project..." successfulCompileText $ do
+      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
+      case _compileOutcome compileResult of
+        Right appSpec -> return (warnings, appSpec)
+        Left compileErrors -> do
+          console <- getConsole
+          liftIO $ reportErrorsIfAny console.reporter errors
+          liftIO $ reportWarningsIfAny console.reporter warnings
+          throwError
+            $ CommandError "Compilation of wasp project failed"
+            $ show (length compileErrors) ++ " errors found"
   console <- getConsole
-  liftIO $ reportCompilationResult console.reporter (warnings, errors)
-  case _compileOutcome compileResult of
-    Right appSpec -> return (warnings, appSpec)
-    Left compileErrors ->
-      throwError
-        $ CommandError "Compilation of wasp project failed"
-        $ show (length compileErrors) ++ " errors found"
+  liftIO $ reportWarningsIfAny console.reporter warnings
+  return (warnings, appSpec)
 
 -- | Given any compile warnings and errors, prints information about how compilation went:
 -- reports it as success if there was no errors, or if a failure if there were errors,
@@ -107,9 +109,12 @@ compileWithOptions options = do
 reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportCompilationResult reporter (warns, errs) = do
   if null errs
-    then reporter.send $ Msg.Success "Your wasp project has successfully compiled."
+    then reporter.send $ Msg.Success successfulCompileText
     else reportErrorsIfAny reporter errs
   reportWarningsIfAny reporter warns
+
+successfulCompileText :: String
+successfulCompileText = "Your wasp project has successfully compiled."
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
