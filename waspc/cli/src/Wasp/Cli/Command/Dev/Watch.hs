@@ -133,7 +133,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
       -- `Recompiled` event, so whoever handles the event (see `Dev.hs`) reports
       -- from inside the task.
       void . runExceptT $
-        runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
+        runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed" $ do
           compileResult <- liftIO $ compileIO console waspProjectDir outDir
           liftIO $ onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
           when (isLeft $ _compileOutcome compileResult) $ throwError ()

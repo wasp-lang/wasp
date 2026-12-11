@@ -24,7 +24,7 @@ install = ProjectLock.acquireExclusive $ do
   ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
   console <- getConsole
-  runTaskC "Installing npm dependencies..." "Installed npm dependencies." $
+  runTaskC "Installing npm dependencies..." "Installed npm dependencies." "Failed to install dependencies" $
     liftIO (installIO console.writeRawOutput waspProjectDir)
       >>= either
         (throwError . CommandError "Couldn't install npm dependencies")

@@ -63,12 +63,14 @@ build = ProjectLock.acquireExclusive $ do
     $ runTaskC
       ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
       ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+      ("Failed to clear the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
   runTaskC
     "Building wasp project..."
     ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    "Build failed"
     $ do
       console <- getConsole
       (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir

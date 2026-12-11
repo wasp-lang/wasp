@@ -43,7 +43,7 @@ seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCo
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running database seed " <> nameOfSeedToRun <> "...") "Database seeded successfully!" $
+  runTaskC ("Running database seed " <> nameOfSeedToRun <> "...") "Database seeded successfully!" ("Failed to run the " <> nameOfSeedToRun <> " seed") $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . CommandError "Database seeding failed") return
 
