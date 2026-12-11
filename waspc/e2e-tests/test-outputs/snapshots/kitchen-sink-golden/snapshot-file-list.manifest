@@ -19,6 +19,7 @@ wasp-app/.wasp/out/db/migrations/20250321140734_add_visibility_enum/migration.sq
 wasp-app/.wasp/out/db/migrations/20250403101137_add_email_verification_hook/migration.sql
 wasp-app/.wasp/out/db/migrations/20250604115050_uppercase_text_job_request/migration.sql
 wasp-app/.wasp/out/db/migrations/20251127110727_add_on_after_email_verified_hook_call_count/migration.sql
+wasp-app/.wasp/out/db/migrations/20261201113045_add_mcp/migration.sql
 wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/schema.prisma
 wasp-app/.wasp/out/db/schema.prisma.wasp-generate-checksum
@@ -75,6 +76,7 @@ wasp-app/.wasp/out/sdk/wasp/client/crud/tasks.ts
 wasp-app/.wasp/out/sdk/wasp/client/env.ts
 wasp-app/.wasp/out/sdk/wasp/client/env/schema.ts
 wasp-app/.wasp/out/sdk/wasp/client/index.ts
+wasp-app/.wasp/out/sdk/wasp/client/mcp/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/operations/actions/core.ts
 wasp-app/.wasp/out/sdk/wasp/client/operations/actions/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/operations/index.ts
@@ -300,6 +302,10 @@ wasp-app/.wasp/out/sdk/wasp/dist/client/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/index.js
 wasp-app/.wasp/out/sdk/wasp/dist/client/index.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/mcp/index.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/client/mcp/index.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/mcp/index.js
+wasp-app/.wasp/out/sdk/wasp/dist/client/mcp/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/operations/actions/core.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/operations/actions/core.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/operations/actions/core.js
@@ -571,6 +577,10 @@ wasp-app/.wasp/out/sdk/wasp/dist/server/jobs/uppercaseTextJob.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/server/jobs/uppercaseTextJob.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/jobs/uppercaseTextJob.js
 wasp-app/.wasp/out/sdk/wasp/dist/server/jobs/uppercaseTextJob.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/server/mcp/index.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/server/mcp/index.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/server/mcp/index.js
+wasp-app/.wasp/out/sdk/wasp/dist/server/mcp/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/middleware/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/server/middleware/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/middleware/index.js
@@ -673,6 +683,7 @@ wasp-app/.wasp/out/sdk/wasp/server/jobs/index.ts
 wasp-app/.wasp/out/sdk/wasp/server/jobs/mySpecialJob.ts
 wasp-app/.wasp/out/sdk/wasp/server/jobs/mySpecialScheduledJob.ts
 wasp-app/.wasp/out/sdk/wasp/server/jobs/uppercaseTextJob.ts
+wasp-app/.wasp/out/sdk/wasp/server/mcp/index.ts
 wasp-app/.wasp/out/sdk/wasp/server/middleware/index.ts
 wasp-app/.wasp/out/sdk/wasp/server/operations/actions/index.ts
 wasp-app/.wasp/out/sdk/wasp/server/operations/actions/types.ts
@@ -746,6 +757,8 @@ wasp-app/.wasp/out/server/src/jobs/core/allJobs.ts
 wasp-app/.wasp/out/server/src/jobs/mySpecialJob.ts
 wasp-app/.wasp/out/server/src/jobs/mySpecialScheduledJob.ts
 wasp-app/.wasp/out/server/src/jobs/uppercaseTextJob.ts
+wasp-app/.wasp/out/server/src/mcp/index.ts
+wasp-app/.wasp/out/server/src/mcp/router.ts
 wasp-app/.wasp/out/server/src/middleware/globalMiddleware.ts
 wasp-app/.wasp/out/server/src/middleware/index.ts
 wasp-app/.wasp/out/server/src/middleware/operations.ts
@@ -913,6 +926,10 @@ wasp-app/.wasp/out/user/src/features/lazy-loading/pages/EagerPage.d.ts
 wasp-app/.wasp/out/user/src/features/lazy-loading/pages/EagerPage.jsx
 wasp-app/.wasp/out/user/src/features/lazy-loading/pages/LazyPage.d.ts
 wasp-app/.wasp/out/user/src/features/lazy-loading/pages/LazyPage.jsx
+wasp-app/.wasp/out/user/src/features/mcp/ConsentPage.d.ts
+wasp-app/.wasp/out/user/src/features/mcp/ConsentPage.jsx
+wasp-app/.wasp/out/user/src/features/mcp/schemas.d.ts
+wasp-app/.wasp/out/user/src/features/mcp/schemas.js
 wasp-app/.wasp/out/user/src/features/operations/actions.d.ts
 wasp-app/.wasp/out/user/src/features/operations/actions.js
 wasp-app/.wasp/out/user/src/features/operations/cacheInvalidation.test.d.ts
@@ -992,6 +1009,7 @@ wasp-app/e2e-tests/tests/lazy-loading.spec.ts
 wasp-app/e2e-tests/tests/liveness.spec.ts
 wasp-app/e2e-tests/tests/mailcrab.ts
 wasp-app/e2e-tests/tests/manual-signup.spec.ts
+wasp-app/e2e-tests/tests/mcp.spec.ts
 wasp-app/e2e-tests/tests/oauth-callback.spec.ts
 wasp-app/e2e-tests/tests/operation-errors.spec.ts
 wasp-app/e2e-tests/tests/operations.spec.ts
@@ -1018,6 +1036,7 @@ wasp-app/migrations/20250321140734_add_visibility_enum/migration.sql
 wasp-app/migrations/20250403101137_add_email_verification_hook/migration.sql
 wasp-app/migrations/20250604115050_uppercase_text_job_request/migration.sql
 wasp-app/migrations/20251127110727_add_on_after_email_verified_hook_call_count/migration.sql
+wasp-app/migrations/20261201113045_add_mcp/migration.sql
 wasp-app/migrations/migration_lock.toml
 wasp-app/package-lock.json
 wasp-app/package.json
@@ -1083,6 +1102,9 @@ wasp-app/src/features/jobs/uppercaseText.ts
 wasp-app/src/features/lazy-loading/lazyLoading.wasp.ts
 wasp-app/src/features/lazy-loading/pages/EagerPage.tsx
 wasp-app/src/features/lazy-loading/pages/LazyPage.tsx
+wasp-app/src/features/mcp/ConsentPage.tsx
+wasp-app/src/features/mcp/mcp.wasp.ts
+wasp-app/src/features/mcp/schemas.ts
 wasp-app/src/features/operations/actions.ts
 wasp-app/src/features/operations/cacheInvalidation.test.ts
 wasp-app/src/features/operations/components/Todo.test.tsx
