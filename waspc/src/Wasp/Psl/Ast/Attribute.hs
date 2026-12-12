@@ -17,11 +17,11 @@ import Prelude hiding (Enum)
 -- TODO: In the future, we might want to be "smarter" about this and actually have a special representation
 --   for them -> but let's see if that will be needed.
 data Attribute = Attribute
-  { _attrName :: String,
-    _attrArgs :: [Psl.Argument.Argument]
+  { attrName :: String,
+    attrArgs :: [Psl.Argument.Argument]
   }
   deriving (Show, Eq, Data)
 
 -- | @db.Uuid or @db.String or @db.VarChar are examples of native db types.
 isNativeDbTypeAttr :: Attribute -> Bool
-isNativeDbTypeAttr = ("db." `isPrefixOf`) . _attrName
+isNativeDbTypeAttr = ("db." `isPrefixOf`) . attrName

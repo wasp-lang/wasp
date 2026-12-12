@@ -31,14 +31,14 @@ import Wasp.Util.Js (makeJsStringLiteral)
 --   but this is enough for our current use case.
 data JsImport = JsImport
   { -- | Whether the import is a type-only import or a value (runtime) import.
-    _kind :: JsImportKind,
+    kind :: JsImportKind,
     -- | Path from which we are importing.
-    _path :: JsImportPath,
+    path :: JsImportPath,
     -- | What is being imported. NOTE: We don't currently support multiple names in one statement,
     --   that's why it's "name" and not "names".
-    _name :: JsImportName,
+    name :: JsImportName,
     -- | Alias for the imported name.
-    _importAlias :: Maybe JsImportAlias
+    importAlias :: Maybe JsImportAlias
   }
   deriving (Show, Eq, Data)
 
@@ -75,43 +75,43 @@ type JsImportClause = String
 type JsImportStatement = String
 
 getJsImportIdentifier :: JsImport -> JsImportIdentifier
-getJsImportIdentifier JsImport {_name = name} = case name of
+getJsImportIdentifier JsImport {name} = case name of
   JsImportModule identifier -> identifier
   JsImportField identifier -> identifier
 
 makeTypeJsImport :: JsImportPath -> JsImportName -> JsImport
 makeTypeJsImport importPath importName =
   JsImport
-    { _kind = TypeImport,
-      _path = importPath,
-      _name = importName,
-      _importAlias = Nothing
+    { kind = TypeImport,
+      path = importPath,
+      name = importName,
+      importAlias = Nothing
     }
 
 makeValueJsImport :: JsImportPath -> JsImportName -> JsImport
 makeValueJsImport importPath importName =
   JsImport
-    { _kind = ValueImport,
-      _path = importPath,
-      _name = importName,
-      _importAlias = Nothing
+    { kind = ValueImport,
+      path = importPath,
+      name = importName,
+      importAlias = Nothing
     }
 
 applyJsImportAlias :: Maybe JsImportAlias -> JsImport -> JsImport
-applyJsImportAlias importAlias jsImport = jsImport {_importAlias = importAlias}
+applyJsImportAlias importAlias jsImport = jsImport {importAlias}
 
 getJsImportStmtAndIdentifier :: JsImport -> (JsImportStatement, JsImportIdentifier)
 getJsImportStmtAndIdentifier jsImport =
   (importStatement, importIdentifier)
   where
     importStatement = importKeyword ++ " " ++ importClause ++ " from " ++ makeJsStringLiteral (getJsImportPathString jsImport)
-    importKeyword = case jsImport._kind of
+    importKeyword = case jsImport.kind of
       TypeImport -> "import type"
       ValueImport -> "import"
-    (importIdentifier, importClause) = getJsImportIdentifierAndClause jsImport._name jsImport._importAlias
+    (importIdentifier, importClause) = getJsImportIdentifierAndClause jsImport.name jsImport.importAlias
 
 getJsImportPathString :: JsImport -> String
-getJsImportPathString jsImport = getJsImportPathStringFromPath jsImport._path
+getJsImportPathString jsImport = getJsImportPathStringFromPath jsImport.path
 
 getJsImportPathStringFromPath :: JsImportPath -> String
 getJsImportPathStringFromPath = \case
@@ -127,12 +127,12 @@ getJsImportPathStringFromPath = \case
 --   * named type export: @import('./path').Name@
 --   * named value export: @import('./path').then(m => m.Name)@
 getJsDynamicImportExpression :: JsImport -> String
-getJsDynamicImportExpression jsImport = case jsImport._kind of
+getJsDynamicImportExpression jsImport = case jsImport.kind of
   TypeImport -> "import(" ++ importPath ++ ")." ++ importName
   ValueImport -> "import(" ++ importPath ++ ").then(m => m." ++ importName ++ ")"
   where
     importPath = makeJsStringLiteral (getJsImportPathString jsImport)
-    importName = case jsImport._name of
+    importName = case jsImport.name of
       JsImportModule _ -> defaultExportName
       JsImportField name -> name
 

@@ -59,17 +59,17 @@ data ArgsParseResult args
   | ShowHelp String
 
 parseArguments :: ArgsParser a -> Arguments -> ArgsParseResult a
-parseArguments ArgsParser {commandName = cmdName, optParser = optParser'} args =
+parseArguments ArgsParser {commandName, optParser} args =
   case Opt.execParserPure parserPreferences parserInfo args of
     (Opt.Success success) -> ArgsParsed success
     (Opt.CompletionInvoked _) ->
-      error $ "Completion invoked when parsing '" <> cmdName <> "', but this should never happen"
+      error $ "Completion invoked when parsing '" <> commandName <> "', but this should never happen"
     (Opt.Failure failure) ->
-      case Opt.execFailure failure cmdName of
+      case Opt.execFailure failure commandName of
         (help, EC.ExitSuccess, _) -> ShowHelp $ show help
         (help, EC.ExitFailure _, _) -> ParseFailure $ show help
   where
-    parserInfo = Opt.info (optParser' <**> Opt.helper) Opt.fullDesc
+    parserInfo = Opt.info (optParser <**> Opt.helper) Opt.fullDesc
 
 parserPreferences :: Opt.ParserPrefs
 parserPreferences = Opt.defaultPrefs

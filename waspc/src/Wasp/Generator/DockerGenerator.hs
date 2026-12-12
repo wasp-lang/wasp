@@ -65,6 +65,6 @@ compileAndRenderDockerfile spec = do
   case generatorResult of
     Left generatorErrors -> return $ Left generatorErrors
     Right (FileDraftTemplateFd draft) -> do
-      content <- compileAndRenderTemplate draft._srcPathInTmplDir (fromMaybe (object []) draft._tmplData)
+      content <- compileAndRenderTemplate draft.srcPathInTmplDir (fromMaybe (object []) draft.tmplData)
       return $ Right content
     Right _ -> error "Attempted to display Dockerfile, but it was not a Template FileDraft!"

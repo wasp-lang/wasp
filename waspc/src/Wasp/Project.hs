@@ -32,13 +32,13 @@ import qualified Wasp.Project.Env as Project.Env
 import Wasp.Util.IO.Process (WriteOutput)
 
 data CompileResult = CompileResult
-  { _compileWarnings :: [CompileWarning],
-    _compileOutcome :: Either [CompileError] AS.AppSpec,
-    _compileChangedGeneratedAppPaths :: [ChangedGeneratedAppPath]
+  { compileWarnings :: [CompileWarning],
+    compileOutcome :: Either [CompileError] AS.AppSpec,
+    compileChangedGeneratedAppPaths :: [ChangedGeneratedAppPath]
   }
 
 compileResultWarningsAndErrors :: CompileResult -> ([CompileWarning], [CompileError])
-compileResultWarningsAndErrors compileResult = (compileResult._compileWarnings, fromLeft [] compileResult._compileOutcome)
+compileResultWarningsAndErrors compileResult = (compileResult.compileWarnings, fromLeft [] compileResult.compileOutcome)
 
 compile ::
   Path' Abs (Dir WaspProjectDir) ->
@@ -51,18 +51,18 @@ compile waspDir outDir options = do
       (Left analyzerErrors, analyzerWarnings) ->
         return
           CompileResult
-            { _compileWarnings = analyzerWarnings,
-              _compileOutcome = Left analyzerErrors,
-              _compileChangedGeneratedAppPaths = []
+            { compileWarnings = analyzerWarnings,
+              compileOutcome = Left analyzerErrors,
+              compileChangedGeneratedAppPaths = []
             }
       (Right appSpec, analyzerWarnings) -> do
         generateResult <- generateCode appSpec outDir options
         return
           generateResult
-            { _compileWarnings = generateResult._compileWarnings <> analyzerWarnings
+            { compileWarnings = generateResult.compileWarnings <> analyzerWarnings
             }
   dotEnvWarnings <- maybeToList <$> Project.Env.warnIfTheDotEnvPresent waspDir
-  return compileResult {_compileWarnings = compileResult._compileWarnings <> dotEnvWarnings}
+  return compileResult {compileWarnings = compileResult.compileWarnings <> dotEnvWarnings}
 
 generateCode ::
   AS.AppSpec ->
@@ -74,9 +74,9 @@ generateCode appSpec outDir options = do
     Generator.writeWebAppCode appSpec outDir options.sendMessage options.writeJobOutput options.setupGoals
   return
     CompileResult
-      { _compileWarnings = show <$> generatorWarnings,
-        _compileOutcome = if null generatorErrors then Right appSpec else Left $ show <$> generatorErrors,
-        _compileChangedGeneratedAppPaths = changedGeneratedAppPaths
+      { compileWarnings = show <$> generatorWarnings,
+        compileOutcome = if null generatorErrors then Right appSpec else Left $ show <$> generatorErrors,
+        compileChangedGeneratedAppPaths = changedGeneratedAppPaths
       }
 
 -- | Warns if the dev database needs a migration.

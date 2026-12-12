@@ -35,10 +35,10 @@ minimalStarterTemplate =
     { bundledPath = [reldir|minimal|],
       metadata =
         TemplateMetadata
-          { _name = "minimal",
-            _description = "A minimal starter template that features just a single page.",
-            _migratesDbOnCreation = False,
-            _buildStartingInstructions = \projectDirName ->
+          { name = "minimal",
+            description = "A minimal starter template that features just a single page.",
+            migratesDbOnCreation = False,
+            buildStartingInstructions = \projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
@@ -55,10 +55,10 @@ basicStarterTemplate =
     { bundledPath = [reldir|basic|],
       metadata =
         TemplateMetadata
-          { _name = "basic",
-            _description = "A basic starter template designed to help you get up and running quickly. It features examples covering the most common use cases.",
-            _migratesDbOnCreation = True,
-            _buildStartingInstructions = \projectDirName ->
+          { name = "basic",
+            description = "A basic starter template designed to help you get up and running quickly. It features examples covering the most common use cases.",
+            migratesDbOnCreation = True,
+            buildStartingInstructions = \projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
@@ -76,22 +76,22 @@ openSaasStarterTemplate =
   GhRepoReleaseArchiveTemplate
     { repo =
         ( GhRepo.GithubRepoRef
-            { GhRepo._repoOwner = "wasp-lang",
-              GhRepo._repoName = "open-saas",
-              GhRepo._repoTagName = waspVersionTemplateGitTag
+            { GhRepo.repoOwner = "wasp-lang",
+              GhRepo.repoName = "open-saas",
+              GhRepo.repoTagName = waspVersionTemplateGitTag
             }
         ),
       archiveName = "template.tar.gz",
       archivePath = [reldir|.|],
-      _waspProjectDirFromTemplateOutputDir = [reldir|app|],
+      waspProjectDirFromTemplateOutputDir = [reldir|app|],
       metadata =
         ( TemplateMetadata
-            { _name = "saas",
-              _description =
+            { name = "saas",
+              description =
                 "Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more."
                   <> " Check out https://opensaas.sh/ for more details.",
-              _migratesDbOnCreation = False,
-              _buildStartingInstructions = \projectDirName ->
+              migratesDbOnCreation = False,
+              buildStartingInstructions = \projectDirName ->
                 unlines
                   [ styleText $
                       "To run your new app, follow the instructions below:",

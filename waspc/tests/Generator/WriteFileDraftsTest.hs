@@ -19,8 +19,8 @@ import Wasp.Util (Checksum, checksumFromString, checksumFromText)
 genMockTextFileDraft :: Int -> TextFileDraft
 genMockTextFileDraft i =
   TextFD.TextFileDraft
-    { TextFD._dstPath = fromJust $ SP.parseRelFile ("c/d/dst" ++ show i ++ ".txt"),
-      TextFD._content = pack $ "Test" ++ show i
+    { TextFD.dstPath = fromJust $ SP.parseRelFile ("c/d/dst" ++ show i ++ ".txt"),
+      TextFD.content = pack $ "Test" ++ show i
     }
 
 genMockTextFileDrafts :: Int -> [TextFileDraft]
@@ -28,7 +28,7 @@ genMockTextFileDrafts n = take n (map genMockTextFileDraft [1 ..])
 
 genFdsWithChecksums :: Int -> [(FileDraft, Checksum)]
 genFdsWithChecksums n =
-  map (\fd -> (FileDraftTextFd fd, checksumFromText fd._content)) (genMockTextFileDrafts n)
+  map (\fd -> (FileDraftTextFd fd, checksumFromText fd.content)) (genMockTextFileDrafts n)
 
 spec_WriteDuplicatedDstFileDrafts :: Spec
 spec_WriteDuplicatedDstFileDrafts =

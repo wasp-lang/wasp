@@ -1,4 +1,3 @@
-{-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE RankNTypes #-}
 
@@ -40,7 +39,7 @@ defaultMockConfig =
     }
 
 getMockLogs :: MockWritableMonad a -> MockWritableMonadConfig -> MockWritableMonadLogs
-getMockLogs mock config = fst $ execState (unMockWritableMonad mock) (emptyLogs, config)
+getMockLogs mock config = fst $ execState (runMockWritableMonad mock) (emptyLogs, config)
   where
     emptyLogs = MockWritableMonadLogs [] [] [] [] [] [] [] [] [] []
 
@@ -102,7 +101,7 @@ modifyLogs :: (MonadState (a, b) m) => (a -> a) -> m ()
 modifyLogs f = modify (first f)
 
 newtype MockWritableMonad a = MockWritableMonad
-  { unMockWritableMonad :: State (MockWritableMonadLogs, MockWritableMonadConfig) a
+  { runMockWritableMonad :: State (MockWritableMonadLogs, MockWritableMonadConfig) a
   }
   deriving (Monad, Applicative, Functor)
 

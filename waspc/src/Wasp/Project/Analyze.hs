@@ -85,7 +85,7 @@ constructAppSpec waspDir compileOptions externalConfigs parsedPrismaSchema decls
 
   let appSpec =
         AS.AppSpec
-          { AS.decls = decls,
+          { AS.decls,
             AS.prismaSchema = parsedPrismaSchema,
             AS.waspProjectDir = waspDir,
             AS.migrationsDir = maybeMigrationsDir,
@@ -93,8 +93,8 @@ constructAppSpec waspDir compileOptions externalConfigs parsedPrismaSchema decls
             AS.devEnvVarsClient = clientEnvVars,
             AS.buildType = compileOptions.buildType,
             AS.userDockerfileContents = maybeUserDockerfileContents,
-            AS.packageJson = externalConfigs._packageJson,
-            AS.srcTsConfigPath = srcTsConfigPath
+            AS.packageJson = externalConfigs.packageJson,
+            AS.srcTsConfigPath
           }
 
   return $ runValidation ASV.validateAppSpec appSpec

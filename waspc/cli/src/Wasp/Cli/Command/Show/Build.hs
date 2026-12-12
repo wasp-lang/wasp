@@ -71,8 +71,8 @@ getBuildInfo = do
 
   return
     BuildInfo
-      { lastCompile = lastCompile,
-        projectDirSize = projectDirSize
+      { lastCompile,
+        projectDirSize
       }
 
 readDirectorySizeMB :: Path' Abs (Dir WaspProjectDir) -> IO String

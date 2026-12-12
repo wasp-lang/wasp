@@ -15,7 +15,7 @@ import Wasp.Util (checksumFromString, hexToString, ifM, orIfNothingM)
 import qualified Wasp.Util.IO as IOUtil
 
 -- Random, non-identifiable UUID used to represent user in analytics.
-newtype UserSignature = UserSignature {_userSignatureValue :: String} deriving (Show)
+newtype UserSignature = UserSignature {userSignatureValue :: String} deriving (Show)
 
 obtainUserSignature :: Path' Abs (Dir TelemetryCacheDir) -> IO UserSignature
 obtainUserSignature telemetryCacheDirPath =

@@ -28,6 +28,7 @@ import Wasp.Generator.AuthProviders
     microsoftAuthProvider,
     slackAuthProvider,
   )
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth (OAuthAuthProvider)
 import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
 import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
@@ -96,7 +97,7 @@ genOAuthProvider provider maybeUserConfig
     providerTsFile :: Path' (Rel ()) File'
     providerTsFile = fromJust $ SP.parseRelFile $ providerId ++ ".ts"
 
-    providerId = OAuth.providerId provider
+    providerId = fromProviderId provider.providerId
 
 -- Used to generate the specific provider config based on the generic oauth.ts file.
 -- The config receives everything: auth info, npm packages, user defined imports and env variables.
@@ -111,8 +112,8 @@ genOAuthConfig provider maybeUserConfig pathToConfigTmpl = return $ C.mkTmplFdWi
     tmplFile = C.srcDirInServerTemplatesDir </> pathToConfigTmpl
     tmplData =
       object
-        [ "providerId" .= OAuth.providerId provider,
-          "displayName" .= OAuth.displayName provider,
+        [ "providerId" .= fromProviderId provider.providerId,
+          "displayName" .= provider.displayName,
           "requiredScopes" .= OAuth.scopeStr provider,
           "configFn" .= extImportToImportJson relPathFromAuthConfigToServerSrcDir maybeConfigFn,
           "userSignupFields" .= extImportToImportJson relPathFromAuthConfigToServerSrcDir maybeUserSignupFields

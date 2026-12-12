@@ -25,7 +25,7 @@ import Data.List.NonEmpty (NonEmpty, fromList)
 -- The mechanism to catch errors is only there to assist in collecting more errors, not recover.
 -- There may optionally be additional errors or non-fatal warnings logged in the State.
 newtype Generator a = Generator
-  { _runGenerator :: ExceptT GeneratorError (State GeneratorState) a
+  { unGenerator :: ExceptT GeneratorError (State GeneratorState) a
   }
   deriving
     ( Functor,
@@ -61,7 +61,7 @@ runGenerator :: Generator a -> ([GeneratorWarning], Either (NonEmpty GeneratorEr
 runGenerator generator =
   let (errorOrResult, finalState) =
         runIdentity $
-          runStateT (runExceptT (_runGenerator generator)) initialState
+          runStateT (runExceptT (unGenerator generator)) initialState
    in (finalState.warnings, loggedErrorsOrResult (errorOrResult, finalState.errors))
   where
     initialState = GeneratorState {warnings = [], errors = []}
@@ -72,16 +72,16 @@ runGenerator generator =
 
 -- This logs a warning but does not short circuit the computation.
 logGeneratorWarning :: GeneratorWarning -> Generator ()
-logGeneratorWarning w = modify $ \GeneratorState {errors = errors', warnings = warnings'} ->
-  GeneratorState {errors = errors', warnings = w : warnings'}
+logGeneratorWarning w = modify $ \GeneratorState {errors, warnings} ->
+  GeneratorState {errors, warnings = w : warnings}
 
 -- This logs an error and does throw, thus short-circuiting the computation until caught.
 logAndThrowGeneratorError :: GeneratorError -> Generator a
 logAndThrowGeneratorError e = logGeneratorError >> throwError e
   where
     logGeneratorError :: Generator ()
-    logGeneratorError = modify $ \GeneratorState {errors = errors', warnings = warnings'} ->
-      GeneratorState {errors = e : errors', warnings = warnings'}
+    logGeneratorError = modify $ \GeneratorState {errors, warnings} ->
+      GeneratorState {errors = e : errors, warnings}
 
 -- This stops the short-circuiting from above, if ever desired, but cannot be used for full recovery.
 -- Once one error is logged and thrown the result will be error. This function exists to log

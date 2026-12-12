@@ -94,7 +94,7 @@ compileWithOptions options = do
 
   console <- getConsole
   liftIO $ reportCompilationResult console.reporter (warnings, errors)
-  case compileResult._compileOutcome of
+  case compileResult.compileOutcome of
     Right appSpec -> return (warnings, appSpec)
     Left compileErrors ->
       throwError

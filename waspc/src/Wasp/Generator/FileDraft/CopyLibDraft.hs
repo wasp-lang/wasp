@@ -15,25 +15,25 @@ import Wasp.Util (checksumFromByteString)
 -- | File draft based on a library file that is copied to the generated project.
 data CopyLibDraft = CopyLibDraft
   { -- | Path where the file will be copied to.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) File'),
+    dstPath :: !(Path' (Rel GeneratedAppDir) File'),
     -- | Path of source file relative to the libs source directory.
-    _srcPathInLibsSourceDir :: !(Path' (Rel LibsSourceDir) File')
+    srcPathInLibsSourceDir :: !(Path' (Rel LibsSourceDir) File')
   }
   deriving (Show, Eq)
 
 instance Writable CopyLibDraft where
   write absDstDirPath draft = do
     libsSourceDirAbsPath <- getLibsSourceDirAbsPath
-    let absSrcPath = libsSourceDirAbsPath </> draft._srcPathInLibsSourceDir
+    let absSrcPath = libsSourceDirAbsPath </> draft.srcPathInLibsSourceDir
     createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
     copyFile (SP.fromAbsFile absSrcPath) (SP.fromAbsFile absDraftDstPath)
     where
       absDraftDstPath :: Path' Abs File'
-      absDraftDstPath = absDstDirPath </> draft._dstPath
+      absDraftDstPath = absDstDirPath </> draft.dstPath
 
   getChecksum draft = do
     libsSourceDirAbsPath <- getAbsLibsSourceDirPath
-    let absSrcPath = libsSourceDirAbsPath </> draft._srcPathInLibsSourceDir
+    let absSrcPath = libsSourceDirAbsPath </> draft.srcPathInLibsSourceDir
     checksumFromByteString <$> BS.readFile (SP.fromAbsFile absSrcPath)
 
-  getDstPath draft = Left draft._dstPath
+  getDstPath draft = Left draft.dstPath

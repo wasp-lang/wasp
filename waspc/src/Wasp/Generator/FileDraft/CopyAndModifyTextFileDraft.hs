@@ -17,38 +17,38 @@ import Wasp.Util (checksumFromText)
 -- | File draft based on existing text file + some modifications.
 data CopyAndModifyTextFileDraft = CopyAndModifyTextFileDraft
   { -- | Path where the file will be copied to.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) File'),
+    dstPath :: !(Path' (Rel GeneratedAppDir) File'),
     -- | Absolute path of source file to copy.
-    _srcPath :: !(Path' Abs File'),
-    _failIfSrcDoesNotExist :: !Bool,
-    _modify :: !(T.Text -> T.Text)
+    srcPath :: !(Path' Abs File'),
+    failIfSrcDoesNotExist :: !Bool,
+    modify :: !(T.Text -> T.Text)
   }
 
 instance Writable CopyAndModifyTextFileDraft where
   write absDstDirPath draft = do
-    srcFileExists <- doesFileExist (SP.fromAbsFile draft._srcPath)
+    srcFileExists <- doesFileExist (SP.fromAbsFile draft.srcPath)
     if srcFileExists
       then do
         createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
-        readFileAsText (SP.fromAbsFile draft._srcPath)
-          >>= writeFileFromText (SP.fromAbsFile absDraftDstPath) . draft._modify
+        readFileAsText (SP.fromAbsFile draft.srcPath)
+          >>= writeFileFromText (SP.fromAbsFile absDraftDstPath) . draft.modify
       else
         when
-          draft._failIfSrcDoesNotExist
+          draft.failIfSrcDoesNotExist
           ( throwIO $
               mkIOError
                 doesNotExistErrorType
                 "Source file of CopyTextFileDraft does not exist."
                 Nothing
-                (Just $ SP.fromAbsFile draft._srcPath)
+                (Just $ SP.fromAbsFile draft.srcPath)
           )
     where
-      absDraftDstPath = absDstDirPath </> draft._dstPath
+      absDraftDstPath = absDstDirPath </> draft.dstPath
 
   -- NOTE: We are reading file here, but then also again later in the "write", so
   --   we are reading file at least twice! Any way to avoid it?
   --   Idea: We could cache it in an mvar in the CopyTextFileDraft.
   getChecksum draft =
-    checksumFromText . draft._modify <$> T.IO.readFile (SP.fromAbsFile draft._srcPath)
+    checksumFromText . draft.modify <$> T.IO.readFile (SP.fromAbsFile draft.srcPath)
 
-  getDstPath draft = Left draft._dstPath
+  getDstPath draft = Left draft.dstPath

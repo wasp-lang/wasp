@@ -58,10 +58,10 @@ genCrudIndexRoute cruds = return $ C.mkTmplFdWithData tmplPath (Just tmplData)
         (importStatement, importIdentifier) =
           JI.getJsImportStmtAndIdentifier
             JI.JsImport
-              { JI._kind = JI.ValueImport,
-                JI._name = JI.JsImportField crud.name,
-                JI._path = RelativeImportPath (fromJust . SP.relFileToPosix $ getCrudFilePath crud.name "js"),
-                JI._importAlias = Nothing
+              { JI.kind = JI.ValueImport,
+                JI.name = JI.JsImportField crud.name,
+                JI.path = RelativeImportPath (fromJust . SP.relFileToPosix $ getCrudFilePath crud.name "js"),
+                JI.importAlias = Nothing
               }
 
 genCrudRoutes :: AppSpec -> [AS.Crud.Crud] -> Generator [FileDraft]

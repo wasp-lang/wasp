@@ -53,9 +53,9 @@ asPrismaCliArgs migrateArgs = do
   concat (createOnlyArg ++ nameArg)
   where
     createOnlyArg =
-      [["--create-only"] | migrateArgs._isCreateOnlyMigration]
+      [["--create-only"] | migrateArgs.isCreateOnlyMigration]
     nameArg =
-      [["--name", name] | Just name <- [migrateArgs._migrationName]]
+      [["--name", name] | Just name <- [migrateArgs.migrationName]]
 
 -- | Diffs the Prisma schema file against the db.
 -- Because of the --exit-code flag, it changes the exit code behavior

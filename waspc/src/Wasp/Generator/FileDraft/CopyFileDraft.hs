@@ -16,10 +16,10 @@ import Wasp.Util (checksumFromByteString)
 -- | File draft based purely on another file, that is just copied.
 data CopyFileDraft = CopyFileDraft
   { -- | Path where the file will be copied to.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) File'),
+    dstPath :: !(Path' (Rel GeneratedAppDir) File'),
     -- | Absolute path of source file to copy.
-    _srcPath :: !(Path' Abs File'),
-    _failIfSrcDoesNotExist :: !Bool
+    srcPath :: !(Path' Abs File'),
+    failIfSrcDoesNotExist :: !Bool
   }
   deriving (Show, Eq)
 
@@ -32,7 +32,7 @@ instance Writable CopyFileDraft where
         copyFile srcFilePath (SP.fromAbsFile absDraftDstPath)
       else
         when
-          draft._failIfSrcDoesNotExist
+          draft.failIfSrcDoesNotExist
           ( throwIO $
               mkIOError
                 doesNotExistErrorType
@@ -41,12 +41,12 @@ instance Writable CopyFileDraft where
                 (Just srcFilePath)
           )
     where
-      srcFilePath = SP.fromAbsFile draft._srcPath
-      absDraftDstPath = absDstDirPath </> draft._dstPath
+      srcFilePath = SP.fromAbsFile draft.srcPath
+      absDraftDstPath = absDstDirPath </> draft.dstPath
 
   -- NOTE: We are reading file here, but then also again later in the "write", so
   --   we are reading file at least twice! Any way to avoid it?
   --   Idea: We could cache it in an mvar in the CopyFileDraft.
-  getChecksum = (checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . _srcPath
+  getChecksum = (checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . srcPath
 
-  getDstPath draft = Left draft._dstPath
+  getDstPath draft = Left draft.dstPath
