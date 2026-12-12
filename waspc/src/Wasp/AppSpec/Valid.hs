@@ -140,16 +140,25 @@ validateUserEntity spec =
     Just auth ->
       case Entity.getIdField userEntity of
         Nothing -> [userEntityMissingIdFieldError]
-        Just idField ->
-          if Psl.Util.doesPslFieldHaveAttribute "default" idField
-            then []
-            else [userEntityIdFieldMissingDefaultAttrError]
+        Just idField
+          | Psl.Model._name idField /= Auth.userEntityIdFieldName ->
+              [userEntityIdFieldMustBeNamedIdError]
+          | not (Psl.Util.doesPslFieldHaveAttribute "default" idField) ->
+              [userEntityIdFieldMissingDefaultAttrError]
+          | otherwise -> []
       where
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
 
         userEntityMissingIdFieldError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute)"
         userEntityIdFieldMissingDefaultAttrError = GenericValidationError $ "Entity '" ++ userEntityName ++ "' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+        userEntityIdFieldMustBeNamedIdError =
+          GenericValidationError $
+            "Entity '"
+              ++ userEntityName
+              ++ "' (referenced by app.auth.userEntity) must have an ID field named '"
+              ++ Auth.userEntityIdFieldName
+              ++ "' (specified with the '@id' attribute)"
 
 validateAppAuthIsSetIfAnyPageRequiresAuth :: AppSpec -> [ValidationError]
 validateAppAuthIsSetIfAnyPageRequiresAuth spec =

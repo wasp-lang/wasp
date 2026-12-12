@@ -20,6 +20,7 @@ module Wasp.AppSpec.App.Auth
     isEmailAuthEnabled,
     enabledAuthMethodNames,
     getPasswordValidationSchema,
+    userEntityIdFieldName,
   )
 where
 
@@ -118,6 +119,11 @@ isMicrosoftAuthEnabled = isJust . microsoft . methods
 
 isEmailAuthEnabled :: Auth -> Bool
 isEmailAuthEnabled = isJust . email . methods
+
+-- | Required name of the auth user entity's @id field.
+-- The auth SDK assumes this name (e.g. AuthUser.id); other names break auth.
+userEntityIdFieldName :: String
+userEntityIdFieldName = "id"
 
 -- | Names of the auth methods enabled in the app, as the user knows them.
 enabledAuthMethodNames :: AuthMethods -> [String]
