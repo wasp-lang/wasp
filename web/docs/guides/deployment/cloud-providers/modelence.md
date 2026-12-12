@@ -44,11 +44,11 @@ Create a `modelence.config.json` file in the root of your project. It defines on
       "build": {
         "commands": [
           "npm install -g @wasp/cli@<wasp-version>",
-          "npm install",
+          "wasp install",
           "wasp build",
           "npx vite build",
           "cp .wasp/out/web-app/build/200.html .wasp/out/web-app/build/index.html",
-          "cd .wasp/out/server && npx prisma generate --schema=../db/schema.prisma && npm run bundle"
+          "cd .wasp/out/server && npm install && npx prisma generate --schema=../db/schema.prisma && npm run bundle"
         ]
       },
       "start": {
@@ -70,7 +70,7 @@ Create a `modelence.config.json` file in the root of your project. It defines on
 }
 ```
 
-Replace `<wasp-version>` with the version of `@wasp/wasp` in your `package.json`, so the deploy builds with the same Wasp you use locally.
+Replace `<wasp-version>` with the exact Wasp version you use locally (run `wasp version`). It must satisfy the `wasp.version` range in your `main.wasp.ts`.
 
 Here's what the file does:
 
