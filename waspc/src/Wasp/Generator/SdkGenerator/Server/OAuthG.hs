@@ -14,6 +14,7 @@ import qualified Wasp.AppSpec.App.Auth as AS.Auth
 import qualified Wasp.AppSpec.Valid as AS.Valid
 import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth
   ( OAuthAuthProvider,
     clientOAuthCallbackPath,
@@ -93,11 +94,11 @@ genOAuthConfig provider =
   where
     tmplData =
       object
-        [ "providerId" .= OAuth.providerId provider,
-          "displayName" .= OAuth.displayName provider
+        [ "providerId" .= fromProviderId provider.providerId,
+          "displayName" .= provider.displayName
         ]
 
-    providerTsFile = fromJust $ parseRelFile $ OAuth.providerId provider ++ ".ts"
+    providerTsFile = fromJust $ parseRelFile $ fromProviderId provider.providerId ++ ".ts"
 
 depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByOAuth spec =

@@ -531,7 +531,7 @@ doesUserEntityContainField spec fieldName = do
   Just $ isJust $ findFieldByName fieldName userEntityFields
 
 findFieldByName :: String -> [Psl.Model.Field] -> Maybe Psl.Model.Field
-findFieldByName name = find ((== name) . Psl.Model._name)
+findFieldByName name = find ((== name) . Psl.Model.name)
 
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 -- We validated that entity field exists, so we can safely use fromJust here.

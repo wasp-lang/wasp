@@ -29,7 +29,7 @@ getCrudOperationJson crud idField =
       "entityUpper" .= crudEntityName,
       "entityLower" .= Util.toLowerFirst crudEntityName,
       "entitiesArray" .= makeJsArrayFromHaskellList [crudEntityName],
-      "idFieldName" .= idField._name
+      "idFieldName" .= idField.name
     ]
   where
     crudEntityName = AS.refName crud.entity

@@ -29,10 +29,10 @@ data WaspLib = WaspLib
   }
 
 makeWaspLib :: String -> Path' Rel' Dir' -> WaspLib
-makeWaspLib waspLibPackageName libDirName' =
+makeWaspLib waspLibPackageName libDirName =
   WaspLib
     { packageName = waspLibPackageName,
-      libDirName = libDirName',
+      libDirName,
       tarballFilename = Npm.Tarball.makeTarballFilename waspLibPackageName waspVersionStr
     }
   where

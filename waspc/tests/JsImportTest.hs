@@ -11,25 +11,25 @@ spec_JsImportTest = do
     it "makes a value JsImport from a path and a name" $ do
       makeValueJsImport testRelativeImportPath (JsImportModule "test")
         `shouldBe` JsImport
-          { _kind = ValueImport,
-            _path = testRelativeImportPath,
-            _name = JsImportModule "test",
-            _importAlias = Nothing
+          { kind = ValueImport,
+            path = testRelativeImportPath,
+            name = JsImportModule "test",
+            importAlias = Nothing
           }
   describe "makeTypeJsImport" $ do
     it "makes a type JsImport from a path and a name" $ do
       makeTypeJsImport testRelativeImportPath (JsImportField "test")
         `shouldBe` JsImport
-          { _kind = TypeImport,
-            _path = testRelativeImportPath,
-            _name = JsImportField "test",
-            _importAlias = Nothing
+          { kind = TypeImport,
+            path = testRelativeImportPath,
+            name = JsImportField "test",
+            importAlias = Nothing
           }
   describe "applyJsImportAlias" $ do
     it "applies alias to JsImport" $ do
       let jsImport = makeValueJsImport testRelativeImportPath (JsImportModule "test")
       applyJsImportAlias (Just "alias") jsImport
-        `shouldBe` jsImport {_importAlias = Just "alias"}
+        `shouldBe` jsImport {importAlias = Just "alias"}
   describe "getJsImportPathStringFromPath" $ do
     it "adds ./ to non-parent relative import paths" $ do
       getJsImportPathStringFromPath testRelativeImportPath

@@ -13,7 +13,7 @@ import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescripti
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (replaceTemplatePlaceholdersInTemplateFiles)
 import Wasp.Cli.GithubRepo
   ( GithubReleaseArchiveName,
-    GithubRepoRef (_repoName, _repoOwner),
+    GithubRepoRef (repoName, repoOwner),
     checkGitHubReleaseExists,
     fetchFolderFromGithubReleaseArchiveToDisk,
   )
@@ -56,7 +56,7 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
             "Then you can try creating your project again."
           ]
 
-    releasesUrl = intercalate "/" ["https://github.com", ghRepoRef._repoOwner, ghRepoRef._repoName, "releases"]
+    releasesUrl = intercalate "/" ["https://github.com", ghRepoRef.repoOwner, ghRepoRef.repoName, "releases"]
 
     templateName = show newProjectDescription.template
     absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

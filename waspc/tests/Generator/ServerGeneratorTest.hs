@@ -5,7 +5,7 @@ import Fixtures.AppSpec (basicAppSpec)
 import Test.Hspec
 import qualified Wasp.AppSpec as AS
 import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd))
-import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft (_content))
+import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft (content))
 import Wasp.Generator.Monad (runGenerator)
 import Wasp.Generator.ServerGenerator (genDotEnv)
 import qualified Wasp.Project.BuildType as BuildType
@@ -28,5 +28,5 @@ spec_genDotEnv = do
   where
     genDotEnvContent :: AS.AppSpec -> Maybe T.Text
     genDotEnvContent spec = case runGenerator $ genDotEnv spec of
-      (_, Right [FileDraftTextFd draft]) -> Just draft._content
+      (_, Right [FileDraftTextFd draft]) -> Just draft.content
       _ -> Nothing

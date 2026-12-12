@@ -4,7 +4,7 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates
     findTemplateByString,
     getTemplateStartingInstructions,
     skeletonDotfiles,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 where
 
@@ -24,46 +24,46 @@ data StarterTemplate
       { repo :: !GhRepo.GithubRepoRef,
         archiveName :: !GhRepo.GithubReleaseArchiveName,
         archivePath :: Path' Rel' Dir',
-        _waspProjectDirFromTemplateOutputDir :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
+        waspProjectDirFromTemplateOutputDir :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
         metadata :: !TemplateMetadata
       }
   | -- | Template from disk, that comes bundled with wasp CLI.
     BundledStarterTemplate
       { bundledPath :: Path' Rel' Dir',
-        -- No `_waspProjectDirFromTemplateOutputDir` here, since for the two-step
+        -- No `waspProjectDirFromTemplateOutputDir` here, since for the two-step
         -- skeleton+template copy we assume it's `.`.
-        -- You will have to update `waspProjectDirFromTemplateOutputDir` and
+        -- You will have to update `getWaspProjectDirFromTemplateOutputDir` and
         -- `ProjectDescription.getAbsWaspProjectDir` if you want to change
         -- this assumption.
         metadata :: !TemplateMetadata
       }
 
-waspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOutputDir) (Dir WaspProjectDir)
-waspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
+getWaspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOutputDir) (Dir WaspProjectDir)
+getWaspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
   [reldir|.|]
-waspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
-  template._waspProjectDirFromTemplateOutputDir
+getWaspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
+  template.waspProjectDirFromTemplateOutputDir
 
 data TemplateMetadata = TemplateMetadata
-  { _name :: !String,
-    _description :: !String,
+  { name :: !String,
+    description :: !String,
     -- | Whether `wasp new` should try to create and apply the project's initial
     -- database migration. Only meant for templates whose database doesn't need any
     -- setup (i.e. SQLite) and that define entities.
-    _migratesDbOnCreation :: !Bool,
+    migratesDbOnCreation :: !Bool,
     -- | Given the name of the project directory, makes the starting instructions.
-    _buildStartingInstructions :: !(String -> String)
+    buildStartingInstructions :: !(String -> String)
   }
 
 instance Show StarterTemplate where
-  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = metadata'._name
-  show (BundledStarterTemplate {metadata = metadata'}) = metadata'._name
+  show (GhRepoReleaseArchiveTemplate {metadata}) = metadata.name
+  show (BundledStarterTemplate {metadata}) = metadata.name
 
 instance Prompter.IsOption StarterTemplate where
   showOption = show
 
-  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just metadata'._description
-  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just metadata'._description
+  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata}) = Just metadata.description
+  showOptionDescription (BundledStarterTemplate {metadata}) = Just metadata.description
 
 {- HLINT ignore getTemplateStartingInstructions "Redundant $" -}
 
@@ -72,8 +72,8 @@ instance Prompter.IsOption StarterTemplate where
 -- whose name is provided via projectDirName.
 getTemplateStartingInstructions :: String -> StarterTemplate -> String
 getTemplateStartingInstructions projectDirName = \case
-  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
-  BundledStarterTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
+  GhRepoReleaseArchiveTemplate {metadata} -> metadata.buildStartingInstructions projectDirName
+  BundledStarterTemplate {metadata} -> metadata.buildStartingInstructions projectDirName
 
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates

@@ -31,8 +31,8 @@ data CreateJobProcess
 proc :: String -> [String] -> CreateJobProcess
 proc bin args =
   CreateJobProcess
-    { bin = bin,
-      args = args,
+    { bin,
+      args,
       cwd = Nothing,
       envVars = [],
       interactive = False

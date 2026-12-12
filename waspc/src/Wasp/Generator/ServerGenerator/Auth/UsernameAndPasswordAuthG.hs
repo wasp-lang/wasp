@@ -20,6 +20,7 @@ import qualified StrongPath as SP
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App.Auth as AS.Auth
 import Wasp.Generator.AuthProviders (usernameAndPasswordAuthProvider)
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPassword
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -47,8 +48,8 @@ genUsernameAndPasswordAuthConfig usernameAndPasswordConfig = return $ C.mkTmplFd
 
     tmplData =
       object
-        [ "providerId" .= UsernameAndPassword.providerId usernameAndPasswordAuthProvider,
-          "displayName" .= UsernameAndPassword.displayName usernameAndPasswordAuthProvider,
+        [ "providerId" .= fromProviderId usernameAndPasswordAuthProvider.providerId,
+          "displayName" .= usernameAndPasswordAuthProvider.displayName,
           "userSignupFields" .= extImportToImportJson relPathToServerSrcDir maybeUserSignupFields
         ]
 
