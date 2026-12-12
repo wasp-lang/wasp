@@ -57,7 +57,7 @@ runCommand console cmd =
       console.writeRawOutput Stdout "Aborted.\n"
       exitFailure
     Right (Left cmdError) -> do
-      console.reporter.send $ Msg.Failure cmdError._errorTitle cmdError._errorMsg
+      console.reporter.send $ Msg.Failure cmdError.errorTitle cmdError.errorMsg
       exitFailure
     Right (Right _) -> return ()
 
@@ -66,7 +66,7 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
+data CommandError = CommandError {errorTitle :: !String, errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

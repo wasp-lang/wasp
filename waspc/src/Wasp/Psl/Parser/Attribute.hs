@@ -23,8 +23,8 @@ attribute = do
   maybeArgs <- optional argumentList
   return $
     Psl.Attribute.Attribute
-      { Psl.Attribute._attrName = name,
-        Psl.Attribute._attrArgs = fromMaybe [] maybeArgs
+      { Psl.Attribute.attrName = name,
+        Psl.Attribute.attrArgs = fromMaybe [] maybeArgs
       }
 
 blockAttribute :: Parser Psl.Attribute.Attribute

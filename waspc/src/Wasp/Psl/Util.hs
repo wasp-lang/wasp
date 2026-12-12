@@ -17,7 +17,7 @@ findIdField :: Psl.Model.Body -> Maybe Psl.Model.Field
 findIdField body = find isIdField (getModelFields body)
   where
     isIdField :: Psl.Model.Field -> Bool
-    isIdField Psl.Model.Field {_attrs = attrs} = any (\attr -> attr._attrName == attrNameAssociatedWitIdField) attrs
+    isIdField Psl.Model.Field {attrs} = any (\attr -> attr.attrName == attrNameAssociatedWitIdField) attrs
 
     -- We define an ID field as a field that has the @id attribute.
     attrNameAssociatedWitIdField :: String
@@ -29,14 +29,14 @@ findIdBlockAttribute (Psl.Model.Body elements) = find isIdBlockAttribute attribu
     attributes = [attr | WithCtx (Psl.Model.ElementBlockAttribute attr) _ <- elements]
 
     isIdBlockAttribute :: Psl.Attribute.Attribute -> Bool
-    isIdBlockAttribute Psl.Attribute.Attribute {_attrName = attrName} = attrName == idBlockAttributeName
+    isIdBlockAttribute Psl.Attribute.Attribute {attrName} = attrName == idBlockAttributeName
 
     -- We define the ID block attribute as an attribute with the name @@id.
     idBlockAttributeName :: String
     idBlockAttributeName = "id"
 
 doesPslFieldHaveAttribute :: Name -> Psl.Model.Field -> Bool
-doesPslFieldHaveAttribute name Psl.Model.Field {_attrs = attrs} = any ((== name) . Psl.Attribute._attrName) attrs
+doesPslFieldHaveAttribute name Psl.Model.Field {attrs} = any ((== name) . Psl.Attribute.attrName) attrs
 
 findPrismaConfigBlockKeyValuePair :: Identifier -> [Psl.ConfigBlock.KeyValuePair] -> Maybe Psl.Argument.Expression
 findPrismaConfigBlockKeyValuePair searchKey =

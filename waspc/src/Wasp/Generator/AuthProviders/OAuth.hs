@@ -20,7 +20,7 @@ data OAuthAuthProvider = OAuthAuthProvider
     _providerId :: ProviderId,
     -- Used for pretty printing
     _displayName :: String,
-    _requiredScope :: OAuthScope
+    requiredScope :: OAuthScope
   }
 
 type OAuthScope = [String]
@@ -34,7 +34,7 @@ displayName = _displayName
 -- Generates the string used in JS e.g. ["profile"] list in Haskell becomes "[\"profile\"]"
 -- string which can be outputted in JS code verbatim.
 scopeStr :: OAuthAuthProvider -> String
-scopeStr oai = makeJsArrayFromHaskellList oai._requiredScope
+scopeStr oai = makeJsArrayFromHaskellList oai.requiredScope
 
 clientOAuthCallbackPath :: String
 clientOAuthCallbackPath = "/oauth/callback"

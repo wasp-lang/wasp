@@ -47,7 +47,7 @@ instance ToJSON Entity where
     where
       fieldToJSON field =
         object
-          [ "name" .= field._name,
+          [ "name" .= field.name,
             "type" .= generateModelFieldTypeAndModifiers field
           ]
 
@@ -56,7 +56,7 @@ instance Inspectable Entity where
     [ InspectionEntry
         "Entities"
         [ ("Name", getName entity),
-          ("Fields", intercalate ", " $ Psl.Model._name <$> getFields entity)
+          ("Fields", intercalate ", " $ Psl.Model.name <$> getFields entity)
         ]
     ]
 

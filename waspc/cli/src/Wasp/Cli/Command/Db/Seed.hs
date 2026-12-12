@@ -36,7 +36,7 @@ import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 -- changes in the SDK (https://github.com/wasp-lang/wasp/issues/5516), so we also
 -- need the user code type check.
 seed :: (SeedArgs, DevDbOptions) -> Command ()
-seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
+seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndProjectPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -51,7 +51,7 @@ seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCo
     Right () -> cliSendMessageC $ Msg.Success "Database seeded successfully!"
 
 newtype SeedArgs = SeedArgs
-  { _seedName :: Maybe String
+  { seedName :: Maybe String
   }
 
 seedArgsParser :: ArgsParser (SeedArgs, DevDbOptions)

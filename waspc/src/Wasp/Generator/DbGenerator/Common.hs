@@ -87,13 +87,13 @@ dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir :: Path' (Rel GeneratedAppDi
 dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir = dbRootDirInGeneratedAppDir </> dbSchemaChecksumOnLastGenerateFileInDbRootDir
 
 data MigrateArgs = MigrateArgs
-  { _migrationName :: Maybe String,
-    _isCreateOnlyMigration :: Bool
+  { migrationName :: Maybe String,
+    isCreateOnlyMigration :: Bool
   }
   deriving (Show, Eq)
 
 defaultMigrateArgs :: MigrateArgs
-defaultMigrateArgs = MigrateArgs {_migrationName = Nothing, _isCreateOnlyMigration = False}
+defaultMigrateArgs = MigrateArgs {migrationName = Nothing, isCreateOnlyMigration = False}
 
 data ResetArgs = ResetArgs
   { force :: Bool
@@ -109,6 +109,6 @@ getOnLastDbConcurrenceChecksumFileRefreshAction :: MigrateArgs -> RefreshOnLastD
 getOnLastDbConcurrenceChecksumFileRefreshAction migrateArgs =
   -- Since a create-only migration allows users to write any SQL, we remove the file to force
   -- revalidation with the DB. If it is a regular migration, we write it since they will be in sync.
-  if migrateArgs._isCreateOnlyMigration
+  if migrateArgs.isCreateOnlyMigration
     then RemoveOnLastDbConcurrenceChecksumFile
     else WriteOnLastDbConcurrenceChecksumFile

@@ -88,7 +88,7 @@ getTelemetryContext console = do
 
 -- * Project hash.
 
-newtype ProjectHash = ProjectHash {_projectHashValue :: String} deriving (Show)
+newtype ProjectHash = ProjectHash {projectHashValue :: String} deriving (Show)
 
 getWaspProjectPathHash :: Command ProjectHash
 getWaspProjectPathHash = do
@@ -153,32 +153,32 @@ getProjectTelemetryFilePath telemetryCacheDir (ProjectHash projectHash) =
 -- * Telemetry data.
 
 data ProjectTelemetryData = ProjectTelemetryData
-  { _userSignature :: UserSignature,
-    _projectHash :: ProjectHash,
-    _waspVersion :: String,
-    _os :: String,
-    _arch :: String,
-    _isBuild :: Bool,
-    _deployCmdArgs :: String,
-    _context :: String
+  { userSignature :: UserSignature,
+    projectHash :: ProjectHash,
+    waspVersion :: String,
+    os :: String,
+    arch :: String,
+    isBuild :: Bool,
+    deployCmdArgs :: String,
+    context :: String
   }
   deriving (Show)
 
 getProjectTelemetryData :: UserSignature -> ProjectHash -> Command.Call.Call -> String -> ProjectTelemetryData
 getProjectTelemetryData userSignature projectHash cmdCall context =
   ProjectTelemetryData
-    { _userSignature = userSignature,
-      _projectHash = projectHash,
-      _waspVersion = showVersion version,
-      _os = System.Info.os,
-      _arch = System.Info.arch,
-      _isBuild = case cmdCall of
+    { userSignature,
+      projectHash,
+      waspVersion = showVersion version,
+      os = System.Info.os,
+      arch = System.Info.arch,
+      isBuild = case cmdCall of
         Command.Call.Build -> True
         _ -> False,
-      _deployCmdArgs = case cmdCall of
+      deployCmdArgs = case cmdCall of
         Command.Call.Deploy deployCmdArgs -> intercalate ";" $ extractKeyDeployArgs deployCmdArgs
         _ -> "",
-      _context = context
+      context
     }
 
 -- | To preserve user's privacy, we capture only args (from `wasp deploy ...` cmd)
@@ -198,15 +198,15 @@ sendTelemetryData telemetryData = do
             "properties"
               .= Aeson.object
                 [ -- distinct_id is special PostHog value, used as user id.
-                  "distinct_id" .= telemetryData._userSignature._userSignatureValue,
+                  "distinct_id" .= telemetryData.userSignature.userSignatureValue,
                   -- Following are our custom metrics:
-                  "project_hash" .= telemetryData._projectHash._projectHashValue,
-                  "wasp_version" .= telemetryData._waspVersion,
-                  "os" .= telemetryData._os,
-                  "arch" .= telemetryData._arch,
-                  "is_build" .= telemetryData._isBuild,
-                  "deploy_cmd_args" .= telemetryData._deployCmdArgs,
-                  "context" .= telemetryData._context
+                  "project_hash" .= telemetryData.projectHash.projectHashValue,
+                  "wasp_version" .= telemetryData.waspVersion,
+                  "os" .= telemetryData.os,
+                  "arch" .= telemetryData.arch,
+                  "is_build" .= telemetryData.isBuild,
+                  "deploy_cmd_args" .= telemetryData.deployCmdArgs,
+                  "context" .= telemetryData.context
                 ]
           ]
       request =

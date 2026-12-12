@@ -14,7 +14,7 @@ import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
 
 data UserEntityIdField = UserEntityIdField
   { _type :: Psl.Model.FieldType,
-    _nativeDbType :: Maybe Psl.Attribute.Attribute
+    nativeDbType :: Maybe Psl.Attribute.Attribute
   }
 
 spec_GeneratorAuthInjectionTest :: Spec
@@ -24,21 +24,21 @@ spec_GeneratorAuthInjectionTest = do
       testAuthInjection $
         UserEntityIdField
           { _type = Psl.Model.Int,
-            _nativeDbType = Nothing
+            nativeDbType = Nothing
           }
 
     it "injects auth entities and user entity relation (user ID is a native db field)" $ do
       testAuthInjection $
         UserEntityIdField
           { _type = Psl.Model.String,
-            _nativeDbType = Just $ Psl.Attribute.Attribute "db.Uuid" []
+            nativeDbType = Just $ Psl.Attribute.Attribute "db.Uuid" []
           }
   where
     testAuthInjection :: UserEntityIdField -> Expectation
     testAuthInjection
       UserEntityIdField
         { _type = userEntityIdFieldType,
-          _nativeDbType = maybeUserEntityIdFieldNativeDbType
+          nativeDbType = maybeUserEntityIdFieldNativeDbType
         } = do
         let userEntityIdField =
               Psl.WithCtx.empty

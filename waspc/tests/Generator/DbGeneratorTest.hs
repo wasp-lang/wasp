@@ -13,13 +13,13 @@ spec_Jobs :: Spec
 spec_Jobs =
   it "should produce expected args" $ do
     asPrismaCliArgs defaultMigrateArgs `shouldBe` []
-    asPrismaCliArgs (MigrateArgs {_migrationName = Nothing, _isCreateOnlyMigration = True})
+    asPrismaCliArgs (MigrateArgs {migrationName = Nothing, isCreateOnlyMigration = True})
       `shouldBe` ["--create-only"]
-    asPrismaCliArgs (MigrateArgs {_migrationName = Just "something", _isCreateOnlyMigration = False})
+    asPrismaCliArgs (MigrateArgs {migrationName = Just "something", isCreateOnlyMigration = False})
       `shouldBe` ["--name", "something"]
-    asPrismaCliArgs (MigrateArgs {_migrationName = Just "something else longer", _isCreateOnlyMigration = False})
+    asPrismaCliArgs (MigrateArgs {migrationName = Just "something else longer", isCreateOnlyMigration = False})
       `shouldBe` ["--name", "something else longer"]
-    asPrismaCliArgs (MigrateArgs {_migrationName = Just "something", _isCreateOnlyMigration = True})
+    asPrismaCliArgs (MigrateArgs {migrationName = Just "something", isCreateOnlyMigration = True})
       `shouldBe` ["--create-only", "--name", "something"]
 
 spec_DbConnectionTest :: Spec

@@ -85,7 +85,7 @@ writeJobMessagePrefixed writeOutput output content = do
   writerState <- get
   let (writerState', prefixedContent) = formatOutput writerState output content
   put writerState'
-  liftIO $ writeOutput output._outputStream prefixedContent
+  liftIO $ writeOutput output.outputStream prefixedContent
 
 formatOutput :: PrefixedWriterState -> Output -> T.Text -> (PrefixedWriterState, T.Text)
 formatOutput (PrefixedWriterState outputsWithPendingPrefix lastOutput) output content =
@@ -129,21 +129,21 @@ newtype PrefixedWriterM a = PrefixedWriterM {_runPrefixedWriterM :: StateT Prefi
   deriving (Functor, Applicative, Monad, MonadIO, MonadState PrefixedWriterState)
 
 data PrefixedWriterState = PrefixedWriterState
-  { _outputsWithPendingPrefix :: !OutputsWithPendingPrefix,
-    _lastOutput :: !(Maybe Output)
+  { outputsWithPendingPrefix :: !OutputsWithPendingPrefix,
+    lastOutput :: !(Maybe Output)
   }
 
 initialPrefixedWriterState :: PrefixedWriterState
 initialPrefixedWriterState =
   PrefixedWriterState
-    { _outputsWithPendingPrefix = S.empty,
-      _lastOutput = Nothing
+    { outputsWithPendingPrefix = S.empty,
+      lastOutput = Nothing
     }
 
 -- Job message output type.
 data Output = Output
-  { _outputJobType :: !J.JobType,
-    _outputStream :: !OutputStream
+  { outputJobType :: !J.JobType,
+    outputStream :: !OutputStream
   }
   deriving (Eq, Ord)
 
@@ -198,9 +198,9 @@ makeJobMessagePrefix output =
 
     styledFlags :: [StyledText]
     styledFlags =
-      [("!", [TextStyle.Red, TextStyle.Bold]) | output._outputStream == Stderr]
+      [("!", [TextStyle.Red, TextStyle.Bold]) | output.outputStream == Stderr]
 
-    (jobName, jobStyles) = getJobNameAndStyles output._outputJobType
+    (jobName, jobStyles) = getJobNameAndStyles output.outputJobType
 
     getJobNameAndStyles = \case
       J.Wasp -> ("Wasp", [TextStyle.Yellow])

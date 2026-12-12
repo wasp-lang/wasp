@@ -45,25 +45,25 @@ waspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
   template._waspProjectDirFromTemplateOutputDir
 
 data TemplateMetadata = TemplateMetadata
-  { _name :: !String,
-    _description :: !String,
+  { name :: !String,
+    description :: !String,
     -- | Whether `wasp new` should try to create and apply the project's initial
     -- database migration. Only meant for templates whose database doesn't need any
     -- setup (i.e. SQLite) and that define entities.
-    _migratesDbOnCreation :: !Bool,
+    migratesDbOnCreation :: !Bool,
     -- | Given the name of the project directory, makes the starting instructions.
-    _buildStartingInstructions :: !(String -> String)
+    buildStartingInstructions :: !(String -> String)
   }
 
 instance Show StarterTemplate where
-  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = metadata'._name
-  show (BundledStarterTemplate {metadata = metadata'}) = metadata'._name
+  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = metadata'.name
+  show (BundledStarterTemplate {metadata = metadata'}) = metadata'.name
 
 instance Prompter.IsOption StarterTemplate where
   showOption = show
 
-  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just metadata'._description
-  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just metadata'._description
+  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just metadata'.description
+  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just metadata'.description
 
 {- HLINT ignore getTemplateStartingInstructions "Redundant $" -}
 
@@ -72,8 +72,8 @@ instance Prompter.IsOption StarterTemplate where
 -- whose name is provided via projectDirName.
 getTemplateStartingInstructions :: String -> StarterTemplate -> String
 getTemplateStartingInstructions projectDirName = \case
-  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
-  BundledStarterTemplate {metadata = metadata'} -> metadata'._buildStartingInstructions projectDirName
+  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> metadata'.buildStartingInstructions projectDirName
+  BundledStarterTemplate {metadata = metadata'} -> metadata'.buildStartingInstructions projectDirName
 
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates

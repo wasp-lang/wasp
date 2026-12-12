@@ -14,7 +14,7 @@ googleAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "google",
       OA._displayName = "Google",
-      OA._requiredScope = ["profile"]
+      OA.requiredScope = ["profile"]
     }
 
 keycloakAuthProvider :: OA.OAuthAuthProvider
@@ -22,7 +22,7 @@ keycloakAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "keycloak",
       OA._displayName = "Keycloak",
-      OA._requiredScope = ["profile"]
+      OA.requiredScope = ["profile"]
     }
 
 gitHubAuthProvider :: OA.OAuthAuthProvider
@@ -30,7 +30,7 @@ gitHubAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "github",
       OA._displayName = "GitHub",
-      OA._requiredScope = []
+      OA.requiredScope = []
     }
 
 usernameAndPasswordAuthProvider :: UP.UsernameAndPasswordAuthProvider
@@ -52,7 +52,7 @@ slackAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "slack",
       OA._displayName = "Slack",
-      OA._requiredScope = ["openid"]
+      OA.requiredScope = ["openid"]
     }
 
 discordAuthProvider :: OA.OAuthAuthProvider
@@ -60,7 +60,7 @@ discordAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "discord",
       OA._displayName = "Discord",
-      OA._requiredScope = ["identify"]
+      OA.requiredScope = ["identify"]
     }
 
 microsoftAuthProvider :: OA.OAuthAuthProvider
@@ -68,7 +68,7 @@ microsoftAuthProvider =
   OA.OAuthAuthProvider
     { OA._providerId = fromJust $ makeProviderId "microsoft",
       OA._displayName = "Microsoft",
-      OA._requiredScope = ["openid", "profile", "email"]
+      OA.requiredScope = ["openid", "profile", "email"]
     }
 
 getEnabledAuthProvidersJson :: AS.Auth.Auth -> Aeson.Value

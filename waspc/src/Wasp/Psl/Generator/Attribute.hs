@@ -11,10 +11,10 @@ import Wasp.Psl.Generator.Common (PslSource)
 generateAttribute :: Psl.Attribute.Attribute -> PslSource
 generateAttribute attribute =
   "@"
-    ++ attribute._attrName
-    ++ if null attribute._attrArgs
+    ++ attribute.attrName
+    ++ if null attribute.attrArgs
       then ""
-      else "(" ++ intercalate ", " (map generateArgument attribute._attrArgs) ++ ")"
+      else "(" ++ intercalate ", " (map generateArgument attribute.attrArgs) ++ ")"
 
 -- TODO: I should make sure to skip attributes that are not known in prisma.
 --   Or maybe it would be better if that was done in previous step, where

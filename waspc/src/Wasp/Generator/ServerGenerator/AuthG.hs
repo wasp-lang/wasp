@@ -103,10 +103,10 @@ genProvidersIndex auth = return $ C.mkTmplFdWithData [relfile|src/auth/providers
       jsImportToImportJson
         $ Just
         $ JI.JsImport
-          { JI._kind = JI.ValueImport,
-            JI._path = JI.RelativeImportPath $ [reldirP|./config|] </> (fromJust . SP.parseRelFileP $ providerId <> ".js"),
-            JI._name = JI.JsImportModule providerId,
-            JI._importAlias = Nothing
+          { JI.kind = JI.ValueImport,
+            JI.path = JI.RelativeImportPath $ [reldirP|./config|] </> (fromJust . SP.parseRelFileP $ providerId <> ".js"),
+            JI.name = JI.JsImportModule providerId,
+            JI.importAlias = Nothing
           }
 
 genAuthHooks :: AS.Auth.Auth -> Generator FileDraft

@@ -47,7 +47,7 @@ userModule :: Runtime -> Path Posix (Rel UserSrcDir) File' -> EI.ExtImportName -
 userModule runtime' path importName =
   VirtualUserModule
     { runtime = runtime',
-      extImport = EI.ExtImport {EI.name = importName, EI.path = path, EI.alias = Nothing},
+      extImport = EI.ExtImport {EI.name = importName, EI.path, EI.alias = Nothing},
       registeredTypeModule = [relfileP|server/operations/index|],
       registeredTypeName = "Query"
     }

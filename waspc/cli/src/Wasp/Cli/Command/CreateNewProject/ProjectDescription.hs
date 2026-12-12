@@ -75,7 +75,7 @@ instance Show NewProjectAppName where
     - Template name is required, we ask the user to choose from available templates.
 -}
 obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg} starterTemplates packageManager = do
+obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templateName = templateNameArg} starterTemplates packageManager = do
   (projectName, appName, template) <- case projectNameArg of
     Just projectName -> obtainArgumentsFromCliCall projectName
     Nothing -> obtainArgumentsInteractively

@@ -19,10 +19,10 @@ extImportToJsImport ::
   JsImport
 extImportToJsImport extImport@(EI.ExtImport extImportName extImportPath _) =
   JsImport
-    { _kind = ValueImport,
-      _path = importPath,
-      _name = importName,
-      _importAlias = Just $ GJI.getAliasedExtImportIdentifier extImport
+    { kind = ValueImport,
+      path = importPath,
+      name = importName,
+      importAlias = Just $ GJI.getAliasedExtImportIdentifier extImport
     }
   where
     importName = GJI.extImportNameToJsImportName extImportName
