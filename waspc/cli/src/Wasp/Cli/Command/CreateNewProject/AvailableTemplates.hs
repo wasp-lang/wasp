@@ -83,7 +83,7 @@ openSaasStarterTemplate =
         ),
       archiveName = "template.tar.gz",
       archivePath = [reldir|.|],
-      waspProjectDirInArchive = [reldir|app|],
+      waspProjectDirFromTemplateOutputDir = [reldir|app|],
       metadata =
         ( TemplateMetadata
             { name = "saas",

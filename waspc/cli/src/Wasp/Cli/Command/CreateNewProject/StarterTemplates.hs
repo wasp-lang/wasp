@@ -4,7 +4,7 @@ module Wasp.Cli.Command.CreateNewProject.StarterTemplates
     findTemplateByString,
     getTemplateStartingInstructions,
     skeletonDotfiles,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 where
 
@@ -24,25 +24,25 @@ data StarterTemplate
       { repo :: !GhRepo.GithubRepoRef,
         archiveName :: !GhRepo.GithubReleaseArchiveName,
         archivePath :: Path' Rel' Dir',
-        waspProjectDirInArchive :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
+        waspProjectDirFromTemplateOutputDir :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
         metadata :: !TemplateMetadata
       }
   | -- | Template from disk, that comes bundled with wasp CLI.
     BundledStarterTemplate
       { bundledPath :: Path' Rel' Dir',
-        -- No `waspProjectDirInArchive` equivalent here, since for the two-step
+        -- No `waspProjectDirFromTemplateOutputDir` here, since for the two-step
         -- skeleton+template copy we assume it's `.`.
-        -- You will have to update `waspProjectDirFromTemplateOutputDir` and
+        -- You will have to update `getWaspProjectDirFromTemplateOutputDir` and
         -- `ProjectDescription.getAbsWaspProjectDir` if you want to change
         -- this assumption.
         metadata :: !TemplateMetadata
       }
 
-waspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOutputDir) (Dir WaspProjectDir)
-waspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
+getWaspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOutputDir) (Dir WaspProjectDir)
+getWaspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
   [reldir|.|]
-waspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
-  template.waspProjectDirInArchive
+getWaspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
+  template.waspProjectDirFromTemplateOutputDir
 
 data TemplateMetadata = TemplateMetadata
   { name :: !String,

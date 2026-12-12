@@ -27,7 +27,7 @@ import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir, throwProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates
   ( StarterTemplate,
     findTemplateByString,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 import Wasp.Cli.Console.Prompter (Prompter)
 import qualified Wasp.Cli.Console.Prompter as Prompter
@@ -47,7 +47,7 @@ data NewProjectDescription = NewProjectDescription
 
 getAbsWaspProjectDir :: NewProjectDescription -> Path' Abs (Dir WaspProjectDir)
 getAbsWaspProjectDir (NewProjectDescription {absTemplateOutputDir, template}) =
-  absTemplateOutputDir </> waspProjectDirFromTemplateOutputDir template
+  absTemplateOutputDir </> getWaspProjectDirFromTemplateOutputDir template
 
 newtype NewProjectName = NewProjectName String
 
