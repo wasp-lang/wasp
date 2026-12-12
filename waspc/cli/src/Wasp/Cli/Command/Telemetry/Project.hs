@@ -8,7 +8,7 @@ module Wasp.Cli.Command.Telemetry.Project
   )
 where
 
-import Control.Monad (void, when)
+import Control.Monad (when)
 import Control.Monad.Except (catchError)
 import Crypto.Hash (SHA256 (..), hashWith)
 import Data.Aeson ((.=))
@@ -21,7 +21,6 @@ import Data.Maybe (fromJust, fromMaybe)
 import qualified Data.Time as T
 import Data.Version (showVersion)
 import GHC.Generics
-import qualified Network.HTTP.Simple as HTTP
 import Paths_waspc (version)
 import StrongPath (Abs, Dir, File', Path')
 import qualified StrongPath as SP
@@ -35,6 +34,7 @@ import Wasp.Cli.Command.Telemetry.User (UserSignature (..))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Util (checkIfOnCi, ifM, isOlderThanNHours)
 import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.Network.HTTP (postJSON_)
 
 considerSendingData :: Console -> Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
 considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall = do
@@ -209,7 +209,4 @@ sendTelemetryData telemetryData = do
                   "context" .= telemetryData._context
                 ]
           ]
-      request =
-        HTTP.setRequestBodyJSON reqBodyJson $
-          HTTP.parseRequest_ "POST https://app.posthog.com/capture"
-  void $ HTTP.httpNoBody request
+  postJSON_ "https://app.posthog.com/capture" reqBodyJson
