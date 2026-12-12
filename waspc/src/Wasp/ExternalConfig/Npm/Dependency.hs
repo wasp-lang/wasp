@@ -1,6 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.ExternalConfig.Npm.Dependency
   ( Dependency (..),
     fromList,

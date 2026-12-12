@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.Psl.Ast.Model
   ( Model (..),
     Body (..),

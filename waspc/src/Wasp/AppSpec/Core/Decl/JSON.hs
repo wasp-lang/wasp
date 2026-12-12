@@ -1,5 +1,4 @@
 -- Needed by generateFromJsonInstanceForDecl (TH)
-{-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module Wasp.AppSpec.Core.Decl.JSON where

@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Cli.Command.Show.Build
   ( buildShowSubcommand,

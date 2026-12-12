@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.Project.Common
   ( WaspProjectDir,
     DotWaspDir,

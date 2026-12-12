@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.AppSpec.Valid
   ( validateAppSpec,
     getApp,

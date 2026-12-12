@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.JsImport
   ( JsImport (..),
     JsImportKind (..),
