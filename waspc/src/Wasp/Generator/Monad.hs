@@ -1,5 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-
 module Wasp.Generator.Monad
   ( Generator,
     GeneratorError (..),

@@ -1,6 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-{-# LANGUAGE RankNTypes #-}
-
 module Generator.MockWritableMonad
   ( MockWritableMonad,
     MockWritableMonadLogs (..),

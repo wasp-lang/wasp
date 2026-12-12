@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.Generator.DockerGenerator
   ( genDockerFiles,
     genDockerfile,

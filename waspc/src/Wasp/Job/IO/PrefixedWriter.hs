@@ -1,6 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Job.IO.PrefixedWriter
   ( PrefixedWriter,
     newPrefixedWriter,
