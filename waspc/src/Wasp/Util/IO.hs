@@ -19,6 +19,7 @@ module Wasp.Util.IO
     writeFileFromText,
     readFileBytes,
     writeFileBytes,
+    writeFileBytesAtomically,
   )
 where
 
@@ -46,8 +47,9 @@ import qualified StrongPath as SP
 import qualified StrongPath.Path as SP.Path
 import qualified System.Directory as SD
 import qualified System.FilePath as FilePath
+import System.IO (hClose, openBinaryTempFile)
 import System.IO.Error (isDoesNotExistError)
-import UnliftIO.Exception (catch, throwIO)
+import UnliftIO.Exception (bracketOnError, catch, throwIO)
 import Prelude hiding (readFile, writeFile)
 import qualified Prelude as P
 
@@ -131,6 +133,21 @@ writeFile = P.writeFile . SP.fromAbsFile
 
 writeFileBytes :: Path' Abs (File f) -> B.ByteString -> IO ()
 writeFileBytes = B.writeFile . SP.fromAbsFile
+
+-- | Writes to a unique temporary file next to the target and renames it into
+-- place, so the target is never seen half-written.
+writeFileBytesAtomically :: Path' Abs (File f) -> B.ByteString -> IO ()
+writeFileBytesAtomically filePath contents =
+  bracketOnError
+    (openBinaryTempFile targetDir targetName)
+    (\(tempFilePath, tempHandle) -> hClose tempHandle >> SD.removeFile tempFilePath)
+    $ \(tempFilePath, tempHandle) -> do
+      B.hPut tempHandle contents
+      hClose tempHandle
+      SD.renameFile tempFilePath $ SP.fromAbsFile filePath
+  where
+    targetDir = SP.fromAbsDir $ SP.parent filePath
+    targetName = SP.fromRelFile (basename filePath) ++ ".tmp"
 
 writeFileFromText :: Path' Abs (File f) -> Text -> IO ()
 writeFileFromText = T.IO.writeFile . SP.fromAbsFile

@@ -22,6 +22,8 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
+import Wasp.Cli.DevStatus (DevStatusHandle)
+import qualified Wasp.Cli.DevStatus as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
 import qualified Wasp.Cli.ProjectLock as ProjectLock
@@ -45,67 +47,69 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args ->
-  ProjectLock.acquireWatcher $ \projectLock -> do
-    -- We check for the news only in `wasp dev`, and only periodically,
-    -- to avoid being too aggressive. Specifically:
-    --   - We don't run it in other `wasp` commands because we don't want to
-    --     accidentally trigger news in CI (and `wasp dev` is rarely used in
-    --     normal CI, except for maybe e2e testing).
-    --   - It would be annoying if news came out at you while you were doing
-    --     something like `wasp db migrate-dev`.
-    -- Therefore, it's best to keep the periodic news check contained and
-    -- expected. This way we know exactly which workflows it could possibly
-    -- interrupt (LLMs, CIs, people...).
-    console <- getConsole
-    liftIO $ fetchAndListMustSeeNewsIfDue console
-    InWaspProject waspProjectDir <- require
-    let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
+  ProjectLock.acquireWatcher $ \projectLock ->
+    DevStatus.withHandle projectLock $ \devStatusHandle -> do
+      -- We check for the news only in `wasp dev`, and only periodically,
+      -- to avoid being too aggressive. Specifically:
+      --   - We don't run it in other `wasp` commands because we don't want to
+      --     accidentally trigger news in CI (and `wasp dev` is rarely used in
+      --     normal CI, except for maybe e2e testing).
+      --   - It would be annoying if news came out at you while you were doing
+      --     something like `wasp db migrate-dev`.
+      -- Therefore, it's best to keep the periodic news check contained and
+      -- expected. This way we know exactly which workflows it could possibly
+      -- interrupt (LLMs, CIs, people...).
+      console <- getConsole
+      liftIO $ fetchAndListMustSeeNewsIfDue console
+      InWaspProject waspProjectDir <- require
+      let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
-    cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
+      cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
 
-    (compileWarnings, appSpec) <- compile
+      (compileWarnings, appSpec) <- compile
 
-    withDevDbIfNeeded appSpec args.devDbOptions $ do
-      ports <- findProjectPorts (args.clientPort, args.serverPort)
-      -- The ports and custom URLs stay the same for the whole session, while the
-      -- rest of the run config follows the latest compile.
-      let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
-      projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-      assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
+      withDevDbIfNeeded appSpec args.devDbOptions $ do
+        ports <- findProjectPorts (args.clientPort, args.serverPort)
+        -- The ports and custom URLs stay the same for the whole session, while the
+        -- rest of the run config follows the latest compile.
+        let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
+        projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+        liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+        assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
-      throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-      let warnings = compileWarnings ++ dbWarnings
+        throwIfDbConnectionNotEstablished projectRunConfig
+        dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        let warnings = compileWarnings ++ dbWarnings
 
-      cliSendMessageC $ Msg.Start "Listening for file changes..."
-      cliSendMessageC $ Msg.Start "Starting up generated project..."
-      cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
+        cliSendMessageC $ Msg.Start "Listening for file changes..."
+        cliSendMessageC $ Msg.Start "Starting up generated project..."
+        cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
 
-      watchOrStartResult <- liftIO $ do
-        -- This MVar is used to exchange information between the two processes below running in
-        -- parallel, specifically to allow us to pass the results of re-compilation done by 'watch'
-        -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
-        -- This way we can show newest Wasp compile warnings and errors (produced by recompilation from
-        -- 'watch') once jobs from 'start' quiet down a bit.
-        ongoingCompilationResultMVar <- newMVar (warnings, [])
-        serverInbox <- ServerGenerator.Start.newServerInbox
-        let watchWaspProjectSource =
-              watch console waspProjectDir outDir $
-                handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
-        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
-        -- In parallel:
-        -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
-        --    code. On any change, Wasp is recompiled (and generated app is re-generated).
-        -- 2. start web app in dev mode, which will then also watch for changes but in the generated
-        --    code, and will also react to them by restarting the web app.
-        -- Both of these should run forever, unless some super serious error happens.
-        watchWaspProjectSource `race` startGeneratedWebApp
+        watchOrStartResult <- liftIO $ do
+          -- This MVar is used to exchange information between the two processes below running in
+          -- parallel, specifically to allow us to pass the results of re-compilation done by 'watch'
+          -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
+          -- This way we can show newest Wasp compile warnings and errors (produced by recompilation from
+          -- 'watch') once jobs from 'start' quiet down a bit.
+          ongoingCompilationResultMVar <- newMVar (warnings, [])
+          serverInbox <- ServerGenerator.Start.newServerInbox
+          let watchWaspProjectSource =
+                watch console waspProjectDir outDir $
+                  handleWatcherEvent console outDir projectLock devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
+          -- In parallel:
+          -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
+          --    code. On any change, Wasp is recompiled (and generated app is re-generated).
+          -- 2. start web app in dev mode, which will then also watch for changes but in the generated
+          --    code, and will also react to them by restarting the web app.
+          -- Both of these should run forever, unless some super serious error happens.
+          watchWaspProjectSource `race` startGeneratedWebApp
 
-      case watchOrStartResult of
-        Left () -> error "This should never happen, listening for file changes should never end but it did."
-        Right startResult -> case startResult of
-          Left startError -> throwError $ CommandError "Start failed" startError
-          Right () -> error "This should never happen, start should never end but it did."
+        case watchOrStartResult of
+          Left () -> error "This should never happen, listening for file changes should never end but it did."
+          Right startResult -> case startResult of
+            Left startError -> throwError $ CommandError "Start failed" startError
+            Right () -> error "This should never happen, start should never end but it did."
   where
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
     onJobsQuietDown console ongoingCompilationResultMVar = do
@@ -127,24 +131,28 @@ handleWatcherEvent ::
   Console ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
+  DevStatusHandle ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
-  WatchStarted ->
+handleWatcherEvent console outDir projectLock devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+  WatchStarted -> do
     setWatcherStatus projectLock UpToDate
+    DevStatus.recordGeneratedAppStatus devStatusHandle DevStatus.UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
-  RecompileTriggered ->
+  RecompileTriggered -> do
     setWatcherStatus projectLock Compiling
+    DevStatus.recordGeneratedAppStatus devStatusHandle DevStatus.Compiling
   Recompiled compileStartTime changedProjectFiles compileResult -> do
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
+        notifyRecompileOutcome warnings statusMessage watcherStatus generatedAppStatus compileOutcome = do
           reportCompilationResult console.reporter (warnings, errors)
           console.reporter.send statusMessage
           setWatcherStatus projectLock watcherStatus
+          DevStatus.recordGeneratedAppStatus devStatusHandle generatedAppStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
     case compileResult._compileOutcome of
@@ -162,12 +170,14 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
           warnings
           (Msg.Success "Recompilation on file change succeeded.")
           UpToDate
+          DevStatus.UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
       Left _ ->
         notifyRecompileOutcome
           compileWarnings
           (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
           CompilationFailed
+          DevStatus.CompilationFailed
           ServerGenerator.Start.FailedCompile
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
