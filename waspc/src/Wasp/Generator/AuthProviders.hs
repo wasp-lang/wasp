@@ -12,62 +12,62 @@ import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UP
 googleAuthProvider :: OA.OAuthAuthProvider
 googleAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "google",
-      OA._displayName = "Google",
+    { OA.providerId = fromJust $ makeProviderId "google",
+      OA.displayName = "Google",
       OA.requiredScope = ["profile"]
     }
 
 keycloakAuthProvider :: OA.OAuthAuthProvider
 keycloakAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "keycloak",
-      OA._displayName = "Keycloak",
+    { OA.providerId = fromJust $ makeProviderId "keycloak",
+      OA.displayName = "Keycloak",
       OA.requiredScope = ["profile"]
     }
 
 gitHubAuthProvider :: OA.OAuthAuthProvider
 gitHubAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "github",
-      OA._displayName = "GitHub",
+    { OA.providerId = fromJust $ makeProviderId "github",
+      OA.displayName = "GitHub",
       OA.requiredScope = []
     }
 
 usernameAndPasswordAuthProvider :: UP.UsernameAndPasswordAuthProvider
 usernameAndPasswordAuthProvider =
   UP.UsernameAndPasswordAuthProvider
-    { UP._providerId = fromJust $ makeProviderId "username",
-      UP._displayName = "Username and password"
+    { UP.providerId = fromJust $ makeProviderId "username",
+      UP.displayName = "Username and password"
     }
 
 emailAuthProvider :: E.EmailAuthProvider
 emailAuthProvider =
   E.EmailAuthProvider
-    { E._providerId = fromJust $ makeProviderId "email",
-      E._displayName = "Email and password"
+    { E.providerId = fromJust $ makeProviderId "email",
+      E.displayName = "Email and password"
     }
 
 slackAuthProvider :: OA.OAuthAuthProvider
 slackAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "slack",
-      OA._displayName = "Slack",
+    { OA.providerId = fromJust $ makeProviderId "slack",
+      OA.displayName = "Slack",
       OA.requiredScope = ["openid"]
     }
 
 discordAuthProvider :: OA.OAuthAuthProvider
 discordAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "discord",
-      OA._displayName = "Discord",
+    { OA.providerId = fromJust $ makeProviderId "discord",
+      OA.displayName = "Discord",
       OA.requiredScope = ["identify"]
     }
 
 microsoftAuthProvider :: OA.OAuthAuthProvider
 microsoftAuthProvider =
   OA.OAuthAuthProvider
-    { OA._providerId = fromJust $ makeProviderId "microsoft",
-      OA._displayName = "Microsoft",
+    { OA.providerId = fromJust $ makeProviderId "microsoft",
+      OA.displayName = "Microsoft",
       OA.requiredScope = ["openid", "profile", "email"]
     }
 

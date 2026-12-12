@@ -34,6 +34,7 @@ import Wasp.Generator.AuthProviders
     slackAuthProvider,
     usernameAndPasswordAuthProvider,
   )
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import qualified Wasp.Generator.AuthProviders.Email as EmailProvider
 import qualified Wasp.Generator.AuthProviders.OAuth as OAuthProvider
 import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPasswordProvider
@@ -87,16 +88,16 @@ genProvidersIndex auth = return $ C.mkTmplFdWithData [relfile|src/auth/providers
         ]
 
     providers =
-      makeConfigImportJson
+      makeConfigImportJson . fromProviderId
         <$> concat
-          [ [OAuthProvider.providerId slackAuthProvider | AS.Auth.isSlackAuthEnabled auth],
-            [OAuthProvider.providerId discordAuthProvider | AS.Auth.isDiscordAuthEnabled auth],
-            [OAuthProvider.providerId gitHubAuthProvider | AS.Auth.isGitHubAuthEnabled auth],
-            [OAuthProvider.providerId googleAuthProvider | AS.Auth.isGoogleAuthEnabled auth],
-            [OAuthProvider.providerId keycloakAuthProvider | AS.Auth.isKeycloakAuthEnabled auth],
-            [OAuthProvider.providerId microsoftAuthProvider | AS.Auth.isMicrosoftAuthEnabled auth],
-            [UsernameAndPasswordProvider.providerId usernameAndPasswordAuthProvider | AS.Auth.isUsernameAndPasswordAuthEnabled auth],
-            [EmailProvider.providerId emailAuthProvider | AS.Auth.isEmailAuthEnabled auth]
+          [ [slackAuthProvider.providerId | AS.Auth.isSlackAuthEnabled auth],
+            [discordAuthProvider.providerId | AS.Auth.isDiscordAuthEnabled auth],
+            [gitHubAuthProvider.providerId | AS.Auth.isGitHubAuthEnabled auth],
+            [googleAuthProvider.providerId | AS.Auth.isGoogleAuthEnabled auth],
+            [keycloakAuthProvider.providerId | AS.Auth.isKeycloakAuthEnabled auth],
+            [microsoftAuthProvider.providerId | AS.Auth.isMicrosoftAuthEnabled auth],
+            [usernameAndPasswordAuthProvider.providerId | AS.Auth.isUsernameAndPasswordAuthEnabled auth],
+            [emailAuthProvider.providerId | AS.Auth.isEmailAuthEnabled auth]
           ]
 
     makeConfigImportJson providerId =

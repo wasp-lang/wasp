@@ -43,7 +43,7 @@ import qualified Wasp.Message as Msg
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
-newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
+newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
 
 instance MonadRetry Command where
@@ -51,7 +51,7 @@ instance MonadRetry Command where
 
 runCommand :: Console -> Command a -> IO ()
 runCommand console cmd =
-  E.try (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd)) >>= \case
+  E.try (runExceptT (flip evalStateT [] $ flip runReaderT console $ unCommand cmd)) >>= \case
     Left PromptInputEnded -> do
       -- The user ended the input (Ctrl+D) while a prompt was waiting for an answer.
       console.writeRawOutput Stdout "Aborted.\n"

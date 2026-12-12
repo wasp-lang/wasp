@@ -24,6 +24,7 @@ import qualified Wasp.AppSpec.App.Auth.PasswordReset as AS.Auth.PasswordReset
 import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import Wasp.AppSpec.Util (getRoutePathFromRef)
 import Wasp.Generator.AuthProviders (emailAuthProvider)
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import qualified Wasp.Generator.AuthProviders.Email as Email
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -51,8 +52,8 @@ genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmpl
 
     tmplData =
       object
-        [ "providerId" .= Email.providerId emailAuthProvider,
-          "displayName" .= Email.displayName emailAuthProvider,
+        [ "providerId" .= fromProviderId emailAuthProvider.providerId,
+          "displayName" .= emailAuthProvider.displayName,
           "fromField" .= fromFieldJson,
           "emailVerificationClientRoute" .= makeJsStringLiteral emailVerificationClientRoute,
           "passwordResetClientRoute" .= makeJsStringLiteral passwordResetClientRoute,

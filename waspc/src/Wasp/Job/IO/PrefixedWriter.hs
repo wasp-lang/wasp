@@ -35,7 +35,7 @@ newPrefixedWriter = PrefixedWriter <$> newMVar initialPrefixedWriterState
 -- with the job type otherwise.
 prefixOutput :: PrefixedWriter -> WriteOutput -> J.Sink
 prefixOutput (PrefixedWriter stateVar) writeOutput maybeJobType outputStream content =
-  modifyMVar_ stateVar $ execStateT $ _runPrefixedWriterM $ case maybeJobType of
+  modifyMVar_ stateVar $ execStateT $ runPrefixedWriterM $ case maybeJobType of
     Nothing -> liftIO $ writeOutput outputStream content
     Just jobType -> writeJobMessagePrefixed writeOutput (Output jobType outputStream) content
 
@@ -125,7 +125,7 @@ formatOutput (PrefixedWriterState outputsWithPendingPrefix lastOutput) output co
         prefix :: T.Text
         prefix = makeJobMessagePrefix output
 
-newtype PrefixedWriterM a = PrefixedWriterM {_runPrefixedWriterM :: StateT PrefixedWriterState IO a}
+newtype PrefixedWriterM a = PrefixedWriterM {runPrefixedWriterM :: StateT PrefixedWriterState IO a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadState PrefixedWriterState)
 
 data PrefixedWriterState = PrefixedWriterState

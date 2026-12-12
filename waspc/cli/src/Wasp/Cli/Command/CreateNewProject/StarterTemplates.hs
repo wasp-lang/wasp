@@ -24,13 +24,13 @@ data StarterTemplate
       { repo :: !GhRepo.GithubRepoRef,
         archiveName :: !GhRepo.GithubReleaseArchiveName,
         archivePath :: Path' Rel' Dir',
-        _waspProjectDirFromTemplateOutputDir :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
+        waspProjectDirInArchive :: Path' (Rel TemplateOutputDir) (Dir WaspProjectDir),
         metadata :: !TemplateMetadata
       }
   | -- | Template from disk, that comes bundled with wasp CLI.
     BundledStarterTemplate
       { bundledPath :: Path' Rel' Dir',
-        -- No `_waspProjectDirFromTemplateOutputDir` here, since for the two-step
+        -- No `waspProjectDirInArchive` equivalent here, since for the two-step
         -- skeleton+template copy we assume it's `.`.
         -- You will have to update `waspProjectDirFromTemplateOutputDir` and
         -- `ProjectDescription.getAbsWaspProjectDir` if you want to change
@@ -42,7 +42,7 @@ waspProjectDirFromTemplateOutputDir :: StarterTemplate -> Path' (Rel TemplateOut
 waspProjectDirFromTemplateOutputDir (BundledStarterTemplate {}) =
   [reldir|.|]
 waspProjectDirFromTemplateOutputDir template@(GhRepoReleaseArchiveTemplate {}) =
-  template._waspProjectDirFromTemplateOutputDir
+  template.waspProjectDirInArchive
 
 data TemplateMetadata = TemplateMetadata
   { name :: !String,

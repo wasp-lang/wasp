@@ -55,5 +55,5 @@ genOAuthHelpers auth =
         tmplData =
           object
             [ "signInPath" .= OAuth.serverLoginUrl provider,
-              "displayName" .= OAuth.displayName provider
+              "displayName" .= provider.displayName
             ]

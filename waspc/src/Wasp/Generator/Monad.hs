@@ -25,7 +25,7 @@ import Data.List.NonEmpty (NonEmpty, fromList)
 -- The mechanism to catch errors is only there to assist in collecting more errors, not recover.
 -- There may optionally be additional errors or non-fatal warnings logged in the State.
 newtype Generator a = Generator
-  { _runGenerator :: ExceptT GeneratorError (State GeneratorState) a
+  { unGenerator :: ExceptT GeneratorError (State GeneratorState) a
   }
   deriving
     ( Functor,
@@ -61,7 +61,7 @@ runGenerator :: Generator a -> ([GeneratorWarning], Either (NonEmpty GeneratorEr
 runGenerator generator =
   let (errorOrResult, finalState) =
         runIdentity $
-          runStateT (runExceptT (_runGenerator generator)) initialState
+          runStateT (runExceptT (unGenerator generator)) initialState
    in (finalState.warnings, loggedErrorsOrResult (errorOrResult, finalState.errors))
   where
     initialState = GeneratorState {warnings = [], errors = []}
