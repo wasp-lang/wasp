@@ -9,7 +9,7 @@
 :root{--paper:#fff;--ink:#111;--yel:#f5c842;--stip:#727272;--kick:#8a867e;--muted:#a8a49c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase}
-.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 32px}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 16px 32px}
 .kicker{font-weight:700;color:var(--kick);letter-spacing:.12em;font-size:clamp(16px,2.6vw,26px);line-height:1.25;margin:0 0 14px}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 6px}
 .bar button{font:inherit;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:8px 12px;cursor:pointer;min-height:44px}
@@ -50,6 +50,7 @@ const D = {"months": ["NOV 2025", "DEC 2025", "JAN 2026", "FEB 2026", "MAR 2026"
 const NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("svg"), tip = document.getElementById("tip"), chart = document.getElementById("chart");
 let X0 = 230, X1 = 1500, Y0 = 940, YT = 60, LX = 1560, VW = 2048, VH = 1060, FS = 1, compact = false;
+let tier = "wide", sparse = false, LW = 470, LB = 25, LBON = 27, LSP = "0.08em";
 const chips = document.getElementById("chips"), readout = document.getElementById("readout");
 let mode = "raw", sel = "tanstack", hoverIdx = null;
 const tideOf = s => D.tides[s.reg].v;
@@ -62,10 +63,25 @@ function txt(x, y, s, size, attrs, parent) { const t = el("text", Object.assign(
 const pts = arr => arr.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
 const fmt = v => v >= 10 ? Math.round(v) + "x" : v.toFixed(1) + "x";
 
+// Three layouts by container width. "wide" is the landscape chart. Below that the viewBox is
+// sized from the container, so text stays about 13px and the plot is a little taller:
+// "medium" keeps the label column, "compact" (phones) lists the frameworks as chips underneath.
+const PX = 0.62; // CSS px per viewBox unit in the medium and compact layouts
 function geom() {
-  compact = chart.clientWidth < 640;
-  if (compact) { X0 = 120; X1 = 900; Y0 = 820; YT = 50; VW = 1000; VH = 900; FS = 1.25; }
-  else { X0 = 230; X1 = 1500; Y0 = 940; YT = 60; LX = 1560; VW = 2048; VH = 1060; FS = 1; }
+  const w = chart.clientWidth || 690;
+  tier = w >= 960 ? "wide" : w >= 600 ? "medium" : "compact";
+  compact = tier === "compact";
+  if (tier === "wide") { X0 = 230; X1 = 1500; Y0 = 940; YT = 60; LX = 1560; VW = 2048; VH = 1060; FS = 1; LW = 470; LB = 25; LBON = 27; LSP = "0.08em"; }
+  else {
+    VW = Math.round(w / PX); FS = 0.85; X0 = 92; YT = 54; LB = 21; LBON = 22; LSP = "0.04em";
+    const plotPx = tier === "medium" ? Math.min(400, Math.max(300, w * 0.5)) : Math.min(400, Math.max(230, w * 0.8));
+    Y0 = YT + Math.round(plotPx / PX); VH = Y0 + 84;
+    if (tier === "medium") {
+      const chars = Math.max(...D.series.map(s => (s.name + "  " + fmt(val(s, 12))).length));
+      LW = Math.ceil(chars * 0.64 * LBON) + 20; LX = VW - LW - 4; X1 = LX - 50;
+    } else { X1 = VW - 64; }
+  }
+  sparse = (X1 - X0) * (tier === "wide" ? w / VW : PX) < 340;
   svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
 }
 function render() {
@@ -86,10 +102,10 @@ function render() {
   el("line", {x1: X0, y1: Y0, x2: X0, y2: YT - 30, stroke: "#111", "stroke-width": 5, "marker-end": "url(#arr)"});
   // y ticks
   const ticks = mode === "raw" ? [1, 2, 5, 10, 20, 50, 100] : [0.5, 1, 2, 5, 10, 20, 50];
-  ticks.forEach(t => { const y = Y(t); el("line", {x1: X0 - 14, y1: y, x2: X0, y2: y, stroke: "#111", "stroke-width": 4}); txt(X0 - 24, y + 9, t + "x", 26 * FS, {"text-anchor": "end", "font-weight": 700, "letter-spacing": "0.02em"}); });
+  ticks.forEach(t => { const y = Y(t); el("line", {x1: X0 - 14, y1: y, x2: X0, y2: y, stroke: "#111", "stroke-width": 4}); txt(X0 - 24, y + 9 * FS, t + "x", 26 * FS, {"text-anchor": "end", "font-weight": 700, "letter-spacing": "0.02em"}); });
   if (mode === "rel") el("line", {x1: X0, y1: Y(1), x2: X1, y2: Y(1), stroke: "#111", "stroke-width": 4});
   // x labels
-  (compact ? [0, 6, 12] : [0, 3, 6, 9, 12]).forEach(i => txt(X(i), Y0 + 50 * FS, D.months[i], 26 * FS, {"text-anchor": "middle", "font-weight": 700, "letter-spacing": "0.04em"}));
+  (sparse ? [0, 6, 12] : [0, 3, 6, 9, 12]).forEach(i => txt(X(i), Y0 + 50 * FS, D.months[i], 26 * FS, {"text-anchor": "middle", "font-weight": 700, "letter-spacing": "0.04em"}));
   // tide (raw mode): the selected series' registry
   if (mode === "raw") {
     const T = tideOf(S);
@@ -110,15 +126,15 @@ function render() {
   // end labels, spread apart (desktop); chips (phone)
   if (!compact) {
   const labs = D.series.map(s => ({s, y: Y(val(s, 12)), v: val(s, 12)})).sort((a, b) => a.y - b.y);
-  const gap = 34; for (let k = 1; k < labs.length; k++) labs[k].ly = Math.max(labs[k].y, (labs[k - 1].ly ?? labs[k - 1].y) + gap);
+  const gap = tier === "wide" ? 34 : 30; for (let k = 1; k < labs.length; k++) labs[k].ly = Math.max(labs[k].y, (labs[k - 1].ly ?? labs[k - 1].y) + gap);
   labs[0].ly = labs[0].ly ?? labs[0].y; labs.forEach(l => { if (l.ly === undefined) l.ly = l.y; });
   const over = labs[labs.length - 1].ly - (Y0 - 4); if (over > 0) labs.forEach(l => l.ly -= over);
   for (let k = labs.length - 2; k >= 0; k--) labs[k].ly = Math.min(labs[k].ly, labs[k + 1].ly - gap);
   labs.forEach(l => { const on = l.s.id === sel;
     el("polyline", {points: `${X(12) + 18},${l.y} ${LX - 14},${l.ly} ${LX - 4},${l.ly}`, fill: "none", stroke: on ? "#111" : "#a8a49c", "stroke-width": 2});
     const g = el("g", {class: "lab", tabindex: 0, role: "button", "aria-label": l.s.name + " " + fmt(l.v)});
-    el("rect", {x: LX, y: l.ly - 16, width: 470, height: 32, fill: on ? "#f5c842" : "transparent"}, g);
-    txt(LX + 8, l.ly + 9, l.s.name + "  " + fmt(l.v), on ? 27 : 25, {fill: "#111", "font-weight": on ? 800 : 700}, g);
+    el("rect", {x: LX, y: l.ly - 16, width: LW, height: 32, fill: on ? "#f5c842" : "transparent"}, g);
+    txt(LX + 8, l.ly + (tier === "wide" ? 9 : 7.5), l.s.name + "  " + fmt(l.v), on ? LBON : LB, {fill: "#111", "font-weight": on ? 800 : 700, "letter-spacing": LSP}, g);
     const pick = () => { sel = l.s.id; render(); };
     g.addEventListener("mouseenter", pick); g.addEventListener("click", pick); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
     if (on) { const bb = g.querySelector("text").getBBox(); const rr = g.querySelector("rect"); rr.setAttribute("x", bb.x - 8); rr.setAttribute("width", bb.width + 16); } });

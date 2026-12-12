@@ -35,6 +35,10 @@ export function HtmlEmbed({
       // Before the file loads, the iframe holds an empty placeholder page.
       if (!view || !root || !view.document.body?.childElementCount) return;
       observer?.disconnect();
+      // The iframe is as tall as the page inside, so that page never needs
+      // scrollbars. One showing for a moment would change its width, and so
+      // its height again.
+      root.style.overflow = "hidden";
       observer = new view.ResizeObserver(() =>
         setHeight(Math.ceil(root.getBoundingClientRect().height)),
       );
