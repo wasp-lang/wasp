@@ -72,16 +72,16 @@ runGenerator generator =
 
 -- This logs a warning but does not short circuit the computation.
 logGeneratorWarning :: GeneratorWarning -> Generator ()
-logGeneratorWarning w = modify $ \GeneratorState {errors = errors', warnings = warnings'} ->
-  GeneratorState {errors = errors', warnings = w : warnings'}
+logGeneratorWarning w = modify $ \GeneratorState {errors, warnings} ->
+  GeneratorState {errors, warnings = w : warnings}
 
 -- This logs an error and does throw, thus short-circuiting the computation until caught.
 logAndThrowGeneratorError :: GeneratorError -> Generator a
 logAndThrowGeneratorError e = logGeneratorError >> throwError e
   where
     logGeneratorError :: Generator ()
-    logGeneratorError = modify $ \GeneratorState {errors = errors', warnings = warnings'} ->
-      GeneratorState {errors = e : errors', warnings = warnings'}
+    logGeneratorError = modify $ \GeneratorState {errors, warnings} ->
+      GeneratorState {errors = e : errors, warnings}
 
 -- This stops the short-circuiting from above, if ever desired, but cannot be used for full recovery.
 -- Once one error is logged and thrown the result will be error. This function exists to log

@@ -44,9 +44,9 @@ spec_nubByDeclaredExport =
     oldestTask = userModule ServerRuntime [relfileP|getOldestTask.ts|] (EI.ExtImportModule "oldestTask")
 
 userModule :: Runtime -> Path Posix (Rel UserSrcDir) File' -> EI.ExtImportName -> VirtualUserModule
-userModule runtime' path importName =
+userModule runtime path importName =
   VirtualUserModule
-    { runtime = runtime',
+    { runtime,
       extImport = EI.ExtImport {EI.name = importName, EI.path, EI.alias = Nothing},
       registeredTypeModule = [relfileP|server/operations/index|],
       registeredTypeName = "Query"

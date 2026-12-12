@@ -43,10 +43,10 @@ and v1 v2 value
 
 -- | Adds file name context to validation errors produced by the inner validator.
 withFileName :: String -> Validator a -> Validator a
-withFileName fileName' innerValidator =
+withFileName fileName innerValidator =
   mapErrors setFileName . innerValidator
   where
-    setFileName err = err {fileName = Just fileName'}
+    setFileName err = err {fileName = Just fileName}
 
 -- | Runs the validator on a specific field of the input, adding the field name to the error path.
 inField :: (String, a -> b) -> Validator b -> Validator a
@@ -68,10 +68,10 @@ success :: Validation
 success = pure ()
 
 failure :: String -> Validation
-failure message' =
+failure message =
   V.failure $
     ValidationError
-      { message = message',
+      { message,
         fieldPath = [],
         fileName = Nothing
       }
@@ -127,19 +127,19 @@ requiredWith _ innerValidator (Just value) = innerValidator value
 instance Show ValidationError where
   show
     ( ValidationError
-        { message = message',
-          fieldPath = fieldPath',
-          fileName = fileName'
+        { message,
+          fieldPath,
+          fileName
         }
       )
-      | null context = message'
-      | otherwise = unlines [contextLine, indent 4 message']
+      | null context = message
+      | otherwise = unlines [contextLine, indent 4 message]
       where
         contextLine = "In " ++ intercalate " → " context ++ ":"
         context = catMaybes [fileNamePart, fieldPathPart]
 
-        fileNamePart = show <$> fileName'
+        fileNamePart = show <$> fileName
 
         fieldPathPart
-          | null fieldPath' = Nothing
-          | otherwise = Just $ show $ intercalate "." fieldPath'
+          | null fieldPath = Nothing
+          | otherwise = Just $ show $ intercalate "." fieldPath

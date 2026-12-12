@@ -1,5 +1,3 @@
-{-# LANGUAGE QuasiQuotes #-}
-
 module Wasp.Project.ExternalConfig.ViteConfig
   ( validateViteConfig,
   )

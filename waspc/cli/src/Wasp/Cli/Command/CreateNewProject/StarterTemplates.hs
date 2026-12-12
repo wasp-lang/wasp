@@ -56,14 +56,14 @@ data TemplateMetadata = TemplateMetadata
   }
 
 instance Show StarterTemplate where
-  show (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = metadata'.name
-  show (BundledStarterTemplate {metadata = metadata'}) = metadata'.name
+  show (GhRepoReleaseArchiveTemplate {metadata}) = metadata.name
+  show (BundledStarterTemplate {metadata}) = metadata.name
 
 instance Prompter.IsOption StarterTemplate where
   showOption = show
 
-  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata = metadata'}) = Just metadata'.description
-  showOptionDescription (BundledStarterTemplate {metadata = metadata'}) = Just metadata'.description
+  showOptionDescription (GhRepoReleaseArchiveTemplate {metadata}) = Just metadata.description
+  showOptionDescription (BundledStarterTemplate {metadata}) = Just metadata.description
 
 {- HLINT ignore getTemplateStartingInstructions "Redundant $" -}
 
@@ -72,8 +72,8 @@ instance Prompter.IsOption StarterTemplate where
 -- whose name is provided via projectDirName.
 getTemplateStartingInstructions :: String -> StarterTemplate -> String
 getTemplateStartingInstructions projectDirName = \case
-  GhRepoReleaseArchiveTemplate {metadata = metadata'} -> metadata'.buildStartingInstructions projectDirName
-  BundledStarterTemplate {metadata = metadata'} -> metadata'.buildStartingInstructions projectDirName
+  GhRepoReleaseArchiveTemplate {metadata} -> metadata.buildStartingInstructions projectDirName
+  BundledStarterTemplate {metadata} -> metadata.buildStartingInstructions projectDirName
 
 findTemplateByString :: [StarterTemplate] -> String -> Maybe StarterTemplate
 findTemplateByString templates query = find ((== query) . show) templates

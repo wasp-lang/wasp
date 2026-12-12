@@ -76,10 +76,10 @@ createProjectOnDisk
   newProjectDescription@(NewProjectDescription {template}) = do
     cliSendMessageC $ Msg.Start $ "Creating your project from the \"" ++ show template ++ "\" template..."
     case template of
-      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName = archiveName', archivePath = archivePath'} ->
-        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName' archivePath'
-      BundledStarterTemplate {bundledPath = bundledPath'} ->
-        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
+      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName, archivePath} ->
+        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName archivePath
+      BundledStarterTemplate {bundledPath} ->
+        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath
 
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool

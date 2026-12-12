@@ -1,5 +1,3 @@
-{-# LANGUAGE LambdaCase #-}
-
 module Wasp.Generator.SdkGenerator.VirtualUserModules
   ( VirtualUserModule (..),
     Runtime (..),
