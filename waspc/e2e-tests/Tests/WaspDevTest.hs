@@ -135,6 +135,20 @@ waspDevTest =
             ]
         ),
       TestCase
+        "detect-ai-agent"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir $
+                [ return "unset CODEX_THREAD_ID CODEX_CI CURSOR_AGENT GEMINI_CLI OPENCODE COPILOT_AGENT_SESSION_ID",
+                  return "export CLAUDECODE=1"
+                ]
+                  ++ runWaspDevAndStopIt "INT" (makeTestPorts 31100)
+                  ++ [ return $
+                         "grep -qF 'Hey Claude, Wasp speaking!' " ++ waspDevLogFile
+                     ]
+            ]
+        ),
+      TestCase
         "connect-server-to-moved-dev-db"
         ( skipIfDockerDisabled . sequence $
             [ createTestWaspProject minimalStarterTemplate,

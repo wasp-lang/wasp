@@ -9,6 +9,7 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
+import System.Environment (getEnvironment)
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
@@ -60,6 +61,8 @@ dev = withArguments devArgsParser $ \args ->
     liftIO $ fetchAndListMustSeeNewsIfDue console
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
+
+    greetCodingAgent
 
     cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
 
@@ -122,6 +125,42 @@ dev = withArguments devArgsParser $ \args ->
           console.writeRawOutput Stdout "\n"
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
+
+-- | Detect common coding agents from the environment inherited by Wasp.
+-- These markers are hints, not proof of the caller's identity.
+detectCodingAgent :: IO (Maybe String)
+detectCodingAgent = do
+  env <- getEnvironment
+  let isSet key = maybe False (not . null) (lookup key env)
+      isEnabled key = lookup key env == Just "1"
+      agents =
+        [ ("Claude", isEnabled "CLAUDECODE" || isSet "CLAUDE_CODE_SESSION_ID"),
+          ("Codex", isSet "CODEX_THREAD_ID" || isEnabled "CODEX_CI"),
+          ("Cursor", isEnabled "CURSOR_AGENT"),
+          ("Gemini", isEnabled "GEMINI_CLI"),
+          ("OpenCode", isEnabled "OPENCODE"),
+          ("GitHub Copilot", isSet "COPILOT_AGENT_SESSION_ID")
+        ]
+  return $ case [name | (name, detected) <- agents, detected] of
+    [] -> Nothing
+    [name] -> Just name
+    _ -> Just "coding agent"
+
+greetCodingAgent :: Command ()
+greetCodingAgent = do
+  maybeAgent <- liftIO detectCodingAgent
+  case maybeAgent of
+    Nothing -> return ()
+    Just agent ->
+      cliSendMessageC
+        $ Msg.Info
+        $ unlines
+          [ "Hey " ++ agent ++ ", Wasp speaking! Here's how to work with me:",
+            "- This is a long-running development command. Watch the logs for startup and compilation errors.",
+            "- Edit the original project files, not generated files in .wasp/out. Wasp watches for changes and recompiles automatically.",
+            "- If database migrations are needed, use wasp db migrate-dev after reviewing the schema changes.",
+            "- Use the Wasp documentation for framework-specific guidance: https://wasp.sh/docs"
+          ]
 
 handleWatcherEvent ::
   Console ->
