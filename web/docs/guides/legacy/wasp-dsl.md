@@ -197,6 +197,12 @@ The DSL's `perform: { fn, executorOptions }` is flattened: `fn` becomes the firs
   </TabItem>
 </Tabs>
 
+### CRUD
+
+:::note
+Wasp no longer supports Automatic CRUD, so `crud` declarations have no Wasp Spec equivalent. Write those operations as regular [Queries](../../features/data/operations/queries.md) and [Actions](../../features/data/operations/actions.md) instead.
+:::
+
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
 These were top-level fields of the `app` declaration's dictionary in the DSL. In the Wasp Spec they are keys of the `app({ ... })` object.

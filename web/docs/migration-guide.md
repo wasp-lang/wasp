@@ -56,7 +56,7 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 
 ### Automatic CRUD removed
 
-Automatic CRUD was an early preview feature that generated Queries and Actions for an entity. We removed it, and you now write those operations yourself as regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md).
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, in June 2023, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
 
 ## How to migrate?
 

@@ -195,6 +195,12 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
   </TabItem>
 </Tabs>
 
+### CRUD
+
+:::note
+Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Write those operations as regular [Queries](../../features/data/operations/queries.md) and [Actions](../../features/data/operations/actions.md) instead.
+:::
+
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
 These were configured with mutating method calls. They are now keys of the `app({ ... })` object.

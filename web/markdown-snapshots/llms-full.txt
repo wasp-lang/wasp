@@ -14769,7 +14769,7 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 
 #### Automatic CRUD removed
 
-Automatic CRUD was an early preview feature that generated Queries and Actions for an entity. We removed it, and you now write those operations yourself as regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions).
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, in June 2023, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions), so we decided to remove it.
 
 ### How to migrate?
 
@@ -23591,6 +23591,12 @@ export default app({
 });
 ```
 
+#### CRUD
+
+:::note
+Wasp no longer supports Automatic CRUD, so `crud` declarations have no Wasp Spec equivalent. Write those operations as regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions) instead.
+:::
+
 #### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
 These were top-level fields of the `app` declaration's dictionary in the DSL. In the Wasp Spec they are keys of the `app({ ... })` object.
@@ -23945,6 +23951,12 @@ export default app({
   ],
 });
 ```
+
+#### CRUD
+
+:::note
+Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Write those operations as regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions) instead.
+:::
 
 #### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 
