@@ -7,7 +7,6 @@ module Wasp.AppSpec.Entity
     getFields,
     getPslModelBody,
     getIdField,
-    getIdBlockAttribute,
   )
 where
 
@@ -18,12 +17,11 @@ import Wasp.AppSpec.Core.Decl (Decl)
 import qualified Wasp.AppSpec.Core.Decl as Decl
 import Wasp.AppSpec.Core.IsDecl (IsDecl (..))
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
 import qualified Wasp.Psl.Ast.Model as Psl.Model
 import qualified Wasp.Psl.Ast.Schema as Psl.Schema
 import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
 import Wasp.Psl.Generator.Model (generateModelFieldTypeAndModifiers)
-import Wasp.Psl.Util (findIdBlockAttribute, findIdField, getModelFields)
+import Wasp.Psl.Util (findIdField, getModelFields)
 
 newtype Entity = Entity
   { pslModel :: Psl.Model.Model
@@ -79,6 +77,3 @@ getPslModelBody = Psl.Model.getBody . pslModel
 
 getIdField :: Entity -> Maybe Psl.Model.Field
 getIdField = findIdField . getPslModelBody
-
-getIdBlockAttribute :: Entity -> Maybe Psl.Attribute.Attribute
-getIdBlockAttribute = findIdBlockAttribute . getPslModelBody

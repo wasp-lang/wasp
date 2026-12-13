@@ -46,7 +46,6 @@ const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/general/typescript",                 "/docs/features/spec"),
   permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),
   permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
-  permanent("/docs/guides/crud",                        "/docs/features/data/crud"),
   permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
   permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
   permanent("/docs/guides/testing",                     "/docs/advanced/testing"),

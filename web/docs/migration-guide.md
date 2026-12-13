@@ -54,6 +54,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Automatic CRUD was an early preview feature that generated Queries and Actions for an entity. We removed it, and you now write those operations yourself as regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md).
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -757,6 +761,106 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Enjoy your updated Wasp app
+### 17. Replace Automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Wasp no longer generates CRUD operations, so declare each operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). The default implementations were single Prisma calls, so you can copy them from the [Wasp 0.26 API reference](/docs/0.26/api/@wasp.sh/spec/interfaces/CrudOperations).
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="main.wasp.ts"
+    import { app, crud } from "@wasp/spec";
+    import { createTask } from "./src/tasks" with { type: "ref" };
+
+    export default app({
+      // ...
+      spec: [
+        crud("tasks", "Task", {
+          getAll: {},
+          create: { overrideFn: createTask },
+        }),
+      ],
+    });
+    ```
+
+    ```ts title="src/tasks.ts"
+    import type { Task } from "wasp/entities";
+    import type { Tasks } from "wasp/server/crud";
+
+    type CreateTaskInput = Pick<Task, "description">;
+
+    export const createTask: Tasks.CreateAction<CreateTaskInput, Task> = async (
+      args,
+      context,
+    ) => {
+      // ...
+    };
+    ```
+
+    ```tsx title="src/MainPage.tsx"
+    import { Tasks } from "wasp/client/crud";
+
+    const { data: tasks } = Tasks.getAll.useQuery();
+    const createTask = Tasks.create.useAction();
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="main.wasp.ts"
+    // highlight-next-line
+    import { action, app, query } from "@wasp/spec";
+    // highlight-next-line
+    import { createTask, getTasks } from "./src/tasks" with { type: "ref" };
+
+    export default app({
+      // ...
+      spec: [
+        // highlight-start
+        query(getTasks, { entities: ["Task"] }),
+        action(createTask, { entities: ["Task"] }),
+        // highlight-end
+      ],
+    });
+    ```
+
+    ```ts title="src/tasks.ts"
+    import type { Task } from "wasp/entities";
+    import { HttpError } from "wasp/errors";
+    // highlight-next-line
+    import type { CreateTask, GetTasks } from "wasp/server/operations";
+
+    type CreateTaskInput = Pick<Task, "description">;
+
+    // highlight-start
+    export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
+      if (!context.user) {
+        throw new HttpError(401);
+      }
+      return context.entities.Task.findMany();
+    };
+    // highlight-end
+
+    // highlight-next-line
+    export const createTask: CreateTask<CreateTaskInput, Task> = async (
+      args,
+      context,
+    ) => {
+      // ...
+    };
+    ```
+
+    ```tsx title="src/MainPage.tsx"
+    // highlight-next-line
+    import { createTask, getTasks, useQuery } from "wasp/client/operations";
+
+    // highlight-next-line
+    const { data: tasks } = useQuery(getTasks);
+    ```
+  </TabItem>
+</Tabs>
+
+On the client, call the Action directly, like `createTask(args)`, instead of using the hook that `Tasks.create.useAction()` returned.
+
+### 18. Enjoy your updated Wasp app
 
 That's it!
