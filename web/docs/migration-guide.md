@@ -56,7 +56,7 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 
 ### Automatic CRUD removed
 
-Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, in June 2023, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
 
 ## How to migrate?
 
@@ -765,103 +765,57 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
-Wasp no longer generates CRUD operations, so declare each operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md).
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md).
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="main.wasp.ts"
     import { app, crud } from "@wasp/spec";
-    import { createTask } from "./src/tasks" with { type: "ref" };
 
     export default app({
       // ...
       spec: [
-        crud("tasks", "Task", {
+        crud("Tasks", "Task", {
           getAll: {},
-          create: { overrideFn: createTask },
+          get: {},
+          create: {},
+          update: {},
+          delete: {},
         }),
       ],
     });
     ```
-
-    ```ts title="src/tasks.ts"
-    import type { Task } from "wasp/entities";
-    import type { Tasks } from "wasp/server/crud";
-
-    type CreateTaskInput = Pick<Task, "description">;
-
-    export const createTask: Tasks.CreateAction<CreateTaskInput, Task> = async (
-      args,
-      context,
-    ) => {
-      // ...
-    };
-    ```
-
-    ```tsx title="src/MainPage.tsx"
-    import { Tasks } from "wasp/client/crud";
-
-    const { data: tasks } = Tasks.getAll.useQuery();
-    const createTask = Tasks.create.useAction();
-    ```
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="main.wasp.ts"
-    // highlight-next-line
+    // highlight-start
     import { action, app, query } from "@wasp/spec";
-    // highlight-next-line
-    import { createTask, getTasks } from "./src/tasks" with { type: "ref" };
+    import {
+      createTask,
+      deleteTask,
+      getTask,
+      getTasks,
+      updateTask,
+    } from "./src/tasks" with { type: "ref" };
+    // highlight-end
 
     export default app({
       // ...
       spec: [
         // highlight-start
         query(getTasks, { entities: ["Task"] }),
+        query(getTask, { entities: ["Task"] }),
         action(createTask, { entities: ["Task"] }),
+        action(updateTask, { entities: ["Task"] }),
+        action(deleteTask, { entities: ["Task"] }),
         // highlight-end
       ],
     });
     ```
-
-    ```ts title="src/tasks.ts"
-    import type { Task } from "wasp/entities";
-    import { HttpError } from "wasp/errors";
-    // highlight-next-line
-    import type { CreateTask, GetTasks } from "wasp/server/operations";
-
-    type CreateTaskInput = Pick<Task, "description">;
-
-    // highlight-start
-    export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
-      if (!context.user) {
-        throw new HttpError(401);
-      }
-      return context.entities.Task.findMany();
-    };
-    // highlight-end
-
-    // highlight-next-line
-    export const createTask: CreateTask<CreateTaskInput, Task> = async (
-      args,
-      context,
-    ) => {
-      // ...
-    };
-    ```
-
-    ```tsx title="src/MainPage.tsx"
-    // highlight-next-line
-    import { createTask, getTasks, useQuery } from "wasp/client/operations";
-
-    // highlight-next-line
-    const { data: tasks } = useQuery(getTasks);
-    ```
   </TabItem>
 </Tabs>
 
-On the client, call the Action directly, like `createTask(args)`, instead of using the hook that `Tasks.create.useAction()` returned.
-
-If you used the default implementations, copy them from below and rename them for your entity. Remove the `context.user` check from the operations you marked with `isPublic`.
+If you used the default implementations, the example below shows each of them for a `Task` entity. Adjust them to your entities, and leave out the `context.user` check in operations you marked with `isPublic`.
 
 ```ts title="src/tasks.ts"
 import type { Prisma } from "@prisma/client";
@@ -928,6 +882,32 @@ export const deleteTask: DeleteTask<Pick<Task, "id">, Task> = async (
   return context.entities.Task.delete({ where: { id: args.id } });
 };
 ```
+
+On the client, import the operations from `wasp/client/operations`, use Queries with `useQuery`, and call Actions directly:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/MainPage.tsx"
+    import { Tasks } from "wasp/client/crud";
+
+    const { data: tasks } = Tasks.getAll.useQuery();
+    const createTask = Tasks.create.useAction();
+
+    createTask({ description: "Buy milk" });
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/MainPage.tsx"
+    // highlight-next-line
+    import { createTask, getTasks, useQuery } from "wasp/client/operations";
+
+    // highlight-next-line
+    const { data: tasks } = useQuery(getTasks);
+
+    createTask({ description: "Buy milk" });
+    ```
+  </TabItem>
+</Tabs>
 
 ### 18. Enjoy your updated Wasp app
 
