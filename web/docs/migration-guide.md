@@ -765,7 +765,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
-Wasp no longer generates CRUD operations, so declare each operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). The default implementations were single Prisma calls, so you can copy them from the [Wasp 0.26 API reference](/docs/0.26/api/@wasp.sh/spec/interfaces/CrudOperations).
+Wasp no longer generates CRUD operations, so declare each operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md).
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -860,6 +860,74 @@ Wasp no longer generates CRUD operations, so declare each operation you used as 
 </Tabs>
 
 On the client, call the Action directly, like `createTask(args)`, instead of using the hook that `Tasks.create.useAction()` returned.
+
+If you used the default implementations, copy them from below and rename them for your entity. Remove the `context.user` check from the operations you marked with `isPublic`.
+
+```ts title="src/tasks.ts"
+import type { Prisma } from "@prisma/client";
+import type { Task } from "wasp/entities";
+import { HttpError } from "wasp/errors";
+import type {
+  CreateTask,
+  DeleteTask,
+  GetTask,
+  GetTasks,
+  UpdateTask,
+} from "wasp/server/operations";
+
+// getAll
+export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  return context.entities.Task.findMany();
+};
+
+// get
+export const getTask: GetTask<Pick<Task, "id">, Task | null> = async (
+  args,
+  context,
+) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  return context.entities.Task.findUnique({ where: { id: args.id } });
+};
+
+// create
+export const createTask: CreateTask<Prisma.TaskCreateManyInput, Task> = async (
+  args,
+  context,
+) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  return context.entities.Task.create({ data: args });
+};
+
+// update
+export const updateTask: UpdateTask<
+  Pick<Task, "id"> & Prisma.TaskUncheckedUpdateManyInput,
+  Task
+> = async (args, context) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  const { id, ...data } = args;
+  return context.entities.Task.update({ where: { id }, data });
+};
+
+// delete
+export const deleteTask: DeleteTask<Pick<Task, "id">, Task> = async (
+  args,
+  context,
+) => {
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+  return context.entities.Task.delete({ where: { id: args.id } });
+};
+```
 
 ### 18. Enjoy your updated Wasp app
 
