@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Generator.WriteFileDrafts
   ( ChangedGeneratedAppPath,
     synchronizeFileDraftsWithDisk,
