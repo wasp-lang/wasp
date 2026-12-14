@@ -17,4 +17,4 @@ data ProjectLockData = ProjectLockData
   { pid :: WaspProcessId,
     isDevSession :: Bool
   }
-  deriving (Generic, FromJSON, ToJSON)
+  deriving (Eq, Show, Generic, FromJSON, ToJSON)
