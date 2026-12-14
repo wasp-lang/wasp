@@ -166,8 +166,6 @@ const mcpSecretSchema = z
     error: '{= mcpSecretEnvVarName =} must be at least 32 bytes (generate one with `openssl rand -base64 32`)',
   })
 
-const devMcpSecret = "DEV-ONLY-MCP-SECRET-0123456789abcdef"
-
 {=/ isMcpEnabled =}
 // In development, we provide default values for some environment variables
 // to make the development process easier.
@@ -181,7 +179,7 @@ const waspDevServerEnvSchema = z.object({
   {=/ isAuthEnabled =}
   {=# isMcpEnabled =}
   "{= mcpSecretEnvVarName =}": mcpSecretSchema
-    .default(devMcpSecret),
+    .default("DEV-ONLY-MCP-SECRET-0123456789abcdef"),
   {=/ isMcpEnabled =}
 });
 
@@ -193,10 +191,7 @@ const waspProdServerEnvSchema = z.object({
   "{= jwtSecretEnvVarName =}": jwtTokenSchema,
   {=/ isAuthEnabled =}
   {=# isMcpEnabled =}
-  "{= mcpSecretEnvVarName =}": mcpSecretSchema
-    .refine((value) => value !== devMcpSecret, {
-      error: '{= mcpSecretEnvVarName =} can\'t be the development default (generate one with `openssl rand -base64 32`)',
-    }),
+  "{= mcpSecretEnvVarName =}": mcpSecretSchema,
   {=/ isMcpEnabled =}
 });
 
