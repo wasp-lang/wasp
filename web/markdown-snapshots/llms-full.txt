@@ -15748,6 +15748,68 @@ In `tsconfig.src.json`:
 
 That's it!
 
+### Updating to 0.25.1 {#updating-to-0-25-1}
+
+Wasp 0.25.1 fixes two security vulnerabilities, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). We recommend that you update as soon as possible.
+
+#### 1. Install Wasp 0.25.1
+
+```shell
+npm install -g @wasp.sh/wasp-cli@0.25.1
+```
+
+If the Wasp version in your `main.wasp.ts` is a range like `^0.25.0`, it already accepts 0.25.1. If it's an exact version, change it to `0.25.1`.
+
+Then run the following command to update the Wasp libraries in your project:
+
+```bash
+wasp install
+```
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.25/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.25/data-model/crud).
+
+#### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory lists which apps are affected.
+
+Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected, **after** the new version is live in production:
+
+1. Delete all sessions from your production database:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for login identities that don't belong.
+
 
 ## Migration guides / From 0.23 to 0.24
 
@@ -15973,6 +16035,60 @@ You can also remove `axios` from your project's dependencies if you added it onl
 
 That's it!
 
+### Updating to 0.24.1 {#updating-to-0-24-1}
+
+Wasp 0.24.1 fixes two security vulnerabilities: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). We recommend that you update as soon as possible.
+
+#### 1. Install Wasp 0.24.1
+
+```sh
+npm i -g @wasp.sh/wasp-cli@0.24.1
+```
+
+Your app's `wasp.version` field (`^0.24.0`) already accepts 0.24.1, so you don't need to change it.
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.24/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.24/data-model/crud#defining-the-overrides).
+
+#### 3. Deploy, then log everyone out
+
+Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected by either vulnerability ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5); each advisory explains when an app is affected), do this **after** you deploy the update to production:
+
+1. Delete all sessions from your production database. All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+2. Review the `AuthIdentity` table for identities that don't belong.
+
+Changing `JWT_SECRET` is not a substitute: it doesn't end existing sessions.
+
 
 ## Migration guides / From 0.22 to 0.23
 
@@ -16083,6 +16199,66 @@ In general, you'll have to update any fallback/rewrite rules that point to `inde
 #### 5. Enjoy your updated Wasp app
 
 That's it!
+
+### Updating to 0.23.1 {#updating-to-0-23-1}
+
+Wasp 0.23.1 fixes two security vulnerabilities, so we recommend that you update as soon as possible. If you're on an older version, first follow the steps above.
+
+#### 1. Install Wasp 0.23.1
+
+Run:
+
+```shell
+npm install -g @wasp.sh/wasp-cli@0.23.1
+```
+
+Your app's `wasp.version` field can stay at `^0.23.0`.
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.23/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.23/data-model/crud).
+
+#### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by either vulnerability, deploy it and skip the rest of this step.** To find out, check the "affected" conditions in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production:
+
+1. Delete all sessions from your production database:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
+
+Changing `JWT_SECRET` is not a substitute for this, because it doesn't end existing sessions.
 
 
 ## Migration guides / From 0.21 to 0.22
@@ -16201,6 +16377,58 @@ Review your schemas for compatibility with Zod v4. Most schemas will work withou
 **If you don't have a `Dockerfile` in your project, you can skip this step.**
 
 If you have install any additional packages in your Dockerfile, make sure those packages are available and compatible in Alpine 3.23. You can check the Alpine package repository at [pkgs.alpinelinux.org](https://pkgs.alpinelinux.org/packages) to verify availability and update your `Dockerfile` accordingly. Most users won't need to make any changes here.
+
+### Updating to 0.22.1 {#updating-to-0-22-1}
+
+Wasp 0.22.1 fixes two security vulnerabilities, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). We recommend that you update as soon as possible.
+
+#### 1. Install Wasp 0.22.1
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.22.1
+```
+
+If the `version` field in your Wasp config is `^0.22.0`, you don't need to change it. If it's set to an exact version, update it to `0.22.1`.
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.22/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.22/data-model/crud#defining-the-overrides).
+
+#### 3. Deploy, then log everyone out
+
+Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected by either vulnerability (check [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)), **after** you deploy the new version:
+
+1. Delete all rows from the `Session` table in your production database. All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+2. Review the `AuthIdentity` table for identities that don't belong.
 
 
 ## Migration guides / From 0.20 to 0.21
@@ -16652,6 +16880,62 @@ For more details, see the [Netlify deployment documentation](https://wasp.sh/doc
 
 That's it!
 
+### Updating to 0.21.2 {#updating-to-0-21-2}
+
+Wasp 0.21.2 fixes two security vulnerabilities: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). If your app is on Wasp 0.21.0 or 0.21.1, we recommend that you update as soon as possible.
+
+#### 1. Install Wasp 0.21.2
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.21.2
+```
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.21/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.21/data-model/crud#defining-the-overrides).
+
+#### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by either vulnerability, you only need to deploy it.** Check who is affected in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production, [connect to your production database](https://wasp.sh/docs/0.21/deployment/database#connect-to-the-production-database), and:
+
+1. Delete all rows from the `Session` table:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
+
+Changing `JWT_SECRET` is not a substitute, because it doesn't end existing sessions.
+
 
 ## Migration guides / From 0.19 to 0.20
 
@@ -16737,6 +17021,70 @@ If the search returns no results, it means you aren't using this feature and the
 #### 5. Enjoy your updated Wasp app
 
 That's it!
+
+### Updating to 0.20.3 {#updating-to-0-20-3}
+
+Wasp 0.20.3 fixes two security vulnerabilities: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). We recommend that you update as soon as possible.
+
+#### 1. Install Wasp 0.20.3
+
+If you installed Wasp with the installer script, run:
+
+```sh
+curl -sSL https://get.wasp.sh/installer.sh | sh -s -- -v 0.20.3
+```
+
+If you installed Wasp through npm, run:
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.20.3
+```
+
+If your app's Wasp file already asks for version `^0.20.0`, you don't need to change it.
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.20/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.20/data-model/crud).
+
+#### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory explains which apps are affected.
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** you deploy the updated app:
+
+1. Delete all rows from the `Session` table in your production database:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
 
 
 ## Migration guides / From 0.18 to 0.19
@@ -17327,6 +17675,66 @@ Wasp now internally works with TypeScript project references, so you'll have to 
 That's it!
 
 You should now be able to run your app with the new Wasp 0.16.0.
+
+### Updating to 0.16.9 {#updating-to-0-16-9}
+
+Wasp 0.16.9 fixes two security vulnerabilities ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)). To update your app from an earlier 0.16 version, follow these steps:
+
+#### 1. Install Wasp 0.16.9
+
+Run the installer with the exact version:
+
+```shell
+curl -sSL https://get.wasp.sh/installer.sh | sh -s -- -v 0.16.9
+```
+
+Then run `wasp version` to check that you are using 0.16.9. If you install Wasp in other places, such as your CI, update the version there too.
+
+If the Wasp file in your project has an exact version in its `version` field, change it to `^0.16.9`.
+
+#### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](https://wasp.sh/docs/0.16/data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+**Before**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+**After**
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  userId: user.id,
+})
+```
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.16/data-model/crud).
+
+#### 3. Deploy, then log everyone out
+
+Deploy your app with the new version.
+
+Updating doesn't remove sessions or login identities that an attacker already created. Check the advisories ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)) to see if your app was affected. If it was, do this after you deploy:
+
+1. Delete all rows from the `Session` table in your production database:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
 
 
 ## Migration guides / From 0.14 to 0.15
