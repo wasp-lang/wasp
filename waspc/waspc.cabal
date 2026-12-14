@@ -566,6 +566,7 @@ executable wasp-cli
     async,
     base,
     cli-lib,
+    mtl,
     waspc,
     with-utf8 ^>=1.1.0,
 
