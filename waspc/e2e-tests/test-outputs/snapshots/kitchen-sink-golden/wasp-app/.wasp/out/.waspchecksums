@@ -32,7 +32,7 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "2f36a85d1c4be224d98b11ef452ce2ce83854de6a4314d0acf5c9c760b91a5c8"
+        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
     ],
     [
         [
@@ -655,14 +655,14 @@
             "file",
             "sdk/wasp/server/auth/email/index.ts"
         ],
-        "456f0e5bd703c8155461e3602e885fe9c0faaae9dac7419854085dbb4bf89d4d"
+        "f5699806d6c52652d0fa6eeeae9c9f94821b0e4a9690aae9171dfc6ffc118c0c"
     ],
     [
         [
             "file",
             "sdk/wasp/server/auth/email/utils.ts"
         ],
-        "b512dce2bd3bb9e4f7476e23480f7a378cfa2d570af64d1baaa63b9cf9c3a84b"
+        "d11e6d9041193926ce3719073e041583d103f1060af5a2140821a9f159de3477"
     ],
     [
         [
@@ -704,7 +704,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/oneTimeCode.ts"
         ],
-        "ec39ac2441a70aef4b4c54f699cbeaecaa5f4b03639ed4e85727c2edd0d7efd3"
+        "88d41e120d881470e6885123e4e3ae3eaa50114a444ddf063f892e2c5a27a39a"
     ],
     [
         [
@@ -1306,7 +1306,7 @@
             "file",
             "server/src/auth/providers/email/resetPassword.ts"
         ],
-        "4280753df6819770ca9bf9ff31bad7a978b821f14ee9ac9ace55542674ff9ad3"
+        "40c5216e3752461d2af46860a8657b129992c12e6788e51f686ec3b4c8c5540f"
     ],
     [
         [
@@ -1320,7 +1320,7 @@
             "file",
             "server/src/auth/providers/email/verifyEmail.ts"
         ],
-        "5b67bddbc3d5a4c75a01b03f3160fdeaccbecddf14e0271556e0f7ed7d63c29a"
+        "c145c32c93a2597bc5667cb1d3a05dc51e6feac8a24d264cb542dc894af048d8"
     ],
     [
         [
