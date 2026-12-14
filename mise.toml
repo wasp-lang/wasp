@@ -26,6 +26,7 @@ ghcup = "0.2.6.2"
 # run the following command to find it in the current GHC+HLS combination:
 # `haskell-language-server-$(ghc --numeric-version) --list-plugins`
 "mise-cabal:hlint" = "3.10"
+
 # Treat Stan as an external tool. It shouldn't block GHC upgrades.
 # See: https://github.com/haskell/haskell-language-server/issues/4464
 "mise-cabal:stan" = "0.2.1.0"
