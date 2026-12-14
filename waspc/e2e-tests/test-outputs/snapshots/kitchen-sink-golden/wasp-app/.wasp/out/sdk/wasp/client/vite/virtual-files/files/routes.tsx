@@ -274,6 +274,16 @@ const routesMapping = {
       }
     },
   },
+  McpConsentRoute: {
+    lazy: async () => {
+      const Component = await import("./src/features/mcp/ConsentPage").then(m => m.ConsentPage);
+
+      return {
+        Component:
+          createAuthRequiredPage(Component),
+      }
+    },
+  },
 } as const;
 
 await clientSetup_ext()

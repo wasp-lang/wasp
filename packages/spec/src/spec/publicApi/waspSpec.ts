@@ -72,6 +72,14 @@ export interface App {
   /** Configuration for the app's WebSocket support. */
   webSocket?: WebSocket;
   /**
+   * Turns on the app's MCP server, so users can connect AI clients (Claude,
+   * ChatGPT, ...) to their own account. Operations become tools with
+   * {@link Expose.mcp}.
+   *
+   * Experimental. Requires {@link App.auth}.
+   */
+  mcp?: Mcp;
+  /**
    * The specification ({@link Spec}) of the app.
    *
    * Build entries with the dedicated constructors ({@link page}, {@link route},
@@ -79,6 +87,116 @@ export interface App {
    * {@link job}, {@link crud}).
    */
   spec: Spec;
+}
+
+/**
+ * Configuration for the app's MCP server: the `/mcp` endpoint, and the OAuth
+ * server MCP clients use to connect to a user's account.
+ *
+ * Experimental.
+ *
+ * @example
+ * ```ts
+ * import { app, page, route } from "@wasp/spec"
+ * import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+ *
+ * export default app({
+ *   // ...
+ *   auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+ *   mcp: {
+ *     instructions:
+ *       "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+ *     consentRoute: "McpConsentRoute",
+ *   },
+ *   spec: [
+ *     route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+ *   ],
+ * })
+ * ```
+ */
+export interface Mcp {
+  /**
+   * Given to the model when a client connects. Write it for the model: what
+   * the app is, how the tools fit together, and which tool to start with.
+   */
+  instructions: string;
+  /**
+   * Name of the route where the app shows `<McpConsentForm />` (from
+   * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
+   * page must have `authRequired: true`.
+   */
+  consentRoute: string;
+  /**
+   * Adds the built-in `whoami` tool, which tells the model whose account it
+   * is acting for.
+   *
+   * @default true
+   */
+  whoami?: boolean;
+}
+
+/**
+ * Where an operation is available, keyed by surface.
+ *
+ * Experimental.
+ */
+export interface Expose {
+  /**
+   * Whether the operation gets an HTTP route and a `wasp/client/operations`
+   * export. Set it to `false` for operations only MCP or server code calls.
+   *
+   * @default true
+   */
+  client?: boolean;
+  /** Makes the operation an MCP tool. Requires {@link App.mcp}. */
+  mcp?: McpTool;
+}
+
+/**
+ * How an operation appears as an MCP tool. The tool runs the operation's own
+ * handler as the connected user, with `context.mcp` set. A query's tool is
+ * marked read-only, an action's isn't.
+ *
+ * Experimental.
+ */
+export interface McpTool {
+  /**
+   * The tool's name, part of the contract with models. Unique across the app.
+   *
+   * @default the operation's name in `snake_case`, e.g. `getLinks` becomes
+   * `get_links`
+   */
+  name?: string;
+  /** A human-readable name clients may show. */
+  title?: string;
+  /**
+   * Written for the model: what the tool does, what it returns, and which
+   * tool to use next.
+   */
+  description: string;
+  /**
+   * A `z.object()` the tool's arguments are validated against. Use JSON types
+   * only, e.g. `z.iso.datetime()` instead of `z.date()`.
+   */
+  input: Reference<ZodSchema>;
+  /**
+   * Describes the result in `tools/list`. Wasp doesn't validate or filter the
+   * result with it, so return only what the model should see.
+   */
+  output?: Reference<ZodSchema>;
+  /**
+   * Hint that calling the tool twice with the same arguments has no extra
+   * effect.
+   *
+   * @default false
+   */
+  idempotent?: boolean;
+  /**
+   * Hint that the tool talks to the outside world (other services, the web).
+   *
+   * @default false
+   */
+  openWorld?: boolean;
 }
 
 /**
@@ -1032,20 +1150,6 @@ export interface Route extends BaseSpecElement<"route"> {
 }
 
 /**
- * Where an operation is available.
- */
-export interface Expose {
-  /**
-   * Whether the operation gets an HTTP route and a `wasp/client/operations`
-   * export. Set it to `false` for operations only server code calls: the
-   * client can't call them, and there's no route to reach them over HTTP.
-   *
-   * @default true
-   */
-  client?: boolean;
-}
-
-/**
  * A server-side read-only operation, callable from the client and the server.
  *
  * Create one with the {@link query} constructor.
@@ -1077,8 +1181,8 @@ export interface Query extends BaseSpecElement<"query"> {
    */
   auth?: boolean;
   /**
-   * Where the Query is available. By default it gets an HTTP route and a
-   * `wasp/client/operations` export.
+   * Where the Query is available: the client (default) and, with
+   * {@link Expose.mcp}, MCP clients.
    */
   expose?: Expose;
 }
@@ -1115,8 +1219,8 @@ export interface Action extends BaseSpecElement<"action"> {
    */
   auth?: boolean;
   /**
-   * Where the Action is available. By default it gets an HTTP route and a
-   * `wasp/client/operations` export.
+   * Where the Action is available: the client (default) and, with
+   * {@link Expose.mcp}, MCP clients.
    */
   expose?: Expose;
 }

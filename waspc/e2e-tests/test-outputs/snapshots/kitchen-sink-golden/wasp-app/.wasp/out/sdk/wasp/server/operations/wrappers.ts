@@ -4,6 +4,7 @@ import type { AuthUser } from '../../auth/user.js'
 import type {
   _Entity,
   AuthenticatedOperationDefinition,
+  McpContextFields,
   UnauthenticatedOperationDefinition,
   Payload,
 } from '../_types'
@@ -106,7 +107,7 @@ export type AuthenticatedOperationFor<
  * The type of the context users must pass when calling an authenticated
  * operation's server-side API.
  */
-export type AuthenticatedOperationContext = { user: AuthUser }
+export type AuthenticatedOperationContext = { user: AuthUser } & McpContextFields
 
 // PRIVATE API (used in SDK)
 /**

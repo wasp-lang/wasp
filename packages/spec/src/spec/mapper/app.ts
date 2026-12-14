@@ -18,6 +18,7 @@ export function mapAppSpec(
     db,
     emailSender,
     webSocket,
+    mcp,
   } = app;
 
   return {
@@ -34,7 +35,17 @@ export function mapAppSpec(
       db: db && mapDb(db, ctx),
       emailSender: emailSender && mapEmailSender(emailSender),
       webSocket: webSocket && mapWebSocket(webSocket, ctx),
+      mcp: mcp && mapMcp(mcp, ctx),
     },
+  };
+}
+
+export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
+  const { instructions, consentRoute, whoami } = mcp;
+  return {
+    instructions,
+    consentRoute: ctx.resolveRouteRef(consentRoute),
+    whoami,
   };
 }
 

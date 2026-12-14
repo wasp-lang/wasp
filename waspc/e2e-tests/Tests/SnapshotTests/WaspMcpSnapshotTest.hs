@@ -1,0 +1,282 @@
+module Tests.SnapshotTests.WaspMcpSnapshotTest (waspMcpSnapshotTest) where
+
+import qualified Data.Text as T
+import NeatInterpolation (trimming)
+import ShellCommands
+  ( appendToPrismaFile,
+    createFileInWaspProjectDir,
+    createSnapshotWaspProjectFromMinimalStarter,
+    inSnapshotWaspProjectDir,
+    replaceMainWaspTsFile,
+    waspCliCompile,
+  )
+import SnapshotTest (SnapshotTest, makeSnapshotTest)
+import StrongPath (relfile)
+
+-- | An app with the experimental MCP feature: `app.mcp`, tools from
+-- `expose.mcp` on queries and actions, and an MCP-only query
+-- (`expose.client: false`). Wasp adds the MCP models to the Prisma schema.
+waspMcpSnapshotTest :: SnapshotTest
+waspMcpSnapshotTest =
+  makeSnapshotTest
+    "wasp-mcp"
+    [ createSnapshotWaspProjectFromMinimalStarter,
+      inSnapshotWaspProjectDir
+        [ replaceMainWaspTsFile mainWaspTs,
+          appendToPrismaFile prismaModels,
+          createFileInWaspProjectDir [relfile|src/tasks/schemas.ts|] tasksSchemasFile,
+          createFileInWaspProjectDir [relfile|src/tasks/operations.ts|] tasksOperationsFile,
+          createFileInWaspProjectDir [relfile|src/mcp/ConnectPage.tsx|] connectPageFile,
+          createFileInWaspProjectDir [relfile|src/auth/AuthPages.tsx|] authPagesFile,
+          waspCliCompile
+        ]
+    ]
+  where
+    mainWaspTs :: T.Text
+    mainWaspTs =
+      [trimming|
+        import { action, app, page, query, route } from "@wasp/spec";
+        import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
+        import { LoginPage, SignupPage } from "./src/auth/AuthPages" with { type: "ref" };
+        import { MainPage } from "./src/MainPage" with { type: "ref" };
+        import {
+          createTask,
+          deleteTask,
+          getTasks,
+          getTaskStats,
+        } from "./src/tasks/operations" with { type: "ref" };
+        import {
+          deleteTaskInput,
+          createTaskInput,
+          getTasksInput,
+          taskOut,
+          tasksOut,
+        } from "./src/tasks/schemas" with { type: "ref" };
+
+        export default app({
+          name: "waspApp",
+          wasp: { version: "^0.27.0" },
+          title: "wasp-app",
+          head: ["<link rel='icon' href='/favicon.ico' />"],
+          auth: {
+            userEntity: "User",
+            methods: { usernameAndPassword: {} },
+            onAuthFailedRedirectTo: "/login",
+          },
+          mcp: {
+            instructions:
+              "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
+            consentRoute: "McpConsentRoute",
+          },
+          spec: [
+            route("RootRoute", "/", page(MainPage)),
+            route("TaskRoute", "/tasks/:id", page(MainPage)),
+            route("LoginRoute", "/login", page(LoginPage)),
+            route("SignupRoute", "/signup", page(SignupPage)),
+            route(
+              "McpConsentRoute",
+              "/connect",
+              page(ConnectPage, { authRequired: true }),
+            ),
+            action(deleteTask, {
+              entities: ["Task"],
+              expose: {
+                mcp: {
+                  description: "Deletes one of the user's tasks for good.",
+                  input: deleteTaskInput,
+                },
+              },
+            }),
+            query(getTasks, {
+              entities: ["Task"],
+              expose: {
+                mcp: {
+                  // Overrides the default name, get_tasks.
+                  name: "list_tasks",
+                  title: "List tasks",
+                  description:
+                    "Lists the user's tasks, newest first. Pass `done` to filter by status.",
+                  input: getTasksInput,
+                  output: tasksOut,
+                },
+              },
+            }),
+            action(createTask, {
+              entities: ["Task"],
+              expose: {
+                mcp: {
+                  description: "Adds a task to the user's list and returns it.",
+                  input: createTaskInput,
+                  output: taskOut,
+                },
+              },
+            }),
+            query(getTaskStats, {
+              entities: ["Task"],
+              expose: {
+                client: false,
+                mcp: {
+                  description: "Counts the user's open and done tasks.",
+                  input: getTasksInput,
+                  idempotent: true,
+                },
+              },
+            }),
+          ],
+        });
+      |]
+
+    prismaModels :: T.Text
+    prismaModels =
+      [trimming|
+        model User {
+          id             Int             @id @default(autoincrement())
+          tasks          Task[]
+        }
+
+        model Task {
+          id          Int      @id @default(autoincrement())
+          description String
+          isDone      Boolean  @default(false)
+          createdAt   DateTime @default(now())
+          user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+          userId      Int
+        }
+      |]
+
+    tasksSchemasFile :: T.Text
+    tasksSchemasFile =
+      [trimming|
+        import { z } from "zod";
+
+        export const getTasksInput = z.object({
+          done: z.boolean().optional().describe("Only tasks with this status."),
+        });
+        export type GetTasksInput = z.infer<typeof getTasksInput>;
+
+        export const createTaskInput = z.object({
+          description: z.string().min(1).max(200).describe("What needs doing."),
+        });
+        export type CreateTaskInput = z.infer<typeof createTaskInput>;
+
+        export const taskOut = z.object({
+          id: z.number(),
+          description: z.string(),
+          isDone: z.boolean(),
+          createdAt: z.iso.datetime(),
+        });
+        export type TaskOut = z.infer<typeof taskOut>;
+
+        export const tasksOut = z.object({ tasks: z.array(taskOut) });
+        export type TasksOut = z.infer<typeof tasksOut>;
+
+        export const deleteTaskInput = z.object({ id: z.number().describe("The task's ID.") });
+        export type DeleteTaskInput = z.infer<typeof deleteTaskInput>;
+      |]
+
+    tasksOperationsFile :: T.Text
+    tasksOperationsFile =
+      [trimming|
+        import { HttpError } from "wasp/errors";
+        import type {
+          CreateTask,
+          DeleteTask,
+          GetTasks,
+          GetTaskStats,
+        } from "wasp/server/operations";
+        import type {
+          CreateTaskInput,
+          DeleteTaskInput,
+          GetTasksInput,
+          TaskOut,
+          TasksOut,
+        } from "./schemas";
+
+        const toView = (task: {
+          id: number;
+          description: string;
+          isDone: boolean;
+          createdAt: Date;
+        }): TaskOut => ({
+          id: task.id,
+          description: task.description,
+          isDone: task.isDone,
+          createdAt: task.createdAt.toISOString(),
+        });
+
+        export const getTasks: GetTasks<GetTasksInput, TasksOut> = async (
+          args,
+          context,
+        ) => {
+          if (!context.user) throw new HttpError(401);
+          const tasks = await context.entities.Task.findMany({
+            where: { userId: context.user.id, isDone: args?.done },
+            orderBy: { createdAt: "desc" },
+          });
+          return { tasks: tasks.map(toView) };
+        };
+
+        export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
+          args,
+          context,
+        ) => {
+          if (!context.user) throw new HttpError(401);
+          // context.mcp is set when an MCP client calls this as a tool.
+          const via = context.mcp ? " (via " + context.mcp.connection.clientName + ")" : "";
+          const task = await context.entities.Task.create({
+            data: { description: args.description + via, userId: context.user.id },
+          });
+          return toView(task);
+        };
+
+        export const getTaskStats: GetTaskStats<
+          GetTasksInput,
+          { open: number; done: number }
+        > = async (_args, context) => {
+          if (!context.user) throw new HttpError(401);
+          const where = { userId: context.user.id };
+          return {
+            open: await context.entities.Task.count({ where: { ...where, isDone: false } }),
+            done: await context.entities.Task.count({ where: { ...where, isDone: true } }),
+          };
+        };
+
+        export const deleteTask: DeleteTask<DeleteTaskInput, { id: number }> = async (
+          args,
+          context,
+        ) => {
+          if (!context.user) throw new HttpError(401);
+          const { count } = await context.entities.Task.deleteMany({
+            where: { id: args.id, userId: context.user.id },
+          });
+          if (count === 0)
+            throw new HttpError(404, "Task " + args.id + " not found.", {
+              data: { nextStep: "Use list_tasks to find valid IDs." },
+            });
+          return { id: args.id };
+        };
+      |]
+
+    connectPageFile :: T.Text
+    connectPageFile =
+      [trimming|
+        import { McpConsentForm } from "wasp/client/mcp";
+
+        export function ConnectPage() {
+          return <McpConsentForm appName="wasp-app" />;
+        }
+      |]
+
+    authPagesFile :: T.Text
+    authPagesFile =
+      [trimming|
+        import { LoginForm, SignupForm } from "wasp/client/auth";
+
+        export function LoginPage() {
+          return <LoginForm />;
+        }
+
+        export function SignupPage() {
+          return <SignupForm />;
+        }
+      |]
