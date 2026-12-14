@@ -414,7 +414,7 @@ importers:
         specifier: ^8.5.3
         version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson:
-        specifier: ^2.2.1
+        specifier: ^2.2.3
         version: 2.2.6
       tsdown:
         specifier: ^0.21.5

@@ -23,7 +23,7 @@ prismaVersionRange :: SV.Range
 prismaVersionRange = [SV.r|6.19.3|]
 
 superjsonVersionRange :: SV.Range
-superjsonVersionRange = [SV.r|^2.2.1|]
+superjsonVersionRange = [SV.r|^2.2.3|]
 
 typescriptVersionRange :: SV.Range
 typescriptVersionRange = [SV.r|6.0.3|]
