@@ -75,4 +75,4 @@ userPackageJsonDependsOnLegacyWaspSpec waspProjectDir =
     dependsOnLegacyWaspSpec packageJson =
       any
         (M.member legacyWaspSpecPackageName)
-        [P.dependencies packageJson, P.devDependencies packageJson]
+        [packageJson.dependencies, packageJson.devDependencies]

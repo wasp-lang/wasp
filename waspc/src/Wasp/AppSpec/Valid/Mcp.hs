@@ -243,7 +243,7 @@ validateEntitiesForMcp spec auth =
              ++ "' can't have a field named '"
              ++ Mcp.mcpConnectionsFieldOnUserEntityName
              ++ "': Wasp adds it for app.mcp. Rename or remove the field."
-       | any ((== Mcp.mcpConnectionsFieldOnUserEntityName) . Psl.Model._name) (Entity.getFields userEntity)
+       | any ((== Mcp.mcpConnectionsFieldOnUserEntityName) . Psl.Model.name) (Entity.getFields userEntity)
        ]
     ++ [ GenericValidationError $
            "app.mcp needs the user entity '"
