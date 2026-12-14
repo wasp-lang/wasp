@@ -13,7 +13,8 @@ import GHC.Generics (Generic)
 type WaspProcessId = Integer
 
 -- | Information for the other processes that find the project locked.
-newtype ProjectLockData = ProjectLockData
-  { pid :: WaspProcessId
+data ProjectLockData = ProjectLockData
+  { pid :: WaspProcessId,
+    isDevSession :: Bool
   }
   deriving (Generic, FromJSON, ToJSON)
