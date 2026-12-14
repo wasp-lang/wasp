@@ -215,7 +215,7 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
 
 ### Actions
 
-[Call the Actions directly](../../features/data/operations/actions.md#using-actions-on-the-client), so you don't need the old `useAction` method:
+[Call an Action directly](../../features/data/operations/actions.md#using-actions-on-the-client) wherever you called its old `action` method or used its old `useAction` method without options. If you passed options to `useAction`, pass the Action and the options to the [`useAction` hook](../../features/data/operations/actions.md#the-useaction-hook-and-optimistic-updates) instead:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -224,8 +224,17 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
     import type { Task } from "wasp/entities";
 
     export function TaskItem({ task }: { task: Task }) {
-      const updateTask = Tasks.update.useAction();
-      const deleteTask = Tasks.delete.useAction();
+      const updateTaskOptimistically = Tasks.update.useAction({
+        optimisticUpdates: [
+          {
+            getQuerySpecifier: () => [Tasks.getAll.query],
+            updateQuery: ({ id, isDone }, oldTasks: Task[] = []) =>
+              oldTasks.map((oldTask) =>
+                oldTask.id === id ? { ...oldTask, isDone } : oldTask,
+              ),
+          },
+        ],
+      });
 
       return (
         <li>
@@ -233,11 +242,16 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
             type="checkbox"
             checked={task.isDone}
             onChange={(event) =>
-              updateTask({ id: task.id, isDone: event.target.checked })
+              updateTaskOptimistically({
+                id: task.id,
+                isDone: event.target.checked,
+              })
             }
           />
           {task.description}
-          <button onClick={() => deleteTask({ id: task.id })}>Delete</button>
+          <button onClick={() => Tasks.delete.action({ id: task.id })}>
+            Delete
+          </button>
         </li>
       );
     }
@@ -245,21 +259,45 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
   </TabItem>
   <TabItem value="after" label="After">
     ```tsx title="src/TaskItem.tsx"
-    // highlight-next-line
-    import { deleteTask, updateTask } from "wasp/client/operations";
+    // highlight-start
+    import {
+      deleteTask,
+      getTasks,
+      updateTask,
+      useAction,
+    } from "wasp/client/operations";
+    // highlight-end
     import type { Task } from "wasp/entities";
 
     export function TaskItem({ task }: { task: Task }) {
+      // highlight-next-line
+      const updateTaskOptimistically = useAction(updateTask, {
+        optimisticUpdates: [
+          {
+            // highlight-next-line
+            getQuerySpecifier: () => [getTasks],
+            updateQuery: ({ id, isDone }, oldTasks: Task[] = []) =>
+              oldTasks.map((oldTask) =>
+                oldTask.id === id ? { ...oldTask, isDone } : oldTask,
+              ),
+          },
+        ],
+      });
+
       return (
         <li>
           <input
             type="checkbox"
             checked={task.isDone}
             onChange={(event) =>
-              updateTask({ id: task.id, isDone: event.target.checked })
+              updateTaskOptimistically({
+                id: task.id,
+                isDone: event.target.checked,
+              })
             }
           />
           {task.description}
+          {/* highlight-next-line */}
           <button onClick={() => deleteTask({ id: task.id })}>Delete</button>
         </li>
       );
@@ -268,6 +306,4 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
   </TabItem>
 </Tabs>
 
-If you passed options to the old `useAction` method, pass them to the [`useAction` hook](../../features/data/operations/actions.md#the-useaction-hook-and-optimistic-updates) instead, like `useAction(updateTask, options)`.
-
-Outside of React components, call the operations directly. For example, `Tasks.getAll.query()` becomes `getTasks()`, and `Tasks.create.action(args)` becomes `createTask(args)`.
+Outside of React components, call Queries directly as well, so `Tasks.getAll.query()` becomes `getTasks()`.

@@ -23380,7 +23380,7 @@ export function TaskPage({ taskId }: { taskId: number }) {
 
 #### Actions
 
-[Call the Actions directly](https://wasp.sh/docs/features/data/operations/actions#using-actions-on-the-client), so you don't need the old `useAction` method:
+[Call an Action directly](https://wasp.sh/docs/features/data/operations/actions#using-actions-on-the-client) wherever you called its old `action` method or used its old `useAction` method without options. If you passed options to `useAction`, pass the Action and the options to the [`useAction` hook](https://wasp.sh/docs/features/data/operations/actions#the-useaction-hook-and-optimistic-updates) instead:
 
 **Before**
 
@@ -23389,8 +23389,17 @@ import { Tasks } from "wasp/client/crud";
 import type { Task } from "wasp/entities";
 
 export function TaskItem({ task }: { task: Task }) {
-  const updateTask = Tasks.update.useAction();
-  const deleteTask = Tasks.delete.useAction();
+  const updateTaskOptimistically = Tasks.update.useAction({
+    optimisticUpdates: [
+      {
+        getQuerySpecifier: () => [Tasks.getAll.query],
+        updateQuery: ({ id, isDone }, oldTasks: Task[] = []) =>
+          oldTasks.map((oldTask) =>
+            oldTask.id === id ? { ...oldTask, isDone } : oldTask,
+          ),
+      },
+    ],
+  });
 
   return (
     <li>
@@ -23398,11 +23407,16 @@ export function TaskItem({ task }: { task: Task }) {
         type="checkbox"
         checked={task.isDone}
         onChange={(event) =>
-          updateTask({ id: task.id, isDone: event.target.checked })
+          updateTaskOptimistically({
+            id: task.id,
+            isDone: event.target.checked,
+          })
         }
       />
       {task.description}
-      <button onClick={() => deleteTask({ id: task.id })}>Delete</button>
+      <button onClick={() => Tasks.delete.action({ id: task.id })}>
+        Delete
+      </button>
     </li>
   );
 }
@@ -23411,17 +23425,37 @@ export function TaskItem({ task }: { task: Task }) {
 **After**
 
 ```tsx title="src/TaskItem.tsx"
-import { deleteTask, updateTask } from "wasp/client/operations";
+import {
+  deleteTask,
+  getTasks,
+  updateTask,
+  useAction,
+} from "wasp/client/operations";
 import type { Task } from "wasp/entities";
 
 export function TaskItem({ task }: { task: Task }) {
+  const updateTaskOptimistically = useAction(updateTask, {
+    optimisticUpdates: [
+      {
+        getQuerySpecifier: () => [getTasks],
+        updateQuery: ({ id, isDone }, oldTasks: Task[] = []) =>
+          oldTasks.map((oldTask) =>
+            oldTask.id === id ? { ...oldTask, isDone } : oldTask,
+          ),
+      },
+    ],
+  });
+
   return (
     <li>
       <input
         type="checkbox"
         checked={task.isDone}
         onChange={(event) =>
-          updateTask({ id: task.id, isDone: event.target.checked })
+          updateTaskOptimistically({
+            id: task.id,
+            isDone: event.target.checked,
+          })
         }
       />
       {task.description}
@@ -23431,9 +23465,7 @@ export function TaskItem({ task }: { task: Task }) {
 }
 ```
 
-If you passed options to the old `useAction` method, pass them to the [`useAction` hook](https://wasp.sh/docs/features/data/operations/actions#the-useaction-hook-and-optimistic-updates) instead, like `useAction(updateTask, options)`.
-
-Outside of React components, call the operations directly. For example, `Tasks.getAll.query()` becomes `getTasks()`, and `Tasks.create.action(args)` becomes `createTask(args)`.
+Outside of React components, call Queries directly as well, so `Tasks.getAll.query()` becomes `getTasks()`.
 
 
 ## Legacy / Wasp Installer
