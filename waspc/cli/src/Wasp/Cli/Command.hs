@@ -117,7 +117,7 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ unCommand cmd) >>= either failWith (const $ return Succeeded))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
