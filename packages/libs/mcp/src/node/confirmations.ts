@@ -15,7 +15,7 @@ import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "./config";
 import { canonicalJson, sha256Hex } from "./crypto";
 import { McpUserError, toToolError } from "./errors";
 import type { Runtime } from "./runtime";
-import type { PendingActionRecord, PendingActionStore } from "./store";
+import type { PendingActionRecord } from "./store";
 import { hasScope, operationContext, runTool } from "./tools";
 
 const PENDING_TTL_MS = 15 * 60 * 1000;
@@ -159,32 +159,6 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     );
   }
 
-  /**
-   * Creates the action, unless an identical call raced it here: then the
-   * oldest open one wins and this one is deleted, so the user sees one request.
-   */
-  async function createOnce(
-    record: Omit<
-      Parameters<PendingActionStore["createPendingAction"]>[0],
-      "createdAt"
-    >,
-    now: Date,
-  ): Promise<PendingActionRecord> {
-    const created = await rt.pendingActions.createPendingAction({
-      ...record,
-      createdAt: now,
-    });
-    const oldest = await findOpen(
-      record.connectionId,
-      record.toolName,
-      record.argsKey,
-      now,
-    );
-    if (!oldest || oldest.id === created.id) return created;
-    await rt.pendingActions.deletePendingAction(created.id);
-    return oldest;
-  }
-
   return {
     /** Records the pending action and hands back the link. */
     async request(
@@ -205,18 +179,20 @@ export function createConfirmations<User>(rt: Runtime<User>) {
 
       // The same call again (the agent checking back): report
       // the outcome once, or hand back the same link instead of a second request.
-      const existing = await findOpen(
+      let existing = await findOpen(
         principal.connectionId,
         tool.name,
         argsKey,
         rt.now(),
       );
       if (existing && isSettled(existing, rt.now())) {
-        await rt.pendingActions.markPendingActionReported(
+        const claimed = await rt.pendingActions.markPendingActionReported(
           existing.id,
           rt.now(),
         );
-        return settledEnvelope(existing);
+        if (claimed) return settledEnvelope(existing);
+        // Another check-back reported it first, so this call is a new request.
+        existing = null;
       }
 
       const undecided = existing
@@ -236,18 +212,16 @@ export function createConfirmations<User>(rt: Runtime<User>) {
 
       const action =
         existing ??
-        (await createOnce(
-          {
-            userId: principal.userId,
-            connectionId: principal.connectionId,
-            toolName: tool.name,
-            args,
-            argsKey,
-            summary: await describe(tool, args, principal),
-            expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
-          },
-          rt.now(),
-        ));
+        (await rt.pendingActions.createPendingAction({
+          userId: principal.userId,
+          connectionId: principal.connectionId,
+          toolName: tool.name,
+          args,
+          argsKey,
+          summary: await describe(tool, args, principal),
+          createdAt: rt.now(),
+          expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
+        }));
       if (!existing) {
         // Housekeeping: drop long-expired actions, of any connection (one that
         // was reauthorized never makes another). Fire and forget, so it never

@@ -195,10 +195,11 @@ export function createPrismaStore(
       );
     },
     async markPendingActionReported(id, now) {
-      await pendingAction.updateMany({
+      const { count } = await pendingAction.updateMany({
         where: { id, reportedAt: null },
         data: { reportedAt: now },
       });
+      return count === 1;
     },
     async decidePendingAction(id, decision, now) {
       const { count } = await pendingAction.updateMany({

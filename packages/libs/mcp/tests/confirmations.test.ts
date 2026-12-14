@@ -212,17 +212,18 @@ describe("the confirm link", () => {
 });
 
 describe("races and failures", () => {
-  it("makes one request for identical calls that arrive together", async () => {
-    const store = createMemoryStore();
-    const app = createTestApp({ store });
-    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+  it("reports an outcome to only one of two check-backs at once", async () => {
+    const { app } = setup();
     const { call } = await connect(app);
-    const [a, b] = await Promise.all([
-      call("delete_note", { id: "n1" }),
-      call("delete_note", { id: "n1" }),
-    ]);
-    expect(structured(b).actionId).toBe(structured(a).actionId);
-    expect(store.records.pendingActions.size).toBe(1);
+    const { actionId } = structured(await call("delete_note", { id: "n1" }));
+    await app.callAs("u1")("actions/approve", { actionId });
+    const statuses = (
+      await Promise.all([
+        call("delete_note", { id: "n1" }),
+        call("delete_note", { id: "n1" }),
+      ])
+    ).map((r) => structured(r).status);
+    expect(statuses.sort()).toEqual(["completed", "confirmation_required"]);
   });
 
   it("can't approve an action that expired, even one already loaded", async () => {

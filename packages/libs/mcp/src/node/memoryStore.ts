@@ -111,7 +111,9 @@ export function createMemoryStore(): {
     },
     async markPendingActionReported(id, now) {
       const action = pendingActions.get(id);
-      if (action && !action.reportedAt) action.reportedAt = now;
+      if (!action || action.reportedAt) return false;
+      action.reportedAt = now;
+      return true;
     },
     async decidePendingAction(id, decision, now) {
       const action = pendingActions.get(id);
