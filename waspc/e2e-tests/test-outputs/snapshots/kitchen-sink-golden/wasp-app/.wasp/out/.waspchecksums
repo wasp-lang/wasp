@@ -18,14 +18,14 @@
             "dir",
             "db/migrations/"
         ],
-        "1625e9f9d78ae04d839f60ceaf134965be5aadd679498f4e5b5e37216000343d"
+        "5804a9e7760ec60f3fb43eef1aca137c8823c2cd7ae70866964fc4e1b249a94c"
     ],
     [
         [
             "file",
             "db/schema.prisma"
         ],
-        "2085ffc71cdbbb1b2bfe0ee6ff5ec7ac4168ace027320e3e2b99bc50ff7adce6"
+        "c7e28efa937e317fd5bc306d0751133a172dc2edfca1da9bf06c5addaa1a81a9"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "47ba350b1228a7f065b902e310958c66dae9176ffb085c1a50550131545cd406"
+        "624624fcf67348b3387239160b66956b098b7be47edfa368ca2c2a80f173bacc"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "41933984c0643aff52e919780a016d8aa81caed98fdba1a695df384561a534a1"
+        "88768edaadf303737bc9219e7da613eb1ec5ee7bdf7a40b5b208baebff1261e6"
     ],
     [
         [
@@ -543,7 +543,7 @@
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "40ed10835ed6fd3791431f28ec4a4eeaa0ecfbcad3bc4fb74683475c03fe5009"
+        "52199a1f1b17b49ab56201f0004ec4336bf6db45ab68fe309bfafec993a87d5c"
     ],
     [
         [
@@ -879,7 +879,7 @@
             "file",
             "sdk/wasp/server/env.ts"
         ],
-        "ed93470197c9afc5268455d426caf324a38aa1fe05fc2c151b520e4b28d9869f"
+        "3e5104c28e1b0fed383841dd5c3fb40d6753c144f53054bbe8b50bbd2206fd9a"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "0a884583e92d0cf7b258cc5609fbd67cba1d537e7c9cbc3fd13baae95b4b9c57"
+        "9006ecf26b4936ae6bf5e1e00694cae77dbf9a88f095e105a4e53d2b759c879c"
     ],
     [
         [
@@ -1481,7 +1481,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "a6753f2c51da4df3cc9be9fd959a447c1955b0fa59f8083def21c395139329d3"
+        "8e1ced25112b6611709f8f9193ae6d65b442047aaf4eb58c51341cae40801718"
     ],
     [
         [

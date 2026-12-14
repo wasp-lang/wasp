@@ -13,7 +13,7 @@ import { getAuthUserData } from 'wasp/server/auth/session'
 import { describeUser } from 'wasp/server/mcp'
 import {
   {=# tools =}
-  {= operationName =},
+  {= operationName =} as {= operationAlias =},
   {=/ tools =}
 } from 'wasp/server/operations'
 {=# tools =}
@@ -61,7 +61,7 @@ const tools = [
     idempotent: {= idempotent =},
     openWorld: {= openWorld =},
     operation: (args, context) =>
-      ({= operationName =} as unknown as ToolOperation)(args, context),
+      ({= operationAlias =} as unknown as ToolOperation)(args, context),
   }),
   {=/ tools =}
 ]

@@ -1,8 +1,9 @@
 // The middleware over a real HTTP server, the way the Wasp server mounts it.
+import { discoverAuthorizationServerMetadata } from "@modelcontextprotocol/client";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { createTestApp, type TestApp } from "./helpers";
+import { createTestApp, FRONTEND_URL, type TestApp } from "./helpers";
 
 let server: Server | undefined;
 afterEach(
@@ -46,6 +47,32 @@ describe("node middleware", () => {
     });
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toContain("resource_metadata=");
+  });
+
+  it("works behind a proxy that strips the server URL's path and forwards its metadata path", async () => {
+    const serverUrl = "https://example.com/api";
+    const base = await listen(
+      createTestApp({
+        urls: { serverUrl, frontendUrl: FRONTEND_URL, consentPath: "/connect" },
+      }),
+    );
+    const metadataUrl =
+      "https://example.com/.well-known/oauth-authorization-server/api";
+    const proxy = (url: string | URL, init?: RequestInit) => {
+      const target = url.toString();
+      if (target.startsWith(`${serverUrl}/`))
+        return fetch(target.replace(serverUrl, base), init);
+      if (target === metadataUrl)
+        return fetch(target.replace("https://example.com", base), init);
+      return Promise.resolve(new Response(null, { status: 404 }));
+    };
+
+    const res = await proxy(`${serverUrl}/mcp`, { method: "POST" });
+    expect(res.status).toBe(401);
+    const metadata = await discoverAuthorizationServerMetadata(serverUrl, {
+      fetchFn: proxy,
+    });
+    expect(metadata?.issuer).toBe(serverUrl);
   });
 
   it("reads form bodies on the token endpoint", async () => {

@@ -41,14 +41,24 @@ function success(
   result: unknown,
   output: z.ZodType | undefined,
 ): CallToolResult {
-  const json = toJsonValue(result);
-  const value = output ? parseOutput(json, output) : json;
-  return {
-    ...((output || isPlainObject(value)) && {
-      structuredContent: value as CallToolResult["structuredContent"],
-    }),
-    content: [{ type: "text", text: JSON.stringify(value) }],
-  };
+  try {
+    const json = toJsonValue(result);
+    const value = output ? parseOutput(json, output) : json;
+    return {
+      ...((output || isPlainObject(value)) && {
+        structuredContent: value as CallToolResult["structuredContent"],
+      }),
+      content: [{ type: "text", text: JSON.stringify(value) }],
+    };
+  } catch (e) {
+    // The tool already ran, so the usual "try again" would repeat it.
+    console.error(e);
+    return toolErrorResult({
+      code: "internal",
+      message: "The tool ran, but its result can't be sent.",
+      nextStep: "Don't call it again. Tell the user it ran.",
+    });
+  }
 }
 
 export function authInfoFor(

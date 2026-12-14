@@ -154,7 +154,7 @@ export async function resolveClient(
     cached &&
     rt.now().getTime() - cached.fetchedAt.getTime() < CACHE_TTL_MS
   ) {
-    return validateMetadataDocument(clientId, cached.metadata);
+    return cached.metadata;
   }
 
   const fetchDocument =
@@ -175,6 +175,6 @@ export async function resolveClient(
     const oldest = rt.clientCache.keys().next().value;
     if (oldest !== undefined) rt.clientCache.delete(oldest);
   }
-  rt.clientCache.set(clientId, { metadata: doc, fetchedAt: rt.now() });
+  rt.clientCache.set(clientId, { metadata, fetchedAt: rt.now() });
   return metadata;
 }

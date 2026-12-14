@@ -98,7 +98,7 @@ export function ConnectPage() {
 }
 ```
 
-With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
+With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, and ignores `approve` until the page has been in front for half a second, so another site can't trick your users into clicking **Allow**.
 
 ### 3. Expose operations as tools
 
@@ -317,7 +317,7 @@ claude mcp add --transport http my-app http://localhost:3001/mcp
 
 Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`).
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`), and set your own `MCP_SECRET` in `.env.server`: the development default is public.
 
 In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 
@@ -341,6 +341,8 @@ You can limit what it can do:
 Set `MCP_SECRET` on your server: a random string of at least 32 characters. The server seals OAuth codes and tokens with it, and won't start without it in production. In development it has a default. `wasp deploy` sets it for you.
 
 Changing `MCP_SECRET` signs every agent out. Their connections stay, so users only need to allow them again.
+
+If your server URL has a path, like `https://example.com/api`, agents look for the OAuth metadata outside it, at `https://example.com/.well-known/oauth-authorization-server/api`. Have your proxy forward that path to the server too.
 
 See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
