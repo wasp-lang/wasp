@@ -194,7 +194,7 @@ jobs:
     steps:
       - name: Install Railway CLI
         # NOTE: We pinned the Railway version because we don't want the changes in the
-        # Railway CLI to affect our cleanup procedure. `railway delete` isn't a part
+        # Railway CLI to affect our cleanup procedure. The Railway CLI isn't a part
         # of Wasp, we're just incidentally using the same tool Wasp uses.
         run:
           # The version is pinned, see the note above.
@@ -203,4 +203,17 @@ jobs:
           npm install -g @railway/cli@5.64.2
 
       - name: Clean up test project
-        run: railway delete --yes --project "$APP_PREFIX" || true
+        continue-on-error: true
+        shell: bash
+        run: |
+          projects=$(railway list --json)
+          project_id=$(jq --raw-output \
+            --arg workspace_id "${RAILWAY_WASP_WORKSPACE_ID:?}" \
+            --arg name "${APP_PREFIX:?}" \
+            '[.[] | select(.workspace.id == $workspace_id and .name == $name and .deletedAt == null)]
+             | if length > 1 then error("Multiple matching Railway projects") else .[0].id // empty end' \
+            <<< "$projects")
+          if [ -n "$project_id" ]; then
+            railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id" |
+              jq --exit-status '.data.projectDelete == true'
+          fi

@@ -43,6 +43,7 @@ jobs:
           npm install -g @railway/cli@5.64.2
 
       - name: Destroy leftover CI projects
+        shell: bash
         run: |
           projects=$(railway list --json)
 
@@ -70,7 +71,8 @@ jobs:
           while read -r project_id project_name; do
             echo "Deleting project $project_name ($project_id)"
             # We delete by ID because project names are not unique in Railway.
-            railway delete --yes --project "$project_id" || failed_deletes=$((failed_deletes + 1))
+            railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id" |
+              jq --exit-status '.data.projectDelete == true' || failed_deletes=$((failed_deletes + 1))
             sleep "$SECONDS_BETWEEN_DELETES"
           done <<< "$leftover_projects"
 
