@@ -19,6 +19,7 @@ export type McpPrismaDelegate = {
   update(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
   deleteMany(args: unknown): Promise<{ count: number }>;
+  count(args: unknown): Promise<number>;
 };
 
 /** The app's Prisma client: only the MCP models are used. */
@@ -199,6 +200,16 @@ export function createPrismaStore(
     },
     async deleteExpiredPendingActions(before) {
       await pendingAction.deleteMany({ where: { expiresAt: { lt: before } } });
+    },
+    async countUndecidedPendingActions(connectionId, now) {
+      return pendingAction.count({
+        where: {
+          connectionId,
+          approvedAt: null,
+          deniedAt: null,
+          expiresAt: { gt: now },
+        },
+      });
     },
     async deletePendingAction(id) {
       await pendingAction.deleteMany({ where: { id } });

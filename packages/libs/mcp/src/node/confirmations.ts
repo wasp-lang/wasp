@@ -39,6 +39,10 @@ export type ConfirmationEnvelope = {
 /** A tool error the agent should see as an error, not as a status. */
 export type ConfirmationError = { error: ToolErrorView };
 
+// Any connected agent can make requests, so what one connection keeps is bounded.
+const MAX_ARGS_BYTES = 16 * 1024;
+const MAX_UNDECIDED_PER_CONNECTION = 20;
+
 /** Pending actions are kept a day past expiry, so a late check-back still learns what happened. */
 const PENDING_RETENTION_MS = 24 * 60 * 60 * 1000;
 
@@ -79,7 +83,7 @@ export function createConfirmations<User>(rt: Runtime<User>) {
       return custom(args as never, await operationContext(rt, principal));
     return {
       title: tool.title ?? tool.name,
-      details: JSON.stringify(args, null, 2),
+      details: JSON.stringify(args),
     };
   }
 
@@ -169,7 +173,16 @@ export function createConfirmations<User>(rt: Runtime<User>) {
       args: Record<string, unknown>,
       principal: McpPrincipal,
     ): Promise<ConfirmationEnvelope | ConfirmationError> {
-      const argsKey = sha256Hex(canonicalJson(args));
+      const argsJson = canonicalJson(args);
+      if (Buffer.byteLength(argsJson) > MAX_ARGS_BYTES)
+        return {
+          error: {
+            code: "invalid_input",
+            message: `The arguments are over ${MAX_ARGS_BYTES / 1024} KB, too large to ask the user about.`,
+            nextStep: "Make the change in smaller steps.",
+          },
+        };
+      const argsKey = sha256Hex(argsJson);
 
       // The same call again (the agent checking back): report
       // the outcome once, or hand back the same link instead of a second request.
@@ -186,6 +199,21 @@ export function createConfirmations<User>(rt: Runtime<User>) {
         );
         return settledEnvelope(existing);
       }
+
+      const undecided = existing
+        ? 0
+        : await rt.pendingActions.countUndecidedPendingActions(
+            principal.connectionId,
+            rt.now(),
+          );
+      if (undecided >= MAX_UNDECIDED_PER_CONNECTION)
+        return {
+          error: {
+            code: "rate_limited",
+            message: `${MAX_UNDECIDED_PER_CONNECTION} requests already wait for the user's decision.`,
+            nextStep: "Ask the user to approve or deny them, then call again.",
+          },
+        };
 
       const action =
         existing ??

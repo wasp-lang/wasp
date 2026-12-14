@@ -128,6 +128,23 @@ describe("the confirm link", () => {
     expect(b.actionId).toBe(a.actionId);
   });
 
+  it("refuses arguments too large to ask the user about", async () => {
+    const { app } = setup();
+    const { call } = await connect(app);
+    const result = await call("delete_note", { id: "x".repeat(20_000) });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("invalid_input");
+  });
+
+  it("refuses new requests while 20 wait for the user's decision", async () => {
+    const { app } = setup();
+    const { call } = await connect(app);
+    for (let i = 0; i < 20; i++) await call("delete_note", { id: `n${i}` });
+    const result = await call("delete_note", { id: "one more" });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("rate_limited");
+  });
+
   it("tells the agent once that the user denied it", async () => {
     const { app } = setup();
     const { call } = await connect(app);

@@ -124,6 +124,15 @@ export function createMemoryStore(): {
         if (action.expiresAt < before) pendingActions.delete(id);
       }
     },
+    async countUndecidedPendingActions(connectionId, now) {
+      return [...pendingActions.values()].filter(
+        (a) =>
+          a.connectionId === connectionId &&
+          !a.approvedAt &&
+          !a.deniedAt &&
+          a.expiresAt > now,
+      ).length;
+    },
     async deletePendingAction(id) {
       pendingActions.delete(id);
     },

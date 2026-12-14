@@ -112,6 +112,11 @@ export interface PendingActionStore {
     now: Date,
   ): Promise<PendingActionRecord | null>;
   markPendingActionReported(id: string, now: Date): Promise<void>;
+  /** How many of the connection's actions still wait for the user's decision. */
+  countUndecidedPendingActions(
+    connectionId: string,
+    now: Date,
+  ): Promise<number>;
   /**
    * Records the decision if the action is still undecided and unexpired, in
    * one update. False otherwise: a double click can't run a tool twice, and an
