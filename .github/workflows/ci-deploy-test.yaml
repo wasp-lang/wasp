@@ -214,6 +214,7 @@ jobs:
              | if length > 1 then error("Multiple matching Railway projects") else .[0].id // empty end' \
             <<< "$projects")
           if [ -n "$project_id" ]; then
+            # shellcheck disable=SC2016 # GraphQL binds $id from --raw-var.
             railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id" |
               jq --exit-status '.data.projectDelete == true'
           fi

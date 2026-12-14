@@ -71,6 +71,7 @@ jobs:
           while read -r project_id project_name; do
             echo "Deleting project $project_name ($project_id)"
             # We delete by ID because project names are not unique in Railway.
+            # shellcheck disable=SC2016 # GraphQL binds $id from --raw-var.
             railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id" |
               jq --exit-status '.data.projectDelete == true' || failed_deletes=$((failed_deletes + 1))
             sleep "$SECONDS_BETWEEN_DELETES"
