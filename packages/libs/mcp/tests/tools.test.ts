@@ -200,7 +200,7 @@ describe("tools", () => {
     ]);
   });
 
-  it("reports a result that doesn't match the output schema as an internal error", async () => {
+  it("says a tool ran when its result doesn't match the output schema", async () => {
     const app = createTestApp({
       tools: [
         defineMcpTool({
@@ -215,7 +215,7 @@ describe("tools", () => {
     const { call } = await connected(app);
     const result = await call("wrong");
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain("internal:");
+    expect(JSON.stringify(result.content)).toContain("Don't call it again");
   });
 
   it("refuses schemas that can't be sent as JSON, naming the tool", () => {
@@ -359,6 +359,28 @@ describe("rate limiting", () => {
       200,
     );
   });
+  it("counts each tool call in a batch", async () => {
+    const app = createTestApp({ rateLimit: { windowMs: 60_000, max: 2 } });
+    const { access_token } = await app.authorize("u1");
+    const batch = [1, 2, 3].map((id) => ({
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params: { name: "list_notes", arguments: {} },
+    }));
+    const res = await app.send("/mcp", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${access_token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-03-26",
+      },
+      body: JSON.stringify(batch),
+    });
+    expect(await res.text()).toContain("rate_limited");
+  });
+
   it("fills in the number the app left out", async () => {
     const app = createTestApp({ rateLimit: { max: 1 } });
     const { access_token } = await app.authorize("u1");

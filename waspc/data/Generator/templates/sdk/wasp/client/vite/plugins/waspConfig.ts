@@ -61,7 +61,13 @@ export function waspConfig(): PluginOption {
           outDir: forcedOptions["build.outDir"],
         },
         ssr: {
-          noExternal: ["@wasp/lib-sdk-core"],
+          // Their browser code imports CSS, which Node can't load.
+          noExternal: [
+            "@wasp/lib-sdk-core",
+            {=# isMcpEnabled =}
+            "@wasp/lib-mcp",
+            {=/ isMcpEnabled =}
+          ],
         },
         resolve: {
           // These packages rely on a single instance per page. Not deduping them
