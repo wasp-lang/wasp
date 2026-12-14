@@ -1,5 +1,3 @@
-{-# LANGUAGE GeneralisedNewtypeDeriving #-}
-
 module Wasp.Util
   ( Checksum,
     camelToKebabCase,
