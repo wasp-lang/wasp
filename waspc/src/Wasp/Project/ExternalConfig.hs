@@ -19,7 +19,7 @@ import Wasp.Project.ExternalConfig.ViteConfig (validateViteConfig)
 import Wasp.Project.ExternalConfig.WaspTsConfig (parseAndValidateWaspTsConfig)
 
 newtype ExternalConfigs = ExternalConfigs
-  { _packageJson :: PackageJson
+  { packageJson :: PackageJson
   }
   deriving (Show)
 
