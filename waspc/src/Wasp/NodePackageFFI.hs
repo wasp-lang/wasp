@@ -128,7 +128,7 @@ tryGettingInstalledPackageVersion projectDir package = runExceptT $ do
     $ throwError
     $ "Couldn't find " ++ fromAbsFile packageJsonPath
   packageJson <- ExceptT $ liftIO $ PJ.parsePackageJsonFile packageJsonPath
-  ExceptT $ return $ case PJ.version packageJson of
+  ExceptT $ return $ case packageJson.version of
     Just versionString -> first show $ SV.parseVersion versionString
     Nothing -> Left $ fromAbsFile packageJsonPath ++ " has no `version` field"
   where
