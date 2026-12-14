@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Compile
   ( CompileResult (..),
     compileIO,
@@ -29,7 +27,6 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Generator
@@ -40,7 +37,7 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.TaskRunner (TaskRunner (..))
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
@@ -74,7 +71,7 @@ compileWithOptions options = do
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
-    liftIO $ buildType options `WaspInfo.isCompatibleWithExistingBuildAt` outDir
+    liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
@@ -90,7 +87,7 @@ compileWithOptions options = do
     runTaskC "Compiling wasp project..." successfulCompileText "Compilation failed" $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
-      case _compileOutcome compileResult of
+      case compileResult.compileOutcome of
         Right appSpec -> return (warnings, appSpec)
         Left compileErrors -> do
           console <- getConsole
@@ -169,7 +166,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithStatusReport console.reporter),
+      reporter = console.reporter,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }

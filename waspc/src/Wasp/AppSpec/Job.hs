@@ -1,6 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.AppSpec.Job
@@ -91,12 +89,12 @@ jobExecutors = enumFrom minBound :: [JobExecutor]
 -- Helpers to disambiguate duplicate field `executorOptions`.
 performExecutorOptionsJson :: Job -> Maybe JSON
 performExecutorOptionsJson job =
-  executorOptionsJson (executor job) job.perform.executorOptions
+  executorOptionsJson job.executor job.perform.executorOptions
 
 scheduleExecutorOptionsJson :: Job -> Maybe JSON
 scheduleExecutorOptionsJson job = do
-  s <- schedule job
-  executorOptionsJson (executor job) s.executorOptions
+  s <- job.schedule
+  executorOptionsJson job.executor s.executorOptions
 
 executorOptionsJson :: JobExecutor -> Maybe ExecutorOptions -> Maybe JSON
 executorOptionsJson PgBoss (Just ExecutorOptions {pgBoss = Just json}) = Just json
