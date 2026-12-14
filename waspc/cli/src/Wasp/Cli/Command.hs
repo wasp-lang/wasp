@@ -1,6 +1,3 @@
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-
 module Wasp.Cli.Command
   ( Command,
     runCommand,
@@ -47,7 +44,7 @@ import qualified Wasp.Message as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 
-newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
+newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
 
 instance MonadRetry Command where
@@ -60,7 +57,7 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded -> return ()
     Failed cmdError -> do
-      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
+      console.reporter.send $ Msg.Failure cmdError.errorTitle cmdError.errorMsg
       exitFailure
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
@@ -86,7 +83,7 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
+data CommandError = CommandError {errorTitle :: !String, errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement

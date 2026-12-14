@@ -98,15 +98,15 @@ spec_GeneratorCrudTest = do
     crudOperationEntityName = "Task"
     primaryEntityField =
       Psl.Model.Field
-        { Psl.Model._name = "id",
+        { Psl.Model.name = "id",
           Psl.Model._type = Psl.Model.Int,
-          Psl.Model._attrs =
+          Psl.Model.attrs =
             [ Psl.Attribute.Attribute
-                { Psl.Attribute._attrName = "id",
-                  Psl.Attribute._attrArgs = []
+                { Psl.Attribute.attrName = "id",
+                  Psl.Attribute.attrArgs = []
                 }
             ],
-          Psl.Model._typeModifiers = []
+          Psl.Model.typeModifiers = []
         }
     crudWithoutOperations =
       AS.Crud.Crud
