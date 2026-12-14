@@ -165,7 +165,7 @@ describe("tools", () => {
     ]);
   });
 
-  it("reports a result that doesn't match the output schema as an internal error", async () => {
+  it("says a tool ran when its result doesn't match the output schema", async () => {
     const app = createTestApp({
       tools: [
         defineMcpTool({
@@ -180,7 +180,7 @@ describe("tools", () => {
     const { call } = await connected(app);
     const result = await call("wrong");
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain("internal:");
+    expect(JSON.stringify(result.content)).toContain("Don't call it again");
   });
 
   it("refuses schemas that can't be sent as JSON, naming the tool", () => {
