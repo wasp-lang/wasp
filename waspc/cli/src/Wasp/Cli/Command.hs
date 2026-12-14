@@ -1,6 +1,3 @@
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-
 module Wasp.Cli.Command
   ( Command,
     runCommand,
@@ -47,14 +44,14 @@ import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
 import Wasp.Problem (Problem (..), ToolOutput)
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
 
-newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
+newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
 
 instance MonadRetry Command where
@@ -97,34 +94,34 @@ getConsole = Command ask
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
 data CommandError = CommandError
-  { _errors :: ![Problem],
+  { errors :: ![Problem],
     -- TODO: Review before merging. Only a failed compile puts warnings into
     -- its error. Everywhere else, warnings are messages that a command sends
     -- while it runs, and `runCommand` only reports how the command ended.
-    _warnings :: ![Problem]
+    warnings :: ![Problem]
   }
 
 -- | For a command that fails for one reason.
 singleProblemError :: String -> String -> CommandError
 singleProblemError problemHeadline problemDetails =
   CommandError
-    { _errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
-      _warnings = []
+    { errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
+      warnings = []
     }
 
 -- | For a command that fails because a tool that Wasp ran has failed.
 toolProblemError :: String -> ToolOutput -> CommandError
 toolProblemError problemHeadline failedToolOutput =
   CommandError
-    { _errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
-      _warnings = []
+    { errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
+      warnings = []
     }
 
 -- | Every error and every warning is a message of its own, errors first.
 reportCommandError :: Reporter -> CommandError -> IO ()
 reportCommandError reporter cmdError = do
-  reportErrors reporter $ _errors cmdError
-  reportWarnings reporter $ _warnings cmdError
+  reportErrors reporter cmdError.errors
+  reportWarnings reporter cmdError.warnings
 
 reportErrors :: Reporter -> [Problem] -> IO ()
 reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details reportedError.toolOutput
@@ -164,7 +161,7 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ unCommand cmd) >>= either failWith (const $ return Succeeded))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
@@ -174,7 +171,7 @@ tryRunningCommand console cmd =
     -- surface once the text is printed, outside of the handlers above.
     failWith cmdError = E.evaluate $ showProblemsOf cmdError `deepseq` Failed cmdError
     -- 'show' goes through every text of a problem, its tool output included.
-    showProblemsOf cmdError = map show $ _errors cmdError ++ _warnings cmdError
+    showProblemsOf cmdError = map show $ cmdError.errors ++ cmdError.warnings
 
 data CommandOutcome
   = Succeeded

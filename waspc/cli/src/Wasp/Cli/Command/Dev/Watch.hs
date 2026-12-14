@@ -17,10 +17,10 @@ import System.Directory (canonicalizePath)
 import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO, describeCompileEnd)
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Project (WaspProjectDir, warnIfDbNeedsMigration)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 
 data WatcherEvent
   = WatchStarted
@@ -150,10 +150,10 @@ watch reporter waspProjectDir outDir onWatcherEvent = do
     compileAndCheckDb :: IO CompileResult
     compileAndCheckDb = do
       compileResult <- compileIO reporter waspProjectDir outDir
-      dbWarnings <- case _compileOutcome compileResult of
+      dbWarnings <- case compileResult.compileOutcome of
         Right appSpec -> warnIfDbNeedsMigration appSpec outDir
         Left _ -> return []
-      return compileResult {_compileWarnings = _compileWarnings compileResult ++ dbWarnings}
+      return compileResult {compileWarnings = compileResult.compileWarnings ++ dbWarnings}
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

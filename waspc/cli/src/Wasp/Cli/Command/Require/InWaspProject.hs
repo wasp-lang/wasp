@@ -6,7 +6,6 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.Data (Typeable)
 import Data.Maybe (fromJust)
 import StrongPath (Abs, Dir, Path')
 import qualified StrongPath as SP
@@ -23,7 +22,7 @@ import qualified Wasp.Project.Common as Project.Common
 -- do
 --   InWaspProject waspProjectDir <- require
 -- @
-newtype InWaspProject = InWaspProject (Path' Abs (Dir WaspProjectDir)) deriving (Typeable)
+newtype InWaspProject = InWaspProject (Path' Abs (Dir WaspProjectDir))
 
 instance Requirable InWaspProject where
   checkRequirement = do

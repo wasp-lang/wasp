@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
@@ -60,7 +58,7 @@ import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
 import qualified Wasp.Generator.SdkGenerator.NodeCommands as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
 import Wasp.Generator.SdkGenerator.Server.CrudG (genServerCrudApi)
-import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, devDepsRequiredByEmail, genEmailSenderApi)
+import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, genEmailSenderApi)
 import Wasp.Generator.SdkGenerator.Server.JobGenerator
   ( depsRequiredByJobs,
     genJobsApi,
@@ -169,7 +167,7 @@ genEntitiesAndServerTypesDirs spec =
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
-    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> AS.App.auth (AS.Valid.getApp spec)
+    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> (AS.Valid.getApp spec).auth
 
 genPackageJson :: AppSpec -> Generator FileDraft
 genPackageJson spec = do
@@ -217,8 +215,7 @@ npmDepsForSdk spec =
             ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
             ("@types/react", show reactTypesVersionRange),
             ("@types/react-dom", show reactDomTypesVersionRange)
-          ]
-          ++ devDepsRequiredByEmail spec,
+          ],
       -- The SDK imports `vite` at runtime, but it must be the same instance
       -- the user's project uses, so the user's package.json provides it.
       N.peerDependencies =
@@ -309,7 +306,7 @@ genServerDbClient spec = do
       [relfile|server/dbClient.ts|]
       tmplData
   where
-    maybePrismaSetupFn = AS.App.db app >>= AS.Db.prismaSetupFn
+    maybePrismaSetupFn = app.db >>= AS.Db.prismaSetupFn
     app = getApp spec
 
 -- | Declares only those virtual user modules that are used by the SDK.

@@ -1,23 +1,17 @@
 module Wasp.Cli.Console.Internal.TerminalReporter
   ( makeTerminalReporter,
     renderMessage,
-    renderTaskStart,
-    renderTaskFailure,
   )
 where
 
-import Control.Exception (SomeAsyncException, fromException)
-import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
-import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
-import Data.Maybe (isJust)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..))
 import Wasp.Cli.Shell (Shell)
 import qualified Wasp.Cli.Shell as Shell
 import qualified Wasp.Message as Msg
 import Wasp.Problem (ToolOutput (..))
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import qualified Wasp.Util.TextStyle as TextStyle
 
@@ -25,43 +19,34 @@ import qualified Wasp.Util.TextStyle as TextStyle
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
 -- terminal that can't show styles.
 makeTerminalReporter :: Shell -> (String -> IO ()) -> OutputStyle -> Reporter
-makeTerminalReporter shell writeTerminalLine outputStyle =
-  Reporter
-    { send = writeTerminalLine . renderMessage outputStyle,
-      runTaskWithStatusReport = runTask
-    }
+makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = sendMessage}
   where
-    runTask :: (MonadIO m, MonadMask m) => String -> (a -> TaskEnd) -> String -> m a -> m a
-    runTask runningText describeTaskEnd failedText task =
-      fst
-        <$> generalBracket
-          (liftIO $ announceTask runningText)
-          (\_ taskExitCase -> liftIO $ concludeTask >> reportTaskEnd describeTaskEnd failedText taskExitCase)
-          (const task)
+    sendMessage :: Msg.Message -> IO ()
+    sendMessage = \case
+      Msg.Start runningText -> announceTask runningText
+      Msg.TaskSucceeded successText -> concludeTask >> writeMessage (Msg.TaskSucceeded successText)
+      Msg.TaskFailed failedText -> concludeTask >> writeMessage (Msg.TaskFailed failedText)
+      Msg.TaskInterrupted -> concludeTask
+      message -> writeMessage message
+
+    writeMessage = writeTerminalLine . renderMessage outputStyle
 
     -- The interactive reporter shows a running task on the live line, which
     -- leaves nothing behind. The plain one writes a line that stays.
     (announceTask, concludeTask) = case outputStyle of
       Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
-      Plain -> (writeTerminalLine . renderTaskStart outputStyle, return ())
-
-    reportTaskEnd :: (a -> TaskEnd) -> String -> ExitCase a -> IO ()
-    reportTaskEnd describeTaskEnd failedText = \case
-      ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
-        TaskSucceeded successText -> writeTerminalLine $ renderMessage outputStyle $ Msg.Success successText
-        TaskFailed resultFailedText -> writeFailedLine resultFailedText
-      ExitCaseException exception
-        -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
-      _failed -> writeFailedLine failedText
-
-    writeFailedLine = writeTerminalLine . renderTaskFailure outputStyle
+      Plain -> (writeMessage . Msg.Start, return ())
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
   renderInOutputStyle outputStyle . \case
     Msg.Info text -> text
+    Msg.Start text -> "▶ " ++ text
     Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
+    Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔" ++ " " ++ text
+    Msg.TaskFailed text -> TextStyle.styleError "✖" ++ " " ++ text
+    -- An interrupted task leaves no line.
+    Msg.TaskInterrupted -> ""
     Msg.Failure headline details maybeToolOutput ->
       renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
     Msg.Warning headline details maybeToolOutput ->
@@ -73,12 +58,6 @@ renderMessage outputStyle =
     followedBy "" text = text
     followedBy text "" = text
     followedBy text moreText = text ++ "\n" ++ moreText
-
-renderTaskStart :: OutputStyle -> String -> String
-renderTaskStart outputStyle runningText = renderInOutputStyle outputStyle $ "▶ " ++ runningText
-
-renderTaskFailure :: OutputStyle -> String -> String
-renderTaskFailure outputStyle failedText = renderInOutputStyle outputStyle $ TextStyle.styleError "✖" ++ " " ++ failedText
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
