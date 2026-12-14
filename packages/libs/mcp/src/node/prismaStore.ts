@@ -170,7 +170,13 @@ export function createPrismaStore(
         }),
       );
     },
-    async findOpenPendingAction(connectionId, toolName, argsKey, now) {
+    async findOpenPendingAction(
+      connectionId,
+      toolName,
+      argsKey,
+      now,
+      approvedAfter,
+    ) {
       return pendingActionFromRow(
         await pendingAction.findFirst({
           where: {
@@ -178,7 +184,10 @@ export function createPrismaStore(
             toolName,
             argsKey,
             reportedAt: null,
-            OR: [{ expiresAt: { gt: now } }, { approvedAt: { not: null } }],
+            OR: [
+              { expiresAt: { gt: now } },
+              { approvedAt: { gt: approvedAfter } },
+            ],
           },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: withUserId,

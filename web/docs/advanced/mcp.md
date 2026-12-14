@@ -333,7 +333,7 @@ What happens when an agent calls a destructive tool:
 1. Nothing runs yet. The agent gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
 2. The user opens the page. If they're logged out, they log in and open the link again. `<McpConfirmAction />` shows what the agent wants to do and which agent asked.
 3. When they click **Approve**, the operation runs right away, once, as the connected user, and Wasp stores the result. **Deny** cancels it.
-4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes. An agent can have up to 20 requests waiting at once, each with at most 16 KB of arguments.
+4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes, and an approved request's outcome waits an hour for the agent. An agent can have up to 20 requests waiting at once, each with at most 16 KB of arguments.
 
 Doing nothing is safe: a call nobody approves just expires. If the server stops while an approved call runs, the agent is told it may or may not have happened.
 

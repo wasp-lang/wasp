@@ -85,7 +85,13 @@ export function createMemoryStore(): {
       const action = pendingActions.get(id);
       return action ? { ...action } : null;
     },
-    async findOpenPendingAction(connectionId, toolName, argsKey, now) {
+    async findOpenPendingAction(
+      connectionId,
+      toolName,
+      argsKey,
+      now,
+      approvedAfter,
+    ) {
       const matches = [...pendingActions.values()]
         .filter(
           (a) =>
@@ -93,7 +99,8 @@ export function createMemoryStore(): {
             a.toolName === toolName &&
             a.argsKey === argsKey &&
             !a.reportedAt &&
-            (a.expiresAt > now || a.approvedAt !== null),
+            (a.expiresAt > now ||
+              (a.approvedAt !== null && a.approvedAt > approvedAfter)),
         )
         .sort(
           (a, b) =>

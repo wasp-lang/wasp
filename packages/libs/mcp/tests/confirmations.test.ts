@@ -262,6 +262,36 @@ describe("races and failures", () => {
     expect(next.actionId).not.toBe(actionId);
   });
 
+  it("makes a new request for the same call long after an uncollected approval", async () => {
+    let now = new Date("2026-11-12T10:00:00Z");
+    const app = createTestApp({ now: () => now });
+    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+    const { access_token, refresh_token } = await app.authorize("u1");
+    const conn = await app.connect(access_token);
+    open.push(conn);
+    const { actionId } = structured(
+      await conn.call("delete_note", { id: "n1" }),
+    );
+    await app.callAs("u1")("actions/approve", { actionId });
+
+    now = new Date("2026-11-12T11:01:00Z");
+    const refreshed = await (
+      await app.send("/mcp/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token,
+        }),
+      })
+    ).json();
+    const later = await app.connect(refreshed.access_token);
+    open.push(later);
+    expect(
+      structured(await later.call("delete_note", { id: "n1" })),
+    ).toMatchObject({ status: "confirmation_required" });
+  });
+
   it("applies input transforms once on approval", async () => {
     const seen: unknown[] = [];
     const app = createTestApp({

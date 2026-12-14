@@ -22,6 +22,9 @@ const PENDING_TTL_MS = 15 * 60 * 1000;
 // An approved action runs while the user waits on the confirm page. One still
 // without an outcome after this means the server stopped mid-run.
 const RUN_TIMEOUT_MS = 5 * 60 * 1000;
+// How long an approved action's outcome waits for the agent to check back.
+// After that, the same call is a new request, not the old one's check-back.
+const COLLECT_WINDOW_MS = 60 * 60 * 1000;
 
 type Outcome =
   | { ok: true; result: unknown }
@@ -43,7 +46,7 @@ export type ConfirmationError = { error: ToolErrorView };
 const MAX_ARGS_BYTES = 16 * 1024;
 const MAX_UNDECIDED_PER_CONNECTION = 20;
 
-/** Pending actions are kept a day past expiry, so a late check-back still learns what happened. */
+/** Pending actions are kept a day past expiry, so a late visit to the confirm page still shows what happened. */
 const PENDING_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 function statusOf(action: PendingActionRecord, now: Date): PendingActionStatus {
@@ -140,6 +143,22 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     }
   }
 
+  function findOpen(
+    connectionId: string,
+    toolName: string,
+    argsKey: string,
+    now: Date,
+  ) {
+    const approvedAfter = new Date(now.getTime() - COLLECT_WINDOW_MS);
+    return rt.pendingActions.findOpenPendingAction(
+      connectionId,
+      toolName,
+      argsKey,
+      now,
+      approvedAfter,
+    );
+  }
+
   /**
    * Creates the action, unless an identical call raced it here: then the
    * oldest open one wins and this one is deleted, so the user sees one request.
@@ -155,7 +174,7 @@ export function createConfirmations<User>(rt: Runtime<User>) {
       ...record,
       createdAt: now,
     });
-    const oldest = await rt.pendingActions.findOpenPendingAction(
+    const oldest = await findOpen(
       record.connectionId,
       record.toolName,
       record.argsKey,
@@ -186,7 +205,7 @@ export function createConfirmations<User>(rt: Runtime<User>) {
 
       // The same call again (the agent checking back): report
       // the outcome once, or hand back the same link instead of a second request.
-      const existing = await rt.pendingActions.findOpenPendingAction(
+      const existing = await findOpen(
         principal.connectionId,
         tool.name,
         argsKey,
