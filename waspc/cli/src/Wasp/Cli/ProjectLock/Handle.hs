@@ -61,7 +61,7 @@ tryWithProjectLock waspProjectDir =
   bracket (liftIO tryAcquire) (liftIO . mapM_ releaseProjectLock)
   where
     lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
-    tenMilliseconds = 10_000
+    tenMilliseconds = 10000
     maxLockRetries = 5
 
     tryAcquire :: IO (Either (Maybe ProjectLockData) ProjectLock)
