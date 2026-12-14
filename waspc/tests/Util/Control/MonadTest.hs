@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveFunctor #-}
-
 module Util.Control.MonadTest where
 
 import Test.Hspec

@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Generator.NpmDependencies
   ( getDependenciesPackageJsonEntry,
@@ -37,7 +36,8 @@ newtype NpmDepsFromWasp = NpmDepsFromWasp {fromWasp :: NpmDepsForPackage}
   deriving (Show)
 
 newtype NpmDepsFromUser = NpmDepsFromUser {fromUser :: NpmDepsForPackage}
-  deriving (Show, Eq, Generic, ToJSON, FromJSON)
+  deriving stock (Show, Eq, Generic)
+  deriving anyclass (ToJSON, FromJSON)
 
 buildWaspServerNpmDeps :: AppSpec -> NpmDepsFromWasp -> NpmDepsForPackage
 buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDeps
@@ -51,12 +51,12 @@ buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDep
 mergeWaspAndUserDeps :: NpmDepsFromWasp -> NpmDepsFromUser -> NpmDepsForPackage
 mergeWaspAndUserDeps (NpmDepsFromWasp waspPkg) (NpmDepsFromUser userPkg) =
   NpmDepsForPackage
-    { dependencies = mergeDeps (dependencies waspPkg) allUserDependencies,
-      devDependencies = mergeDeps (devDependencies waspPkg) allUserDependencies,
+    { dependencies = mergeDeps waspPkg.dependencies allUserDependencies,
+      devDependencies = mergeDeps waspPkg.devDependencies allUserDependencies,
       peerDependencies = []
     }
   where
-    allUserDependencies = dependencies userPkg ++ devDependencies userPkg
+    allUserDependencies = userPkg.dependencies ++ userPkg.devDependencies
 
     mergeDeps :: [D.Dependency] -> [D.Dependency] -> [D.Dependency]
     mergeDeps waspDeps userDeps =
@@ -76,9 +76,9 @@ getUserNpmDepsForPackage :: AppSpec -> NpmDepsFromUser
 getUserNpmDepsForPackage spec =
   NpmDepsFromUser $
     NpmDepsForPackage
-      { dependencies = PJ.getDependencies $ AS.packageJson spec,
+      { dependencies = PJ.getDependencies spec.packageJson,
         -- Should we allow user devDependencies? https://github.com/wasp-lang/wasp/issues/456
-        devDependencies = PJ.getDevDependencies $ AS.packageJson spec,
+        devDependencies = PJ.getDevDependencies spec.packageJson,
         peerDependencies = []
       }
 
@@ -88,7 +88,7 @@ instance Eq NpmDepsForPackage where
   (==) a b = sortedDependencies a == sortedDependencies b
 
 sortedDependencies :: NpmDepsForPackage -> ([D.Dependency], [D.Dependency])
-sortedDependencies a = (sort $ dependencies a, sort $ devDependencies a)
+sortedDependencies a = (sort a.dependencies, sort a.devDependencies)
 
 getDependenciesPackageJsonEntry :: NpmDepsForPackage -> String
 getDependenciesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "dependencies" . dependencies
@@ -107,5 +107,5 @@ dependenciesToPackageJsonEntryWithKey key deps =
   "\""
     ++ key
     ++ "\": {"
-    ++ intercalate ",\n  " (map (\dep -> "\"" ++ D.name dep ++ "\": \"" ++ D.version dep ++ "\"") deps)
+    ++ intercalate ",\n  " (map (\dep -> "\"" ++ dep.name ++ "\": \"" ++ dep.version ++ "\"") deps)
     ++ "\n}"
