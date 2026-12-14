@@ -16,7 +16,7 @@
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
-    "superjson": "^2.2.1",
+    "superjson": "^2.2.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
