@@ -406,9 +406,12 @@ describe("tokens", () => {
   it("keeps one connection per user and client, updated on re-consent", async () => {
     const app = createTestApp();
     await app.authorize("u1", { scopes: ["notes:read"] });
-    await app.authorize("u1", { scopes: ["notes:write"] });
+    await app.authorize("u1", {
+      scopes: ["notes:write"],
+      requireConfirmation: false,
+    });
     expect(await app.listConnections("u1")).toMatchObject([
-      { scopes: ["notes:read", "notes:write"] },
+      { scopes: ["notes:read", "notes:write"], requireConfirmation: false },
     ]);
   });
 });
@@ -447,6 +450,28 @@ describe("connections", () => {
       scopes: ["notes:write"],
     });
     expect(updated.scopes).toEqual(["notes:read"]);
+  });
+
+  it("writes only the fields an edit changes", async () => {
+    const app = createTestApp();
+    await app.authorize("u1", { scopes: ["notes:read", "notes:write"] });
+    const [connection] =
+      await app.store.connections.listActiveConnections("u1");
+    await app.store.connections.updateConnection(connection!.id, {
+      requireConfirmation: false,
+    });
+    // A scope edit that read the connection before approvals were turned off.
+    const list = app.store.connections.listActiveConnections;
+    app.store.connections.listActiveConnections = async () => [connection!];
+
+    await app.callAs("u1")("connections/update", {
+      clientId: connection!.clientId,
+      scopes: ["notes:read"],
+    });
+    app.store.connections.listActiveConnections = list;
+    expect(await app.listConnections("u1")).toMatchObject([
+      { scopes: ["notes:read"], requireConfirmation: false },
+    ]);
   });
 
   it("serves the app endpoints with validated bodies", async () => {

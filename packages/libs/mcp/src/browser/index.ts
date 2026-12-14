@@ -6,6 +6,7 @@ export {
 export {
   createMcpHooks,
   type Loadable,
+  type McpConfirmActionState,
   type McpConnectionsState,
   type McpConsent,
   type McpHooks,

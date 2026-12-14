@@ -44,6 +44,8 @@ function toView(rt: Runtime, connections: ConnectionRecord[]): ConnectionView {
       rt.scopes,
       connections.flatMap((c) => c.requestedScopes),
     ),
+    // Shown as on only if every connection asks first.
+    requireConfirmation: connections.every((c) => c.requireConfirmation),
     createdAt: connections.at(-1)!.createdAt.toISOString(),
     lastUsedAt:
       latest(connections.map((c) => c.lastUsedAt))?.toISOString() ?? null,
@@ -83,22 +85,31 @@ export async function listConnections(
 export async function updateConnection(
   rt: Runtime,
   userId: string,
-  input: { clientId: string; scopes?: string[] },
+  input: { clientId: string; scopes?: string[]; requireConfirmation?: boolean },
 ): Promise<ConnectionView> {
   const connections = await findClientConnections(rt, userId, input.clientId);
   const updated = await Promise.all(
     connections.map(async (connection) => {
-      // Like consent: the user can narrow or restore, never exceed what the client asked for.
-      const scopes = input.scopes
-        ? capScopes(rt.scopes, input.scopes, connection.requestedScopes)
-        : connection.scopes;
-      await rt.connections.updateConnection(connection.id, {
-        scopes,
-        // Saved as read, so a connection made before the app had scopes
-        // (read as asking for all of them) keeps the user's narrowing.
-        requestedScopes: connection.requestedScopes,
-      });
-      return { ...connection, scopes };
+      // Only the fields the user changed, so an edit to another field at the
+      // same time isn't written back over.
+      const patch = {
+        ...(input.scopes && {
+          // Like consent: the user can narrow or restore, never exceed what the client asked for.
+          scopes: capScopes(
+            rt.scopes,
+            input.scopes,
+            connection.requestedScopes,
+          ),
+          // Saved as read, so a connection made before the app had scopes
+          // (read as asking for all of them) keeps the user's narrowing.
+          requestedScopes: connection.requestedScopes,
+        }),
+        ...(input.requireConfirmation !== undefined && {
+          requireConfirmation: input.requireConfirmation,
+        }),
+      };
+      await rt.connections.updateConnection(connection.id, patch);
+      return { ...connection, ...patch };
     }),
   );
   return toView(rt, updated);

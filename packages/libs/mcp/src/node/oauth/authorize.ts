@@ -137,7 +137,12 @@ export async function describeAuthorizeRequest(
     clientHost: req.clientHost,
     scopes: scopeViews(rt),
     requestedScopes: req.requestedScopes,
-    existingConnection: connection ? { scopes: connection.scopes } : null,
+    existingConnection: connection
+      ? {
+          scopes: connection.scopes,
+          requireConfirmation: connection.requireConfirmation,
+        }
+      : null,
   };
 }
 
@@ -147,6 +152,7 @@ export async function approveAuthorization(
   input: {
     params: AuthorizeParams;
     scopes: string[];
+    requireConfirmation: boolean;
   },
 ): Promise<{ redirectTo: string }> {
   const req = await validate(rt, input.params);
@@ -171,6 +177,7 @@ export async function approveAuthorization(
       ...scopes,
     ]),
     resource: req.resource,
+    requireConfirmation: input.requireConfirmation,
     exp: rt.now().getTime() + CODE_TTL_MS,
   };
   const code = seal(rt.keys.code, "code", payload);

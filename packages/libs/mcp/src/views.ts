@@ -1,5 +1,14 @@
-// What the user-facing functions return to the consent and connections
-// pages. Plain JSON, so they can travel through Wasp operations.
+// What the user-facing functions return to the consent, connections, and
+// confirm pages. Plain JSON, so they can travel through Wasp operations.
+
+/** Typed as JSON, not `unknown`: Wasp operations only accept serializable payloads. */
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
 
 export type AuthorizeParams = {
   response_type?: string;
@@ -33,6 +42,7 @@ export type AuthorizeRequestView = {
   /** This user's newest connection to the client, if any: re-consent starts from it. */
   existingConnection: {
     scopes: string[];
+    requireConfirmation: boolean;
   } | null;
 };
 
@@ -52,13 +62,33 @@ export type ConnectionView = {
   scopes: string[];
   /** The most the user can grant: what the client asked for. */
   requestedScopes: string[];
+  requireConfirmation: boolean;
   /** When it was first connected. */
   createdAt: string;
   lastUsedAt: string | null;
 };
 
+export type PendingActionStatus = "pending" | "approved" | "denied" | "expired";
+
 export type ToolErrorView = {
   code: string;
   message: string;
   nextStep?: string;
+};
+
+export type PendingActionView = {
+  id: string;
+  status: PendingActionStatus;
+  toolName: string;
+  toolTitle: string;
+  summary: { title: string; details?: string };
+  args: JsonValue;
+  clientName: string;
+  clientHost: string;
+  expiresAt: string;
+  /** Set once the user approved and the tool ran. */
+  outcome:
+    | { ok: true; result: JsonValue }
+    | { ok: false; error: ToolErrorView }
+    | null;
 };

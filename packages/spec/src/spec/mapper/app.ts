@@ -44,6 +44,7 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
   const {
     instructions,
     consentRoute,
+    confirmRoute,
     whoami,
     scopes,
     initialScopes,
@@ -52,6 +53,10 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
   return {
     instructions,
     consentRoute: ctx.resolveRouteRef(consentRoute),
+    confirmRoute:
+      confirmRoute === undefined
+        ? undefined
+        : ctx.resolveRouteRef(confirmRoute),
     whoami,
     scopes: scopes && mapMcpScopes(scopes),
     initialScopes,

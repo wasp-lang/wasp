@@ -18,14 +18,14 @@
             "dir",
             "db/migrations/"
         ],
-        "1625e9f9d78ae04d839f60ceaf134965be5aadd679498f4e5b5e37216000343d"
+        "43acde6c8cad20ddaa48d82c51e711db4f57b0c46eb0c33ebf4c9dc1b40afd45"
     ],
     [
         [
             "file",
             "db/schema.prisma"
         ],
-        "2085ffc71cdbbb1b2bfe0ee6ff5ec7ac4168ace027320e3e2b99bc50ff7adce6"
+        "2cf5cbb03e98bc5dd68f9cef62640319a40b8e49d8194ed89fa7d45b1a691be1"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "c2e89badb9122c018a1c1f3e387570cd0657ca3081a535e119c7948cd160518b"
+        "595f7222b7d132eed5abce99b4705ec28be9b59c6ee94b6ec713cfb4f8e7800e"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "41933984c0643aff52e919780a016d8aa81caed98fdba1a695df384561a534a1"
+        "972f231f6de93d57f85a081df828fb5e20a9aa6d268889df8e505c4c06b3c5ee"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "9006ecf26b4936ae6bf5e1e00694cae77dbf9a88f095e105a4e53d2b759c879c"
+        "2744bbc0d9f87472b40a989c87e9854bf64905b2ae3146fd92824fbf4fe42d7c"
     ],
     [
         [
@@ -1481,7 +1481,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "8e1ced25112b6611709f8f9193ae6d65b442047aaf4eb58c51341cae40801718"
+        "3a4cc89963156816c97146c85158ee34e4599151143a06b75a4473779e833423"
     ],
     [
         [

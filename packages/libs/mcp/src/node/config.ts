@@ -11,6 +11,7 @@ export type McpPrincipal = {
   clientId: string;
   clientName: string;
   scopes: string[];
+  requireConfirmation: boolean;
 };
 
 /**
@@ -25,6 +26,8 @@ export type McpCallContext = {
     /** The client's CIMD URL: its verified identity. */
     clientId: string;
     clientName: string;
+    /** Whether destructive tools wait for the user's approval on this connection. */
+    requireConfirmation: boolean;
   };
 };
 
@@ -43,6 +46,8 @@ export type McpOperation<Args = never, Result = unknown, User = unknown> = (
   args: Args,
   context: McpOperationContext<User>,
 ) => Promise<Result>;
+
+export type McpDescribeResult = { title: string; details?: string };
 
 export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
 
@@ -65,6 +70,24 @@ export type McpToolDefinition<
   readOnly?: boolean;
   idempotent?: boolean;
   openWorld?: boolean;
+  /**
+   * Marks the tool `destructiveHint` without the confirm flow: clients may ask
+   * the user first, but the server doesn't make it wait. Ignored when
+   * `destructive` is set.
+   */
+  destructiveHint?: boolean;
+  /**
+   * Destructive tools wait for the user to approve them in the app, unless the
+   * connection turned confirmations off. `describe` writes what the confirm page shows.
+   */
+  destructive?:
+    | boolean
+    | {
+        describe?: (
+          args: z.infer<Input>,
+          context: McpOperationContext<User>,
+        ) => Promise<McpDescribeResult> | McpDescribeResult;
+      };
   /**
    * The operation the tool runs, called with the args parsed with `input` and
    * `{ user, mcp }`. Its result goes to the model as JSON, parsed with
@@ -93,7 +116,7 @@ export function defineMcpTool<
 }
 
 /**
- * `defineMcpTool` with the user type fixed, so operations get a
+ * `defineMcpTool` with the user type fixed, so operations and `describe` get a
  * typed `context.user` without annotating every tool:
  * `const defineTool = defineMcpToolFor<AuthUser>()`.
  */
@@ -124,10 +147,12 @@ export type McpServerConfig<User = unknown> = {
   urls: {
     /** Where the server runs, e.g. http://localhost:3001. The OAuth issuer and MCP resource live here. */
     serverUrl: string;
-    /** Where the client runs, e.g. http://localhost:3000. The consent page lives here. */
+    /** Where the client runs, e.g. http://localhost:3000. The consent and confirm pages live here. */
     frontendUrl: string;
     /** The consent page's path. It is also the OAuth authorization endpoint. */
     consentPath: string;
+    /** Builds the confirm page's path for a pending action. Required when a tool is destructive. */
+    confirmPath?: (actionId: string) => string;
     /** Defaults to "/mcp". */
     mcpPath?: string;
   };
@@ -157,5 +182,5 @@ export type McpLogEntry = {
   userId: string;
   connectionId: string;
   durationMs: number;
-  outcome: "ok" | "error";
+  outcome: "ok" | "error" | "confirmation_required";
 };

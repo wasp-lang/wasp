@@ -8,7 +8,7 @@ import {
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
 import { toggleScope } from "../scopes";
-import type { ScopeView } from "../views";
+import type { PendingActionView, ScopeView } from "../views";
 import { type Loadable, type McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
@@ -180,7 +180,40 @@ function ScopeChecklist({
 export type McpComponentsOptions = McpHooks & {
   /** The URL users add to their agent, shown on the connections page. */
   mcpServerUrl: string;
+  /** Whether any tool waits for approval, which is when "Ask me before…" means something. */
+  hasDestructiveTools: boolean;
 };
+
+/** On means the agent's destructive tool calls wait for the user's approval. */
+function ConfirmationToggle({
+  checked,
+  onChange,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={clsx("wasp-mcp-require-confirmation", styles.checkboxOption)}
+    >
+      <input
+        type="checkbox"
+        className={styles.checkbox}
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span>
+        Ask me before it does anything that can't be undone
+        <span className={styles.hint}>
+          Like deleting something. You approve each one in this app.
+        </span>
+      </span>
+    </label>
+  );
+}
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 
@@ -188,7 +221,9 @@ const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
 export function createMcpComponents({
   useMcpConsent,
   useMcpConnections,
+  useMcpConfirmAction,
   mcpServerUrl,
+  hasDestructiveTools,
 }: McpComponentsOptions) {
   /**
    * The consent screen agents send users to. Render it on the page that
@@ -232,6 +267,13 @@ export function createMcpComponents({
                 legend="Allow it to:"
               />
             )}
+            {hasDestructiveTools && (
+              <ConfirmationToggle
+                checked={consent.requireConfirmation}
+                onChange={consent.setRequireConfirmation}
+                disabled={consent.submitting}
+              />
+            )}
             <p className={styles.muted}>
               Only allow agents you trust. You can change this or disconnect it
               at any time.
@@ -270,6 +312,7 @@ export function createMcpComponents({
       busy,
       changeError,
       updateScopes,
+      updateRequireConfirmation,
       revoke,
     } = useMcpConnections();
 
@@ -336,6 +379,18 @@ export function createMcpComponents({
                               legend={`What ${connection.clientName} can do`}
                             />
                           )}
+                          {hasDestructiveTools && (
+                            <ConfirmationToggle
+                              checked={connection.requireConfirmation}
+                              onChange={(requireConfirmation) =>
+                                updateRequireConfirmation(
+                                  connection.clientId,
+                                  requireConfirmation,
+                                )
+                              }
+                              disabled={isBusy}
+                            />
+                          )}
                         </div>
                         <button
                           type="button"
@@ -361,5 +416,137 @@ export function createMcpComponents({
     );
   }
 
-  return { McpConsentForm, McpConnections };
+  /**
+   * The page where users approve or deny a destructive tool call. Render it
+   * on the page that `app.mcp.confirmRoute` points to; it reads the action
+   * from the URL. Approving runs the tool right away, once.
+   */
+  function McpConfirmAction({ logo, appearance }: McpCustomizationOptions) {
+    const confirm = useMcpConfirmAction();
+
+    return (
+      <Shell
+        className="wasp-mcp-confirm"
+        logo={logo}
+        appearance={appearance}
+        state={confirm.action}
+        loadingText="Loading the request…"
+        errorTitle="Can't show this request"
+      >
+        {(action) => (
+          <ConfirmBody
+            action={action}
+            submitting={confirm.submitting}
+            submitError={confirm.submitError}
+            onApprove={confirm.approve}
+            onDeny={confirm.deny}
+          />
+        )}
+      </Shell>
+    );
+  }
+
+  return { McpConsentForm, McpConnections, McpConfirmAction };
+}
+
+function ConfirmBody({
+  action,
+  submitting,
+  submitError,
+  onApprove,
+  onDeny,
+}: {
+  action: PendingActionView;
+  submitting: boolean;
+  submitError: string | null;
+  onApprove: () => void;
+  onDeny: () => void;
+}) {
+  const summary = (
+    <div className={clsx("wasp-mcp-confirm-summary", styles.panel)}>
+      <strong>{action.summary.title}</strong>
+      {action.summary.details && (
+        <span className={styles.muted}>{action.summary.details}</span>
+      )}
+    </div>
+  );
+
+  if (action.status === "pending") {
+    return (
+      <>
+        <h2 className={styles.title}>Approve this action?</h2>
+        <p className={styles.text}>
+          An agent connected to your account wants to do something that can't be
+          undone:
+        </p>
+        {summary}
+        <p className={styles.muted}>Requested by:</p>
+        <ClientPanel
+          className="wasp-mcp-confirm-client"
+          name={action.clientName}
+          host={action.clientHost}
+        />
+        <p className={styles.muted}>
+          Nothing happens unless you approve. This request expires at{" "}
+          {new Date(action.expiresAt).toLocaleTimeString()}.
+        </p>
+        {submitError && (
+          <FormMessageError role="alert">{submitError}</FormMessageError>
+        )}
+        <DecisionButtons
+          classPrefix="wasp-mcp-confirm"
+          approveLabel="Approve"
+          disabled={submitting}
+          onApprove={onApprove}
+          onDeny={onDeny}
+        />
+      </>
+    );
+  }
+
+  const outcome = outcomeMessage(action);
+  return (
+    <>
+      <h2 className={styles.title}>{outcome.title}</h2>
+      {summary}
+      {outcome.error ? (
+        <FormMessageError role="alert">{outcome.text}</FormMessageError>
+      ) : (
+        <p className={styles.text}>{outcome.text}</p>
+      )}
+    </>
+  );
+}
+
+function outcomeMessage(action: PendingActionView): {
+  title: string;
+  text: string;
+  error: boolean;
+} {
+  switch (action.status) {
+    case "approved":
+      return action.outcome && !action.outcome.ok
+        ? {
+            title: "Approved, but it failed",
+            text: action.outcome.error.message,
+            error: true,
+          }
+        : {
+            title: "Approved",
+            text: "Done. The agent will see the result.",
+            error: false,
+          };
+    case "denied":
+      return {
+        title: "Denied",
+        text: "Nothing was done. The agent will be told.",
+        error: false,
+      };
+    default:
+      return {
+        title: "Expired",
+        text: "This request expired, so nothing was done.",
+        error: false,
+      };
+  }
 }

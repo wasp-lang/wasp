@@ -13,10 +13,11 @@ import ShellCommands
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile)
 
--- | An app with the experimental MCP feature: `app.mcp` with scopes and
--- initialScopes, tools from `expose.mcp` on queries and actions, and an
--- MCP-only query (`expose.client: false`). Wasp adds the MCP models to the
--- Prisma schema.
+-- | An app with the experimental MCP feature: `app.mcp` with scopes,
+-- initialScopes and confirmations; tools from `expose.mcp` on
+-- queries and actions (one destructive, with `describe`), and an MCP-only
+-- query (`expose.client: false`). Wasp adds the MCP
+-- models to the Prisma schema.
 waspMcpSnapshotTest :: SnapshotTest
 waspMcpSnapshotTest =
   makeSnapshotTest
@@ -27,8 +28,10 @@ waspMcpSnapshotTest =
           appendToPrismaFile prismaModels,
           createFileInWaspProjectDir [relfile|src/tasks/schemas.ts|] tasksSchemasFile,
           createFileInWaspProjectDir [relfile|src/tasks/operations.ts|] tasksOperationsFile,
+          createFileInWaspProjectDir [relfile|src/tasks/describe.ts|] tasksDescribeFile,
           createFileInWaspProjectDir [relfile|src/mcp/ConnectPage.tsx|] connectPageFile,
           createFileInWaspProjectDir [relfile|src/mcp/ConnectionsPage.tsx|] connectionsPageFile,
+          createFileInWaspProjectDir [relfile|src/mcp/ConfirmPage.tsx|] confirmPageFile,
           createFileInWaspProjectDir [relfile|src/auth/AuthPages.tsx|] authPagesFile,
           waspCliCompile
         ]
@@ -40,8 +43,10 @@ waspMcpSnapshotTest =
         import { action, app, page, query, route } from "@wasp/spec";
         import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
         import { ConnectionsPage } from "./src/mcp/ConnectionsPage" with { type: "ref" };
+        import { ConfirmPage } from "./src/mcp/ConfirmPage" with { type: "ref" };
         import { LoginPage, SignupPage } from "./src/auth/AuthPages" with { type: "ref" };
         import { MainPage } from "./src/MainPage" with { type: "ref" };
+        import { describeDeleteTask } from "./src/tasks/describe" with { type: "ref" };
         import {
           createTask,
           deleteTask,
@@ -70,6 +75,7 @@ waspMcpSnapshotTest =
             instructions:
               "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
             consentRoute: "McpConsentRoute",
+            confirmRoute: "McpConfirmRoute",
             scopes: {
               "tasks:read": { label: "View your tasks" },
               "tasks:write": {
@@ -91,6 +97,11 @@ waspMcpSnapshotTest =
               "/connect",
               page(ConnectPage, { authRequired: true }),
             ),
+            route(
+              "McpConfirmRoute",
+              "/confirm",
+              page(ConfirmPage, { authRequired: true }),
+            ),
             action(deleteTask, {
               entities: ["Task"],
               expose: {
@@ -98,6 +109,7 @@ waspMcpSnapshotTest =
                   description: "Deletes one of the user's tasks for good.",
                   input: deleteTaskInput,
                   scope: "tasks:write",
+                  destructive: { describe: describeDeleteTask },
                 },
               },
             }),
@@ -278,6 +290,30 @@ waspMcpSnapshotTest =
         };
       |]
 
+    tasksDescribeFile :: T.Text
+    tasksDescribeFile =
+      [trimming|
+        import { prisma } from "wasp/server";
+        import type { McpDescribeFn } from "wasp/server/mcp";
+        import type { DeleteTaskInput } from "./schemas";
+
+        /** What the confirm page shows for delete_task. */
+        export const describeDeleteTask: McpDescribeFn<DeleteTaskInput> = async (
+          { id },
+          { user },
+        ) => {
+          const task = await prisma.task.findFirst({
+            where: { id, userId: user.id },
+          });
+          return {
+            title: task
+              ? "Delete the task \"" + task.description + "\""
+              : "Delete task " + id,
+            details: "This can't be undone.",
+          };
+        };
+      |]
+
     connectPageFile :: T.Text
     connectPageFile =
       [trimming|
@@ -295,6 +331,16 @@ waspMcpSnapshotTest =
 
         export function ConnectionsPage() {
           return <McpConnections />;
+        }
+      |]
+
+    confirmPageFile :: T.Text
+    confirmPageFile =
+      [trimming|
+        import { McpConfirmAction } from "wasp/client/mcp";
+
+        export function ConfirmPage() {
+          return <McpConfirmAction />;
         }
       |]
 

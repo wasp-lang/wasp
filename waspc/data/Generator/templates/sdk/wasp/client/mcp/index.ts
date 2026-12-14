@@ -22,23 +22,28 @@ const mcpHooks = createMcpHooks({ call })
 /**
  * - `useMcpConsent`: the consent logic, to build your own consent page.
  * - `useMcpConnections`: the connections logic, to build your own connections page.
+ * - `useMcpConfirmAction`: the approval logic, to build your own confirm page.
  */
-export const { useMcpConsent, useMcpConnections } = mcpHooks
+export const { useMcpConsent, useMcpConnections, useMcpConfirmAction } = mcpHooks
 
 // PUBLIC API (experimental)
 /**
  * - `McpConsentForm`: the consent screen, on the page `app.mcp.consentRoute` points to.
  * - `McpConnections`: the user's connected agents, and the URL to connect one.
+ * - `McpConfirmAction`: approving a destructive tool call, on the page
+ *   `app.mcp.confirmRoute` points to.
  *
  * They take the same `logo` and `appearance` as the auth forms.
  */
-export const { McpConsentForm, McpConnections } = createMcpComponents({
+export const { McpConsentForm, McpConnections, McpConfirmAction } = createMcpComponents({
   ...mcpHooks,
   mcpServerUrl,
+  hasDestructiveTools: {= hasDestructiveTools =},
 })
 
 // PUBLIC API (experimental)
 export type {
+  McpConfirmActionState,
   McpConnectionsState,
   McpConsent,
   McpCustomizationOptions,

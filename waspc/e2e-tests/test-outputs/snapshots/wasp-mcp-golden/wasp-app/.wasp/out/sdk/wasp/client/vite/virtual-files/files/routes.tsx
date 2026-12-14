@@ -58,6 +58,16 @@ const routesMapping = {
       }
     },
   },
+  McpConfirmRoute: {
+    lazy: async () => {
+      const Component = await import("./src/mcp/ConfirmPage").then(m => m.ConfirmPage);
+
+      return {
+        Component:
+          createAuthRequiredPage(Component),
+      }
+    },
+  },
   ConnectionsRoute: {
     lazy: async () => {
       const Component = await import("./src/mcp/ConnectionsPage").then(m => m.ConnectionsPage);

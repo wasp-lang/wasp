@@ -20,6 +20,7 @@ import { getTasksInput as _waspMcpInput_getTasks } from "../../../../../src/task
 import { tasksOut as _waspMcpOutput_getTasks } from "../../../../../src/tasks/schemas"
 import { getTasksInput as _waspMcpInput_getTaskStats } from "../../../../../src/tasks/schemas"
 import { deleteTaskInput as _waspMcpInput_deleteTask } from "../../../../../src/tasks/schemas"
+import { describeDeleteTask as _waspMcpDescribe_deleteTask } from "../../../../../src/tasks/describe"
 import { createTaskInput as _waspMcpInput_createTask } from "../../../../../src/tasks/schemas"
 import { taskOut as _waspMcpOutput_createTask } from "../../../../../src/tasks/schemas"
 
@@ -53,6 +54,8 @@ const tools = [
     readOnly: true,
     idempotent: false,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: false,
     operation: (args, context) =>
       (getTasks as unknown as ToolOperation)(args, context),
   }),
@@ -63,6 +66,8 @@ const tools = [
     readOnly: true,
     idempotent: true,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: false,
     operation: (args, context) =>
       (getTaskStats as unknown as ToolOperation)(args, context),
   }),
@@ -74,6 +79,12 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: {
+      // Writes what the confirm page shows.
+      describe: (args, context) =>
+        _waspMcpDescribe_deleteTask(args, context),
+    },
     operation: (args, context) =>
       (deleteTask as unknown as ToolOperation)(args, context),
   }),
@@ -86,6 +97,8 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    // Destructive tools wait for the user's approval on the confirm page.
+    destructive: false,
     operation: (args, context) =>
       (createTask as unknown as ToolOperation)(args, context),
   }),
@@ -104,8 +117,10 @@ export const mcp = createWaspMcp<AuthUser>({
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
     consentPath: "/connect",
+    confirmPath: (actionId) =>
+      "/confirm" + '?action=' + encodeURIComponent(actionId),
   },
-  // The McpConnection model Wasp adds to the Prisma schema.
+  // The McpConnection and McpPendingAction models Wasp adds to the Prisma schema.
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => Number(userId),
   }),
