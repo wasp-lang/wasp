@@ -82,3 +82,69 @@ If the search returns no results, it means you aren't using this feature and the
 ### 5. Enjoy your updated Wasp app
 
 That's it!
+
+## Updating to 0.20.3 {#updating-to-0-20-3}
+
+Wasp 0.20.3 fixes two security vulnerabilities: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). We recommend that you update as soon as possible.
+
+### 1. Install Wasp 0.20.3
+
+If you installed Wasp with the installer script, run:
+
+```sh
+curl -sSL https://get.wasp.sh/installer.sh | sh -s -- -v 0.20.3
+```
+
+If you installed Wasp through npm, run:
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.20.3
+```
+
+If your app's Wasp file already asks for version `^0.20.0`, you don't need to change it.
+
+### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](../data-model/crud), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      user: { connect: { id: user.id } },
+    })
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      // highlight-next-line
+      userId: user.id,
+    })
+    ```
+  </TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](../data-model/crud).
+
+### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory explains which apps are affected.
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** you deploy the updated app:
+
+1. Delete all rows from the `Session` table in your production database:
+
+    ```sql
+    DELETE FROM "Session";
+    ```
+
+    All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
