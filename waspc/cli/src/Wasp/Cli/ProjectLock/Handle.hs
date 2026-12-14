@@ -65,7 +65,7 @@ acquireProjectLock waspProjectDir initialWatcherStatus = do
     Left () -> Left <$> readProjectLockData lockFilePath
   where
     lockFilePath = waspProjectDir </> projectLockFileInWaspProjectDir
-    tenMilliseconds = 10_000
+    tenMilliseconds = 10000
     maxLockRetries = 5
 
     tryAcquireOnce :: IO (Either () ProjectLock)
