@@ -21,4 +21,4 @@ getEnabledEmailProvidersJson emailSender =
         ("isDummyProviderEnabled", AS.App.EmailSender.Dummy)
       ]
     makeProviderJson (key, name) = key .= (enabledEmailSenderName == name)
-    enabledEmailSenderName = AS.App.EmailSender.provider emailSender
+    enabledEmailSenderName = emailSender.provider

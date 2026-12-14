@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedRecordDot #-}
-
 module Wasp.Project.WaspFile.TypeScript
   ( analyzeWaspTsFile,
   )

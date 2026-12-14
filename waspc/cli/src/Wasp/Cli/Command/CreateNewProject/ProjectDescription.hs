@@ -27,7 +27,7 @@ import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir, throwProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates
   ( StarterTemplate,
     findTemplateByString,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 import Wasp.Cli.Console.Prompter (Prompter)
 import qualified Wasp.Cli.Console.Prompter as Prompter
@@ -47,7 +47,7 @@ data NewProjectDescription = NewProjectDescription
 
 getAbsWaspProjectDir :: NewProjectDescription -> Path' Abs (Dir WaspProjectDir)
 getAbsWaspProjectDir (NewProjectDescription {absTemplateOutputDir, template}) =
-  absTemplateOutputDir </> waspProjectDirFromTemplateOutputDir template
+  absTemplateOutputDir </> getWaspProjectDirFromTemplateOutputDir template
 
 newtype NewProjectName = NewProjectName String
 
@@ -75,7 +75,7 @@ instance Show NewProjectAppName where
     - Template name is required, we ask the user to choose from available templates.
 -}
 obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg} starterTemplates packageManager = do
+obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templateName = templateNameArg} starterTemplates packageManager = do
   (projectName, appName, template) <- case projectNameArg of
     Just projectName -> obtainArgumentsFromCliCall projectName
     Nothing -> obtainArgumentsInteractively
