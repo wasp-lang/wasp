@@ -70,6 +70,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 ### 🔧 Small improvements
 
+- `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))
 - `useQuery` no longer retries Queries that fail with a `4xx` status code (other than `408` and `429`), so client errors show up right away. ([#5131](https://github.com/wasp-lang/wasp/pull/5131))
@@ -91,6 +92,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 - Upgraded internal `nodemailer` to v10 and `@sendgrid/mail` to v8, and raised the minimum versions of `socket.io`, `socket.io-client`, `zod`, `rollup`, `oslo` and `cookie-parser`, so Wasp apps install those packages' security fixes. ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
+- `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 
 ### 📖 Documentation
 
