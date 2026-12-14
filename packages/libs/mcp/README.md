@@ -3,11 +3,11 @@
 The runtime for Wasp's experimental MCP feature (see [`MCP-FEAT-PLAN.md`](../../../MCP-FEAT-PLAN.md)): it turns a list of tools into an MCP server that agents log in to with OAuth.
 
 - **MCP server**: stateless Streamable HTTP on the MCP TypeScript SDK v2, serving both protocol eras. Zod input and output schemas, annotations, server instructions, a built-in `whoami` tool, and errors mapped to codes with next steps (anything with a `statusCode`, like Wasp's `HttpError`, keeps its message).
-- **OAuth for MCP clients**: an authorization server using Client ID Metadata Documents (no client registration), PKCE, sealed (never stored) codes and tokens, rotating refresh tokens with reuse detection, and one connection per authorization, checked on every request.
+- **OAuth for MCP clients**: an authorization server using Client ID Metadata Documents (no client registration), PKCE, sealed (never stored) codes and tokens, rotating refresh tokens with reuse detection, one connection per authorization, and per-connection scopes checked on every request. Tools whose scope wasn't granted either stay listed and answer `403 insufficient_scope` (step-up) or are hidden.
 
 ## What's inside
 
-- `index` (`@wasp/lib-mcp`): view types and `McpAppEndpoints` (what the pages call), usable anywhere.
+- `index` (`@wasp/lib-mcp`): scope helpers, view types, and `McpAppEndpoints` (what the pages call), usable anywhere.
 - `node` (`@wasp/lib-mcp/node`): `createWaspMcp(config)`, `defineMcpTool` / `defineMcpToolFor<User>()` (a tool calls an operation-shaped `operation(args, { user, mcp })`; its result isn't filtered by `output`), the stores (`createPrismaStore(prisma)` over the models Wasp adds to the schema, `createMemoryStore`; codes and tokens are sealed with `secret`, never stored), and the error classes.
 - `browser` (`@wasp/lib-mcp/browser`): `createMcpComponents({ call })`, the consent component (React, styled with a CSS module on the auth forms' variables).
 

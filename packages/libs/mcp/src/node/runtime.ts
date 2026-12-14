@@ -1,6 +1,7 @@
 // The config, resolved once: defaults filled in, URLs built, tools indexed.
 // Every module takes a Runtime instead of the raw config.
 import { z } from "zod";
+import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpServerConfig } from "./config";
 import { deriveKey } from "./crypto";
 import type { ClientMetadata } from "./oauth/cimd";
@@ -49,7 +50,7 @@ function assertJsonSchemas(tool: AnyMcpTool<any>) {
 
 /**
  * The config is generated from a Wasp app that `wasp compile` validated
- * (Valid/Mcp.hs: tool names; env.ts: the secret), so
+ * (Valid/Mcp.hs: tool names, scopes; env.ts: the secret), so
  * only what needs the runtime's zod is checked here.
  */
 export function createRuntime<User>(config: McpServerConfig<User>) {
@@ -76,8 +77,14 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
       string,
       { metadata: ClientMetadata; fetchedAt: Date }
     >(),
+    scopes: config.scopes,
     tools,
     now: config.now ?? (() => new Date()),
+    insufficientScope: config.insufficientScope ?? "stepUp",
+    initialScopes: expandScopes(
+      config.scopes,
+      config.initialScopes ?? Object.keys(config.scopes),
+    ),
     urls: {
       issuer: serverUrl,
       frontendUrl,

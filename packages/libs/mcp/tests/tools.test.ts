@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { defineMcpTool } from "../src/node";
-import { createTestApp, type TestApp } from "./helpers";
+import { createTestApp, SERVER_URL, type TestApp } from "./helpers";
 
 let open: { close: () => Promise<void> }[] = [];
 afterEach(async () => {
@@ -9,8 +9,11 @@ afterEach(async () => {
   open = [];
 });
 
-async function connected(app: TestApp) {
-  const { access_token } = await app.authorize("u1");
+async function connected(
+  app: TestApp,
+  opts: Parameters<TestApp["authorize"]>[1] = {},
+) {
+  const { access_token } = await app.authorize("u1", opts);
   const conn = await app.connect(access_token);
   open.push(conn);
   return { ...conn, access_token };
@@ -102,7 +105,7 @@ describe("tools", () => {
         }),
       ],
     });
-    const { call } = await connected(app);
+    const { call } = await connected(app, { scopes: ["notes:write"] });
     await call("inspect", { n: 1 });
     expect(seen).toEqual([
       {
@@ -110,6 +113,8 @@ describe("tools", () => {
         context: {
           user: { id: "u1", username: "alice" },
           mcp: {
+            // Implied scopes are expanded.
+            scopes: ["notes:read", "notes:write"],
             connection: {
               id: expect.any(String),
               clientId: "https://client.example/oauth/metadata.json",
@@ -205,10 +210,13 @@ describe("tools", () => {
     expect(() => tool(z.object({ at: z.iso.datetime() }))).not.toThrow();
   });
 
-  it("whoami reports the user", async () => {
-    const { call } = await connected(createTestApp());
+  it("whoami reports the user and scopes", async () => {
+    const { call } = await connected(createTestApp(), {
+      scopes: ["notes:read"],
+    });
     expect((await call("whoami")).structuredContent).toEqual({
       user: { id: "u1", username: "alice" },
+      scopes: ["notes:read"],
       client: {
         id: "https://client.example/oauth/metadata.json",
         name: "Test Client",
@@ -246,5 +254,57 @@ describe("tools", () => {
     const result = await call("create_note", { text: "" });
     expect(result.isError).toBe(true);
     expect(app.notes).toEqual([]);
+  });
+});
+
+describe("insufficient scope", () => {
+  it("step-up (default): lists the tool, and answers a call with 403 insufficient_scope", async () => {
+    const app = createTestApp();
+    const { toolNames, access_token } = await connected(app, {
+      scopes: ["notes:read"],
+    });
+    expect(await toolNames()).toContain("create_note");
+
+    const res = await app.rawCall(access_token, "create_note", { text: "hi" });
+    expect(res.status).toBe(403);
+    const challenge = res.headers.get("WWW-Authenticate")!;
+    expect(challenge).toContain('error="insufficient_scope"');
+    // What's granted plus what's missing, so re-consent keeps the other tools.
+    expect(challenge).toContain('scope="notes:read notes:write"');
+    expect(challenge).toContain(
+      `resource_metadata="${SERVER_URL}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    expect(app.notes).toEqual([]);
+  });
+
+  it("hide: leaves the tool out of the list, and a call can't run it", async () => {
+    const app = createTestApp({ insufficientScope: "hide" });
+    const { toolNames, call } = await connected(app, {
+      scopes: ["notes:read"],
+    });
+    expect(await toolNames()).toEqual(["explode", "list_notes", "whoami"]);
+    const result = await call("create_note", { text: "hi" }).catch(
+      (e: Error) => ({ isError: true, error: e.message }),
+    );
+    expect(result.isError).toBe(true);
+    expect(app.notes).toEqual([]);
+  });
+
+  it("a tool can override the server's choice", async () => {
+    const app = createTestApp({
+      insufficientScope: "hide",
+      tools: [
+        defineMcpTool({
+          name: "create_note",
+          description: "Creates a note.",
+          input: z.object({ text: z.string() }),
+          scope: "notes:write",
+          insufficientScope: "stepUp",
+          operation: async () => ({}),
+        }),
+      ],
+    });
+    const { toolNames } = await connected(app, { scopes: ["notes:read"] });
+    expect(await toolNames()).toEqual(["create_note", "whoami"]);
   });
 });

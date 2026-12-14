@@ -30,6 +30,11 @@
   color: var(--color-gray700);
 }
 
+.hint {
+  composes: text muted;
+  display: block;
+}
+
 .panel {
   border: 1px solid var(--color-gray500);
   border-radius: 0.375rem;
@@ -66,4 +71,32 @@
   display: flex;
   justify-content: center;
   width: 100%;
+}
+
+.checkboxList {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.legend {
+  composes: text;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.checkboxOption {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.checkbox {
+  margin-top: 0.2rem;
+  accent-color: var(--color-brand);
 }

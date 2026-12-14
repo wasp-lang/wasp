@@ -19,6 +19,9 @@ import { CreateTaskInput as _waspMcpInput_createTask } from "../../../../../src/
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+/** The scopes users can grant a client (`app.mcp.scopes`), in declaration order. */
+const mcpScopes = {}
+
 // An operation as a tool calls it. In the server build, `wasp/server/operations`
 // only knows operations as `Payload` in and out (their own types come from the
 // user's code), so the tool's schemas can't be checked against them here. The
@@ -57,6 +60,7 @@ export const mcp = createWaspMcp<AuthUser>({
   name: "KitchenSink",
   title: "Wasp Kitchen Sink",
   instructions: "Kitchen Sink keeps tasks. Use get_tasks first.",
+  scopes: mcpScopes,
   whoami: true,
   tools,
   urls: {

@@ -7,6 +7,8 @@ import {
   type CustomizationOptions,
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
+import { toggleScope } from "../scopes";
+import type { ScopeView } from "../views";
 import { type Loadable, type McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
@@ -81,12 +83,14 @@ function DecisionButtons({
   classPrefix,
   approveLabel,
   disabled,
+  approveDisabled,
   onApprove,
   onDeny,
 }: {
   classPrefix: string;
   approveLabel: string;
   disabled: boolean;
+  approveDisabled?: boolean;
   onApprove: () => void;
   onDeny: () => void;
 }) {
@@ -103,12 +107,73 @@ function DecisionButtons({
       <SubmitButton
         type="button"
         className={`${classPrefix}-approve`}
-        disabled={disabled}
+        disabled={disabled || approveDisabled}
         onClick={onApprove}
       >
         {approveLabel}
       </SubmitButton>
     </div>
+  );
+}
+
+const toDefinitions = (scopes: ScopeView[]) =>
+  Object.fromEntries(
+    scopes.map((s) => [s.scope, { label: s.label, implies: s.implies }]),
+  );
+
+/**
+ * One checkbox per scope. Ticking a scope ticks what it implies; unticking one
+ * unticks the scopes that imply it.
+ */
+function ScopeChecklist({
+  scopes,
+  selected,
+  onChange,
+  disabled,
+  legend,
+}: {
+  scopes: ScopeView[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  disabled?: boolean;
+  legend: string;
+}) {
+  const definitions = React.useMemo(() => toDefinitions(scopes), [scopes]);
+  return (
+    <fieldset
+      className={clsx("wasp-mcp-scopes", styles.checkboxList)}
+      disabled={disabled}
+    >
+      <legend className={styles.legend}>{legend}</legend>
+      {scopes.map((scope) => (
+        <label
+          key={scope.scope}
+          className={clsx("wasp-mcp-scope", styles.checkboxOption)}
+        >
+          <input
+            type="checkbox"
+            className={styles.checkbox}
+            checked={selected.includes(scope.scope)}
+            onChange={(e) =>
+              onChange(
+                toggleScope(
+                  definitions,
+                  selected,
+                  scope.scope,
+                  e.target.checked,
+                ),
+              )
+            }
+          />
+          <span>
+            {scope.label}
+            {scope.description && (
+              <span className={styles.hint}>{scope.description}</span>
+            )}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -147,6 +212,15 @@ export function createMcpComponents({ useMcpConsent }: McpHooks) {
               It will be able to use {appName ?? "your account"} as you, through
               the tools this app makes available to agents.
             </p>
+            {request.scopes.length > 0 && (
+              <ScopeChecklist
+                scopes={request.scopes}
+                selected={consent.selectedScopes}
+                onChange={consent.setSelectedScopes}
+                disabled={consent.submitting}
+                legend="Allow it to:"
+              />
+            )}
             <p className={styles.muted}>Only allow agents you trust.</p>
             {consent.submitError && (
               <FormMessageError role="alert">
@@ -157,6 +231,10 @@ export function createMcpComponents({ useMcpConsent }: McpHooks) {
               classPrefix="wasp-mcp-consent"
               approveLabel="Allow"
               disabled={consent.submitting}
+              // With scopes, allowing nothing would connect an agent that can't do anything.
+              approveDisabled={
+                request.scopes.length > 0 && consent.selectedScopes.length === 0
+              }
               onApprove={consent.approve}
               onDeny={consent.deny}
             />

@@ -12,6 +12,7 @@ import {
 import type { Runtime } from "./runtime";
 
 const query = z.string();
+const scopes = z.array(z.string());
 
 const AUTHORIZE_PARAMS = [
   "response_type",
@@ -20,6 +21,7 @@ const AUTHORIZE_PARAMS = [
   "code_challenge",
   "code_challenge_method",
   "state",
+  "scope",
   "resource",
 ] as const satisfies readonly (keyof AuthorizeParams)[];
 
@@ -43,14 +45,19 @@ type Handlers = {
 
 export function createAppEndpoints(rt: Runtime): Handlers {
   return {
-    "authorize/describe": (_userId, body) => {
+    "authorize/describe": (userId, body) => {
       const b = parse(z.object({ query }), body);
-      return describeAuthorizeRequest(rt, parseAuthorizeParams(b.query));
+      return describeAuthorizeRequest(
+        rt,
+        userId,
+        parseAuthorizeParams(b.query),
+      );
     },
     "authorize/approve": (userId, body) => {
-      const b = parse(z.object({ query }), body);
+      const b = parse(z.object({ query, scopes }), body);
       return approveAuthorization(rt, userId, {
         params: parseAuthorizeParams(b.query),
+        scopes: b.scopes,
       });
     },
     "authorize/deny": async (_userId, body) => {

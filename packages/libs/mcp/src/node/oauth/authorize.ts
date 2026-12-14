@@ -2,10 +2,12 @@
 // so the request arrives as its query params and is validated again on approve:
 // nothing needs to be stored before the user decides.
 import { randomUUID } from "node:crypto";
+import { expandScopes, normalizeScopes } from "../../scopes";
 import type {
   AuthorizeParams,
   AuthorizeRequestView,
   RedirectableAuthorizeError,
+  ScopeView,
 } from "../../views";
 import { seal } from "../crypto";
 import type { Runtime } from "../runtime";
@@ -13,6 +15,15 @@ import { InvalidClientError, redirectUriMatches, resolveClient } from "./cimd";
 import type { AuthCodePayload } from "./token";
 
 export const CODE_TTL_MS = 60_000;
+
+/** The app's scopes, for the consent checkboxes. */
+const scopeViews = (rt: Runtime): ScopeView[] =>
+  Object.entries(rt.scopes).map(([scope, d]) => ({
+    scope,
+    label: d.label,
+    description: d.description,
+    implies: [...(d.implies ?? [])],
+  }));
 
 type ValidRequest = {
   ok: true;
@@ -23,6 +34,7 @@ type ValidRequest = {
   codeChallenge: string;
   state?: string;
   resource: string;
+  requestedScopes: string[];
 };
 
 export function authorizeRedirect(
@@ -85,6 +97,17 @@ async function validate(
   if (params.code_challenge_method !== "S256")
     return fail("invalid_request", "code_challenge_method must be S256.");
 
+  let requestedScopes: string[];
+  if (params.scope?.trim()) {
+    const requested = params.scope.trim().split(/\s+/);
+    const unknown = requested.filter((s) => !(s in rt.scopes));
+    if (unknown.length)
+      return fail("invalid_scope", `Unknown scope: ${unknown.join(", ")}.`);
+    requestedScopes = expandScopes(rt.scopes, requested);
+  } else {
+    requestedScopes = rt.initialScopes;
+  }
+
   const resource = params.resource
     ? params.resource.replace(/\/+$/, "")
     : rt.urls.mcpResource;
@@ -100,32 +123,47 @@ async function validate(
     codeChallenge: params.code_challenge,
     state: params.state,
     resource,
+    requestedScopes,
   };
 }
 
-/** What the consent page shows: the request. */
+/** What the consent page shows: the request, and this user's newest connection to the client. */
 export async function describeAuthorizeRequest(
   rt: Runtime,
+  userId: string,
   params: AuthorizeParams,
 ): Promise<AuthorizeRequestView | RedirectableAuthorizeError> {
   const req = await validate(rt, params);
   if (!req.ok) return req;
+  const connection = await rt.connections.findActiveConnection(
+    userId,
+    req.clientId,
+  );
   return {
     ok: true,
     clientId: req.clientId,
     clientName: req.clientName,
     clientHost: req.clientHost,
+    scopes: scopeViews(rt),
+    requestedScopes: req.requestedScopes,
+    existingConnection: connection ? { scopes: connection.scopes } : null,
   };
 }
 
 export async function approveAuthorization(
   rt: Runtime,
   userId: string,
-  input: { params: AuthorizeParams },
+  input: {
+    params: AuthorizeParams;
+    scopes: string[];
+  },
 ): Promise<{ redirectTo: string }> {
   const req = await validate(rt, input.params);
   if (!req.ok) return { redirectTo: req.redirectTo };
 
+  // The user may tick more than the client asked for (a client starting
+  // read-only, say), but never undeclared scopes.
+  const scopes = expandScopes(rt.scopes, input.scopes);
   // Sealed, not stored. It carries the id of the connection it creates, so it
   // can be exchanged once (token.ts).
   const payload: AuthCodePayload = {
@@ -135,6 +173,11 @@ export async function approveAuthorization(
     clientName: req.clientName,
     redirectUri: req.redirectUri,
     codeChallenge: req.codeChallenge,
+    scopes,
+    requestedScopes: normalizeScopes(rt.scopes, [
+      ...req.requestedScopes,
+      ...scopes,
+    ]),
     resource: req.resource,
     exp: rt.now().getTime() + CODE_TTL_MS,
   };

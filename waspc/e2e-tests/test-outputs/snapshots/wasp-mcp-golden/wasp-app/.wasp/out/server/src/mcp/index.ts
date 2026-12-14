@@ -25,6 +25,12 @@ import { taskOut as _waspMcpOutput_createTask } from "../../../../../src/tasks/s
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+/** The scopes users can grant a client (`app.mcp.scopes`), in declaration order. */
+const mcpScopes = {
+  "tasks:read": {"label":"View your tasks"},
+  "tasks:write": {"description":"Including marking them done.","implies":["tasks:read"],"label":"Add and change your tasks"},
+}
+
 // An operation as a tool calls it. In the server build, `wasp/server/operations`
 // only knows operations as `Payload` in and out (their own types come from the
 // user's code), so the tool's schemas can't be checked against them here. The
@@ -40,6 +46,7 @@ const tools = [
   defineTool({
     name: "list_tasks",
     title: "List tasks",
+    scope: "tasks:read",
     description: "Lists the user's tasks, newest first. Pass `done` to filter by status.",
     input: _waspMcpInput_getTasks,
     output: _waspMcpOutput_getTasks,
@@ -61,6 +68,7 @@ const tools = [
   }),
   defineTool({
     name: "delete_task",
+    scope: "tasks:write",
     description: "Deletes one of the user's tasks for good.",
     input: _waspMcpInput_deleteTask,
     readOnly: false,
@@ -71,6 +79,7 @@ const tools = [
   }),
   defineTool({
     name: "create_task",
+    scope: "tasks:write",
     description: "Adds a task to the user's list and returns it.",
     input: _waspMcpInput_createTask,
     output: _waspMcpOutput_createTask,
@@ -86,6 +95,9 @@ export const mcp = createWaspMcp<AuthUser>({
   name: "waspApp",
   title: "wasp-app",
   instructions: "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
+  scopes: mcpScopes,
+  // What clients ask for when they first connect.
+  initialScopes: ["tasks:read"],
   whoami: true,
   tools,
   urls: {

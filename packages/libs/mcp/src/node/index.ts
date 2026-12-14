@@ -15,6 +15,7 @@ export {
   defineMcpTool,
   defineMcpToolFor,
   type AnyMcpTool,
+  type InsufficientScopeBehavior,
   type McpCallContext,
   type McpLogEntry,
   type McpOperation,

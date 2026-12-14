@@ -1,10 +1,14 @@
 // An McpStore backed by the McpConnection
 // model Wasp adds to the app's Prisma schema (waspc's DbGenerator.Mcp).
+//
+// The models work on every database Wasp supports: lists and JSON are stored
+// as text, because Prisma has no scalar lists or JSON columns on SQLite.
 import type { ConnectionStore, McpStore } from "./store";
 
 /** A Prisma model delegate. The generated client's types differ per app, so they're loose here. */
 export type McpPrismaDelegate = {
   findUnique(args: unknown): Promise<any>;
+  findFirst(args: unknown): Promise<any>;
   create(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
 };
@@ -22,10 +26,15 @@ export type McpPrismaStoreOptions = {
   userIdToDb?: (userId: string) => unknown;
 };
 
+const toList = (value: string): string[] => JSON.parse(value);
+const fromList = (values: string[]): string => JSON.stringify(values);
+
 const connectionFromRow = (row: any) =>
   row && {
     ...row,
     userId: String(row.userId),
+    scopes: toList(row.scopes),
+    requestedScopes: toList(row.requestedScopes),
   };
 
 /** Prisma's error for a unique constraint violation. */
@@ -45,6 +54,14 @@ export function createPrismaStore(
     async getConnection(id) {
       return connectionFromRow(await connection.findUnique({ where: { id } }));
     },
+    async findActiveConnection(userId, clientId) {
+      return connectionFromRow(
+        await connection.findFirst({
+          where: { userId: userIdToDb(userId), clientId, revokedAt: null },
+          orderBy: { createdAt: "desc" },
+        }),
+      );
+    },
     async createConnection(record) {
       try {
         return connectionFromRow(
@@ -52,6 +69,8 @@ export function createPrismaStore(
             data: {
               ...record,
               userId: userIdToDb(record.userId),
+              scopes: fromList(record.scopes),
+              requestedScopes: fromList(record.requestedScopes),
             },
           }),
         );

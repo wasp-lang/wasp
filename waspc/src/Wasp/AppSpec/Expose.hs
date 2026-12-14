@@ -17,6 +17,7 @@ import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
+import Wasp.AppSpec.App.Mcp (InsufficientScope)
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.Util (camelToSnakeCase)
 
@@ -32,6 +33,10 @@ data McpTool = McpTool
   { -- | Defaults to the operation's name in snake_case (see 'getMcpToolName').
     name :: Maybe String,
     title :: Maybe String,
+    -- | The scope (from @app.mcp.scopes@) a connection needs to see and call the tool.
+    scope :: Maybe String,
+    -- | Overrides @app.mcp.insufficientScope@ for this tool.
+    insufficientScope :: Maybe InsufficientScope,
     description :: String,
     -- | A zod object schema for the tool's arguments.
     input :: ExtImport,

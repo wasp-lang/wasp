@@ -73,6 +73,8 @@ export type Expose = {
 export type McpTool = {
   name: Optional<string>;
   title: Optional<string>;
+  scope: Optional<string>;
+  insufficientScope: Optional<McpInsufficientScope>;
   description: string;
   input: ExtImport;
   output: Optional<ExtImport>;
@@ -138,6 +140,19 @@ export type Mcp = {
   instructions: string;
   consentRoute: Ref<"Route">;
   whoami: Optional<boolean>;
+  // A list, so the consent screen keeps the declaration order.
+  scopes: Optional<McpScope[]>;
+  initialScopes: Optional<string[]>;
+  insufficientScope: Optional<McpInsufficientScope>;
+};
+
+export type McpInsufficientScope = "stepUp" | "hide";
+
+export type McpScope = {
+  name: string;
+  label: string;
+  description: Optional<string>;
+  implies: Optional<string[]>;
 };
 
 export type Deployment = {

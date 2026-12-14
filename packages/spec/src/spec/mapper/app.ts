@@ -41,12 +41,36 @@ export function mapAppSpec(
 }
 
 export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
-  const { instructions, consentRoute, whoami } = mcp;
+  const {
+    instructions,
+    consentRoute,
+    whoami,
+    scopes,
+    initialScopes,
+    insufficientScope,
+  } = mcp;
   return {
     instructions,
     consentRoute: ctx.resolveRouteRef(consentRoute),
     whoami,
+    scopes: scopes && mapMcpScopes(scopes),
+    initialScopes,
+    insufficientScope,
   };
+}
+
+export function mapMcpScopes(
+  scopes: Record<string, WaspSpec.McpScope>,
+): AppSpec.McpScope[] {
+  // In declaration order: it's the order of the consent screen's checkboxes.
+  return Object.entries(scopes).map(
+    ([name, { label, description, implies }]) => ({
+      name,
+      label,
+      description,
+      implies: implies && [...implies],
+    }),
+  );
 }
 
 export function mapDeployment(
