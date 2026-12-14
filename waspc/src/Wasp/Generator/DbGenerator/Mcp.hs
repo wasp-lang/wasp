@@ -85,7 +85,7 @@ connectionPslBody userEntity =
     -- The user entity was validated to have an id field.
     userIdField = fromJust $ AS.Entity.getIdField userEntity
     userIdType = T.pack $ show $ Psl.Model._type userIdField
-    userIdFieldName = T.pack $ Psl.Model._name userIdField
+    userIdFieldName = T.pack $ Psl.Model.name userIdField
     userIdNativeTypeAttrs =
-      T.pack $ unwords $ Psl.Generator.Attribute.generateAttribute <$> filter Psl.Attribute.isNativeDbTypeAttr (Psl.Model._attrs userIdField)
+      T.pack $ unwords $ Psl.Generator.Attribute.generateAttribute <$> filter Psl.Attribute.isNativeDbTypeAttr (Psl.Model.attrs userIdField)
     userEntityName = T.pack $ AS.Entity.getName userEntity
