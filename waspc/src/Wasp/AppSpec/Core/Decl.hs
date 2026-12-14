@@ -1,6 +1,3 @@
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.AppSpec.Core.Decl
   ( Decl,
     takeDecls,

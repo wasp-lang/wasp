@@ -21,10 +21,10 @@ import qualified System.FSNotify as FSN
 import qualified System.FilePath as FP
 import Wasp.Cli.Command.Compile (CompileResult (..), compileIO)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Generator.Common as Wasp.Generator
 import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
+import Wasp.Reporter (runTaskWithStatusReport)
 
 data WatcherEvent
   = WatchStarted
@@ -136,7 +136,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
         runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
           compileResult <- liftIO $ compileIO console waspProjectDir outDir
           liftIO $ onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
-          when (isLeft $ _compileOutcome compileResult) $ throwError ()
+          when (isLeft compileResult.compileOutcome) $ throwError ()
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,

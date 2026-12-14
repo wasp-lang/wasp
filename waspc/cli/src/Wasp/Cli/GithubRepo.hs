@@ -6,10 +6,10 @@ import Wasp.Cli.Archive (fetchArchiveAndCopySubdirToDisk)
 import Wasp.Util.Network.HTTP (checkUrlExists)
 
 data GithubRepoRef = GithubRepoRef
-  { _repoOwner :: GithubRepoOwner,
-    _repoName :: GithubRepoName,
+  { repoOwner :: GithubRepoOwner,
+    repoName :: GithubRepoName,
     -- Which point in repo history to download (a branch or commit hash).
-    _repoTagName :: GithubRepoReferenceName
+    repoTagName :: GithubRepoReferenceName
   }
   deriving (Show, Eq)
 
@@ -28,9 +28,9 @@ checkGitHubReleaseExists githubRepoRef =
     getGithubReleaseURL :: GithubRepoRef -> String
     getGithubReleaseURL
       GithubRepoRef
-        { _repoName = repoName,
-          _repoOwner = repoOwner,
-          _repoTagName = repoTagName
+        { repoName,
+          repoOwner,
+          repoTagName
         } =
         intercalate "/" ["https://github.com", repoOwner, repoName, "releases", "tag", repoTagName]
 
@@ -48,9 +48,9 @@ fetchFolderFromGithubReleaseArchiveToDisk githubRepoRef assetName folderInArchiv
     getGithubReleaseArchiveDownloadURL :: GithubRepoRef -> GithubReleaseArchiveName -> String
     getGithubReleaseArchiveDownloadURL
       GithubRepoRef
-        { _repoName = repoName,
-          _repoOwner = repoOwner,
-          _repoTagName = repoTagName
+        { repoName,
+          repoOwner,
+          repoTagName
         }
       assetName' =
         intercalate "/" ["https://github.com", repoOwner, repoName, "releases", "download", repoTagName, assetName']

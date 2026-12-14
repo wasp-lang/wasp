@@ -13,9 +13,9 @@ import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (InteractiveTerminal, PromptInputEnded (..), Shell)
 import qualified Wasp.Cli.Shell as Shell
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import qualified Wasp.Util.TextStyle as TextStyle

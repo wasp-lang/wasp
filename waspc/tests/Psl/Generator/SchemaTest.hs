@@ -1,4 +1,3 @@
-{-# LANGUAGE ScopedTypeVariables #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 module Psl.Generator.SchemaTest where
@@ -72,10 +71,10 @@ instance Arbitrary Psl.Model.Field where
     attrs <- scale (const 5) arbitrary
     return $
       Psl.Model.Field
-        { Psl.Model._name = name,
+        { Psl.Model.name,
           Psl.Model._type = fieldType,
-          Psl.Model._typeModifiers = modifiers,
-          Psl.Model._attrs = attrs
+          Psl.Model.typeModifiers = modifiers,
+          Psl.Model.attrs
         }
 
 instance Arbitrary Psl.Model.FieldType where
@@ -105,7 +104,7 @@ instance Arbitrary Psl.Attribute.Attribute where
           (1, ("db." ++) <$> arbitraryIdentifier)
         ]
     args <- scale (const 5) arbitrary
-    return $ Psl.Attribute.Attribute {Psl.Attribute._attrName = name, Psl.Attribute._attrArgs = args}
+    return $ Psl.Attribute.Attribute {Psl.Attribute.attrName = name, Psl.Attribute.attrArgs = args}
 
 instance Arbitrary Psl.Argument.Argument where
   arbitrary =
@@ -174,7 +173,7 @@ instance Arbitrary Psl.WithCtx.NodeContext where
 
     return $
       Psl.WithCtx.NodeContext
-        { Psl.WithCtx.documentationComments = documentationComments
+        { Psl.WithCtx.documentationComments
         }
 
 arbitraryNonEmptyPrintableString :: Gen String
