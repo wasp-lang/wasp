@@ -5,7 +5,6 @@ where
 
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.Data (Typeable)
 import qualified Data.Map as M
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (CommandError (CommandError), Requirable (checkRequirement), require)
@@ -20,7 +19,7 @@ import qualified Wasp.Version as WV
 
 -- | Require that the @wasp/spec package is available in node_modules and that
 -- its version matches this CLI's version.
-data WaspSpecAvailable = WaspSpecAvailable deriving (Typeable)
+data WaspSpecAvailable = WaspSpecAvailable
 
 instance Requirable WaspSpecAvailable where
   checkRequirement = do
