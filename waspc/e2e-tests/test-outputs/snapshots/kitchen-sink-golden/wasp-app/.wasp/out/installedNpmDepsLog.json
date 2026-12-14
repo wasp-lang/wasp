@@ -200,7 +200,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             },
             {
                 "name": "@vitejs/plugin-react",
@@ -340,7 +340,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             }
         ],
         "devDependencies": [

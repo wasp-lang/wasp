@@ -11,7 +11,7 @@
     "express": "~5.1.0",
     "helmet": "^6.0.0",
     "morgan": "~1.12.1",
-    "superjson": "^2.2.1"
+    "superjson": "^2.2.3"
   },
   "devDependencies": {
     "@rollup/plugin-node-resolve": "^16.0.0",
