@@ -59,7 +59,7 @@ genRouter spec =
           )
     ]
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
     isExternalAuthEnabled = maybe False AS.Auth.isExternalAuthEnabled maybeAuth
 
 genAuthPages :: AppSpec -> Generator [FileDraft]
@@ -71,14 +71,14 @@ genAuthPages spec =
         genCreateAuthRequiredPage auth
           : [genOAuthCallbackPage auth | AS.Auth.isExternalAuthEnabled auth]
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
 
 genCreateAuthRequiredPage :: AS.Auth.Auth -> Generator FileDraft
 genCreateAuthRequiredPage auth =
   return $
     C.mkTmplFdWithData
       [relfile|client/app/pages/createAuthRequiredPage.jsx|]
-      (object ["onAuthFailedRedirectTo" .= makeJsStringLiteral (AS.Auth.onAuthFailedRedirectTo auth)])
+      (object ["onAuthFailedRedirectTo" .= makeJsStringLiteral auth.onAuthFailedRedirectTo])
 
 genOAuthCallbackPage :: AS.Auth.Auth -> Generator FileDraft
 genOAuthCallbackPage auth =
@@ -98,7 +98,7 @@ genLayout spec =
         C.mkTmplFdWithData
           [relfile|client/app/layout.tsx|]
           ( object
-              [ "title" .= (AS.App.title (getApp spec) :: String),
-                "head" .= (maybe "" (intercalate "\n") (AS.App.head $ getApp spec) :: String)
+              [ "title" .= ((getApp spec).title :: String),
+                "head" .= (maybe "" (intercalate "\n") (getApp spec).head :: String)
               ]
           )

@@ -1,5 +1,3 @@
-{-# LANGUAGE FlexibleInstances #-}
-
 module Util.IO.RetryTest where
 
 import Control.Monad (forM_)

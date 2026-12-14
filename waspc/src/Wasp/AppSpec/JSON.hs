@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.AppSpec.JSON
   ( JSON (..),
     emptyObject,
