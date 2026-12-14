@@ -98,7 +98,7 @@ export function ConnectPage() {
 }
 ```
 
-The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
+The hook refuses to run inside a frame, and ignores `approve` until the page has been in front for half a second, so another site can't trick your users into clicking **Allow**.
 
 ### 3. Expose operations as tools
 
