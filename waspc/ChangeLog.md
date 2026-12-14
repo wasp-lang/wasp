@@ -121,6 +121,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 - The Wasp Spec package is now published to npm, for easier consumption by libraries outside of Wasp projects. Most users don't need to install it directly, since the Wasp CLI will manage it for you. ([#4461](https://github.com/wasp-lang/wasp/pull/4461))
 - Listing the same entity more than once in a query or action's `entities` now fails with a clear error. ([#4455](https://github.com/wasp-lang/wasp/pull/4455))
 
+## 0.24.1
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.24/migration-guide#updating-to-0-24-1), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.24/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+
 ## 0.24.0
 
 ### ⚠️ Breaking Changes
