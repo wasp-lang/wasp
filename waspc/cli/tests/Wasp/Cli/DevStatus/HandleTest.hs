@@ -9,6 +9,7 @@ import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDev
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
+import qualified Wasp.Cli.ProjectLock.Data as ProjectLock.Data
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, acquireProjectLock, releaseProjectLock)
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -59,6 +60,19 @@ spec_DevStatusHandle = do
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
         readDevStatus waspProjectDir `shouldReturn` Nothing
+
+    it "returns Nothing when a non-dev command holds the project lock" $
+      withTempDir $ \waspProjectDir -> do
+        writeDevStatusFile waspProjectDir initialDevStatus
+        bracket
+          (acquireProjectLock waspProjectDir Nothing)
+          (mapM_ releaseProjectLock)
+          $ \_ -> readDevStatus waspProjectDir `shouldReturn` Nothing
+
+    it "returns the status when a dev session holds the project lock" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
+          readDevStatus waspProjectDir `shouldReturn` Just initialDevStatus
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
@@ -67,7 +81,7 @@ withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectD
 withLockedWaspProjectDir action =
   withTempDir $ \waspProjectDir ->
     bracket
-      (acquireProjectLock waspProjectDir Nothing)
+      (acquireProjectLock waspProjectDir $ Just ProjectLock.Data.Compiling)
       (mapM_ releaseProjectLock)
       $ \case
         Right projectLock -> action projectLock waspProjectDir
