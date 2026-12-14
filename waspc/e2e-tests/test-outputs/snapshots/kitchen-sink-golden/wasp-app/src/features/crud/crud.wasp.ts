@@ -16,6 +16,10 @@ export const crudSpec: Spec = [
     update: {},
     delete: {},
   }),
+  // Only the default `create` is declared, so that the e2e tests can cover it.
+  crud("taskVoteCreation", "TaskVote", {
+    create: {},
+  }),
   route("CrudListRoute", "/crud", page(ListPage, { authRequired: true })),
   route(
     "CrudDetailRoute",

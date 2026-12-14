@@ -11,12 +11,18 @@ import {
 import { config as waspServerConfig } from '../../index.js';
 import { type User, type Auth } from '../../../entities/index.js'
 
+// PRIVATE API (server)
+export const EMAIL_VERIFICATION_JWT_PURPOSE = 'email-verification';
+
+// PRIVATE API (server)
+export const PASSWORD_RESET_JWT_PURPOSE = 'password-reset';
+
 // PUBLIC API
 export async function createEmailVerificationLink(
   email: string,
   clientRoute: string,
 ): Promise<string> {
-  const { jwtToken } = await createEmailJWT(email);
+  const { jwtToken } = await createEmailJWT(EMAIL_VERIFICATION_JWT_PURPOSE, email);
   return `${waspServerConfig.frontendUrl}${clientRoute}?token=${jwtToken}`;
 }
 
@@ -25,12 +31,12 @@ export async function createPasswordResetLink(
   email: string,
   clientRoute: string,
 ): Promise<string>  {
-  const { jwtToken } = await createEmailJWT(email);
+  const { jwtToken } = await createEmailJWT(PASSWORD_RESET_JWT_PURPOSE, email);
   return `${waspServerConfig.frontendUrl}${clientRoute}?token=${jwtToken}`;
 }
 
-async function createEmailJWT(email: string): Promise<{ jwtToken: string; }> {
-  const jwtToken = await createJWT({ email }, { expiresIn: new TimeSpan(30, "m") });
+async function createEmailJWT(purpose: string, email: string): Promise<{ jwtToken: string; }> {
+  const jwtToken = await createJWT(purpose, { email }, { expiresIn: new TimeSpan(30, "m") });
   return { jwtToken };
 }
 

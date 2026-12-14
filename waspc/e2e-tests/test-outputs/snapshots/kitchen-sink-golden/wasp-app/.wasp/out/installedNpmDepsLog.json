@@ -164,7 +164,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             },
             {
                 "name": "arctic",
@@ -224,11 +224,11 @@
             },
             {
                 "name": "@wasp.sh/lib-auth",
-                "version": "file:../../libs/auth/wasp.sh-lib-auth-0.25.0.tgz"
+                "version": "file:../../libs/auth/wasp.sh-lib-auth-0.25.1.tgz"
             },
             {
                 "name": "@wasp.sh/lib-vite-ssr",
-                "version": "file:../../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.25.0.tgz"
+                "version": "file:../../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.25.1.tgz"
             }
         ],
         "devDependencies": [
@@ -267,11 +267,11 @@
             },
             {
                 "name": "@wasp.sh/lib-auth",
-                "version": "file:../libs/auth/wasp.sh-lib-auth-0.25.0.tgz"
+                "version": "file:../libs/auth/wasp.sh-lib-auth-0.25.1.tgz"
             },
             {
                 "name": "@wasp.sh/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.25.0.tgz"
+                "version": "file:../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.25.1.tgz"
             },
             {
                 "name": "cookie-parser",
@@ -303,7 +303,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             }
         ],
         "devDependencies": [

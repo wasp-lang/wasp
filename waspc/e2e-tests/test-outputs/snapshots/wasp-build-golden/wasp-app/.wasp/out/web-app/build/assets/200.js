@@ -9,7 +9,7 @@ import ky from "ky";
 import * as z from "zod";
 import mitt from "mitt";
 import "superjson";
-//#region \0vite/modulepreload-polyfill.js
+// \0vite/modulepreload-polyfill.js
 (function polyfill() {
 	const relList = document.createElement("link").relList;
 	if (relList && relList.supports && relList.supports("modulepreload")) return;
@@ -39,8 +39,7 @@ import "superjson";
 		fetch(link.href, fetchOpts);
 	}
 })();
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/app/layout.jsx
+// .wasp/out/sdk/wasp/dist/client/app/layout.jsx
 function Layout({ children, isFallbackPage = false, clientEntrySrc }) {
 	const shouldRenderAppContent = useShouldRenderAppContent(isFallbackPage);
 	return /* @__PURE__ */ jsx(StrictMode, { children: /* @__PURE__ */ jsxs("html", {
@@ -72,13 +71,11 @@ function emptySubscribe() {
 	const emptyUnsubscribe = () => {};
 	return emptyUnsubscribe;
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/universal/url.js
+// .wasp/out/sdk/wasp/dist/universal/url.js
 function stripTrailingSlash(url) {
 	return url?.replace(/\/$/, "");
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/universal/ansiColors.js
+// .wasp/out/sdk/wasp/dist/universal/ansiColors.js
 /**
 * Wraps each line of text with ANSI color codes.
 * Only works in Node.js (server-side), not in the browser.
@@ -114,8 +111,7 @@ var ansiColorCodes = {
 	yellow: "\x1B[33m"
 };
 var ansiResetCode = "\x1B[0m";
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/env/validation.js
+// .wasp/out/sdk/wasp/dist/env/validation.js
 function ensureEnvSchema(data, schema) {
 	const result = getValidatedEnvOrError(data, schema);
 	if (result.success) return result.data;
@@ -139,8 +135,7 @@ function formatZodEnvError(error) {
 		"════════════════════════════════"
 	].join("\n");
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/env/schema.js
+// .wasp/out/sdk/wasp/dist/client/env/schema.js
 var userClientEnvSchema = z.object({});
 var serverUrlSchema = z.string({ error: "REACT_APP_API_URL is required" }).pipe(z.url({ error: "REACT_APP_API_URL must be a valid URL" }));
 z.object({ "REACT_APP_API_URL": serverUrlSchema.default("http://localhost:3001") });
@@ -156,8 +151,7 @@ var config = { apiUrl: stripTrailingSlash(ensureEnvSchema({
 	...userClientEnvSchema.shape,
 	...waspClientEnvSchema.shape
 }))["REACT_APP_API_URL"]) };
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/index.js
+// .wasp/out/sdk/wasp/dist/client/index.js
 var HttpMethod;
 (function(HttpMethod) {
 	HttpMethod["Get"] = "GET";
@@ -215,11 +209,9 @@ function createLocalStorageDataStore(prefix) {
 		}
 	};
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/api/events.js
+// .wasp/out/sdk/wasp/dist/api/events.js
 var apiEventsEmitter = mitt();
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/api/index.js
+// .wasp/out/sdk/wasp/dist/api/index.js
 var WASP_APP_AUTH_SESSION_ID_NAME = "sessionId";
 function getSessionId() {
 	return storage.get(WASP_APP_AUTH_SESSION_ID_NAME) ?? null;
@@ -243,35 +235,34 @@ ky.extend({
 	}
 });
 if (typeof window !== "undefined") window.addEventListener("storage", (event) => {
-	if (event.key === storage.getPrefixedKey(WASP_APP_AUTH_SESSION_ID_NAME)) if (!!event.newValue) apiEventsEmitter.emit("sessionId.set");
-	else apiEventsEmitter.emit("sessionId.clear");
+	if (event.key === storage.getPrefixedKey(WASP_APP_AUTH_SESSION_ID_NAME)) {
+		if (!!event.newValue) apiEventsEmitter.emit("sessionId.set");
+		else apiEventsEmitter.emit("sessionId.clear");
+	}
 });
 function getSessionIdFromAuthorizationHeader(header) {
 	if (header && header.startsWith("Bearer ")) return header.substring(7);
 	else return null;
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/operations/queryClient.js
+// .wasp/out/sdk/wasp/dist/client/operations/queryClient.js
 var defaultQueryClientConfig = {};
-var queryClientConfig;
 var resolveQueryClientInitialized;
 var queryClientInitialized = new Promise((resolve) => {
 	resolveQueryClientInitialized = resolve;
 });
 function initializeQueryClient() {
-	const queryClient = new QueryClient(queryClientConfig ?? defaultQueryClientConfig);
+	const queryClient = new QueryClient(defaultQueryClientConfig);
 	resolveQueryClientInitialized(queryClient);
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/app/components/WaspApp.jsx
+// .wasp/out/sdk/wasp/dist/client/app/components/WaspApp.jsx
 function WaspApp({ children }) {
+	const queryClient = use(queryClientInitialized);
 	return /* @__PURE__ */ jsx(QueryClientProvider, {
-		client: use(queryClientInitialized),
+		client: queryClient,
 		children
 	});
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/app/components/FullPageWrapper.jsx
+// .wasp/out/sdk/wasp/dist/client/app/components/FullPageWrapper.jsx
 var wrapperStyles = {
 	display: "flex",
 	minHeight: "80vh",
@@ -279,21 +270,20 @@ var wrapperStyles = {
 	alignItems: "center"
 };
 function FullPageWrapper({ children, className }) {
+	const classNameWithDefaults = ["wasp-full-page-wrapper", className].filter(Boolean).join(" ");
 	return /* @__PURE__ */ jsx("div", {
-		className: ["wasp-full-page-wrapper", className].filter(Boolean).join(" "),
+		className: classNameWithDefaults,
 		style: wrapperStyles,
 		children
 	});
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/app/components/DefaultRootErrorBoundary.jsx
+// .wasp/out/sdk/wasp/dist/client/app/components/DefaultRootErrorBoundary.jsx
 function DefaultRootErrorBoundary() {
 	const error = useRouteError();
 	console.error(error);
 	return /* @__PURE__ */ jsx(FullPageWrapper, { children: /* @__PURE__ */ jsx("div", { children: "There was an error rendering this page. Check the browser console for more information." }) });
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/router/linkHelpers.js
+// .wasp/out/sdk/wasp/dist/client/router/linkHelpers.js
 function interpolatePath(path, params, search, hash) {
 	const interpolatedPath = params ? interpolatePathParams(path, params) : path;
 	const interpolatedSearch = search ? `?${new URLSearchParams(search).toString()}` : "";
@@ -316,14 +306,12 @@ function extractParamNameFromPathPart(paramString) {
 	if (paramString.endsWith("?")) return paramString.slice(1, -1);
 	return paramString.slice(1);
 }
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/router/index.js
+// .wasp/out/sdk/wasp/dist/client/router/index.js
 var routes = { RootRoute: {
 	to: "/",
 	build: (options) => interpolatePath("/", void 0, options?.search, options?.hash)
 } };
-//#endregion
-//#region .wasp/out/sdk/wasp/dist/client/app/router.jsx
+// .wasp/out/sdk/wasp/dist/client/app/router.jsx
 function getRouteObjects({ routesMapping, rootElement }) {
 	const waspDefinedRoutes = [];
 	const userDefinedRoutes = Object.entries(routes).map(([routeKey, route]) => {
@@ -339,17 +327,36 @@ function getRouteObjects({ routesMapping, rootElement }) {
 		children: [...waspDefinedRoutes, ...userDefinedRoutes]
 	}];
 }
-//#endregion
-//#region \0vite/preload-helper.js
+// \0vite/preload-helper.js
 var scriptRel = "modulepreload";
 var assetsURL = function(dep) {
 	return "/" + dep;
 };
 var seen = {};
+var failedCssLinks = {};
+var isCssPreloadUrl = function isCssPreloadUrl(url) {
+	return url.pathname.endsWith(".css");
+};
+var preloadOnce = function preloadOnce(seen, href, preload) {
+	if (href in seen) return seen[href];
+	const promise = preload();
+	if (!promise) {
+		seen[href] = void 0;
+		return;
+	}
+	const preloadPromise = promise.then(() => {
+		seen[href] = void 0;
+	}, (err) => {
+		delete seen[href];
+		throw err;
+	});
+	seen[href] = preloadPromise;
+	return preloadPromise;
+};
 var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	let promise = Promise.resolve();
 	if (deps && deps.length > 0) {
-		const links = document.getElementsByTagName("link");
+		let preloadedHrefs;
 		const cspNonceMeta = document.querySelector("meta[property=csp-nonce]");
 		const cspNonce = cspNonceMeta?.nonce || cspNonceMeta?.getAttribute("nonce");
 		function allSettled(promises) {
@@ -362,35 +369,56 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 			}))));
 		}
 		function importMetaResolve(specifier) {
-			if (import.meta.resolve) return import.meta.resolve(specifier);
+			if (import.meta.resolve) return new URL(import.meta.resolve(specifier));
 			return new URL(
 				specifier,
 				/** #__KEEP__ */
 				import.meta.url
-			).href;
+			);
 		}
-		promise = allSettled(deps.map((dep) => {
-			dep = assetsURL(dep, importerUrl);
-			dep = importMetaResolve(dep);
-			if (dep in seen) return;
-			seen[dep] = true;
-			const isCss = dep.endsWith(".css");
-			for (let i = links.length - 1; i >= 0; i--) {
-				const link = links[i];
-				if (link.href === dep && (!isCss || link.rel === "stylesheet")) return;
-			}
-			const link = document.createElement("link");
-			link.rel = isCss ? "stylesheet" : scriptRel;
-			if (!isCss) link.as = "script";
-			link.crossOrigin = "";
-			link.href = dep;
-			if (cspNonce) link.setAttribute("nonce", cspNonce);
-			document.head.appendChild(link);
-			if (isCss) return new Promise((res, rej) => {
-				link.addEventListener("load", res);
-				link.addEventListener("error", () => rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`)));
+		promise = allSettled(deps.map((depString) => {
+			depString = assetsURL(depString, importerUrl);
+			const dep = importMetaResolve(depString);
+			const isCss = isCssPreloadUrl(dep);
+			return preloadOnce(seen, dep.href, () => {
+				if (preloadedHrefs === void 0) {
+					preloadedHrefs = {
+						all: /* @__PURE__ */ new Set(),
+						styles: /* @__PURE__ */ new Set()
+					};
+					const links = document.getElementsByTagName("link");
+					for (let i = links.length - 1; i >= 0; i--) {
+						const link = links[i];
+						preloadedHrefs.all.add(link.href);
+						if (link.rel === "stylesheet") preloadedHrefs.styles.add(link.href);
+					}
+				}
+				const preloadedHrefSet = isCss ? preloadedHrefs.styles : preloadedHrefs.all;
+				const failedCssLink = isCss ? failedCssLinks[dep.href] : void 0;
+				if (!failedCssLink && preloadedHrefSet.has(dep.href)) return;
+				const link = document.createElement("link");
+				link.rel = isCss ? "stylesheet" : scriptRel;
+				if (!isCss) link.as = "script";
+				link.crossOrigin = "";
+				link.href = dep.href;
+				if (cspNonce) link.setAttribute("nonce", cspNonce);
+				if (failedCssLink) delete failedCssLinks[dep.href];
+				if (failedCssLink?.isConnected) failedCssLink.replaceWith(link);
+				else document.head.appendChild(link);
+				if (isCss) return new Promise((res, rej) => {
+					const handleSettle = (e) => {
+						link.removeEventListener("load", handleSettle);
+						link.removeEventListener("error", handleSettle);
+						if (e.type === "error") {
+							failedCssLinks[dep.href] = link;
+							rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`));
+						} else res(e);
+					};
+					link.addEventListener("load", handleSettle);
+					link.addEventListener("error", handleSettle);
+				});
 			});
-		}));
+		}).filter((p) => p !== void 0));
 	}
 	function handlePreloadError(err) {
 		const e = new Event("vite:preloadError", { cancelable: true });
@@ -406,28 +434,28 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 		return baseModule().catch(handlePreloadError);
 	});
 };
-//#endregion
-//#region routes.tsx
+// routes.tsx
 var routesMapping = { RootRoute: { lazy: async () => {
 	return { Component: await __vitePreload(() => import("./MainPage.js").then((m) => m.MainPage), __vite__mapDeps([0,1])) };
 } } };
 initializeQueryClient();
-//#endregion
-//#region client-entry.tsx
-var router = createBrowserRouter(getRouteObjects({
+var routeObjects = getRouteObjects({
 	routesMapping,
 	rootElement: /* @__PURE__ */ jsx("div", {
 		id: "root",
 		children: /* @__PURE__ */ jsx(Outlet, {})
 	})
-}), {
+});
+// client-entry.tsx
+var router = createBrowserRouter(routeObjects, {
 	basename: "/",
 	hydrationData: window.__staticRouterHydrationData
 });
 var { isFallbackPage } = window.__WASP_SSR_DATA__ ?? {};
+var routerProviderPromise = waitForRouterInitialized(router).then(() => /* @__PURE__ */ jsx(RouterProvider, { router }));
 var fullAppTree = /* @__PURE__ */ jsx(Layout, {
 	isFallbackPage,
-	children: /* @__PURE__ */ jsx(WaspApp, { children: waitForRouterInitialized(router).then(() => /* @__PURE__ */ jsx(RouterProvider, { router })) })
+	children: /* @__PURE__ */ jsx(WaspApp, { children: routerProviderPromise })
 });
 startTransition(() => {
 	hydrateRoot(document, fullAppTree);
@@ -443,4 +471,3 @@ async function waitForRouterInitialized(router) {
 		});
 	});
 }
-//#endregion
