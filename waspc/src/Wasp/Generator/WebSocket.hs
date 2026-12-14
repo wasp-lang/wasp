@@ -13,10 +13,10 @@ import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
 import qualified Wasp.SemanticVersion as SV
 
 areWebSocketsUsed :: AppSpec -> Bool
-areWebSocketsUsed spec = isJust $ AS.App.webSocket $ getApp spec
+areWebSocketsUsed spec = isJust (getApp spec).webSocket
 
 socketIoVersionRange :: SV.Range
-socketIoVersionRange = [SV.r|^4.6.1|]
+socketIoVersionRange = [SV.r|^4.8.4|]
 
 socketIoComponentEmitterVersionRange :: SV.Range
 socketIoComponentEmitterVersionRange = [SV.r|^4.0.0|]
