@@ -54,10 +54,15 @@ function useShownLongEnough(shown: boolean): () => boolean {
  * Loads once on mount. `setData` replaces the data after a change. The signal
  * aborts when the component unmounts: the result is then dropped, and `load`
  * must check the signal before a side effect.
+ * Every page loads through it, so none of them runs inside a frame.
  */
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
   React.useEffect(() => {
+    if (isFramed()) {
+      setState({ status: "error", message: FRAMED_MESSAGE });
+      return;
+    }
     const controller = new AbortController();
     const { signal } = controller;
     const setIfMounted = (loaded: Loadable<T>) => {
@@ -121,7 +126,6 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
     const { state: request } = useLoad(async (signal) => {
-      if (isFramed()) throw new Error(FRAMED_MESSAGE);
       const described = await call("authorize/describe", { query });
       signal.throwIfAborted();
       // Problems the client should hear about go back to it. A bad client or
@@ -145,10 +149,6 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     const shownLongEnough = useShownLongEnough(request.status === "ready");
 
     async function decide(decision: "approve" | "deny") {
-      if (isFramed()) {
-        setSubmitError(FRAMED_MESSAGE);
-        return;
-      }
       setSubmitting(true);
       setSubmitError(null);
       try {
