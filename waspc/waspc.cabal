@@ -697,7 +697,6 @@ test-suite wasp-cli-tests
     aeson,
     base,
     cli-lib,
-    directory,
     hspec,
     network,
     network-uri,
