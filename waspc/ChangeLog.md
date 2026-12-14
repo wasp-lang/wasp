@@ -90,6 +90,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 - Upgraded internal `nodemailer` to v10 and `@sendgrid/mail` to v8, and raised the minimum versions of `socket.io`, `socket.io-client`, `zod`, `rollup`, `oslo` and `cookie-parser`, so Wasp apps install those packages' security fixes. ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
 
 ### 📖 Documentation
 
