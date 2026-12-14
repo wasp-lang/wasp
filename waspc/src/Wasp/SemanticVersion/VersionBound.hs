@@ -1,6 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
-{-# LANGUAGE FlexibleInstances #-}
-
 module Wasp.SemanticVersion.VersionBound
   ( HasVersionBounds (..),
     VersionBound (..),

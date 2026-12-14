@@ -17,7 +17,7 @@ instance ToJSON InspectableAppSpec where
     object
       [ "waspVersion" .= show waspVersion,
         "dbSystem" .= ASV.getValidDbSystem spec,
-        "decls" .= AS.decls spec
+        "decls" .= spec.decls
       ]
 
 instance Inspectable InspectableAppSpec where
@@ -27,4 +27,4 @@ instance Inspectable InspectableAppSpec where
       [ ("Version", show waspVersion),
         ("Database", show (ASV.getValidDbSystem spec))
       ]
-      : concatMap inspect (AS.decls spec)
+      : concatMap inspect spec.decls

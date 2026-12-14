@@ -34,7 +34,7 @@
     "commander": "^13.1.0",
     "semver": "^7.7.2",
     "toml": "^5.0.1",
-    "zod": "^4.3.6",
+    "zod": "^4.6.7",
     "zx": "^8.3.2"
   },
   "devDependencies": {
