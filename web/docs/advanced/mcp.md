@@ -265,6 +265,8 @@ Set `MCP_SECRET` on your server: a random string of at least 32 characters. The 
 
 Changing `MCP_SECRET` signs every agent out. Their connections stay, so users only need to allow them again.
 
+If your server URL has a path, like `https://example.com/api`, agents look for the OAuth metadata outside it, at `https://example.com/.well-known/oauth-authorization-server/api`. Have your proxy forward that path to the server too.
+
 See the [server env vars](./env-vars.md#mcp-server) for the full list.
 
 ## Limitations

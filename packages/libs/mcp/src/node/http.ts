@@ -104,6 +104,12 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
     OAUTH_PATHS.protectedResource,
     `${OAUTH_PATHS.protectedResource}${mcpPath}`,
   ]);
+  const issuerPath = new URL(rt.urls.issuer).pathname.replace(/\/$/, "");
+  // RFC 8414 puts the metadata of an issuer with a path under that path.
+  const authorizationServerPaths = new Set([
+    OAUTH_PATHS.authorizationServer,
+    `${OAUTH_PATHS.authorizationServer}${issuerPath}`,
+  ]);
 
   // The body is read only after authentication, by the SDK, which caps its size.
   async function handleMcp(request: Request): Promise<Response> {
@@ -136,7 +142,7 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
     return (
       pathname === mcpPath ||
       protectedResourcePaths.has(pathname) ||
-      pathname === OAUTH_PATHS.authorizationServer ||
+      authorizationServerPaths.has(pathname) ||
       pathname === OAUTH_PATHS.token ||
       pathname === OAUTH_PATHS.revoke
     );
@@ -159,7 +165,7 @@ export function createHttpHandler(rt: Runtime<any>, mcp: McpHttpHandler) {
       response = json(protectedResourceMetadata(rt), 200, {
         "Cache-Control": "public, max-age=300",
       });
-    } else if (pathname === OAUTH_PATHS.authorizationServer) {
+    } else if (authorizationServerPaths.has(pathname)) {
       response = json(authorizationServerMetadata(rt), 200, {
         "Cache-Control": "public, max-age=300",
       });
