@@ -1,5 +1,5 @@
 ---
-title: Migrating from Automatic CRUD in 0.27
+title: Migrating away from Automatic CRUD
 description: Wasp 0.27 removed Automatic CRUD. Replace each CRUD operation with a regular Query or Action.
 sidebar_label: "Automatic CRUD"
 comments: true
@@ -7,7 +7,7 @@ comments: true
 
 import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithVersionsNotice";
 
-# Migrating from Automatic CRUD
+# Migrating away from Automatic CRUD
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.27" }} />
 
@@ -68,10 +68,11 @@ Declare each CRUD operation you used as a regular [Query](../../features/data/op
 
 ## Default CRUD implementations
 
-If you used the default implementations, the examples below show each of them for a `Task` entity. Adjust them to your entities. Leave out the `context.user` check in operations you marked with `isPublic`.
+If you used the default implementations, replace them with the operations below, written for a `Task` entity that belongs to a `User`. Adjust them to your entities. Leave out the `context.user` check, and the filters that use it, in operations you marked with `isPublic`.
+
+These operations are stricter than the defaults. They only touch the logged-in user's tasks, and `createTask` and `updateTask` write only the fields they pick from the arguments. The defaults passed the client's arguments straight to Prisma, which let clients write nested relations, including Wasp's auth tables (see the [security advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)).
 
 ```ts title="src/tasks.ts"
-import type { Prisma } from "@prisma/client";
 import type { Task } from "wasp/entities";
 import { HttpError } from "wasp/errors";
 import type {
@@ -87,7 +88,9 @@ export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
   if (!context.user) {
     throw new HttpError(401);
   }
-  return context.entities.Task.findMany();
+  return context.entities.Task.findMany({
+    where: { user: { id: context.user.id } },
+  });
 };
 
 // get
@@ -98,30 +101,44 @@ export const getTask: GetTask<Pick<Task, "id">, Task | null> = async (
   if (!context.user) {
     throw new HttpError(401);
   }
-  return context.entities.Task.findUnique({ where: { id: args.id } });
+  return context.entities.Task.findUnique({
+    where: { id: args.id, user: { id: context.user.id } },
+  });
 };
 
 // create
-export const createTask: CreateTask<Prisma.TaskCreateManyInput, Task> = async (
+type CreateTaskInput = Pick<Task, "description" | "isDone">;
+
+export const createTask: CreateTask<CreateTaskInput, Task> = async (
   args,
   context,
 ) => {
   if (!context.user) {
     throw new HttpError(401);
   }
-  return context.entities.Task.create({ data: args });
+  return context.entities.Task.create({
+    data: {
+      description: args.description,
+      isDone: args.isDone,
+      user: { connect: { id: context.user.id } },
+    },
+  });
 };
 
 // update
-export const updateTask: UpdateTask<
-  Pick<Task, "id"> & Prisma.TaskUncheckedUpdateManyInput,
-  Task
-> = async (args, context) => {
+type UpdateTaskInput = Pick<Task, "id"> & Partial<CreateTaskInput>;
+
+export const updateTask: UpdateTask<UpdateTaskInput, Task> = async (
+  args,
+  context,
+) => {
   if (!context.user) {
     throw new HttpError(401);
   }
-  const { id, ...data } = args;
-  return context.entities.Task.update({ where: { id }, data });
+  return context.entities.Task.update({
+    where: { id: args.id, user: { id: context.user.id } },
+    data: { description: args.description, isDone: args.isDone },
+  });
 };
 
 // delete
@@ -132,7 +149,9 @@ export const deleteTask: DeleteTask<Pick<Task, "id">, Task> = async (
   if (!context.user) {
     throw new HttpError(401);
   }
-  return context.entities.Task.delete({ where: { id: args.id } });
+  return context.entities.Task.delete({
+    where: { id: args.id, user: { id: context.user.id } },
+  });
 };
 ```
 
@@ -306,4 +325,4 @@ Pass the Query to the [`useQuery` hook](../../features/data/operations/queries.m
   </TabItem>
 </Tabs>
 
-Outside of React components, call Queries directly as well, so `Tasks.getAll.query()` becomes `getTasks()`.
+To call the operations anywhere else, including on the server, see [Using Queries](../../features/data/operations/queries.md#using-queries) and [Using Actions](../../features/data/operations/actions.md#using-actions).
