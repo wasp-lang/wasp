@@ -1,6 +1,6 @@
 module Wasp.Cli.DevStatus.HandleTest where
 
-import Control.Exception (ErrorCall (..), bracket, try)
+import Control.Exception (ErrorCall (..), try)
 import qualified StrongPath as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
@@ -9,7 +9,7 @@ import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDev
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)
 import Wasp.Cli.FileSystem (withTempDir)
-import Wasp.Cli.ProjectLock.Handle (ProjectLock, acquireProjectLock, releaseProjectLock)
+import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
 import Wasp.Project.Common (WaspProjectDir)
 
 spec_DevStatusHandle :: Spec
@@ -59,6 +59,16 @@ spec_DevStatusHandle = do
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
         readDevStatus waspProjectDir `shouldReturn` Nothing
+
+    it "returns Nothing when a non-dev command holds the project lock" $
+      withLockedWaspProjectDir $ \_ waspProjectDir -> do
+        writeDevStatusFile waspProjectDir initialDevStatus
+        readDevStatus waspProjectDir `shouldReturn` Nothing
+
+    it "returns the status when a dev session holds the project lock" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
+          readDevStatus waspProjectDir `shouldReturn` Just initialDevStatus
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
@@ -66,9 +76,6 @@ spec_DevStatusHandle = do
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
   withTempDir $ \waspProjectDir ->
-    bracket
-      (acquireProjectLock waspProjectDir)
-      (mapM_ releaseProjectLock)
-      $ \case
-        Right projectLock -> action projectLock waspProjectDir
-        Left _ -> error "Expected to acquire project lock in fresh temp dir"
+    tryWithProjectLock waspProjectDir $ \case
+      Right projectLock -> action projectLock waspProjectDir
+      Left _ -> error "Expected to acquire project lock in fresh temp dir"

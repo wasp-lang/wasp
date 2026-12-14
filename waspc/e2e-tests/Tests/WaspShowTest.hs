@@ -42,7 +42,7 @@ waspShowTest =
               inTestWaspProjectDir
                 [ assertCommandFails waspCliShowStatus,
                   -- A leftover dev-status.json from a crashed session must be ignored
-                  -- when nothing holds .dev-status.lock.
+                  -- when nothing holds .projectlock.
                   return $
                     "mkdir -p .wasp"
                       ~&& ( "printf %s '"
