@@ -757,6 +757,36 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Enjoy your updated Wasp app
+### 17. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](./features/data/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      user: { connect: { id: user.id } },
+    })
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      // highlight-next-line
+      userId: user.id,
+    })
+    ```
+  </TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](./features/data/crud.md).
+
+### 18. Enjoy your updated Wasp app
 
 That's it!
