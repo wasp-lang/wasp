@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Project.BuildType where
 
 import Data.Aeson (FromJSON, ToJSON)

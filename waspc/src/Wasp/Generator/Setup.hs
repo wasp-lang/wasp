@@ -146,5 +146,5 @@ typeCheckUserCode spec reporter writeOutput =
     typeCheck =
       J.fromProc $
         NodeCommand.proc
-          (AS.waspProjectDir spec)
-          (NodeCommands.typeCheckUserCode $ AS.srcTsConfigPath spec)
+          spec.waspProjectDir
+          (NodeCommands.typeCheckUserCode spec.srcTsConfigPath)

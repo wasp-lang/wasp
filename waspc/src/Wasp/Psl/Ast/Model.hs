@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.Psl.Ast.Model
   ( Model (..),
     Body (..),
@@ -36,10 +34,10 @@ data Element
 --   we could just have `attrsBefore :: [[Attr]]`,
 --   which represents lines, each one with list of attributes.
 data Field = Field
-  { _name :: String,
+  { name :: String,
     _type :: FieldType,
-    _typeModifiers :: [FieldTypeModifier],
-    _attrs :: [Attribute]
+    typeModifiers :: [FieldTypeModifier],
+    attrs :: [Attribute]
   }
   deriving (Show, Eq, Data)
 
