@@ -108,18 +108,18 @@ genSdkTypeAugmentation spec =
   where
     tmplData =
       object
-        [ "serverEnvValidationSchema" .= extImportToImportJson (AS.App.server app >>= AS.App.Server.envValidationSchema),
-          "clientEnvValidationSchema" .= extImportToImportJson (AS.App.client app >>= AS.App.Client.envValidationSchema),
-          "webSocketFn" .= extImportToImportJson (AS.App.WS.fn <$> AS.App.webSocket app),
-          "prismaSetupFn" .= extImportToImportJson (AS.App.db app >>= AS.Db.prismaSetupFn),
-          "emailUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.email >>= AS.Auth.userSignupFieldsForEmailAuth),
+        [ "serverEnvValidationSchema" .= extImportToImportJson (app.server >>= AS.App.Server.envValidationSchema),
+          "clientEnvValidationSchema" .= extImportToImportJson (app.client >>= AS.App.Client.envValidationSchema),
+          "webSocketFn" .= extImportToImportJson (AS.App.WS.fn <$> app.webSocket),
+          "prismaSetupFn" .= extImportToImportJson (app.db >>= AS.Db.prismaSetupFn),
+          "emailUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.email >>= (.userSignupFields)),
           "passwordValidationSchema" .= extImportToImportJson (maybeAuth >>= AS.Auth.getPasswordValidationSchema),
-          "usernameAndPasswordUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.usernameAndPassword >>= AS.Auth.userSignupFieldsForUsernameAuth),
+          "usernameAndPasswordUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.usernameAndPassword >>= (.userSignupFields)),
           "operations" .= map mkOperationData operations,
           "cruds" .= map mkCrudData cruds
         ]
     authMethods = AS.Auth.methods <$> maybeAuth
-    maybeAuth = AS.App.auth app
+    maybeAuth = app.auth
     app = getApp spec
     cruds = getCruds spec
     operations = getOperations spec
@@ -140,4 +140,4 @@ genSdkTypeAugmentation spec =
 
     operationToOverrideImport :: (AS.Crud.CrudOperation, AS.Crud.CrudOperationOptions) -> Aeson.Types.Pair
     operationToOverrideImport (operation, options) =
-      makeCrudOperationKeyAndJsonPair operation (extImportToImportJson (AS.Crud.overrideFn options))
+      makeCrudOperationKeyAndJsonPair operation (extImportToImportJson options.overrideFn)
