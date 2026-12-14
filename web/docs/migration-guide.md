@@ -761,7 +761,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Replace Automatic CRUD with Operations {#replace-automatic-crud}
+### 17. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
 **If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
@@ -771,6 +771,7 @@ Wasp no longer supports automatic CRUD, so declare each CRUD operation you used 
   <TabItem value="before" label="Before">
     ```ts title="main.wasp.ts"
     import { app, crud } from "@wasp/spec";
+    import { createTask } from "./src/tasks" with { type: "ref" };
 
     export default app({
       // ...
@@ -778,7 +779,7 @@ Wasp no longer supports automatic CRUD, so declare each CRUD operation you used 
         crud("Tasks", "Task", {
           getAll: {},
           get: {},
-          create: {},
+          create: { overrideFn: createTask },
           update: {},
           delete: {},
         }),
@@ -815,75 +816,122 @@ Wasp no longer supports automatic CRUD, so declare each CRUD operation you used 
   </TabItem>
 </Tabs>
 
-If you used the default implementations, the example below shows each of them for a `Task` entity. Adjust them to your entities, and leave out the `context.user` check in operations you marked with `isPublic`.
+#### Default CRUD implementations
 
-```ts title="src/tasks.ts"
-import type { Prisma } from "@prisma/client";
-import type { Task } from "wasp/entities";
-import { HttpError } from "wasp/errors";
-import type {
-  CreateTask,
-  DeleteTask,
-  GetTask,
-  GetTasks,
-  UpdateTask,
-} from "wasp/server/operations";
+If you used the default implementations, the examples below show each of them for a `Task` entity. Adjust them to your entities, and leave out the `context.user` check in operations you marked with `isPublic`.
 
-// getAll
-export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-  return context.entities.Task.findMany();
-};
+<details>
+  <summary>Show default CRUD examples</summary>
 
-// get
-export const getTask: GetTask<Pick<Task, "id">, Task | null> = async (
-  args,
-  context,
-) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-  return context.entities.Task.findUnique({ where: { id: args.id } });
-};
+  ```ts title="src/tasks.ts"
+  import type { Prisma } from "@prisma/client";
+  import type { Task } from "wasp/entities";
+  import { HttpError } from "wasp/errors";
+  import type {
+    CreateTask,
+    DeleteTask,
+    GetTask,
+    GetTasks,
+    UpdateTask,
+  } from "wasp/server/operations";
 
-// create
-export const createTask: CreateTask<Prisma.TaskCreateManyInput, Task> = async (
-  args,
-  context,
-) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-  return context.entities.Task.create({ data: args });
-};
+  // getAll
+  export const getTasks: GetTasks<void, Task[]> = async (_args, context) => {
+    if (!context.user) {
+      throw new HttpError(401);
+    }
+    return context.entities.Task.findMany();
+  };
 
-// update
-export const updateTask: UpdateTask<
-  Pick<Task, "id"> & Prisma.TaskUncheckedUpdateManyInput,
-  Task
-> = async (args, context) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-  const { id, ...data } = args;
-  return context.entities.Task.update({ where: { id }, data });
-};
+  // get
+  export const getTask: GetTask<Pick<Task, "id">, Task | null> = async (
+    args,
+    context,
+  ) => {
+    if (!context.user) {
+      throw new HttpError(401);
+    }
+    return context.entities.Task.findUnique({ where: { id: args.id } });
+  };
 
-// delete
-export const deleteTask: DeleteTask<Pick<Task, "id">, Task> = async (
-  args,
-  context,
-) => {
-  if (!context.user) {
-    throw new HttpError(401);
-  }
-  return context.entities.Task.delete({ where: { id: args.id } });
-};
-```
+  // create
+  export const createTask: CreateTask<Prisma.TaskCreateManyInput, Task> = async (
+    args,
+    context,
+  ) => {
+    if (!context.user) {
+      throw new HttpError(401);
+    }
+    return context.entities.Task.create({ data: args });
+  };
 
-On the client, import the operations from `wasp/client/operations`, use Queries with `useQuery`, and call Actions directly:
+  // update
+  export const updateTask: UpdateTask<
+    Pick<Task, "id"> & Prisma.TaskUncheckedUpdateManyInput,
+    Task
+  > = async (args, context) => {
+    if (!context.user) {
+      throw new HttpError(401);
+    }
+    const { id, ...data } = args;
+    return context.entities.Task.update({ where: { id }, data });
+  };
+
+  // delete
+  export const deleteTask: DeleteTask<Pick<Task, "id">, Task> = async (
+    args,
+    context,
+  ) => {
+    if (!context.user) {
+      throw new HttpError(401);
+    }
+    return context.entities.Task.delete({ where: { id: args.id } });
+  };
+  ```
+</details>
+
+#### Custom CRUD implementations
+
+If you overrode an operation with `overrideFn`, keep its implementation and change only its type:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/tasks.ts"
+    import type { Task } from "wasp/entities";
+    import type { Tasks } from "wasp/server/crud";
+
+    type CreateTaskInput = Pick<Task, "description">;
+
+    export const createTask: Tasks.CreateAction<CreateTaskInput, Task> = async (
+      args,
+      context,
+    ) => {
+      // ...
+    };
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/tasks.ts"
+    import type { Task } from "wasp/entities";
+    // highlight-next-line
+    import type { CreateTask } from "wasp/server/operations";
+
+    type CreateTaskInput = Pick<Task, "description">;
+
+    // highlight-next-line
+    export const createTask: CreateTask<CreateTaskInput, Task> = async (
+      args,
+      context,
+    ) => {
+      // ...
+    };
+    ```
+  </TabItem>
+</Tabs>
+
+#### CRUD on the client
+
+Import the operations from `wasp/client/operations`, use Queries with `useQuery`, and call Actions directly:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
