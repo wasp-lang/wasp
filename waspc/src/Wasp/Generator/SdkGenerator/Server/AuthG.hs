@@ -43,7 +43,7 @@ genServerAuth spec =
         <++> genAuthEmail auth
         <++> genOAuth auth
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
 
 genAuthIndex :: AS.Auth.Auth -> Generator FileDraft
 genAuthIndex auth =
@@ -82,7 +82,7 @@ genLuciaTs auth =
           "userEntityUpper" .= (userEntityName :: String)
         ]
 
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genSessionTs :: AS.Auth.Auth -> Generator FileDraft
 genSessionTs auth =
@@ -98,7 +98,7 @@ genSessionTs auth =
           "authFieldOnUserEntityName" .= DbAuth.authFieldOnUserEntityName,
           "identitiesFieldOnAuthEntityName" .= DbAuth.identitiesFieldOnAuthEntityName
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genUtils :: AS.Auth.Auth -> Generator FileDraft
 genUtils auth =
@@ -118,10 +118,10 @@ genUtils auth =
           "authIdentityEntityLower" .= (Util.toLowerFirst DbAuth.authIdentityEntityName :: String),
           "authFieldOnUserEntityName" .= (DbAuth.authFieldOnUserEntityName :: String),
           "identitiesFieldOnAuthEntityName" .= (DbAuth.identitiesFieldOnAuthEntityName :: String),
-          "failureRedirectPath" .= makeJsStringLiteral (AS.Auth.onAuthFailedRedirectTo auth),
+          "failureRedirectPath" .= makeJsStringLiteral auth.onAuthFailedRedirectTo,
           "successRedirectPath" .= makeJsStringLiteral (getOnAuthSucceededRedirectToOrDefault auth)
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genAuthEmail :: AS.Auth.Auth -> Generator [FileDraft]
 genAuthEmail auth =
@@ -148,7 +148,7 @@ genEmailUtils auth =
           "authEntityLower" .= (Util.toLowerFirst DbAuth.authEntityName :: String),
           "userFieldOnAuthEntityName" .= (DbAuth.userFieldOnAuthEntityName :: String)
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 serverAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverAuthDirInSdkTemplatesDir = [reldir|server/auth|]
