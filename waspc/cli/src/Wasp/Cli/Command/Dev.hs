@@ -38,7 +38,6 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import qualified Wasp.Project.Env as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 
 -- | Does initial compile of wasp code and then runs the generated project.
