@@ -40,7 +40,7 @@
     "react": "^19.2.1",
     "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
-    "superjson": "^2.2.1",
+    "superjson": "^2.2.3",
     "vite": "^8.1.0",
     "zod": "^4.6.7"
   },
@@ -73,7 +73,7 @@
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
-    "superjson": "^2.2.1",
+    "superjson": "^2.2.3",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
     "vite": "^8.1.0",
