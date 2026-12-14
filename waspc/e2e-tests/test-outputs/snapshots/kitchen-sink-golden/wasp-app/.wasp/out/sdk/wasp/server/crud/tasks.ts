@@ -39,18 +39,18 @@ type GetInput = SuperJSONObject & Prisma.TaskWhereUniqueInput
 type GetOutput = _WaspEntity | null
 export type RegisteredGetQuery = FromRegisterPath<['crudOverrides', 'tasks', 'Get'], tasks.GetQuery<GetInput, GetOutput>>
 
-type CreateInput = SuperJSONObject & Prisma.XOR<
-  Prisma.TaskCreateInput,
-  Prisma.TaskUncheckedCreateInput
+type CreateInput = SuperJSONObject & Pick<
+  Prisma.TaskUncheckedCreateInput,
+  Prisma.TaskScalarFieldEnum
 >
 type CreateOutput = _WaspEntity
 export type RegisteredCreateAction = FromRegisterPath<['crudOverrides', 'tasks', 'Create'], tasks.CreateAction<CreateInput, CreateOutput>>
 
-type UpdateInput = SuperJSONObject & Prisma.XOR<
-    Prisma.TaskUpdateInput,
-    Prisma.TaskUncheckedUpdateInput
+type UpdateInput = SuperJSONObject & Pick<
+    Prisma.TaskUncheckedUpdateInput,
+    Prisma.TaskScalarFieldEnum
   >
-  & Prisma.TaskWhereUniqueInput
+  & Pick<_WaspEntity, 'id'>
 
 type UpdateOutput = _WaspEntity
 export type RegisteredUpdateAction = FromRegisterPath<['crudOverrides', 'tasks', 'Update'], tasks.UpdateAction<UpdateInput, UpdateOutput>>
