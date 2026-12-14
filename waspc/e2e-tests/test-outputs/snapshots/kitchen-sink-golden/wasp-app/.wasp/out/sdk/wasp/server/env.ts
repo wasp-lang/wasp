@@ -103,6 +103,8 @@ const mcpSecretSchema = z
     error: 'MCP_SECRET must be at least 32 bytes (generate one with `openssl rand -base64 32`)',
   })
 
+const devMcpSecret = "DEV-ONLY-MCP-SECRET-0123456789abcdef"
+
 // In development, we provide default values for some environment variables
 // to make the development process easier.
 const waspDevServerEnvSchema = z.object({
@@ -112,7 +114,7 @@ const waspDevServerEnvSchema = z.object({
   "JWT_SECRET": jwtTokenSchema
     .default("DEVJWTSECRET"),
   "MCP_SECRET": mcpSecretSchema
-    .default("DEV-ONLY-MCP-SECRET-0123456789abcdef"),
+    .default(devMcpSecret),
 });
 
 const waspProdServerEnvSchema = z.object({
@@ -120,7 +122,10 @@ const waspProdServerEnvSchema = z.object({
   "WASP_SERVER_URL": serverUrlSchema,
   "WASP_WEB_CLIENT_URL": clientUrlSchema,
   "JWT_SECRET": jwtTokenSchema,
-  "MCP_SECRET": mcpSecretSchema,
+  "MCP_SECRET": mcpSecretSchema
+    .refine((value) => value !== devMcpSecret, {
+      error: 'MCP_SECRET can\'t be the development default (generate one with `openssl rand -base64 32`)',
+    }),
 });
 
 const waspServerEnvSchema = z.discriminatedUnion("NODE_ENV", [

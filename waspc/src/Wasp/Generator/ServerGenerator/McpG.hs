@@ -89,6 +89,7 @@ toolData :: (AS.Operation.Operation, AS.Expose.McpTool) -> Aeson.Value
 toolData (op, tool) =
   object
     [ "operationName" .= operationName,
+      "operationAlias" .= ("_waspMcpOperation_" ++ operationName),
       "nameLiteral" .= makeJsStringLiteral (AS.Operation.getMcpToolName op tool),
       "titleLiteral" .= (makeJsStringLiteral <$> AS.Expose.title tool),
       "scopeLiteral" .= (makeJsStringLiteral <$> AS.Expose.scope tool),

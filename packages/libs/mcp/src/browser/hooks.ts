@@ -27,6 +27,29 @@ function isFramed(): boolean {
   return window.top !== window.self;
 }
 
+// A page can come to the front under the user's cursor between the two clicks
+// of a double click on another site (double-clickjacking). Like Chromium's
+// permission prompts, approving only works once the page has been in front
+// for a moment.
+const MIN_SHOWN_MS = 500;
+
+function useShownLongEnough(shown: boolean): () => boolean {
+  const shownAt = React.useRef<number | null>(null);
+  React.useEffect(() => {
+    if (!shown) return;
+    const restart = () => {
+      shownAt.current = performance.now();
+    };
+    restart();
+    // The page can be loaded in the background and brought to the front later.
+    window.addEventListener("focus", restart);
+    return () => window.removeEventListener("focus", restart);
+  }, [shown]);
+  return () =>
+    shownAt.current !== null &&
+    performance.now() - shownAt.current >= MIN_SHOWN_MS;
+}
+
 /**
  * Loads once on mount. The signal aborts when the component unmounts: the
  * result is then dropped, and `load` must check the signal before a side effect.
@@ -58,7 +81,10 @@ export type McpConsent = {
   setSelectedScopes: (scopes: string[]) => void;
   submitting: boolean;
   submitError: string | null;
-  /** Allows the agent the selected scopes and sends the browser back to it. */
+  /**
+   * Allows the agent the selected scopes and sends the browser back to it.
+   * Ignored until the page has been in front for half a second.
+   */
   approve: () => Promise<void>;
   /** Denies the agent and sends the browser back to it. */
   deny: () => Promise<void>;
@@ -99,6 +125,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       );
       return described;
     });
+    const shownLongEnough = useShownLongEnough(request.status === "ready");
 
     async function decide(decision: "approve" | "deny") {
       if (isFramed()) {
@@ -128,7 +155,9 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       setSelectedScopes,
       submitting,
       submitError,
-      approve: () => decide("approve"),
+      approve: async () => {
+        if (shownLongEnough()) await decide("approve");
+      },
       deny: () => decide("deny"),
     };
   }

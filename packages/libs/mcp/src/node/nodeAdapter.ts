@@ -27,7 +27,7 @@ export function toWebRequest(
 
   const hasBody =
     req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
-  return new Request(`${baseUrl}${req.originalUrl ?? req.url ?? "/"}`, {
+  return new Request(new URL(req.originalUrl ?? req.url ?? "/", baseUrl), {
     method: req.method,
     headers,
     body: hasBody
