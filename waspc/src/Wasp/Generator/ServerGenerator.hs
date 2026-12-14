@@ -1,4 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Replace case with maybe" #-}
@@ -124,7 +123,7 @@ genTsConfigJson spec = do
       )
   where
     srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
-      waspProjectDirFromGeneratedAppComponentDir </> AS.srcTsConfigPath spec
+      waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
 genPackageJson :: AppSpec -> N.NpmDepsFromWasp -> Generator FileDraft
 genPackageJson spec waspDependencies =
@@ -163,7 +162,7 @@ npmDepsFromWasp spec =
     N.NpmDepsForPackage
       { N.dependencies =
           Npm.Dependency.fromList
-            [ ("cookie-parser", "~1.4.6"),
+            [ ("cookie-parser", "~1.4.7"),
               ("cors", "^2.8.5"),
               ("express", show expressVersionRange),
               ("morgan", "~1.12.1"),
@@ -183,7 +182,7 @@ npmDepsFromWasp spec =
               ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
               ("@tsconfig/node" <> majorNodeVersionStr, "latest"),
               ("@types/cors", "^2.8.5"),
-              ("rollup", "^4.9.6"),
+              ("rollup", "^4.69.3"),
               ("rollup-plugin-esbuild", "^6.1.1"),
               ("@rollup/plugin-node-resolve", "^16.0.0"),
               -- Used by `prepareProduction.ts` when building the Docker image.
@@ -192,7 +191,7 @@ npmDepsFromWasp spec =
         peerDependencies = []
       }
   where
-    majorNodeVersionStr = show (SV.major $ getLowestNodeVersionUserAllows spec)
+    majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
 
     waspLibsNpmDeps = map (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir) waspLibs
 
@@ -235,7 +234,7 @@ genPrepareProduction spec =
             ]
       )
   where
-    traceDeps = fromMaybe [] $ AS.App.server (getApp spec) >>= AS.App.Server.traceDeps
+    traceDeps = fromMaybe [] $ (getApp spec).server >>= AS.App.Server.traceDeps
 
 -- | The server runs DB migrations on start when the app has entities.
 runsMigrationsOnStart :: AppSpec -> Bool
@@ -267,7 +266,7 @@ genUncaughtErrorsTs spec =
       (C.asServerFile [relfile|src/uncaughtErrors.ts|])
       (Just $ object ["onErrorFn" .= extImportToImportJson relPathToServerSrcDir maybeOnErrorJsFunction])
   where
-    maybeOnErrorJsFunction = AS.App.Server.onError =<< AS.App.server (getApp spec)
+    maybeOnErrorJsFunction = AS.App.Server.onError =<< (getApp spec).server
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|./|]
@@ -286,8 +285,8 @@ genServerJs spec =
             ]
       )
   where
-    maybeSetupJsFunction = AS.App.Server.setupFn =<< AS.App.server (getApp spec)
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeSetupJsFunction = AS.App.Server.setupFn =<< (getApp spec).server
+    maybeWebSocket = (getApp spec).webSocket
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|./|]
@@ -355,7 +354,7 @@ genMiddleware spec =
 
     globalMiddlewareConfigFnTmplData :: Aeson.Value
     globalMiddlewareConfigFnTmplData =
-      let maybeGlobalMiddlewareConfigFn = AS.App.server (getApp spec) >>= AS.App.Server.middlewareConfigFn
+      let maybeGlobalMiddlewareConfigFn = (getApp spec).server >>= AS.App.Server.middlewareConfigFn
           globalMiddlewareConfigFnAlias = "_waspGlobalMiddlewareConfigFn"
           maybeGlobalMiddlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
        in object

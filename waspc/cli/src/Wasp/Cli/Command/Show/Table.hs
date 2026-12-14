@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Cli.Command.Show.Table
   ( renderEntriesAsTables,
   )

@@ -1,6 +1,3 @@
-{-# LANGUAGE GADTs #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-
 module Wasp.Cli.Command
   ( Command,
     runCommand,
@@ -42,13 +39,13 @@ import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 import Wasp.Util.TextStyle (styleLiteral)
 
-newtype Command a = Command {_runCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
+newtype Command a = Command {unCommand :: ReaderT Console (StateT [Requirement] (ExceptT CommandError IO)) a}
   deriving (Functor, Applicative, Monad, MonadIO, MonadError CommandError, MonadThrow, MonadCatch, MonadMask)
 
 instance MonadRetry Command where
@@ -61,7 +58,7 @@ runCommand console cmd =
   tryRunningCommand console cmd >>= \case
     Succeeded -> return ()
     Failed cmdError -> do
-      console.reporter.send $ Msg.Failure (_errorTitle cmdError) (_errorMsg cmdError)
+      console.reporter.send $ Msg.Failure cmdError.errorTitle cmdError.errorMsg
       exitFailure
     Aborted -> do
       console.reporter.send $ Msg.Info "Aborted."
@@ -87,7 +84,7 @@ getConsole = Command ask
 
 -- TODO: What if we want to recognize errors in order to handle them?
 --   Should we add _commandErrorType? Should CommandError be parametrized by it, is that even possible?
-data CommandError = CommandError {_errorTitle :: !String, _errorMsg :: !String}
+data CommandError = CommandError {errorTitle :: !String, errorMsg :: !String}
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
@@ -121,7 +118,7 @@ require =
 
 tryRunningCommand :: Console -> Command a -> IO CommandOutcome
 tryRunningCommand console cmd =
-  (runExceptT (flip evalStateT [] $ flip runReaderT console $ _runCommand cmd) >>= either failWith (const $ return Succeeded))
+  (runExceptT (flip evalStateT [] $ flip runReaderT console $ unCommand cmd) >>= either failWith (const $ return Succeeded))
     `E.catches` [ E.Handler $ \ConfirmationDeclined -> return Aborted,
                   E.Handler $ \PromptInputEnded -> return Aborted,
                   E.Handler $ return . HitInternalError
@@ -129,7 +126,7 @@ tryRunningCommand console cmd =
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ (_errorTitle cmdError, _errorMsg cmdError) `deepseq` Failed cmdError
+    failWith cmdError = E.evaluate $ (cmdError.errorTitle, cmdError.errorMsg) `deepseq` Failed cmdError
 
 data CommandOutcome
   = Succeeded

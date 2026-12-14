@@ -60,10 +60,10 @@ jsImportToImportJson = maybe notDefinedImportJsonData mkImportJsonData
 extImportToRelativeSrcImportFromViteExecution :: EI.ExtImport -> JsImport
 extImportToRelativeSrcImportFromViteExecution extImport@(EI.ExtImport extImportName extImportPath _) =
   JsImport
-    { _kind = ValueImport,
-      _path = RelativeImportPath importPath,
-      _name = importName,
-      _importAlias = Just $ getAliasedExtImportIdentifier extImport
+    { kind = ValueImport,
+      path = RelativeImportPath importPath,
+      name = importName,
+      importAlias = Just $ getAliasedExtImportIdentifier extImport
     }
   where
     importName = extImportNameToJsImportName extImportName
