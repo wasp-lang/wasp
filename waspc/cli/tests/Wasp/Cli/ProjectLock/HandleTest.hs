@@ -10,6 +10,7 @@ import qualified Lukko
 import StrongPath (Abs, Dir, Path', (</>))
 import qualified StrongPath as SP
 import qualified System.Directory as Directory
+import System.Info (os)
 import Test.Hspec
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
@@ -49,7 +50,9 @@ spec_ProjectLockHandle = do
           result <- tryWithProjectLock waspProjectDir $ \case
             Left maybeLockData -> return $ Left maybeLockData
             Right _ -> return $ Right ()
-          result `shouldBe` Left (Just holderData)
+          -- Windows mandatory locks block reading the lock file while held.
+          let expected = if isWindows then Left Nothing else Left (Just holderData)
+          result `shouldBe` expected
 
   describe "withDevLock" $ do
     it "resets isDevSession to False when the action throws" $
@@ -85,7 +88,11 @@ spec_ProjectLockHandle = do
       withTempDir $ \waspProjectDir -> do
         let holderData = ProjectLockData {pid = 12345, isDevSession = True}
         withHeldOsLock waspProjectDir Lukko.ExclusiveLock (Just holderData) $
-          isDevLockHeld waspProjectDir `shouldReturn` True
+          -- Windows mandatory locks block reading isDevSession while held.
+          isDevLockHeld waspProjectDir `shouldReturn` not isWindows
+
+isWindows :: Bool
+isWindows = os == "mingw32"
 
 -- | Holds an OS lock via a raw Lukko FD (bypassing GHC's per-process Handle
 -- lock table) so we can test cross-handle lock contention in-process.
