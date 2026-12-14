@@ -57,7 +57,7 @@ waspProjectLockTest =
                   -- process holds the OS-level lock on it.
                   return $
                     "mkdir -p .wasp"
-                      ~&& writeLockFile ProjectLockData {pid = 999999999},
+                      ~&& writeLockFile ProjectLockData {pid = 999999999, isDevSession = False},
                   waspCliClean
                 ]
             ]
@@ -65,9 +65,9 @@ waspProjectLockTest =
       TestCase
         "db-command-ignores-stale-dev-status-while-another-command-holds-the-lock"
         -- If `wasp dev` crashed, `dev-status.json` is left behind on disk, but
-        -- `.dev-status.lock` is released. When another command (`wasp install`)
-        -- later holds `.projectlock`, both `wasp show status` and `wasp db *`
-        -- must ignore the stale `dev-status.json`.
+        -- `.projectlock` is released. When another command (`wasp install`)
+        -- later holds `.projectlock` (with `isDevSession = False`), both
+        -- `wasp show status` and `wasp db *` must ignore the stale `dev-status.json`.
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
@@ -85,10 +85,10 @@ waspProjectLockTest =
         ),
       TestCase
         "db-command-runs-alongside-watcher-only-while-generated-app-is-up-to-date"
-        -- We hold both `.projectlock` and `.dev-status.lock` with a real
-        -- `wasp dev` stalled inside its initial `npm install` (via the
-        -- preinstall hook), and then rewrite `dev-status.json` to step through
-        -- the generated app statuses without starting Vite or the server.
+        -- We hold `.projectlock` (as a dev session) with a real `wasp dev`
+        -- stalled inside its initial `npm install` (via the preinstall hook),
+        -- and then rewrite `dev-status.json` to step through the generated app
+        -- statuses without starting Vite or the server.
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
