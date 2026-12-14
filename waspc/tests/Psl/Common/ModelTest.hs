@@ -28,17 +28,17 @@ sampleBodyAst =
     Psl.WithCtx.empty
       <$> [ Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "id",
+                  { Psl.Model.name = "id",
                     Psl.Model._type = Psl.Model.Int,
-                    Psl.Model._typeModifiers = [],
-                    Psl.Model._attrs =
+                    Psl.Model.typeModifiers = [],
+                    Psl.Model.attrs =
                       [ Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "id",
-                            Psl.Attribute._attrArgs = []
+                          { Psl.Attribute.attrName = "id",
+                            Psl.Attribute.attrArgs = []
                           },
                         Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "default",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "default",
+                            Psl.Attribute.attrArgs =
                               [ Psl.Argument.ArgNamed "value" (Psl.Argument.FuncExpr "autoincrement" [])
                               ]
                           }
@@ -47,13 +47,13 @@ sampleBodyAst =
               ),
             Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "username",
+                  { Psl.Model.name = "username",
                     Psl.Model._type = Psl.Model.String,
-                    Psl.Model._typeModifiers = [Psl.Model.Optional],
-                    Psl.Model._attrs =
+                    Psl.Model.typeModifiers = [Psl.Model.Optional],
+                    Psl.Model.attrs =
                       [ Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "db.VarChar",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "db.VarChar",
+                            Psl.Attribute.attrArgs =
                               [ Psl.Argument.ArgUnnamed (Psl.Argument.NumberExpr "200")
                               ]
                           }
@@ -62,45 +62,45 @@ sampleBodyAst =
               ),
             Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "posts",
+                  { Psl.Model.name = "posts",
                     Psl.Model._type = Psl.Model.UserType "Post",
-                    Psl.Model._typeModifiers = [Psl.Model.List],
-                    Psl.Model._attrs =
+                    Psl.Model.typeModifiers = [Psl.Model.List],
+                    Psl.Model.attrs =
                       [ Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "relation",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "relation",
+                            Psl.Attribute.attrArgs =
                               [ Psl.Argument.ArgUnnamed (Psl.Argument.StringExpr "UserPosts"),
                                 Psl.Argument.ArgNamed "references" (Psl.Argument.ArrayExpr [Psl.Argument.IdentifierExpr "id"])
                               ]
                           },
                         Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "customattr",
-                            Psl.Attribute._attrArgs = []
+                          { Psl.Attribute.attrName = "customattr",
+                            Psl.Attribute.attrArgs = []
                           }
                       ]
                   }
               ),
             Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "weirdType",
+                  { Psl.Model.name = "weirdType",
                     Psl.Model._type = Psl.Model.Unsupported "weird",
-                    Psl.Model._typeModifiers = [],
-                    Psl.Model._attrs = []
+                    Psl.Model.typeModifiers = [],
+                    Psl.Model.attrs = []
                   }
               ),
             Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "anotherId",
+                  { Psl.Model.name = "anotherId",
                     Psl.Model._type = Psl.Model.String,
-                    Psl.Model._typeModifiers = [],
-                    Psl.Model._attrs =
+                    Psl.Model.typeModifiers = [],
+                    Psl.Model.attrs =
                       [ Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "id",
-                            Psl.Attribute._attrArgs = []
+                          { Psl.Attribute.attrName = "id",
+                            Psl.Attribute.attrArgs = []
                           },
                         Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "default",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "default",
+                            Psl.Attribute.attrArgs =
                               [ Psl.Argument.ArgUnnamed
                                   ( Psl.Argument.FuncExpr
                                       "dbgenerated"
@@ -110,8 +110,8 @@ sampleBodyAst =
                               ]
                           },
                         Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "db.Uuid",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "db.Uuid",
+                            Psl.Attribute.attrArgs =
                               []
                           }
                       ]
@@ -119,13 +119,13 @@ sampleBodyAst =
               ),
             Psl.Model.ElementField
               ( Psl.Model.Field
-                  { Psl.Model._name = "someField",
+                  { Psl.Model.name = "someField",
                     Psl.Model._type = Psl.Model.String,
-                    Psl.Model._typeModifiers = [Psl.Model.List],
-                    Psl.Model._attrs =
+                    Psl.Model.typeModifiers = [Psl.Model.List],
+                    Psl.Model.attrs =
                       [ Psl.Attribute.Attribute
-                          { Psl.Attribute._attrName = "default",
-                            Psl.Attribute._attrArgs =
+                          { Psl.Attribute.attrName = "default",
+                            Psl.Attribute.attrArgs =
                               [Psl.Argument.ArgUnnamed (Psl.Argument.ArrayExpr [])]
                           }
                       ]
@@ -133,8 +133,8 @@ sampleBodyAst =
               ),
             Psl.Model.ElementBlockAttribute
               ( Psl.Attribute.Attribute
-                  { Psl.Attribute._attrName = "someattr",
-                    Psl.Attribute._attrArgs =
+                  { Psl.Attribute.attrName = "someattr",
+                    Psl.Attribute.attrArgs =
                       [ Psl.Argument.ArgUnnamed
                           ( Psl.Argument.ArrayExpr
                               [ Psl.Argument.IdentifierExpr "id",

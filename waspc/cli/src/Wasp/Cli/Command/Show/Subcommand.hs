@@ -1,5 +1,3 @@
-{-# LANGUAGE GADTs #-}
-
 module Wasp.Cli.Command.Show.Subcommand
   ( ShowSubcommand (..),
     runShowSubcommand,
