@@ -17,14 +17,26 @@ export declare const tasks: {
         }[], Error>;
     };
     create: {
-        action: (args: (import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskCreateInput, import(".prisma/client").Prisma.TaskUncheckedCreateInput> & import(".prisma/client").Prisma.TaskUncheckedCreateInput) | (import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskUncheckedCreateInput, import(".prisma/client").Prisma.TaskCreateInput> & import(".prisma/client").Prisma.TaskCreateInput)) => Promise<{
+        action: (args: {
+            id?: number | undefined;
+            description: string;
+            isDone?: boolean | undefined;
+        }) => Promise<{
             id: number;
             description: string;
             isDone: boolean;
         }>;
         useAction: (actionOptions?: {
-            optimisticUpdates: import("../operations/hooks.js").OptimisticUpdateDefinition<(import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskCreateInput, import(".prisma/client").Prisma.TaskUncheckedCreateInput> & import(".prisma/client").Prisma.TaskUncheckedCreateInput) | (import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskUncheckedCreateInput, import(".prisma/client").Prisma.TaskCreateInput> & import(".prisma/client").Prisma.TaskCreateInput), any>[];
-        } | undefined) => (args: (import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskCreateInput, import(".prisma/client").Prisma.TaskUncheckedCreateInput> & import(".prisma/client").Prisma.TaskUncheckedCreateInput) | (import(".prisma/client").Prisma.Without<import(".prisma/client").Prisma.TaskUncheckedCreateInput, import(".prisma/client").Prisma.TaskCreateInput> & import(".prisma/client").Prisma.TaskCreateInput)) => Promise<{
+            optimisticUpdates: import("../operations/hooks.js").OptimisticUpdateDefinition<{
+                id?: number | undefined;
+                description: string;
+                isDone?: boolean | undefined;
+            }, any>[];
+        } | undefined) => (args: {
+            id?: number | undefined;
+            description: string;
+            isDone?: boolean | undefined;
+        }) => Promise<{
             id: number;
             description: string;
             isDone: boolean;

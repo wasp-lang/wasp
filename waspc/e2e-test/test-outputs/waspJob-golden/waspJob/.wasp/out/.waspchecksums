@@ -193,7 +193,7 @@
             "file",
             "../out/sdk/wasp/package.json"
         ],
-        "19b8941bf874d7eec24c3a475c25375bc8448b7754b470a7aa87ec397cb88334"
+        "da68df1d0000a9cbe9ffccddde33fca0e344608a90b5b9f84a0edacb4d460e39"
     ],
     [
         [
@@ -529,7 +529,7 @@
             "file",
             "server/package.json"
         ],
-        "ae6d36c69a9a51addea31296c10660c039a47a0769848f8ea91db2c874480ebe"
+        "d2d106533ba914e0890232cb7ff33cf2ecd14fd23e17099de588868c09508f91"
     ],
     [
         [

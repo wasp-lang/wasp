@@ -1,4 +1,4 @@
-import { prisma } from 'wasp/server'
+import { prisma, HttpError } from 'wasp/server'
 
 import { createInvalidCredentialsError } from 'wasp/auth/utils'
 import type {
@@ -40,7 +40,9 @@ export async function getFn(args, context) {
 // Create action
 const _waspCreateAction: CreateActionResolved = ((args, context) => {
   throwIfNotAuthenticated(context)
-  return context.entities.Task.create({ data: args });
+  const data = { ...args }
+  throwIfHasNonScalarFields(data, context.entities.Task.fields)
+  return context.entities.Task.create({ data });
 });
 
 export async function createFn(args, context) {
@@ -51,6 +53,16 @@ export async function createFn(args, context) {
 }
 
 
+
+function throwIfHasNonScalarFields (args, scalarFields) {
+  const scalarFieldNames = Object.keys(scalarFields)
+  const nonScalarFieldNames = Object.keys(args).filter(
+    (fieldName) => !scalarFieldNames.includes(fieldName),
+  )
+  if (nonScalarFieldNames.length > 0) {
+    throw new HttpError(400, `Only scalar entity fields are supported, got: ${nonScalarFieldNames.join(', ')}`)
+  }
+}
 
 function throwIfNotAuthenticated (context) {
   if (!context.user) {

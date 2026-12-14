@@ -102,7 +102,7 @@
             "file",
             "../out/sdk/wasp/auth/jwt.ts"
         ],
-        "4ebc9aa5b9986270a6b49ce2a9fd56dc45a9beed0e3eb3ddaba45a384f17b28d"
+        "72d9b114d2ab7b0f7280b7cd12e5fe802df5a655e5ee1bfe05b09ea85e42fdc6"
     ],
     [
         [
@@ -410,7 +410,7 @@
             "file",
             "../out/sdk/wasp/package.json"
         ],
-        "ac21f0dd62c0e8e21dd2e19262f1b3bac680655ff6716544dfaa1a14b8043878"
+        "0962624a294834bfca57dffee1ee66c220ebe4d0448d39d74169f56205d8a6f5"
     ],
     [
         [
@@ -480,7 +480,7 @@
             "file",
             "../out/sdk/wasp/server/auth/oauth/oneTimeCode.ts"
         ],
-        "0cee805003b69e48c01bb1e7bfefb4bc6d0fab504ada926f5c3de6f8a5505335"
+        "0aef323239bdb06506079d2db600840f513f74437cdcbad65245d9e70880e864"
     ],
     [
         [
@@ -529,7 +529,7 @@
             "file",
             "../out/sdk/wasp/server/crud/tasks.ts"
         ],
-        "d636a406237ecc06ac6d9225af503f11ee2617d556b662b4629c266f70c2c4d2"
+        "7ca3b214dcda447648a1803b9bb752db45f6a588207d96402980f4d94362dd3e"
     ],
     [
         [
@@ -914,7 +914,7 @@
             "file",
             "server/package.json"
         ],
-        "95d620f46b2d4e55da471e64552297c345572c8516299614534163ed273266e0"
+        "c2e392e45281c91896bf30a69096c506be27d20e70890744565c8c0cad720bbe"
     ],
     [
         [
@@ -1012,7 +1012,7 @@
             "file",
             "server/src/crud/tasks.ts"
         ],
-        "3195b00d2511b0860fc13ca62d3950a00af39027be838cc140d5e88205a34614"
+        "1f879f0bf4377d9f8be09df35180e8db7f5e010faf70a25527c90e9070d52264"
     ],
     [
         [

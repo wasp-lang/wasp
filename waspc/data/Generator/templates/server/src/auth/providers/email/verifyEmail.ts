@@ -6,6 +6,7 @@ import {
     getProviderDataWithPassword,
 } from 'wasp/auth/utils';
 import { validateJWT } from 'wasp/auth/jwt'
+import { EMAIL_VERIFICATION_JWT_PURPOSE } from 'wasp/server/auth';
 import { HttpError } from 'wasp/server';
 
 
@@ -14,7 +15,7 @@ export async function verifyEmail(
     res: Response,
 ): Promise<Response<{ success: true }>> {
     const { token } = req.body;
-    const { email } = await validateJWT<{ email: string }>(token)
+    const { email } = await validateJWT<{ email: string }>(EMAIL_VERIFICATION_JWT_PURPOSE, token)
         .catch(() => {
             throw new HttpError(400, "Email verification failed, invalid token");
         });

@@ -20,7 +20,7 @@ export function CrudTestPage({ user }: { user: AuthUser }) {
         <button
           onClick={() =>
             createTask({
-              user: { connect: { id: user.id } },
+              userId: user.id,
               description: newTaskDescription,
               isDone: false,
             })

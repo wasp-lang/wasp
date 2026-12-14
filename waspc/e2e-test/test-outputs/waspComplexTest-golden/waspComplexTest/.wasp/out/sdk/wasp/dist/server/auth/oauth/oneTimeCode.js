@@ -1,18 +1,23 @@
 import { createJWT, validateJWT, TimeSpan } from '../../../auth/jwt.js';
+const ONE_TIME_CODE_JWT_PURPOSE = 'oauth-one-time-code';
 export const tokenStore = createTokenStore();
 function createTokenStore() {
     const usedTokens = new Map();
     const validFor = new TimeSpan(1, 'm'); // 1 minute
     const cleanupAfter = 1000 * 60 * 60; // 1 hour
     function createToken(userId) {
-        return createJWT({
+        return createJWT(ONE_TIME_CODE_JWT_PURPOSE, {
             id: userId,
         }, {
             expiresIn: validFor,
         });
     }
-    function verifyToken(token) {
-        return validateJWT(token);
+    async function verifyToken(token) {
+        const { id } = await validateJWT(ONE_TIME_CODE_JWT_PURPOSE, token);
+        if (typeof id !== 'string') {
+            throw new Error('Invalid one-time code');
+        }
+        return { id };
     }
     function isUsed(token) {
         return usedTokens.has(token);

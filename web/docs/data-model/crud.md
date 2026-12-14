@@ -52,6 +52,8 @@ crud Tasks {
 2. ... while specifying a custom implementation for `create`.
 3. `getAll` will be public (no auth needed), while the rest of the operations will be private.
 
+The default `create` and `update` implementations only accept the entity's own fields. To set a relation, pass its foreign key (e.g. `userId`), or use a custom implementation.
+
 Here's what it looks like when visualized:
 
 <ImgWithCaption alt="Automatic CRUD with Wasp" source="img/crud_diagram.png" caption="Visualization of the Tasks crud declaration"/>

@@ -14,7 +14,7 @@
     "react": "^18.2.0",
     "react-hook-form": "^7.45.4",
     "react-router-dom": "^6.26.2",
-    "superjson": "^2.2.1",
+    "superjson": "^2.2.3",
     "vitest": "^1.2.1",
     "zod": "^3.23.8"
   },

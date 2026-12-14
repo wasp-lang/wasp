@@ -91,9 +91,9 @@ export type GetQueryResolved = typeof _waspGetQuery
 
 {=# crud.operations.Create =}
 {=^ overrides.Create.isDefined =}
-type CreateInput = Prisma.XOR<
-  Prisma.{= crud.entityUpper =}CreateInput,
-  Prisma.{= crud.entityUpper =}UncheckedCreateInput
+type CreateInput = Pick<
+  Prisma.{= crud.entityUpper =}UncheckedCreateInput,
+  Prisma.{= crud.entityUpper =}ScalarFieldEnum
 >
 type CreateOutput = _WaspEntity
 export type CreateActionResolved = {= crud.name =}.CreateAction<CreateInput, CreateOutput>
@@ -106,11 +106,11 @@ export type CreateActionResolved = typeof _waspCreateAction
 
 {=# crud.operations.Update =}
 {=^ overrides.Update.isDefined =}
-type UpdateInput = Prisma.XOR<
-    Prisma.{= crud.entityUpper =}UpdateInput,
-    Prisma.{= crud.entityUpper =}UncheckedUpdateInput
+type UpdateInput = Pick<
+    Prisma.{= crud.entityUpper =}UncheckedUpdateInput,
+    Prisma.{= crud.entityUpper =}ScalarFieldEnum
   >
-  & Prisma.{= crud.entityUpper =}WhereUniqueInput
+  & Pick<_WaspEntity, '{= crud.idFieldName =}'>
 
 type UpdateOutput = _WaspEntity
 export type UpdateActionResolved = {= crud.name =}.UpdateAction<UpdateInput, UpdateOutput>
