@@ -11,8 +11,8 @@ import { config, env, prisma } from 'wasp/server'
 import { getAuthUserData } from 'wasp/server/auth/session'
 import { describeUser } from 'wasp/server/mcp'
 import {
-  getTasks,
-  createTask,
+  getTasks as _waspMcpOperation_getTasks,
+  createTask as _waspMcpOperation_createTask,
 } from 'wasp/server/operations'
 import { GetTasksInput as _waspMcpInput_getTasks } from "../../../../../src/features/mcp/schemas"
 import { CreateTaskInput as _waspMcpInput_createTask } from "../../../../../src/features/mcp/schemas"
@@ -39,7 +39,7 @@ const tools = [
     idempotent: false,
     openWorld: false,
     operation: (args, context) =>
-      (getTasks as unknown as ToolOperation)(args, context),
+      (_waspMcpOperation_getTasks as unknown as ToolOperation)(args, context),
   }),
   defineTool({
     name: "create_task",
@@ -49,7 +49,7 @@ const tools = [
     idempotent: false,
     openWorld: false,
     operation: (args, context) =>
-      (createTask as unknown as ToolOperation)(args, context),
+      (_waspMcpOperation_createTask as unknown as ToolOperation)(args, context),
   }),
 ]
 
