@@ -65,22 +65,33 @@ jobs:
             exit 0
           fi
 
+          delete_railway_project() {
+            local project_id="$1"
+            local project_name="$2"
+            local response
+
+            echo "Deleting project $project_name ($project_id)"
+
+            # We call `projectDelete` via `railway api` instead of `railway delete`
+            # because `railway delete` schedules deletion with a grace period instead
+            # of deleting immediately.
+            if ! response=$(railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id"); then
+              echo "Failed to delete project $project_name ($project_id): ${response:-<no response>}" >&2
+              return 1
+            fi
+
+            if ! jq --exit-status '.data.projectDelete == true' <<< "$response" > /dev/null; then
+              echo "Failed to delete project $project_name ($project_id): $response" >&2
+              return 1
+            fi
+          }
+
           # We keep going when a delete fails and exit non-zero at the end,
           # failing the job so we notice.
           failed_deletes=0
           while read -r project_id project_name; do
-            echo "Deleting project $project_name ($project_id)"
             # We delete by ID because project names are not unique in Railway.
-            # We call `projectDelete` via `railway api` instead of `railway delete`
-            # because `railway delete` schedules deletion with a grace period instead
-            # of deleting immediately.
-            if response=$(railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id") &&
-              jq --exit-status '.data.projectDelete == true' <<< "$response" > /dev/null; then
-              :
-            else
-              echo "Failed to delete project $project_name ($project_id): ${response:-<no response>}" >&2
-              failed_deletes=$((failed_deletes + 1))
-            fi
+            delete_railway_project "$project_id" "$project_name" || failed_deletes=$((failed_deletes + 1))
             sleep "$SECONDS_BETWEEN_DELETES"
           done <<< "$leftover_projects"
 
