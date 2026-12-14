@@ -443,7 +443,7 @@ library cli-lib
     bytestring,
     containers,
     cryptonite ^>=0.30,
-    deepseq ^>=1.4.8,
+    deepseq ^>=1.5.1,
     directory,
     exceptions,
     extra,
