@@ -312,6 +312,14 @@ crud tasks {
   },
 }
 
+// Only the default `create` is declared, so that the e2e tests can cover it.
+crud taskVoteCreation {
+  entity: TaskVote,
+  operations: {
+    create: {},
+  },
+}
+
 route CrudListRoute { path: "/crud", to: CrudList }
 page CrudList {
   component: import { ListPage } from "@src/features/crud/pages/ListPage",

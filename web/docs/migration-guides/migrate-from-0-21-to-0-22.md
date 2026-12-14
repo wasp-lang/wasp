@@ -106,3 +106,57 @@ Review your schemas for compatibility with Zod v4. Most schemas will work withou
 **If you don't have a `Dockerfile` in your project, you can skip this step.**
 
 If you have install any additional packages in your Dockerfile, make sure those packages are available and compatible in Alpine 3.23. You can check the Alpine package repository at [pkgs.alpinelinux.org](https://pkgs.alpinelinux.org/packages) to verify availability and update your `Dockerfile` accordingly. Most users won't need to make any changes here.
+
+## Updating to 0.22.1 {#updating-to-0-22-1}
+
+Wasp 0.22.1 fixes two security vulnerabilities, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). We recommend that you update as soon as possible.
+
+### 1. Install Wasp 0.22.1
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.22.1
+```
+
+If the `version` field in your Wasp config is `^0.22.0`, you don't need to change it. If it's set to an exact version, update it to `0.22.1`.
+
+### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](../data-model/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      user: { connect: { id: user.id } },
+    })
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      // highlight-next-line
+      userId: user.id,
+    })
+    ```
+  </TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](../data-model/crud.md#defining-the-overrides).
+
+### 3. Deploy, then log everyone out
+
+Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected by either vulnerability (check [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)), **after** you deploy the new version:
+
+1. Delete all rows from the `Session` table in your production database. All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+2. Review the `AuthIdentity` table for identities that don't belong.
