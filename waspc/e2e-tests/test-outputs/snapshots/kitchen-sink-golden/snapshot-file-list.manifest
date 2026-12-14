@@ -73,6 +73,7 @@ wasp-app/.wasp/out/sdk/wasp/client/auth/slack.ts
 wasp-app/.wasp/out/sdk/wasp/client/auth/ui.ts
 wasp-app/.wasp/out/sdk/wasp/client/config.ts
 wasp-app/.wasp/out/sdk/wasp/client/crud/index.ts
+wasp-app/.wasp/out/sdk/wasp/client/crud/taskVoteCreation.ts
 wasp-app/.wasp/out/sdk/wasp/client/crud/taskVotes.ts
 wasp-app/.wasp/out/sdk/wasp/client/crud/tasks.ts
 wasp-app/.wasp/out/sdk/wasp/client/env.ts
@@ -284,6 +285,10 @@ wasp-app/.wasp/out/sdk/wasp/dist/client/crud/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/index.js
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/index.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVoteCreation.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVoteCreation.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVoteCreation.js
+wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVoteCreation.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVotes.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVotes.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/crud/taskVotes.js
@@ -503,6 +508,10 @@ wasp-app/.wasp/out/sdk/wasp/dist/server/crud/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/index.js
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/index.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVoteCreation.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVoteCreation.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVoteCreation.js
+wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVoteCreation.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVotes.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVotes.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/server/crud/taskVotes.js
@@ -666,6 +675,7 @@ wasp-app/.wasp/out/sdk/wasp/server/auth/utils.ts
 wasp-app/.wasp/out/sdk/wasp/server/config.ts
 wasp-app/.wasp/out/sdk/wasp/server/core/auth.ts
 wasp-app/.wasp/out/sdk/wasp/server/crud/index.ts
+wasp-app/.wasp/out/sdk/wasp/server/crud/taskVoteCreation.ts
 wasp-app/.wasp/out/sdk/wasp/server/crud/taskVotes.ts
 wasp-app/.wasp/out/sdk/wasp/server/crud/tasks.ts
 wasp-app/.wasp/out/sdk/wasp/server/dbClient.ts
@@ -752,6 +762,7 @@ wasp-app/.wasp/out/server/src/auth/providers/oauth/state.ts
 wasp-app/.wasp/out/server/src/auth/providers/oauth/types.ts
 wasp-app/.wasp/out/server/src/auth/providers/oauth/user.ts
 wasp-app/.wasp/out/server/src/createRollupBundle.js
+wasp-app/.wasp/out/server/src/crud/taskVoteCreation.ts
 wasp-app/.wasp/out/server/src/crud/taskVotes.ts
 wasp-app/.wasp/out/server/src/crud/tasks.ts
 wasp-app/.wasp/out/server/src/dbSeed.ts
@@ -784,6 +795,7 @@ wasp-app/.wasp/out/server/src/routes/auth/index.js
 wasp-app/.wasp/out/server/src/routes/auth/logout.ts
 wasp-app/.wasp/out/server/src/routes/auth/me.ts
 wasp-app/.wasp/out/server/src/routes/crud/index.ts
+wasp-app/.wasp/out/server/src/routes/crud/taskVoteCreation.ts
 wasp-app/.wasp/out/server/src/routes/crud/taskVotes.ts
 wasp-app/.wasp/out/server/src/routes/crud/tasks.ts
 wasp-app/.wasp/out/server/src/routes/index.js
