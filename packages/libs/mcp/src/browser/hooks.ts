@@ -130,7 +130,10 @@ export type McpConfirmActionState = {
   action: Loadable<PendingActionView>;
   submitting: boolean;
   submitError: string | null;
-  /** Runs the tool once, right away. */
+  /**
+   * Runs the tool once, right away. Ignored until the page has been in front
+   * for half a second.
+   */
   approve: () => Promise<void>;
   /** Refuses the call. Nothing runs. */
   deny: () => Promise<void>;
@@ -283,6 +286,7 @@ export function createMcpHooks({ call }: McpHooksOptions) {
     const { state: action, setData } = useLoad(() =>
       call("actions/get", { actionId }),
     );
+    const shownLongEnough = useShownLongEnough(action.status === "ready");
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
@@ -306,7 +310,9 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       action,
       submitting,
       submitError,
-      approve: () => decide("approve"),
+      approve: async () => {
+        if (shownLongEnough()) await decide("approve");
+      },
       deny: () => decide("deny"),
     };
   }

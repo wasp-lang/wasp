@@ -326,7 +326,7 @@ export function ConfirmPage() {
 }
 ```
 
-To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpConfirmAction />` is built on. Like the consent page, it refuses to work inside a frame.
+To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpConfirmAction />` is built on. Like the consent page, it refuses to work inside a frame, and ignores `approve` until the page has been in front for half a second.
 
 What happens when an agent calls a destructive tool:
 
