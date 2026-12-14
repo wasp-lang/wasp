@@ -125,7 +125,7 @@ tryRunningCommand console cmd =
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ (_errorTitle cmdError, _errorMsg cmdError) `deepseq` Failed cmdError
+    failWith cmdError = E.evaluate $ (cmdError.errorTitle, cmdError.errorMsg) `deepseq` Failed cmdError
 
 data CommandOutcome
   = Succeeded
