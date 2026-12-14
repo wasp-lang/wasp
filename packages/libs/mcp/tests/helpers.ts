@@ -3,6 +3,9 @@
 import {
   Client,
   StreamableHTTPClientTransport,
+  type ClientCapabilities,
+  type ElicitRequest,
+  type ElicitResult,
 } from "@modelcontextprotocol/client";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
@@ -152,6 +155,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       redirect_uris: [REDIRECT_URI],
     }),
     log: () => {},
+    confirmation: { waitMs: 300, pollMs: 10, maxWaits: 3 },
     ...overrides,
   };
   const mcp = createWaspMcp(config);
@@ -220,6 +224,10 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
   }
 
   type ConnectOptions = {
+    capabilities?: ClientCapabilities;
+    onElicit?: (
+      params: ElicitRequest["params"],
+    ) => ElicitResult | Promise<ElicitResult>;
     era?: "modern" | "legacy";
   };
 
@@ -241,10 +249,15 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     const client = new Client(
       { name: "test", version: "1.0.0" },
       {
-        capabilities: {},
+        capabilities: opts.capabilities ?? {},
         versionNegotiation: { mode: opts.era === "legacy" ? "legacy" : "auto" },
       },
     );
+    if (opts.onElicit && opts.capabilities?.elicitation) {
+      client.setRequestHandler("elicitation/create", (request) =>
+        opts.onElicit!(request.params),
+      );
+    }
     await client.connect(transport);
     return {
       client,
