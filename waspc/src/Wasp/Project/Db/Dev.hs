@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 -- | This module captures how Wasp finds the dev database it manages for an app.
 module Wasp.Project.Db.Dev
   ( DevDatabase (..),
