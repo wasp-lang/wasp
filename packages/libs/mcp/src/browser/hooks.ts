@@ -280,18 +280,13 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       () => new URLSearchParams(window.location.search).get("action") ?? "",
       [],
     );
-    const { state: action, setData } = useLoad(() => {
-      if (isFramed()) throw new Error(FRAMED_MESSAGE);
-      return call("actions/get", { actionId });
-    });
+    const { state: action, setData } = useLoad(() =>
+      call("actions/get", { actionId }),
+    );
     const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
     async function decide(decision: "approve" | "deny") {
-      if (isFramed()) {
-        setSubmitError(FRAMED_MESSAGE);
-        return;
-      }
       setSubmitting(true);
       setSubmitError(null);
       try {
