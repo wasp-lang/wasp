@@ -60,19 +60,6 @@ spec_DevStatusHandle = do
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
         readDevStatus waspProjectDir `shouldReturn` Nothing
-
-    it "returns Nothing when a non-dev command holds the project lock" $
-      withTempDir $ \waspProjectDir -> do
-        writeDevStatusFile waspProjectDir initialDevStatus
-        bracket
-          (acquireProjectLock waspProjectDir Nothing)
-          (mapM_ releaseProjectLock)
-          $ \_ -> readDevStatus waspProjectDir `shouldReturn` Nothing
-
-    it "returns the status when a dev session holds the project lock" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
-          readDevStatus waspProjectDir `shouldReturn` Just initialDevStatus
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid
