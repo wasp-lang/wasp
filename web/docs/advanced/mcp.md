@@ -396,7 +396,7 @@ Put it on a page with `authRequired: true`. It takes the same `appearance` prop 
 
 ## Rate limiting
 
-Each connection can make 120 requests per minute by default, so one runaway agent can't overload your app. An agent over the limit gets a `429` with `Retry-After`. Change it, or turn it off with `rateLimit: false`:
+Each connection can make 120 requests and 120 tool calls per minute by default, so one runaway agent can't overload your app. An agent over the request limit gets a `429` with `Retry-After`, and one over the tool call limit gets a `rate_limited` tool error. Change it, or turn it off with `rateLimit: false`:
 
 ```ts title="main.wasp.ts"
 mcp: {

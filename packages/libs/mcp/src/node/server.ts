@@ -11,6 +11,7 @@ import type { z } from "zod";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
 import { toolErrorResult, toToolError } from "./errors";
+import { createRateLimiter } from "./rateLimit";
 import type { Runtime } from "./runtime";
 import {
   DESTRUCTIVE_DESCRIPTION_SUFFIX,
@@ -91,6 +92,9 @@ export function createMcpEndpoint<User>(
   const builtins: AnyMcpTool<User>[] = [];
   if (rt.config.whoami ?? true) builtins.push(whoamiTool(rt));
   const tools = [...builtins, ...rt.tools.values()];
+  const limit = rt.config.rateLimit;
+  // One request can carry a batch of tool calls, so they're limited on their own too.
+  const toolCallLimiter = limit === false ? null : createRateLimiter(limit);
   const log =
     rt.config.log ??
     ((entry: McpLogEntry) => console.log(JSON.stringify({ mcpTool: entry })));
@@ -145,6 +149,13 @@ export function createMcpEndpoint<User>(
               : undefined,
         },
         async (args: Record<string, unknown>): Promise<CallToolResult> => {
+          const retryAfter = await toolCallLimiter?.hit(principal.connectionId);
+          if (retryAfter)
+            return toolErrorResult({
+              code: "rate_limited",
+              message: "Too many tool calls.",
+              nextStep: `Wait ${retryAfter} seconds, then call it again.`,
+            });
           const started = Date.now();
           let outcome: McpLogEntry["outcome"] = "error";
           try {
