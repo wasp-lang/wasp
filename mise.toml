@@ -6,9 +6,13 @@ ghcup = "0.2.6.2"
 
 "mise-ghcup:cabal" = "recommended"
 
-# Holding off GHC 9.10 since HLint doesn't work with it:
-# https://github.com/haskell/haskell-language-server/issues/4674
-"mise-ghcup:ghc" = "recommended"
+# Ideally we would use GHC's LTS version (9.14):
+# https://www.haskell.org/ghc/blog/20250702-ghc-release-schedules.html
+# However, HLint doesn't support it yet:
+# https://github.com/ndmitchell/hlint/issues/1672
+# So we pin the well-supported version closest to the LTS.
+# Note: ghcup's recommended version is not the same as GHC's LTS version.
+"mise-ghcup:ghc" = "9.12.4"
 
 # When upgrading the HLS version, we need to ensure compatibility with our GHC
 # version. You can see the compatibility table at:
@@ -18,11 +22,12 @@ ghcup = "0.2.6.2"
 # `type haskell-language-server-$(ghc --numeric-version)`
 "mise-ghcup:hls" = "recommended"
 
-# Use the same versions of HLint and Stan as the ones used inside the HLS binary
-# above. You can run the following command to find the plugin versions in the
-# current GHC+HLS combination:
+# Use the same HLint version as the one bundled in the HLS binary above. You can
+# run the following command to find it in the current GHC+HLS combination:
 # `haskell-language-server-$(ghc --numeric-version) --list-plugins`
-"mise-cabal:hlint" = "3.8"
+"mise-cabal:hlint" = "3.10"
+# Treat Stan as an external tool. It shouldn't block GHC upgrades.
+# See: https://github.com/haskell/haskell-language-server/issues/4464
 "mise-cabal:stan" = "0.2.1.0"
 
 jq = "latest"
