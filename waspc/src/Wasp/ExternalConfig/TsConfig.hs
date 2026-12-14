@@ -1,6 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE FlexibleInstances #-}
 
 module Wasp.ExternalConfig.TsConfig
   ( TsConfig (..),
@@ -68,7 +66,8 @@ instance FromJSON CompilerOptions where
 newtype TsConfigReference = TsConfigReference
   { path :: String
   }
-  deriving (Show, Eq, Generic, FromJSON)
+  deriving stock (Show, Eq, Generic)
+  deriving anyclass (FromJSON)
 
 class TsConfigFile f
 

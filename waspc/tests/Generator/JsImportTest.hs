@@ -6,7 +6,8 @@ import Test.Hspec
 import Wasp.AppSpec.ExtImport
 import Wasp.Generator.JsImport
 import Wasp.Generator.ServerGenerator.Common (ServerSrcDir)
-import Wasp.JsImport as JI
+import Wasp.JsImport (JsImportName (..))
+import qualified Wasp.JsImport as JI
 import Wasp.Project.Common (UserSrcDir)
 
 spec_GeneratorJsImportTest :: Spec
@@ -23,10 +24,10 @@ spec_GeneratorJsImportTest = do
     it "makes a JsImport from ExtImport" $ do
       extImportToJsImport pathToExtCodeDir pathFromImportLocationToExtCodeDir extImport
         `shouldBe` JI.JsImport
-          { JI._kind = JI.ValueImport,
-            JI._path = JI.RelativeImportPath [SP.relfileP|../src/folder/test.js|],
-            JI._name = JsImportModule "test",
-            JI._importAlias = Nothing
+          { JI.kind = JI.ValueImport,
+            JI.path = JI.RelativeImportPath [SP.relfileP|../src/folder/test.js|],
+            JI.name = JsImportModule "test",
+            JI.importAlias = Nothing
           }
     it "uses alias metadata for generated ExtImport identifiers" $ do
       getAliasedExtImportIdentifier extImport {alias = Just "testAlias"}

@@ -1,7 +1,5 @@
 module Wasp.Generator.AuthProviders.UsernameAndPassword
-  ( providerId,
-    displayName,
-    serverLoginUrl,
+  ( serverLoginUrl,
     serverSignupUrl,
     UsernameAndPasswordAuthProvider (..),
   )
@@ -11,19 +9,13 @@ import Wasp.Generator.AuthProviders.Common (ProviderId, fromProviderId)
 
 data UsernameAndPasswordAuthProvider = UsernameAndPasswordAuthProvider
   { -- Unique identifier of the auth provider
-    _providerId :: ProviderId,
+    providerId :: ProviderId,
     -- Used for pretty printing
-    _displayName :: String
+    displayName :: String
   }
 
-providerId :: UsernameAndPasswordAuthProvider -> String
-providerId = fromProviderId . _providerId
-
-displayName :: UsernameAndPasswordAuthProvider -> String
-displayName = _displayName
-
 serverLoginUrl :: UsernameAndPasswordAuthProvider -> String
-serverLoginUrl provider = "/auth/" ++ providerId provider ++ "/login"
+serverLoginUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/login"
 
 serverSignupUrl :: UsernameAndPasswordAuthProvider -> String
-serverSignupUrl provider = "/auth/" ++ providerId provider ++ "/signup"
+serverSignupUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/signup"

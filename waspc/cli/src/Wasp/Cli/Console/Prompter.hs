@@ -1,16 +1,17 @@
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE RankNTypes #-}
-
 module Wasp.Cli.Console.Prompter
   ( Prompter (..),
     tryGettingConfirmation,
     tryGettingConfirmationWithTimeout,
+    requireConfirmation,
+    ConfirmationDeclined (..),
     IsOption (..),
     ConfirmationError (..),
     Option (..),
   )
 where
 
+import qualified Control.Exception as E
+import Control.Monad (unless)
 import Data.Functor ((<&>))
 import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
@@ -81,3 +82,13 @@ tryGettingConfirmationWithTimeout prompter message requiredAnswer timeoutSeconds
     timeoutMicroseconds = secondsToMicroSeconds timeoutSeconds
 
 data ConfirmationError = Timeout | WrongAnswer String
+
+requireConfirmation :: Prompter -> String -> IO ()
+requireConfirmation prompter question = do
+  confirmed <- prompter.askForConfirmation question
+  unless confirmed $ E.throwIO ConfirmationDeclined
+
+data ConfirmationDeclined = ConfirmationDeclined
+  deriving (Show)
+
+instance E.Exception ConfirmationDeclined
