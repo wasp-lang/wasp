@@ -33,25 +33,25 @@ spec_AppSpecEntityTest = do
 
     idField =
       Psl.Model.Field
-        { Psl.Model._name = "id",
+        { Psl.Model.name = "id",
           Psl.Model._type = Psl.Model.Int,
-          Psl.Model._attrs =
+          Psl.Model.attrs =
             [ Psl.Attribute.Attribute
-                { Psl.Attribute._attrName = "id",
-                  Psl.Attribute._attrArgs = []
+                { Psl.Attribute.attrName = "id",
+                  Psl.Attribute.attrArgs = []
                 },
               Psl.Attribute.Attribute
-                { Psl.Attribute._attrName = "unique",
-                  Psl.Attribute._attrArgs = []
+                { Psl.Attribute.attrName = "unique",
+                  Psl.Attribute.attrArgs = []
                 }
             ],
-          Psl.Model._typeModifiers = []
+          Psl.Model.typeModifiers = []
         }
 
     someOtherField =
       Psl.Model.Field
-        { Psl.Model._name = "description",
+        { Psl.Model.name = "description",
           Psl.Model._type = Psl.Model.String,
-          Psl.Model._attrs = [],
-          Psl.Model._typeModifiers = []
+          Psl.Model.attrs = [],
+          Psl.Model.typeModifiers = []
         }

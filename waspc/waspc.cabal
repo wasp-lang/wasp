@@ -73,8 +73,22 @@ source-repository head
   type: git
   location: https://github.com/wasp-lang/wasp
 
+-- Extensions that GHC2024 adds on top of GHC2021. Remove this stanza once we
+-- switch to `default-language: GHC2024` (needs GHC >= 9.10).
+common ghc2024-extensions
+  default-extensions:
+    DataKinds
+    DerivingStrategies
+    DisambiguateRecordFields
+    ExplicitNamespaces
+    GADTs
+    LambdaCase
+    MonoLocalBinds
+    RoleAnnotations
+
 common common-all
-  default-language: Haskell2010
+  import: ghc2024-extensions
+  default-language: GHC2021
   ghc-options:
     -- -optP-Wno-nonportable-include-path avoids warning caused by .../autogen/cabal_macros.h. on OSX.
     -- -fwrite-ide-info and -hiedir=.hie tell GHC to write compile-time information about the code
@@ -87,15 +101,12 @@ common common-all
     -hiedir=.hie
 
   default-extensions:
-    DisambiguateRecordFields
-    FlexibleContexts
-    LambdaCase
-    MultiParamTypeClasses
-    NamedFieldPuns
+    -- TODO: Remove once we adopt the `import X qualified as Y` style. GHC2021
+    -- enables ImportQualifiedPost, which makes ormolu rewrite all imports.
+    NoImportQualifiedPost
     OverloadedRecordDot
     OverloadedStrings
     QuasiQuotes
-    ScopedTypeVariables
     TemplateHaskell
 
 common common-exe
@@ -119,16 +130,16 @@ library
     aeson-pretty ^>=0.8.10,
     async ^>=2.2.5,
     base >=4.18 && <5,
-    bytestring ^>=0.11.5,
+    bytestring ^>=0.12.2,
     conduit ^>=1.3.6,
     conduit-extra ^>=1.3.7,
-    containers ^>=0.6.7,
+    containers ^>=0.7,
     cryptohash-sha256 ^>=0.11.102,
     directory ^>=1.3.8,
     dotenv ^>=0.11.0,
     exceptions ^>=0.10.7,
-    extra ^>=1.7.16,
-    filepath ^>=1.4.301,
+    extra ^>=1.8.1,
+    filepath ^>=1.5.5,
     githash ^>=0.1.7,
     Glob ^>=0.10.2,
     http-conduit ^>=2.3.9,
@@ -147,9 +158,9 @@ library
     split ^>=0.2.5,
     stm ^>=2.5.1,
     strong-path ^>=1.2.0,
-    template-haskell ^>=2.20.0,
+    template-haskell ^>=2.23.0,
     temporary ^>=1.3,
-    text ^>=2.0.2,
+    text ^>=2.1.4,
     time ^>=1.12.2,
     unliftio ^>=0.2.25,
     unordered-containers ^>=0.2.20,
@@ -575,7 +586,7 @@ test-suite waspc-tests
     async,
     base,
     containers,
-    deepseq ^>=1.4.8,
+    deepseq ^>=1.5.1,
     directory,
     filepath,
     Glob,

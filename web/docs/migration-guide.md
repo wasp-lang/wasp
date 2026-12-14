@@ -179,12 +179,16 @@ Update the version field in your Wasp config to `^0.27.0`.
   </TabItem>
 </Tabs>
 
-Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
+Wasp now also requires newer versions of some packages. Update these in your `package.json`:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.0.1"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.1.0"
@@ -195,9 +199,52 @@ Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
   <TabItem value="after" label="After">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.5.3"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.4.0"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If your `package.json` lists any of these packages, update them too:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.6",
+        "socket.io": "^4.6.1",
+        "zod": "^4.3.6"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.9.6"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.7",
+        "socket.io": "^4.8.4",
+        "zod": "^4.6.7"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.69.3"
       }
     }
     ```

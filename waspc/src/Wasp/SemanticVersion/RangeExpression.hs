@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
 {-# HLINT ignore "Use <$>" #-}
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
