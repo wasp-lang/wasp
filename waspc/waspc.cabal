@@ -539,7 +539,6 @@ library cli-lib
     Wasp.Cli.DevStatus.Handle
     Wasp.Cli.DevStatus.Urls
     Wasp.Cli.EnvVarWithCtx
-    Wasp.Cli.FileLock
     Wasp.Cli.FileSystem
     Wasp.Cli.GithubRepo
     Wasp.Cli.Port
@@ -717,7 +716,6 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.Command.Show.StatusTest
     Wasp.Cli.DevStatus.HandleTest
-    Wasp.Cli.FileLockTest
     Wasp.Cli.PortTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
