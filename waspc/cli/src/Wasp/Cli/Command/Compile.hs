@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Compile
   ( CompileResult (..),
     compileIO,
@@ -73,7 +71,7 @@ compileWithOptions options = do
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
-    liftIO $ buildType options `WaspInfo.isCompatibleWithExistingBuildAt` outDir
+    liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
@@ -92,7 +90,7 @@ compileWithOptions options = do
 
   console <- getConsole
   liftIO $ reportCompilationResult console.reporter (warnings, errors)
-  case _compileOutcome compileResult of
+  case compileResult.compileOutcome of
     Right appSpec -> return (warnings, appSpec)
     Left compileErrors ->
       throwError

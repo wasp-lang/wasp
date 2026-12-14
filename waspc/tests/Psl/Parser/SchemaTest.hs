@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Psl.Parser.SchemaTest where
 
 import qualified Data.Text as T
