@@ -23,16 +23,16 @@
     [
         [
             "file",
-            "libs/auth/wasp.sh-lib-auth-0.23.0.tgz"
+            "libs/auth/wasp.sh-lib-auth-0.23.1.tgz"
         ],
-        "1eaab6b4d7830b7cb597771b415fe08824c262e3c32de9838f8fa4392b38453a"
+        "45dabc02fe11ee5c099ef62513dfd0f9bb96096854265f1eac6a9c211b3ba5ed"
     ],
     [
         [
             "file",
-            "libs/vite-ssr/wasp.sh-lib-vite-ssr-0.23.0.tgz"
+            "libs/vite-ssr/wasp.sh-lib-vite-ssr-0.23.1.tgz"
         ],
-        "b5dd374e08919d057e023dd0ce872c1e0a5e644351a5a2396a948ae5dfc77019"
+        "dff0e8cd45e770a4172df99885c9a5df7224ee082235f116ce673e489894707d"
     ],
     [
         [
@@ -424,7 +424,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "8daac8bc76d93f343ccf744be20d53bd304bfa297c4a3955a34e1feba2563ce4"
+        "29733f3923032e90f26f72c71ab23787f190602e3bdca6e2cf1a9e0a9fe96ee2"
     ],
     [
         [
@@ -669,7 +669,7 @@
             "file",
             "server/package.json"
         ],
-        "5fede8ff68d7f79aa398908ca2703ff20e2f21810fcdb42a9a47c951034c78f4"
+        "2ddaf75a626112643636fad3b7f08a206fcda2ffb5ee50370d8f62737187adef"
     ],
     [
         [
