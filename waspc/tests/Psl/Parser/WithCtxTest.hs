@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Psl.Parser.WithCtxTest where
 
 import Data.Either (isLeft)

@@ -1,6 +1,6 @@
 module Tests.WaspCompletionTest (waspCompletionTest) where
 
-import ShellCommands (ShellCommand, (~&&))
+import ShellCommands (ShellCommand, assertCommandFailsWith, (~&&))
 import Test (Test (..), TestCase (..))
 
 waspCompletionTest :: Test
@@ -20,10 +20,16 @@ waspCompletionTest =
         (return [assertWaspCliCompletion "wasp-cli d" "doctor\ndev\ndb\ndeploy\ndeps\ndockerfile"]),
       TestCase
         "complete-unknown-empty"
-        (return [assertWaspCliCompletion "wasp-cli unknown" ""])
+        (return [assertWaspCliCompletion "wasp-cli unknown" ""]),
+      TestCase
+        "fail-without-input-to-complete"
+        (sequence [assertCommandFailsWith "To set up the completion" $ return waspCliCompletionListWithoutInput])
     ]
   where
     assertWaspCliCompletion :: String -> String -> ShellCommand
     assertWaspCliCompletion query expectedCompletion =
       ("export COMP_LINE='" ++ query ++ "'")
         ~&& ("[ \"$($WASP_CLI_CMD completion:list)\" = \"" ++ expectedCompletion ++ "\" ]")
+
+    waspCliCompletionListWithoutInput :: ShellCommand
+    waspCliCompletionListWithoutInput = "env -u COMP_LINE $WASP_CLI_CMD completion:list"

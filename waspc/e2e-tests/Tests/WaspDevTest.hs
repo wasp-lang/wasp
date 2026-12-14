@@ -235,7 +235,7 @@ waspDevTest =
       waitUntil
         120
         ( "curl -s http://localhost:"
-            ++ show (clientPort specChangeTestPorts)
+            ++ show specChangeTestPorts.clientPort
             ++ "/@wasp/routes.tsx | grep -q "
             ++ routeName
         )

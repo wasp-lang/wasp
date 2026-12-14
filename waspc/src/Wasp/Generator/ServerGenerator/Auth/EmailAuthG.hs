@@ -24,6 +24,7 @@ import qualified Wasp.AppSpec.App.Auth.PasswordReset as AS.Auth.PasswordReset
 import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
 import Wasp.AppSpec.Util (getRoutePathFromRef)
 import Wasp.Generator.AuthProviders (emailAuthProvider)
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import qualified Wasp.Generator.AuthProviders.Email as Email
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -41,7 +42,7 @@ genEmailAuth spec auth = case emailAuth of
       <++> genRoutes
   Nothing -> return []
   where
-    emailAuth = AS.Auth.email $ AS.Auth.methods auth
+    emailAuth = auth.methods.email
 
 genEmailAuthConfig :: AS.AppSpec -> AS.Auth.EmailAuthConfig -> Generator FileDraft
 genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tmplData)
@@ -51,8 +52,8 @@ genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmpl
 
     tmplData =
       object
-        [ "providerId" .= Email.providerId emailAuthProvider,
-          "displayName" .= Email.displayName emailAuthProvider,
+        [ "providerId" .= fromProviderId emailAuthProvider.providerId,
+          "displayName" .= emailAuthProvider.displayName,
           "fromField" .= fromFieldJson,
           "emailVerificationClientRoute" .= makeJsStringLiteral emailVerificationClientRoute,
           "passwordResetClientRoute" .= makeJsStringLiteral passwordResetClientRoute,
@@ -68,20 +69,20 @@ genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmpl
           "email" .= makeJsStringLiteral email
         ]
 
-    fromField = AS.Auth.fromField emailAuthConfig
-    maybeName = AS.EmailSender.name fromField
-    email = AS.EmailSender.email fromField
+    fromField = emailAuthConfig.fromField
+    maybeName = fromField.name
+    email = fromField.email
 
     isDevelopment = AS.isDevelopment spec
 
-    emailVerificationClientRoute = getRoutePathFromRef spec $ AS.Auth.EmailVerification.clientRoute emailVerification
-    passwordResetClientRoute = getRoutePathFromRef spec $ AS.Auth.PasswordReset.clientRoute passwordReset
-    getPasswordResetEmailContent = extImportToImportJson relPathToServerSrcDir $ AS.Auth.PasswordReset.getEmailContentFn passwordReset
-    getVerificationEmailContent = extImportToImportJson relPathToServerSrcDir $ AS.Auth.EmailVerification.getEmailContentFn emailVerification
-    maybeUserSignupFields = AS.Auth.userSignupFieldsForEmailAuth emailAuthConfig
+    emailVerificationClientRoute = getRoutePathFromRef spec emailVerification.clientRoute
+    passwordResetClientRoute = getRoutePathFromRef spec passwordReset.clientRoute
+    getPasswordResetEmailContent = extImportToImportJson relPathToServerSrcDir passwordReset.getEmailContentFn
+    getVerificationEmailContent = extImportToImportJson relPathToServerSrcDir emailVerification.getEmailContentFn
+    maybeUserSignupFields = emailAuthConfig.userSignupFields
 
-    emailVerification = AS.Auth.emailVerification emailAuthConfig
-    passwordReset = AS.Auth.passwordReset emailAuthConfig
+    emailVerification = emailAuthConfig.emailVerification
+    passwordReset = emailAuthConfig.passwordReset
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|../../../|]
