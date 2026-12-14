@@ -38,11 +38,14 @@ export function getRedirects({
 const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/advanced/deployment/overview",       "/docs/deployment/overview"),
   permanent("/docs/data-model/backends",                "/docs/features/data/databases"),
+  permanent("/docs/data-model/crud",                    "/docs/guides/legacy/automatic-crud"),
   permanent("/docs/deploying",                          "/docs/deployment/overview"),
   permanent("/docs/deployment/deployment-methods/cli",  "/docs/deployment/methods/wasp-deploy/overview"),
   permanent("/docs/deployment/deployment-methods/paas", "/docs/deployment/methods/cloud-providers"),
   permanent("/docs/editor-setup",                       "/docs/features/spec"),
   permanent("/docs/features/data/crud",                 "/docs/guides/legacy/automatic-crud"),
+  // TODO: Generate the `.md` redirects for all pages instead (https://github.com/wasp-lang/wasp/issues/4842).
+  permanent("/docs/features/data/crud.md",              "/docs/guides/legacy/automatic-crud.md"),
   permanent("/docs/general/language",                   "/docs/guides/legacy/wasp-dsl"),
   permanent("/docs/general/typescript",                 "/docs/features/spec"),
   permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),

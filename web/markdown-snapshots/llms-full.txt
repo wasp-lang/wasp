@@ -8607,8 +8607,6 @@ You'll need to include the `auth` and the `identities` relations to get the full
 You can include the full user's data with other entities using the `include` option in the Prisma queries:
 
 ```ts title="src/tasks.ts"
-import { type GetAllTasks } from "wasp/server/operations"
-
 export const getAllTasks = (async (args, context) => {
   return context.entities.Task.findMany({
     orderBy: { id: "desc" },

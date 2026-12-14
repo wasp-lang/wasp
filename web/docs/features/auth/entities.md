@@ -237,8 +237,6 @@ You can include the full user's data with other entities using the `include` opt
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/tasks.ts"
-    import { type GetAllTasks } from "wasp/server/operations"
-
     export const getAllTasks = (async (args, context) => {
       return context.entities.Task.findMany({
         orderBy: { id: "desc" },
