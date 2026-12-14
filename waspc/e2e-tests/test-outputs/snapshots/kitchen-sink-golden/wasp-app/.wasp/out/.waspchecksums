@@ -18,14 +18,14 @@
             "dir",
             "db/migrations/"
         ],
-        "2dc548537e754f932c13d246ee84e7a4694b27687e4f0c1446a9797428fe1500"
+        "f62269dbd5af4f9b02212b7ac26dfb884873d1ab0513c1a8ad8874e8dab33162"
     ],
     [
         [
             "file",
             "db/schema.prisma"
         ],
-        "0c62bb376ae204c687219387c06a25a9aef4bed05e7592526dbe1542bae59643"
+        "50c8fb150db0db13cdfb3865d0725ed58f1b918dad3af84279f749c455049c19"
     ],
     [
         [
@@ -33,6 +33,13 @@
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
         "2f36a85d1c4be224d98b11ef452ce2ce83854de6a4314d0acf5c9c760b91a5c8"
+    ],
+    [
+        [
+            "file",
+            "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
+        ],
+        "da4050361d3428ce40aff70f0696b2eb735f59c0b72e3ebe0e007f4ebe162e94"
     ],
     [
         [
@@ -422,6 +429,13 @@
     [
         [
             "file",
+            "sdk/wasp/client/mcp/index.ts"
+        ],
+        "88768edaadf303737bc9219e7da613eb1ec5ee7bdf7a40b5b208baebff1261e6"
+    ],
+    [
+        [
+            "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
         "e0e457e08d551ddf48b50f3b20a9ecdace9995774d472e50cc73d7b893cdde6c"
@@ -480,7 +494,7 @@
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "ad176564d3fc9e013b18977010e50ca33450948950cca1a2bf28c6d865e0052f"
+        "d12ba9a3468ba75ce6f9ab460f0ae1384fe9bcfe10ce999bd5140c1f2f5294c2"
     ],
     [
         [
@@ -536,7 +550,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/routes.tsx"
         ],
-        "a77e9eb7d9e44b5986f37ee0f70be33dec18e84a4e289e0fa4abb10e339c9129"
+        "9c8b9b669fd4a2431b45e9d11f92b0c9354b4a92a6128452d38a985eeb0372aa"
     ],
     [
         [
@@ -606,7 +620,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "c081f560cd4a6713c1cdabb671b12590d3d3761fd758f833e73f0815999f07db"
+        "5d185460ae4c87ab01595476f28a6008354f80f115c5cc5bf977704ec39af85a"
     ],
     [
         [
@@ -634,7 +648,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "09de485b7c71749db3980ffdcc2d6fce94ecaca23bf5e101520cf401e7284038"
+        "452716004da583406f005e41b1f63a1cd2f14ee4485eb4723dcc516105e30d25"
     ],
     [
         [
@@ -760,7 +774,7 @@
             "file",
             "sdk/wasp/server/auth/session.ts"
         ],
-        "d60c0ca8fbd07e8fd4b9168d89b96c7a229b88f6abd75913fe278d5c0658639d"
+        "9d2428bc5bde5d1244dc7f7dbce3a8bdd67f308963dbeb9489b6d87ff713e1fc"
     ],
     [
         [
@@ -851,7 +865,7 @@
             "file",
             "sdk/wasp/server/env.ts"
         ],
-        "d1daa44692caafe1bec7944d5cf29eb69add0366e4bbac2b9496efe3b513c693"
+        "ed93470197c9afc5268455d426caf324a38aa1fe05fc2c151b520e4b28d9869f"
     ],
     [
         [
@@ -926,6 +940,13 @@
     [
         [
             "file",
+            "sdk/wasp/server/mcp/index.ts"
+        ],
+        "3075073abd9dabaca7bebdbf6ee5c908817ee0cab75696bfa7bcd708c2c0aad4"
+    ],
+    [
+        [
+            "file",
             "sdk/wasp/server/middleware/index.ts"
         ],
         "33bec76f6680882d06888dc071ff593f1dd25fff962cde3ce622fe60a97ce2db"
@@ -970,7 +991,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "5e0669961b31c62062e5ada5f9cdd302fd5c8b577985d3dbac2bf9a139e0eabf"
+        "19f13d242cff3b0b71f9205c4df0a1033adf75240d821fff9efb38a31e90604e"
     ],
     [
         [
@@ -1047,7 +1068,7 @@
             "file",
             "server/.env"
         ],
-        "b1a6be6e91e7b5d10652479a6ed732628ef1378f3831acb0fe8fcf6329794c04"
+        "27540210114c48b2ce45ee5bc6bc8133c7a81b5507d3314df9a967011e640a4f"
     ],
     [
         [
@@ -1075,7 +1096,7 @@
             "file",
             "server/package.json"
         ],
-        "d80a26056f965b587beb7014dfd431737584acb20acacd4b1cebc64b3453c88c"
+        "a486b3c51dd465754d3ab303efbab4c3d9e0f642bedd7298eab0715005823dfc"
     ],
     [
         [
@@ -1437,6 +1458,20 @@
     [
         [
             "file",
+            "server/src/mcp/index.ts"
+        ],
+        "898ba8693fe8e37fdd72a5c272867f900a0948ff2a3b90a617b6692a23f7ddb8"
+    ],
+    [
+        [
+            "file",
+            "server/src/mcp/router.ts"
+        ],
+        "2cae4df2649037e7d245e073c4c4c40c53d745870f97002948f569dbc44c483b"
+    ],
+    [
+        [
+            "file",
             "server/src/middleware/globalMiddleware.ts"
         ],
         "fc7867adb21997aa19a5f08fff80c6aa840790db05160366de13bfe0e762ace1"
@@ -1614,7 +1649,7 @@
             "file",
             "server/src/routes/index.js"
         ],
-        "224192fffe14a33e29dd9c71767e484494c0faba11eda12f9cfca69a9d8568c5"
+        "27837ba18a2edd4d46be7370c6ab09232752ba173379777988189d8f5e194f46"
     ],
     [
         [
