@@ -65,9 +65,9 @@ genServerEnv spec = return $ mkTmplFdWithData [relfile|server/env.ts|] tmplData
           "isMcpEnabled" .= isMcpEnabled spec,
           "mcpSecretEnvVarName" .= McpG.mcpSecretEnvVarName
         ]
-    maybeAuth = AS.App.auth app
-    maybeEmailSender = AS.App.emailSender app
-    maybeEnvValidationSchema = AS.App.server app >>= AS.App.Server.envValidationSchema
+    maybeAuth = app.auth
+    maybeEmailSender = app.emailSender
+    maybeEnvValidationSchema = app.server >>= AS.App.Server.envValidationSchema
     app = getApp spec
 
 genClientEnvSchema :: AppSpec -> Generator FileDraft
@@ -79,11 +79,11 @@ genClientEnvSchema spec = return $ mkTmplFdWithData tmplPath tmplData
         [ "serverUrlEnvVarName" .= WebApp.serverUrlEnvVarName,
           "envValidationSchema" .= extImportToImportJson maybeEnvValidationSchema
         ]
-    maybeEnvValidationSchema = AS.App.client app >>= AS.App.Client.envValidationSchema
+    maybeEnvValidationSchema = app.client >>= AS.App.Client.envValidationSchema
     app = getApp spec
 
 depsRequiredByEnvValidation :: [Npm.Dependency.Dependency]
 depsRequiredByEnvValidation =
   Npm.Dependency.fromList
-    [ ("zod", "^4.3.6")
+    [ ("zod", "^4.6.7")
     ]
