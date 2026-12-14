@@ -50,7 +50,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   ValidNodeAndInvokingPackageManager packageManager <- require
   newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
-      needsMigration = newProjectDescription.template.metadata._migratesDbOnCreation
+      needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
   console <- getConsole
   (areDepsInstalled, isDbMigrated) <-
@@ -80,10 +80,10 @@ createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
   newProjectDescription@(NewProjectDescription {template}) =
     case template of
-      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName = archiveName', archivePath = archivePath'} ->
-        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName' archivePath'
-      BundledStarterTemplate {bundledPath = bundledPath'} ->
-        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
+      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName, archivePath} ->
+        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName archivePath
+      BundledStarterTemplate {bundledPath} ->
+        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath
 
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
@@ -105,7 +105,7 @@ migrateDbForNewProject absWaspProjectDir =
   (throwIfDbUrlInEnvironment >> inProjectDir (migrateDev (initialMigrateArgs, defaultDevDbOptions)) $> True)
     `catchError` warnAboutFailedMigration
   where
-    initialMigrateArgs = defaultMigrateArgs {_migrationName = Just "initial-migration"}
+    initialMigrateArgs = defaultMigrateArgs {migrationName = Just "initial-migration"}
 
     -- We leave the database alone if the user's environment points us to a specific
     -- one, since it might not be a throwaway dev database.
@@ -130,9 +130,9 @@ migrateDbForNewProject absWaspProjectDir =
       cliWriteLineC
         $ TextStyle.styleWarning
         $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ _errorTitle commandError
+          ++ commandError.errorTitle
           ++ ": "
-          ++ _errorMsg commandError
+          ++ commandError.errorMsg
           ++ "\n"
       return False
 

@@ -3,28 +3,13 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
-import Control.Monad.IO.Class (MonadIO, liftIO)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Reporter (Reporter (..))
 import qualified Wasp.Util.TextStyle as TextStyle
 
 makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
-makeTerminalReporter writeTerminalLine outputStyle =
-  Reporter
-    { send = sendMessage,
-      runTaskWithStatusReport = runTaskBySendingMessages sendMessage
-    }
-  where
-    sendMessage = writeTerminalLine . renderInOutputStyle outputStyle . renderMessage
-
--- | Reports a task with a start message and a success message.
-runTaskBySendingMessages :: (MonadIO m) => (Msg.Message -> IO ()) -> String -> String -> m a -> m a
-runTaskBySendingMessages sendMessage runningText successText task = do
-  liftIO $ sendMessage $ Msg.Start runningText
-  result <- task
-  liftIO $ sendMessage $ Msg.Success successText
-  return result
+makeTerminalReporter writeTerminalLine outputStyle = Reporter {send = writeTerminalLine . renderInOutputStyle outputStyle . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =

@@ -22,7 +22,7 @@ module Wasp.Util.TextStyle
   )
 where
 
-import Data.List (foldl', stripPrefix)
+import Data.List (stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string.
 styleCode :: String -> String

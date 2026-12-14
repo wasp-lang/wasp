@@ -58,10 +58,10 @@ genCrudIndexRoute cruds = return $ C.mkTmplFdWithData tmplPath (Just tmplData)
         (importStatement, importIdentifier) =
           JI.getJsImportStmtAndIdentifier
             JI.JsImport
-              { JI._kind = JI.ValueImport,
-                JI._name = JI.JsImportField crud.name,
-                JI._path = RelativeImportPath (fromJust . SP.relFileToPosix $ getCrudFilePath crud.name "js"),
-                JI._importAlias = Nothing
+              { JI.kind = JI.ValueImport,
+                JI.name = JI.JsImportField crud.name,
+                JI.path = RelativeImportPath (fromJust . SP.relFileToPosix $ getCrudFilePath crud.name "js"),
+                JI.importAlias = Nothing
               }
 
 genCrudRoutes :: AppSpec -> [AS.Crud.Crud] -> Generator [FileDraft]
@@ -99,7 +99,7 @@ genCrudOperations spec cruds = return $ map genCrudOperation cruds
             ]
         idField = getIdFieldFromCrudEntity spec crud
         maybeUserEntity = AS.refName . AS.Auth.userEntity <$> maybeAuth
-        maybeAuth = AS.App.auth $ getApp spec
+        maybeAuth = (getApp spec).auth
 
         queryTsType :: String
         queryTsType = if isAuthEnabled spec then "AuthenticatedQueryDefinition" else "UnauthenticatedQueryDefinition"
@@ -115,4 +115,4 @@ genCrudOperations spec cruds = return $ map genCrudOperation cruds
         operationToOverrideImport :: (AS.Crud.CrudOperation, AS.Crud.CrudOperationOptions) -> Aeson.Types.Pair
         operationToOverrideImport (operation, options) = makeCrudOperationKeyAndJsonPair operation importJson
           where
-            importJson = extImportToImportJson [reldirP|../|] (AS.Crud.overrideFn options)
+            importJson = extImportToImportJson [reldirP|../|] options.overrideFn
