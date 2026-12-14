@@ -33,7 +33,7 @@ spec_Job = do
         Job.prefixWith Job.Server $ Job.emitOutput Stderr "prefixed\n"
       outputs <- reverse <$> readIORef writtenOutputs
       map fst outputs `shouldBe` [Stdout, Stderr]
-      head (map snd outputs) `shouldBe` "plain\n"
+      take 1 (map snd outputs) `shouldBe` ["plain\n"]
       last (map snd outputs) `shouldSatisfy` \output -> "Server" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
 
   describe "captureOutput" $ do

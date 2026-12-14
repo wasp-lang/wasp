@@ -34,8 +34,8 @@ genVirtualRoutesTsx spec =
           "setupFn" .= GJI.jsImportToImportJson (GJI.extImportToRelativeSrcImportFromViteExecution <$> maybeSetupJsFunction),
           "rootComponent" .= GJI.jsImportToImportJson (GJI.extImportToRelativeSrcImportFromViteExecution <$> maybeRootComponent)
         ]
-    maybeSetupJsFunction = AS.App.Client.setupFn =<< AS.App.client (getApp spec)
-    maybeRootComponent = AS.App.Client.rootComponent =<< AS.App.client (getApp spec)
+    maybeSetupJsFunction = AS.App.Client.setupFn =<< (getApp spec).client
+    maybeRootComponent = AS.App.Client.rootComponent =<< (getApp spec).client
 
 isRouteLazy :: AS.Route.Route -> Bool
 isRouteLazy = fromMaybe True . AS.Route.lazy

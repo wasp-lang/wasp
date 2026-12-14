@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Compile
   ( CompileResult (..),
     compileIO,
@@ -32,7 +30,6 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..), TaskEnd (..), runTaskWithFixedTexts)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import qualified Wasp.Generator
@@ -43,7 +40,7 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import qualified Wasp.Project
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.TaskRunner (TaskRunner (..))
+import Wasp.Reporter (Reporter (..), TaskEnd (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
@@ -77,7 +74,7 @@ compileWithOptions options = do
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
-    liftIO $ buildType options `WaspInfo.isCompatibleWithExistingBuildAt` outDir
+    liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
@@ -94,7 +91,7 @@ compileWithOptions options = do
       $ liftIO
       $ compileIOWithOptions options waspProjectDir outDir
   let (warnings, errors) = compileResultWarningsAndErrors compileResult
-  case _compileOutcome compileResult of
+  case compileResult.compileOutcome of
     Left _ -> throwError $ makeCompileError errors warnings
     Right appSpec -> do
       console <- getConsole
@@ -108,14 +105,14 @@ compileWithOptions options = do
 makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
 makeCompileError errors warnings =
   CommandError
-    { _errors = map problem errors,
-      _warnings = map problem warnings
+    { errors = map problem errors,
+      warnings = map problem warnings
     }
 
 -- | Says how a compile ended on the line that ends its task, together with
 -- the number of errors and warnings it had.
 describeCompileEnd :: String -> String -> CompileResult -> TaskEnd
-describeCompileEnd successText failedText compileResult = case _compileOutcome compileResult of
+describeCompileEnd successText failedText compileResult = case compileResult.compileOutcome of
   Right _ -> TaskSucceeded $ successText `withCountsOf` compileResult
   Left _ -> TaskFailed $ failedText `withCountsOf` compileResult
 
@@ -165,7 +162,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      taskRunner = TaskRunner (runTaskWithFixedTexts console.reporter),
+      reporter = console.reporter,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }

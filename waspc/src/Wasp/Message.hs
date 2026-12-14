@@ -7,7 +7,16 @@ module Wasp.Message (Message (..)) where
 
 data Message
   = Info String
+  | -- | A task started. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    Start String
   | Success String
+  | -- | A task succeeded. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskSucceeded String
+  | -- | A task failed. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskFailed String
+  | -- | A task was stopped from the outside (e.g. Ctrl+C). Only
+    -- 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskInterrupted
   | -- | What went wrong, and then the details: more about it, or how to fix it.
     -- The details can be empty.
     Failure String String
