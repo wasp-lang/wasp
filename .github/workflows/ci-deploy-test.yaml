@@ -203,6 +203,10 @@ jobs:
           npm install -g @railway/cli@5.64.2
 
       - name: Clean up test project
+        # NOTE: This cleanup is best-effort (`continue-on-error` keeps deploy
+        # test runs green if cleanup fails). Projects it fails to delete are
+        # destroyed by the automation-railway-destroy-leftover-ci-projects.yaml
+        # workflow.
         continue-on-error: true
         shell: bash
         run: |
@@ -214,6 +218,15 @@ jobs:
              | if length > 1 then error("Multiple matching Railway projects") else .[0].id // empty end' \
             <<< "$projects")
           if [ -n "$project_id" ]; then
-            railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id" |
-              jq --exit-status '.data.projectDelete == true'
+            echo "Deleting project $APP_PREFIX ($project_id)"
+            # We call `projectDelete` via `railway api` instead of `railway delete`
+            # because `railway delete` schedules deletion with a grace period instead
+            # of deleting immediately.
+            response=$(railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id")
+            if ! jq --exit-status '.data.projectDelete == true' <<< "$response" > /dev/null; then
+              echo "Failed to delete project $APP_PREFIX ($project_id): $response" >&2
+              exit 1
+            fi
+          else
+            echo "No Railway project found for $APP_PREFIX, nothing to clean up."
           fi
