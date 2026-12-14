@@ -240,7 +240,7 @@ claude mcp add --transport http my-app http://localhost:3001/mcp
 
 Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`).
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`), and set your own `MCP_SECRET` in `.env.server`: the development default is public.
 
 In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 
