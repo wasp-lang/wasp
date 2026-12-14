@@ -81,6 +81,7 @@ connectionPslBody userEntity =
       // Codes and refresh tokens carry the generation they expect, so each works once.
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
+      lastUsedAt          DateTime?
       revokedAt           DateTime?
 
       @@index([userId, clientId])

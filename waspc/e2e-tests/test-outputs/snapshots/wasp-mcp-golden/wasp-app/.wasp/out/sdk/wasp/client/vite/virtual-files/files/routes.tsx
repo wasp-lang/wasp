@@ -58,6 +58,16 @@ const routesMapping = {
       }
     },
   },
+  ConnectionsRoute: {
+    lazy: async () => {
+      const Component = await import("./src/mcp/ConnectionsPage").then(m => m.ConnectionsPage);
+
+      return {
+        Component:
+          createAuthRequiredPage(Component),
+      }
+    },
+  },
 } as const;
 
 

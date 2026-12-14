@@ -470,6 +470,8 @@ wasp-app/.wasp/out/user/src/auth/AuthPages.d.ts
 wasp-app/.wasp/out/user/src/auth/AuthPages.jsx
 wasp-app/.wasp/out/user/src/mcp/ConnectPage.d.ts
 wasp-app/.wasp/out/user/src/mcp/ConnectPage.jsx
+wasp-app/.wasp/out/user/src/mcp/ConnectionsPage.d.ts
+wasp-app/.wasp/out/user/src/mcp/ConnectionsPage.jsx
 wasp-app/.wasp/out/user/src/tasks/operations.d.ts
 wasp-app/.wasp/out/user/src/tasks/operations.js
 wasp-app/.wasp/out/user/src/tasks/schemas.d.ts
@@ -489,6 +491,7 @@ wasp-app/src/MainPage.tsx
 wasp-app/src/assets/wasp-logo-rounded.svg
 wasp-app/src/auth/AuthPages.tsx
 wasp-app/src/mcp/ConnectPage.tsx
+wasp-app/src/mcp/ConnectionsPage.tsx
 wasp-app/src/tasks/operations.ts
 wasp-app/src/tasks/schemas.ts
 wasp-app/src/vite-env.d.ts

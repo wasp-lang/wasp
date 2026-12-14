@@ -36,6 +36,18 @@ export function expandScopes(
   return normalizeScopes(definitions, result);
 }
 
+/** The user's choice, limited to what the client asked for. */
+export function capScopes(
+  definitions: ScopeDefinitions,
+  chosen: Iterable<string>,
+  ceiling: Iterable<string>,
+): string[] {
+  const allowed = new Set(expandScopes(definitions, ceiling));
+  return expandScopes(definitions, chosen).filter((scope) =>
+    allowed.has(scope),
+  );
+}
+
 /**
  * Checkbox logic for scope pickers: ticking a scope ticks what it implies,
  * and unticking a scope unticks every scope that implies it.

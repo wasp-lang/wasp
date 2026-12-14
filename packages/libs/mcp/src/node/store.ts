@@ -7,7 +7,7 @@
 /**
  * One authorization a user gave a client. A client installed twice (say on
  * two machines), or authorized again for more scopes, has one per
- * authorization.
+ * authorization; the connections page groups them by client.
  */
 export type ConnectionRecord = {
   id: string;
@@ -16,7 +16,7 @@ export type ConnectionRecord = {
   clientId: string;
   clientName: string;
   scopes: string[];
-  /** What the client asked for. */
+  /** The ceiling for later edits on the connections page. */
   requestedScopes: string[];
   /**
    * Bumped each time a code is exchanged or a refresh token is used. Codes
@@ -24,6 +24,7 @@ export type ConnectionRecord = {
    */
   refreshGeneration: number;
   createdAt: Date;
+  lastUsedAt: Date | null;
   revokedAt: Date | null;
 };
 
@@ -34,13 +35,27 @@ export interface ConnectionStore {
     userId: string,
     clientId: string,
   ): Promise<ConnectionRecord | null>;
+  /** Newest first. */
+  listActiveConnections(userId: string): Promise<ConnectionRecord[]>;
   /**
    * Null if a connection with this id already exists: the id comes from the
    * authorization code, so that means the code was used twice.
    */
   createConnection(
-    record: Omit<ConnectionRecord, "revokedAt" | "refreshGeneration">,
+    record: Omit<
+      ConnectionRecord,
+      "lastUsedAt" | "revokedAt" | "refreshGeneration"
+    >,
   ): Promise<ConnectionRecord | null>;
+  updateConnection(
+    id: string,
+    patch: Partial<
+      Pick<
+        ConnectionRecord,
+        "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
+      >
+    >,
+  ): Promise<void>;
   /**
    * Moves `refreshGeneration` from `from` to `from + 1` if it's still `from`
    * and the connection isn't revoked. False otherwise: a code or refresh token

@@ -7,23 +7,14 @@ import type {
   AuthorizeParams,
   AuthorizeRequestView,
   RedirectableAuthorizeError,
-  ScopeView,
 } from "../../views";
 import { seal } from "../crypto";
 import type { Runtime } from "../runtime";
 import { InvalidClientError, redirectUriMatches, resolveClient } from "./cimd";
+import { scopeViews } from "./connections";
 import type { AuthCodePayload } from "./token";
 
 export const CODE_TTL_MS = 60_000;
-
-/** The app's scopes, for the consent checkboxes. */
-const scopeViews = (rt: Runtime): ScopeView[] =>
-  Object.entries(rt.scopes).map(([scope, d]) => ({
-    scope,
-    label: d.label,
-    description: d.description,
-    implies: [...(d.implies ?? [])],
-  }));
 
 type ValidRequest = {
   ok: true;
@@ -174,6 +165,7 @@ export async function approveAuthorization(
     redirectUri: req.redirectUri,
     codeChallenge: req.codeChallenge,
     scopes,
+    // The ceiling for later edits on the connections page.
     requestedScopes: normalizeScopes(rt.scopes, [
       ...req.requestedScopes,
       ...scopes,

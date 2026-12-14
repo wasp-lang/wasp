@@ -1,4 +1,5 @@
 export {
+  capScopes,
   expandScopes,
   normalizeScopes,
   toggleScope,
@@ -14,6 +15,7 @@ export type {
 export type {
   AuthorizeParams,
   AuthorizeRequestView,
+  ConnectionView,
   RedirectableAuthorizeError,
   ScopeView,
   ToolErrorView,
