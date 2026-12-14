@@ -1,7 +1,5 @@
 module Wasp.Generator.AuthProviders.Email
-  ( providerId,
-    displayName,
-    serverLoginUrl,
+  ( serverLoginUrl,
     serverSignupUrl,
     serverRequestPasswordResetUrl,
     serverResetPasswordUrl,
@@ -14,28 +12,22 @@ import Wasp.Generator.AuthProviders.Common (ProviderId, fromProviderId)
 
 data EmailAuthProvider = EmailAuthProvider
   { -- Unique identifier of the auth provider
-    _providerId :: ProviderId,
+    providerId :: ProviderId,
     -- Used for pretty printing
-    _displayName :: String
+    displayName :: String
   }
 
-providerId :: EmailAuthProvider -> String
-providerId = fromProviderId . _providerId
-
-displayName :: EmailAuthProvider -> String
-displayName = _displayName
-
 serverLoginUrl :: EmailAuthProvider -> String
-serverLoginUrl provider = "/auth/" ++ providerId provider ++ "/login"
+serverLoginUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/login"
 
 serverSignupUrl :: EmailAuthProvider -> String
-serverSignupUrl provider = "/auth/" ++ providerId provider ++ "/signup"
+serverSignupUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/signup"
 
 serverRequestPasswordResetUrl :: EmailAuthProvider -> String
-serverRequestPasswordResetUrl provider = "/auth/" ++ providerId provider ++ "/request-password-reset"
+serverRequestPasswordResetUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/request-password-reset"
 
 serverResetPasswordUrl :: EmailAuthProvider -> String
-serverResetPasswordUrl provider = "/auth/" ++ providerId provider ++ "/reset-password"
+serverResetPasswordUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/reset-password"
 
 serverVerifyEmailUrl :: EmailAuthProvider -> String
-serverVerifyEmailUrl provider = "/auth/" ++ providerId provider ++ "/verify-email"
+serverVerifyEmailUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/verify-email"

@@ -35,7 +35,7 @@ import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 -- changes in the SDK (https://github.com/wasp-lang/wasp/issues/5516), so we also
 -- need the user code type check.
 seed :: (SeedArgs, DevDbOptions) -> Command ()
-seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
+seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
   ValidNodeAndProjectPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
@@ -48,7 +48,7 @@ seed (SeedArgs {_seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCo
       >>= either (E.throwError . singleProblemError "Database seeding failed") return
 
 newtype SeedArgs = SeedArgs
-  { _seedName :: Maybe String
+  { seedName :: Maybe String
   }
 
 seedArgsParser :: ArgsParser (SeedArgs, DevDbOptions)
@@ -100,4 +100,4 @@ obtainNameOfExistingSeedToRun maybeUserProvidedSeedName spec = do
     getSeedNames seeds = AS.ExtImport.importIdentifier <$> seeds
 
 getDbSeeds :: AS.AppSpec -> Maybe [AS.ExtImport.ExtImport]
-getDbSeeds spec = AS.Db.seeds =<< AS.App.db (ASV.getApp spec)
+getDbSeeds spec = AS.Db.seeds =<< (ASV.getApp spec).db

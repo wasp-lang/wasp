@@ -14,18 +14,18 @@ import Wasp.Util (checksumFromText)
 -- | File draft based on text, that is to be written to file when time comes.
 data TextFileDraft = TextFileDraft
   { -- | Path where file will be generated.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) File'),
-    _content :: Text
+    dstPath :: !(Path' (Rel GeneratedAppDir) File'),
+    content :: Text
   }
   deriving (Show, Eq)
 
 instance Writable TextFileDraft where
   write dstDir draft = do
     createDirectoryIfMissing True (SP.fromAbsDir $ SP.parent absDraftDstPath)
-    writeFileFromText (SP.fromAbsFile absDraftDstPath) (_content draft)
+    writeFileFromText (SP.fromAbsFile absDraftDstPath) draft.content
     where
-      absDraftDstPath = dstDir </> _dstPath draft
+      absDraftDstPath = dstDir </> draft.dstPath
 
-  getChecksum = return . checksumFromText . _content
+  getChecksum = return . checksumFromText . content
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft.dstPath

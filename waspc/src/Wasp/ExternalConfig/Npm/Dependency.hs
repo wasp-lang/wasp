@@ -1,6 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.ExternalConfig.Npm.Dependency
   ( Dependency (..),
     fromList,
@@ -27,13 +24,13 @@ instance ToJSON Dependency where
 instance FromJSON Dependency
 
 instance Ord Dependency where
-  a <= b = name a <= name b
+  a <= b = a.name <= b.name
 
 fromList :: [(String, String)] -> [Dependency]
 fromList = map make
 
 make :: (String, String) -> Dependency
-make (n, v) = Dependency {name = n, version = v}
+make (name, version) = Dependency {name, version}
 
 toPair :: Dependency -> (String, String)
-toPair dep = (name dep, version dep)
+toPair dep = (dep.name, dep.version)
