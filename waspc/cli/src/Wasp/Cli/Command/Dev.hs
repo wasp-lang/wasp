@@ -143,14 +143,14 @@ handleWatcherEvent console projectLock ongoingCompilationResultMVar makeProjectR
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case _compileOutcome compileResult of
+    case compileResult.compileOutcome of
       Right appSpec -> do
         projectRunConfig <- makeProjectRunConfig appSpec
         let compileChanges =
               ServerGenerator.Start.CompileChanges
-                { _compileStartTime = compileStartTime,
-                  _changedProjectFiles = changedProjectFiles,
-                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                { compileStartTime,
+                  changedProjectFiles,
+                  changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                 }
         reportWarnings console.reporter compileWarnings
         notifyRecompileOutcome

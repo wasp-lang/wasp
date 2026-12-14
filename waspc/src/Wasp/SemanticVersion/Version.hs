@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
-
 module Wasp.SemanticVersion.Version
   ( Version (..),
     PreReleaseIdentifier (..),

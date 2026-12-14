@@ -1,5 +1,3 @@
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-
 module Wasp.Job.Common
   ( Job (..),
     JobType (..),

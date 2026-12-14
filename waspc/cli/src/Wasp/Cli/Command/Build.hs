@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Build
   ( build,
   )
@@ -21,7 +19,6 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..), runTaskWithFixedTexts)
 import qualified Wasp.Cli.ProjectLock as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
@@ -38,7 +35,7 @@ import Wasp.Project.Common
     tsConfigPaths,
     userPackageJsonInWaspProjectDir,
   )
-import Wasp.TaskRunner (TaskRunner (..))
+import Wasp.Reporter (Reporter)
 import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
 
@@ -74,7 +71,7 @@ build = ProjectLock.acquireExclusive $ do
       buildFailedText
       $ do
         compileResult <- liftIO $ buildIO console.reporter waspProjectDir buildDir
-        when (isRight $ _compileOutcome compileResult) $
+        when (isRight compileResult.compileOutcome) $
           liftIO (prepareFilesNecessaryForDockerBuild waspProjectDir buildDir) >>= \case
             Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
             Right () -> return ()
@@ -86,7 +83,7 @@ build = ProjectLock.acquireExclusive $ do
     buildFailedText = "Build failed"
 
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
-      let srcTsConfigPath = srcTsConfig tsConfigPaths
+      let srcTsConfigPath = tsConfigPaths.srcTsConfig
 
       -- Until we implement the solution described in https://github.com/wasp-lang/wasp/issues/1769,
       -- we're copying all files and folders necessary for Docker build into the .wasp/out directory.
@@ -158,6 +155,6 @@ buildIO reporter waspProjectDir buildDir = compileIOWithOptions options waspProj
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          taskRunner = TaskRunner (runTaskWithFixedTexts reporter),
+          reporter,
           setupGoals = allSetupGoals
         }

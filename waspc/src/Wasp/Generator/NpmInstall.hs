@@ -52,7 +52,7 @@ installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
     onLeftThrowError =
       either (throwError . GeneratorToolError "Installing the project's dependencies failed.") pure
 
-    waspProjectDirPath = waspProjectDir spec
+    waspProjectDirPath = spec.waspProjectDir
 
 {- HLINT ignore installProjectNpmDependencies "Avoid npm and npx" -}
 

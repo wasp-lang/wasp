@@ -7,7 +7,7 @@ import StrongPath (Abs, Dir, Path')
 import Wasp.Generator.Setup (SetupGoal)
 import qualified Wasp.Project.BuildType as BuildType
 import Wasp.Project.Common (WaspProjectDir)
-import Wasp.TaskRunner (TaskRunner)
+import Wasp.Reporter (Reporter)
 
 -- TODO(martin): Should these be merged with Wasp data? Is it really a separate thing or not?
 --   It would be easier to pass around if it is part of Wasp data. But is it semantically correct?
@@ -15,10 +15,10 @@ import Wasp.TaskRunner (TaskRunner)
 data CompileOptions = CompileOptions
   { waspProjectDir :: !(Path' Abs (Dir WaspProjectDir)),
     buildType :: !BuildType.BuildType,
-    -- We give the compiler the ability to report the progress of its steps.
-    -- The code that invokes the compiler (such as the CLI) can then implement
-    -- a way to display it.
-    taskRunner :: TaskRunner,
+    -- We give the compiler the ability to send messages. The code that
+    -- invokes the compiler (such as the CLI) can then implement a way
+    -- to display these messages.
+    reporter :: Reporter,
     -- What the generated app needs to be set up for after the code is
     -- generated (Prisma CLI, SDK, ...).
     setupGoals :: [SetupGoal]
