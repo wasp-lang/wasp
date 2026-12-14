@@ -19,6 +19,7 @@ export type McpPrismaDelegate = {
   update(args: unknown): Promise<any>;
   updateMany(args: unknown): Promise<{ count: number }>;
   deleteMany(args: unknown): Promise<{ count: number }>;
+  count(args: unknown): Promise<number>;
 };
 
 /** The app's Prisma client: only the MCP models are used. */
@@ -169,7 +170,13 @@ export function createPrismaStore(
         }),
       );
     },
-    async findOpenPendingAction(connectionId, toolName, argsKey, now) {
+    async findOpenPendingAction(
+      connectionId,
+      toolName,
+      argsKey,
+      now,
+      approvedAfter,
+    ) {
       return pendingActionFromRow(
         await pendingAction.findFirst({
           where: {
@@ -177,7 +184,10 @@ export function createPrismaStore(
             toolName,
             argsKey,
             reportedAt: null,
-            OR: [{ expiresAt: { gt: now } }, { approvedAt: { not: null } }],
+            OR: [
+              { expiresAt: { gt: now } },
+              { approvedAt: { gt: approvedAfter } },
+            ],
           },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           include: withUserId,
@@ -185,10 +195,11 @@ export function createPrismaStore(
       );
     },
     async markPendingActionReported(id, now) {
-      await pendingAction.updateMany({
+      const { count } = await pendingAction.updateMany({
         where: { id, reportedAt: null },
         data: { reportedAt: now },
       });
+      return count === 1;
     },
     async decidePendingAction(id, decision, now) {
       const { count } = await pendingAction.updateMany({
@@ -199,6 +210,16 @@ export function createPrismaStore(
     },
     async deleteExpiredPendingActions(before) {
       await pendingAction.deleteMany({ where: { expiresAt: { lt: before } } });
+    },
+    async countUndecidedPendingActions(connectionId, now) {
+      return pendingAction.count({
+        where: {
+          connectionId,
+          approvedAt: null,
+          deniedAt: null,
+          expiresAt: { gt: now },
+        },
+      });
     },
     async deletePendingAction(id) {
       await pendingAction.deleteMany({ where: { id } });

@@ -12324,7 +12324,7 @@ export function ConnectPage() {
 }
 ```
 
-With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, so another site can't trick your users into clicking **Allow**.
+With [scopes](#scopes-what-users-allow), `selectedScopes` and `setSelectedScopes` hold what the user is allowing. The hook refuses to run inside a frame, and ignores `approve` until the page has been in front for half a second, so another site can't trick your users into clicking **Allow**.
 
 #### 3. Expose operations as tools
 
@@ -12552,14 +12552,14 @@ export function ConfirmPage() {
 }
 ```
 
-To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpConfirmAction />` is built on. Like the consent page, it refuses to work inside a frame.
+To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpConfirmAction />` is built on. Like the consent page, it refuses to work inside a frame, and ignores `approve` until the page has been in front for half a second.
 
 What happens when an agent calls a destructive tool:
 
 1. Nothing runs yet. The agent gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
 2. The user opens the page. If they're logged out, they log in and open the link again. `<McpConfirmAction />` shows what the agent wants to do and which agent asked.
 3. When they click **Approve**, the operation runs right away, once, as the connected user, and Wasp stores the result. **Deny** cancels it.
-4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes.
+4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes, and an approved request's outcome waits an hour for the agent. An agent can have up to 20 requests waiting at once, each with at most 16 KB of arguments.
 
 Doing nothing is safe: a call nobody approves just expires. If the server stops while an approved call runs, the agent is told it may or may not have happened.
 
@@ -12642,7 +12642,7 @@ claude mcp add --transport http my-app http://localhost:3001/mcp
 
 Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`).
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so they need your app on a public HTTPS URL, for example through a tunnel. Start Wasp with that URL (`wasp dev --server-url` and `--client-url`), and set your own `MCP_SECRET` in `.env.server`: the development default is public.
 
 In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 
@@ -12667,6 +12667,8 @@ You can limit what it can do:
 Set `MCP_SECRET` on your server: a random string of at least 32 characters. The server seals OAuth codes and tokens with it, and won't start without it in production. In development it has a default. `wasp deploy` sets it for you.
 
 Changing `MCP_SECRET` signs every agent out. Their connections stay, so users only need to allow them again.
+
+If your server URL has a path, like `https://example.com/api`, agents look for the OAuth metadata outside it, at `https://example.com/.well-known/oauth-authorization-server/api`. Have your proxy forward that path to the server too.
 
 See the [server env vars](https://wasp.sh/docs/advanced/env-vars#mcp-server) for the full list.
 
@@ -31775,6 +31777,8 @@ The destructive tool call the page was opened for.
 
 > **approve**: () => `Promise`<`void`>
 
+Runs the tool once, right away. Ignored until the page has been in front for half a second.
+
 ###### Returns
 
 `Promise`<`void`>
@@ -31878,6 +31882,8 @@ The user's connections and the app's scopes.
 ###### approve
 
 > **approve**: () => `Promise`<`void`>
+
+Allows the agent the selected scopes and sends the browser back to it. Ignored until the page has been in front for half a second.
 
 ###### Returns
 

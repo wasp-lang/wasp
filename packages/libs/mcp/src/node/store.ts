@@ -102,16 +102,23 @@ export interface PendingActionStore {
   getPendingAction(id: string): Promise<PendingActionRecord | null>;
   /**
    * The oldest action for the same call whose outcome the agent hasn't heard
-   * yet: unexpired, or approved (its outcome is still owed). Oldest, so
-   * concurrent identical calls all settle on the same one.
+   * yet: unexpired, or approved after `approvedAfter` (its outcome is still
+   * owed). Oldest, so check-backs report actions in the order they were made.
    */
   findOpenPendingAction(
     connectionId: string,
     toolName: string,
     argsKey: string,
     now: Date,
+    approvedAfter: Date,
   ): Promise<PendingActionRecord | null>;
-  markPendingActionReported(id: string, now: Date): Promise<void>;
+  /** False if another call reported it first, so the outcome is reported once. */
+  markPendingActionReported(id: string, now: Date): Promise<boolean>;
+  /** How many of the connection's actions still wait for the user's decision. */
+  countUndecidedPendingActions(
+    connectionId: string,
+    now: Date,
+  ): Promise<number>;
   /**
    * Records the decision if the action is still undecided and unexpired, in
    * one update. False otherwise: a double click can't run a tool twice, and an

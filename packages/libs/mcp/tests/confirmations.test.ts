@@ -128,6 +128,23 @@ describe("the confirm link", () => {
     expect(b.actionId).toBe(a.actionId);
   });
 
+  it("refuses arguments too large to ask the user about", async () => {
+    const { app } = setup();
+    const { call } = await connect(app);
+    const result = await call("delete_note", { id: "x".repeat(20_000) });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("invalid_input");
+  });
+
+  it("refuses new requests while 20 wait for the user's decision", async () => {
+    const { app } = setup();
+    const { call } = await connect(app);
+    for (let i = 0; i < 20; i++) await call("delete_note", { id: `n${i}` });
+    const result = await call("delete_note", { id: "one more" });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toContain("rate_limited");
+  });
+
   it("tells the agent once that the user denied it", async () => {
     const { app } = setup();
     const { call } = await connect(app);
@@ -195,17 +212,18 @@ describe("the confirm link", () => {
 });
 
 describe("races and failures", () => {
-  it("makes one request for identical calls that arrive together", async () => {
-    const store = createMemoryStore();
-    const app = createTestApp({ store });
-    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+  it("reports an outcome to only one of two check-backs at once", async () => {
+    const { app } = setup();
     const { call } = await connect(app);
-    const [a, b] = await Promise.all([
-      call("delete_note", { id: "n1" }),
-      call("delete_note", { id: "n1" }),
-    ]);
-    expect(structured(b).actionId).toBe(structured(a).actionId);
-    expect(store.records.pendingActions.size).toBe(1);
+    const { actionId } = structured(await call("delete_note", { id: "n1" }));
+    await app.callAs("u1")("actions/approve", { actionId });
+    const statuses = (
+      await Promise.all([
+        call("delete_note", { id: "n1" }),
+        call("delete_note", { id: "n1" }),
+      ])
+    ).map((r) => structured(r).status);
+    expect(statuses.sort()).toEqual(["completed", "confirmation_required"]);
   });
 
   it("can't approve an action that expired, even one already loaded", async () => {
@@ -243,6 +261,36 @@ describe("races and failures", () => {
     // Reported once: the next call is a new request.
     const next = structured(await call("delete_note", { id: "n1" }));
     expect(next.actionId).not.toBe(actionId);
+  });
+
+  it("makes a new request for the same call long after an uncollected approval", async () => {
+    let now = new Date("2026-11-12T10:00:00Z");
+    const app = createTestApp({ now: () => now });
+    app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+    const { access_token, refresh_token } = await app.authorize("u1");
+    const conn = await app.connect(access_token);
+    open.push(conn);
+    const { actionId } = structured(
+      await conn.call("delete_note", { id: "n1" }),
+    );
+    await app.callAs("u1")("actions/approve", { actionId });
+
+    now = new Date("2026-11-12T11:01:00Z");
+    const refreshed = await (
+      await app.send("/mcp/oauth/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token,
+        }),
+      })
+    ).json();
+    const later = await app.connect(refreshed.access_token);
+    open.push(later);
+    expect(
+      structured(await later.call("delete_note", { id: "n1" })),
+    ).toMatchObject({ status: "confirmation_required" });
   });
 
   it("applies input transforms once on approval", async () => {

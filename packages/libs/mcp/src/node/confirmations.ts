@@ -15,13 +15,16 @@ import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "./config";
 import { canonicalJson, sha256Hex } from "./crypto";
 import { McpUserError, toToolError } from "./errors";
 import type { Runtime } from "./runtime";
-import type { PendingActionRecord, PendingActionStore } from "./store";
+import type { PendingActionRecord } from "./store";
 import { hasScope, operationContext, runTool } from "./tools";
 
 const PENDING_TTL_MS = 15 * 60 * 1000;
 // An approved action runs while the user waits on the confirm page. One still
 // without an outcome after this means the server stopped mid-run.
 const RUN_TIMEOUT_MS = 5 * 60 * 1000;
+// How long an approved action's outcome waits for the agent to check back.
+// After that, the same call is a new request, not the old one's check-back.
+const COLLECT_WINDOW_MS = 60 * 60 * 1000;
 
 type Outcome =
   | { ok: true; result: unknown }
@@ -39,7 +42,11 @@ export type ConfirmationEnvelope = {
 /** A tool error the agent should see as an error, not as a status. */
 export type ConfirmationError = { error: ToolErrorView };
 
-/** Pending actions are kept a day past expiry, so a late check-back still learns what happened. */
+// Any connected agent can make requests, so what one connection keeps is bounded.
+const MAX_ARGS_BYTES = 16 * 1024;
+const MAX_UNDECIDED_PER_CONNECTION = 20;
+
+/** Pending actions are kept a day past expiry, so a late visit to the confirm page still shows what happened. */
 const PENDING_RETENTION_MS = 24 * 60 * 60 * 1000;
 
 function statusOf(action: PendingActionRecord, now: Date): PendingActionStatus {
@@ -79,7 +86,7 @@ export function createConfirmations<User>(rt: Runtime<User>) {
       return custom(args as never, await operationContext(rt, principal));
     return {
       title: tool.title ?? tool.name,
-      details: JSON.stringify(args, null, 2),
+      details: JSON.stringify(args),
     };
   }
 
@@ -136,30 +143,20 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     }
   }
 
-  /**
-   * Creates the action, unless an identical call raced it here: then the
-   * oldest open one wins and this one is deleted, so the user sees one request.
-   */
-  async function createOnce(
-    record: Omit<
-      Parameters<PendingActionStore["createPendingAction"]>[0],
-      "createdAt"
-    >,
+  function findOpen(
+    connectionId: string,
+    toolName: string,
+    argsKey: string,
     now: Date,
-  ): Promise<PendingActionRecord> {
-    const created = await rt.pendingActions.createPendingAction({
-      ...record,
-      createdAt: now,
-    });
-    const oldest = await rt.pendingActions.findOpenPendingAction(
-      record.connectionId,
-      record.toolName,
-      record.argsKey,
+  ) {
+    const approvedAfter = new Date(now.getTime() - COLLECT_WINDOW_MS);
+    return rt.pendingActions.findOpenPendingAction(
+      connectionId,
+      toolName,
+      argsKey,
       now,
+      approvedAfter,
     );
-    if (!oldest || oldest.id === created.id) return created;
-    await rt.pendingActions.deletePendingAction(created.id);
-    return oldest;
   }
 
   return {
@@ -169,38 +166,62 @@ export function createConfirmations<User>(rt: Runtime<User>) {
       args: Record<string, unknown>,
       principal: McpPrincipal,
     ): Promise<ConfirmationEnvelope | ConfirmationError> {
-      const argsKey = sha256Hex(canonicalJson(args));
+      const argsJson = canonicalJson(args);
+      if (Buffer.byteLength(argsJson) > MAX_ARGS_BYTES)
+        return {
+          error: {
+            code: "invalid_input",
+            message: `The arguments are over ${MAX_ARGS_BYTES / 1024} KB, too large to ask the user about.`,
+            nextStep: "Make the change in smaller steps.",
+          },
+        };
+      const argsKey = sha256Hex(argsJson);
 
       // The same call again (the agent checking back): report
       // the outcome once, or hand back the same link instead of a second request.
-      const existing = await rt.pendingActions.findOpenPendingAction(
+      let existing = await findOpen(
         principal.connectionId,
         tool.name,
         argsKey,
         rt.now(),
       );
       if (existing && isSettled(existing, rt.now())) {
-        await rt.pendingActions.markPendingActionReported(
+        const claimed = await rt.pendingActions.markPendingActionReported(
           existing.id,
           rt.now(),
         );
-        return settledEnvelope(existing);
+        if (claimed) return settledEnvelope(existing);
+        // Another check-back reported it first, so this call is a new request.
+        existing = null;
       }
+
+      const undecided = existing
+        ? 0
+        : await rt.pendingActions.countUndecidedPendingActions(
+            principal.connectionId,
+            rt.now(),
+          );
+      if (undecided >= MAX_UNDECIDED_PER_CONNECTION)
+        return {
+          error: {
+            code: "rate_limited",
+            message: `${MAX_UNDECIDED_PER_CONNECTION} requests already wait for the user's decision.`,
+            nextStep: "Ask the user to approve or deny them, then call again.",
+          },
+        };
 
       const action =
         existing ??
-        (await createOnce(
-          {
-            userId: principal.userId,
-            connectionId: principal.connectionId,
-            toolName: tool.name,
-            args,
-            argsKey,
-            summary: await describe(tool, args, principal),
-            expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
-          },
-          rt.now(),
-        ));
+        (await rt.pendingActions.createPendingAction({
+          userId: principal.userId,
+          connectionId: principal.connectionId,
+          toolName: tool.name,
+          args,
+          argsKey,
+          summary: await describe(tool, args, principal),
+          createdAt: rt.now(),
+          expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
+        }));
       if (!existing) {
         // Housekeeping: drop long-expired actions, of any connection (one that
         // was reauthorized never makes another). Fire and forget, so it never
