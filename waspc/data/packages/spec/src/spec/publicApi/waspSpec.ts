@@ -1209,6 +1209,9 @@ export interface Crud extends BaseSpecElement<"crud"> {
  * an operation is marked with {@link CrudOperationOptions.isPublic}, Wasp
  * checks that an authenticated user is making the request.
  *
+ * The default `create` and `update` implementations only accept the entity's
+ * own fields. To set a relation, pass its foreign key.
+ *
  * CRUD operations are implemented with Wasp queries and actions. See
  * [Operations](https://wasp.sh/docs/features/data/operations/overview).
  */

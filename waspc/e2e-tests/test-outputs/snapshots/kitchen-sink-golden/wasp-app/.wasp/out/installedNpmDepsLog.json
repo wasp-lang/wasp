@@ -152,7 +152,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             },
             {
                 "name": "arctic",
@@ -212,15 +212,15 @@
             },
             {
                 "name": "@wasp.sh/lib-auth",
-                "version": "file:../../libs/auth/wasp.sh-lib-auth-0.26.1.tgz"
+                "version": "file:../../libs/auth/wasp.sh-lib-auth-0.26.2.tgz"
             },
             {
                 "name": "@wasp.sh/lib-sdk-core",
-                "version": "file:../../libs/sdk-core/wasp.sh-lib-sdk-core-0.26.1.tgz"
+                "version": "file:../../libs/sdk-core/wasp.sh-lib-sdk-core-0.26.2.tgz"
             },
             {
                 "name": "@wasp.sh/lib-vite-ssr",
-                "version": "file:../../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.26.1.tgz"
+                "version": "file:../../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.26.2.tgz"
             }
         ],
         "devDependencies": [
@@ -263,15 +263,15 @@
             },
             {
                 "name": "@wasp.sh/lib-auth",
-                "version": "file:../libs/auth/wasp.sh-lib-auth-0.26.1.tgz"
+                "version": "file:../libs/auth/wasp.sh-lib-auth-0.26.2.tgz"
             },
             {
                 "name": "@wasp.sh/lib-sdk-core",
-                "version": "file:../libs/sdk-core/wasp.sh-lib-sdk-core-0.26.1.tgz"
+                "version": "file:../libs/sdk-core/wasp.sh-lib-sdk-core-0.26.2.tgz"
             },
             {
                 "name": "@wasp.sh/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.26.1.tgz"
+                "version": "file:../libs/vite-ssr/wasp.sh-lib-vite-ssr-0.26.2.tgz"
             },
             {
                 "name": "cookie-parser",
@@ -303,7 +303,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             }
         ],
         "devDependencies": [
