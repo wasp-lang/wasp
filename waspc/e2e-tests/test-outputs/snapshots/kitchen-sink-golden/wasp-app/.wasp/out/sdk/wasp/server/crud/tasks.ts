@@ -45,11 +45,11 @@ export type GetQueryResolved = tasks.GetQuery<GetInput, GetOutput>
 const _waspCreateAction = crudCreateTask_ext
 export type CreateActionResolved = typeof _waspCreateAction
 
-type UpdateInput = SuperJSONObject & Prisma.XOR<
-    Prisma.TaskUpdateInput,
-    Prisma.TaskUncheckedUpdateInput
+type UpdateInput = SuperJSONObject & Pick<
+    Prisma.TaskUncheckedUpdateInput,
+    Prisma.TaskScalarFieldEnum
   >
-  & Prisma.TaskWhereUniqueInput
+  & Pick<_WaspEntity, 'id'>
 
 type UpdateOutput = _WaspEntity
 export type UpdateActionResolved = tasks.UpdateAction<UpdateInput, UpdateOutput>

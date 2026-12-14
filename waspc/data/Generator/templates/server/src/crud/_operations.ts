@@ -1,5 +1,5 @@
 {{={= =}=}}
-import { prisma } from 'wasp/server'
+import { HttpError, prisma } from 'wasp/server'
 
 {=# isAuthEnabled =}
 import { createInvalidCredentialsError } from 'wasp/auth/utils'
@@ -108,7 +108,9 @@ const _waspCreateAction: CreateActionResolved = ((args, context) => {
   {=^ crud.operations.Create.isPublic =}
   throwIfNotAuthenticated(context)
   {=/ crud.operations.Create.isPublic =}
-  return context.entities.{= crud.entityUpper =}.create({ data: args });
+  const data = { ...args }
+  throwIfHasNonScalarFields(data, context.entities.{= crud.entityUpper =}.fields)
+  return context.entities.{= crud.entityUpper =}.create({ data });
 });
 {=/ overrides.Create.isDefined =}
 {=# overrides.Create.isDefined =}
@@ -131,6 +133,7 @@ const _waspUpdateAction: UpdateActionResolved = ((args, context) => {
   throwIfNotAuthenticated(context)
   {=/ crud.operations.Update.isPublic =}
   const { {= crud.idFieldName =}: idFieldValue, ...rest } = args
+  throwIfHasNonScalarFields(rest, context.entities.{= crud.entityUpper =}.fields)
   return context.entities.{= crud.entityUpper =}.update({
     where: { {= crud.idFieldName =}: idFieldValue },
     data: rest,
@@ -171,6 +174,16 @@ export async function deleteFn(args, context) {
   });
 }
 {=/ crud.operations.Delete =}
+
+function throwIfHasNonScalarFields (args, scalarFields) {
+  const scalarFieldNames = Object.keys(scalarFields)
+  const nonScalarFieldNames = Object.keys(args).filter(
+    (fieldName) => !scalarFieldNames.includes(fieldName),
+  )
+  if (nonScalarFieldNames.length > 0) {
+    throw new HttpError(400, `Only scalar entity fields are supported, got: ${nonScalarFieldNames.join(', ')}`)
+  }
+}
 
 function throwIfNotAuthenticated (context) {
   {=# isAuthEnabled =}
