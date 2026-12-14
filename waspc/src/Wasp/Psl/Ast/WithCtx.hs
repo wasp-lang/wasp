@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.Psl.Ast.WithCtx
   ( WithCtx (..),
     NodeContext (..),

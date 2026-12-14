@@ -1,7 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE TupleSections #-}
 
 module Wasp.AppSpec.Crud
   ( Crud (..),
@@ -51,8 +48,8 @@ instance Inspectable Crud where
           [ "Enabled",
             wrapInParens
               $ intercalate ", "
-              $ ["public" | isPublic options == Just True]
-                ++ ["overridden" | isJust (overrideFn options)]
+              $ ["public" | options.isPublic == Just True]
+                ++ ["overridden" | isJust options.overrideFn]
           ]
 
       wrapInParens "" = ""
