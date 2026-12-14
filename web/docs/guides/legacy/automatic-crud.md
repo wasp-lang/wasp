@@ -70,8 +70,6 @@ Declare each CRUD operation you used as a regular [Query](../../features/data/op
 
 If you used the default implementations, replace them with the operations below, written for a `Task` entity that belongs to a `User`. Adjust them to your entities. Leave out the `context.user` check, and the filters that use it, in operations you marked with `isPublic`.
 
-These operations are stricter than the defaults. They only touch the logged-in user's tasks, and `createTask` and `updateTask` write only the fields they pick from the arguments. The defaults passed the client's arguments straight to Prisma, which let clients write nested relations, including Wasp's auth tables (see the [security advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)).
-
 ```ts title="src/tasks.ts"
 import type { Task } from "wasp/entities";
 import { HttpError } from "wasp/errors";
