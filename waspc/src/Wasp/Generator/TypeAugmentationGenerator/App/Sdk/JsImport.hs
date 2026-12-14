@@ -31,10 +31,10 @@ extOperationImportToImportJson =
 extImportToJsImport :: EI.ExtImport -> JsImport
 extImportToJsImport extImport@(EI.ExtImport extImportName extImportPath _) =
   JsImport
-    { _kind = TypeImport,
-      _path = RelativeImportPath importPath,
-      _name = GJI.extImportNameToJsImportName extImportName,
-      _importAlias = Just $ getAliasedExtImportIdentifier extImport
+    { kind = TypeImport,
+      path = RelativeImportPath importPath,
+      name = GJI.extImportNameToJsImportName extImportName,
+      importAlias = Just $ getAliasedExtImportIdentifier extImport
     }
   where
     importPath = dropExtensionFromImportPath $ SP.castRel $ extSrcDirFromSdkTypesRootDir </> extImportPath
