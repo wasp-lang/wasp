@@ -175,6 +175,14 @@ export interface Mcp {
    * @default "stepUp"
    */
   insufficientScope?: McpInsufficientScope;
+  /**
+   * Limits each connection's requests, so one runaway agent can't overload
+   * the app. Each server instance counts in its own memory. `false` turns it
+   * off.
+   *
+   * @default { windowMs: 60000, max: 120 }
+   */
+  rateLimit?: { windowMs?: number; max?: number } | false;
 }
 
 /**

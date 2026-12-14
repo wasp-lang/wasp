@@ -212,6 +212,7 @@ export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
         },
         initialScopes: ["tasks:read"],
         insufficientScope: "stepUp",
+        rateLimit: { windowMs: 60_000, max: 30 },
       } satisfies FullConfig<WaspSpec.Mcp>;
     default:
       assertUnreachable(scope);

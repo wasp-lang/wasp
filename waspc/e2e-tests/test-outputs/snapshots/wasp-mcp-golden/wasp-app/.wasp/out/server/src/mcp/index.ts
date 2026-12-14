@@ -120,10 +120,12 @@ export const mcp = createWaspMcp<AuthUser>({
     confirmPath: (actionId) =>
       "/confirm" + '?action=' + encodeURIComponent(actionId),
   },
-  // The McpConnection and McpPendingAction models Wasp adds to the Prisma schema.
+  // The McpConnection, McpPendingAction and McpRateLimit models Wasp adds
+  // to the Prisma schema. Rate-limit counts are shared across server instances.
   store: createPrismaStore(prisma, {
     userIdToDb: (userId) => Number(userId),
   }),
+  rateLimit: {"max":50},
   getUser: async (userId) =>
     makeAuthUserIfPossible(await getAuthUserData(Number(userId))),
   describeUser,

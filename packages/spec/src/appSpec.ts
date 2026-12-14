@@ -148,9 +148,17 @@ export type Mcp = {
   scopes: Optional<McpScope[]>;
   initialScopes: Optional<string[]>;
   insufficientScope: Optional<McpInsufficientScope>;
+  rateLimit: Optional<McpRateLimit>;
 };
 
 export type McpInsufficientScope = "stepUp" | "hide";
+
+// `rateLimit: false` in the spec is `{ enabled: false }` here.
+export type McpRateLimit = {
+  enabled: boolean;
+  windowMs: Optional<number>;
+  max: Optional<number>;
+};
 
 export type McpScope = {
   name: string;
