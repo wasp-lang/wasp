@@ -1,5 +1,7 @@
 import { createJWT, validateJWT, TimeSpan } from '../../../auth/jwt.js'
 
+const ONE_TIME_CODE_JWT_PURPOSE = 'oauth-one-time-code';
+
 export const tokenStore = createTokenStore();
 
 function createTokenStore() {
@@ -10,6 +12,7 @@ function createTokenStore() {
 
   function createToken(userId: string): Promise<string> {
     return createJWT(
+      ONE_TIME_CODE_JWT_PURPOSE,
       {
         id: userId,
       },
@@ -19,8 +22,14 @@ function createTokenStore() {
     );
   }
 
-  function verifyToken(token: string): Promise<{ id: string }> {
-    return validateJWT(token);
+  async function verifyToken(token: string): Promise<{ id: string }> {
+    const { id } = await validateJWT<{ id: unknown }>(ONE_TIME_CODE_JWT_PURPOSE, token);
+
+    if (typeof id !== 'string') {
+      throw new Error('Invalid one-time code');
+    }
+
+    return { id };
   }
 
   function isUsed(token: string): boolean {

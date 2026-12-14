@@ -6,6 +6,7 @@ const WASP_RUN_MODE = process.env.WASP_RUN_MODE ?? "dev";
 const WASP_CLI_CMD = process.env.WASP_CLI_CMD ?? "wasp-cli";
 
 export const WASP_SERVER_PORT = 3001;
+export const WASP_SERVER_URL = `http://localhost:${WASP_SERVER_PORT}`;
 
 /**
  * Read environment variables from file.

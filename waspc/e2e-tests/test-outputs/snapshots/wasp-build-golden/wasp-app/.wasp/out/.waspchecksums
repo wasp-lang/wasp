@@ -23,9 +23,9 @@
     [
         [
             "file",
-            "libs/auth/wasp.sh-lib-auth-0.21.1.tgz"
+            "libs/auth/wasp.sh-lib-auth-0.21.2.tgz"
         ],
-        "f4739294e77ecec0604280788581e46160d11e6b0bded5c10c780c86e98876f5"
+        "c1cbac08669e6a8b316d918f280159768b84abac4df397c4a50680eb2bc9aded"
     ],
     [
         [
@@ -410,7 +410,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "0f1dbf94b0b98f22536d17b0c76f55fee4be81d7bb9297ef928e78dac98794d5"
+        "d78f78595c2f65bd5a947e81123489875725b486981098228ebf31b962ea7739"
     ],
     [
         [
@@ -655,7 +655,7 @@
             "file",
             "server/package.json"
         ],
-        "759fc4226fc392f8ca4104e5fc0bb45a9fd336ea734bc9392f2532c72ed63d4f"
+        "473c5ed6152c46ad54c3c201d21b1a547f7eabfb7aab087cac476682515771ee"
     ],
     [
         [

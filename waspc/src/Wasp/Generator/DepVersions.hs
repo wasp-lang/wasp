@@ -26,7 +26,7 @@ prismaVersion :: SV.Version
 prismaVersion = SV.Version 5 19 1
 
 superjsonVersion :: SV.ComparatorSet
-superjsonVersion = SV.backwardsCompatibleWith $ SV.Version 2 2 1
+superjsonVersion = SV.backwardsCompatibleWith $ SV.Version 2 2 3
 
 typescriptVersion :: SV.Version
 typescriptVersion = SV.Version 5 8 2

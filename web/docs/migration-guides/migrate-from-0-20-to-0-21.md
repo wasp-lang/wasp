@@ -419,3 +419,65 @@ For more details, see the [Netlify deployment documentation](../deployment/deplo
 ### 12. Enjoy your updated Wasp app
 
 That's it!
+
+## Updating to 0.21.2 {#updating-to-0-21-2}
+
+Wasp 0.21.2 fixes two security vulnerabilities: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5). If your app is on Wasp 0.21.0 or 0.21.1, we recommend that you update as soon as possible.
+
+### 1. Install Wasp 0.21.2
+
+```sh
+npm install -g @wasp.sh/wasp-cli@0.21.2
+```
+
+### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](../data-model/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs>
+<TabItem value="before" label="Before">
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+</TabItem>
+<TabItem value="after" label="After">
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  // highlight-next-line
+  userId: user.id,
+})
+```
+
+</TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](../data-model/crud.md#defining-the-overrides).
+
+### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by either vulnerability, you only need to deploy it.** Check who is affected in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production, [connect to your production database](../deployment/database.md#connect-to-the-production-database), and:
+
+1. Delete all rows from the `Session` table:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
+
+Changing `JWT_SECRET` is not a substitute, because it doesn't end existing sessions.
