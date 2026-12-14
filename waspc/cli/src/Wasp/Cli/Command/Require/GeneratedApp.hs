@@ -7,7 +7,6 @@ where
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Bool (bool)
-import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path')
 import qualified StrongPath as SP
 import Wasp.Cli.Command (Command, Requirable (checkRequirement), require, singleProblemError)
@@ -20,7 +19,6 @@ import Wasp.Util.TextStyle (styleCode)
 
 data GeneratedAppIsDevelopment
   = GeneratedAppIsDevelopment (Path' Abs (Dir GeneratedAppDir))
-  deriving (Typeable)
 
 instance Requirable GeneratedAppIsDevelopment where
   checkRequirement =
@@ -36,7 +34,6 @@ instance Requirable GeneratedAppIsDevelopment where
 
 data GeneratedAppIsProduction
   = GeneratedAppIsProduction (Path' Abs (Dir GeneratedAppDir))
-  deriving (Typeable)
 
 instance Requirable GeneratedAppIsProduction where
   checkRequirement =

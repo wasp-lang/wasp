@@ -75,7 +75,7 @@ spec_SrcTsConfig = do
 
     it "accepts `noCheck` when it is unset or `false`" $
       let validateWithNoCheck noCheck =
-            validate (validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck = noCheck})})
+            validate (validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck})})
        in map validateWithNoCheck [Nothing, Just False] `shouldBe` [[], []]
 
     it "returns an error when `noCheck` is `true`"

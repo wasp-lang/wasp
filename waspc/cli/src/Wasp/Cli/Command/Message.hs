@@ -12,8 +12,8 @@ import Control.Monad.IO.Class (liftIO)
 import qualified Data.Text as T
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import qualified Wasp.Message as Msg
+import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 cliSendMessageC :: Msg.Message -> Command ()

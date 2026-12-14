@@ -46,7 +46,7 @@ createRouteTemplateData route =
       "hasOptionalStaticSegments" .= (not . null $ optionalStaticSegments)
     ]
   where
-    path = AS.Route.path route
+    path = route.path
 
     routeSegments = WebRouterPath.getRouteSegments path
     urlParams = [param | WebRouterPath.ParamSegment param <- routeSegments]

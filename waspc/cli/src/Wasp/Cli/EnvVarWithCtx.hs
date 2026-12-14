@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Cli.EnvVarWithCtx
   ( EnvVarWithCtx,
     EnvVarCtx (..),

@@ -28,7 +28,7 @@ genDbSeed spec =
         C.mkTmplFd [relfile|rollup.dbSeed.config.js|]
       ]
   where
-    maybeOnErrorJsFunction = AS.Server.onError =<< AS.App.server (getApp spec)
+    maybeOnErrorJsFunction = AS.Server.onError =<< (getApp spec).server
 
 dbSeedScriptInServerTmplSrcDir :: Path' (Rel C.ServerTemplatesSrcDir) (File ())
 dbSeedScriptInServerTmplSrcDir = [relfile|dbSeed.ts|]
@@ -37,7 +37,7 @@ pathFromDbSeedScriptToServerSrc :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 pathFromDbSeedScriptToServerSrc = [reldirP|./|]
 
 getDbSeeds :: AppSpec -> Maybe [ExtImport]
-getDbSeeds spec = AS.Db.seeds =<< AS.App.db (getApp spec)
+getDbSeeds spec = AS.Db.seeds =<< (getApp spec).db
 
 dbSeedData :: Maybe [ExtImport] -> Maybe ExtImport -> Maybe Aeson.Value
 dbSeedData Nothing _ = Nothing
