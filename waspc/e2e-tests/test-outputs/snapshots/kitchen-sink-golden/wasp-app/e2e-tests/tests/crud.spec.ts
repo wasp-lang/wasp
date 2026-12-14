@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { WASP_SERVER_URL } from "../playwright.config";
 import { performLogin, setupTestUser } from "./auth";
 
 test.describe("CRUD test", () => {
@@ -72,7 +73,118 @@ test.describe("CRUD test", () => {
       "second task",
     );
   });
+
+  test("default create and update reject fields that aren't the entity's own", async ({
+    page,
+  }) => {
+    await performLogin(page, credentials);
+    await expect(page).toHaveURL("/");
+    const authorization = await visitCrudPageAndGetAuthorization(page);
+
+    const createResponse = await postToCrud(
+      page,
+      authorization,
+      "taskVoteCreation/create",
+      { userId: 0, task: { connect: { id: 0 } }, taskId: 0 },
+    );
+    expect(createResponse.status()).toBe(400);
+    expect(await createResponse.json()).toEqual({
+      message: "Only scalar entity fields are supported, got: task",
+    });
+
+    const updateResponse = await postToCrud(
+      page,
+      authorization,
+      "tasks/update",
+      { id: 0, description: "", votes: { set: [] }, isDone: true },
+    );
+    expect(updateResponse.status()).toBe(400);
+    expect(await updateResponse.json()).toEqual({
+      message: "Only scalar entity fields are supported, got: votes",
+    });
+  });
+
+  test("default create accepts foreign keys", async ({ page }) => {
+    await performLogin(page, credentials);
+    await expect(page).toHaveURL("/");
+    const authorization = await visitCrudPageAndGetAuthorization(page);
+
+    await createTask(page, "task to vote for");
+    await expect(page.getByTestId("task-view").first()).toBeVisible();
+    const [task] = await getAllTasks(page, authorization);
+
+    const createResponse = await postToCrud(
+      page,
+      authorization,
+      "taskVoteCreation/create",
+      { userId: task.user.id, taskId: task.id },
+    );
+    expect(createResponse.status()).toBe(200);
+  });
+
+  test("default create ignores inherited fields", async ({ page }) => {
+    await performLogin(page, credentials);
+    await expect(page).toHaveURL("/");
+    const authorization = await visitCrudPageAndGetAuthorization(page);
+
+    await createTask(page, "task to get the user from");
+    await expect(page.getByTestId("task-view").first()).toBeVisible();
+    const [task] = await getAllTasks(page, authorization);
+
+    const nestedTaskDescription = "nested task";
+    const connectUser = { connect: { id: task.user.id } };
+    // A computed key keeps `__proto__` in the request body.
+    const argsWithInheritedFields = {
+      ["__proto__"]: {
+        user: connectUser,
+        task: {
+          create: { description: nestedTaskDescription, user: connectUser },
+        },
+      },
+    };
+    await postToCrud(
+      page,
+      authorization,
+      "taskVoteCreation/create",
+      argsWithInheritedFields,
+    );
+
+    const tasks = await getAllTasks(page, authorization);
+    const taskDescriptions = tasks.map(({ description }) => description);
+    expect(taskDescriptions).not.toContain(nestedTaskDescription);
+  });
 });
+
+async function visitCrudPageAndGetAuthorization(page: Page): Promise<string> {
+  const getAllTasksRequest = page.waitForRequest(
+    (request) =>
+      request.method() === "POST" &&
+      request.url() === `${WASP_SERVER_URL}/crud/tasks/get-all`,
+  );
+  await page.goto("/crud");
+  const { authorization } = (await getAllTasksRequest).headers();
+  return authorization;
+}
+
+function postToCrud(
+  page: Page,
+  authorization: string,
+  crudOperationPath: string,
+  args: unknown,
+) {
+  return page.request.post(`${WASP_SERVER_URL}/crud/${crudOperationPath}`, {
+    headers: { authorization },
+    data: { json: args },
+  });
+}
+
+async function getAllTasks(
+  page: Page,
+  authorization: string,
+): Promise<{ id: number; description: string; user: { id: number } }[]> {
+  const response = await postToCrud(page, authorization, "tasks/get-all", {});
+  return (await response.json()).json;
+}
 
 async function createTask(page: Page, description: string) {
   await page.getByRole("textbox").fill(description);
