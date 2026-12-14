@@ -219,10 +219,12 @@ jobs:
             <<< "$projects")
           if [ -n "$project_id" ]; then
             echo "Deleting project $APP_PREFIX ($project_id)"
-            # We call `projectDelete` via `railway api` instead of `railway delete`
-            # because `railway delete` schedules deletion with a grace period instead
-            # of deleting immediately.
-            response=$(railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id")
+            # `railway delete` only schedules the deletion, with a grace period.
+            # The `projectDelete` mutation deletes the project immediately.
+            if ! response=$(railway api 'mutation($id: String!) { projectDelete(id: $id) }' --raw-var "id=$project_id"); then
+              echo "Failed to delete project $APP_PREFIX ($project_id): ${response:-<no response>}" >&2
+              exit 1
+            fi
             if ! jq --exit-status '.data.projectDelete == true' <<< "$response" > /dev/null; then
               echo "Failed to delete project $APP_PREFIX ($project_id): $response" >&2
               exit 1
