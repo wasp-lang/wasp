@@ -49,7 +49,7 @@ genClientWebSocketProvider spec =
   where
     tmplData = object ["autoConnect" .= map toLower (show shouldAutoConnect)]
     shouldAutoConnect = (AS.App.WS.autoConnect <$> maybeWebSocket) /= Just (Just False)
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeWebSocket = (getApp spec).webSocket
 
 depsRequiredByWebSockets :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByWebSockets spec =

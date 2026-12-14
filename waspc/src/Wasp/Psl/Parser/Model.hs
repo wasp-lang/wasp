@@ -65,10 +65,10 @@ field = do
   attrs <- many (try attribute)
   return $
     Psl.Model.Field
-      { Psl.Model._name = name,
+      { Psl.Model.name,
         Psl.Model._type = type',
-        Psl.Model._typeModifiers = maybeToList maybeTypeModifier,
-        Psl.Model._attrs = attrs
+        Psl.Model.typeModifiers = maybeToList maybeTypeModifier,
+        Psl.Model.attrs
       }
   where
     fieldType :: Parser Psl.Model.FieldType
