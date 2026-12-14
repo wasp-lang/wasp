@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
-    "oslo": "^1.1.2"
+    "oslo": "^1.2.1"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.2",

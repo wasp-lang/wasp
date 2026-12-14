@@ -101,7 +101,23 @@ depends = ["check:*", "hlint", "stan"]
 description = "Runs static code analysis on the code, generating stan.html. Builds the project first if needed."
 dir = "waspc"
 raw_args = true
+depends = ["stan:check-compatibility"]
 run = ["cabal build all --enable-tests --enable-benchmarks", "stan report"]
+
+["stan:check-compatibility"]
+description = "Checks that Stan was built with the project's GHC version."
+shell = "bash -c"
+# Stan reads GHC's .hie files, so it must be built with our GHC version. mise
+# keeps the old Stan build after a GHC upgrade if the Stan version is the same.
+run = """
+stan_ghc=$(stan +RTS --info | sed -n 's/.*"GHC version", "\\(.*\\)").*/\\1/p')
+project_ghc=$(ghc --numeric-version)
+if [ "$stan_ghc" != "$project_ghc" ]; then
+  echo "Stan was built with GHC $stan_ghc, but the project uses GHC $project_ghc." >&2
+  echo "Rebuild it with: mise install --force mise-cabal:stan" >&2
+  exit 1
+fi
+"""
 
 [hlint]
 description = "Runs linter on the codebase."

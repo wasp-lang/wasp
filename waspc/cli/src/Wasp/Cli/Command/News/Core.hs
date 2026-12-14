@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Cli.Command.News.Core
   ( NewsEntry (..),
     NewsLevel (..),

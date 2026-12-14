@@ -45,11 +45,11 @@ depsMessage appSpec =
     ]
       ++ printDeps
         "Server dependencies:"
-        (filterOutWaspLibDeps $ N.dependencies $ N.fromWasp $ ServerGenerator.npmDepsFromWasp appSpec)
+        (filterOutWaspLibDeps (ServerGenerator.npmDepsFromWasp appSpec).fromWasp.dependencies)
       ++ [""]
       ++ printDeps
         "Server devDependencies:"
-        (filterOutWaspLibDeps $ N.devDependencies $ N.fromWasp $ ServerGenerator.npmDepsFromWasp appSpec)
+        (filterOutWaspLibDeps (ServerGenerator.npmDepsFromWasp appSpec).fromWasp.devDependencies)
   where
     waspLibPackageNames = Set.fromList $ map WaspLib.packageName AvailableLibs.waspLibs
     filterOutWaspLibDeps = filter ((`Set.notMember` waspLibPackageNames) . Npm.Dependency.name)
@@ -60,6 +60,6 @@ printDeps dependenciesTitle dependencies =
 
 printDep :: Npm.Dependency.Dependency -> String
 printDep dep =
-  TextStyle.styleHighlight (Npm.Dependency.name dep)
+  TextStyle.styleHighlight dep.name
     ++ "@"
-    ++ TextStyle.styleAccent (Npm.Dependency.version dep)
+    ++ TextStyle.styleAccent dep.version

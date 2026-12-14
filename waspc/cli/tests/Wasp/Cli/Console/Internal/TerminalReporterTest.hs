@@ -2,7 +2,7 @@ module Wasp.Cli.Console.Internal.TerminalReporterTest where
 
 import Test.Hspec
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
-import Wasp.Cli.Console.Internal.TerminalReporter (renderMessage, renderTaskFailure, renderTaskStart)
+import Wasp.Cli.Console.Internal.TerminalReporter (renderMessage)
 import qualified Wasp.Message as Msg
 import Wasp.Problem (ToolOutput (..))
 import Wasp.Util.TextStyle (styleCode)
@@ -14,9 +14,17 @@ spec_renderMessage = do
       renderMessage Plain (Msg.Info "Listening for file changes...")
         `shouldBe` "Listening for file changes..."
 
+    it "marks a started task with a triangle" $ do
+      renderMessage Plain (Msg.Start "Compiling the project")
+        `shouldBe` "▶ Compiling the project"
+
     it "marks a success with a check" $ do
       renderMessage Plain (Msg.Success "Compiled the project")
         `shouldBe` "✔ Compiled the project"
+
+    it "marks a failed task with a cross" $ do
+      renderMessage Plain (Msg.TaskFailed "Failed to build the SDK")
+        `shouldBe` "✖ Failed to build the SDK"
 
     it "labels an error and indents its details" $ do
       renderMessage Plain (Msg.Failure "Cannot connect to the database" "It needs to be running.\nStart it first." Nothing)
@@ -43,13 +51,3 @@ spec_renderMessage = do
     it "puts the label of an error on a red background and makes its headline bold" $ do
       renderMessage Styled (Msg.Failure "Compilation failed" "" Nothing)
         `shouldBe` "\ESC[31m!\ESC[0m \ESC[31m\ESC[7m\ESC[1m ERROR \ESC[0m \ESC[1mCompilation failed\ESC[0m"
-
-spec_renderTaskStart :: Spec
-spec_renderTaskStart = do
-  it "marks a started task with a triangle" $ do
-    renderTaskStart Plain "Compiling the project" `shouldBe` "▶ Compiling the project"
-
-spec_renderTaskFailure :: Spec
-spec_renderTaskFailure = do
-  it "marks a failed task with a cross" $ do
-    renderTaskFailure Plain "Failed to build the SDK" `shouldBe` "✖ Failed to build the SDK"

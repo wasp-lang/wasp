@@ -7,7 +7,6 @@ where
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.Except (ExceptT (..), runExceptT)
 import Control.Monad.IO.Class (liftIO)
-import Data.Data (Typeable)
 import Data.Either (fromRight)
 import Wasp.Cli.Command (Command, Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -29,7 +28,7 @@ import qualified Wasp.Node.Version as NodeVersion
 -- Any command that runs Node.js (compilation, running the generated app,
 -- Prisma, the @deploy@/@studio@ packages, ...) should require this so the user
 -- gets a clear error early on.
-data ValidNodeAndProjectPackageManager = ValidNodeAndProjectPackageManager deriving (Typeable)
+data ValidNodeAndProjectPackageManager = ValidNodeAndProjectPackageManager
 
 instance Requirable ValidNodeAndProjectPackageManager where
   checkRequirement = do
@@ -42,7 +41,7 @@ instance Requirable ValidNodeAndProjectPackageManager where
 -- Like 'ValidNodeAndProjectPackageManager', but for e.g. @wasp new@.
 -- The package manager is the one that started the Wasp CLI, or a default
 -- one if unknown, like if it was invoked with global Wasp CLI.
-newtype ValidNodeAndInvokingPackageManager = ValidNodeAndInvokingPackageManager PackageManager deriving (Typeable)
+newtype ValidNodeAndInvokingPackageManager = ValidNodeAndInvokingPackageManager PackageManager
 
 instance Requirable ValidNodeAndInvokingPackageManager where
   checkRequirement =

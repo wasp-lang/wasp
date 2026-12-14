@@ -9,7 +9,16 @@ import Wasp.Problem (ToolOutput)
 
 data Message
   = Info String
+  | -- | A task started. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    Start String
   | Success String
+  | -- | A task succeeded. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskSucceeded String
+  | -- | A task failed. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskFailed String
+  | -- | A task was stopped from the outside (e.g. Ctrl+C). Only
+    -- 'Wasp.Reporter.runTaskWithStatusReport' sends it.
+    TaskInterrupted
   | -- | What went wrong, then the details (more about it, or how to fix it),
     -- and then what the tool that ran into it printed, if it was a tool. The
     -- details can be empty.

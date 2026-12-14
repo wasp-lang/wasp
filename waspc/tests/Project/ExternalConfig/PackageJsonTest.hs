@@ -45,4 +45,4 @@ requiredNodeTypesDependency =
 
 withDevDependency :: P.PackageJson -> (P.PackageName, P.PackageVersion) -> P.PackageJson
 withDevDependency packageJson (name, version) =
-  packageJson {P.devDependencies = M.insert name version (P.devDependencies packageJson)}
+  packageJson {P.devDependencies = M.insert name version packageJson.devDependencies}
