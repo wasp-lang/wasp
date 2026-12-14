@@ -32,7 +32,7 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "7b8dbe34826c68d2a7ee6033546d43987df419d802838f5a1b55c27b01bb2d0e"
+        "2f36a85d1c4be224d98b11ef452ce2ce83854de6a4314d0acf5c9c760b91a5c8"
     ],
     [
         [
@@ -46,14 +46,14 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "58b91a137082b1668c89b0b20dd137dee2624fb587c5e20b60820b43aa4db10b"
+        "8b791704b9e46ad5a3714105bb1d5e58b6e000f636625a23c3a86a9ac3bc5180"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "f34e265ab908f4780e6290882eb0a47b8f5025fa2eaf09b33c56a2bdf425ccdc"
+        "5bd2461568e536c4af21509a8a658f729b3b41a9ebf936ac6e690b6cc1f03a11"
     ],
     [
         [
@@ -543,7 +543,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/client-entry.tsx"
         ],
-        "d60aed5dd8176528330ccf9578d06a0cb9c723f98f9e6b5307aefbe796f6f487"
+        "72905ac28428f9102f0845f5309058195525e610f2c15ba9b761de1e713903ef"
     ],
     [
         [
@@ -620,7 +620,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "f7093717fe70cfd41a75b98522df2e058ade5f6dac78e4ceddcab8d0e158f31b"
+        "5d185460ae4c87ab01595476f28a6008354f80f115c5cc5bf977704ec39af85a"
     ],
     [
         [
@@ -1096,7 +1096,7 @@
             "file",
             "server/package.json"
         ],
-        "56e29711f9bfac406ed6568ac7a10470290876bb810530308c872a98d16f9795"
+        "a486b3c51dd465754d3ab303efbab4c3d9e0f642bedd7298eab0715005823dfc"
     ],
     [
         [
