@@ -8,8 +8,8 @@ import qualified Options.Applicative as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 
 data NewProjectArgs = NewProjectArgs
-  { _projectName :: Maybe String,
-    _templateName :: Maybe String
+  { projectName :: Maybe String,
+    templateName :: Maybe String
   }
 
 newProjectArgsParser :: ArgsParser NewProjectArgs

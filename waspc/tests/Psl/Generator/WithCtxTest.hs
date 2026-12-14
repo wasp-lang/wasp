@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Psl.Generator.WithCtxTest where
 
 import qualified Data.Text as T

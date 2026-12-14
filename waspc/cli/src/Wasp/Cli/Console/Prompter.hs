@@ -1,6 +1,3 @@
-{-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE RankNTypes #-}
-
 module Wasp.Cli.Console.Prompter
   ( Prompter (..),
     tryGettingConfirmation,

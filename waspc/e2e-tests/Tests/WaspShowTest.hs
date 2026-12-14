@@ -1,5 +1,3 @@
-{-# LANGUAGE QuasiQuotes #-}
-
 module Tests.WaspShowTest (waspShowTest) where
 
 import qualified Data.Text as T
