@@ -25,6 +25,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now fails loudly when it detectes pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - Wasp now requires React Router `^8.5.3` (previously `^8.0.1`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
 
 ### 🎉 New Features
 
@@ -73,9 +74,13 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp db seed` now type-checks your code like `wasp start` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp start` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
 - `wasp start` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
 
 ### 🔧 Small improvements
 
+- When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
+- When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
+- `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))
 - `useQuery` no longer retries Queries that fail with a `4xx` status code (other than `408` and `429`), so client errors show up right away. ([#5131](https://github.com/wasp-lang/wasp/pull/5131))
@@ -96,6 +101,12 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
 - Upgraded internal `nodemailer` to v10 and `@sendgrid/mail` to v8, and raised the minimum versions of `socket.io`, `socket.io-client`, `zod`, `rollup`, `oslo` and `cookie-parser`, so Wasp apps install those packages' security fixes. ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
+- `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
+- Running a command that doesn't exist (e.g. `wasp foo`) now shows an error that names it and points to `wasp help`, instead of printing the whole usage. Running `wasp` or `wasp db` without a command prints the usage and exits with 0. ([#5655](https://github.com/wasp-lang/wasp/pull/5655))
+- When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
+- Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
+- When the Wasp CLI hits an internal error, it now shows it the same way as its other errors. ([#5670](https://github.com/wasp-lang/wasp/pull/5670))
 
 ### 📖 Documentation
 

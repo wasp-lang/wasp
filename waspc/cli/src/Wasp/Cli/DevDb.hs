@@ -11,7 +11,7 @@ import qualified Control.Monad.Except as E
 import Control.Monad.IO.Class (liftIO)
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, File', Path', Rel, fromRelFile)
-import System.Exit (ExitCode, exitFailure)
+import System.Exit (ExitCode)
 import Text.Printf (printf)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
@@ -37,18 +37,18 @@ import Wasp.Util.IO.Process (WriteOutput)
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
   liftIO (Dev.Postgres.discoverProjectsRunningDevDb waspProjectDir appName) >>= \case
-    Just runningDb -> noteDbIsAlreadyRunningAndExit runningDb
+    Just runningDb -> throwDbIsAlreadyRunningError runningDb
     Nothing ->
       withNewPostgresDevDbContainer waspProjectDir appName devDbOptions $ \waitForDbExit -> do
         cliSendMessageC $ Msg.Info "PostgreSQL dev database is ready. Press Ctrl+C to stop it."
         waitForDbExit
   where
-    noteDbIsAlreadyRunningAndExit :: Dev.Postgres.DevDbSpec -> Command ()
-    noteDbIsAlreadyRunningAndExit devDbSpec = do
-      cliSendMessageC . Msg.Info . unlines $
-        ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port ++ ".")
-          : additionalInfoLines devDbSpec
-      liftIO exitFailure
+    throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
+    throwDbIsAlreadyRunningError devDbSpec =
+      E.throwError
+        $ CommandError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ unlines
+        $ devDbInfoLines devDbSpec
 
 -- | Runs the action with the database the app uses in development available:
 -- Wasp starts its managed PostgreSQL database if it isn't running yet.
@@ -162,8 +162,13 @@ throwIfDockerIsNotAvailable = do
 additionalInfoLines :: Dev.Postgres.DevDbSpec -> [String]
 additionalInfoLines devDbSpec =
   [ "",
-    "Additional info:",
-    " ℹ Connection URL, in case you might want to connect with external tools:",
+    "Additional info:"
+  ]
+    <> devDbInfoLines devDbSpec
+
+devDbInfoLines :: Dev.Postgres.DevDbSpec -> [String]
+devDbInfoLines devDbSpec =
+  [ " ℹ Connection URL, in case you might want to connect with external tools:",
     "     " <> Dev.Postgres.getDevConnectionUrl devDbSpec,
     " ℹ Database data is persisted in a Docker volume with the following name"
       <> " (useful to know if you will want to delete it at some point):",
