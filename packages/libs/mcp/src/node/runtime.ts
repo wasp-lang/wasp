@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { AnyMcpTool, McpServerConfig } from "./config";
 import { deriveKey } from "./crypto";
+import type { ClientMetadata } from "./oauth/cimd";
 
 export const OAUTH_PATHS = {
   token: "/mcp/oauth/token",
@@ -70,8 +71,11 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
       refresh: deriveKey(config.secret, "refresh token"),
       code: deriveKey(config.secret, "authorization code"),
     },
-    /** CIMD documents by client ID. Only read at consent and token exchange, so memory is enough. */
-    clientCache: new Map<string, { metadata: unknown; fetchedAt: Date }>(),
+    /** Validated client metadata by client ID. Only read at consent and token exchange, so memory is enough. */
+    clientCache: new Map<
+      string,
+      { metadata: ClientMetadata; fetchedAt: Date }
+    >(),
     tools,
     now: config.now ?? (() => new Date()),
     urls: {
