@@ -8,10 +8,10 @@ module Wasp.Generator.WaspLibs.WaspLib
 where
 
 import StrongPath (Dir, Dir', File', Path', Rel, Rel', fromRelFile, (</>))
-import qualified StrongPath as SP
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import StrongPath qualified as SP
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.ExternalConfig.Npm.Tarball (TarballFilename, tarballFilenameAsRelFile)
-import qualified Wasp.ExternalConfig.Npm.Tarball as Npm.Tarball
+import Wasp.ExternalConfig.Npm.Tarball qualified as Npm.Tarball
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.WaspLibs.Common (LibsRootDir, LibsSourceDir, libsRootDirInGeneratedAppDir)
 import Wasp.Version (waspVersion)

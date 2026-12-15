@@ -9,9 +9,9 @@ import Control.Monad (forM_)
 import Data.List.NonEmpty (toList)
 import StrongPath (Abs, Dir, Path')
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator (genDb)
 import Wasp.Generator.DockerGenerator (genDockerFiles)
@@ -26,10 +26,10 @@ import Wasp.Generator.Monad
 import Wasp.Generator.SdkGenerator (genSdk)
 import Wasp.Generator.ServerGenerator (genServer)
 import Wasp.Generator.Setup (SetupGoal, runSetup, setUpGeneratedApp)
-import qualified Wasp.Generator.Start
+import Wasp.Generator.Start qualified
 import Wasp.Generator.TypeAugmentationGenerator (genTypeAugmentation)
 import Wasp.Generator.Valid (validateExternalConfigsWithAppSpec)
-import qualified Wasp.Generator.WaspInfo as WaspInfo
+import Wasp.Generator.WaspInfo qualified as WaspInfo
 import Wasp.Generator.WaspLibs (genWaspLibs)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath, synchronizeFileDraftsWithDisk)
 import Wasp.Reporter (Reporter)

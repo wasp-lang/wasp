@@ -3,10 +3,10 @@ module Wasp.Generator.SdkGenerator.JsImport
   )
 where
 
-import qualified Data.Aeson as Aeson
-import qualified Wasp.AppSpec.ExtImport as EI
-import qualified Wasp.Generator.JsImport as GJI
-import qualified Wasp.Generator.SdkGenerator.VirtualUserModules as VUM
+import Data.Aeson qualified as Aeson
+import Wasp.AppSpec.ExtImport qualified as EI
+import Wasp.Generator.JsImport qualified as GJI
+import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.JsImport (JsImport (..), JsImportKind (ValueImport))
 
 extImportToImportJson :: Maybe EI.ExtImport -> Aeson.Value

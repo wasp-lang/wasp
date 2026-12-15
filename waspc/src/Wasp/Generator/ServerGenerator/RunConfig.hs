@@ -4,7 +4,7 @@ module Wasp.Generator.ServerGenerator.RunConfig
 where
 
 import Wasp.Env (EnvVar)
-import qualified Wasp.Generator.ServerGenerator.Common as Common
+import Wasp.Generator.ServerGenerator.Common qualified as Common
 import Wasp.Project.Db.Dev (devDatabaseEnvVars)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.Network.URI (showUri)

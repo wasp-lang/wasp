@@ -98,3 +98,69 @@ In general, you'll have to update any fallback/rewrite rules that point to `inde
 ### 5. Enjoy your updated Wasp app
 
 That's it!
+
+## Updating to 0.23.1 {#updating-to-0-23-1}
+
+Wasp 0.23.1 fixes two security vulnerabilities, so we recommend that you update as soon as possible. If you're on an older version, first follow the steps above.
+
+### 1. Install Wasp 0.23.1
+
+Run:
+
+```shell
+npm install -g @wasp.sh/wasp-cli@0.23.1
+```
+
+Your app's `wasp.version` field can stay at `^0.23.0`.
+
+### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](./data-model/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs>
+<TabItem value="before" label="Before">
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  user: { connect: { id: user.id } },
+})
+```
+
+</TabItem>
+<TabItem value="after" label="After">
+
+```tsx title="src/TaskList.tsx"
+await createTask({
+  description,
+  // highlight-next-line
+  userId: user.id,
+})
+```
+
+</TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](./data-model/crud.md).
+
+### 3. Deploy, then log everyone out
+
+**If your app wasn't affected by either vulnerability, deploy it and skip the rest of this step.** To find out, check the "affected" conditions in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production:
+
+1. Delete all sessions from your production database:
+
+   ```sql
+   DELETE FROM "Session";
+   ```
+
+   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
+
+2. Review the `AuthIdentity` table for identities that don't belong.
+
+Changing `JWT_SECRET` is not a substitute for this, because it doesn't end existing sessions.

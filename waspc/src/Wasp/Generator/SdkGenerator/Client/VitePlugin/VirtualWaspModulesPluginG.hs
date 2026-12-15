@@ -5,18 +5,18 @@ where
 
 import Data.Aeson (Value, object, (.=))
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (extImportToRelativeSrcImportFromViteExecution, jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPath, routesEntryPointPath, spaFallbackFile, ssrEntryPointPath, virtualFilesDirInViteDir, virtualFilesFilesDirInViteDir)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG (genVirtualRoutesTsx)
-import qualified Wasp.Generator.SdkGenerator.Common as C
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
+import Wasp.Generator.SdkGenerator.Common qualified as C
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.JsImport (JsImportName (JsImportField), JsImportPath (RawImportName), makeValueJsImport)
 import Wasp.Util.Js (makeJsStringLiteral)
 

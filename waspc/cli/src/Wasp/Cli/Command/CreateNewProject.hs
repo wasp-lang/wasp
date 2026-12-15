@@ -10,8 +10,8 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.List (intercalate)
 import Data.Maybe (isJust)
-import qualified Data.Text as T
-import qualified StrongPath as SP
+import Data.Text qualified as T
+import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require, singleProblemError)
@@ -44,7 +44,7 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.TextStyle (styleCode)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()

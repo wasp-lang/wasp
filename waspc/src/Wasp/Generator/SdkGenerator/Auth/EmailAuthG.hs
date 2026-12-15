@@ -6,7 +6,7 @@ where
 import Data.Aeson (object, (.=))
 import Data.Maybe (isJust)
 import StrongPath (Dir', Path', Rel, reldir, relfile, (</>))
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.Generator.AuthProviders (emailAuthProvider)
 import Wasp.Generator.AuthProviders.Email
   ( serverLoginUrl,

@@ -4,8 +4,8 @@ module Wasp.AppSpec.Inspectable
 where
 
 import Data.Aeson (ToJSON (..), object, (.=))
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
 import Wasp.Version (waspVersion)
 
