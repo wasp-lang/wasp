@@ -4,9 +4,9 @@ import Data.Bifunctor (first)
 import Data.Functor (void)
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty)
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes)
-import qualified Validation as V
+import Validation qualified as V
 import Wasp.Util (indent)
 
 type Validator input = input -> Validation

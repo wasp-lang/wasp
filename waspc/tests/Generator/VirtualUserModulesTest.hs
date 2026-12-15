@@ -2,7 +2,7 @@ module Generator.VirtualUserModulesTest where
 
 import StrongPath (File', Path, Posix, Rel, relfileP)
 import Test.Hspec (Spec, describe, it, shouldBe)
-import qualified Wasp.AppSpec.ExtImport as EI
+import Wasp.AppSpec.ExtImport qualified as EI
 import Wasp.Generator.SdkGenerator.VirtualUserModules
   ( Runtime (ClientRuntime, ServerRuntime),
     VirtualUserModule (..),

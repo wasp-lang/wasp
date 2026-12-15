@@ -38,14 +38,14 @@ import StrongPath
     (</>),
   )
 import System.Exit (ExitCode (ExitFailure, ExitSuccess))
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.Data (DataDir)
-import qualified Wasp.Data as Data
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Data qualified as Data
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.IO qualified as IOUtil
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.

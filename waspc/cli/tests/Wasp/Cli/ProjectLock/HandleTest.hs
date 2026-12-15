@@ -2,14 +2,14 @@ module Wasp.Cli.ProjectLock.HandleTest where
 
 import Control.Concurrent (forkIO, newEmptyMVar, putMVar, takeMVar, threadDelay)
 import Control.Exception (ErrorCall (..), bracket, bracket_, try)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Data.Aeson qualified as Aeson
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Either (isRight)
-import qualified Lukko
+import Lukko qualified
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as Directory
+import StrongPath qualified as SP
+import System.Directory qualified as Directory
 import System.Info (os)
 import Test.Hspec
 import Wasp.Cli.FileSystem (withTempDir)

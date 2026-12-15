@@ -8,10 +8,10 @@ import Control.Exception (SomeException, finally, try)
 import Control.Monad (unless, void, when)
 import Data.IORef (IORef, atomicModifyIORef', modifyIORef', newIORef, readIORef, writeIORef)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, removeDirectoryRecursive, removeFile)
 import System.Exit (ExitCode (..))
 import System.FilePath ((<.>), (</>))
@@ -21,7 +21,7 @@ import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn, shouldStartWith)
 import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
-import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
+import Wasp.Generator.ServerGenerator.Common qualified as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Generator.ServerGenerator.Start
@@ -34,7 +34,7 @@ import Wasp.Generator.ServerGenerator.Start
     startServer,
     waitUntilCompilesHandled,
   )
-import qualified Wasp.Job as Job
+import Wasp.Job qualified as Job
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util (secondsToMicroSeconds)

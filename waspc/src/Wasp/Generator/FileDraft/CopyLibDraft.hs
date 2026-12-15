@@ -3,9 +3,9 @@ module Wasp.Generator.FileDraft.CopyLibDraft
   )
 where
 
-import qualified Data.ByteString as BS
+import Data.ByteString qualified as BS
 import StrongPath (Abs, File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.FileDraft.WritableMonad

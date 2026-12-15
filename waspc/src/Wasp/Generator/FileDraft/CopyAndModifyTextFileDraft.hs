@@ -4,10 +4,10 @@ module Wasp.Generator.FileDraft.CopyAndModifyTextFileDraft
 where
 
 import Control.Monad (when)
-import qualified Data.Text as T
-import qualified Data.Text.IO as T.IO
+import Data.Text qualified as T
+import Data.Text.IO qualified as T.IO
 import StrongPath (Abs, File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.IO.Error (doesNotExistErrorType, mkIOError)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
