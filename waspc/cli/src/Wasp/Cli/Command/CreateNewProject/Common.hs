@@ -7,8 +7,8 @@ where
 
 import Control.Monad.Except (throwError)
 import Wasp.Cli.Command (Command, singleProblemError)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Version as WV
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Version qualified as WV
 
 data TemplateOutputDir
 

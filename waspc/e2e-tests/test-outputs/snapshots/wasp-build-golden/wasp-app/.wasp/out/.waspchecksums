@@ -25,14 +25,14 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "2f36a85d1c4be224d98b11ef452ce2ce83854de6a4314d0acf5c9c760b91a5c8"
+        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "8b791704b9e46ad5a3714105bb1d5e58b6e000f636625a23c3a86a9ac3bc5180"
+        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
     ],
     [
         [
@@ -277,14 +277,14 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "afa7d1a562deaffa243a288045174463f9eb9eb55c4a9ad49076dc169107df67"
+        "9cbf36b0a4d8ca9271909f914dac5992b5b4f88822d03da28b6391d6831ff6e6"
     ],
     [
         [
             "file",
             "sdk/wasp/prisma-runtime-library.d.ts"
         ],
-        "063a149e73066606948a7be815239e2446048dd066b28d542efb405c78bb3b35"
+        "c5675e6cb1f9328630fb6ecf29fefc402da134b4052f1718fce0ceedc99b19ef"
     ],
     [
         [
@@ -494,7 +494,7 @@
             "file",
             "server/package.json"
         ],
-        "28e965b30ecb044ef0e06c97aea3f23ca9343558c101cf01d782145c5fd11b9b"
+        "fdf2af68ded213d965dd89177dfda792271e8911d03963efff13a698fa4b77eb"
     ],
     [
         [
@@ -592,6 +592,6 @@
             "file",
             "types/app/sdk/register.ts"
         ],
-        "670e891604d8b6a65bb3b5e9d901afc14b18aa12a5eb316cc860fecaec6cc4ec"
+        "f145c2803d7f758cb47b7cfa874d521e4d43991d11793482380e1d524e022559"
     ]
 ]

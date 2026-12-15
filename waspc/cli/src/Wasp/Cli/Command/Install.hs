@@ -11,7 +11,7 @@ import Wasp.Cli.Command (Command, require, toolProblemError)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), ensurePackageIsAtInstallationPathInProject)
 import Wasp.Problem (ToolOutput)

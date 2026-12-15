@@ -5,21 +5,21 @@ where
 
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Compile (defaultCompileOptions)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import qualified Wasp.Generator.NpmDependencies as N
-import qualified Wasp.Generator.ServerGenerator as ServerGenerator
-import qualified Wasp.Generator.WaspLibs.AvailableLibs as AvailableLibs
-import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.Generator.NpmDependencies qualified as N
+import Wasp.Generator.ServerGenerator qualified as ServerGenerator
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as AvailableLibs
+import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Problem (describeProblem)
 import Wasp.Project (analyzeWaspProject)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 deps :: Command ()
 deps = do

@@ -3,10 +3,10 @@ module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins) where
 import Data.Aeson (object, (.=))
 import Data.Maybe (fromJust)
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -14,9 +14,9 @@ import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPat
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG (genVirtualWaspModulesPlugin)
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
-import qualified Wasp.Generator.SdkGenerator.Common as C
+import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
     srcDirInWaspProjectDir,

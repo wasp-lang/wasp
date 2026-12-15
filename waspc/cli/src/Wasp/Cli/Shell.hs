@@ -29,15 +29,15 @@ where
 
 import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (Async)
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
-import qualified Control.Exception as E
+import Control.Exception qualified as E
 import Control.Monad (forever, unless, when)
-import qualified Data.Text as T
-import qualified Data.Text.IO as T.IO
+import Data.Text qualified as T
+import Data.Text.IO qualified as T.IO
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Everything that is written goes through its lock, so that two writers
 -- never mix their output, and nothing is written over the live line.

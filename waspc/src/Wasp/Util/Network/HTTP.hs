@@ -8,9 +8,9 @@ import Control.Arrow ()
 import Control.Monad (void, when)
 import Control.Monad.IO.Class (MonadIO (liftIO))
 import Data.Aeson (FromJSON)
-import qualified Data.Aeson as Aeson
-import qualified Network.HTTP.Conduit as HTTP.C
-import qualified Network.HTTP.Simple as HTTP
+import Data.Aeson qualified as Aeson
+import Network.HTTP.Conduit qualified as HTTP.C
+import Network.HTTP.Simple qualified as HTTP
 import Network.HTTP.Types.Status (statusIsSuccessful)
 import UnliftIO.Exception (throwIO)
 

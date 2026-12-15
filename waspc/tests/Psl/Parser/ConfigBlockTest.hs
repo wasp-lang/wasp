@@ -1,12 +1,12 @@
 module Psl.Parser.ConfigBlockTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
-import qualified Wasp.Psl.Parser.ConfigBlock as Psl.Parser
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
+import Wasp.Psl.Parser.ConfigBlock qualified as Psl.Parser
 
 spec_parsePslConfigBlock :: Spec
 spec_parsePslConfigBlock = do

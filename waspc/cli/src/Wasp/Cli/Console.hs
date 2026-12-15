@@ -8,7 +8,7 @@ where
 import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import System.Environment (lookupEnv)
 import Wasp.Cli.Console.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
@@ -16,11 +16,11 @@ import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Shell (InteractiveTerminal, PromptInputEnded (..), Shell)
-import qualified Wasp.Cli.Shell as Shell
+import Wasp.Cli.Shell qualified as Shell
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Everything the CLI uses to talk to the user.
 data Console = Console

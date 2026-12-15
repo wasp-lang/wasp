@@ -12,7 +12,6 @@ export const AppSpecDeclTypeForWaspSpecElementKind = {
   api: "Api",
   apiNamespace: "ApiNamespace",
   job: "Job",
-  crud: "Crud",
 } as const satisfies Record<
   WaspSpec.SpecElement["kind"],
   AppSpec.Decl["declType"]
@@ -49,8 +48,6 @@ export function mapSpecElement<T extends WaspSpec.SpecElement>(
       return mapApiNamespaceSpec(el, ctx);
     case "job":
       return mapJobSpec(el, ctx);
-    case "crud":
-      return mapCrudSpec(el, ctx);
     default:
       return el satisfies never;
   }
@@ -180,45 +177,5 @@ export function mapSchedule(schedule: WaspSpec.Schedule): AppSpec.Schedule {
     cron,
     args,
     executorOptions,
-  };
-}
-
-export function mapCrudSpec(
-  crud: WaspSpec.Crud,
-  ctx: AppMapperContext,
-): AppSpec.GetDeclForType<"Crud"> {
-  const { entity, operations } = crud;
-  return {
-    declType: "Crud",
-    declValue: {
-      name: crud.name,
-      entity: ctx.resolveEntityRef(entity),
-      operations: mapCrudOperations(operations, ctx),
-    },
-  };
-}
-
-export function mapCrudOperations(
-  operations: WaspSpec.CrudOperations,
-  ctx: AppMapperContext,
-): AppSpec.CrudOperations {
-  const { get, getAll, create, update, delete: del } = operations;
-  return {
-    get: get && mapCrudOperationOptions(get, ctx),
-    getAll: getAll && mapCrudOperationOptions(getAll, ctx),
-    create: create && mapCrudOperationOptions(create, ctx),
-    update: update && mapCrudOperationOptions(update, ctx),
-    delete: del && mapCrudOperationOptions(del, ctx),
-  };
-}
-
-export function mapCrudOperationOptions(
-  options: WaspSpec.CrudOperationOptions,
-  ctx: AppMapperContext,
-): AppSpec.CrudOperationOptions {
-  const { isPublic, overrideFn } = options;
-  return {
-    isPublic,
-    overrideFn: overrideFn && ctx.parseRefObject(overrideFn),
   };
 }
