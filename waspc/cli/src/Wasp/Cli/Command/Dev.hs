@@ -91,7 +91,7 @@ dev = withArguments devArgsParser $ \args ->
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource =
               watch waspProjectDir $
-                handleWatcherEvent console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+                keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -123,7 +123,7 @@ dev = withArguments devArgsParser $ \args ->
           reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
-handleWatcherEvent ::
+keepAppInSyncWithProject ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
@@ -133,12 +133,12 @@ handleWatcherEvent ::
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-handleWatcherEvent console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
-  RecompileTriggered ->
+  ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
   RecompileDue compileStartTime changedProjectFiles -> do
     recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
