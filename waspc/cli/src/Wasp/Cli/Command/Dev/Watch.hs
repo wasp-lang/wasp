@@ -29,7 +29,7 @@ data WatcherEvent
     -- recompile.
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
-    RecompileTriggered
+    ProjectOutOfDate
   | Recompiled UTCTime [Path' (Rel WaspProjectDir) File'] CompileResult
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
@@ -42,15 +42,15 @@ data WatcherEvent
 -- compiles Wasp source files in @waspProjectDir@ and regenerates files in
 -- @outDir@. It will defer recompilation until no new change was detected for
 -- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, triggered recompiles, and finished
--- recompiles to @onWatcherEvent@.
+-- It reports watch startup, file changes, the project going out of date, and finished
+-- recompiles to @reportEvent@.
 watch ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir onWatcherEvent = do
+watch console waspProjectDir outDir reportEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -58,7 +58,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
-    onWatcherEvent WatchStarted
+    reportEvent WatchStarted
     listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
@@ -76,7 +76,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
 
     onEvent :: Chan FSN.Event -> FSN.Event -> IO ()
     onEvent chan event = do
-      onWatcherEvent $ FileChanged $ FSN.eventTime event
+      reportEvent $ FileChanged $ FSN.eventTime event
       writeChan chan event
 
     -- TODO: Might be valuable to also filter out files from .gitignore.
@@ -94,7 +94,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
         else do
           -- Even though we wait for a quiet period before triggering the
           -- recompile, the app is already out of date, so we notify right away.
-          onWatcherEvent RecompileTriggered
+          reportEvent ProjectOutOfDate
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
@@ -128,7 +128,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
     recompile compileStartTime changedProjectFiles = do
       console.reporter.send $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO console waspProjectDir outDir
-      onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
+      reportEvent $ Recompiled compileStartTime changedProjectFiles compileResult
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,
