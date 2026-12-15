@@ -7,8 +7,8 @@ module Wasp.Generator.NodeCommand
 where
 
 import StrongPath (Abs, Dir, Path', Rel)
-import qualified StrongPath as SP
-import qualified Wasp.Job as J
+import StrongPath qualified as SP
+import Wasp.Job qualified as J
 
 -- | An executable and its arguments, to run from a @dir@.
 data NodeCommand dir = NodeCommand String [String]

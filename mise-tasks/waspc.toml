@@ -123,7 +123,7 @@ fi
 description = "Runs linter on the codebase."
 dir = "waspc"
 raw_args = true
-run = "hlint ."
+run = "hlint . -j"
 
 [format]
 description = "Runs all code formatters (ormolu, cabal-gild, prettier) and formats the code in place."

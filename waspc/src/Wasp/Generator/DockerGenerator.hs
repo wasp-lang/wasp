@@ -10,9 +10,9 @@ import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import StrongPath (File, File', Path', Rel, relfile)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getLowestNodeVersionUserAllows)
 import Wasp.Generator.Common
@@ -24,7 +24,7 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaFileFromGeneratedAppComponentDir,
   )
 import Wasp.Generator.FileDraft (FileDraft (..), createTemplateFileDraft)
-import qualified Wasp.Generator.FileDraft.TemplateFileDraft as TmplFD
+import Wasp.Generator.FileDraft.TemplateFileDraft qualified as TmplFD
 import Wasp.Generator.Monad (Generator, GeneratorError, runGenerator)
 import Wasp.Generator.Templates (TemplatesDir, compileAndRenderTemplate)
 

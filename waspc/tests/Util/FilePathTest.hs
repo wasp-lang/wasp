@@ -1,6 +1,6 @@
 module Util.FilePathTest where
 
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.Util.FilePath (removePathPrefix)
 

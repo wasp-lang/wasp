@@ -1,7 +1,7 @@
 module Tests.WaspDbMigrateDevTest (waspDbMigrateDevTest) where
 
 import Control.Monad.Reader (MonadReader (ask))
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext (..), appendToPrismaFile, createTestWaspProject, inTestWaspProjectDir, removeReportedDevDbVolume, setWaspDbToPSQL, skipIfDockerDisabled, waitUntilReportedDevDbContainerIsRemoved, waspCliDbMigrateDev, (~&&), (~|))
 import StrongPath (fromAbsDir, (</>))
@@ -58,7 +58,7 @@ waspDbMigrateDevTest =
                       ++ " > "
                       ++ migrateDevLogFile
                       ++ " 2>&1",
-                  return $ "grep -q 'Starting a PostgreSQL dev database' " ++ migrateDevLogFile,
+                  return $ "grep -q 'Starting the dev database' " ++ migrateDevLogFile,
                   return $
                     waitUntilReportedDevDbContainerIsRemoved
                       migrateDevLogFile

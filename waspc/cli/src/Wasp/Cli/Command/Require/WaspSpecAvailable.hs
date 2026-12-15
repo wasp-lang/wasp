@@ -5,17 +5,17 @@ where
 
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), tryGettingInstalledPackageVersion)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Util.TextStyle (styleCode, styleLiteral)
-import qualified Wasp.Version as WV
+import Wasp.Version qualified as WV
 
 -- | Require that the @wasp/spec package is available in node_modules and that
 -- its version matches this CLI's version.

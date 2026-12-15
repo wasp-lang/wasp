@@ -8,9 +8,9 @@ where
 
 import Control.Applicative ((<**>))
 import Control.Monad.Except (throwError)
-import qualified Options.Applicative as Opt
-import qualified System.Exit as EC
-import Wasp.Cli.Command (Command, singleProblemError, getConsole)
+import Options.Applicative qualified as Opt
+import System.Exit qualified as EC
+import Wasp.Cli.Command (Command, getConsole, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Console (Console (..))

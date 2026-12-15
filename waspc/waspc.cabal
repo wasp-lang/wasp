@@ -73,22 +73,8 @@ source-repository head
   type: git
   location: https://github.com/wasp-lang/wasp
 
--- Extensions that GHC2024 adds on top of GHC2021. Remove this stanza once we
--- switch to `default-language: GHC2024` (needs GHC >= 9.10).
-common ghc2024-extensions
-  default-extensions:
-    DataKinds
-    DerivingStrategies
-    DisambiguateRecordFields
-    ExplicitNamespaces
-    GADTs
-    LambdaCase
-    MonoLocalBinds
-    RoleAnnotations
-
 common common-all
-  import: ghc2024-extensions
-  default-language: GHC2021
+  default-language: GHC2024
   ghc-options:
     -- -optP-Wno-nonportable-include-path avoids warning caused by .../autogen/cabal_macros.h. on OSX.
     -- -fwrite-ide-info and -hiedir=.hie tell GHC to write compile-time information about the code
@@ -101,9 +87,6 @@ common common-all
     -hiedir=.hie
 
   default-extensions:
-    -- TODO: Remove once we adopt the `import X qualified as Y` style. GHC2021
-    -- enables ImportQualifiedPost, which makes ormolu rewrite all imports.
-    NoImportQualifiedPost
     OverloadedRecordDot
     OverloadedStrings
     QuasiQuotes
@@ -189,7 +172,6 @@ library
     Wasp.AppSpec.Core.Decl.JSON.TH
     Wasp.AppSpec.Core.IsDecl
     Wasp.AppSpec.Core.Ref
-    Wasp.AppSpec.Crud
     Wasp.AppSpec.Entity
     Wasp.AppSpec.ExtImport
     Wasp.AppSpec.Identifier
@@ -218,8 +200,6 @@ library
     Wasp.Generator.AuthProviders.OAuth
     Wasp.Generator.AuthProviders.UsernameAndPassword
     Wasp.Generator.Common
-    Wasp.Generator.Crud
-    Wasp.Generator.Crud.Routes
     Wasp.Generator.DbGenerator
     Wasp.Generator.DbGenerator.Auth
     Wasp.Generator.DbGenerator.Common
@@ -255,7 +235,6 @@ library
     Wasp.Generator.SdkGenerator.AuthG
     Wasp.Generator.SdkGenerator.Client.AppG
     Wasp.Generator.SdkGenerator.Client.AuthG
-    Wasp.Generator.SdkGenerator.Client.CrudG
     Wasp.Generator.SdkGenerator.Client.OperationsGenerator
     Wasp.Generator.SdkGenerator.Client.RouterGenerator
     Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
@@ -264,13 +243,11 @@ library
     Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG
     Wasp.Generator.SdkGenerator.Client.VitePluginG
     Wasp.Generator.SdkGenerator.Common
-    Wasp.Generator.SdkGenerator.CrudG
     Wasp.Generator.SdkGenerator.EmailSender.Providers
     Wasp.Generator.SdkGenerator.EnvValidation
     Wasp.Generator.SdkGenerator.JsImport
     Wasp.Generator.SdkGenerator.NodeCommands
     Wasp.Generator.SdkGenerator.Server.AuthG
-    Wasp.Generator.SdkGenerator.Server.CrudG
     Wasp.Generator.SdkGenerator.Server.EmailSenderG
     Wasp.Generator.SdkGenerator.Server.JobGenerator
     Wasp.Generator.SdkGenerator.Server.OAuthG
@@ -285,7 +262,6 @@ library
     Wasp.Generator.ServerGenerator.Auth.UsernameAndPasswordAuthG
     Wasp.Generator.ServerGenerator.AuthG
     Wasp.Generator.ServerGenerator.Common
-    Wasp.Generator.ServerGenerator.CrudG
     Wasp.Generator.ServerGenerator.Db.Seed
     Wasp.Generator.ServerGenerator.JobGenerator
     Wasp.Generator.ServerGenerator.JsImport
@@ -624,7 +600,6 @@ test-suite waspc-tests
     Fixtures.Paths
     Generator.AuthInjectionTest
     Generator.CommonTest
-    Generator.CrudTest
     Generator.DbGeneratorTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest

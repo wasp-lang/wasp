@@ -3,13 +3,13 @@ module Wasp.Cli.Command.Clean
   )
 where
 
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Common (deleteDirectoryIfExistsVerbosely)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
-import qualified Wasp.Message as Msg
+import Wasp.Cli.ProjectLock qualified as ProjectLock
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Util.TextStyle (styleCode)
 

@@ -4,8 +4,8 @@ import {
   BookOpen,
   Eye,
   FileText,
-  Grid,
   Link2,
+  Mail,
   Send,
   Settings,
   Unlock,
@@ -49,13 +49,6 @@ const features = [
     url: "/docs/features/auth/overview",
   },
   {
-    Icon: Grid,
-    title: "Automatic CRUD",
-    description:
-      "Describe your data and Wasp creates all the basic create, read, update, delete operations automatically.",
-    url: "/docs/features/data/crud",
-  },
-  {
     Icon: Link2,
     title: "Typesafe Operations",
     description:
@@ -75,6 +68,13 @@ const features = [
     description:
       "Need something to run on a schedule? Just describe when and what. Wasp handles the rest without relying on expensive third-party services.",
     url: "/docs/features/jobs",
+  },
+  {
+    Icon: Mail,
+    title: "Email Sending",
+    description:
+      "Pick a provider like SendGrid, Mailgun or Resend and send emails with a single function call. No email plumbing to write.",
+    url: "/docs/features/email",
   },
   {
     Icon: BookOpen,

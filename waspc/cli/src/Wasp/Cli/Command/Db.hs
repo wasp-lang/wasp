@@ -7,7 +7,7 @@ where
 import Control.Monad (unless)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
@@ -20,7 +20,7 @@ import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions)
 import Wasp.Cli.ProjectRunConfig (makeDefaultDevProjectRunConfig)
 import Wasp.Generator.DbGenerator.Operations (isDbConnectionPossible, testDbConnection)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.TextStyle (styleCode)

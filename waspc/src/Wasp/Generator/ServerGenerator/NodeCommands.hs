@@ -10,7 +10,7 @@ module Wasp.Generator.ServerGenerator.NodeCommands
 where
 
 import StrongPath (Dir, File, File', Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (ServerRootDir)
 import Wasp.Generator.NodeCommand (NodeCommand (..))
 import Wasp.Generator.ServerGenerator.Common (serverRootDirInGeneratedAppDir)

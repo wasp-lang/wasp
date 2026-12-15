@@ -384,7 +384,7 @@ const CodeComparison = () => {
       {activeTab === "more" ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <h3 className="mb-3 text-xl font-semibold text-neutral-700">
-            Email sending, background jobs, CRUD, full-stack auth, and more
+            Email sending, background jobs, full-stack auth, and more
           </h3>
           <p className="mb-6 max-w-lg text-neutral-500">
             Wasp handles the full-stack plumbing so your AI writes features, not

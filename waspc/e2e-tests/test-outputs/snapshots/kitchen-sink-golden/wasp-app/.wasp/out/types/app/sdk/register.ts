@@ -49,13 +49,5 @@ declare module "wasp/types" {
       'boolToVoidAuth': typeof import("../../../../../src/rpcTests/operations/definitions").boolToVoidAuth
       'jsActionWithArgs': typeof import("../../../../../src/rpcTests/operations/jsDefinitions").jsActionWithArgs
     }
-    crudOverrides: {
-      'tasks': {
-        GetAll: typeof import("../../../../../src/features/crud/crud").crudGetAllTasks
-        Create: typeof import("../../../../../src/features/crud/crud").crudCreateTask
-      }
-      'taskVotes': {
-      }
-    }
   }
 }
