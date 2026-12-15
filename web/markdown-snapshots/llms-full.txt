@@ -13791,13 +13791,13 @@ Setting the `DATABASE_URL` env variable in the `.env.server` file to point to yo
 That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
 :::
 
-If you are looking how to connect to a Fly.io production database, we wrote a guide on how to do that:
+To get the connection string or open a SQL shell for your hosting provider, and to change production data safely, follow our guide:
 
-[Guide](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
+[Guide](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
-#### [Database Studio with Fly.io »](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
+#### [Connect to your production database »](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
-[Connect to your Fly.io production database and run wasp db studio](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
+[Open a SQL shell or Database Studio on your production database, and change data safely](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
 ### Troubleshooting
 
@@ -20054,124 +20054,6 @@ export const getGlobalMiddleware: MiddlewareConfigFn = (config) => {
 - Regularly audit your allowed domains list
 
 
-## Debugging / Database Studio with Fly.io
-
-:::note
-Last checked with Wasp 0.24 and Fly CLI 0.4.11.
-
-This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
-:::
-
-This guide shows you how to connect to your production database on Fly.io and run `wasp db studio` to inspect or modify your data.
-
-:::warning[Working with production data]
-You are about to point your local tooling at the live production database. Make sure to understand the [Security Considerations](#security-considerations) before proceeding.
-:::
-
-### Prerequisites
-
-- A Wasp app deployed to [Fly.io](https://fly.io/)
-- The [Fly CLI](https://fly.io/docs/hands-on/install-flyctl/) installed and authenticated
-
-### Overview
-
-To connect to your production database, you'll need to:
-
-1. Get the database name
-2. Get the database password
-3. Open a tunnel to the database
-4. Configure your local environment
-5. Run `wasp db studio`
-
-### Step 1: Get the Database Name
-
-Connect to your Postgres app (replace `some-test-db` with your actual database app name):
-
-```bash
-fly postgres connect -a some-test-db
-```
-
-Once connected, list all databases:
-
-```sql
-\l
-```
-
-Your database name will typically follow the pattern `server_name_with_underscores`. For example, if your server app is named `some-test-server`, the database name would be `some_test_server`.
-
-Type `\q` to exit the Postgres prompt.
-
-### Step 2: Get the Database Password
-
-SSH into your database app:
-
-```bash
-fly ssh console -a some-test-db
-```
-
-Then retrieve the password:
-
-```bash
-echo $OPERATOR_PASSWORD
-```
-
-Copy this password and type `exit` to leave the SSH session.
-
-### Step 3: Open a Database Tunnel
-
-Before opening the tunnel, make sure nothing else is running on port 5432:
-
-- Stop any local database started with `wasp db start`
-- Check for Docker containers that might be using the port
-
-:::warning[Background processes]
-Even if you close the terminal that was running `wasp db start`, the Docker container may still be running in the background. Make sure to stop it before proceeding.
-:::
-
-Open the tunnel:
-
-```bash
-fly proxy 5432 -a some-test-db
-```
-
-Keep this terminal tab open and use a new terminal for the following steps.
-
-### Step 4: Configure the Database URL
-
-Edit your `.env.server` file to point to the production database:
-
-```bash title=".env.server"
-DATABASE_URL=postgres://postgres:<password>@localhost:5432/<db_name>
-```
-
-Replace `<password>` with the password from Step 2 and `<db_name>` with the database name from Step 1.
-
-For example:
-
-```bash title=".env.server"
-DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_server
-```
-
-### Step 5: Run Database Studio
-
-Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to browse and edit your production data:
-
-```bash
-wasp db studio
-```
-
-This will open a web interface where you can view and modify your database records.
-
-### Security Considerations
-
-- **Any changes you make to production data are immediate** and may be hard or impossible to undo
-- **Back up your database** before making changes
-- Consider using a **read-only user** for routine inspections
-- Remember to restore your `.env.server` to point to your local database when you're done
-- Close the tunnel when finished by terminating the `fly proxy` command
-- Never commit production credentials to version control
-
-
 ## Debugging / Local Network Testing
 
 :::note
@@ -21386,6 +21268,195 @@ When you make updates and need to redeploy:
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```
+
+
+## Deployment / Database / Connect to Production
+
+:::note
+Last checked with Wasp 0.26.
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+This guide shows you how to connect to your app's production database, so you can inspect its data or run SQL statements on it. You'll need this to debug a failed migration or fix data by hand.
+
+:::warning[Working with production data]
+Changes you make to production data apply immediately, and can be hard or impossible to undo. Read [Change data safely](#change-data-safely) before you change anything.
+:::
+
+There are two ways to connect:
+
+- **A SQL shell**, to run SQL statements. Most providers have a command or a web console for this. Command-line shells use [`psql`](https://www.postgresql.org/docs/current/app-psql.html), so you need it installed locally.
+- **A connection string**, to use other tools: [Database Studio](#open-database-studio), `pg_dump`, or a database client like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/). It looks like `postgresql://user:password@host:port/dbname`.
+
+Find your provider below to see how to get each.
+
+### Fly.io
+
+This applies to databases created by `wasp deploy fly` and to other Fly Postgres apps. If you use Fly's Managed Postgres instead, see [Fly's Managed Postgres docs](https://fly.io/docs/mpg/).
+
+`wasp deploy fly` names your database app `<app-name>-db`. Inside it, your app's database is usually named after your server app, with underscores instead of dashes. For example, for a server app named `my-wasp-app-server`, the database is `my_wasp_app_server`.
+
+#### SQL shell
+
+```bash
+fly postgres connect -a <db-app-name> -d <db-name>
+```
+
+If you're not sure about the database name, leave out `-d <db-name>` and run `\l` in the shell to list all databases. Type `\q` to exit.
+
+#### Connection string
+
+Fly databases are only reachable from inside Fly's private network, so you need to open a tunnel to yours first.
+
+1. Get the database password, and copy it:
+
+   ```bash
+   fly ssh console -C "printenv OPERATOR_PASSWORD" -a <db-app-name>
+   ```
+
+2. Open the tunnel, and keep this terminal open while you work:
+
+   ```bash
+   fly proxy 5432 -a <db-app-name>
+   ```
+
+   :::caution[Port 5432 might be in use]
+   The tunnel needs port 5432 free on your computer, but your local development database also uses it. Stop any database you started with `wasp db start`. Its Docker container can keep running even after you close its terminal, so check `docker ps` too.
+
+   Alternatively, tunnel through a different local port, for example `fly proxy 15432:5432 -a <db-app-name>`, and use that port in the connection string.
+   :::
+
+3. Use this connection string, with the password from step 1, and your database name:
+
+   ```
+   postgresql://postgres:<password>@localhost:5432/<db-name>
+   ```
+
+When you're done, stop the `fly proxy` command to close the tunnel.
+
+### Railway
+
+This applies to databases created by `wasp deploy railway` and to other Railway Postgres services.
+
+#### SQL shell
+
+From your project directory, linked to your Railway project, run:
+
+```bash
+railway connect
+```
+
+Then pick your database service. See the [Railway CLI reference](https://docs.railway.com/reference/cli-api?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp#connect).
+
+#### Connection string
+
+Open your database service in the Railway dashboard, go to its *Variables* tab, and copy `DATABASE_PUBLIC_URL`. The `DATABASE_URL` variable only works from inside Railway's private network.
+
+### Heroku
+
+#### SQL shell
+
+```bash
+heroku pg:psql -a <app-name>
+```
+
+See [Managing Heroku Postgres using the CLI](https://devcenter.heroku.com/articles/managing-heroku-postgres-using-cli).
+
+#### Connection string
+
+```bash
+heroku config:get DATABASE_URL -a <app-name>
+```
+
+### Render
+
+#### SQL shell
+
+Open your database in the Render dashboard, click *Connect*, go to the *External* tab, and copy the *PSQL Command*. See [Connect to Render Postgres](https://render.com/docs/postgresql-creating-connecting).
+
+#### Connection string
+
+Copy the *External Database URL* from the same place.
+
+### Supabase
+
+#### SQL shell
+
+Use the *SQL Editor* in the Supabase dashboard.
+
+#### Connection string
+
+Click *Connect* at the top of your project's dashboard. Use the direct connection string, or the session-mode pooler one if your network doesn't support IPv6 (see [Supabase IPv4/IPv6 considerations](https://wasp.sh/docs/deployment/database#supabase-ipv4ipv6-considerations)). See [Connect to your database](https://supabase.com/docs/guides/database/connecting-to-postgres).
+
+### Neon
+
+#### SQL shell
+
+Use the *SQL Editor* in the Neon console.
+
+#### Connection string
+
+Click *Connect* on your project's dashboard, and turn off *Connection pooling* to get the direct connection string. See [Connect from any application](https://neon.com/docs/connect/connect-from-any-app).
+
+### Other providers
+
+Use the same connection string your server uses as `DATABASE_URL`. If your provider gives you both a pooled and a direct connection string, use the direct one. To open a SQL shell with it, run:
+
+```bash
+psql "<connection-string>"
+```
+
+If your database is only reachable from your server's private network, you'll need a tunnel. Check your provider's docs for how to open one, like in the [Fly.io](#flyio) instructions above.
+
+### Run SQL statements
+
+Wasp creates a table for each entity, named exactly like the entity. PostgreSQL lowercases names that aren't quoted, so put table and column names in double quotes:
+
+```sql
+SELECT "id", "expiresAt" FROM "Session" LIMIT 10;
+```
+
+### Open Database Studio
+
+To browse and edit your data in a web interface instead, run [`wasp db studio`](https://wasp.sh/docs/advanced/cli) from your project directory, with `DATABASE_URL` set to your production connection string. Set it in your terminal for that one command:
+
+```bash
+DATABASE_URL="<connection-string>" wasp db studio
+```
+
+:::caution[Don't put the production URL in .env.server]
+Setting `DATABASE_URL` in `.env.server` also works, but then you might forget to remove it, and run `wasp start` or `wasp db migrate-dev` against your production database.
+:::
+
+Database Studio only shows the tables in your Prisma schema. To see other tables, such as `_prisma_migrations`, use a SQL shell or a database client.
+
+### Change data safely
+
+Before you change production data:
+
+1. **Back up your database.** Use your provider's snapshot or backup feature, or dump it with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html):
+
+   ```bash
+   pg_dump "<connection-string>" --format=custom --file=backup.dump
+   ```
+
+   The backup holds all your users' data, including password hashes, so store it somewhere safe and delete it when you no longer need it.
+
+2. **Run your changes in a transaction.** In `psql`, start with `BEGIN;`, then run your statements. Each one prints how many rows it changed. If the numbers look right, run `COMMIT;` to save the changes. Otherwise, run `ROLLBACK;` to undo them.
+
+   ```sql
+   BEGIN;
+   DELETE FROM "Session" WHERE "userId" = '<auth-id>';
+   -- psql prints: DELETE 3
+   COMMIT;
+   ```
+
+3. **Run a `SELECT` with the same `WHERE` first**, to see which rows a `DELETE` or `UPDATE` will touch.
+
+If you only need to look at data, consider creating a read-only database user for it, so you can't change anything by accident.
+
+When you're done, close any tunnels you opened, and never commit connection strings to version control.
 
 
 ## Deployment / Database / Connection Poolers
