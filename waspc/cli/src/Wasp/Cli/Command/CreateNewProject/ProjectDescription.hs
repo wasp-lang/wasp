@@ -76,9 +76,7 @@ instance Show NewProjectAppName where
 -}
 obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
 obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templateName = templateNameArg} starterTemplates packageManager = do
-  (projectName, appName, template) <- case projectNameArg of
-    Just projectName -> obtainArgumentsFromCliCall projectName
-    Nothing -> obtainArgumentsInteractively
+  (projectName, appName, template) <- maybe obtainArgumentsInteractively obtainArgumentsFromCliCall projectNameArg
 
   absTemplateOutputDir <- obtainAvailableTemplateOutputDirPath projectName
   return $ mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager
