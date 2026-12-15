@@ -141,9 +141,9 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
   ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
-    recompileAndRestartApp compileStartTime changedProjectFiles
+    recompileAndNotifyServer compileStartTime changedProjectFiles
   where
-    recompileAndRestartApp compileStartTime changedProjectFiles = do
+    recompileAndNotifyServer compileStartTime changedProjectFiles = do
       recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
         compileResult <- liftIO $ compileIO console waspProjectDir outDir
         let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
