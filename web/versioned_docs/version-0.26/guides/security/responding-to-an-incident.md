@@ -41,7 +41,7 @@ If your app doesn't use Wasp auth, skip the Wasp SQL examples. Check [your own t
 
 ## 4. Revoke sessions {#revoke-sessions}
 
-Patching doesn't end existing sessions. If the bulletin calls for a full logout or you can't narrow down which accounts were at risk, log out everyone. Otherwise, **log out only the affected users**.
+Patching doesn't end existing sessions. **Log out only the affected users.** Log out everyone if you can't narrow down which accounts were at risk.
 
 [Connect to your production database](../deployment/database/connect-to-production.md). Before each `DELETE`, [preview the rows and use a transaction](../deployment/database/connect-to-production.md#change-data-safely).
 
