@@ -8,7 +8,7 @@ module Wasp.Generator.TypeAugmentationGenerator.App.Sdk.Common
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)

@@ -2,7 +2,7 @@ module ExternalConfig.Npm.NpmDependenciesTest where
 
 import Data.List (sortOn)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
 import Wasp.Generator.NpmDependencies
 
 spec_NpmDepsForPackageEquality :: Spec

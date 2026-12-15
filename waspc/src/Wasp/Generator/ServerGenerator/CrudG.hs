@@ -4,29 +4,29 @@ module Wasp.Generator.ServerGenerator.CrudG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson
-import qualified Data.Aeson.Types as Aeson.Types
+import Data.Aeson qualified
+import Data.Aeson.Types qualified as Aeson.Types
 import Data.Maybe (fromJust)
 import StrongPath (reldir, reldirP, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.Crud as AS.Crud
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.Crud qualified as AS.Crud
 import Wasp.AppSpec.Valid (getApp, getIdFieldFromCrudEntity, isAuthEnabled)
 import Wasp.Generator.Crud
   ( getCrudFilePath,
     getCrudOperationJson,
     makeCrudOperationKeyAndJsonPair,
   )
-import qualified Wasp.Generator.Crud.Routes as Routes
+import Wasp.Generator.Crud.Routes qualified as Routes
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.JsImport (JsImportPath (RelativeImportPath))
-import qualified Wasp.JsImport as JI
+import Wasp.JsImport qualified as JI
 import Wasp.Util ((<++>))
 
 genCrud :: AppSpec -> Generator [FileDraft]
