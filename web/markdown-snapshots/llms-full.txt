@@ -9300,6 +9300,17 @@ The `Session` fields:
   - It is used to connect the `Session` entity with the `Auth` entity.
 - `auth` is a relation to the `Auth` entity.
 
+:::caution[Session.userId is not the user's ID]
+Despite its name, `Session.userId` holds the ID of the `Auth` entity, not of your `User` entity. To find a user's sessions, go through the `Auth` entity:
+
+```sql
+SELECT * FROM "Session"
+WHERE "userId" IN (SELECT "id" FROM "Auth" WHERE "userId" = <user-id>);
+```
+
+If you compare `Session.userId` with a user's ID directly, the query finds nothing, or fails if your user IDs are numbers.
+:::
+
 ### Custom Signup Action
 
 Let's take a look at how you can use the `Auth` and `AuthIdentity` entities to create custom login and signup actions. For example, you might want to create a custom signup action that creates a user in your app and also creates a user in a third-party service.
@@ -25363,7 +25374,7 @@ You should read Google's guide on creating good content for more tips on what to
 [From Google](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
 
 
-## Security / Responding to an Incident
+## Security / Responding to an incident
 
 :::note
 Last checked with Wasp 0.26.
@@ -25393,21 +25404,9 @@ Most steps need a SQL shell on your production database. If you don't know how t
 
 ### How Wasp stores logins
 
-When you use [Wasp auth](https://wasp.sh/docs/features/auth/overview), Wasp adds three tables next to your `User` table. You'll query them in the steps below:
+When you use [Wasp auth](https://wasp.sh/docs/features/auth/overview), Wasp stores logins in the `Auth`, `AuthIdentity`, and `Session` tables, next to your `User` table. You'll query them in the steps below, so read [Auth entities](https://wasp.sh/docs/features/auth/entities#entities-explained) to learn how they relate.
 
-- **`Auth`** links a user to their logins. Each user has one `Auth` row, and its `userId` column is the user's ID.
-- **`AuthIdentity`** holds the ways to log in to an account: an email and password, a username and password, or a social login. `providerName` is the login method (`email`, `username`, `google`, ...) and `providerUserId` is the email, username, or the social provider's user ID. Its `authId` column points to the `Auth` row.
-- **`Session`** holds the sessions of logged-in users. A session lasts 30 days, and using it extends it. Despite its name, its `userId` column is the **`Auth` row's ID**, not the user's ID.
-
-So to go from a user ID to its logins and sessions, go through the `Auth` table:
-
-```sql
-SELECT "id" AS "authId" FROM "Auth" WHERE "userId" = <user-id>;
-```
-
-Write user IDs as numbers if your `User` entity's ID is an `Int`, or in single quotes (`'<user-id>'`) if it's a `String`.
-
-Read more about these tables in [Auth entities](https://wasp.sh/docs/features/auth/entities#entities-explained).
+In the queries, write user IDs as numbers if your `User` entity's ID is an `Int`, or in single quotes (`'<user-id>'`) if it's a `String`.
 
 ### 1. Stop the attack {#stop-the-attack}
 
@@ -25459,6 +25458,7 @@ An attacker can make their sessions look normal, so an empty result doesn't mean
 If you know which accounts were affected, **log out only those accounts**. This doesn't bother your other users:
 
 ```sql
+-- Session."userId" holds the Auth row's ID, not the user's ID.
 DELETE FROM "Session"
 WHERE "userId" IN (
   SELECT "id" FROM "Auth" WHERE "userId" IN (<user-id-1>, <user-id-2>)

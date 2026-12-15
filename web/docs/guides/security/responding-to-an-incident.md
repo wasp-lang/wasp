@@ -1,6 +1,6 @@
 ---
 title: "Responding to a security incident: contain, investigate, and clean up your Wasp app"
-sidebar_label: Responding to an Incident
+sidebar_label: Responding to an incident
 description: What to do when your Wasp app might be compromised. Patch, preserve evidence, revoke sessions for affected accounts, find logins an attacker left behind, check logs, and rotate secrets.
 comments: true
 ---
@@ -33,21 +33,9 @@ Most steps need a SQL shell on your production database. If you don't know how t
 
 ## How Wasp stores logins
 
-When you use [Wasp auth](../../features/auth/overview.md), Wasp adds three tables next to your `User` table. You'll query them in the steps below:
+When you use [Wasp auth](../../features/auth/overview.md), Wasp stores logins in the `Auth`, `AuthIdentity`, and `Session` tables, next to your `User` table. You'll query them in the steps below, so read [Auth entities](../../features/auth/entities.md#entities-explained) to learn how they relate.
 
-- **`Auth`** links a user to their logins. Each user has one `Auth` row, and its `userId` column is the user's ID.
-- **`AuthIdentity`** holds the ways to log in to an account: an email and password, a username and password, or a social login. `providerName` is the login method (`email`, `username`, `google`, ...) and `providerUserId` is the email, username, or the social provider's user ID. Its `authId` column points to the `Auth` row.
-- **`Session`** holds the sessions of logged-in users. A session lasts 30 days, and using it extends it. Despite its name, its `userId` column is the **`Auth` row's ID**, not the user's ID.
-
-So to go from a user ID to its logins and sessions, go through the `Auth` table:
-
-```sql
-SELECT "id" AS "authId" FROM "Auth" WHERE "userId" = <user-id>;
-```
-
-Write user IDs as numbers if your `User` entity's ID is an `Int`, or in single quotes (`'<user-id>'`) if it's a `String`.
-
-Read more about these tables in [Auth entities](../../features/auth/entities.md#entities-explained).
+In the queries, write user IDs as numbers if your `User` entity's ID is an `Int`, or in single quotes (`'<user-id>'`) if it's a `String`.
 
 ## 1. Stop the attack {#stop-the-attack}
 
@@ -99,6 +87,7 @@ An attacker can make their sessions look normal, so an empty result doesn't mean
 If you know which accounts were affected, **log out only those accounts**. This doesn't bother your other users:
 
 ```sql
+-- Session."userId" holds the Auth row's ID, not the user's ID.
 DELETE FROM "Session"
 WHERE "userId" IN (
   SELECT "id" FROM "Auth" WHERE "userId" IN (<user-id-1>, <user-id-2>)
