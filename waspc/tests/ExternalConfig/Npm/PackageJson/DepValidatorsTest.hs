@@ -1,10 +1,10 @@
 module ExternalConfig.Npm.PackageJson.DepValidatorsTest (spec_PackageJson) where
 
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import Test.Hspec
 import Text.Printf (printf)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (..),
     inDependency,
@@ -12,7 +12,7 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
     makeOptionalDepValidator,
     makeRequiredDepValidator,
   )
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
 spec_PackageJson :: Spec

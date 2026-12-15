@@ -15,13 +15,13 @@ import Data.Aeson
     genericParseJSON,
     parseJSON,
   )
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.UTF8 as BS
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.UTF8 qualified as BS
 import Data.Map.Strict (Map)
 import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path', basename, fromRelFile)
 import Wasp.Util (indent)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.Json (parseJsonWithComments)
 
 data TsConfig = TsConfig

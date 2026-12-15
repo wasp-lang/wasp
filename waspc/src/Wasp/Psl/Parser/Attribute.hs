@@ -6,8 +6,8 @@ where
 
 import Data.Maybe (fromMaybe)
 import Text.Megaparsec (optional)
-import qualified Text.Megaparsec.Char as C
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import Text.Megaparsec.Char qualified as C
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Parser.Argument
   ( argumentList,
     identifierStrParser,

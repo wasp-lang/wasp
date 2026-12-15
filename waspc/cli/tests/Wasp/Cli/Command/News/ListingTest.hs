@@ -1,7 +1,7 @@
 module Wasp.Cli.Command.News.ListingTest where
 
 import Data.List (subsequences)
-import qualified Data.Time as T
+import Data.Time qualified as T
 import Test.Hspec
 import Test.Hspec.QuickCheck (prop)
 import Test.QuickCheck (Gen, elements, forAll, (===), (==>))

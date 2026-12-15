@@ -1,7 +1,7 @@
 module Wasp.Generator.Crud.Routes where
 
 import Data.List (intercalate)
-import qualified Wasp.AppSpec.Crud as AS.Crud
+import Wasp.AppSpec.Crud qualified as AS.Crud
 
 getRoute :: AS.Crud.CrudOperation -> String
 getRoute operation = case operation of

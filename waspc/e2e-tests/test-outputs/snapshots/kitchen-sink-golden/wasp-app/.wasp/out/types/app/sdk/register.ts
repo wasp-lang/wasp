@@ -56,6 +56,8 @@ declare module "wasp/types" {
       }
       'taskVotes': {
       }
+      'taskVoteCreation': {
+      }
     }
   }
 }

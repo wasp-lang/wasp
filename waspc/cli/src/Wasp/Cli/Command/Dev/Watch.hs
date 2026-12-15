@@ -11,14 +11,14 @@ import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import StrongPath (Abs, Dir, File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath)
-import qualified System.FSNotify as FSN
-import qualified System.FilePath as FP
+import System.FSNotify qualified as FSN
+import System.FilePath qualified as FP
 import Wasp.Cli.Command.Compile (CompileResult, compileIO)
 import Wasp.Cli.Console (Console (..))
-import qualified Wasp.Generator.Common as Wasp.Generator
-import qualified Wasp.Message as Msg
+import Wasp.Generator.Common qualified as Wasp.Generator
+import Wasp.Message qualified as Msg
 import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
 import Wasp.Reporter (Reporter (..))
