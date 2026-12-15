@@ -171,7 +171,7 @@ nubByDeclaredExport :: [VirtualUserModule] -> [VirtualUserModule]
 nubByDeclaredExport = nubBy ((==) `on` declaredExportKey)
   where
     declaredExportKey virtualUserModule = (getVirtualUserModuleId virtualUserModule, getExportedName virtualUserModule)
-    getExportedName virtualUserModule = case EI.name virtualUserModule.extImport of
+    getExportedName virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule _ -> defaultExportName
       EI.ExtImportField name -> name
 
@@ -207,12 +207,12 @@ mkVirtualUserModulesDeclarationData spec =
     -- Name under which the user's module exports the value.
     -- We must ignore local aliases.
     getVirtualUserModuleExportName :: VirtualUserModule -> String
-    getVirtualUserModuleExportName virtualUserModule = case EI.name virtualUserModule.extImport of
+    getVirtualUserModuleExportName virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule name -> name
       EI.ExtImportField name -> name
 
     isDefaultExport :: VirtualUserModule -> Bool
-    isDefaultExport virtualUserModule = case EI.name virtualUserModule.extImport of
+    isDefaultExport virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule _ -> True
       EI.ExtImportField _ -> False
 

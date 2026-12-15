@@ -54,6 +54,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -757,35 +761,11 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update how you connect related data in Automatic CRUD
+### 17. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
-**If you don't use [Automatic CRUD](./features/data/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
-The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
-
-They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```tsx title="src/TaskList.tsx"
-    await createTask({
-      description,
-      user: { connect: { id: user.id } },
-    })
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```tsx title="src/TaskList.tsx"
-    await createTask({
-      description,
-      // highlight-next-line
-      userId: user.id,
-    })
-    ```
-  </TabItem>
-</Tabs>
-
-If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](./features/data/crud.md).
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
 
 ### 18. Enjoy your updated Wasp app
 
