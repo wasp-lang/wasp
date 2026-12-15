@@ -109,6 +109,8 @@ makeCompileError errors warnings =
 -- Don't call it for a compile that runs as a task with
 -- 'successfulCompileText' as its success text: the task says that itself, so
 -- the line would show up twice.
+--
+-- FIXME: Find a better system for enforcing this.
 reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
 reportSuccessfulCompile reporter warnings = do
   reporter.send $ Msg.Success successfulCompileText
