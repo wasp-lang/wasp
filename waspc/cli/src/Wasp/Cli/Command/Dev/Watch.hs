@@ -25,10 +25,11 @@ data WatcherEvent
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
     ProjectOutOfDate
-  | -- | Comes once the changes of a recompile have settled, with the time and
-    -- the changed files. Whoever handles it does the recompile, and the watcher
-    -- waits for the handler to return before it listens again.
-    RecompileDue UTCTime [Path' (Rel WaspProjectDir) File']
+  | -- | Comes once no new change has arrived for a short while, with the time
+    -- the changes settled and the changed files. The watcher waits for the
+    -- handler to return before it listens again, and ignores changes older than
+    -- that time.
+    ChangesSettled UTCTime [Path' (Rel WaspProjectDir) File']
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -37,10 +38,10 @@ data WatcherEvent
 -- | Forever listens for any file changes at the very top level of
 -- @waspProjectDir@, and also for any changes at any depth in the
 -- @waspProjectDir@/src/ dir. If there is a change,
--- it says that a recompile is due. It will defer that until no new change was
--- detected for a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, the project going out of date, and due
--- recompiles to @reportEvent@.
+-- it says so once no new change was detected for a short while (see
+-- 'quietPeriodBeforeRecompileInMicroseconds').
+-- It reports watch startup, file changes, the project going out of date, and
+-- settled changes to @reportEvent@.
 watch ::
   Path' Abs (Dir WaspProjectDir) ->
   (WatcherEvent -> IO ()) ->
@@ -92,7 +93,7 @@ watch waspProjectDir reportEvent = do
           reportEvent ProjectOutOfDate
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
-          reportEvent $ RecompileDue currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
+          reportEvent $ ChangesSettled currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
 
     -- Collects events until no new events are received for
