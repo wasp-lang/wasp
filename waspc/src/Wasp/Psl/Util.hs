@@ -23,18 +23,6 @@ findIdField body = find isIdField (getModelFields body)
     attrNameAssociatedWitIdField :: String
     attrNameAssociatedWitIdField = "id"
 
-findIdBlockAttribute :: Psl.Model.Body -> Maybe Psl.Attribute.Attribute
-findIdBlockAttribute (Psl.Model.Body elements) = find isIdBlockAttribute attributes
-  where
-    attributes = [attr | WithCtx (Psl.Model.ElementBlockAttribute attr) _ <- elements]
-
-    isIdBlockAttribute :: Psl.Attribute.Attribute -> Bool
-    isIdBlockAttribute Psl.Attribute.Attribute {attrName} = attrName == idBlockAttributeName
-
-    -- We define the ID block attribute as an attribute with the name @@id.
-    idBlockAttributeName :: String
-    idBlockAttributeName = "id"
-
 doesPslFieldHaveAttribute :: Name -> Psl.Model.Field -> Bool
 doesPslFieldHaveAttribute name Psl.Model.Field {attrs} = any ((== name) . Psl.Attribute.attrName) attrs
 
