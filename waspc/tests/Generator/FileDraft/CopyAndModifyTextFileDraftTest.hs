@@ -12,11 +12,11 @@ spec_CopyAndModifyTextFileDraft = do
     it "Creates new file by copying existing text file and applying modifications to it" $ do
       let mock = write dstDir fileDraft
       let mockLogs = Mock.getMockLogs mock Mock.defaultMockConfig
-      Mock.createDirectoryIfMissing_calls mockLogs
+      mockLogs.createDirectoryIfMissing_calls
         `shouldBe` [(True, toFilePath $ parent expectedDstPath)]
-      Mock.readFileAsText_calls mockLogs
+      mockLogs.readFileAsText_calls
         `shouldBe` [toFilePath expectedSrcPath]
-      Mock.writeFileFromText_calls mockLogs
+      mockLogs.writeFileFromText_calls
         `shouldBe` [(toFilePath expectedDstPath, "First line\nMock text file content")]
   where
     dstDir = systemSPRoot </> [reldir|a/b|]

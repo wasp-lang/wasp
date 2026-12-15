@@ -12,9 +12,9 @@ spec_CopyFileDraft = do
     it "Creates new file by copying existing file" $ do
       let mock = write dstDir fileDraft
       let mockLogs = Mock.getMockLogs mock Mock.defaultMockConfig
-      Mock.createDirectoryIfMissing_calls mockLogs
+      mockLogs.createDirectoryIfMissing_calls
         `shouldBe` [(True, SP.toFilePath $ SP.parent expectedDstPath)]
-      Mock.copyFile_calls mockLogs
+      mockLogs.copyFile_calls
         `shouldBe` [(SP.toFilePath expectedSrcPath, SP.toFilePath expectedDstPath)]
   where
     (dstDir, dstPath, srcPath) =
