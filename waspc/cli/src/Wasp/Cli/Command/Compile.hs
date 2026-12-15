@@ -103,6 +103,10 @@ compileWithOptions options = do
 -- also shows any warnings (and errors), ... .
 -- Normally you will want to call this function after compile step is done and you want
 -- to report to user how it went.
+--
+-- Don't call it for a successful compile that runs as a task with
+-- 'successfulCompileText' as its success text: the task says that itself, so
+-- the line would show up twice.
 reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportCompilationResult reporter (warns, errs) = do
   if null errs
