@@ -12,7 +12,7 @@ import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportCompilationResult, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -90,8 +90,8 @@ dev = withArguments devArgsParser $ \args ->
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource =
-              watch console waspProjectDir outDir $
-                keepAppInSyncWithProject console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+              watch waspProjectDir $
+                keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -125,6 +125,7 @@ dev = withArguments devArgsParser $ \args ->
 
 keepAppInSyncWithProject ::
   Console ->
+  Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
   MVar ([CompileWarning], [CompileError]) ->
@@ -132,14 +133,16 @@ keepAppInSyncWithProject ::
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
-  Recompiled compileStartTime changedProjectFiles compileResult -> do
+  RecompileDue compileStartTime changedProjectFiles -> do
+    console.reporter.send $ Msg.Start "Recompiling on file change..."
+    compileResult <- compileIO console waspProjectDir outDir
     let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
         notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
           reportCompilationResult console.reporter (warnings, errors)
