@@ -117,7 +117,7 @@ genTsConfigJson spec = do
       (C.asServerFile [relfile|tsconfig.json|])
       ( Just $
           object
-            [ "majorNodeVersion" .= show (SV.major NodeVersion.oldestWaspSupportedNodeVersion),
+            [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major,
               "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
             ]
       )

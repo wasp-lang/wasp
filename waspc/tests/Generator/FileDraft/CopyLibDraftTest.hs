@@ -12,11 +12,11 @@ spec_CopyLibDraft = do
     it "Creates new file by copying lib file from libs source dir" $ do
       let mock = write dstDir fileDraft
       let mockLogs = Mock.getMockLogs mock mockConfig
-      Mock.getLibsSourceDirAbsPath_calls mockLogs
+      mockLogs.getLibsSourceDirAbsPath_calls
         `shouldBe` [()]
-      Mock.createDirectoryIfMissing_calls mockLogs
+      mockLogs.createDirectoryIfMissing_calls
         `shouldBe` [(True, SP.toFilePath $ SP.parent expectedDstPath)]
-      Mock.copyFile_calls mockLogs
+      mockLogs.copyFile_calls
         `shouldBe` [(SP.toFilePath expectedSrcPath, SP.toFilePath expectedDstPath)]
   where
     (dstDir, dstPath, srcPathInLibsSourceDir) =

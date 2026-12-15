@@ -73,22 +73,8 @@ source-repository head
   type: git
   location: https://github.com/wasp-lang/wasp
 
--- Extensions that GHC2024 adds on top of GHC2021. Remove this stanza once we
--- switch to `default-language: GHC2024` (needs GHC >= 9.10).
-common ghc2024-extensions
-  default-extensions:
-    DataKinds
-    DerivingStrategies
-    DisambiguateRecordFields
-    ExplicitNamespaces
-    GADTs
-    LambdaCase
-    MonoLocalBinds
-    RoleAnnotations
-
 common common-all
-  import: ghc2024-extensions
-  default-language: GHC2021
+  default-language: GHC2024
   ghc-options:
     -- -optP-Wno-nonportable-include-path avoids warning caused by .../autogen/cabal_macros.h. on OSX.
     -- -fwrite-ide-info and -hiedir=.hie tell GHC to write compile-time information about the code
