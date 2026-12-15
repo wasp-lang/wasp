@@ -224,13 +224,13 @@ Running Wasp doctor...
 ```
 $ wasp uninstall
 
-🐝 --- Removing Wasp data... ------------------------------------------------------
-
 We will remove the following files and directories:
   {home}/.local/share/wasp-lang/
   {home}/.cache/wasp/
 
 Are you sure you want to continue? [y/N] ▸ y
+
+🐝 --- Removing Wasp data... ------------------------------------------------------
 
 ✅ --- Removed Wasp data. ---------------------------------------------------------
 
