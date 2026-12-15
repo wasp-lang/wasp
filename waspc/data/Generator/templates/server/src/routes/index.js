@@ -8,9 +8,6 @@ import auth from './auth/index.js'
 {=# areThereAnyCustomApiRoutes =}
 import apis from './apis/index.js'
 {=/ areThereAnyCustomApiRoutes =}
-{=# areThereAnyCrudRoutes =}
-import { rootCrudRouter } from './crud/index.js'
-{=/ areThereAnyCrudRoutes =}
 {=# isDevelopment =}
 import { config } from 'wasp/server'
 import { makeWrongPortPage } from '../views/wrong-port.js'
@@ -24,9 +21,6 @@ const middleware = globalMiddlewareConfigForExpress()
 router.use('/auth', middleware, auth)
 {=/ isAuthEnabled =}
 router.use('/{= operationsRouteInRootRouter =}', middleware, operations)
-{=# areThereAnyCrudRoutes =}
-router.use('/{= crudRouteInRootRouter =}', middleware, rootCrudRouter)
-{=/ areThereAnyCrudRoutes =}
 router.get('/{= upRouteInRootRouter =}', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })

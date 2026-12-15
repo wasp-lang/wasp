@@ -1,11 +1,11 @@
 module Wasp.Cli.Command.News.Display (showNewsEntry) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Time (defaultTimeLocale, formatTime)
 import NeatInterpolation (trimming)
 import Wasp.Cli.Command.News.Core (NewsEntry (..), NewsLevel (..))
 import Wasp.Util (indent, wrapString)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 showNewsEntry :: NewsEntry -> String
 showNewsEntry newsEntry =

@@ -13,10 +13,10 @@ import Control.Arrow (first)
 import Control.Monad.Catch (MonadThrow)
 import Data.List (isSuffixOf)
 import Data.Maybe (fromJust)
-import qualified Path as P
-import qualified StrongPath as SP
-import qualified StrongPath.Path as SP
-import qualified System.FilePath as FP
+import Path qualified as P
+import StrongPath qualified as SP
+import StrongPath.Path qualified as SP
+import System.FilePath qualified as FP
 
 stripProperPrefix :: SP.Path' SP.Abs (SP.Dir a) -> SP.Path' SP.Abs (SP.File b) -> Maybe (SP.Path' (SP.Rel a) (SP.File b))
 stripProperPrefix base file =

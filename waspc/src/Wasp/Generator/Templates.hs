@@ -6,14 +6,14 @@ module Wasp.Generator.Templates
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Text (Text)
 import StrongPath (Abs, Dir, File, Path', Rel, reldir, (</>))
-import qualified StrongPath as SP
-import qualified Text.Mustache as Mustache
+import StrongPath qualified as SP
+import Text.Mustache qualified as Mustache
 import Text.Mustache.Render (SubstitutionError (..))
 import Text.Printf (printf)
-import qualified Wasp.Data
+import Wasp.Data qualified
 
 -- TODO: Write tests for this file! But first we need to decouple logic from IO
 --   so that we can mock it.
