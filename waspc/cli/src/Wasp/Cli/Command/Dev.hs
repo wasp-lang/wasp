@@ -5,14 +5,14 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (throwError)
+import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, reportCompilationResult, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportCompilationResult, reportWarningsAndErrorsIfAny)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -38,7 +38,7 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Reporter (Reporter (..))
+import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 
 -- | Does initial compile of wasp code and then runs the generated project.
@@ -90,8 +90,8 @@ dev = withArguments devArgsParser $ \args ->
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox
         let watchWaspProjectSource =
-              watch console waspProjectDir outDir $
-                handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+              watch waspProjectDir $
+                handleWatcherEvent console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
         let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -125,6 +125,7 @@ dev = withArguments devArgsParser $ \args ->
 
 handleWatcherEvent ::
   Console ->
+  Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
   MVar ([CompileWarning], [CompileError]) ->
@@ -132,42 +133,49 @@ handleWatcherEvent ::
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+handleWatcherEvent console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   RecompileTriggered ->
     setWatcherStatus projectLock Compiling
-  Recompiled compileStartTime changedProjectFiles compileResult -> do
-    let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        notifyRecompileOutcome warnings maybeStatusMessage watcherStatus compileOutcome = do
-          reportCompilationResult console.reporter (warnings, errors)
-          mapM_ console.reporter.send maybeStatusMessage
+  RecompileDue compileStartTime changedProjectFiles -> do
+    recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
+      compileResult <- liftIO $ compileIO console waspProjectDir outDir
+      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+      case compileResult.compileOutcome of
+        Right appSpec -> do
+          dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+          let warnings = compileWarnings ++ dbWarnings
+          liftIO $ reportCompilationResult console.reporter (warnings, errors)
+          return (appSpec, warnings, compileResult.compileChangedGeneratedAppPaths)
+        Left _ -> do
+          liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
+          throwError (compileWarnings, errors)
+    let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case compileResult.compileOutcome of
-      Right appSpec -> do
-        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+    case recompileResult of
+      Right (appSpec, warnings, changedGeneratedAppPaths) -> do
         projectRunConfig <- makeProjectRunConfig appSpec
-        let warnings = compileWarnings ++ dbWarnings
-            compileChanges =
+        let compileChanges =
               ServerGenerator.Start.CompileChanges
                 { compileStartTime,
                   changedProjectFiles,
-                  changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
+                  changedGeneratedAppPaths
                 }
         notifyRecompileOutcome
           warnings
-          -- The watcher says that the recompile succeeded, when its task ends.
-          Nothing
+          []
           UpToDate
           (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-      Left _ ->
+      Left (warnings, errors) -> do
+        console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
         notifyRecompileOutcome
-          compileWarnings
-          (Just $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+          warnings
+          errors
           CompilationFailed
           ServerGenerator.Start.FailedCompile
 
