@@ -39,8 +39,8 @@ import Data.Maybe (mapMaybe)
 import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Message qualified as Msg
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 

@@ -1,5 +1,3 @@
-
-
 module Wasp.Cli.Command.Build
   ( build,
   )
@@ -16,7 +14,6 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, prepareDevWaspNpmPackagesForDockerBuild)
 import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
@@ -133,7 +130,7 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          sendMessage = console.reporter.send,
+          reporter = console.reporter,
           writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

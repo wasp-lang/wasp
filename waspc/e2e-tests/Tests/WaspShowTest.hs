@@ -1,5 +1,3 @@
-
-
 module Tests.WaspShowTest (waspShowTest) where
 
 import Data.Text qualified as T
