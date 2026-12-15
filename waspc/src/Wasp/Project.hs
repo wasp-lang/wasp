@@ -19,16 +19,16 @@ import Data.List.NonEmpty (toList)
 import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import StrongPath (Abs, Dir, Path')
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.CompileOptions (CompileOptions (reporter, setupGoals, writeJobOutput))
-import qualified Wasp.Generator as Generator
-import qualified Wasp.Generator.DbGenerator as DbGenerator
-import qualified Wasp.Generator.DockerGenerator as DockerGenerator
+import Wasp.Generator qualified as Generator
+import Wasp.Generator.DbGenerator qualified as DbGenerator
+import Wasp.Generator.DockerGenerator qualified as DockerGenerator
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import Wasp.Project.Analyze (analyzeWaspProject)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir)
 import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
-import qualified Wasp.Project.Env as Project.Env
+import Wasp.Project.Env qualified as Project.Env
 import Wasp.Util.IO.Process (WriteOutput)
 
 data CompileResult = CompileResult

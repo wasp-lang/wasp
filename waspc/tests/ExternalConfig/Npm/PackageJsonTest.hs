@@ -6,7 +6,7 @@ import Data.Text (Text)
 import Data.Text.Encoding (encodeUtf8)
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 
 {- HLINT ignore spec_ExternalConfig_Npm_PackageJson "Avoid npm and npx" -}
 

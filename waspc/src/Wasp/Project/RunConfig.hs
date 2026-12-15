@@ -7,7 +7,7 @@ where
 import Network.Socket (PortNumber)
 import Network.URI (URI (..), URIAuth (..))
 import StrongPath (Abs, Dir, Path, Posix)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 
 -- | URLs used to reach each component and ports on which they listen.
 -- These can differ when a component runs behind a proxy.

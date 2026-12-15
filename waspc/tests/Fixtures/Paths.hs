@@ -1,8 +1,8 @@
 module Fixtures.Paths where
 
 import Data.Maybe (fromJust)
-import qualified StrongPath as SP
-import qualified System.FilePath as FP
+import StrongPath qualified as SP
+import System.FilePath qualified as FP
 
 systemSPRoot :: SP.Path' SP.Abs (SP.Dir d)
 systemSPRoot = fromJust $ SP.parseAbsDir systemFpRoot

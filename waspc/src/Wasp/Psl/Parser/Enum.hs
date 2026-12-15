@@ -4,7 +4,7 @@ module Wasp.Psl.Parser.Enum
 where
 
 import Text.Megaparsec (choice, many, some, try)
-import qualified Wasp.Psl.Ast.Enum as Psl.Enum
+import Wasp.Psl.Ast.Enum qualified as Psl.Enum
 import Wasp.Psl.Parser.Attribute (attribute, blockAttribute)
 import Wasp.Psl.Parser.Common
   ( Parser,

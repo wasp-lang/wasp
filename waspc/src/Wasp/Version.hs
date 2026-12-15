@@ -1,8 +1,8 @@
 module Wasp.Version (waspVersion) where
 
-import qualified Data.Version as DV
-import qualified Paths_waspc
-import qualified Wasp.SemanticVersion as SV
+import Data.Version qualified as DV
+import Paths_waspc qualified
+import Wasp.SemanticVersion qualified as SV
 
 waspVersion :: SV.Version
 waspVersion = case Paths_waspc.version of

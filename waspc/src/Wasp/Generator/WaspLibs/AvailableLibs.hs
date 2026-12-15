@@ -4,7 +4,7 @@ module Wasp.Generator.WaspLibs.AvailableLibs
 where
 
 import StrongPath (reldir)
-import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
+import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 
 waspLibs :: [WaspLib.WaspLib]
 waspLibs =

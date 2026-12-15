@@ -1,7 +1,7 @@
 module EnvTest where
 
-import qualified Data.Set as Set
-import qualified Data.Text as T
+import Data.Set qualified as Set
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import Test.Hspec
 import Wasp.Env
