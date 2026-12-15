@@ -24,7 +24,7 @@ data WatcherEvent
     -- recompile.
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
-    RecompileTriggered
+    ProjectOutOfDate
   | -- | Comes once the changes of a recompile have settled, with the time and
     -- the changed files. Whoever handles it does the recompile, and the watcher
     -- waits for the handler to return before it listens again.
@@ -39,13 +39,13 @@ data WatcherEvent
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- it says that a recompile is due. It will defer that until no new change was
 -- detected for a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, triggered recompiles, and due
--- recompiles to @onWatcherEvent@.
+-- It reports watch startup, file changes, the project going out of date, and due
+-- recompiles to @reportEvent@.
 watch ::
   Path' Abs (Dir WaspProjectDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch waspProjectDir onWatcherEvent = do
+watch waspProjectDir reportEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -53,7 +53,7 @@ watch waspProjectDir onWatcherEvent = do
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
-    onWatcherEvent WatchStarted
+    reportEvent WatchStarted
     listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
@@ -71,7 +71,7 @@ watch waspProjectDir onWatcherEvent = do
 
     onEvent :: Chan FSN.Event -> FSN.Event -> IO ()
     onEvent chan event = do
-      onWatcherEvent $ FileChanged $ FSN.eventTime event
+      reportEvent $ FileChanged $ FSN.eventTime event
       writeChan chan event
 
     -- TODO: Might be valuable to also filter out files from .gitignore.
@@ -89,10 +89,10 @@ watch waspProjectDir onWatcherEvent = do
         else do
           -- Even though we wait for a quiet period before triggering the
           -- recompile, the app is already out of date, so we notify right away.
-          onWatcherEvent RecompileTriggered
+          reportEvent ProjectOutOfDate
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
-          onWatcherEvent $ RecompileDue currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
+          reportEvent $ RecompileDue currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
 
     -- Collects events until no new events are received for
