@@ -7,8 +7,8 @@ module Wasp.Psl.Parser.Argument
 where
 
 import Text.Megaparsec (choice, optional, try)
-import qualified Text.Megaparsec.Char as C
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Text.Megaparsec.Char qualified as C
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Parser.Common
   ( Parser,
     brackets,

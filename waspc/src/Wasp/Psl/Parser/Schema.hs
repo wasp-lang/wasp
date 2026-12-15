@@ -7,8 +7,8 @@ where
 
 import Control.Arrow (left)
 import Text.Megaparsec (choice, eof, errorBundlePretty, many)
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Parser.Common (Parser, SourceCode, whiteSpace)
 import Wasp.Psl.Parser.ConfigBlock (configBlock)
 import Wasp.Psl.Parser.Enum (enum)

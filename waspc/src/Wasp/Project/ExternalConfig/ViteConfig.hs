@@ -3,7 +3,7 @@ module Wasp.Project.ExternalConfig.ViteConfig
   )
 where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import StrongPath (Abs, Dir, File', Path', relfile, toFilePath, (</>))
 import System.Directory (doesFileExist)
@@ -12,7 +12,7 @@ import Wasp.Project.Common
   ( CompileError,
     WaspProjectDir,
   )
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 validateViteConfig :: Path' Abs (Dir WaspProjectDir) -> IO (Validation [CompileError] ())
 validateViteConfig waspDir =

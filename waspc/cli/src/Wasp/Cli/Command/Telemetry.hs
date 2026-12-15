@@ -9,15 +9,15 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Foldable (for_)
 import Data.Maybe (isJust)
-import qualified StrongPath as SP
-import qualified System.Environment as ENV
+import StrongPath qualified as SP
+import System.Environment qualified as ENV
 import Wasp.Cli.Command (Command, CommandError (..), getConsole)
-import qualified Wasp.Cli.Command.Call as Command.Call
+import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Telemetry.Common (ensureTelemetryCacheDirExists)
-import qualified Wasp.Cli.Command.Telemetry.Project as TlmProject
-import qualified Wasp.Cli.Command.Telemetry.User as TlmUser
-import qualified Wasp.Message as Msg
+import Wasp.Cli.Command.Telemetry.Project qualified as TlmProject
+import Wasp.Cli.Command.Telemetry.User qualified as TlmUser
+import Wasp.Message qualified as Msg
 
 isTelemetryDisabled :: IO Bool
 isTelemetryDisabled = isJust <$> ENV.lookupEnv "WASP_TELEMETRY_DISABLE"

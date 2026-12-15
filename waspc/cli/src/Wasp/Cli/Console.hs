@@ -10,7 +10,7 @@ import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
-import qualified Wasp.Cli.Shell as Shell
+import Wasp.Cli.Shell qualified as Shell
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Everything the CLI uses to talk to the user.

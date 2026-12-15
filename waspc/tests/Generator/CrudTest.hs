@@ -5,14 +5,14 @@ module Generator.CrudTest where
 import Data.Aeson (KeyValue ((.=)), Value, object)
 import Data.Aeson.Types (Pair)
 import StrongPath (relfileP)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec
-import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
-import qualified Wasp.AppSpec.Crud as AS.Crud
-import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
+import Wasp.AppSpec.Core.Ref qualified as AS.Core.Ref
+import Wasp.AppSpec.Crud qualified as AS.Crud
+import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
 import Wasp.Generator.Crud (getCrudOperationJson)
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
 
 spec_GeneratorCrudTest :: Spec
 spec_GeneratorCrudTest = do

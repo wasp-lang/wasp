@@ -10,7 +10,7 @@ where
 import Data.Function (on)
 import Data.Functor ((<&>))
 import Data.List (nubBy)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Ast.Common (Name)
 
 -- | Represents a config block in the PSL.

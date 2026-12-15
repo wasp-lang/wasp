@@ -10,9 +10,9 @@ module Wasp.Generator.SdkGenerator.EmailSender.Providers
 where
 
 import StrongPath (File', Path', Rel, relfile)
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import qualified Wasp.SemanticVersion as SV
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.SemanticVersion qualified as SV
 
 data EmailSenderProvider = EmailSenderProvider
   { npmDependency :: Maybe Npm.Dependency.Dependency,

@@ -1,13 +1,13 @@
 module Generator.JsImportTest where
 
 import StrongPath (Dir, Path, Posix, Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.AppSpec.ExtImport
 import Wasp.Generator.JsImport
 import Wasp.Generator.ServerGenerator.Common (ServerSrcDir)
 import Wasp.JsImport (JsImportName (..))
-import qualified Wasp.JsImport as JI
+import Wasp.JsImport qualified as JI
 import Wasp.Project.Common (UserSrcDir)
 
 spec_GeneratorJsImportTest :: Spec

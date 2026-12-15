@@ -1,6 +1,6 @@
 module Util.GlobTest where
 
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.FilePath.Glob (match)
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.Util.Glob (descendantsGlob, dirGlob)
