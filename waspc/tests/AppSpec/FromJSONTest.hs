@@ -1,27 +1,27 @@
 module AppSpec.FromJSONTest (spec_AppSpecFromJSON) where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (FromJSON)
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import NeatInterpolation (trimming)
 import StrongPath (relfileP)
 import Test.Hspec
 import Wasp.AppSpec (Ref)
-import qualified Wasp.AppSpec.Action as Action
-import qualified Wasp.AppSpec.App.Db as Db
-import qualified Wasp.AppSpec.App.Deployment as Deployment
-import qualified Wasp.AppSpec.App.EmailSender as EmailSender
-import qualified Wasp.AppSpec.Core.Ref as Ref
+import Wasp.AppSpec.Action qualified as Action
+import Wasp.AppSpec.App.Db qualified as Db
+import Wasp.AppSpec.App.Deployment qualified as Deployment
+import Wasp.AppSpec.App.EmailSender qualified as EmailSender
+import Wasp.AppSpec.Core.Ref qualified as Ref
 import Wasp.AppSpec.Entity (Entity)
-import qualified Wasp.AppSpec.ExtImport as ExtImport
-import qualified Wasp.AppSpec.Job as Job
+import Wasp.AppSpec.ExtImport qualified as ExtImport
+import Wasp.AppSpec.Job qualified as Job
 import Wasp.AppSpec.Page (Page)
-import qualified Wasp.AppSpec.Page as Page
+import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Query (Query)
-import qualified Wasp.AppSpec.Query as Query
-import qualified Wasp.AppSpec.Route as Route
+import Wasp.AppSpec.Query qualified as Query
+import Wasp.AppSpec.Route qualified as Route
 
 spec_AppSpecFromJSON :: Spec
 spec_AppSpecFromJSON = do

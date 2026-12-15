@@ -3,12 +3,12 @@ module Node.PackageManager.Detection.ProjectFilesTest where
 import Control.Monad (forM_, (>=>))
 import Data.Maybe (fromJust)
 import Data.Text (Text)
-import qualified Data.Text.IO as T
+import Data.Text.IO qualified as T
 import NeatInterpolation (trimming)
 import StrongPath (Abs, Dir, Path', Rel, reldir, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath, createDirectoryIfMissing)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))

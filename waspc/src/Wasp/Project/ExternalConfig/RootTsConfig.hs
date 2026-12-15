@@ -9,12 +9,12 @@ where
 import Data.Bool (bool)
 import Data.Maybe (fromJust)
 import StrongPath (Abs, Dir, File, Path', Rel, fromRelFile)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Validation (Validation (..))
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.Common (CompileError, RootTsConfigFile, TsConfigPaths (..), WaspProjectDir, tsConfigPaths)
 import Wasp.Project.ExternalConfig.TsConfig (parseAndValidateTsConfigFile)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 parseAndValidateRootTsConfig ::
   Path' Abs (Dir WaspProjectDir) ->

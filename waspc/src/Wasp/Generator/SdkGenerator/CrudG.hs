@@ -10,7 +10,7 @@ import StrongPath
     (</>),
   )
 import Wasp.AppSpec (AppSpec, getCruds)
-import qualified Wasp.AppSpec.Crud as AS.Crud
+import Wasp.AppSpec.Crud qualified as AS.Crud
 import Wasp.AppSpec.Valid (getIdFieldFromCrudEntity, isAuthEnabled)
 import Wasp.Generator.Crud (getCrudFilePath, getCrudOperationJson)
 import Wasp.Generator.FileDraft (FileDraft)

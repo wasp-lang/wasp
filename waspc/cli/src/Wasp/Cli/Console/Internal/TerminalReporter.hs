@@ -3,9 +3,9 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalReporter :: (String -> IO ()) -> Reporter
 makeTerminalReporter writeTerminalLine = Reporter {send = writeTerminalLine . renderMessage}

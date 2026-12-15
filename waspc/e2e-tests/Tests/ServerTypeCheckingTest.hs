@@ -1,7 +1,7 @@
 module Tests.ServerTypeCheckingTest (serverTypeCheckingTest) where
 
 import Control.Monad.Reader (ask)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,

@@ -13,44 +13,44 @@ import Control.Monad (unless)
 import Data.Bifunctor (first)
 import Data.List (find, groupBy, intercalate, sortBy)
 import Data.Maybe (fromJust, fromMaybe, isJust, isNothing)
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Api as AS.Api
-import qualified Wasp.AppSpec.ApiNamespace as AS.ApiNamespace
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.ApiNamespace qualified as AS.ApiNamespace
 import Wasp.AppSpec.App (App)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App as App
-import qualified Wasp.AppSpec.App.Auth as Auth
-import qualified Wasp.AppSpec.App.Client as Client
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
-import qualified Wasp.AppSpec.App.Wasp as Wasp
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App qualified as App
+import Wasp.AppSpec.App.Auth qualified as Auth
+import Wasp.AppSpec.App.Client qualified as Client
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
+import Wasp.AppSpec.App.Wasp qualified as Wasp
 import Wasp.AppSpec.Core.Decl (getDeclName, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
-import qualified Wasp.AppSpec.Crud as AS.Crud
-import qualified Wasp.AppSpec.Entity as Entity
+import Wasp.AppSpec.Crud qualified as AS.Crud
+import Wasp.AppSpec.Entity qualified as Entity
 import Wasp.AppSpec.Identifier (isValidWaspIdentifier)
-import qualified Wasp.AppSpec.Job as AS.Job
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Page as Page
-import qualified Wasp.AppSpec.Query as AS.Query
-import qualified Wasp.AppSpec.Route as Route
+import Wasp.AppSpec.Job qualified as AS.Job
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Page qualified as Page
+import Wasp.AppSpec.Query qualified as AS.Query
+import Wasp.AppSpec.Route qualified as Route
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
-import qualified Wasp.Node.Version as V
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Db as Psl.Db
-import qualified Wasp.Psl.Util as Psl.Util
+import Wasp.Node.Version qualified as V
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Db qualified as Psl.Db
+import Wasp.Psl.Util qualified as Psl.Util
 import Wasp.Psl.Valid (getValidDbSystemFromPrismaSchema)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.SemanticVersion.VersionBound as SVB
+import Wasp.SemanticVersion qualified as SV
+import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern)
 import Wasp.Valid (ValidationError (..))
-import qualified Wasp.Version as WV
+import Wasp.Version qualified as WV
 
 validateAppSpec :: AppSpec -> [ValidationError]
 validateAppSpec spec =

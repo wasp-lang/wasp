@@ -8,18 +8,18 @@ module Wasp.Generator.Crud
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as Key
-import qualified Data.Aeson.Types as Aeson.Types
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Key
+import Data.Aeson.Types qualified as Aeson.Types
 import Data.Maybe (fromJust, fromMaybe)
 import StrongPath (File', Path', Rel)
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Crud as AS.Crud
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Crud qualified as AS.Crud
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
-import qualified Wasp.Generator.Crud.Routes as Routes
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Util as Util
+import Wasp.Generator.Crud.Routes qualified as Routes
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Util qualified as Util
 
 getCrudOperationJson :: AS.Crud.Crud -> Psl.Model.Field -> Aeson.Value
 getCrudOperationJson crud idField =

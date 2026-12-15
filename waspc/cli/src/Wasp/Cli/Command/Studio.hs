@@ -8,25 +8,25 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (object, (.=))
 import Data.Aeson.Encode.Pretty (encodePretty)
-import qualified Data.ByteString.Lazy as BSL
+import Data.ByteString.Lazy qualified as BSL
 import Data.Maybe (fromMaybe, isJust)
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.Operations ()
-import qualified System.Directory as Dir
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Api as AS.Api
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.App.Auth
-import qualified Wasp.AppSpec.Entity as AS.Entity
-import qualified Wasp.AppSpec.Job as AS.Job
+import System.Directory qualified as Dir
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
+import Wasp.AppSpec.Entity qualified as AS.Entity
+import Wasp.AppSpec.Job qualified as AS.Job
 import Wasp.AppSpec.Operation (Operation (..))
-import qualified Wasp.AppSpec.Operation as Operation
-import qualified Wasp.AppSpec.Page as AS.Page
-import qualified Wasp.AppSpec.Route as AS.Route
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.Operation qualified as Operation
+import Wasp.AppSpec.Page qualified as AS.Page
+import Wasp.AppSpec.Route qualified as AS.Route
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, CommandError (CommandError), require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
@@ -37,9 +37,9 @@ import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAv
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..), withArguments)
 import Wasp.Cli.Util.PortArgument (portParser)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
-import qualified Wasp.Project.Studio
+import Wasp.Project.Studio qualified
 
 newtype StudioArgs = StudioArgs
   { port :: Maybe PortNumber

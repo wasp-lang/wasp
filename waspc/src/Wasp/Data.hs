@@ -4,9 +4,9 @@ module Wasp.Data
   )
 where
 
-import qualified Paths_waspc
+import Paths_waspc qualified
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 
 data DataDir
 

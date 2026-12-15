@@ -13,7 +13,7 @@ import Data.Aeson.Types (FromJSON)
 import Data.Time (UTCTime, getCurrentTime)
 import Data.Version (showVersion)
 import GHC.Generics (Generic)
-import qualified Paths_waspc
+import Paths_waspc qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, toFilePath, (</>))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
