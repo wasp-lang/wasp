@@ -1,7 +1,7 @@
 module Wasp.Psl.Generator.Argument where
 
 import Data.List (intercalate)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Generator.Common (PslSource)
 
 generateArgument :: Psl.Argument.Argument -> PslSource

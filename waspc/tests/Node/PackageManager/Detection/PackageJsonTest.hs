@@ -2,7 +2,7 @@ module Node.PackageManager.Detection.PackageJsonTest where
 
 import Data.Aeson (Value, eitherDecode, encode, object, toJSON, (.=))
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Node.PackageManager.Detection.PackageJson (packageManagerFromDevEnginesField, packageManagerFromPackageManagerField)
 import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 

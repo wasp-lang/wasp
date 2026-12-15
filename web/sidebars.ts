@@ -59,7 +59,6 @@ const sidebars: SidebarsConfig = {
                 "features/data/operations/actions",
               ],
             },
-            "features/data/crud",
             "features/data/databases",
             "features/data/prisma-file",
           ],

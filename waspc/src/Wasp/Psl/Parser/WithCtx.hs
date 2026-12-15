@@ -8,7 +8,7 @@ import Text.Megaparsec
   ( many,
     takeWhileP,
   )
-import qualified Text.Megaparsec.Char as C
+import Text.Megaparsec.Char qualified as C
 import Wasp.Psl.Ast.WithCtx
   ( NodeContext (NodeContext, documentationComments),
     WithCtx (WithCtx),

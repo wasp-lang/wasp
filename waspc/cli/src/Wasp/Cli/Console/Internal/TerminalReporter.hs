@@ -7,10 +7,10 @@ where
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a

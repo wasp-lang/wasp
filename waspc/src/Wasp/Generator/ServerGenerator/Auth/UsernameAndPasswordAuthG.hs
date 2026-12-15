@@ -16,17 +16,17 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.Generator.AuthProviders (usernameAndPasswordAuthProvider)
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
-import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPassword
+import Wasp.Generator.AuthProviders.UsernameAndPassword qualified as UsernameAndPassword
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
-import qualified Wasp.Util as Util
+import Wasp.Util qualified as Util
 
 genUsernameAndPasswordAuth :: AS.Auth.Auth -> Generator [FileDraft]
 genUsernameAndPasswordAuth auth = case usernameAndPasswordAuth of

@@ -2,8 +2,8 @@ module Project.DbTest where
 
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Util.Prisma as Util
-import qualified Wasp.AppSpec.App.Db as AS.App.Db
+import Util.Prisma qualified as Util
+import Wasp.AppSpec.App.Db qualified as AS.App.Db
 import Wasp.Project.Db
   ( DbSystemParseError (..),
     getDbSystemFromPrismaSchema,

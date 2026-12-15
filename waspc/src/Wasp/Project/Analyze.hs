@@ -14,11 +14,11 @@ import StrongPath
     Rel,
     fromAbsDir,
   )
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Core.Decl.JSON ()
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.CompileOptions (CompileOptions)
-import qualified Wasp.CompileOptions as CompileOptions
+import Wasp.CompileOptions qualified as CompileOptions
 import Wasp.Project.Common
   ( CompileError,
     CompileWarning,
@@ -32,15 +32,15 @@ import Wasp.Project.Common
 import Wasp.Project.Db.Migrations (findMigrationsDir)
 import Wasp.Project.Deployment (loadUserDockerfileContents)
 import Wasp.Project.Env (readDotEnvClient, readDotEnvServer)
-import qualified Wasp.Project.ExternalConfig as EC
+import Wasp.Project.ExternalConfig qualified as EC
 import Wasp.Project.WaspFile (analyzeWaspFile, findWaspFile)
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Parser.Schema as Psl.Parser
-import qualified Wasp.Psl.Valid as PslV
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Parser.Schema qualified as Psl.Parser
+import Wasp.Psl.Valid qualified as PslV
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Valid (ValidationError)
-import qualified Wasp.Valid as Valid
+import Wasp.Valid qualified as Valid
 
 analyzeWaspProject ::
   Path' Abs (Dir WaspProjectDir) ->

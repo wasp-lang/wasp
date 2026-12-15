@@ -3,8 +3,8 @@ module Wasp.Node.Internal
   )
 where
 
-import qualified Text.Parsec as P
-import qualified Wasp.SemanticVersion as SV
+import Text.Parsec qualified as P
+import Wasp.SemanticVersion qualified as SV
 
 type ErrorMessage = String
 
