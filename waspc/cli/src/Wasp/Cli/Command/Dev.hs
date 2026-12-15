@@ -140,38 +140,41 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
-  RecompileDue compileStartTime changedProjectFiles -> do
-    console.reporter.send $ Msg.Start "Recompiling on file change..."
-    compileResult <- compileIO console waspProjectDir outDir
-    let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
-          reportCompilationResult console.reporter (warnings, errors)
-          console.reporter.send statusMessage
-          setWatcherStatus projectLock watcherStatus
-          updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
-          ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case compileResult.compileOutcome of
-      Right appSpec -> do
-        dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        projectRunConfig <- makeProjectRunConfig appSpec
-        let warnings = compileWarnings ++ dbWarnings
-            compileChanges =
-              ServerGenerator.Start.CompileChanges
-                { compileStartTime,
-                  changedProjectFiles,
-                  changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
-                }
-        notifyRecompileOutcome
-          warnings
-          (Msg.Success "Recompilation on file change succeeded.")
-          UpToDate
-          (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-      Left _ ->
-        notifyRecompileOutcome
-          compileWarnings
-          (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-          CompilationFailed
-          ServerGenerator.Start.FailedCompile
+  RecompileDue compileStartTime changedProjectFiles ->
+    recompileAndRestartApp compileStartTime changedProjectFiles
+  where
+    recompileAndRestartApp compileStartTime changedProjectFiles = do
+      console.reporter.send $ Msg.Start "Recompiling on file change..."
+      compileResult <- compileIO console waspProjectDir outDir
+      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+          notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
+            reportCompilationResult console.reporter (warnings, errors)
+            console.reporter.send statusMessage
+            setWatcherStatus projectLock watcherStatus
+            updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
+            ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
+      case compileResult.compileOutcome of
+        Right appSpec -> do
+          dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+          projectRunConfig <- makeProjectRunConfig appSpec
+          let warnings = compileWarnings ++ dbWarnings
+              compileChanges =
+                ServerGenerator.Start.CompileChanges
+                  { compileStartTime,
+                    changedProjectFiles,
+                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
+                  }
+          notifyRecompileOutcome
+            warnings
+            (Msg.Success "Recompilation on file change succeeded.")
+            UpToDate
+            (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
+        Left _ ->
+          notifyRecompileOutcome
+            compileWarnings
+            (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
+            CompilationFailed
+            ServerGenerator.Start.FailedCompile
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
