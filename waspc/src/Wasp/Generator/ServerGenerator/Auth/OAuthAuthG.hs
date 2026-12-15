@@ -17,9 +17,9 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
     gitHubAuthProvider,
@@ -30,15 +30,15 @@ import Wasp.Generator.AuthProviders
   )
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth (OAuthAuthProvider)
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
-import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuth
+import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.ServerGenerator.Common (ServerTemplatesSrcDir)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.Util ((<++>))
-import qualified Wasp.Util as Util
+import Wasp.Util qualified as Util
 
 genOAuthAuth :: AS.Auth.Auth -> Generator [FileDraft]
 genOAuthAuth auth

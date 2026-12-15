@@ -30,7 +30,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates
     getWaspProjectDirFromTemplateOutputDir,
   )
 import Wasp.Cli.Console.Prompter (Prompter)
-import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager)

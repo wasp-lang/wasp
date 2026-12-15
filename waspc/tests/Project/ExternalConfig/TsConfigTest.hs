@@ -2,9 +2,9 @@ module Project.ExternalConfig.TsConfigTest (spec_TsConfig) where
 
 import Data.List (isInfixOf)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 spec_TsConfig :: Spec
 spec_TsConfig = do

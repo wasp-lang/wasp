@@ -9,12 +9,12 @@ module Wasp.Job.CreateProcess
 where
 
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory)
 import System.Environment (getEnvironment)
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.Env (EnvVar)
-import qualified Wasp.Env as Env
+import Wasp.Env qualified as Env
 import Wasp.Job.CreateProcess.SearchPath (findExecutableFrom, getSearchPathEnvVars)
 
 data CreateJobProcess

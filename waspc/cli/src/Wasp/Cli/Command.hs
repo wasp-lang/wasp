@@ -26,7 +26,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import Control.DeepSeq (deepseq)
-import qualified Control.Exception as E
+import Control.Exception qualified as E
 import Control.Monad (void)
 import Control.Monad.Catch (MonadCatch, MonadMask, MonadThrow)
 import Control.Monad.Error.Class (MonadError)
@@ -40,7 +40,7 @@ import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
 

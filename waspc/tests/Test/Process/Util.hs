@@ -17,13 +17,13 @@ where
 import Control.Monad (guard, void)
 import Data.Int (Int32)
 import Data.Text (Text)
-import qualified Data.Text as T
-import qualified Data.Text.IO as T.IO
+import Data.Text qualified as T
+import Data.Text.IO qualified as T.IO
 import System.Directory (getPermissions, getTemporaryDirectory, removeFile, setOwnerExecutable, setPermissions)
 import System.Exit (ExitCode (..))
 import System.IO (hClose, openTempFile, readFile')
 import System.Info (os)
-import qualified System.Process as P
+import System.Process qualified as P
 import Test.Hspec (expectationFailure)
 import Text.Read (readMaybe)
 import Wasp.Util.IO.Retry (constPause, retry)

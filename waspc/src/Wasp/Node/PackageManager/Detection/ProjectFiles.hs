@@ -7,9 +7,9 @@ import Control.Monad.Extra (findM, firstJustM, ifM, (||^))
 import Data.Foldable (asum)
 import Data.Maybe (isJust)
 import StrongPath (Abs, Dir, Dir', File, File', Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesPathExist)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Node.PackageManager.Detection.Common (Detection (..), DetectionSource (..))
 import Wasp.Node.PackageManager.Detection.PackageJson
   ( packageManagerFromDevEnginesField,
