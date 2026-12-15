@@ -5,7 +5,7 @@ module Wasp.Generator.ServerGenerator.ServerEffect
 where
 
 import StrongPath (File', Path', Rel, reldir, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.FilePath.Glob (Pattern, compile, match)
 import Wasp.Generator.DbGenerator.Common (dbSchemaFileInGeneratedAppDir)
 import Wasp.Generator.SdkGenerator.Common (sdkRootDirInGeneratedAppDir)

@@ -7,7 +7,7 @@ where
 
 import Data.Aeson (FromJSON, ToJSON, eitherDecode, encode)
 import Data.Aeson.Text (encodeToTextBuilder)
-import qualified Data.ByteString.Lazy.UTF8 as BS
+import Data.ByteString.Lazy.UTF8 qualified as BS
 import Data.Text (Text)
 import Data.Text.Lazy (toStrict)
 import Data.Text.Lazy.Builder (toLazyText)

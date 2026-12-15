@@ -1,7 +1,7 @@
 module Main where
 
 import Control.Concurrent (threadDelay)
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Monad (void)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
@@ -9,21 +9,21 @@ import Data.Char (isSpace)
 import Data.List (intercalate)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
-import qualified System.Environment as Env
+import System.Environment qualified as Env
 import Wasp.Cli.Command (Command, getConsole, runCommand, runCommandSilently, singleProblemError)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
-import qualified Wasp.Cli.Command.Call as Command.Call
+import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Clean (clean)
 import Wasp.Cli.Command.Compile (compileCommand)
 import Wasp.Cli.Command.CreateNewProject (createNewProject)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
-import qualified Wasp.Cli.Command.Db.Migrate as Command.Db.Migrate
-import qualified Wasp.Cli.Command.Db.Reset as Command.Db.Reset
-import qualified Wasp.Cli.Command.Db.Seed as Command.Db.Seed
-import qualified Wasp.Cli.Command.Db.Start as Command.Db.Start
-import qualified Wasp.Cli.Command.Db.Studio as Command.Db.Studio
+import Wasp.Cli.Command.Db.Migrate qualified as Command.Db.Migrate
+import Wasp.Cli.Command.Db.Reset qualified as Command.Db.Reset
+import Wasp.Cli.Command.Db.Seed qualified as Command.Db.Seed
+import Wasp.Cli.Command.Db.Start qualified as Command.Db.Start
+import Wasp.Cli.Command.Db.Studio qualified as Command.Db.Studio
 import Wasp.Cli.Command.Deploy (deploy)
 import Wasp.Cli.Command.Deps (deps)
 import Wasp.Cli.Command.Dev (dev)
@@ -34,17 +34,17 @@ import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteDataC, cliWriteLineC, 
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
-import qualified Wasp.Cli.Command.Telemetry as Telemetry
+import Wasp.Cli.Command.Telemetry qualified as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (newConsoleViaShell)
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 import Wasp.Version (waspVersion)
 
 main :: IO ()

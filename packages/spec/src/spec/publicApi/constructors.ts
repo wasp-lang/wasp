@@ -3,7 +3,6 @@ import type {
   Api,
   ApiNamespace,
   App,
-  Crud,
   Job,
   Page,
   Query,
@@ -371,41 +370,3 @@ export function job(fn: Job["fn"], config: JobConfig): Job {
  * @expandType Job
  */
 export type JobConfig = Omit<Job, "kind" | "fn">;
-
-/**
- * Creates a {@link Crud} definition.
- *
- * Auto-generates queries and actions for a Prisma entity. Each operation in
- * `operations` can be enabled with defaults (an empty object), made public
- * via `isPublic`, or replaced by a custom implementation via `overrideFn`.
- *
- * See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
- *
- * @example
- * ```ts
- * import { crud } from '@wasp/spec'
- * import { createTaskOverride } from './src/actions' with { type: 'ref' }
- *
- * crud('tasks', 'Task', {
- *   getAll: { isPublic: true },
- *   get: {},
- *   create: { overrideFn: createTaskOverride },
- *   update: {},
- * })
- * ```
- *
- * @param name Unique name for the generated CRUD.
- * @param entity Name of the Prisma entity to generate operations for.
- * @param operations Which operations to generate and how to configure each.
- *
- * {@include ./referenceImports.md}
- *
- * @category Constructors
- */
-export function crud(
-  name: Crud["name"],
-  entity: Crud["entity"],
-  operations: Crud["operations"],
-): Crud {
-  return { kind: "crud", name, entity, operations };
-}
