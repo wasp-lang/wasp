@@ -56,17 +56,21 @@ Rebuild and redeploy your app. The fixes are in the code Wasp generates, so inst
 
 ## After you update: check for signs of compromise
 
-Once the patch or workaround is live, follow [Responding to a security incident](/docs/guides/security/responding-to-an-incident). Back up your [production database](/docs/guides/deployment/database/connect-to-production) and export your logs before deleting anything. For apps with Wasp auth, both advisories recommend [logging everyone out](/docs/guides/security/responding-to-an-incident#revoke-sessions).
+Once the patch or workaround is live, follow [Responding to a security incident](/docs/guides/security/responding-to-an-incident). Back up your [production database](/docs/guides/deployment/database/connect-to-production) and export your logs before deleting anything.
 
 ### Auth token reuse
 
-Start by reviewing activity on your oldest account, but don't assume it was the only one at risk. If it had admin access, check for new admins, changes to permissions, and data exports.
+If only auth token reuse affected your app, [log out just the affected account](/docs/guides/security/responding-to-an-incident#revoke-sessions). That's usually the first user who signed up, but the database didn't guarantee that order.
+
+Review that account's activity. If it had admin access, check for new admins, changes to permissions, and data exports.
 
 Check your server logs, not just your `onBeforeLogin` and `onAfterLogin` hooks. These logins didn't trigger either hook. Look for a successful `POST /auth/exchange-code` without a `GET /auth/<provider>/callback` from the same client in the preceding minute. Investigate those requests, especially if they followed `POST /auth/email/signup` or `POST /auth/email/request-password-reset`.
 
 ### Automatic CRUD
 
-Look for `POST /crud/<name>/create` or `POST /crud/<name>/update` requests around the time a user or login identity appeared without a matching signup. [Check for added or changed login identities](/docs/guides/security/responding-to-an-incident#remove-what-the-attacker-left-behind) even after logging everyone out. An attacker could still use them to log back in.
+If the CRUD entity is `User` or links to it directly or indirectly, [log everyone out](/docs/guides/security/responding-to-an-incident#revoke-sessions). An attacker could have created a session for any user.
+
+Look for `POST /crud/<name>/create` or `POST /crud/<name>/update` requests around the time a user or login identity appeared without a matching signup. [Check for added or changed login identities](/docs/guides/security/responding-to-an-incident#remove-what-the-attacker-left-behind). An attacker could still use them to log back in.
 
 Compare new accounts with your signup records, starting with admins. Don't rely on the email verification flag: an attacker could set it without verifying the address.
 
