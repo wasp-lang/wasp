@@ -1,5 +1,3 @@
-
-
 module Generator.MockWritableMonad
   ( MockWritableMonad,
     MockWritableMonadLogs (..),

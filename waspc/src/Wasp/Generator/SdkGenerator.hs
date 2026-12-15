@@ -1,5 +1,3 @@
-
-
 module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,

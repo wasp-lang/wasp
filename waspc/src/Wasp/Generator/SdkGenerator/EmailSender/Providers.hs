@@ -26,6 +26,7 @@ getEmailSenderProvider = \case
   AS.EmailSender.Mailgun -> mailgun
   AS.EmailSender.Resend -> resend
   AS.EmailSender.Dummy -> dummy
+
 emailSenderFeatures :: [OptionalFeature]
 emailSenderFeatures = map ((.optionalFeature) . getEmailSenderProvider) [minBound .. maxBound]
 

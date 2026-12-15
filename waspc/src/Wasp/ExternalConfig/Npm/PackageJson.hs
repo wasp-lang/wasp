@@ -1,4 +1,3 @@
-
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.ExternalConfig.Npm.PackageJson

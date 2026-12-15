@@ -104,6 +104,7 @@ serverOAuthDirInSdkTemplatesDir = [reldir|server/auth/oauth|]
 
 genFileCopyInServerOAuth :: Path' Rel' File' -> Generator FileDraft
 genFileCopyInServerOAuth = genFileCopy . (serverOAuthDirInSdkTemplatesDir </>)
+
 socialAuthFeature :: OptionalFeature
 socialAuthFeature =
   OptionalFeature

@@ -1,5 +1,3 @@
-
-
 module Wasp.Cli.Command.CreateNewProject.AvailableTemplates
   ( availableStarterTemplates,
     defaultStarterTemplate,
@@ -122,6 +120,7 @@ openSaasStarterTemplate =
 waspVersionTemplateGitTag :: String
 waspVersionTemplateGitTag =
   "wasp-v" ++ show waspVersion.major ++ "." ++ show waspVersion.minor ++ "-template"
+
 showRunScript :: PackageManager -> String -> [String] -> String
 showRunScript packageManager scriptName scriptArgs =
   showPackageManagerCommand $ makeRunScriptCommand packageManager scriptName scriptArgs

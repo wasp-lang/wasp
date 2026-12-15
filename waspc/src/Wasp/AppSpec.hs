@@ -1,5 +1,3 @@
-
-
 module Wasp.AppSpec
   ( AppSpec (..),
     Decl,
