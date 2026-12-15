@@ -10,17 +10,17 @@ module Wasp.Generator.FileDraft
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Text (Text)
 import StrongPath (Abs, Dir, File, Path', Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.FileDraft.CopyAndModifyTextFileDraft as CMTextFD
+import Wasp.Generator.FileDraft.CopyAndModifyTextFileDraft qualified as CMTextFD
 import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy)
-import qualified Wasp.Generator.FileDraft.CopyDirFileDraft as CopyDirFD
-import qualified Wasp.Generator.FileDraft.CopyFileDraft as CopyFD
-import qualified Wasp.Generator.FileDraft.TemplateFileDraft as TmplFD
-import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
+import Wasp.Generator.FileDraft.CopyDirFileDraft qualified as CopyDirFD
+import Wasp.Generator.FileDraft.CopyFileDraft qualified as CopyFD
+import Wasp.Generator.FileDraft.TemplateFileDraft qualified as TmplFD
+import Wasp.Generator.FileDraft.TextFileDraft qualified as TextFD
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.Templates (TemplatesDir)
 
@@ -65,18 +65,18 @@ createTemplateFileDraft ::
 createTemplateFileDraft dstPath tmplSrcPath tmplData =
   FileDraftTemplateFd $
     TmplFD.TemplateFileDraft
-      { TmplFD._dstPath = SP.castFile dstPath,
-        TmplFD._srcPathInTmplDir = SP.castFile tmplSrcPath,
-        TmplFD._tmplData = tmplData
+      { TmplFD.dstPath = SP.castFile dstPath,
+        TmplFD.srcPathInTmplDir = SP.castFile tmplSrcPath,
+        TmplFD.tmplData
       }
 
 createCopyFileDraft :: Path' (Rel GeneratedAppDir) (File a) -> Path' Abs (File b) -> FileDraft
 createCopyFileDraft dstPath srcPath =
   FileDraftCopyFd $
     CopyFD.CopyFileDraft
-      { CopyFD._dstPath = SP.castFile dstPath,
-        CopyFD._srcPath = SP.castFile srcPath,
-        CopyFD._failIfSrcDoesNotExist = True
+      { CopyFD.dstPath = SP.castFile dstPath,
+        CopyFD.srcPath = SP.castFile srcPath,
+        CopyFD.failIfSrcDoesNotExist = True
       }
 
 createCopyAndModifyTextFileDraft ::
@@ -84,19 +84,19 @@ createCopyAndModifyTextFileDraft ::
 createCopyAndModifyTextFileDraft dstPath srcPath modify =
   FileDraftCopyAndModifyTextFd $
     CMTextFD.CopyAndModifyTextFileDraft
-      { CMTextFD._dstPath = SP.castFile dstPath,
-        CMTextFD._srcPath = SP.castFile srcPath,
-        CMTextFD._modify = modify,
-        CMTextFD._failIfSrcDoesNotExist = True
+      { CMTextFD.dstPath = SP.castFile dstPath,
+        CMTextFD.srcPath = SP.castFile srcPath,
+        CMTextFD.modify,
+        CMTextFD.failIfSrcDoesNotExist = True
       }
 
 createCopyFileDraftIfExists :: Path' (Rel GeneratedAppDir) (File a) -> Path' Abs (File b) -> FileDraft
 createCopyFileDraftIfExists dstPath srcPath =
   FileDraftCopyFd $
     CopyFD.CopyFileDraft
-      { CopyFD._dstPath = SP.castFile dstPath,
-        CopyFD._srcPath = SP.castFile srcPath,
-        CopyFD._failIfSrcDoesNotExist = False
+      { CopyFD.dstPath = SP.castFile dstPath,
+        CopyFD.srcPath = SP.castFile srcPath,
+        CopyFD.failIfSrcDoesNotExist = False
       }
 
 createCopyDirFileDraft ::
@@ -107,11 +107,11 @@ createCopyDirFileDraft ::
 createCopyDirFileDraft dstDirStrategy dstPath srcPath =
   FileDraftCopyDirFd $
     CopyDirFD.CopyDirFileDraft
-      { CopyDirFD._dstPath = SP.castDir dstPath,
-        CopyDirFD._srcPath = SP.castDir srcPath,
-        CopyDirFD._dstDirStrategy = dstDirStrategy
+      { CopyDirFD.dstPath = SP.castDir dstPath,
+        CopyDirFD.srcPath = SP.castDir srcPath,
+        CopyDirFD.dstDirStrategy
       }
 
 createTextFileDraft :: Path' (Rel GeneratedAppDir) (File a) -> Text -> FileDraft
 createTextFileDraft dstPath content =
-  FileDraftTextFd $ TextFD.TextFileDraft {TextFD._dstPath = SP.castFile dstPath, TextFD._content = content}
+  FileDraftTextFd $ TextFD.TextFileDraft {TextFD.dstPath = SP.castFile dstPath, TextFD.content}

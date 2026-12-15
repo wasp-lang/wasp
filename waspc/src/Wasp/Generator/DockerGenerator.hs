@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.Generator.DockerGenerator
   ( genDockerFiles,
     genDockerfile,
@@ -13,12 +11,12 @@ import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import StrongPath (File, File', Path', Rel, relfile)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getLowestNodeVersionUserAllows)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Generator.Common
   ( GeneratedAppDir,
     ServerRootDir,
@@ -28,7 +26,7 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaFileFromGeneratedAppComponentDir,
   )
 import Wasp.Generator.FileDraft (FileDraft (..), createTemplateFileDraft)
-import qualified Wasp.Generator.FileDraft.TemplateFileDraft as TmplFD
+import Wasp.Generator.FileDraft.TemplateFileDraft qualified as TmplFD
 import Wasp.Generator.Monad (Generator, GeneratorError, runGenerator)
 import Wasp.Generator.Templates (TemplatesDir, compileAndRenderTemplate)
 import Wasp.Node.PackageManager
@@ -63,7 +61,7 @@ genDockerfile spec = do
               -- in the Dockerfile, which runs before the code is in place,
               -- skips them.
               "installWithoutScriptsCommand" .= makeInstallCommandForDocker ["--ignore-scripts"],
-              "userDockerfile" .= fromMaybe "" (AS.userDockerfileContents spec)
+              "userDockerfile" .= fromMaybe "" spec.userDockerfileContents
             ]
       )
   where
@@ -128,6 +126,6 @@ compileAndRenderDockerfile spec = do
   case generatorResult of
     Left generatorErrors -> return $ Left generatorErrors
     Right (FileDraftTemplateFd draft) -> do
-      content <- compileAndRenderTemplate (TmplFD._srcPathInTmplDir draft) (fromMaybe (object []) (TmplFD._tmplData draft))
+      content <- compileAndRenderTemplate draft.srcPathInTmplDir (fromMaybe (object []) draft.tmplData)
       return $ Right content
     Right _ -> error "Attempted to display Dockerfile, but it was not a Template FileDraft!"

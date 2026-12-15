@@ -91,12 +91,9 @@ export default app({
 
 ### Using the SMTP Provider {#smtp}
 
-The SMTP provider needs the `nodemailer` and `@types/nodemailer` packages in your project:
+The SMTP provider needs the `nodemailer` package in your project:
 
-<PackageManagerCommand>{`
-npm install nodemailer@8
-npm install --save-dev @types/nodemailer@8
-`}</PackageManagerCommand>
+<PackageManagerCommand npm="npm install nodemailer@10" />
 
 Set the provider to `SMTP` in your `main.wasp.ts` file:
 
@@ -179,7 +176,7 @@ As of May 27, 2025, SendGrid has [retired its free plans](https://www.twilio.com
 
 The SendGrid provider needs the `@sendgrid/mail` package in your project:
 
-<PackageManagerCommand npm="npm install @sendgrid/mail@7" />
+<PackageManagerCommand npm="npm install @sendgrid/mail@8" />
 
 Set the provider field to `SendGrid` in your `main.wasp.ts` file:
 

@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink'
 
 # Pages and routes
 
-A **page** is a React component that Wasp renders as a full screen of your app. A **route** connects a URL path to a page. You declare both in your `main.wasp.ts` file and Wasp generates all the wiring for you, including [lazy-loading each page's code](#lazy-loaded-routes) by default. Internally, we use the industry-standard [React Router](https://reactrouter.com/8.0.1/home) to handle routing.
+A **page** is a React component that Wasp renders as a full screen of your app. A **route** connects a URL path to a page. You declare both in your `main.wasp.ts` file and Wasp generates all the wiring for you, including [lazy-loading each page's code](#lazy-loaded-routes) by default. Internally, we use the industry-standard [React Router](https://reactrouter.com/8.5.3/home) to handle routing.
 
 ## Declaring a page and a route
 
@@ -74,7 +74,7 @@ export function PhotoPage() {
 }
 ```
 
-Read more in the [React Router docs on dynamic segments](https://reactrouter.com/8.0.1/start/data/routing#dynamic-segments).
+Read more in the [React Router docs on dynamic segments](https://reactrouter.com/8.5.3/start/data/routing#dynamic-segments).
 
 ### Optional segments
 
@@ -103,7 +103,7 @@ export function PhotoPage() {
 }
 ```
 
-Read more in the [React Router docs on optional segments](https://reactrouter.com/8.0.1/start/data/routing#optional-segments).
+Read more in the [React Router docs on optional segments](https://reactrouter.com/8.5.3/start/data/routing#optional-segments).
 
 ### Splats
 
@@ -131,7 +131,7 @@ export function FilesPage() {
 }
 ```
 
-Read more in the [React Router docs on splats](https://reactrouter.com/8.0.1/start/data/routing#splats).
+Read more in the [React Router docs on splats](https://reactrouter.com/8.5.3/start/data/routing#splats).
 
 ### Query strings and hashes
 
@@ -150,7 +150,7 @@ export function TasksPage() {
 
 ## Navigating between pages {#link-component}
 
-To link from one page to another, use the `Link` component from `wasp/client/router`. It behaves the same as [React Router's `Link`](https://reactrouter.com/8.0.1/api/components/Link), with added types for route paths and parameters. If you give it a route path that doesn't exist, or a route with wrong parameters, you'll get a type error.
+To link from one page to another, use the `Link` component from `wasp/client/router`. It behaves the same as [React Router's `Link`](https://reactrouter.com/8.5.3/api/components/Link), with added types for route paths and parameters. If you give it a route path that doesn't exist, or a route with wrong parameters, you'll get a type error.
 
 ```tsx title="src/components/PhotoCard.tsx" auto-js
 import { Link } from "wasp/client/router"
@@ -194,7 +194,7 @@ export function NewPhotoForm() {
 
 ### Reacting to navigation state with `NavLink`
 
-Use `NavLink` when the current page should be highlighted, or when you want to show a spinner during a pending transition. It behaves the same as [React Router's `NavLink`](https://reactrouter.com/8.0.1/api/components/NavLink), with added types for route paths and parameters. It is similar to [`Link`](#link-component), but `className`, `style`, and `children` can be render-prop functions that receive `{ isActive, isPending, isTransitioning }`.
+Use `NavLink` when the current page should be highlighted, or when you want to show a spinner during a pending transition. It behaves the same as [React Router's `NavLink`](https://reactrouter.com/8.5.3/api/components/NavLink), with added types for route paths and parameters. It is similar to [`Link`](#link-component), but `className`, `style`, and `children` can be render-prop functions that receive `{ isActive, isPending, isTransitioning }`.
 
 ```tsx title="src/Navigation.tsx" auto-js
 import { NavLink } from "wasp/client/router"
@@ -402,6 +402,6 @@ See the [Prerendering](../advanced/prerendering.md) page for the full documentat
 
 ### React Router API
 
-Inside page components, you can use most navigation-related hooks and components from `react-router`, such as [`useParams`](https://reactrouter.com/8.0.1/api/hooks/useParams), [`useSearchParams`](https://reactrouter.com/8.0.1/api/hooks/useSearchParams), [`useLocation`](https://reactrouter.com/8.0.1/api/hooks/useLocation), [`useNavigate`](https://reactrouter.com/8.0.1/api/hooks/useNavigate), and [`Outlet`](https://reactrouter.com/8.0.1/api/components/Outlet).
+Inside page components, you can use most navigation-related hooks and components from `react-router`, such as [`useParams`](https://reactrouter.com/8.5.3/api/hooks/useParams), [`useSearchParams`](https://reactrouter.com/8.5.3/api/hooks/useSearchParams), [`useLocation`](https://reactrouter.com/8.5.3/api/hooks/useLocation), [`useNavigate`](https://reactrouter.com/8.5.3/api/hooks/useNavigate), and [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outlet).
 
-Wasp defines the routes for you, so there's no way to attach React Router [loaders](https://reactrouter.com/8.0.1/start/data/data-loading) or [actions](https://reactrouter.com/8.0.1/start/data/actions) to them. APIs that depend on those, like `useLoaderData`, `useActionData`, `useFetcher`, or submitting a `<Form>` to an action, won't work. Use [Wasp Operations](./data/operations/overview) to fetch and change data instead.
+Wasp defines the routes for you, so there's no way to attach React Router [loaders](https://reactrouter.com/8.5.3/start/data/data-loading) or [actions](https://reactrouter.com/8.5.3/start/data/actions) to them. APIs that depend on those, like `useLoaderData`, `useActionData`, `useFetcher`, or submitting a `<Form>` to an action, won't work. Use [Wasp Operations](./data/operations/overview) to fetch and change data instead.

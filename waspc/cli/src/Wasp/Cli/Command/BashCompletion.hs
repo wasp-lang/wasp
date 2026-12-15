@@ -7,11 +7,11 @@ where
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
-import qualified System.Environment as ENV
+import System.Environment qualified as ENV
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Message (cliWriteLineC)
-import qualified Wasp.Cli.Command.Show as Command.Show
-import qualified Wasp.Cli.Command.Show.Subcommand as Command.Show.Subcommand
+import Wasp.Cli.Command.Show qualified as Command.Show
+import Wasp.Cli.Command.Show.Subcommand qualified as Command.Show.Subcommand
 import Wasp.Util.TextStyle (styleCode)
 
 -- generate bash completion depending on commands input

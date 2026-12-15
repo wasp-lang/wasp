@@ -1,24 +1,24 @@
 module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin) where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.Maybe (fromJust)
-import qualified Data.Text.Lazy as TL
-import qualified Data.Text.Lazy.Encoding as TLE
+import Data.Text.Lazy qualified as TL
+import Data.Text.Lazy.Encoding qualified as TLE
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPath, routesEntryPointPath, spaFallbackFile, ssrEntryPointPath)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFilesG (genVirtualFiles)
-import qualified Wasp.Generator.SdkGenerator.Common as C
-import qualified Wasp.Generator.SdkGenerator.VirtualUserModules as VUM
+import Wasp.Generator.SdkGenerator.Common qualified as C
+import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
     srcDirInWaspProjectDir,
@@ -47,7 +47,7 @@ genGeneratedViteConfig spec =
           "clientEnvFileName" .= SP.fromRelFile dotEnvClient,
           "clientEnvSchemaValidationModulePath" .= clientEnvSchemaValidationModulePath,
           "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,
-          "srcTsConfigPath" .= SP.fromRelFile (AS.srcTsConfigPath spec),
+          "srcTsConfigPath" .= SP.fromRelFile spec.srcTsConfigPath,
           "clientEntryPointPath" .= clientEntryPointPath,
           "routesEntryPointPath" .= routesEntryPointPath,
           "ssrEntryPointPath" .= ssrEntryPointPath,

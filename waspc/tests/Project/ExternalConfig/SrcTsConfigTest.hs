@@ -2,7 +2,7 @@ module Project.ExternalConfig.SrcTsConfigTest (spec_SrcTsConfig) where
 
 import Data.List (isInfixOf)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.ExternalConfig.SrcTsConfig (srcTsConfigValidator)
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)
 
@@ -88,7 +88,7 @@ spec_SrcTsConfig = do
 
     it "accepts `noCheck` when it is unset or `false`" $
       let validateWithNoCheck noCheck =
-            validate (validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck = noCheck})})
+            validate (validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.noCheck})})
        in map validateWithNoCheck [Nothing, Just False] `shouldBe` [[], []]
 
     it "returns an error when `noCheck` is `true`"

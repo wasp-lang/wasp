@@ -2,12 +2,12 @@ module Job.CreateProcess.SearchPathTest where
 
 import Data.List (isSuffixOf)
 import Data.Maybe (fromJust)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath, createDirectoryIfMissing, exeExtension, findExecutable)
 import System.Environment (lookupEnv)
 import System.FilePath (splitSearchPath, (<.>), (</>))
 import System.IO.Temp (withSystemTempDirectory)
-import qualified System.Process as P
+import System.Process qualified as P
 import Test.Hspec
 import Test.Process.Util (writeExecutableFile)
 import Wasp.Job.CreateProcess.SearchPath (findExecutableFrom, findExecutableInSearchPath, getSearchPathEnvVars)

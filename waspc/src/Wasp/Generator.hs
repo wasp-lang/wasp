@@ -8,7 +8,7 @@ where
 import Data.List.NonEmpty (toList)
 import StrongPath (Abs, Dir, Path')
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator (genDb)
 import Wasp.Generator.DockerGenerator (genDockerFiles)
@@ -22,12 +22,12 @@ import Wasp.Generator.Monad
 import Wasp.Generator.SdkGenerator (genSdk)
 import Wasp.Generator.ServerGenerator (genServer)
 import Wasp.Generator.Setup (SetupGoal, runSetup, setUpGeneratedApp)
-import qualified Wasp.Generator.Start
+import Wasp.Generator.Start qualified
 import Wasp.Generator.TypeAugmentationGenerator (genTypeAugmentation)
 import Wasp.Generator.Valid (validateExternalConfigsWithAppSpec)
-import qualified Wasp.Generator.WaspInfo as WaspInfo
+import Wasp.Generator.WaspInfo qualified as WaspInfo
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath, synchronizeFileDraftsWithDisk)
-import Wasp.Message (SendMessage)
+import Wasp.Reporter (Reporter)
 import Wasp.Util ((<++>))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -39,8 +39,8 @@ import Wasp.Util.IO.Process (WriteOutput)
 --   NOTE(martin): What if there is already smth in the dstDir? It is probably best
 --     if we clean it up first? But we don't want this to end up with us deleting stuff
 --     from user's machine. Maybe we just overwrite and we are good?
-writeWebAppCode :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> SendMessage -> WriteOutput -> [SetupGoal] -> IO ([GeneratorWarning], [GeneratorError], [ChangedGeneratedAppPath])
-writeWebAppCode spec dstDir sendMessage writeJobOutput setupGoals = do
+writeWebAppCode :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> [SetupGoal] -> IO ([GeneratorWarning], [GeneratorError], [ChangedGeneratedAppPath])
+writeWebAppCode spec dstDir reporter writeJobOutput setupGoals = do
   case validateExternalConfigsWithAppSpec spec of
     validationErrors@(_ : _) -> return ([], validationErrors, [])
     [] -> do
@@ -50,8 +50,8 @@ writeWebAppCode spec dstDir sendMessage writeJobOutput setupGoals = do
         Left generatorErrors -> return (generatorWarnings, toList generatorErrors, [])
         Right fileDrafts -> do
           changedGeneratedAppPaths <- synchronizeFileDraftsWithDisk dstDir fileDrafts
-          WaspInfo.persist dstDir $ AS.buildType spec
-          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir sendMessage writeJobOutput
+          WaspInfo.persist dstDir spec.buildType
+          (setupGeneratorWarnings, setupGeneratorErrors) <- runSetup $ setUpGeneratedApp setupGoals spec dstDir reporter writeJobOutput
           return (generatorWarnings ++ setupGeneratorWarnings, setupGeneratorErrors, changedGeneratedAppPaths)
 
 genApp :: AppSpec -> Generator [FileDraft]

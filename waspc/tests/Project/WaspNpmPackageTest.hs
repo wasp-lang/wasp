@@ -2,7 +2,7 @@ module Project.WaspNpmPackageTest where
 
 import Test.Hspec
 import Wasp.Project.WaspNpmPackage (doesVersionMatchDeclaredVersion)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 
 spec_WaspNpmPackage :: Spec
 spec_WaspNpmPackage = do

@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Build
   ( build,
   )
@@ -8,12 +6,12 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
-import qualified Data.Text.IO as T.IO
+import Data.Text qualified as T
+import Data.Text.IO qualified as T.IO
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as SD
-import qualified System.FilePath as FP
+import StrongPath qualified as SP
+import System.Directory qualified as SD
+import System.FilePath qualified as FP
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
 import Wasp.Cli.Command.Message (cliSendMessageC)
@@ -21,18 +19,17 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, prepareDevWaspNpmPackagesForDockerBuild)
 import Wasp.Cli.PnpmWorkspaceFile (pnpmWorkspaceFileName)
-import qualified Wasp.Cli.PnpmWorkspaceFile as PnpmWorkspaceFile
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.PnpmWorkspaceFile qualified as PnpmWorkspaceFile
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Node.PackageManager (PackageManager (..), detectProjectPackageManagerOrDefault, pnpmPackageManager)
 import Wasp.Project (compileResultWarningsAndErrors)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
   ( CompileError,
     CompileWarning,
@@ -90,7 +87,7 @@ build = ProjectLock.acquireExclusive $ do
     $ "Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
   where
     prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir = runExceptT $ do
-      let srcTsConfigPath = srcTsConfig tsConfigPaths
+      let srcTsConfigPath = tsConfigPaths.srcTsConfig
 
       -- Until we implement the solution described in https://github.com/wasp-lang/wasp/issues/1769,
       -- we're copying all files and folders necessary for Docker build into the .wasp/out directory.
@@ -165,7 +162,7 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          sendMessage = console.reporter.send,
+          reporter = console.reporter,
           writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

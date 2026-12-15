@@ -26,9 +26,6 @@
       "wasp/client/auth": [
         "${configDir}/.wasp/out/sdk/wasp/dist/client/auth/index"
       ],
-      "wasp/client/crud": [
-        "${configDir}/.wasp/out/sdk/wasp/dist/client/crud/index"
-      ],
       "wasp/client/operations": [
         "${configDir}/.wasp/out/sdk/wasp/dist/client/operations/index"
       ],
@@ -68,12 +65,6 @@
       ],
       "wasp/server/core/auth": [
         "${configDir}/.wasp/out/sdk/wasp/dist/server/core/auth"
-      ],
-      "wasp/server/crud": [
-        "${configDir}/.wasp/out/sdk/wasp/dist/server/crud/index"
-      ],
-      "wasp/server/crud/*": [
-        "${configDir}/.wasp/out/sdk/wasp/dist/server/crud/*"
       ],
       "wasp/server/email": [
         "${configDir}/.wasp/out/sdk/wasp/dist/server/email/index"

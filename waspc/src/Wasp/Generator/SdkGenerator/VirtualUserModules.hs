@@ -1,5 +1,3 @@
-{-# LANGUAGE LambdaCase #-}
-
 module Wasp.Generator.SdkGenerator.VirtualUserModules
   ( VirtualUserModule (..),
     Runtime (..),
@@ -15,22 +13,22 @@ module Wasp.Generator.SdkGenerator.VirtualUserModules
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as Aeson.Key
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Aeson.Key
 import Data.Function (on)
 import Data.List (nubBy)
 import Data.Maybe (maybeToList)
 import StrongPath (File', Path, Posix, Rel, relfileP)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.Server as AS.App.Server
-import qualified Wasp.AppSpec.ExtImport as EI
-import qualified Wasp.AppSpec.Operation as AS.Operation
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.Server qualified as AS.App.Server
+import Wasp.AppSpec.ExtImport qualified as EI
+import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.SdkGenerator.Common (SdkRootDir, getRegisteredOperationTypeName)
 import Wasp.JsImport (JsImport, JsImportPath (RawImportName, RelativeImportPath), defaultExportName, getJsImportPathString, getJsImportPathStringFromPath)
@@ -149,10 +147,10 @@ getVirtualUserModules spec =
       AS.Operation.QueryOp _ -> [relfileP|./server/operations/queries/index|]
       AS.Operation.ActionOp _ -> [relfileP|./server/operations/actions/index|]
 
-    maybeClientEnvValidationSchema = AS.App.client app >>= AS.App.Client.envValidationSchema
-    maybeServerEnvValidationSchema = AS.App.server app >>= AS.App.Server.envValidationSchema
-    maybePrismaSetupFn = AS.App.db app >>= AS.Db.prismaSetupFn
-    maybePasswordValidationSchema = AS.App.auth app >>= AS.Auth.getPasswordValidationSchema
+    maybeClientEnvValidationSchema = app.client >>= AS.App.Client.envValidationSchema
+    maybeServerEnvValidationSchema = app.server >>= AS.App.Server.envValidationSchema
+    maybePrismaSetupFn = app.db >>= AS.Db.prismaSetupFn
+    maybePasswordValidationSchema = app.auth >>= AS.Auth.getPasswordValidationSchema
     app = getApp spec
 
 -- | Virtual user modules that end up in the client bundle.
@@ -175,7 +173,7 @@ nubByDeclaredExport :: [VirtualUserModule] -> [VirtualUserModule]
 nubByDeclaredExport = nubBy ((==) `on` declaredExportKey)
   where
     declaredExportKey virtualUserModule = (getVirtualUserModuleId virtualUserModule, getExportedName virtualUserModule)
-    getExportedName virtualUserModule = case EI.name $ extImport virtualUserModule of
+    getExportedName virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule _ -> defaultExportName
       EI.ExtImportField name -> name
 
@@ -192,7 +190,7 @@ mkVirtualUserModulePluginData ::
 mkVirtualUserModulePluginData extImportToImportJson virtualUserModule =
   object
     [ "virtualModuleId" .= makeJsStringLiteral (getVirtualUserModuleId virtualUserModule),
-      "importJson" .= extImportToImportJson (extImport virtualUserModule)
+      "importJson" .= extImportToImportJson virtualUserModule.extImport
     ]
 
 -- | Maps the ID of each virtual user module to the path of the user's module.
@@ -200,7 +198,7 @@ mkVirtualUserModulePathMap :: (EI.ExtImport -> JsImport) -> [VirtualUserModule] 
 mkVirtualUserModulePathMap extImportToJsImport virtualUserModules =
   object
     [ Aeson.Key.fromString (getVirtualUserModuleId virtualUserModule)
-        .= getJsImportPathString (extImportToJsImport $ extImport virtualUserModule)
+        .= getJsImportPathString (extImportToJsImport virtualUserModule.extImport)
     | virtualUserModule <- virtualUserModules
     ]
 
@@ -220,12 +218,12 @@ mkVirtualUserModulesDeclarationData spec =
     -- Name under which the user's module exports the value.
     -- We must ignore local aliases.
     getVirtualUserModuleExportName :: VirtualUserModule -> String
-    getVirtualUserModuleExportName virtualUserModule = case EI.name $ extImport virtualUserModule of
+    getVirtualUserModuleExportName virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule name -> name
       EI.ExtImportField name -> name
 
     isDefaultExport :: VirtualUserModule -> Bool
-    isDefaultExport virtualUserModule = case EI.name $ extImport virtualUserModule of
+    isDefaultExport virtualUserModule = case virtualUserModule.extImport.name of
       EI.ExtImportModule _ -> True
       EI.ExtImportField _ -> False
 

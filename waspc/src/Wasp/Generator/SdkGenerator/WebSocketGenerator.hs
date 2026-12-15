@@ -7,10 +7,10 @@ import Data.Aeson (object, (.=))
 import Data.Char (toLower)
 import StrongPath (relfile)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.WebSocket as AS.App.WS
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
@@ -19,7 +19,7 @@ import Wasp.Generator.SdkGenerator.Common
   ( genFileCopy,
     mkTmplFdWithData,
   )
-import qualified Wasp.Generator.WebSocket as AS.WS
+import Wasp.Generator.WebSocket qualified as AS.WS
 
 genWebSockets :: AppSpec -> Generator [FileDraft]
 genWebSockets spec
@@ -47,4 +47,4 @@ genClientWebSocketProvider spec =
   where
     tmplData = object ["autoConnect" .= map toLower (show shouldAutoConnect)]
     shouldAutoConnect = (AS.App.WS.autoConnect <$> maybeWebSocket) /= Just (Just False)
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeWebSocket = (getApp spec).webSocket

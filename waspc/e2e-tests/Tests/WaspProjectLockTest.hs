@@ -1,9 +1,9 @@
 module Tests.WaspProjectLockTest (waspProjectLockTest) where
 
 import Control.Monad.Reader (ask)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.Char8 as BLC
-import qualified Data.Text as T
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.Char8 qualified as BLC
+import Data.Text qualified as T
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,

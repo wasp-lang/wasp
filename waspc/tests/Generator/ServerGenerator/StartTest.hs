@@ -5,10 +5,10 @@ import Control.Exception (SomeException, finally, try)
 import Control.Monad (unless, void, when)
 import Data.IORef (IORef, modifyIORef', newIORef, readIORef)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (createDirectoryIfMissing, doesFileExist, exeExtension, removeDirectoryRecursive, removeFile)
 import System.FilePath ((<.>), (</>))
 import System.IO (readFile')
@@ -17,7 +17,7 @@ import System.Timeout (timeout)
 import Test.Hspec (Spec, describe, expectationFailure, it, shouldNotBe, shouldReturn)
 import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isPortAvailable, isProcessAlive, killProcess, makeTempPath, readProcessId, trim, waitShortlyUntil, waitUntil, writeExecutableFile)
-import qualified Wasp.Generator.ServerGenerator.Common as ServerGenerator.Common
+import Wasp.Generator.ServerGenerator.Common qualified as ServerGenerator.Common
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..))
 import Wasp.Generator.ServerGenerator.Start
   ( CompileChanges (..),
@@ -29,7 +29,7 @@ import Wasp.Generator.ServerGenerator.Start
     startServer,
     waitUntilCompilesHandled,
   )
-import qualified Wasp.Job as Job
+import Wasp.Job qualified as Job
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util (secondsToMicroSeconds)
@@ -124,7 +124,7 @@ spec_startServer =
         appendFile (bundleScriptPath fixture) "setTimeout(() => {}, 60000);\n"
         notifySuccessfulCompile fixture RebundleAndRestartServer
         waitShortlyUntil "the bundle starts" $ (== 2) <$> readBundleCount fixture
-        notifyServer (_inbox fixture) . FilesChanged =<< getCurrentTime
+        notifyServer fixture.inbox . FilesChanged =<< getCurrentTime
         waitUntilCompilesHandledOrFail fixture
         readServerPid fixture `shouldReturn` initialPid
         isProcessAlive initialPid `shouldReturn` True
@@ -193,7 +193,7 @@ spec_startServer =
               "setTimeout(() => {}, 500);"
             ]
         notifySuccessfulCompile fixture RebundleAndRestartServer
-        waitShortlyUntil "server crash report" $ ("Server process exited" `T.isInfixOf`) <$> readIORef (_output fixture)
+        waitShortlyUntil "server crash report" $ ("Server process exited" `T.isInfixOf`) <$> readIORef fixture.output
 
     it "restarts the server with the run config of the latest compile" $
       withServerFixture loopingServerScript $ \fixture -> do
@@ -239,9 +239,9 @@ projectRunConfig =
     }
 
 data ServerFixture = ServerFixture
-  { _waspProjectDirPath :: FilePath,
-    _inbox :: ServerInbox,
-    _output :: IORef Text
+  { waspProjectDirPath :: FilePath,
+    inbox :: ServerInbox,
+    output :: IORef Text
   }
 
 -- | Runs a controller against a fake Wasp project for the duration of a test.
@@ -288,7 +288,7 @@ createNodeBin fixture binName command = do
 cleanUpFixture :: ServerFixture -> IO ()
 cleanUpFixture fixture = do
   killPidFromFile $ serverPidFilePath fixture
-  void (try (removeDirectoryRecursive $ _waspProjectDirPath fixture) :: IO (Either SomeException ()))
+  void (try (removeDirectoryRecursive fixture.waspProjectDirPath) :: IO (Either SomeException ()))
   where
     killPidFromFile pidFilePath = do
       exists <- doesFileExist pidFilePath
@@ -337,7 +337,7 @@ writeServerStartScript fixture = writeFile (serverBundleDirPath fixture </> "ser
 
 generatedAppDirPath :: ServerFixture -> FilePath
 generatedAppDirPath fixture =
-  _waspProjectDirPath fixture </> SP.fromRelDir generatedAppDirInWaspProjectDir
+  fixture.waspProjectDirPath </> SP.fromRelDir generatedAppDirInWaspProjectDir
 
 serverDirPath :: ServerFixture -> FilePath
 serverDirPath fixture =
@@ -347,7 +347,7 @@ serverBundleDirPath :: ServerFixture -> FilePath
 serverBundleDirPath fixture = serverDirPath fixture </> "bundle"
 
 serverPidFilePath :: ServerFixture -> FilePath
-serverPidFilePath fixture = _waspProjectDirPath fixture </> "server.pid"
+serverPidFilePath fixture = fixture.waspProjectDirPath </> "server.pid"
 
 bundlesLogFilePath :: ServerFixture -> FilePath
 bundlesLogFilePath fixture = serverDirPath fixture </> "bundles.log"
@@ -363,13 +363,13 @@ serverDatabaseUrlFileName = "server-database-url.txt"
 
 -- | The port, server URL, and client URL the server started with.
 readServerRuntimeEnv :: ServerFixture -> IO String
-readServerRuntimeEnv fixture = readFile' (_waspProjectDirPath fixture </> "runtime-env.txt")
+readServerRuntimeEnv fixture = readFile' (fixture.waspProjectDirPath </> "runtime-env.txt")
 
 readServerDatabaseUrl :: ServerFixture -> IO String
-readServerDatabaseUrl fixture = readFile' (_waspProjectDirPath fixture </> serverDatabaseUrlFileName)
+readServerDatabaseUrl fixture = readFile' (fixture.waspProjectDirPath </> serverDatabaseUrlFileName)
 
 serverPortFilePath :: ServerFixture -> FilePath
-serverPortFilePath fixture = _waspProjectDirPath fixture </> serverPortFileName
+serverPortFilePath fixture = fixture.waspProjectDirPath </> serverPortFileName
 
 -- | How long we give the server to start. It is generous because starting it
 -- includes bundling it and launching Node, which can be slow on a busy CI
@@ -447,35 +447,35 @@ notifySuccessfulCompile fixture = notifySuccessfulCompileWithRunConfig fixture p
 notifySuccessfulCompileWithRunConfig :: ServerFixture -> ProjectRunConfig -> ServerEffect -> IO ()
 notifySuccessfulCompileWithRunConfig fixture compiledProjectRunConfig serverEffect = do
   compileStartTime <- getCurrentTime
-  notifyServer (_inbox fixture) $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ compileChangesWithEffect compileStartTime serverEffect
+  notifyServer fixture.inbox $ Compiled $ SuccessfulCompile compiledProjectRunConfig $ compileChangesWithEffect compileStartTime serverEffect
 
 notifySuccessfulCompileWithChangedProjectFiles :: ServerFixture -> [SP.Path' (SP.Rel WaspProjectDir) SP.File'] -> IO ()
 notifySuccessfulCompileWithChangedProjectFiles fixture changedProjectFiles = do
   compileStartTime <- getCurrentTime
-  notifyServer (_inbox fixture)
+  notifyServer fixture.inbox
     $ Compiled
     $ SuccessfulCompile projectRunConfig
-    $ (compileChangesWithEffect compileStartTime NoChange) {_changedProjectFiles = changedProjectFiles}
+    $ (compileChangesWithEffect compileStartTime NoChange) {changedProjectFiles}
 
 -- | The changes of a compile that started at the given time, that have the
 -- given effect on the server.
 compileChangesWithEffect :: UTCTime -> ServerEffect -> CompileChanges
 compileChangesWithEffect compileStartTime serverEffect =
   CompileChanges
-    { _compileStartTime = compileStartTime,
-      _changedProjectFiles = [],
-      _changedGeneratedAppPaths = case serverEffect of
+    { compileStartTime,
+      changedProjectFiles = [],
+      changedGeneratedAppPaths = case serverEffect of
         NoChange -> []
         RestartServer -> [Left [SP.relfile|server/.env|]]
         RebundleAndRestartServer -> [Left [SP.relfile|server/src/server.ts|]]
     }
 
 notifyFailedCompile :: ServerFixture -> IO ()
-notifyFailedCompile fixture = notifyServer (_inbox fixture) $ Compiled FailedCompile
+notifyFailedCompile fixture = notifyServer fixture.inbox $ Compiled FailedCompile
 
 -- | Waits until the controller has handled the compiles it was notified
 -- about, failing instead of hanging if it doesn't.
 waitUntilCompilesHandledOrFail :: ServerFixture -> IO ()
 waitUntilCompilesHandledOrFail fixture =
-  timeout (secondsToMicroSeconds 60) (waitUntilCompilesHandled $ _inbox fixture)
+  timeout (secondsToMicroSeconds 60) (waitUntilCompilesHandled fixture.inbox)
     >>= maybe (expectationFailure "The controller didn't handle the compiles in time") return

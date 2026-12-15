@@ -28,7 +28,7 @@ To deploy to Fly.io using Wasp CLI:
 
 Using the Wasp CLI, you can easily deploy a new app to [Fly.io](https://fly.io) with just a single command:
 
-<WaspCommand command="wasp deploy fly launch my-wasp-app dfw" />
+<WaspCommand command="wasp deploy fly launch my-wasp-app iad" />
 
 <small>
   Please do not CTRL-C or exit your terminal while the commands are running.
@@ -40,7 +40,7 @@ Two things to keep in mind:
 
 1. If your account is a member of **more than one organization** on Fly.io, you will need to specify under which one you want to execute the command. To do that, provide an additional `--org <org-slug>` option. You can find out the names (slugs) of your organizations by running `fly orgs list`.
 
-The `launch` command uses the app basename `my-wasp-app` and deploy it to the `dfw` region (`dfw` is short for _Dallas, Texas (US)_). Read more about [Fly.io regions](#flyio-regions).
+The `launch` command uses the app basename `my-wasp-app` and deploy it to the `iad` region (`iad` is short for _Ashburn, Virginia (US)_). Read more about [Fly.io regions](#flyio-regions).
 
 The basename is used to create all three app tiers, resulting in three separate apps in your Fly dashboard:
 
@@ -141,7 +141,7 @@ If your app requires any other server-side environment variables (like social au
 
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running a deployment command, for example:
 
-<WaspCommand command={"REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw"} />
+<WaspCommand command={"REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad"} />
 
 or
 
@@ -177,7 +177,7 @@ fly platform regions
 
 If you have multiple organizations, you can specify a `--org` option. For example:
 
-<WaspCommand command="wasp deploy fly launch my-wasp-app dfw --org hive" />
+<WaspCommand command="wasp deploy fly launch my-wasp-app iad --org hive" />
 
 ## Building Locally
 
@@ -234,15 +234,15 @@ wasp deploy fly deploy`} />
 
 If you are deploying an app that requires any other environment variables (like social auth secrets), you can set them with the `--server-secret` option:
 
-<WaspCommand command="wasp deploy fly launch my-wasp-app dfw --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>" />
+<WaspCommand command="wasp deploy fly launch my-wasp-app iad --server-secret GOOGLE_CLIENT_ID=<...> --server-secret GOOGLE_CLIENT_SECRET=<...>" />
 
 ##### Client
 
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running the `launch` command, for example:
 
-<WaspCommand command={"REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app dfw"} />
+<WaspCommand command={"REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad"} />
 
-<CustomServerUrlOption provider="fly" command="launch" example="my-wasp-app dfw" />
+<CustomServerUrlOption provider="fly" command="launch" example="my-wasp-app iad" />
 
 ### `setup`
 

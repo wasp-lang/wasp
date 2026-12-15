@@ -5,9 +5,9 @@ module Wasp.Generator.OptionalFeature.Common
   )
 where
 
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Node.PackageManager (DependencyType (..), PackageManager, PackageManagerCommand, makeAddPackagesCommand)
 
 -- | A Wasp feature and the npm packages that the user's project must

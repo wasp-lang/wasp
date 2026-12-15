@@ -14,7 +14,7 @@ import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
 import Wasp.Node.PackageManager (PackageManager, npmPackageManager, pnpmPackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 -- | The starter templates are set up for npm. This turns what is specific to
 -- npm in a new project into what the project's package manager uses.

@@ -10,20 +10,20 @@ where
 import Data.Aeson (object, (.=))
 import Data.List (find)
 import Data.Maybe (maybeToList)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import StrongPath (Abs, Dir, File, Path', (</>))
 import Wasp.AppSpec (AppSpec, getEntities)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.DbGenerator.Common
   ( DbSchemaChecksumFile,
     DbSchemaChecksumOnLastDbConcurrenceFile,
@@ -37,7 +37,7 @@ import Wasp.Generator.DbGenerator.Common
     dbTemplatesDirInTemplatesDir,
     findGeneratedPrismaClientSchemaFile,
   )
-import qualified Wasp.Generator.DbGenerator.Operations as DbOps
+import Wasp.Generator.DbGenerator.Operations qualified as DbOps
 import Wasp.Generator.FileDraft (FileDraft, createCopyDirFileDraft, createTemplateFileDraft)
 import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy (RemoveExistingDstDir))
 import Wasp.Generator.Monad
@@ -47,15 +47,15 @@ import Wasp.Generator.Monad
     logAndThrowGeneratorError,
   )
 import Wasp.Project.Db (validDbUrlExprForPrismaSchema)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.Ast.ConfigBlock
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Db as Pls.Db
-import qualified Wasp.Psl.Generator.Schema as Psl.Generator.Schema
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.Ast.ConfigBlock
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Db qualified as Pls.Db
+import Wasp.Psl.Generator.Schema qualified as Psl.Generator.Schema
 import Wasp.Psl.Generator.WithCtx (generateWithCtx)
 import Wasp.Util (checksumFromFilePath, hexToString, ifM, (<:>))
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (WriteOutput)
 
 genDb :: AppSpec -> Generator [FileDraft]
@@ -107,7 +107,7 @@ genPrismaSchema spec = do
     -- We validated the Prisma schema so we know there is exactly one datasource block.
     theOnlyDatasource = case Psl.Schema.getDatasources prismaSchemaAst of
       [datasource] -> datasource
-      _ -> error "Prisma schema doesn't have exactly one datasource block. This is probably a bug in the Wasp compiler, please report it."
+      _ -> error "Prisma schema doesn't have exactly one datasource block."
 
     generators =
       -- We are not overriding any values for now in the generator blocks.
@@ -117,7 +117,7 @@ genPrismaSchema spec = do
     entityToPslModelSchema =
       Psl.Generator.Schema.generateSchemaBlock . Psl.Schema.ModelBlock . AS.Entity.getPslModel
 
-    prismaSchemaAst = AS.prismaSchema spec
+    prismaSchemaAst = spec.prismaSchema
 
 -- | Returns a list of entities that should be included in the Prisma schema.
 -- We put user defined entities as well as inject auth entities into the Prisma schema.
@@ -128,12 +128,12 @@ getEntitiesForPrismaSchema spec = maybe (return userDefinedEntities) (DbAuth.inj
 
     maybeUserEntity :: Maybe AS.Entity.Entity
     maybeUserEntity = do
-      auth <- AS.App.auth $ getApp spec
-      let userEntityName = AS.refName . AS.Auth.userEntity $ auth
+      auth <- (getApp spec).auth
+      let userEntityName = AS.refName auth.userEntity
       find ((== userEntityName) . AS.Entity.getName) userDefinedEntities
 
 genMigrationsDir :: AppSpec -> Generator (Maybe FileDraft)
-genMigrationsDir spec = return $ createCopyDirFileDraft RemoveExistingDstDir genProjectMigrationsDir <$> AS.migrationsDir spec
+genMigrationsDir spec = return $ createCopyDirFileDraft RemoveExistingDstDir genProjectMigrationsDir <$> spec.migrationsDir
   where
     genProjectMigrationsDir = Wasp.Generator.DbGenerator.Common.dbRootDirInGeneratedAppDir </> Wasp.Generator.DbGenerator.Common.dbMigrationsDirInDbRootDir
 

@@ -238,7 +238,7 @@ importers:
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -276,13 +276,13 @@ importers:
         specifier: ^10.1.0
         version: 10.1.0(@types/react@19.3.0)(react@19.3.1)(supports-color@10.2.2)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       tailwindcss:
         specifier: ^4.1.18
         version: 4.3.5
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
       '@playwright/test':
@@ -326,7 +326,7 @@ importers:
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -352,8 +352,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2
       nodemailer:
-        specifier: ^8.0.11
-        version: 8.0.11
+        specifier: ^10.6.3
+        version: 10.6.4
       pg-boss:
         specifier: ^8.4.2
         version: 8.4.2
@@ -367,8 +367,8 @@ importers:
         specifier: ^7.45.4
         version: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@10.2.2)
@@ -388,7 +388,7 @@ importers:
         specifier: ^1.1.0
         version: 1.1.0(supports-color@10.2.2)
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
       '@playwright/test':
@@ -421,9 +421,6 @@ importers:
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.6
-      '@types/nodemailer':
-        specifier: ^8.0.2
-        version: 8.0.2
       '@types/react':
         specifier: ^19.2.7
         version: 19.3.0
@@ -435,7 +432,7 @@ importers:
         version: 9.0.8
       '@wasp/test-utils':
         specifier: workspace:*
-        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
+        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
       '@wasp/wasp-app-runner':
         specifier: ^0.0.19
         version: 0.0.19
@@ -465,7 +462,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       lucia:
         specifier: ^3.2.2
         version: 3.2.2
@@ -476,8 +473,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
@@ -511,7 +508,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       lucia:
         specifier: ^3.2.2
         version: 3.2.2
@@ -522,8 +519,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
@@ -560,7 +557,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -580,8 +577,8 @@ importers:
         specifier: ^2.0.10
         version: 2.0.10(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       react-tiny-popover:
         specifier: ^8.1.6
         version: 8.1.6(react-dom@19.3.1)(react@19.3.1)
@@ -624,7 +621,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       ky:
         specifier: ^2.0.0
         version: 2.2.0
@@ -638,8 +635,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       '@playwright/test':
         specifier: 1.64.1
@@ -676,13 +673,13 @@ importers:
         version: 4.0.0
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       express:
         specifier: ~5.1.0
         version: 5.1.0(supports-color@10.2.2)
       flowbite:
         specifier: ^4.0.1
-        version: 4.0.2(rollup@4.65.1)
+        version: 4.0.2(rollup@4.70.0)
       flowbite-react:
         specifier: ^0.12.15
         version: 0.12.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)(tailwindcss@4.3.5)
@@ -696,8 +693,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       socket.io:
         specifier: ^4.8.4
         version: 4.8.4(supports-color@10.2.2)
@@ -760,7 +757,7 @@ importers:
         specifier: ^2.0.2
         version: 2.2.2
       oslo:
-        specifier: ^1.1.2
+        specifier: ^1.2.1
         version: 1.2.1
       react:
         specifier: ^19.2.1
@@ -828,7 +825,7 @@ importers:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@3.0.3)(vite@8.4.0)
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
 
   packages/client:
@@ -855,8 +852,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
     devDependencies:
       '@arethetypeswrong/core':
         specifier: ^0.18.2
@@ -895,7 +892,7 @@ importers:
         specifier: ^5.0.1
         version: 5.0.1
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
       zx:
         specifier: ^8.3.2
@@ -981,10 +978,10 @@ importers:
         specifier: ^7.45.4
         version: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson:
-        specifier: ^2.2.1
+        specifier: ^2.2.3
         version: 2.2.6
       tsdown:
         specifier: ^0.21.5
@@ -999,7 +996,7 @@ importers:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@3.0.3)(vite@8.4.0)
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
 
   packages/server:
@@ -1009,7 +1006,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@rollup/plugin-node-resolve':
         specifier: ^16.0.0
-        version: 16.0.3(rollup@4.65.1)
+        version: 16.0.3(rollup@4.70.0)
       '@types/cors':
         specifier: ^2.8.5
         version: 2.8.19
@@ -1023,7 +1020,7 @@ importers:
         specifier: ^26.0.0
         version: 26.6.6
       cookie-parser:
-        specifier: ~1.4.6
+        specifier: ~1.4.7
         version: 1.4.7
       cors:
         specifier: ^2.8.5
@@ -1047,11 +1044,11 @@ importers:
         specifier: 6.19.3
         version: 6.19.3(typescript@6.0.3)
       rollup:
-        specifier: ^4.9.6
-        version: 4.65.1
+        specifier: ^4.69.3
+        version: 4.70.0
       rollup-plugin-esbuild:
         specifier: ^6.1.1
-        version: 6.2.1(esbuild@0.28.2)(rollup@4.65.1)(supports-color@10.2.2)
+        version: 6.2.1(esbuild@0.28.2)(rollup@4.70.0)(supports-color@10.2.2)
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -1249,8 +1246,8 @@ importers:
         specifier: ^19.2.1
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson:
         specifier: ^2.2.1
         version: 2.2.6
@@ -1291,14 +1288,11 @@ importers:
   packages/wasp:
     dependencies:
       '@sendgrid/mail':
-        specifier: ^7.7.0
-        version: 7.7.0(debug@4.4.3)
+        specifier: ^8.1.6
+        version: 8.1.6(debug@4.4.3)(supports-color@9.4.0)
       '@socket.io/component-emitter':
         specifier: ^4.0.0
         version: 4.0.0
-      '@types/nodemailer':
-        specifier: ^8.0.0
-        version: 8.0.2
       '@wasp/cli':
         specifier: workspace:*
         version: file:packages/cli(@types/node@26.6.6)(supports-color@9.4.0)
@@ -1316,7 +1310,7 @@ importers:
         version: file:packages/spec
       '@wasp/test-utils':
         specifier: workspace:~
-        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
+        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
       arctic:
         specifier: ^1.2.1
         version: 1.9.2
@@ -1327,8 +1321,8 @@ importers:
         specifier: ^10.2.3
         version: 10.4.0(debug@4.4.3)(supports-color@9.4.0)
       nodemailer:
-        specifier: ^8.0.1
-        version: 8.0.11
+        specifier: ^10.6.3
+        version: 10.6.4
       pg-boss:
         specifier: ^8.4.2
         version: 8.4.2
@@ -1336,10 +1330,10 @@ importers:
         specifier: ^6.0.0
         version: 6.38.0
       socket.io:
-        specifier: ^4.6.1
+        specifier: ^4.8.4
         version: 4.8.4(supports-color@9.4.0)
       socket.io-client:
-        specifier: ^4.6.1
+        specifier: ^4.8.4
         version: 4.8.4(supports-color@9.4.0)
 
   packages/wasp-app-runner:
@@ -1535,7 +1529,7 @@ importers:
         version: file:packages/spec
       '@wasp/test-utils':
         specifier: workspace:*
-        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
+        version: file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
       docusaurus-plugin-typedoc:
         specifier: ^1.4.2
         version: 1.4.3(typedoc-plugin-markdown@4.14.1)(typedoc@0.28.20)
@@ -1645,16 +1639,16 @@ importers:
         specifier: workspace:*
         version: link:../../packages/sdk
       react-router:
-        specifier: ^8.0.1
-        version: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       socket.io:
-        specifier: ^4.6.1
+        specifier: ^4.8.4
         version: 4.8.4(supports-color@9.4.0)
       socket.io-client:
-        specifier: ^4.6.1
+        specifier: ^4.8.4
         version: 4.8.4(supports-color@9.4.0)
       zod:
-        specifier: ^4.3.6
+        specifier: ^4.6.7
         version: 4.6.7
 
   web/tutorial-actions-executor:
@@ -4714,13 +4708,6 @@ packages:
     resolution: {integrity: sha512-NmEzpWbbiWpudgqKVZtGdSAvQGIYyj7Rf8ea+1hJEo+Dn0YvPHtiz577US7kGg0sCaZtPelrdqV4SfwwGJq1cA==}
     engines: {node: '>=22'}
 
-  '@napi-rs/lzma-linux-x64-gnu@1.5.1':
-    resolution: {integrity: sha512-oTXEIha4SsuXdTA4Iyskj0kpdx2yVXdhd75c2v3xGrHFfVMsbhTPZU/nMPL4sWKo4pBHm3aucLaqGlF696dTyQ==}
-    engines: {node: ^22.20 || ^24.12 || >=25}
-    cpu: [x64]
-    os: [linux]
-    libc: [glibc]
-
   '@napi-rs/wasm-runtime@1.0.7':
     resolution: {integrity: sha512-SeDnOO0Tk7Okiq6DbXmmBODgOAb9dp9gjlphokTUxmt8U3liIP1ZsozBahH69j/RJv+Rfs6IwUKHTgQYJ/HBAw==}
 
@@ -6411,141 +6398,146 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/rollup-android-arm-eabi@4.65.1':
-    resolution: {integrity: sha512-5coxNSjqOI2J3NkVhlp3u+zGcyjnowQFsU9sg7MMz4UPXY4Dv63kFGLt7ConXz9CNq2i0yuOJZAF/2RMrgI2OA==}
+  '@rollup/rollup-android-arm-eabi@4.70.0':
+    resolution: {integrity: sha512-GvblXKeO/rBZ4swnV598HlKjmdAx2W7GRP2qhl6I2gRrezdhbeSRsqBeIKuJt73QeuJ/JiHvvlJyRxs8GKlQyg==}
     cpu: [arm]
     os: [android]
 
-  '@rollup/rollup-android-arm64@4.65.1':
-    resolution: {integrity: sha512-K0HFf6XMB3IYs+jDZ1/RRhZaVOwxNXrl0n4MDEyGDjuK7+B6K/nDJp8DCBitO3S1sK/fzNxAf9QZAny4AIUPtg==}
+  '@rollup/rollup-android-arm64@4.70.0':
+    resolution: {integrity: sha512-OGzaTNjnsR28QV4JAd6cD0ZYGAd9GZ2GZ0HhrVaFjessBfC9nOSE+50pw3eHDL7+wYNrw7hlx5uAuQQakRPSzg==}
     cpu: [arm64]
     os: [android]
 
-  '@rollup/rollup-darwin-arm64@4.65.1':
-    resolution: {integrity: sha512-zkZrXYwNlIcSUmcwY2DpsaDHr0XjVUeQHCuSunG3eQD7/5Wn/DvI7OMUE8NRRweK87yG8ebJ1xGOzmwpMsbZQA==}
+  '@rollup/rollup-android-x64@4.70.0':
+    resolution: {integrity: sha512-IJVRwPMkfyV3FNJb0jTviIj1sZA0HNdiTbJ6I/g14vz6k614LveYqa2w/4DYEm7uBxhjNcHRc3eahUAkj2EiHA==}
+    cpu: [x64]
+    os: [android]
+
+  '@rollup/rollup-darwin-arm64@4.70.0':
+    resolution: {integrity: sha512-/8jE9aOrnKICUKETafMILaZAlwUVCrBzjpBQdyAnvc8iqq+u/OEtb4MAOImvbWX6d8sa+DZmXcvCKFdaJC2Fww==}
     cpu: [arm64]
     os: [darwin]
 
-  '@rollup/rollup-darwin-x64@4.65.1':
-    resolution: {integrity: sha512-Zaed+R3cpkkA3aiNd7NO0GV5KFh/LVf8j6bGcoRdpoXkSm/mWH8M0oX2/3u/nyGcx/bHEovD9CzX+w9/gcpI4A==}
+  '@rollup/rollup-darwin-x64@4.70.0':
+    resolution: {integrity: sha512-CIUX1dOnK95f44E1SIpRyrFZd7vq+SginvYn9WeO5Z9GcbQpoo3WHhuX4B/a5FxEhNhj9p+b248rAK7S8evgHg==}
     cpu: [x64]
     os: [darwin]
 
-  '@rollup/rollup-freebsd-arm64@4.65.1':
-    resolution: {integrity: sha512-h12p3WJWhyJ9kir0zqAPr0rKNmBzOWIjoaOMT9OULs9KZQZCeOMKd+mGSvERjd9VxJYShd3zIxtrVxkYz6BEVA==}
+  '@rollup/rollup-freebsd-arm64@4.70.0':
+    resolution: {integrity: sha512-DjzhXcE2UWhJzPIwA+mBhP/Xsj90TDbftn68bwgcFKk6XIpReE32KiEAq+PtjhLp0+E5OL5xe7e9Ildg6DaCxA==}
     cpu: [arm64]
     os: [freebsd]
 
-  '@rollup/rollup-freebsd-x64@4.65.1':
-    resolution: {integrity: sha512-yRBwh/5imKY4DydDulVtrjy8Jf7h7NQJUqZbgmZ3zFsCD9QqlnWvZ7RtEF+ecO1b+IukKjXlu5Bb9fehV3tIbg==}
+  '@rollup/rollup-freebsd-x64@4.70.0':
+    resolution: {integrity: sha512-CKyJSIxSvQnFvJy0R82iWc33FHG6TfwAa5Gi8Znk6cVaLE3v5jKlzGRPPWEGfShyp+Jn5ztw4DR3FcAePoYylw==}
     cpu: [x64]
     os: [freebsd]
 
-  '@rollup/rollup-linux-arm-gnueabihf@4.65.1':
-    resolution: {integrity: sha512-1XuPiWYYaLE1UDOqhbKVOfsqxvfmFS/lYPSk92U1hEX1qRfSYH0hNeAlbxFIgjp4d6+YQmL95EPRgdvjbZEddA==}
+  '@rollup/rollup-linux-arm-gnueabihf@4.70.0':
+    resolution: {integrity: sha512-eRHSoz8n/o8XFOjVj2J7iocmAyj/6piOQwNFUvW+UAjwuMCMr5378gHZAU/2lm97mpKI6XREWnq2XxVtgTar6Q==}
     cpu: [arm]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-arm-musleabihf@4.65.1':
-    resolution: {integrity: sha512-Y3C5e55Yrf6p2r5rBcc4P9hFWVNi6oqWy/53I/AyCJJGlp3KRSpTP8eoUmVntchTbEnhgBgAgLO9flj9AvOdUw==}
+  '@rollup/rollup-linux-arm-musleabihf@4.70.0':
+    resolution: {integrity: sha512-xAbyPO03iumrEhMOvGxgEEEIaWGcQ3PS4Oc2p6SBckDKQWlXCT5ElMifXFKExMRYwVGhwtqahwBSsNY8XZOypQ==}
     cpu: [arm]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-arm64-gnu@4.65.1':
-    resolution: {integrity: sha512-Itj6coSswkYPIcVLczObXmwdplHNQQxyfnK1ppBg4czDaX8RiEzLKqU7EMc64BiBuiDZEUS+M93ktM18rv5llw==}
+  '@rollup/rollup-linux-arm64-gnu@4.70.0':
+    resolution: {integrity: sha512-eecyn7hwXu/hQsePwnPXxg5MZ0hnqUsyWJM5gRlf/V785jFRKMQf8s5CFXX+wwg3RscHPrEZEJzTP0/HoPUmQQ==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-arm64-musl@4.65.1':
-    resolution: {integrity: sha512-KeO8jTEqdrnhvcahufbimyMoI44vedRUp1bVz2QUnRX2vDm/hxzCPt5F8fERVD5fsHyTW/vXmCElT054VOSVOA==}
+  '@rollup/rollup-linux-arm64-musl@4.70.0':
+    resolution: {integrity: sha512-jWJ/ikxf8dAUup1/oO4fLRt8woG60mPskzXXpksDdasvew4Xv4Rm0naq4GgEfnTkxBwzZytlCCTctBPgmDxXRg==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-loong64-gnu@4.65.1':
-    resolution: {integrity: sha512-dDOz5VZZ+ZGnglpmET6VJefamWXFsgaVtuhSClf2/URZBp048jprD6z1hddsIMN6n1w+oUzGZEBp9u6Mlszsfg==}
+  '@rollup/rollup-linux-loong64-gnu@4.70.0':
+    resolution: {integrity: sha512-MBGd3FcNFDGNrmTKZO+0X0Yxh8bcTUhnJ7J9unZnWjaoaK33q44tHcGvs8xfvz3IzBXQqCd5+R/GnsQZFSbhIw==}
     cpu: [loong64]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-loong64-musl@4.65.1':
-    resolution: {integrity: sha512-JbfRKz8nJCuo8gn1Dqx8lQWEHw4qhZ3uRaHphw5vrSjnSptJTKTRC/bLKHh8QQMsEnhL4uq+bdg3tkiXbJ2q/A==}
+  '@rollup/rollup-linux-loong64-musl@4.70.0':
+    resolution: {integrity: sha512-/zyplj03tx4fz2zye0Kmw9KZDxq10+FvKPlP569atCsuZNIK5/bIPykMrM9uloKUn7p3dyN1uuS9ueKCDWEIIA==}
     cpu: [loong64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-ppc64-gnu@4.65.1':
-    resolution: {integrity: sha512-3oQpe1q0emSeCAssVHMQdOz5fz3PBH5my/Fr0ZekV2UMNL4ZiRa1ciikYlGQXyDkeqseYYv1InwOY8YPqY7RIQ==}
+  '@rollup/rollup-linux-ppc64-gnu@4.70.0':
+    resolution: {integrity: sha512-3ECWsI+zNZaykmQfTJwd2ZbcWIFAPTtmts3c7s5+hqczNPWNXHtKSF2TCTFE9sORLNlxBbeSeRIBbnfhwnHBJg==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-ppc64-musl@4.65.1':
-    resolution: {integrity: sha512-nNV3HHi23o1LtpGGwH+Bav4hqnc4+klQtC96tSvCfvql8bLlNFTnTFiGl/jai2nve3eEr/vT2ocuyf+h+eMnYQ==}
+  '@rollup/rollup-linux-ppc64-musl@4.70.0':
+    resolution: {integrity: sha512-NY+SkpO1Pzyp78DFLoYie/IyuLlCBF9aQfY2rJ07ldPnKwUZKpgq8zDWc+XyPr+PIisH+ba9alDyrnRdp8tx4g==}
     cpu: [ppc64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-riscv64-gnu@4.65.1':
-    resolution: {integrity: sha512-b5zab0FryBxuocuDeqOsYGAg2EzjKw4mKA6LjQXCyewXjGv/BXqACBsY2cO45xM4hV2weYtdjGThP2VB2ByAYg==}
+  '@rollup/rollup-linux-riscv64-gnu@4.70.0':
+    resolution: {integrity: sha512-ytPIUbObMZhb2SfWDe0zHw21UeGDQZKmcwi8/VjkSlMC1ZfGAcFbF+J6NuwzbA1iSlrzphqtoFxjvwQju8evNA==}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-riscv64-musl@4.65.1':
-    resolution: {integrity: sha512-Rh08xZakiUxKNgI3hbgH9mivlx478lSqckS9s+Oc3/TX1VrAH3W8z/5wpJXR/v5VjqcJ/jJNVBg64PU1+iQsTQ==}
+  '@rollup/rollup-linux-riscv64-musl@4.70.0':
+    resolution: {integrity: sha512-8ZXI9CgOdpxWTyyMeOvcvS0tgu8fogay/5k3lKsBCKrdjpTNux233h9pqCBms29j69ymuqMa++W/Ev+QZpxWtA==}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-linux-s390x-gnu@4.65.1':
-    resolution: {integrity: sha512-qDgtS6juN3/k97y4kcD6XLFpXEo4f6CnG8lTOGYwlhrUYTrMyhN0WHdZCPAW5rqS0MqQG7qI7dxnjugt6QB39Q==}
+  '@rollup/rollup-linux-s390x-gnu@4.70.0':
+    resolution: {integrity: sha512-zNXbjDyPVtiM+OhLZnBEw461kAGzO8CsxZZFtA3R3jNRcS2h7mRicnyk55q7opfmc4PtoRlx6sVXdgdmQvFVjQ==}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-x64-gnu@4.65.1':
-    resolution: {integrity: sha512-44IKzBPqXXVm0kt1O+F5eW4juR5FyIxGNlFkpP8qwIDzucBsjM1HCbdYUQrQw8rU/g6HRl/tfBm0+Qq4H4Ro3w==}
+  '@rollup/rollup-linux-x64-gnu@4.70.0':
+    resolution: {integrity: sha512-HtW1O4zOk0cxfRk4U2WLz1D3K7xYkSFj5uNo3ggK1yCS8qt08q5lQxSwkJifS8QF1TmbkikaY3ScoMt4vITWeg==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rollup/rollup-linux-x64-musl@4.65.1':
-    resolution: {integrity: sha512-tvYWZ/h2PCHs558Xu7B6LptuRCV8lXV2xI75ONMcldII1m2zlFwuI4BJZi9M6rSMkYqcPLLtPUPrjyqfbzLOdg==}
+  '@rollup/rollup-linux-x64-musl@4.70.0':
+    resolution: {integrity: sha512-9aB6Dkqnb8mwfPYMyBANIa7ZKycq5OoiPHNLupITZjGjUSq4MbmoyzHlI6wHGlqkEkMD28X0UAaK6eluS4Lgpg==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rollup/rollup-openbsd-x64@4.65.1':
-    resolution: {integrity: sha512-gdyeucgZCnei3pXwadKVTEAOgRx0B+c847DUPR/PdOMmp3olhfkYo6r0J4PzRFZB5ZICZQTxntyvgmWH5xT7rg==}
+  '@rollup/rollup-openbsd-x64@4.70.0':
+    resolution: {integrity: sha512-f/xN0d7KOwybHd+LJ7lABmQJj8K3TMYe84abAtFedKU4zEf4YKtTfmvoXoBdj0mUJNg8B4WAz5XFwHTMYxiP0Q==}
     cpu: [x64]
     os: [openbsd]
 
-  '@rollup/rollup-openharmony-arm64@4.65.1':
-    resolution: {integrity: sha512-Wf/NEKdn2SAL4Nvt8HyDtdkseWTwiLbZEOoNYnEaHkbso0B9eHO42vKnZh+OYsn+IMhAMcWcuIwPlBOgOXsUzg==}
+  '@rollup/rollup-openharmony-arm64@4.70.0':
+    resolution: {integrity: sha512-74mlWwqMAGL81DC4LpJXt4SEpl0HifPrc73Y/b20j6/c6bBtWTTYhQpFOWHblMdHltatRa6SybkngA9zTVg2wA==}
     cpu: [arm64]
     os: [openharmony]
 
-  '@rollup/rollup-win32-arm64-msvc@4.65.1':
-    resolution: {integrity: sha512-x9VSsDmsMsEWy4cr/mFeaEsXnVJ6Kc4NCAU/lCnwml3s7LQbZoa9+/qwc9etWHbuuDT5mYxdyyKUwo76njtjZw==}
+  '@rollup/rollup-win32-arm64-msvc@4.70.0':
+    resolution: {integrity: sha512-WkPg4vzUws5LV+o9jOHwAxNgHvUlER87LLzjJTIs1cjDMedNLDr7t10SK3FzY6c+MkV9EttBlPNas1CFiDPF7Q==}
     cpu: [arm64]
     os: [win32]
 
-  '@rollup/rollup-win32-ia32-msvc@4.65.1':
-    resolution: {integrity: sha512-RIDbiVvvLkN45mOFpbo6eYMgnuiBEB62BGR/0s4QJgGg2AvVxucDDNn67kpAcUoYyfmY8iX8/RifMcmxmmnejA==}
+  '@rollup/rollup-win32-ia32-msvc@4.70.0':
+    resolution: {integrity: sha512-I7a1WS11NSEY0L18756+ZvMzLJqVwTJ8SLuaA/eUWKk0teoRMFsLeuSy8oQVuX8AwMUMGNwojf2dGpQnCRyByw==}
     cpu: [ia32]
     os: [win32]
 
-  '@rollup/rollup-win32-x64-gnu@4.65.1':
-    resolution: {integrity: sha512-+KN8HIr88vN59JNxlrM2fMimzY43Y0lQB7+0xdVsFbvFCAA74CLKCdfzIHzzvndJryBc94Pm+MvwtukKjaS2ug==}
+  '@rollup/rollup-win32-x64-gnu@4.70.0':
+    resolution: {integrity: sha512-oKaMayyw9uPCMepkkX86Czsi6vIIxcR97LaHbquMj/ZyofuIzZh9775SKrZ2qlOv1GaWn26xVMjY6UTDaNRWyw==}
     cpu: [x64]
     os: [win32]
 
-  '@rollup/rollup-win32-x64-msvc@4.65.1':
-    resolution: {integrity: sha512-+Y1Sd49cSDq60UOl8/U2HI0ebUvnSl/hDhMHQn+ouw17yb8fYwMWIazzJ4JFpSkjPE7sj5NTNSX9IoyEqcFfyQ==}
+  '@rollup/rollup-win32-x64-msvc@4.70.0':
+    resolution: {integrity: sha512-ejNOwS5znjb+RDwxFUs5TEbegNKJKdjOIshIdfkrOwCFnbkANohWViT/7b3FNNimvaW13eevzrzFZrmBJ2IPIg==}
     cpu: [x64]
     os: [win32]
 
@@ -6620,17 +6612,17 @@ packages:
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
 
-  '@sendgrid/client@7.7.0':
-    resolution: {integrity: sha512-SxH+y8jeAQSnDavrTD0uGDXYIIkFylCo+eDofVmZLQ0f862nnqbC3Vd1ej6b7Le7lboyzQF6F7Fodv02rYspuA==}
-    engines: {node: 6.* || 8.* || >=10.*}
+  '@sendgrid/client@8.1.6':
+    resolution: {integrity: sha512-/BHu0hqwXNHr2aLhcXU7RmmlVqrdfrbY9KpaNj00KZHlVOVoRxRVrpOCabIB+91ISXJ6+mLM9vpaVUhK6TwBWA==}
+    engines: {node: '>=12.*'}
 
-  '@sendgrid/helpers@7.7.0':
-    resolution: {integrity: sha512-3AsAxfN3GDBcXoZ/y1mzAAbKzTtUZ5+ZrHOmWQ279AuaFXUNCh9bPnRpN504bgveTqoW+11IzPg3I0WVgDINpw==}
-    engines: {node: '>= 6.0.0'}
+  '@sendgrid/helpers@8.0.0':
+    resolution: {integrity: sha512-Ze7WuW2Xzy5GT5WRx+yEv89fsg/pgy3T1E3FS0QEx0/VvRmigMZ5qyVGhJz4SxomegDkzXv/i0aFPpHKN8qdAA==}
+    engines: {node: '>= 12.0.0'}
 
-  '@sendgrid/mail@7.7.0':
-    resolution: {integrity: sha512-5+nApPE9wINBvHSUxwOxkkQqM/IAAaBYoP9hw7WwgDNQPxraruVqHizeTitVtKGiqWCKm2mnjh4XGN3fvFLqaw==}
-    engines: {node: 6.* || 8.* || >=10.*}
+  '@sendgrid/mail@8.1.6':
+    resolution: {integrity: sha512-/ZqxUvKeEztU9drOoPC/8opEPOk+jLlB2q4+xpx6HVLq6aFu3pMpalkTpAQz8XfRfpLp8O25bh6pGPcHDCYpqg==}
+    engines: {node: '>=12.*'}
 
   '@shikijs/engine-oniguruma@3.23.0':
     resolution: {integrity: sha512-1nWINwKXxKKLqPibT5f4pAFLej9oZzQTsby8942OTlsJzOBZ0MWKiwzMsd+jhzu8YPCHAswGnnN1YtQfirL35g==}
@@ -7369,6 +7361,9 @@ packages:
   '@types/estree-jsx@1.0.5':
     resolution: {integrity: sha512-52CcUVNFyfb1A2ALocQw/Dd1BQFNmSdkuC3BkZ6iqhdMfQz7JWOFRuJFloOzjk+6WijU56m9oKXFAXc7o3Towg==}
 
+  '@types/estree@1.0.11':
+    resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
+
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
 
@@ -7461,9 +7456,6 @@ packages:
 
   '@types/node@26.6.6':
     resolution: {integrity: sha512-MzQj+8Kx3XI40OmUAE6Qoh58ZMNstNNMwn2nfd3qWsfe7nDNSqJNzes4njhz6AHwrSHOffSLwXU6yb474Q4aog==}
-
-  '@types/nodemailer@8.0.2':
-    resolution: {integrity: sha512-c7M5ox8p0nEOfbJ2E9Qcmt8/QCu/VzsiAhzBiZbvky2PhKZDHpKB3sQHBM5MEZNkCfBOaS6S9//AGPRTNB7IaA==}
 
   '@types/parse-json@4.0.2':
     resolution: {integrity: sha512-dISoDXWWQwUquiKsyZ4Ng+HX2KsPL7LyHKHQwgGFEA3IaKac4Obd+h2a/a6waisAoepJlBcx9paWqjA8/HVjCw==}
@@ -7726,7 +7718,7 @@ packages:
       '@wasp/sdk': workspace:*
       react: ^19.2.1
       react-dom: ^19.2.1
-      react-router: ^8.0.1
+      react-router: ^8.5.3
       typescript: 6.0.3
       vite: ^8.4.0
 
@@ -7748,11 +7740,11 @@ packages:
       prisma: 6.19.3
       react: ^19.2.1
       react-hook-form: ^7.45.4
-      react-router: ^8.0.1
-      superjson: ^2.2.1
+      react-router: ^8.5.3
+      superjson: ^2.2.3
       typescript: 6.0.3
       vite: ^8.4.0
-      zod: ^4.3.6
+      zod: ^4.6.7
     peerDependenciesMeta:
       arctic:
         optional: true
@@ -7768,7 +7760,7 @@ packages:
       '@types/express': ^5.0.0
       '@types/express-serve-static-core': ^5.0.0
       '@types/node': ^26.0.0
-      cookie-parser: ~1.4.6
+      cookie-parser: ~1.4.7
       cors: ^2.8.5
       dotenv: ^16.6.1
       express: ~5.1.0
@@ -7776,7 +7768,7 @@ packages:
       morgan: ~1.12.1
       nf3: 0.4.2
       prisma: 6.19.3
-      rollup: ^4.9.6
+      rollup: ^4.69.3
       rollup-plugin-esbuild: ^6.1.1
       typescript: 6.0.3
 
@@ -7796,7 +7788,7 @@ packages:
       jsdom: '*'
       msw: ^3.0.0
       react: ^19.2.1
-      react-router: ^8.0.1
+      react-router: ^8.5.3
       superjson: ^2.2.1
       vitest: ^5.0.0
     peerDependenciesMeta:
@@ -7817,9 +7809,8 @@ packages:
     engines: {node: '>=26.13.1'}
     hasBin: true
     peerDependencies:
-      '@sendgrid/mail': ^7.7.0
+      '@sendgrid/mail': ^8.1.6
       '@socket.io/component-emitter': ^4.0.0
-      '@types/nodemailer': ^8.0.0
       '@wasp/client': workspace:*
       '@wasp/sdk': workspace:*
       '@wasp/server': workspace:*
@@ -7827,17 +7818,15 @@ packages:
       arctic: ^1.2.1
       lucia: ^3.0.1
       mailgun.js: ^10.2.3
-      nodemailer: ^8.0.1
+      nodemailer: ^10.6.3
       pg-boss: ^8.4.2
       resend: ^6.0.0
-      socket.io: ^4.6.1
-      socket.io-client: ^4.6.1
+      socket.io: ^4.8.4
+      socket.io-client: ^4.8.4
     peerDependenciesMeta:
       '@sendgrid/mail':
         optional: true
       '@socket.io/component-emitter':
-        optional: true
-      '@types/nodemailer':
         optional: true
       '@wasp/test-utils':
         optional: true
@@ -8102,9 +8091,6 @@ packages:
     hasBin: true
     peerDependencies:
       postcss: ^8.1.0
-
-  axios@0.26.1:
-    resolution: {integrity: sha512-fPwcX4EvnSHuInCMItEhAGnaSEXRBjtzh9fOtsE6E1G6p7vl7edEeZe11QHf18+6+9gR5PbKV/sGKNaD8YaMeA==}
 
   axios@1.21.1:
     resolution: {integrity: sha512-6eI5Q/Y4u/Um9dDlsRoq5pY2rxnUTv+L4PpLitnbk/i4jb3MxLZ5CsN5Ih3IysbeRYK4pR+P7qfMsOQl9fwwFQ==}
@@ -9207,6 +9193,7 @@ packages:
   dts-resolver@2.1.3:
     resolution: {integrity: sha512-bihc7jPC90VrosXNzK0LTE2cuLP6jr0Ro8jk+kMugHReJVLIpHz/xadeq3MhuwyO4TD4OA3L1Q8pBBFRc08Tsw==}
     engines: {node: '>=20.19.0'}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -10747,6 +10734,7 @@ packages:
   marked-terminal@7.3.0:
     resolution: {integrity: sha512-t4rBvPsHc57uE/2nJOLmMbZCQ4tgAccAED3ngXQqW6g+TxA488JzJ+FK3lQkzBQOI1mRV/r/Kq+1ZlJ4D0owQw==}
     engines: {node: '>=16.0.0'}
+    deprecated: Contains a bug, please upgrade to 7.3.1
     peerDependencies:
       marked: '>=1 <16'
 
@@ -11342,9 +11330,9 @@ packages:
     resolution: {integrity: sha512-5qr2okC4ItAI0hG5SaV0HoYMpnM/Y6+Oqr7AmPYy/2uEoGvS+GbSKLeRxSS1uAdu59yz0ouzcuXievSgg///WA==}
     engines: {node: '>=18'}
 
-  nodemailer@8.0.11:
-    resolution: {integrity: sha512-nrO/pDAUKl+wXX+lx16tDLbnm0fW6sK/x8mgohaCpg+CdCEl482bD4tCuAZk2DyliruiNTIZxRCoWkDqJEnAiA==}
-    engines: {node: '>=6.0.0'}
+  nodemailer@10.6.4:
+    resolution: {integrity: sha512-uyC6SAynzDI8ANWhtOHb0crABGYgcCGXDLaavYYIH/NqL8upzRfAL/SW8LXPPx93JVFAqKMV6TFTPTc1HfRvxQ==}
+    engines: {node: '>=20.0.0'}
 
   nodemon@3.1.14:
     resolution: {integrity: sha512-jakjZi93UtB3jHMWsXL68FXSAosbLfY0In5gtKq3niLSkrWznrVBzXFNOEMJUfc9+Ke7SHWoAZsiMkNP3vq6Jw==}
@@ -12562,8 +12550,8 @@ packages:
     peerDependencies:
       react: '>=15'
 
-  react-router@8.5.0:
-    resolution: {integrity: sha512-9nEd/deifcTJIIcUaNIyQGkyXD0D6QVB9XD2O5GgHpP3xu3U5RXm87YQ8++Wn8JQWgMBM/5+PjWPM/7n7O7WHA==}
+  react-router@8.5.3:
+    resolution: {integrity: sha512-oPYDMFH4CFeJ8n2dKvKHPAByYQhEikuvUf6OruNMuxgrq2hvZn7jz0cO/IdFW//EH1a/Vcwi84v405B2Q/gxTw==}
     engines: {node: '>=22.22.0'}
     peerDependencies:
       '@types/react': '>=19.2.0'
@@ -12864,8 +12852,8 @@ packages:
       esbuild: '>=0.18.0'
       rollup: ^1.20.0 || ^2.0.0 || ^3.0.0 || ^4.0.0
 
-  rollup@4.65.1:
-    resolution: {integrity: sha512-HzD4IdphaPMvuAacnL/vtoq5B8FwqewKvxTtqYibWvP6VDyZ+UsTtlw5F8HIOIIpLQAkN2NOP/0sM3puo9xN/A==}
+  rollup@4.70.0:
+    resolution: {integrity: sha512-V1dVvJBzbdrXiSRLPhOYBEXsLRDFrRODkNsQSc7cK87XOAMStuDJySBaVmETdmzCHXvKaQ+8PeZ8fJ+bF3S4iw==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
@@ -19021,9 +19009,6 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@napi-rs/lzma-linux-x64-gnu@1.5.1':
-    optional: true
-
   '@napi-rs/wasm-runtime@1.0.7':
     dependencies:
       '@emnapi/core': 1.10.0
@@ -20890,107 +20875,110 @@ snapshots:
 
   '@rolldown/pluginutils@1.0.1': {}
 
-  '@rollup/plugin-node-resolve@15.3.1(rollup@4.65.1)':
+  '@rollup/plugin-node-resolve@15.3.1(rollup@4.70.0)':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.65.1)
+      '@rollup/pluginutils': 5.5.1(rollup@4.70.0)
       '@types/resolve': 1.20.2
       deepmerge: 4.3.1
       is-module: 1.0.0
       resolve: 1.22.13
     optionalDependencies:
-      rollup: 4.65.1
+      rollup: 4.70.0
 
-  '@rollup/plugin-node-resolve@16.0.3(rollup@4.65.1)':
+  '@rollup/plugin-node-resolve@16.0.3(rollup@4.70.0)':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.65.1)
+      '@rollup/pluginutils': 5.5.1(rollup@4.70.0)
       '@types/resolve': 1.20.2
       deepmerge: 4.3.1
       is-module: 1.0.0
       resolve: 1.22.13
     optionalDependencies:
-      rollup: 4.65.1
+      rollup: 4.70.0
 
-  '@rollup/pluginutils@5.5.1(rollup@4.65.1)':
+  '@rollup/pluginutils@5.5.1(rollup@4.70.0)':
     dependencies:
       '@types/estree': 1.0.9
       estree-walker: 2.0.2
       picomatch: 4.0.7
     optionalDependencies:
-      rollup: 4.65.1
+      rollup: 4.70.0
 
-  '@rollup/rollup-android-arm-eabi@4.65.1':
+  '@rollup/rollup-android-arm-eabi@4.70.0':
     optional: true
 
-  '@rollup/rollup-android-arm64@4.65.1':
+  '@rollup/rollup-android-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-darwin-arm64@4.65.1':
+  '@rollup/rollup-android-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-darwin-x64@4.65.1':
+  '@rollup/rollup-darwin-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-freebsd-arm64@4.65.1':
+  '@rollup/rollup-darwin-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-freebsd-x64@4.65.1':
+  '@rollup/rollup-freebsd-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm-gnueabihf@4.65.1':
+  '@rollup/rollup-freebsd-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm-musleabihf@4.65.1':
+  '@rollup/rollup-linux-arm-gnueabihf@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm64-gnu@4.65.1':
+  '@rollup/rollup-linux-arm-musleabihf@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-arm64-musl@4.65.1':
+  '@rollup/rollup-linux-arm64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-loong64-gnu@4.65.1':
+  '@rollup/rollup-linux-arm64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-loong64-musl@4.65.1':
+  '@rollup/rollup-linux-loong64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-ppc64-gnu@4.65.1':
+  '@rollup/rollup-linux-loong64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-ppc64-musl@4.65.1':
+  '@rollup/rollup-linux-ppc64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-riscv64-gnu@4.65.1':
+  '@rollup/rollup-linux-ppc64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-riscv64-musl@4.65.1':
+  '@rollup/rollup-linux-riscv64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-s390x-gnu@4.65.1':
+  '@rollup/rollup-linux-riscv64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-x64-gnu@4.65.1':
+  '@rollup/rollup-linux-s390x-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-linux-x64-musl@4.65.1':
+  '@rollup/rollup-linux-x64-gnu@4.70.0':
     optional: true
 
-  '@rollup/rollup-openbsd-x64@4.65.1':
+  '@rollup/rollup-linux-x64-musl@4.70.0':
     optional: true
 
-  '@rollup/rollup-openharmony-arm64@4.65.1':
+  '@rollup/rollup-openbsd-x64@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-arm64-msvc@4.65.1':
+  '@rollup/rollup-openharmony-arm64@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-ia32-msvc@4.65.1':
+  '@rollup/rollup-win32-arm64-msvc@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-x64-gnu@4.65.1':
+  '@rollup/rollup-win32-ia32-msvc@4.70.0':
     optional: true
 
-  '@rollup/rollup-win32-x64-msvc@4.65.1':
+  '@rollup/rollup-win32-x64-gnu@4.70.0':
+    optional: true
+
+  '@rollup/rollup-win32-x64-msvc@4.70.0':
     optional: true
 
   '@rspack/binding-darwin-arm64@1.7.12':
@@ -21050,23 +21038,43 @@ snapshots:
 
   '@sec-ant/readable-stream@0.4.1': {}
 
-  '@sendgrid/client@7.7.0(debug@4.4.3)':
+  '@sendgrid/client@8.1.6(debug@4.4.3)(supports-color@10.2.2)':
     dependencies:
-      '@sendgrid/helpers': 7.7.0
-      axios: 0.26.1(debug@4.4.3)
+      '@sendgrid/helpers': 8.0.0
+      axios: 1.21.1(debug@4.4.3)(supports-color@10.2.2)
     transitivePeerDependencies:
       - debug
+      - supports-color
+    optional: true
 
-  '@sendgrid/helpers@7.7.0':
+  '@sendgrid/client@8.1.6(debug@4.4.3)(supports-color@9.4.0)':
+    dependencies:
+      '@sendgrid/helpers': 8.0.0
+      axios: 1.21.1(debug@4.4.3)(supports-color@9.4.0)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@sendgrid/helpers@8.0.0':
     dependencies:
       deepmerge: 4.3.1
 
-  '@sendgrid/mail@7.7.0(debug@4.4.3)':
+  '@sendgrid/mail@8.1.6(debug@4.4.3)(supports-color@10.2.2)':
     dependencies:
-      '@sendgrid/client': 7.7.0(debug@4.4.3)
-      '@sendgrid/helpers': 7.7.0
+      '@sendgrid/client': 8.1.6(debug@4.4.3)(supports-color@10.2.2)
+      '@sendgrid/helpers': 8.0.0
     transitivePeerDependencies:
       - debug
+      - supports-color
+    optional: true
+
+  '@sendgrid/mail@8.1.6(debug@4.4.3)(supports-color@9.4.0)':
+    dependencies:
+      '@sendgrid/client': 8.1.6(debug@4.4.3)(supports-color@9.4.0)
+      '@sendgrid/helpers': 8.0.0
+    transitivePeerDependencies:
+      - debug
+      - supports-color
 
   '@shikijs/engine-oniguruma@3.23.0':
     dependencies:
@@ -21799,6 +21807,8 @@ snapshots:
     dependencies:
       '@types/estree': 1.0.9
 
+  '@types/estree@1.0.11': {}
+
   '@types/estree@1.0.9': {}
 
   '@types/express-serve-static-core@4.19.9':
@@ -21902,10 +21912,6 @@ snapshots:
   '@types/node@26.6.6':
     dependencies:
       undici-types: 8.9.0
-
-  '@types/nodemailer@8.0.2':
-    dependencies:
-      '@types/node': 26.6.6
 
   '@types/parse-json@4.0.2': {}
 
@@ -22322,18 +22328,18 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@wasp/client@file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.0)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)':
+  '@wasp/client@file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)':
     dependencies:
       '@types/react': 19.3.0
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react': 6.1.2(vite@8.4.0)
-      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
       '@wasp/vite-ssr': file:packages/vite-ssr(vite@8.4.0)
       dotenv: 16.6.1
       dotenv-expand: 12.0.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      react-router: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       typescript: 6.0.3
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
@@ -22348,7 +22354,7 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@wasp/sdk@file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@4.17.25)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
+  '@wasp/sdk@file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@4.17.25)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
     dependencies:
       '@prisma/client': 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
@@ -22363,7 +22369,7 @@ snapshots:
       prisma: 6.19.3(typescript@6.0.3)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
-      react-router: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson: 2.2.6
       typescript: 6.0.3
       zod: 4.6.7
@@ -22371,7 +22377,7 @@ snapshots:
       arctic: 1.9.2
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  '@wasp/sdk@file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
+  '@wasp/sdk@file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
     dependencies:
       '@prisma/client': 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
@@ -22386,7 +22392,7 @@ snapshots:
       prisma: 6.19.3(typescript@6.0.3)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
-      react-router: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson: 2.2.6
       typescript: 6.0.3
       zod: 4.6.7
@@ -22394,10 +22400,10 @@ snapshots:
       arctic: 1.9.2
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  '@wasp/server@file:packages/server(@prisma/client@6.19.3)(@rollup/plugin-node-resolve@16.0.3)(@types/cors@2.8.19)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.1.0)(helmet@6.2.0)(morgan@1.12.1)(nf3@0.4.2)(prisma@6.19.3)(rollup-plugin-esbuild@6.2.1)(rollup@4.65.1)(typescript@6.0.3)':
+  '@wasp/server@file:packages/server(@prisma/client@6.19.3)(@rollup/plugin-node-resolve@16.0.3)(@types/cors@2.8.19)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.1.0)(helmet@6.2.0)(morgan@1.12.1)(nf3@0.4.2)(prisma@6.19.3)(rollup-plugin-esbuild@6.2.1)(rollup@4.70.0)(typescript@6.0.3)':
     dependencies:
       '@prisma/client': 6.19.3(prisma@6.19.3)(typescript@6.0.3)
-      '@rollup/plugin-node-resolve': 16.0.3(rollup@4.65.1)
+      '@rollup/plugin-node-resolve': 16.0.3(rollup@4.70.0)
       '@types/cors': 2.8.19
       '@types/express': 5.0.6
       '@types/express-serve-static-core': 5.1.3
@@ -22410,8 +22416,8 @@ snapshots:
       morgan: 1.12.1(supports-color@10.2.2)
       nf3: 0.4.2
       prisma: 6.19.3(typescript@6.0.3)
-      rollup: 4.65.1
-      rollup-plugin-esbuild: 6.2.1(esbuild@0.28.2)(rollup@4.65.1)(supports-color@10.2.2)
+      rollup: 4.70.0
+      rollup-plugin-esbuild: 6.2.1(esbuild@0.28.2)(rollup@4.70.0)(supports-color@10.2.2)
       typescript: 6.0.3
 
   '@wasp/spec@file:packages/spec':
@@ -22451,14 +22457,14 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@wasp/test-utils@file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)':
+  '@wasp/test-utils@file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)':
     dependencies:
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@testing-library/react': 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
-      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
       msw: 3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.0)
       react: 19.3.1
-      react-router: 8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson: 2.2.6
       vitest: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@3.0.3)(vite@8.4.0)
     optionalDependencies:
@@ -22477,22 +22483,21 @@ snapshots:
       p-retry: 7.1.1
       semver: 7.8.5
 
-  '@wasp/wasp@file:packages/wasp(@sendgrid/mail@7.7.0)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@types/nodemailer@8.0.2)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@8.0.11)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)':
+  '@wasp/wasp@file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)':
     dependencies:
       '@wasp/cli': file:packages/cli(@types/node@26.6.6)(supports-color@10.2.2)
-      '@wasp/client': file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.0)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)
-      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
-      '@wasp/server': file:packages/server(@prisma/client@6.19.3)(@rollup/plugin-node-resolve@16.0.3)(@types/cors@2.8.19)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.1.0)(helmet@6.2.0)(morgan@1.12.1)(nf3@0.4.2)(prisma@6.19.3)(rollup-plugin-esbuild@6.2.1)(rollup@4.65.1)(typescript@6.0.3)
+      '@wasp/client': file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)
+      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/server': file:packages/server(@prisma/client@6.19.3)(@rollup/plugin-node-resolve@16.0.3)(@types/cors@2.8.19)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.1.0)(helmet@6.2.0)(morgan@1.12.1)(nf3@0.4.2)(prisma@6.19.3)(rollup-plugin-esbuild@6.2.1)(rollup@4.70.0)(typescript@6.0.3)
       '@wasp/spec': file:packages/spec
     optionalDependencies:
-      '@sendgrid/mail': 7.7.0(debug@4.4.3)
+      '@sendgrid/mail': 8.1.6(debug@4.4.3)(supports-color@10.2.2)
       '@socket.io/component-emitter': 4.0.0
-      '@types/nodemailer': 8.0.2
-      '@wasp/test-utils': file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.0)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
+      '@wasp/test-utils': file:packages/test-utils(@tanstack/react-query@4.42.2)(@testing-library/react@16.3.3)(@wasp/sdk@file:packages/sdk)(jsdom@30.1.3)(msw@3.0.3)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vitest@5.0.5)
       arctic: 1.9.2
       lucia: 3.2.2
       mailgun.js: 10.4.0(debug@4.4.3)(supports-color@10.2.2)
-      nodemailer: 8.0.11
+      nodemailer: 10.6.4
       pg-boss: 8.4.2
       resend: 6.38.0
       socket.io: 4.8.4(supports-color@10.2.2)
@@ -22793,12 +22798,6 @@ snapshots:
       picocolors: 1.1.1
       postcss: 8.5.31
       postcss-value-parser: 4.2.0
-
-  axios@0.26.1(debug@4.4.3):
-    dependencies:
-      follow-redirects: 1.16.1(debug@4.4.3)
-    transitivePeerDependencies:
-      - debug
 
   axios@1.21.1(debug@4.4.3)(supports-color@10.2.2):
     dependencies:
@@ -24923,9 +24922,9 @@ snapshots:
 
   flatted@3.4.4: {}
 
-  flowbite-datepicker@2.0.0(rollup@4.65.1):
+  flowbite-datepicker@2.0.0(rollup@4.70.0):
     dependencies:
-      '@rollup/plugin-node-resolve': 15.3.1(rollup@4.65.1)
+      '@rollup/plugin-node-resolve': 15.3.1(rollup@4.70.0)
       '@tailwindcss/postcss': 4.3.5
     transitivePeerDependencies:
       - rollup
@@ -24954,10 +24953,10 @@ snapshots:
       - '@emnapi/core'
       - '@emnapi/runtime'
 
-  flowbite@4.0.2(rollup@4.65.1):
+  flowbite@4.0.2(rollup@4.70.0):
     dependencies:
       '@popperjs/core': 2.11.8
-      flowbite-datepicker: 2.0.0(rollup@4.65.1)
+      flowbite-datepicker: 2.0.0(rollup@4.70.0)
       mini-svg-data-uri: 1.4.4
       postcss: 8.5.34
       tailwindcss: 4.3.5
@@ -24966,7 +24965,7 @@ snapshots:
 
   follow-redirects@1.16.1(debug@4.4.3):
     optionalDependencies:
-      debug: 4.4.3(supports-color@10.2.2)
+      debug: 4.4.3(supports-color@5.5.0)
 
   follow-redirects@1.16.3(debug@4.4.3):
     optionalDependencies:
@@ -27244,7 +27243,7 @@ snapshots:
 
   node-releases@2.0.59: {}
 
-  nodemailer@8.0.11: {}
+  nodemailer@10.6.4: {}
 
   nodemon@3.1.14:
     dependencies:
@@ -28494,7 +28493,7 @@ snapshots:
       tiny-invariant: 1.3.3
       tiny-warning: 1.0.3
 
-  react-router@8.5.0(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1):
+  react-router@8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1):
     dependencies:
       '@remix-run/route-pattern': 0.22.1
       cookie-es: 3.1.1
@@ -28953,58 +28952,58 @@ snapshots:
       '@rolldown/binding-win32-arm64-msvc': 1.3.4
       '@rolldown/binding-win32-x64-msvc': 1.3.4
 
-  rollup-plugin-esbuild@6.2.1(esbuild@0.28.2)(rollup@4.65.1)(supports-color@10.2.2):
+  rollup-plugin-esbuild@6.2.1(esbuild@0.28.2)(rollup@4.70.0)(supports-color@10.2.2):
     dependencies:
       debug: 4.4.3(supports-color@10.2.2)
       es-module-lexer: 1.7.0
       esbuild: 0.28.2
       get-tsconfig: 4.14.3
-      rollup: 4.65.1
+      rollup: 4.70.0
       unplugin-utils: 0.2.5
     transitivePeerDependencies:
       - supports-color
 
-  rollup-plugin-esbuild@6.2.1(esbuild@0.28.2)(rollup@4.65.1)(supports-color@9.4.0):
+  rollup-plugin-esbuild@6.2.1(esbuild@0.28.2)(rollup@4.70.0)(supports-color@9.4.0):
     dependencies:
       debug: 4.4.3(supports-color@9.4.0)
       es-module-lexer: 1.7.0
       esbuild: 0.28.2
       get-tsconfig: 4.14.3
-      rollup: 4.65.1
+      rollup: 4.70.0
       unplugin-utils: 0.2.5
     transitivePeerDependencies:
       - supports-color
 
-  rollup@4.65.1:
+  rollup@4.70.0:
     dependencies:
-      '@types/estree': 1.0.9
+      '@types/estree': 1.0.11
     optionalDependencies:
-      '@napi-rs/lzma-linux-x64-gnu': 1.5.1
-      '@rollup/rollup-android-arm-eabi': 4.65.1
-      '@rollup/rollup-android-arm64': 4.65.1
-      '@rollup/rollup-darwin-arm64': 4.65.1
-      '@rollup/rollup-darwin-x64': 4.65.1
-      '@rollup/rollup-freebsd-arm64': 4.65.1
-      '@rollup/rollup-freebsd-x64': 4.65.1
-      '@rollup/rollup-linux-arm-gnueabihf': 4.65.1
-      '@rollup/rollup-linux-arm-musleabihf': 4.65.1
-      '@rollup/rollup-linux-arm64-gnu': 4.65.1
-      '@rollup/rollup-linux-arm64-musl': 4.65.1
-      '@rollup/rollup-linux-loong64-gnu': 4.65.1
-      '@rollup/rollup-linux-loong64-musl': 4.65.1
-      '@rollup/rollup-linux-ppc64-gnu': 4.65.1
-      '@rollup/rollup-linux-ppc64-musl': 4.65.1
-      '@rollup/rollup-linux-riscv64-gnu': 4.65.1
-      '@rollup/rollup-linux-riscv64-musl': 4.65.1
-      '@rollup/rollup-linux-s390x-gnu': 4.65.1
-      '@rollup/rollup-linux-x64-gnu': 4.65.1
-      '@rollup/rollup-linux-x64-musl': 4.65.1
-      '@rollup/rollup-openbsd-x64': 4.65.1
-      '@rollup/rollup-openharmony-arm64': 4.65.1
-      '@rollup/rollup-win32-arm64-msvc': 4.65.1
-      '@rollup/rollup-win32-ia32-msvc': 4.65.1
-      '@rollup/rollup-win32-x64-gnu': 4.65.1
-      '@rollup/rollup-win32-x64-msvc': 4.65.1
+      '@rollup/rollup-android-arm-eabi': 4.70.0
+      '@rollup/rollup-android-arm64': 4.70.0
+      '@rollup/rollup-android-x64': 4.70.0
+      '@rollup/rollup-darwin-arm64': 4.70.0
+      '@rollup/rollup-darwin-x64': 4.70.0
+      '@rollup/rollup-freebsd-arm64': 4.70.0
+      '@rollup/rollup-freebsd-x64': 4.70.0
+      '@rollup/rollup-linux-arm-gnueabihf': 4.70.0
+      '@rollup/rollup-linux-arm-musleabihf': 4.70.0
+      '@rollup/rollup-linux-arm64-gnu': 4.70.0
+      '@rollup/rollup-linux-arm64-musl': 4.70.0
+      '@rollup/rollup-linux-loong64-gnu': 4.70.0
+      '@rollup/rollup-linux-loong64-musl': 4.70.0
+      '@rollup/rollup-linux-ppc64-gnu': 4.70.0
+      '@rollup/rollup-linux-ppc64-musl': 4.70.0
+      '@rollup/rollup-linux-riscv64-gnu': 4.70.0
+      '@rollup/rollup-linux-riscv64-musl': 4.70.0
+      '@rollup/rollup-linux-s390x-gnu': 4.70.0
+      '@rollup/rollup-linux-x64-gnu': 4.70.0
+      '@rollup/rollup-linux-x64-musl': 4.70.0
+      '@rollup/rollup-openbsd-x64': 4.70.0
+      '@rollup/rollup-openharmony-arm64': 4.70.0
+      '@rollup/rollup-win32-arm64-msvc': 4.70.0
+      '@rollup/rollup-win32-ia32-msvc': 4.70.0
+      '@rollup/rollup-win32-x64-gnu': 4.70.0
+      '@rollup/rollup-win32-x64-msvc': 4.70.0
       fsevents: 2.3.3
 
   roughjs@4.6.6:
