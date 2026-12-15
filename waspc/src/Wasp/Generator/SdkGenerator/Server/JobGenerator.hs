@@ -8,20 +8,20 @@ module Wasp.Generator.SdkGenerator.Server.JobGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromJust, fromMaybe)
 import StrongPath (Dir', File', Path, Path', Posix, Rel, Rel', castRel, parseRelFile, reldir, relfile, relfileP, (</>))
 import Wasp.AppSpec (AppSpec, getJobs)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.JSON as AS.JSON
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.JSON qualified as AS.JSON
 import Wasp.AppSpec.Job (Job, JobExecutor (PgBoss), jobExecutors)
-import qualified Wasp.AppSpec.Job as J
+import Wasp.AppSpec.Job qualified as J
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
@@ -30,8 +30,8 @@ import Wasp.Generator.SdkGenerator.Common
     mkTmplFdWithData,
     mkTmplFdWithDstAndData,
   )
-import qualified Wasp.JsImport as JI
-import qualified Wasp.SemanticVersion as SV
+import Wasp.JsImport qualified as JI
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util
 import Wasp.Util.Js (makeJsStringLiteral)
 

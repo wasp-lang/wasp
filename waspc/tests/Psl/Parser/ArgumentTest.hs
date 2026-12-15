@@ -1,8 +1,8 @@
 module Psl.Parser.ArgumentTest where
 
 import Test.Hspec
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Parser.Argument (argument)
 
 spec_parseArgumentPslPart :: Spec

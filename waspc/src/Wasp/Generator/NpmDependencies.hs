@@ -16,13 +16,13 @@ where
 
 import Data.Aeson
 import Data.List (intercalate, sort)
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Data.Maybe (isJust)
 import GHC.Generics
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Util (zipMaps)
 
 data NpmDepsForPackage = NpmDepsForPackage

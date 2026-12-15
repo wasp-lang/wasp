@@ -31,7 +31,7 @@ import Wasp.Cli.DevStatus.Handle
     recordServerStatus,
     withDevStatusHandle,
   )
-import qualified Wasp.Cli.DevStatus.Handle as Handle
+import Wasp.Cli.DevStatus.Handle qualified as Handle
 import Wasp.Cli.DevStatus.Urls (DevUrls, makeDevUrls)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 

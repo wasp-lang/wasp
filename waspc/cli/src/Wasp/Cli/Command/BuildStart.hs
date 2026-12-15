@@ -21,8 +21,8 @@ import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAv
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.ProjectRunConfig (showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import qualified Wasp.Job as Job
-import qualified Wasp.Message as Msg
+import Wasp.Job qualified as Job
+import Wasp.Message qualified as Msg
 import Wasp.Util (checkExitSuccess)
 
 buildStart :: Arguments -> Command ()

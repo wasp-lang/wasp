@@ -32,8 +32,8 @@ import Text.Megaparsec
     (<?>),
     (<|>),
   )
-import qualified Text.Megaparsec.Char as C
-import qualified Text.Megaparsec.Char.Lexer as L
+import Text.Megaparsec.Char qualified as C
+import Text.Megaparsec.Char.Lexer qualified as L
 
 type Parser = Parsec Void SourceCode
 

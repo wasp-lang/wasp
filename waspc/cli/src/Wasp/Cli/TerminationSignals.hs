@@ -8,7 +8,7 @@ where
 #if !defined(mingw32_HOST_OS)
 import Control.Concurrent (myThreadId, throwTo)
 import Control.Exception (AsyncException (UserInterrupt))
-import qualified System.Posix.Signals as Signals
+import System.Posix.Signals qualified as Signals
 #endif
 
 -- | Makes SIGTERM and SIGHUP stop Wasp the same way SIGINT (Ctrl+C) does: by

@@ -13,11 +13,11 @@ module Wasp.Generator.Common
 where
 
 import Data.Aeson (KeyValue ((.=)), object)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.List (intercalate)
 import Data.Maybe (fromJust)
 import StrongPath (Dir, File, Path, Posix, Rel, reldir)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.Types (Path')
 import System.FilePath (splitExtension)
 import Wasp.Generator.Templates (TemplatesDir)

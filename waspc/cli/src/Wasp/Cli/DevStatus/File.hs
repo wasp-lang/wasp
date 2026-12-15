@@ -8,13 +8,13 @@ module Wasp.Cli.DevStatus.File
 where
 
 import Control.Exception (IOException, try)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as Directory
+import StrongPath qualified as SP
+import System.Directory qualified as Directory
 import Wasp.Cli.DevStatus.Data (DevStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.

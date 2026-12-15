@@ -16,7 +16,7 @@ import Control.Monad.Catch (MonadMask, bracket_)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.DevStatus.Data (DevStatus, makeInitialDevStatus)
-import qualified Wasp.Cli.DevStatus.Data as Data
+import Wasp.Cli.DevStatus.Data qualified as Data
 import Wasp.Cli.DevStatus.File
   ( readDevStatusFile,
     removeDevStatusFile,
@@ -26,7 +26,7 @@ import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus)
 import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
-import qualified Wasp.Cli.ProjectLock.Handle as ProjectLock.Handle
+import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus)
 import Wasp.Project.Common (WaspProjectDir)

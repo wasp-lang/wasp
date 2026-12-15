@@ -4,31 +4,31 @@ module Wasp.Cli.Command.Db.Seed
   )
 where
 
-import qualified Control.Monad.Except as E
+import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty ((:|)))
-import qualified Data.List.NonEmpty as NE
-import qualified Options.Applicative as Opt
+import Data.List.NonEmpty qualified as NE
+import Options.Applicative qualified as Opt
 import StrongPath ((</>))
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
-import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter)
 import Wasp.Generator.DbGenerator.Operations (dbSeed)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady, SdkReady, UserCodeTypeChecked))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
 -- | Seed functions import the SDK.--

@@ -4,10 +4,10 @@ module Wasp.Generator.TypeAugmentationGenerator.Spec
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath (Dir, File', Path', Rel, castRel, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec, getEntities)
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.Common (GeneratedAppDir, makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)
 import Wasp.Generator.Monad (Generator)

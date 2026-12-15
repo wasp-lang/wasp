@@ -7,7 +7,7 @@ module Wasp.Psl.Parser.ConfigBlock
 where
 
 import Text.Megaparsec (choice, many, try)
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Parser.Argument (expression)
 import Wasp.Psl.Parser.Common
   ( Parser,
