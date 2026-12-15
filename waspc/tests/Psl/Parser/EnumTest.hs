@@ -1,14 +1,14 @@
 module Psl.Parser.EnumTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Enum as Psl.Enum
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Parser.Enum as Psl.Parser
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Enum qualified as Psl.Enum
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Parser.Enum qualified as Psl.Parser
 
 spec_parsePslEnum :: Spec
 spec_parsePslEnum = do

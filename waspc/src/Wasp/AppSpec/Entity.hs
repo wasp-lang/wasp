@@ -7,7 +7,6 @@ module Wasp.AppSpec.Entity
     getFields,
     getPslModelBody,
     getIdField,
-    getIdBlockAttribute,
   )
 where
 
@@ -15,15 +14,14 @@ import Data.Aeson (FromJSON (parseJSON), ToJSON (toJSON), object, (.=))
 import Data.Data (Data)
 import Data.List (intercalate)
 import Wasp.AppSpec.Core.Decl (Decl)
-import qualified Wasp.AppSpec.Core.Decl as Decl
+import Wasp.AppSpec.Core.Decl qualified as Decl
 import Wasp.AppSpec.Core.IsDecl (IsDecl (..))
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Generator.Model (generateModelFieldTypeAndModifiers)
-import Wasp.Psl.Util (findIdBlockAttribute, findIdField, getModelFields)
+import Wasp.Psl.Util (findIdField, getModelFields)
 
 newtype Entity = Entity
   { pslModel :: Psl.Model.Model
@@ -79,6 +77,3 @@ getPslModelBody = Psl.Model.getBody . pslModel
 
 getIdField :: Entity -> Maybe Psl.Model.Field
 getIdField = findIdField . getPslModelBody
-
-getIdBlockAttribute :: Entity -> Maybe Psl.Attribute.Attribute
-getIdBlockAttribute = findIdBlockAttribute . getPslModelBody

@@ -8,12 +8,12 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Maybe (fromJust)
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesFileExist, doesPathExist, getCurrentDirectory)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Wasp.Cli.Command (Requirable (checkRequirement), singleProblemError)
 import Wasp.Project.Common (WaspProjectDir)
-import qualified Wasp.Project.Common as Project.Common
+import Wasp.Project.Common qualified as Project.Common
 
 -- | Require a Wasp project to exist near the current directory. Get the
 -- project directory by pattern matching on the result of 'Wasp.Cli.Command.require':

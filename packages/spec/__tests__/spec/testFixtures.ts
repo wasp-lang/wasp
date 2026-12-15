@@ -49,7 +49,6 @@ export function getApp(scope: ConfigScope): WaspSpec.App {
           getRoute("full"),
           getQuery("full"),
           getJob("full"),
-          getCrud("full"),
           getEmailVerifyRoute(),
           getPasswordResetRoute(),
         ],
@@ -187,79 +186,6 @@ export function getJob(scope: ConfigScope): Config<WaspSpec.Job> {
         entities: ["Task"],
         performExecutorOptions: { pgBoss: { jobOptions: { attempts: 3 } } },
       });
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrud<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.Crud>;
-export function getCrud(scope: ConfigScope): Config<WaspSpec.Crud> {
-  // NOTE: Unlike the other Spec Elements, this fixture builds the object literally
-  // instead of calling the `crud()` constructor. `crud()` returns the public
-  // `Crud` type, whose `operations: CrudOperations` (all fields optional)
-  // satisfies neither `MinimalConfig<Crud>` (operations collapse to an empty
-  // object) nor `FullConfig<Crud>` (operations become fully required). Building
-  // the literal lets us keep the public type narrow, which is simpler for
-  // consumers.
-
-  switch (scope) {
-    case "minimal":
-      return {
-        kind: "crud",
-        name: "minimalCrud",
-        entity: "Task",
-        operations: getCrudOperations("minimal"),
-      } satisfies MinimalConfig<WaspSpec.Crud>;
-    case "full":
-      return {
-        kind: "crud",
-        name: "fullCrud",
-        entity: "Task",
-        operations: getCrudOperations("full"),
-      } satisfies FullConfig<WaspSpec.Crud>;
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrudOperations<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.CrudOperations>;
-export function getCrudOperations(
-  scope: ConfigScope,
-): Config<WaspSpec.CrudOperations> {
-  switch (scope) {
-    case "minimal":
-      return {} satisfies MinimalConfig<WaspSpec.CrudOperations>;
-    case "full":
-      return {
-        get: getCrudOperationOptions("full"),
-        getAll: getCrudOperationOptions("full"),
-        create: getCrudOperationOptions("full"),
-        update: getCrudOperationOptions("full"),
-        delete: getCrudOperationOptions("full"),
-      } satisfies FullConfig<WaspSpec.CrudOperations>;
-    default:
-      assertUnreachable(scope);
-  }
-}
-
-export function getCrudOperationOptions<Scope extends ConfigScope>(
-  scope: Scope,
-): ConfigFor<Scope, WaspSpec.CrudOperationOptions>;
-export function getCrudOperationOptions(
-  scope: ConfigScope,
-): Config<WaspSpec.CrudOperationOptions> {
-  switch (scope) {
-    case "minimal":
-      return {} satisfies MinimalConfig<WaspSpec.CrudOperationOptions>;
-    case "full":
-      return {
-        isPublic: true,
-        overrideFn: getRefObject("full", "named"),
-      } satisfies FullConfig<WaspSpec.CrudOperationOptions>;
     default:
       assertUnreachable(scope);
   }

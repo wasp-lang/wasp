@@ -1,13 +1,13 @@
 module Wasp.Generator.AuthProviders where
 
 import Data.Aeson (KeyValue ((.=)), object)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.Generator.AuthProviders.Common (makeProviderId)
-import qualified Wasp.Generator.AuthProviders.Email as E
-import qualified Wasp.Generator.AuthProviders.OAuth as OA
-import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UP
+import Wasp.Generator.AuthProviders.Email qualified as E
+import Wasp.Generator.AuthProviders.OAuth qualified as OA
+import Wasp.Generator.AuthProviders.UsernameAndPassword qualified as UP
 
 googleAuthProvider :: OA.OAuthAuthProvider
 googleAuthProvider =

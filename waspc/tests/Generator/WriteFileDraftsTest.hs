@@ -5,11 +5,11 @@ module Generator.WriteFileDraftsTest where
 import Data.Bifunctor (Bifunctor (first))
 import Data.Maybe (fromJust)
 import Data.Text (pack)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec (Spec, anyErrorCall, describe, it, shouldBe, shouldMatchList, shouldReturn, shouldThrow)
 import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writable (getDstPath))
 import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft)
-import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
+import Wasp.Generator.FileDraft.TextFileDraft qualified as TextFD
 import Wasp.Generator.WriteFileDrafts
   ( assertDstPathsAreUnique,
     fileDraftsToWriteAndFilesToDelete,
