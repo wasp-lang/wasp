@@ -20,7 +20,7 @@ import Data.Maybe (maybeToList)
 import Data.Text (Text)
 import StrongPath (Abs, Dir, Path')
 import Wasp.AppSpec qualified as AS
-import Wasp.CompileOptions (CompileOptions (sendMessage, setupGoals, writeJobOutput))
+import Wasp.CompileOptions (CompileOptions (reporter, setupGoals, writeJobOutput))
 import Wasp.Generator qualified as Generator
 import Wasp.Generator.DbGenerator qualified as DbGenerator
 import Wasp.Generator.DockerGenerator qualified as DockerGenerator
@@ -71,7 +71,7 @@ generateCode ::
   IO CompileResult
 generateCode appSpec outDir options = do
   (generatorWarnings, generatorErrors, changedGeneratedAppPaths) <-
-    Generator.writeWebAppCode appSpec outDir options.sendMessage options.writeJobOutput options.setupGoals
+    Generator.writeWebAppCode appSpec outDir options.reporter options.writeJobOutput options.setupGoals
   return
     CompileResult
       { compileWarnings = show <$> generatorWarnings,
