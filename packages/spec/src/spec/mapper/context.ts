@@ -115,7 +115,6 @@ const declTypeDisplayNames: Record<AppSpec.Decl["declType"], string> = {
   Api: "API",
   ApiNamespace: "API namespace",
   Job: "job",
-  Crud: "CRUD",
 };
 
 function showDecl(decl: AppSpec.Decl) {

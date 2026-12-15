@@ -4,12 +4,12 @@ module Wasp.Psl.Generator.Schema
   )
 where
 
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
-import qualified Wasp.Psl.Ast.Enum as Psl.Enum
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.Type as Psl.Type
-import qualified Wasp.Psl.Ast.View as Psl.View
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
+import Wasp.Psl.Ast.Enum qualified as Psl.Enum
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.Type qualified as Psl.Type
+import Wasp.Psl.Ast.View qualified as Psl.View
 import Wasp.Psl.Generator.Common (PslSource)
 import Wasp.Psl.Generator.ConfigBlock (generateConfigBlockKeyValuePairs)
 import Wasp.Psl.Generator.Enum (generateEnumBody)

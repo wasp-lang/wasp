@@ -3,7 +3,7 @@ module Wasp.Psl.Generator.ConfigBlock
   )
 where
 
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Generator.Argument (generateExpression)
 import Wasp.Psl.Generator.Common (PslSource)
 

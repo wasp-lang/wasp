@@ -4,7 +4,7 @@ module Wasp.Cli.Command.CreateNewProject.ArgumentsParser
   )
 where
 
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 
 data NewProjectArgs = NewProjectArgs

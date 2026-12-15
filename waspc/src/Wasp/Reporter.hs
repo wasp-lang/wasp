@@ -5,7 +5,7 @@ module Wasp.Reporter
 where
 
 import Control.Monad.IO.Class (MonadIO, liftIO)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 
 -- | How Wasp says things to the user.
 newtype Reporter = Reporter

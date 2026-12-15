@@ -3,7 +3,7 @@ module Wasp.Cli.Console.Internal.TerminalReporterTest where
 import Test.Hspec
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
 import Wasp.Cli.Console.Internal.TerminalReporter (renderMessage)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util.TextStyle (styleCode)
 
 spec_renderMessage :: Spec

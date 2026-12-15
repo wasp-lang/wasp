@@ -4,7 +4,7 @@ module Wasp.Psl.Generator.Attribute
 where
 
 import Data.List (intercalate)
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Generator.Argument (generateArgument)
 import Wasp.Psl.Generator.Common (PslSource)
 
