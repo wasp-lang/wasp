@@ -105,7 +105,8 @@ export const getTask: GetTask<Pick<Task, "id">, Task | null> = async (
 };
 
 // create
-type CreateTaskInput = Pick<Task, "description" | "isDone">;
+type CreateTaskInput = Pick<Task, "description"> &
+  Partial<Pick<Task, "isDone">>;
 
 export const createTask: CreateTask<CreateTaskInput, Task> = async (
   args,
@@ -117,7 +118,7 @@ export const createTask: CreateTask<CreateTaskInput, Task> = async (
   return context.entities.Task.create({
     data: {
       description: args.description,
-      isDone: args.isDone,
+      ...(args.isDone !== undefined && { isDone: args.isDone }),
       user: { connect: { id: context.user.id } },
     },
   });
@@ -135,7 +136,10 @@ export const updateTask: UpdateTask<UpdateTaskInput, Task> = async (
   }
   return context.entities.Task.update({
     where: { id: args.id, user: { id: context.user.id } },
-    data: { description: args.description, isDone: args.isDone },
+    data: {
+      ...(args.description !== undefined && { description: args.description }),
+      ...(args.isDone !== undefined && { isDone: args.isDone }),
+    },
   });
 };
 
