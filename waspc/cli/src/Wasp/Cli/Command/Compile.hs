@@ -90,8 +90,7 @@ compileWithOptions options = do
         Right appSpec -> return (warnings, appSpec)
         Left compileErrors -> do
           console <- getConsole
-          liftIO $ reportErrorsIfAny console.reporter errors
-          liftIO $ reportWarningsIfAny console.reporter warnings
+          liftIO $ reportCompilationResult console.reporter (warnings, errors)
           throwError
             $ CommandError "Compilation of wasp project failed"
             $ show (length compileErrors) ++ " errors found"
