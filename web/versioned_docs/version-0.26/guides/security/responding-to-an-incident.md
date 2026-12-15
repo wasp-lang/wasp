@@ -1,7 +1,7 @@
 ---
-title: "Responding to a security incident: contain, investigate, and clean up your Wasp app"
+title: Responding to a security incident
 sidebar_label: Responding to an incident
-description: What to do when your Wasp app might be compromised. Patch, preserve evidence, revoke sessions for affected accounts, find logins an attacker left behind, check logs, and rotate secrets.
+description: How to stop an attack on your Wasp app, revoke sessions, check for unauthorized logins, and find out what changed.
 comments: true
 ---
 
@@ -11,68 +11,44 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.26" }} />
 
-This guide walks you through what to do when your Wasp app might have been compromised: a vulnerability affected your app, whether in Wasp, a dependency, or your own code, or you've noticed activity you can't explain.
+If you suspect someone broke into your Wasp app, **[stop the attack](#stop-the-attack) and [save the evidence](#preserve-evidence) before you delete anything**.
 
-:::tip Coming from a Wasp security bulletin?
-Follow the bulletin's steps to patch your app first. The bulletin also tells you which accounts, routes, and tables to focus on in the steps below.
-:::
-
-Go through the steps in order:
-
-1. [Stop the attack](#stop-the-attack)
-2. [Preserve evidence](#preserve-evidence)
-3. [Find the affected accounts](#find-the-affected-accounts)
-4. [Revoke sessions](#revoke-sessions)
-5. [Remove what the attacker left behind](#remove-what-the-attacker-left-behind)
-6. [Find out what the attacker did](#find-out-what-the-attacker-did)
-7. [Rotate secrets](#rotate-secrets)
-8. [Tell your users](#tell-your-users)
-9. [Prevent it from happening again](#prevent-it-from-happening-again)
-
-Most steps need a SQL shell on your production database. If you don't know how to open one, follow [Connect to your production database](../deployment/database/connect-to-production.md) first, and read its advice on [changing data safely](../deployment/database/connect-to-production.md#change-data-safely).
-
-## How Wasp stores logins
-
-When you use [Wasp auth](../../features/auth/overview.md), Wasp stores logins in the `Auth`, `AuthIdentity`, and `Session` tables, next to your `User` table. You'll query them in the steps below, so read [Auth entities](../../features/auth/entities.md#entities-explained) to learn how they relate.
-
-In the queries, write user IDs as numbers if your `User` entity's ID is an `Int`, or in single quotes (`'<user-id>'`) if it's a `String`.
+Then [find the affected accounts](#find-the-affected-accounts), [revoke their sessions](#revoke-sessions), and [remove any other access](#remove-what-the-attacker-left-behind).
 
 ## 1. Stop the attack {#stop-the-attack}
 
-Close the hole before anything else: update to a patched version or apply the workaround, deploy, and confirm the new version is live in production. The steps below only help once the vulnerability is closed. For example, if you revoke sessions while the vulnerable code is still running, the attacker can log right back in.
+Deploy the patch or workaround and confirm it's live in production. If you're following a Wasp security bulletin, use its instructions. If you can't stop the attack yet, disable the affected feature or take the app offline.
 
-If you can't patch yet and you think the vulnerability is being exploited, consider turning off the affected feature, or taking the app offline, until you can.
+[Rotate exposed secrets](#rotate-secrets) right away. [Check notification deadlines](#tell-your-users) as soon as you suspect personal data was exposed.
 
 ## 2. Preserve evidence {#preserve-evidence}
 
-Cleaning up removes the records that tell you what happened. Before you delete or change anything:
-
-- **Back up your database.** Take a snapshot with your provider, or use `pg_dump` (see [Change data safely](../deployment/database/connect-to-production.md#change-data-safely)).
-- **Export your logs.** Many hosting platforms keep logs only for a few days, or only the latest lines. Export your server logs, and your platform's request logs if it has them, before they expire.
-- **Start a timeline.** Write down when the vulnerable version was first deployed, when you patched it, and each thing you do from now on, with times.
+- [Back up your database](../deployment/database/connect-to-production.md#change-data-safely) before changing any rows.
+- Export server logs and any request or database logs you have. Save them before they expire. Restrict access to the backup and logs.
+- Record when you deployed the vulnerable version, when you patched it, and when you took each cleanup step. Use the same time zone throughout.
 
 ## 3. Find the affected accounts {#find-the-affected-accounts}
 
-Work out which accounts the attacker might have used. Depending on the vulnerability, that might be:
+Include every account the attacker could have used, not just the ones you saw in the logs. For example, a leaked password might put one account at risk, while leaked database credentials could put all accounts at risk.
 
-- **Specific accounts.** For example, an account whose password leaked, or a vulnerability that only exposes some accounts. Focus on these accounts in the rest of this guide.
-- **Any account.** For example, a vulnerability in your login flow, or leaked database credentials. Treat every account as possibly affected, and use the [logs and the database](#find-out-what-the-attacker-did) to narrow it down.
+Use each account's permissions to decide what to check:
 
-Then, for each affected account, **list what it can do in your app**. The attacker could do anything the account can do, so this list tells you where to look later. Ask yourself:
+- Could it manage users? Check for new admins, invitations, role changes, and password resets. Include any accounts the attacker could take over this way.
+- Could it read or change other users' data? Check for exports, deletions, and changes of ownership. Even one compromised admin account can expose everyone's data.
+- Could it send email, issue refunds, or spend money? Check those services' records for activity the owner doesn't recognize.
 
-- Is it an admin, or does it have other roles or permissions?
-- Can it read or change other users' data?
-- Can it create users, invite people, or change roles?
-- Can it send emails or messages, issue refunds, or spend money (for example, on AI or third-party APIs)?
-- Can it create API keys, webhooks, or other credentials?
-
-An admin account with access to everyone's data means every user might be affected.
+If your app doesn't use Wasp auth, skip the Wasp SQL examples. Check [your own tables](#your-own-tables) and [logs](#find-out-what-the-attacker-did) for changes to your data.
 
 ## 4. Revoke sessions {#revoke-sessions}
 
-Wasp stores sessions in the database, so deleting a session logs that device out immediately.
+Patching doesn't end existing sessions. If the bulletin calls for a full logout or you can't narrow down which accounts were at risk, log out everyone. Otherwise, **log out only the affected users**.
 
-Before you delete them, look at the sessions for evidence. If the attacker could write to your database, for example through a bug in your code or leaked database credentials, the sessions they created might not look like the ones Wasp creates. Wasp generates session IDs of 40 lowercase letters and digits, and sets them to expire at most 30 days from their last use. Sessions that don't fit were almost certainly not created by Wasp:
+[Connect to your production database](../deployment/database/connect-to-production.md). Before each `DELETE`, [preview the rows and use a transaction](../deployment/database/connect-to-production.md#change-data-safely).
+
+<details>
+<summary>If the attacker could write to the database, check for unusual sessions before deleting them</summary>
+
+This PostgreSQL query flags sessions whose expiration date or ID format doesn't match Wasp 0.26's defaults:
 
 ```sql
 SELECT a."userId", s."expiresAt"
@@ -82,37 +58,36 @@ WHERE s."expiresAt" > now() + interval '30 days'
    OR s."id" !~ '^[a-z2-7]{40}$';
 ```
 
-An attacker can make their sessions look normal, so an empty result doesn't mean nothing happened.
+Investigate the accounts it returns. An empty result doesn't rule out a compromise.
 
-If you know which accounts were affected, **log out only those accounts**. This doesn't bother your other users:
+</details>
+
+### Log out specific users
+
+In Wasp's [auth tables](../../features/auth/entities.md#entities-explained), `Session.userId` points to `Auth.id`. Use `Auth.userId` to match your app's user IDs. Replace the placeholders with numbers (e.g. `42`) or single-quoted strings (e.g. `'abc'`), depending on your ID type.
 
 ```sql
--- Session."userId" holds the Auth row's ID, not the user's ID.
 DELETE FROM "Session"
 WHERE "userId" IN (
   SELECT "id" FROM "Auth" WHERE "userId" IN (<user-id-1>, <user-id-2>)
 );
 ```
 
-If any account might be affected and you can't narrow it down, **log out everyone**:
+### Log out everyone
+
+This ends all Wasp sessions. Every user will need to log in again.
 
 ```sql
 DELETE FROM "Session";
 ```
 
-Every user has to log in again, but nothing else is lost.
-
-:::caution Logging out isn't enough
-Revoking sessions only ends logins that already happened. If the attacker added a way to log in, changed an account's credentials, or created their own accounts, they can still get in. Check for those in the next step.
-:::
-
 ## 5. Remove what the attacker left behind {#remove-what-the-attacker-left-behind}
+
+An attacker who added a login or changed a password can sign back in. After you remove that access, [revoke the affected accounts' sessions](#revoke-sessions) again to end any new logins.
 
 ### Extra login identities
 
-Each row in `AuthIdentity` is a way to log in. If the attacker added one to an account, such as a username and password they chose, they can log in as that user whenever they want, even after you revoke its sessions.
-
-Wasp's built-in signup gives each user [a single login identity](../../features/auth/entities.md#entities-explained), so unless your own code adds more, **any account with more than one identity is suspicious**. List them:
+Wasp's built-in signup creates one `AuthIdentity` per user. Each identity is a way to sign in. Check accounts with more than one, such as a user who signed up with Google but now has a `username` identity too:
 
 ```sql
 SELECT a."userId", i."providerName", i."providerUserId"
@@ -124,89 +99,75 @@ WHERE i."authId" IN (
 ORDER BY a."userId";
 ```
 
-For each account, the identity the user signed up with is legitimate, and the others most likely belong to the attacker. For example, a `username` identity on an account that signed up with Google. Delete the attacker's identity, and then [revoke that account's sessions](#revoke-sessions) again, since the attacker might have used it to log in:
+Compare the results with signup records or a backup from before the incident. Your own code may have added identities. Delete only identities you've confirmed don't belong to the user:
 
 ```sql
 DELETE FROM "AuthIdentity"
 WHERE "providerName" = '<provider-name>' AND "providerUserId" = '<provider-user-id>';
 ```
 
-Also look at the affected accounts' own identities. If the attacker could change them, an email identity might now have the attacker's email address, which lets them reset the password. If you also store the user's email in your `User` table, compare the two.
+### Changed login details
+
+Even an account with one identity can be compromised. For email logins, compare `AuthIdentity.providerUserId` with a trusted record of the user's email address from before the incident. Restore any address the attacker changed. If the password might have changed, confirm the owner controls the address before sending a password reset link.
 
 ### Accounts the attacker created
 
-If the attacker could create users by writing to your database, those accounts didn't go through your signup, which has some consequences:
+Review new accounts from the time your app was vulnerable, starting with admins. If your `User` entity has a `createdAt` field, use it to narrow the search.
 
-- **None of your [auth hooks](../../features/auth/hooks.md) ran for them.** Whatever your hooks always do on signup is missing for these accounts: a welcome email that was never sent, a customer record in your payment provider, default settings, an onboarding row. Accounts missing what your hooks always create almost certainly didn't sign up normally.
-- **They skipped email verification, but might look verified.** The attacker chose every field, so the account might be marked as verified even though no email was ever sent. Don't trust that flag for these accounts.
-- **They might have privileges you never gave them.** The attacker could set any field on the user, such as an `isAdmin` flag or a role. Look for these accounts first.
+Users created directly in the database bypass [signup hooks](../../features/auth/hooks.md) and email verification. Check for records your hooks normally create, like a billing customer or an onboarding row. For email signups, check your email logs for a verification message instead of relying on the account's verified flag. A missing record is a reason to investigate, not proof.
 
-To find them, look at users created while your app was vulnerable, if your `User` entity has a `createdAt` field, and compare them with your real signups: signup emails your email provider sent, new customers in your payment provider, or signup events in your analytics.
+Block access to accounts you confirm the attacker created. Before deleting one, check what it owns. Wasp deletes the user's `Auth`, `AuthIdentity`, and `Session` rows along with the user. Your own relations determine what happens to other records.
 
-Deleting a user also deletes its `Auth`, `AuthIdentity`, and `Session` rows. Check first what else the user owns in your own tables: depending on your relations, deleting it either deletes those records too or fails.
+### Your own tables {#your-own-tables}
 
-### Privileges and credentials in your own tables
-
-Check that the affected accounts still have only the access you gave them. Look for:
-
-- Changed roles, permissions, or admin flags.
-- API keys, access tokens, or webhooks the attacker could have created.
-- Changed contact details, payout details, or notification settings that send data or money somewhere else.
+- Undo unauthorized role changes and revoke API keys or access tokens the attacker created.
+- Remove unauthorized webhooks and restore changed contact or payout details.
+- Compare missing or reassigned records with a backup from before the incident. Restore the affected records without overwriting unrelated changes.
 
 ## 6. Find out what the attacker did {#find-out-what-the-attacker-did}
 
 ### Server logs
 
-Wasp's server logs one line per request, with its method, path, status code, and response time:
+Wasp's default request logger shows the method, URL, status code, and response time, but not the user ID:
 
 ```
 POST /auth/email/login 200 51.245 ms - 52
 ```
 
-Wasp doesn't log which user made each request, but your hosting platform adds a timestamp to each line, and many platforms also keep request logs with the client's IP address and user agent. Search them for requests to the routes named in the bulletin, or to your app's sensitive routes, and look for:
-
-- Requests that succeeded (`2xx`) when they should have failed.
-- Bursts of requests, or requests at unusual times.
-- IP addresses or user agents that don't match your users.
+Search for requests to the routes in the bulletin or to sensitive routes in your app. Look for unexpected successes (`2xx`), bursts of requests, or activity outside normal hours. If your host records timestamps, IP addresses, or user agents, use them to group related requests.
 
 ### Requests and database changes
 
-Compare when things were requested with when things changed in your database. Use `createdAt` and `updatedAt` fields if your entities have them. A change with no matching request is a strong sign of abuse. For example:
+Match request times to `createdAt` and `updatedAt` values where your entities have them. For example, if a new user appeared right after a request that shouldn't create users, look for a signup request (`/auth/email/signup`, `/auth/username/signup`) or a social login callback around the same time.
 
-- A new user that appeared without a request to a signup route (`/auth/email/signup`, `/auth/username/signup`, or a social login callback), right after a request to a route that shouldn't create users.
-- Records changed by an affected account at times its real owner says they weren't using the app.
+If there's no matching request, check for gaps in your logs, background jobs, or imports before attributing the change to an attacker. Don't rely on [auth hook](../../features/auth/hooks.md) logs alone: they won't show activity that bypassed the hooks.
 
 ### Database query logs
 
-Wasp doesn't log database queries by default, but your database provider might, especially for slow queries. The [`pg_stat_statements`](https://www.postgresql.org/docs/current/pgstatstatements.html) extension, which many providers enable, also keeps statistics for each kind of query your database ran. Look for queries your app doesn't normally make, such as writes to the `Auth`, `AuthIdentity`, or `Session` tables from outside login and signup, or queries missing a filter your code always adds.
+Wasp doesn't log database queries by default. If you have query logs, look for writes to `Auth`, `AuthIdentity`, or `Session` that your app wouldn't normally make during those requests. Check for queries missing a filter your code normally adds, such as a user ID.
 
 ### Third-party services
 
-The affected accounts might reach beyond your database. Depending on what they could do, check your payment provider (refunds, subscription changes), your email provider (emails sent from your domain), your AI or API providers (usage spikes), and your file storage (downloads).
+Compare the same time window with your providers' records. Look for refunds, emails, file downloads, or spikes in API usage that match the suspicious requests.
 
 ## 7. Rotate secrets {#rotate-secrets}
 
-Rotate your secrets if the attacker might have read them. For example, if they could run code on your server, read your environment variables or files, or used an account that can see your app's configuration.
+If the attacker could read your server's environment variables, files, or configuration, replace the secrets they could access. Check `DATABASE_URL`, social login secrets like `GOOGLE_CLIENT_SECRET`, and API keys for services your app uses.
 
-For each secret, create a new one at its provider, update your server's environment variables, redeploy, and then revoke the old one:
+For each provider, replace the credential, update your [server environment variables](../../advanced/env-vars.md), and redeploy. Make sure the old credential no longer works.
 
-- **`JWT_SECRET`**. Wasp uses it to sign email verification links, password reset links, and social login codes. Changing it makes all links sent before the change stop working, so users have to request new ones. It doesn't log anyone out: sessions are stored in the database, so [revoke them](#revoke-sessions) separately.
-- **Database credentials** in `DATABASE_URL`.
-- **Social login secrets**, like `GOOGLE_CLIENT_SECRET`.
-- **Other API keys**: your email provider, payment provider, AI provider, file storage, and so on.
-
-See [Env variables](../../advanced/env-vars.md) for the full list of variables Wasp uses.
+If `JWT_SECRET` was exposed, generate a new value and redeploy. This invalidates outstanding email verification links, password reset links, and social login codes. Users will need to request new links or restart social login. **Changing `JWT_SECRET` doesn't log anyone out.** [Revoke sessions](#revoke-sessions) separately.
 
 ## 8. Tell your users {#tell-your-users}
 
-If accounts were accessed or personal data was exposed, tell the affected users what happened, which of their data was involved, what you've done about it, and what they should do, such as resetting their password or watching out for phishing emails.
+If personal data might be involved, check who you must notify and by when. For example, the [EU's data breach guidance](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en) explains when the 72-hour deadline for notifying a data protection authority applies.
 
-Depending on where you and your users are, and what data was involved, you might also be legally required to notify a regulator or your users within a deadline. For example, the EU's GDPR requires notifying your data protection authority within 72 hours of becoming aware of a breach. Check what applies to you.
+Tell affected users what happened, which data was involved, what you've done, and what they should do next. If they need to reset a password, tell them how. Contact them at an address you know they control.
 
 ## 9. Prevent it from happening again {#prevent-it-from-happening-again}
 
-- **Keep Wasp up to date.** Run [`wasp news`](../../advanced/cli.md) regularly, or follow our [Discord](https://discord.gg/rzdnErX) announcements, to hear about security updates.
-- **Check your own code for the same kind of bug.** Once you know what went wrong, look for the same pattern elsewhere in your app. Common ones are trusting client input without validating it (for example, passing it straight into Prisma's `data`), and not checking who owns a record before reading or changing it.
-- **Keep the evidence you'd need next time.** Send your logs to a service that keeps them longer, turn on automatic database backups, and record sensitive actions (like role changes or data exports) in your own audit table.
+- Check for the same bug elsewhere in your app and add a regression test.
+- Run [`wasp news`](../../advanced/cli.md) regularly for security updates.
+- Automate database backups and keep logs long enough to investigate incidents. For sensitive actions like role changes and exports, record who did what and when.
 
 If you found a vulnerability in Wasp itself, report it as described in our [security policy](https://github.com/wasp-lang/wasp/blob/main/SECURITY.md).
