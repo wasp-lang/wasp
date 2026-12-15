@@ -587,8 +587,8 @@ The `Session` fields:
   - It is used to connect the `Session` entity with the `Auth` entity.
 - `auth` is a relation to the `Auth` entity.
 
-:::caution `Session.userId` points to `Auth.id`, not `User.id`
-To see when a user's sessions expire, match your app's user ID against `Auth.userId`:
+:::caution `Session.userId` is not the user's ID
+Despite its name, `Session.userId` holds the ID of the `Auth` entity, not of your `User` entity. To find a user's sessions, go through `Auth`:
 
 ```sql
 SELECT s."expiresAt"
@@ -597,6 +597,7 @@ JOIN "Auth" a ON a."id" = s."userId"
 WHERE a."userId" = <user-id>;
 ```
 
+If you compare `Session.userId` with a user's ID directly, the query matches nothing, or fails if your user IDs are numbers.
 :::
 
 ## Custom Signup Action
