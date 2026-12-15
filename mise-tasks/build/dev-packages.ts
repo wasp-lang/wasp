@@ -23,7 +23,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import {
   CLI_PACKAGE_SOURCE_DIR,
   CLI_PACKAGE_STATIC_FILES,
@@ -137,7 +137,11 @@ function packTarballPointingAtItsSiblings(
 ): void {
   const tmpDir = mkdtempSync(join(tmpdir(), "wasp-dev-package-"));
   try {
-    runCmd("tar", ["-xzf", packedTarballPath, "-C", tmpDir]);
+    // A relative archive path, since tar reads the `C:` of a Windows path as a
+    // remote host.
+    runCmd("tar", ["-xzf", relative(tmpDir, packedTarballPath)], {
+      cwd: tmpDir,
+    });
     // npm tarballs keep the package in a `package` dir.
     const packageDir = join(tmpDir, "package");
     const packageJsonPath = join(packageDir, "package.json");
@@ -155,7 +159,11 @@ function packTarballPointingAtItsSiblings(
     writeFileSync(packageJsonPath, JSON.stringify(packageJson, null, 2) + "\n");
     // `pnpm pack` gives the same bytes for the same files, so a rebuild
     // without changes keeps the integrity hashes in the projects' lockfiles.
-    renameSync(packPackage(packageDir, tmpDir), devTarballPath);
+    // Packed next to its destination, since renaming fails across drives.
+    renameSync(
+      packPackage(packageDir, dirname(devTarballPath)),
+      devTarballPath,
+    );
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
