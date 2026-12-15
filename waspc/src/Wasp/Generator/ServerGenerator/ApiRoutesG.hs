@@ -6,20 +6,20 @@ module Wasp.Generator.ServerGenerator.ApiRoutesG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Char (toLower)
 import Data.Maybe (fromMaybe, isJust)
 import StrongPath (Dir, File', Path, Path', Posix, Rel, reldirP, relfile)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec, getApis)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Api as Api
-import qualified Wasp.AppSpec.ApiNamespace as ApiNamespace
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Api qualified as Api
+import Wasp.AppSpec.ApiNamespace qualified as ApiNamespace
 import Wasp.AppSpec.Valid (isAuthEnabled)
 import Wasp.Generator.Common (ServerRootDir, makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (getAliasedJsImportStmtAndIdentifier)
 import Wasp.Util.Js (makeJsStringLiteral)
 
@@ -52,13 +52,13 @@ genApiRoutes spec =
     getNamespaceTmplData :: ApiNamespace.ApiNamespace -> Aeson.Value
     getNamespaceTmplData namespace =
       object
-        [ "namespacePath" .= makeJsStringLiteral (ApiNamespace.path namespace),
+        [ "namespacePath" .= makeJsStringLiteral namespace.path,
           "namespaceMiddlewareConfigFnImportStatement" .= middlewareConfigFnImport,
           "namespaceMiddlewareConfigFnImportAlias" .= middlewareConfigFnAlias
         ]
       where
         namespaceConfigFnAlias = "_wasp" ++ namespace.name ++ "namespaceMiddlewareConfigFn"
-        (middlewareConfigFnImport, middlewareConfigFnAlias) = getAliasedJsImportStmtAndIdentifier namespaceConfigFnAlias relPathFromApisRoutesToServerSrcDir (ApiNamespace.middlewareConfigFn namespace)
+        (middlewareConfigFnImport, middlewareConfigFnAlias) = getAliasedJsImportStmtAndIdentifier namespaceConfigFnAlias relPathFromApisRoutesToServerSrcDir namespace.middlewareConfigFn
 
     getApiRoutesTmplData :: Api.Api -> Aeson.Value
     getApiRoutesTmplData api =
@@ -78,7 +78,7 @@ genApiRoutes spec =
         middlewareConfigFnTmplData :: Aeson.Value
         middlewareConfigFnTmplData =
           let middlewareConfigFnAlias = "_wasp" ++ api.name ++ "middlewareConfigFn"
-              maybeMiddlewareConfigFnImport = getAliasedJsImportStmtAndIdentifier middlewareConfigFnAlias relPathFromApisRoutesToServerSrcDir <$> Api.middlewareConfigFn api
+              maybeMiddlewareConfigFnImport = getAliasedJsImportStmtAndIdentifier middlewareConfigFnAlias relPathFromApisRoutesToServerSrcDir <$> api.middlewareConfigFn
            in object
                 [ "isDefined" .= isJust maybeMiddlewareConfigFnImport,
                   "importStatement" .= maybe "" fst maybeMiddlewareConfigFnImport,
@@ -89,10 +89,10 @@ relPathFromApisRoutesToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.Se
 relPathFromApisRoutesToServerSrcDir = [reldirP|../..|]
 
 getApiEntitiesObject :: Api.Api -> [Aeson.Value]
-getApiEntitiesObject api = maybe [] (map (makeJsonWithEntityData . AS.refName)) (Api.entities api)
+getApiEntitiesObject api = maybe [] (map (makeJsonWithEntityData . AS.refName)) api.entities
 
 isAuthEnabledGlobally :: AppSpec -> Bool
 isAuthEnabledGlobally = isAuthEnabled
 
 isAuthEnabledForApi :: AppSpec -> Api.Api -> Bool
-isAuthEnabledForApi spec api = fromMaybe (isAuthEnabled spec) (Api.auth api)
+isAuthEnabledForApi spec api = fromMaybe (isAuthEnabled spec) api.auth

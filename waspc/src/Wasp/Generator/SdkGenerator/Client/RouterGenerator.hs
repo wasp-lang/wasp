@@ -4,11 +4,11 @@ module Wasp.Generator.SdkGenerator.Client.RouterGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath (Dir', File', Path', Rel, Rel', reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
@@ -17,7 +17,7 @@ import Wasp.Generator.SdkGenerator.Common
     mkTmplFdWithData,
   )
 import Wasp.Util.Js (makeJsStringLiteral)
-import qualified Wasp.Util.WebRouterPath as WebRouterPath
+import Wasp.Util.WebRouterPath qualified as WebRouterPath
 
 genClientRouterApi :: AppSpec -> Generator [FileDraft]
 genClientRouterApi spec =
@@ -46,7 +46,7 @@ createRouteTemplateData route =
       "hasOptionalStaticSegments" .= (not . null $ optionalStaticSegments)
     ]
   where
-    path = AS.Route.path route
+    path = route.path
 
     routeSegments = WebRouterPath.getRouteSegments path
     urlParams = [param | WebRouterPath.ParamSegment param <- routeSegments]

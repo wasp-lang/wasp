@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
-
 module Wasp.SemanticVersion.Range
   ( Range (..),
     isVersionInRange,
@@ -22,11 +20,11 @@ where
 
 import Control.Monad (guard, void)
 import Data.List (intercalate)
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (isJust)
-import qualified Language.Haskell.TH.Quote as TH
-import qualified Language.Haskell.TH.Syntax as TH
-import qualified Text.Parsec as P
+import Language.Haskell.TH.Quote qualified as TH
+import Language.Haskell.TH.Syntax qualified as TH
+import Text.Parsec qualified as P
 import Wasp.SemanticVersion.PartialVersion (versionToPartialVersion)
 import Wasp.SemanticVersion.RangeExpression (PrimitiveOperator (..), RangeExpression (..), SimpleRangeExpression (..), isVersionInRangeExpression, rangeExpressionParser)
 import Wasp.SemanticVersion.Version (Version (..), nextBreakingChangeVersion)

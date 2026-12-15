@@ -1,7 +1,7 @@
 module Tests.WaspDbSeedTest (waspDbSeedTest) where
 
 import Control.Monad.Reader (ask)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, ShellCommandBuilder, WaspProjectContext (..), appendToFile, appendToPrismaFile, assertCommandFailsWith, createSeedFile, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliCompile, waspCliDbMigrateDev, waspCliDbSeed, waspCliDbSeedWithoutName, waspCliDbSeedWithoutNameFailsNonInteractively, writeToFile, (~&&))
 import StrongPath (relfile, (</>))

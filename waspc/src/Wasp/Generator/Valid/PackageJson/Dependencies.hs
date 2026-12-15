@@ -3,9 +3,9 @@ module Wasp.Generator.Valid.PackageJson.Dependencies
   )
 where
 
-import qualified Data.Map as M
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Data.Map qualified as M
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (..),
     makeForbiddenDepValidator,
@@ -15,7 +15,7 @@ import Wasp.Generator.Valid.PackageJson.Common
   ( forbiddenUserDeps,
     getGeneratedServerDeps,
   )
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 dependenciesValidator :: AS.AppSpec -> V.Validator P.PackageJson
 dependenciesValidator spec =

@@ -29,6 +29,10 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
 - Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
 - Wasp now fails loudly when it detectes pnpm, Yarn or Bun. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
+- Wasp now requires React Router `^8.5.3` (previously `^8.0.1`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
 
 ### 🎉 New Features
 
@@ -74,9 +78,14 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp db seed` now type-checks your code like `wasp start` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp start` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
 - `wasp start` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)).
 
 ### 🔧 Small improvements
 
+- When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
+- When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
+- `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))
 - `useQuery` no longer retries Queries that fail with a `4xx` status code (other than `408` and `429`), so client errors show up right away. ([#5131](https://github.com/wasp-lang/wasp/pull/5131))
@@ -97,11 +106,32 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The `name` field in `package.json` is no longer required. ([#5475](https://github.com/wasp-lang/wasp/pull/5475))
 - Projects created with `wasp new` now name their package manager in the `devEngines.packageManager` field of `package.json`. ([#5623](https://github.com/wasp-lang/wasp/pull/5623))
 - `wasp completion:list` now explains that Bash is meant to call it when you run it yourself, instead of crashing. ([#5672](https://github.com/wasp-lang/wasp/pull/5672))
+- Upgraded internal `nodemailer` to v10 and `@sendgrid/mail` to v8, and raised the minimum versions of `socket.io`, `socket.io-client`, `zod`, `rollup`, `oslo` and `cookie-parser`, so Wasp apps install those packages' security fixes. ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
+- The help of a command (e.g. `wasp new --help`) is now printed in the terminal's default color instead of yellow. ([#5654](https://github.com/wasp-lang/wasp/pull/5654))
+- `wasp show` now prints its usage errors (e.g. for an unknown subcommand) to stderr. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
+- Running a command that doesn't exist (e.g. `wasp foo`) now shows an error that names it and points to `wasp help`, instead of printing the whole usage. Running `wasp` or `wasp db` without a command prints the usage and exits with 0. ([#5655](https://github.com/wasp-lang/wasp/pull/5655))
+- When you end the input at a prompt (Ctrl+D), `Aborted.` is now printed like the other messages of the command, in yellow. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
+- Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
+- When the Wasp CLI hits an internal error, it now shows it the same way as its other errors. ([#5670](https://github.com/wasp-lang/wasp/pull/5670))
 
 ### 📖 Documentation
 
 - The [API Reference](https://wasp.sh/docs/api) now documents everything you can import from `wasp/...` (e.g. `wasp/client/operations`, `wasp/server`), next to the Wasp Spec. ([#5148](https://github.com/wasp-lang/wasp/pull/5148))
 - We've updated the styling snippets of our tutorial so the resulting app matches wasp.sh's visual style. ([#5103](https://github.com/wasp-lang/wasp/pull/5103))
+
+## 0.26.2
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.26/migration-guide#updating-to-0-26-2), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.26/features/data/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
 
 ## 0.26.1
 
@@ -176,6 +206,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.26/migration-
 - When an app uses the Dummy email sender, Wasp's signup and forgot password forms now point to the `wasp start` terminal for the sent emails. ([#5026](https://github.com/wasp-lang/wasp/pull/5026))
 - `wasp db migrate-dev`, `wasp db reset` and `wasp db studio` no longer build the SDK before running. ([#4996](https://github.com/wasp-lang/wasp/pull/4996))
 
+## 0.25.1
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.25/migration-guide#updating-to-0-25-1), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.25/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+
 ## 0.25.0
 
 ### ⚠️ Breaking Changes
@@ -210,6 +254,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 - The Wasp Spec package is now published to npm, for easier consumption by libraries outside of Wasp projects. Most users don't need to install it directly, since the Wasp CLI will manage it for you. ([#4461](https://github.com/wasp-lang/wasp/pull/4461))
 - Listing the same entity more than once in a query or action's `entities` now fails with a clear error. ([#4455](https://github.com/wasp-lang/wasp/pull/4455))
 
+## 0.24.1
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.24/migration-guide#updating-to-0-24-1), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.24/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+
 ## 0.24.0
 
 ### ⚠️ Breaking Changes
@@ -243,6 +301,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 
 - We now have a [SEO & GEO optimization guide](https://wasp.sh/docs/guides/optimization/seo). ([#4264](https://github.com/wasp-lang/wasp/pull/4264))
 
+## 0.23.1
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.23/migration-guides/migrate-from-0-22-to-0-23#updating-to-0-23-1), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.23/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+
 ## 0.23.0
 
 ### ⚠️ Breaking Changes
@@ -273,6 +345,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 
 - Updated deployment guides for Fly.io, Railway, Netlify, and Cloudflare to work with the new `200.html` SPA fallback. ([#3981](https://github.com/wasp-lang/wasp/pull/3981))
 - Added guide for deploying on Render. ([#4055](https://github.com/wasp-lang/wasp/pull/4055))
+
+## 0.22.1
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.22/migration-guides/migrate-from-0-21-to-0-22#updating-to-0-22-1), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.22/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
 
 ## 0.22.0
 
@@ -309,6 +395,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 - Wasp now prefixes env validation errors with the name of the field that failed the validation ([#3876](https://github.com/wasp-lang/wasp/pull/3876))
 - Wasp now validates your `tsconfig.json` before analyzing the rest of the code. If something is off, you'll get a clear error message as soon as possible ([#3907](https://github.com/wasp-lang/wasp/issues/3907))
 - Wasp now properly uses ANSI formatting in env validation errors ([#3877](https://github.com/wasp-lang/wasp/pull/3877))
+
+## 0.21.2
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.21/migration-guides/migrate-from-0-20-to-0-21#updating-to-0-21-2), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.21/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
 
 ## 0.21.1
 
@@ -370,6 +470,20 @@ Remember to check out the [migration guide](https://wasp.sh/docs/migration-guide
 - Removed a Rollup version override, since the upstream Rollup issue has been fixed. ([#3654](https://github.com/wasp-lang/wasp/pull/3654))
 - The dev compiler file watcher now ignores `.DS_Store` files, preventing unnecessary recompilations on macOS. ([#3734](https://github.com/wasp-lang/wasp/pull/3734))
 - Added guardrails to avoid installing Wasp through the installer or npm methods when the other method is already being used. ([#3711](https://github.com/wasp-lang/wasp/pull/3711))
+
+## 0.20.3
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.20/migration-guide#updating-to-0-20-3), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.20/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
 
 ## 0.20.2
 
@@ -563,6 +677,26 @@ Follow the [the official migration guide](https://wasp.sh/docs/migration-guides/
 - The generated server code is now type-checked before building. ([#2778](https://github.com/wasp-lang/wasp/pull/2778))
 - App name in `package.json` is now in kebab case (by @0xTaneja) ([#2588](https://github.com/wasp-lang/wasp/pull/2588))
 - Improved error handling when `npm` doesn't satisfy the minimum version requirement .([#2549](https://github.com/wasp-lang/wasp/pull/2549))
+
+## 0.16.9
+
+This release fixes two security vulnerabilities. We recommend that you update as soon as possible, and follow the [migration guide](https://wasp.sh/docs/0.16/migration-guide#updating-to-0-16-9), which also covers what to do after you deploy.
+
+### ⚠️ Breaking Changes
+
+- The default `create` and `update` implementations of [Automatic CRUD](https://wasp.sh/docs/0.16/data-model/crud) now only accept the entity's own fields, and respond with a `400` for any other field. To set a relation, pass its foreign key (e.g. `userId: 5` instead of `user: { connect: { id: 5 } }`), or use a custom operation override. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+- Email verification and password reset links sent before you deploy this version will stop working. Links already expire after 30 minutes, so this only affects users with a recent one, who will have to sign up or request a password reset again. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+
+### 🐞 Bug fixes
+
+- Fixed a critical vulnerability where an email verification or password reset token could be exchanged for a session of another user in apps with email auth and an OAuth provider. ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6))
+- Fixed a high severity vulnerability where the default `create` and `update` operations of Automatic CRUD accepted nested writes, so a user could write to related entities and forge a session of another user. ([GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5))
+
+## 0.16.8
+
+### 🐞 Bug fixes
+
+- Wasp now pins `@tanstack/react-query` to a patch version instead of a minor version to prevent future package releases from affecting Wasp. ([#3264](https://github.com/wasp-lang/wasp/pull/3264))
 
 ## 0.16.7
 

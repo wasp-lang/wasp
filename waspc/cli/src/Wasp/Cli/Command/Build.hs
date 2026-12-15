@@ -1,4 +1,4 @@
-{-# LANGUAGE NamedFieldPuns #-}
+
 
 module Wasp.Cli.Command.Build
   ( build,
@@ -18,13 +18,13 @@ import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, prepareDevWaspNpmPackagesForDockerBuild)
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project (compileResultWarningsAndErrors)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
   ( CompileError,
     CompileWarning,
@@ -82,7 +82,7 @@ build = ProjectLock.acquireExclusive $ do
     $ "Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
   where
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
-      let srcTsConfigPath = srcTsConfig tsConfigPaths
+      let srcTsConfigPath = tsConfigPaths.srcTsConfig
 
       -- Until we implement the solution described in https://github.com/wasp-lang/wasp/issues/1769,
       -- we're copying all files and folders necessary for Docker build into the .wasp/out directory.

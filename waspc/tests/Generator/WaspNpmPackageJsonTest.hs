@@ -1,10 +1,10 @@
 module Generator.WaspNpmPackageJsonTest where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.List (isPrefixOf)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 
 spec_waspNpmPackageJson :: Spec
 spec_waspNpmPackageJson = do

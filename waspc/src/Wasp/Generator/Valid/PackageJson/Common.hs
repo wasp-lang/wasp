@@ -1,12 +1,12 @@
 module Wasp.Generator.Valid.PackageJson.Common where
 
 import Data.Map (Map)
-import qualified Data.Map as M
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import qualified Wasp.Generator.NpmDependencies as N
-import qualified Wasp.Generator.ServerGenerator as Server
+import Data.Map qualified as M
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
+import Wasp.Generator.NpmDependencies qualified as N
+import Wasp.Generator.ServerGenerator qualified as Server
 
 type DependencySpecification = (P.PackageName, P.PackageVersion)
 
@@ -28,7 +28,7 @@ getGeneratedServerDeps :: AS.AppSpec -> Map P.PackageName P.PackageVersion
 getGeneratedServerDeps spec =
   M.fromListWithKey dedupeVersions serverDeps
   where
-    serverDeps = getAllDepsFromPackage $ N.fromWasp $ Server.npmDepsFromWasp spec
+    serverDeps = getAllDepsFromPackage (Server.npmDepsFromWasp spec).fromWasp
 
     dedupeVersions pkgName v1 v2
       | v1 == v2 = v1

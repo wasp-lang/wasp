@@ -5,7 +5,7 @@ module Wasp.Generator.FileDraft.CopyDirFileDraft
 where
 
 import Control.Monad (when)
-import qualified Data.ByteString as BS
+import Data.ByteString qualified as BS
 import StrongPath
   ( Abs,
     Dir',
@@ -13,7 +13,7 @@ import StrongPath
     Rel,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.FileDraft.WritableMonad
@@ -34,11 +34,11 @@ import Wasp.Util.IO (listDirectoryDeep)
 -- a source of potential confusion and possibly tech debt to resolve later.
 data CopyDirFileDraft = CopyDirFileDraft
   { -- | Path where the dir will be copied to.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) Dir'),
+    dstPath :: !(Path' (Rel GeneratedAppDir) Dir'),
     -- | Absolute path of source dir to copy.
-    _srcPath :: !(Path' Abs Dir'),
+    srcPath :: !(Path' Abs Dir'),
     -- | What to do with the dst dir if it already exists.
-    _dstDirStrategy :: !CopyDirFileDraftDstDirStrategy
+    dstDirStrategy :: !CopyDirFileDraftDstDirStrategy
   }
   deriving (Show, Eq)
 
@@ -54,7 +54,7 @@ instance Writable CopyDirFileDraft where
     srcDirExists <- doesDirectoryExist $ SP.fromAbsDir srcPathAbsDir
     dstDirExists <- doesDirectoryExist $ SP.fromAbsDir dstPathAbsDir
 
-    case _dstDirStrategy draft of
+    case draft.dstDirStrategy of
       RemoveExistingDstDir ->
         when dstDirExists $ removeDirectoryRecursive dstPathAbsDir
       WriteOverExistingDstDir -> pure ()
@@ -63,14 +63,14 @@ instance Writable CopyDirFileDraft where
       createDirectoryIfMissing True (SP.fromAbsDir dstPathAbsDir)
       copyDirectoryRecursive srcPathAbsDir dstPathAbsDir
     where
-      srcPathAbsDir = _srcPath draft
-      dstPathAbsDir = generatedAppAbsPath </> _dstPath draft
+      srcPathAbsDir = draft.srcPath
+      dstPathAbsDir = generatedAppAbsPath </> draft.dstPath
 
-  getDstPath draft = Right $ _dstPath draft
+  getDstPath draft = Right draft.dstPath
 
   -- NOTE: This is relatively expensive operation here, since we are reading all the files in the directory.
   getChecksum draft = do
-    descendentFiles <- listDirectoryDeep $ _srcPath draft
+    descendentFiles <- listDirectoryDeep draft.srcPath
     descendentFilesChecksums <-
-      mapM ((checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . (_srcPath draft SP.</>)) descendentFiles
+      mapM ((checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . (draft.srcPath SP.</>)) descendentFiles
     return $ checksumFromChecksums descendentFilesChecksums

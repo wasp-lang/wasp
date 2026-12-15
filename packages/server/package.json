@@ -24,7 +24,7 @@
     "@types/cors": "^2.8.5",
     "@types/express": "^5.0.0",
     "@types/express-serve-static-core": "^5.0.0",
-    "cookie-parser": "~1.4.6",
+    "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
     "express": "~5.1.0",
@@ -32,7 +32,7 @@
     "morgan": "~1.12.1",
     "nf3": "0.4.2",
     "prisma": "6.19.3",
-    "rollup": "^4.9.6",
+    "rollup": "^4.69.3",
     "rollup-plugin-esbuild": "^6.1.1",
     "typescript": "6.0.3"
   },

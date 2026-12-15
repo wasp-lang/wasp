@@ -1,14 +1,14 @@
 module Wasp.Generator.SdkGenerator.Client.OperationsGenerator (genOperations) where
 
 import Data.Aeson (KeyValue ((.=)), object)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (Pair)
 import StrongPath (Dir, File', Path', Rel, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec (..))
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Query as AS.Query
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Query qualified as AS.Query
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -20,8 +20,8 @@ import Wasp.Generator.SdkGenerator.Common
     getRegisteredOperationTypeName,
     mkTmplFdWithData,
   )
-import qualified Wasp.Generator.ServerGenerator as ServerGenerator
-import qualified Wasp.Generator.ServerGenerator.OperationsRoutesG as ServerOperationsRoutesG
+import Wasp.Generator.ServerGenerator qualified as ServerGenerator
+import Wasp.Generator.ServerGenerator.OperationsRoutesG qualified as ServerOperationsRoutesG
 import Wasp.Util ((<++>))
 
 genOperations :: AppSpec -> Generator [FileDraft]

@@ -4,7 +4,7 @@ import Control.Concurrent (getNumCapabilities)
 import FileSystem (devWaspNpmPackagesDirInWaspcDir, getWaspcDirPath, waspCliDevToolInWaspcDir)
 import SnapshotTest (testTreeFromSnapshotTest)
 import StrongPath ((</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Environment (lookupEnv, setEnv)
 import System.FilePath (dropTrailingPathSeparator)
 import System.Info (os)

@@ -1,24 +1,24 @@
 module JobTest where
 
 import Control.Concurrent (threadDelay)
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Exception (IOException, finally, throwIO, try)
 import Control.Monad (unless, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.IORef (modifyIORef', newIORef, readIORef)
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
-import qualified StrongPath as SP
+import Data.Text qualified as T
+import StrongPath qualified as SP
 import System.Directory (doesFileExist, removeFile)
 import System.Environment (setEnv, unsetEnv)
 import System.Exit (ExitCode (..))
 import System.IO.Temp (withSystemTempDirectory)
-import qualified System.Info
+import System.Info qualified
 import System.Timeout (timeout)
 import Test.Hspec (Spec, anyIOException, describe, expectationFailure, it, shouldBe, shouldReturn, shouldSatisfy, shouldThrow)
 import Test.Job.Util (writeOutput)
 import Test.Process.Util (ProcessId, isProcessAlive, killProcess, makeTempPath, readProcessId, waitShortlyUntil)
-import qualified Wasp.Job as Job
+import Wasp.Job qualified as Job
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -33,7 +33,7 @@ spec_Job = do
         Job.prefixWith Job.Server $ Job.emitOutput Stderr "prefixed\n"
       outputs <- reverse <$> readIORef writtenOutputs
       map fst outputs `shouldBe` [Stdout, Stderr]
-      head (map snd outputs) `shouldBe` "plain\n"
+      take 1 (map snd outputs) `shouldBe` ["plain\n"]
       last (map snd outputs) `shouldSatisfy` \output -> "Server" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
 
   describe "captureOutput" $ do

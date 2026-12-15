@@ -4,7 +4,7 @@ module Wasp.Generator.ServerGenerator.JobGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath
   ( Dir,
@@ -17,10 +17,10 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec, getJobs)
 import Wasp.AppSpec.Job (Job)
-import qualified Wasp.AppSpec.Job as J
+import Wasp.AppSpec.Job qualified as J
 import Wasp.Generator.Common (ServerRootDir)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -32,8 +32,8 @@ import Wasp.Generator.ServerGenerator.Common
   ( ServerTemplatesDir,
     srcDirInServerTemplatesDir,
   )
-import qualified Wasp.Generator.ServerGenerator.Common as C
-import qualified Wasp.Generator.ServerGenerator.JsImport as SJI
+import Wasp.Generator.ServerGenerator.Common qualified as C
+import Wasp.Generator.ServerGenerator.JsImport qualified as SJI
 
 genJobs :: AppSpec -> Generator [FileDraft]
 genJobs spec = case getJobs spec of
@@ -48,7 +48,7 @@ genRegisterJob job =
     ( Just $
         object
           [ "jobPerformFn" .= jobPerformFn,
-            "jobExecutorImportPath" .= SP.fromRelFileP (getJobExecutorSdkPackageImportPath (J.executor job)),
+            "jobExecutorImportPath" .= SP.fromRelFileP (getJobExecutorSdkPackageImportPath job.executor),
             "jobDefinition" .= getImportJsonForJobDefinition job.name
           ]
     )
@@ -57,9 +57,8 @@ genRegisterJob job =
     dstFile = jobsDirInServerRootDir </> fromJust (SP.parseRelFile $ job.name ++ ".ts")
 
     jobPerformFn =
-      SJI.extImportToImportJson relPathFromJobsDirToServerSrcDir
-        $ Just
-        $ (J.fn . J.perform) job
+      SJI.extImportToImportJson relPathFromJobsDirToServerSrcDir $
+        Just job.perform.fn
 
     relPathFromJobsDirToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathFromJobsDirToServerSrcDir = [reldirP|../|]

@@ -62,6 +62,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -301,12 +305,16 @@ Update the Prisma packages in your `package.json`:
 
 Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6) to see if any of them affect your app.
 
-Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
+Wasp now also requires newer versions of some packages. Update these in your `package.json`:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.0.1"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.1.0"
@@ -317,9 +325,52 @@ Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
   <TabItem value="after" label="After">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.5.3"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.4.0"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If your `package.json` lists any of these packages, update them too:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.6",
+        "socket.io": "^4.6.1",
+        "zod": "^4.3.6"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.9.6"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.7",
+        "socket.io": "^4.8.4",
+        "zod": "^4.6.7"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.69.3"
       }
     }
     ```
@@ -797,6 +848,12 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 21. Enjoy your updated Wasp app
+### 21. Replace automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
+
+### 22. Enjoy your updated Wasp app
 
 That's it!

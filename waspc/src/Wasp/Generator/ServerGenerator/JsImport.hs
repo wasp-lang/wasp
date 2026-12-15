@@ -1,10 +1,10 @@
 module Wasp.Generator.ServerGenerator.JsImport where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath (Dir, Path, Posix, Rel, relDirToPosix, (</>))
-import qualified Wasp.AppSpec.ExtImport as EI
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.AppSpec.ExtImport qualified as EI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.ServerGenerator.Common (ServerSrcDir, serverSrcDirInGeneratedAppDir)
 import Wasp.JsImport
   ( JsImport,
@@ -12,7 +12,7 @@ import Wasp.JsImport
     JsImportIdentifier,
     JsImportStatement,
   )
-import qualified Wasp.JsImport as JI
+import Wasp.JsImport qualified as JI
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir, srcDirInWaspProjectDir)
 import Wasp.Util.StrongPath (invertRelDir)
 

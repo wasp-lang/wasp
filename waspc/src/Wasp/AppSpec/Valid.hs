@@ -1,49 +1,46 @@
-{-# LANGUAGE TypeApplications #-}
+
 
 module Wasp.AppSpec.Valid
   ( validateAppSpec,
     getApp,
     isAuthEnabled,
     doesUserEntityContainField,
-    getIdFieldFromCrudEntity,
     getLowestNodeVersionUserAllows,
     getValidDbSystem,
   )
 where
 
 import Data.List (find, groupBy, intercalate, sortBy)
-import Data.Maybe (fromJust, fromMaybe, isJust, isNothing)
+import Data.Maybe (fromMaybe, isJust, isNothing)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Api as AS.Api
-import qualified Wasp.AppSpec.ApiNamespace as AS.ApiNamespace
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.ApiNamespace qualified as AS.ApiNamespace
 import Wasp.AppSpec.App (App)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App as App
-import qualified Wasp.AppSpec.App.Auth as Auth
-import qualified Wasp.AppSpec.App.Client as Client
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as Auth
+import Wasp.AppSpec.App.Client qualified as Client
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Core.Decl (getDeclName, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
-import qualified Wasp.AppSpec.Crud as AS.Crud
-import qualified Wasp.AppSpec.Entity as Entity
+import Wasp.AppSpec.Entity qualified as Entity
 import Wasp.AppSpec.Identifier (isValidWaspIdentifier)
-import qualified Wasp.AppSpec.Job as AS.Job
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Page as Page
-import qualified Wasp.AppSpec.Query as AS.Query
-import qualified Wasp.AppSpec.Route as Route
+import Wasp.AppSpec.Job qualified as AS.Job
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Page qualified as Page
+import Wasp.AppSpec.Query qualified as AS.Query
+import Wasp.AppSpec.Route qualified as Route
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
-import qualified Wasp.Node.Version as V
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Db as Psl.Db
-import qualified Wasp.Psl.Util as Psl.Util
+import Wasp.Node.Version qualified as V
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Db qualified as Psl.Db
+import Wasp.Psl.Util qualified as Psl.Util
 import Wasp.Psl.Valid (getValidDbSystemFromPrismaSchema)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.SemanticVersion.VersionBound as SVB
+import Wasp.SemanticVersion qualified as SV
+import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern)
 import Wasp.Valid (ValidationError (..))
@@ -63,7 +60,6 @@ validateAppSpec spec =
           validateDbIsPostgresIfPgBossUsed spec,
           validateApiRoutesAreUnique spec,
           validateApiNamespacePathsAreUnique spec,
-          validateCrudOperations spec,
           validateOperationEntitiesAreUnique spec,
           validateUniqueDeclarationNames spec,
           validateDeclarationNames spec,
@@ -75,7 +71,7 @@ validateAppSpec spec =
 
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
 validateExactlyOneAppExists spec =
-  case AS.takeDecls @App (AS.decls spec) of
+  case AS.takeDecls @App spec.decls of
     [] -> Just $ GenericValidationError "You are missing an 'app' declaration in your Wasp app."
     [_] -> Nothing
     apps ->
@@ -85,7 +81,7 @@ validateExactlyOneAppExists spec =
 
 validateUserEntity :: AppSpec -> [ValidationError]
 validateUserEntity spec =
-  case App.auth (getApp spec) of
+  case (getApp spec).auth of
     Nothing -> []
     Just auth ->
       case Entity.getIdField userEntity of
@@ -112,7 +108,7 @@ validateAppAuthIsSetIfAnyPageRequiresAuth spec =
 
 validateOnlyEmailOrUsernameAndPasswordAuthIsUsed :: AppSpec -> [ValidationError]
 validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
-  case App.auth (getApp spec) of
+  case (getApp spec).auth of
     Nothing -> []
     Just auth ->
       [ GenericValidationError
@@ -130,10 +126,10 @@ validateDbIsPostgresIfPgBossUsed spec =
   ]
 
 validateEmailSenderIsDefinedIfEmailAuthIsUsed :: AppSpec -> [ValidationError]
-validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case App.auth app of
+validateEmailSenderIsDefinedIfEmailAuthIsUsed spec = case app.auth of
   Nothing -> []
   Just auth ->
-    if Auth.isEmailAuthEnabled auth && isNothing (App.emailSender app)
+    if Auth.isEmailAuthEnabled auth && isNothing app.emailSender
       then [GenericValidationError "app.emailSender must be specified when using email auth. You can use the Dummy email sender for development purposes."]
       else []
   where
@@ -145,7 +141,7 @@ validateDummyEmailSenderIsNotUsedInProduction spec =
     then [GenericValidationError "app.emailSender must not be set to Dummy when building for production."]
     else []
   where
-    isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender (App.emailSender app)
+    isDummyEmailSenderUsed = maybe False AS.EmailSender.isDummyEmailSender app.emailSender
     app = getApp spec
 
 validateApiRoutesAreUnique :: AppSpec -> [ValidationError]
@@ -176,48 +172,6 @@ validateApiNamespacePathsAreUnique spec =
   where
     namespacePaths = AS.ApiNamespace.path <$> AS.getApiNamespaces spec
     duplicatePaths = findDuplicateElems namespacePaths
-
-validateCrudOperations :: AppSpec -> [ValidationError]
-validateCrudOperations spec =
-  concat
-    [ concatMap checkIfAtLeastOneOperationIsUsedForCrud cruds,
-      concatMap checkIfSimpleIdFieldIsDefinedForEntity cruds
-    ]
-  where
-    cruds = AS.getCruds spec
-
-    checkIfAtLeastOneOperationIsUsedForCrud :: AS.Crud.Crud -> [ValidationError]
-    checkIfAtLeastOneOperationIsUsedForCrud crud =
-      if not . null $ crudOperations
-        then []
-        else [GenericValidationError $ "CRUD \"" ++ crud.name ++ "\" must have at least one operation defined."]
-      where
-        crudOperations = AS.Crud.toOperationList crud.operations
-
-    checkIfSimpleIdFieldIsDefinedForEntity :: AS.Crud.Crud -> [ValidationError]
-    checkIfSimpleIdFieldIsDefinedForEntity crud = case (maybeIdField, maybeIdBlockAttribute) of
-      (Just _, Nothing) -> []
-      (Nothing, Just _) ->
-        [ GenericValidationError $
-            "Entity '"
-              ++ entityName
-              ++ "' (referenced by CRUD declaration '"
-              ++ crud.name
-              ++ "') must have an ID field (specified with the '@id' attribute) and not a composite ID (specified with the '@@id' attribute)."
-        ]
-      _missingIdFieldWithoutBlockIdAttributeDefined ->
-        [ GenericValidationError $
-            "Entity '"
-              ++ entityName
-              ++ "' (referenced by CRUD declaration '"
-              ++ crud.name
-              ++ "') must have an ID field (specified with the '@id' attribute)."
-        ]
-      where
-        maybeIdField = Entity.getIdField entity
-        maybeIdBlockAttribute = Entity.getIdBlockAttribute entity
-        entity = AS.resolveRef spec crud.entity
-        entityName = Entity.getName entity
 
 validateOperationEntitiesAreUnique :: AppSpec -> [ValidationError]
 validateOperationEntitiesAreUnique spec =
@@ -254,7 +208,6 @@ validateUniqueDeclarationNames spec =
       checkIfDeclarationsAreUnique "query" (AS.getQueries spec),
       checkIfDeclarationsAreUnique "api" (AS.getApis spec),
       checkIfDeclarationsAreUnique "apiNamespace" (AS.getApiNamespaces spec),
-      checkIfDeclarationsAreUnique "crud" (AS.getCruds spec),
       checkIfDeclarationsAreUnique "entity" (AS.getEntities spec),
       checkIfDeclarationsAreUnique "job" (AS.getJobs spec)
     ]
@@ -328,7 +281,7 @@ validateDeclarationNames spec =
         - Keeping the rule in Haskell avoids duplicating it in TypeScript and
           potential future spec runtimes.
       -}
-      let invalidIdentifierDeclNames = filter (not . isValidWaspIdentifier) $ map getDeclName $ AS.decls spec
+      let invalidIdentifierDeclNames = filter (not . isValidWaspIdentifier) $ map getDeclName spec.decls
           waspIdentifierNameRules =
             [ "must start with a letter or an underscore",
               "must contain only letters, numbers, or underscores",
@@ -350,7 +303,7 @@ validateWebAppBaseDir spec = case maybeBaseDir of
         [GenericValidationError "The app.client.baseDir should start with a slash e.g. \"/test\""]
   _anyOtherCase -> []
   where
-    maybeBaseDir = Client.baseDir =<< AS.App.client (getApp spec)
+    maybeBaseDir = Client.baseDir =<< (getApp spec).client
 
     startsWithSlash :: String -> Bool
     startsWithSlash ('/' : _) = True
@@ -431,21 +384,21 @@ validatePrerenderRoutes spec =
                 ++ path
                 ++ ") which contains dynamic segments. Prerender paths must be fully static."
           ]
-      | not (doesConcretePathMatchRoutePattern (Route.path route) path) =
+      | not (doesConcretePathMatchRoutePattern route.path path) =
           [ GenericValidationError $
               "Route '"
                 ++ route.name
                 ++ "' lists prerender path ("
                 ++ path
                 ++ ") which does not match the route's path pattern ("
-                ++ Route.path route
+                ++ route.path
                 ++ ")."
           ]
       | otherwise = []
 
     prerenderPaths = Route.prerender
     pathHasDynamicSegments path = any (`elem` path) [':', '*', '?']
-    pageRequiresAuth page = Page.authRequired page == Just True
+    pageRequiresAuth page = page.authRequired == Just True
 
     getPage route = AS.resolveRef spec route.to
 
@@ -453,7 +406,7 @@ validatePrerenderRoutes spec =
 -- TODO: It would be great if we could ensure this at type level, but we decided that was too much work for now.
 --   Check https://github.com/wasp-lang/wasp/pull/455 for considerations on this and analysis of different approaches.
 getApp :: AppSpec -> App
-getApp spec = case takeDecls @App (AS.decls spec) of
+getApp spec = case takeDecls @App spec.decls of
   [app] -> app
   apps ->
     error $
@@ -462,7 +415,7 @@ getApp spec = case takeDecls @App (AS.decls spec) of
 
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 isAuthEnabled :: AppSpec -> Bool
-isAuthEnabled spec = isJust (App.auth $ getApp spec)
+isAuthEnabled spec = isJust (getApp spec).auth
 
 getValidDbSystem :: AppSpec -> AS.Db.DbSystem
 getValidDbSystem = getValidDbSystemFromPrismaSchema . AS.prismaSchema
@@ -475,20 +428,13 @@ isPostgresUsed = (AS.Db.PostgreSQL ==) . getValidDbSystem
 -- If there is no user entity, it returns Nothing.
 doesUserEntityContainField :: AppSpec -> String -> Maybe Bool
 doesUserEntityContainField spec fieldName = do
-  auth <- App.auth (getApp spec)
+  auth <- (getApp spec).auth
   let userEntity = AS.resolveRef spec auth.userEntity
   let userEntityFields = Entity.getFields userEntity
   Just $ isJust $ findFieldByName fieldName userEntityFields
 
 findFieldByName :: String -> [Psl.Model.Field] -> Maybe Psl.Model.Field
-findFieldByName name = find ((== name) . Psl.Model._name)
-
--- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
--- We validated that entity field exists, so we can safely use fromJust here.
-getIdFieldFromCrudEntity :: AppSpec -> AS.Crud.Crud -> Psl.Model.Field
-getIdFieldFromCrudEntity spec crud = fromJust $ Entity.getIdField crudEntity
-  where
-    crudEntity = AS.resolveRef spec crud.entity
+findFieldByName name = find ((== name) . Psl.Model.name)
 
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 -- Example: If user specified their node version range to be [22.12, 24), then this function will return 22.12.

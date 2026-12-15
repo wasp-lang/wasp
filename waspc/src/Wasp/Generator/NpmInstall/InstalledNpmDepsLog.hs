@@ -6,11 +6,11 @@ module Wasp.Generator.NpmInstall.InstalledNpmDepsLog
   )
 where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
-import qualified Data.ByteString.Lazy as B
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
+import Data.ByteString.Lazy qualified as B
 import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesFileExist)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.NpmInstall.Common (AllNpmDeps)

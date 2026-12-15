@@ -9,12 +9,12 @@ module Wasp.Job.CreateProcess
 where
 
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory)
 import System.Environment (getEnvironment)
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.Env (EnvVar)
-import qualified Wasp.Env as Env
+import Wasp.Env qualified as Env
 import Wasp.Job.CreateProcess.SearchPath (findExecutableFrom, getSearchPathEnvVars)
 
 data CreateJobProcess
@@ -31,8 +31,8 @@ data CreateJobProcess
 proc :: String -> [String] -> CreateJobProcess
 proc bin args =
   CreateJobProcess
-    { bin = bin,
-      args = args,
+    { bin,
+      args,
       cwd = Nothing,
       envVars = [],
       interactive = False
@@ -59,7 +59,7 @@ asCreateProcess cjp = do
   let fullEnv = cjp.envVars `Env.addEnvVarsOverride` (searchPathEnvVars `Env.addEnvVarsOverride` inheritedEnv)
   pure $
     (P.proc bin cjp.args)
-      { P.cwd = SP.fromAbsDir <$> cwd cjp,
+      { P.cwd = SP.fromAbsDir <$> cjp.cwd,
         P.env = Just fullEnv,
         P.std_in =
           if cjp.interactive

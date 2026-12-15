@@ -6,14 +6,13 @@ where
 import Control.Monad (unless, when)
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path', (</>))
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, syncDevWaspNpmPackagesIntoProject)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Project.WaspNpmPackage
@@ -23,8 +22,8 @@ import Wasp.Project.WaspNpmPackage
     getWaspNpmPackageDeclaration,
     tryGettingInstalledWaspNpmPackageVersion,
   )
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.TextStyle (styleCode)
 import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 
@@ -35,7 +34,7 @@ import Wasp.Version (getWaspCliNpmPackageVersion, isRunByWaspCliNpmPackage)
 -- * That the installed \@wasp/wasp and this CLI have the same version.
 --
 -- For CLI flow details, see @packages/cli/src/bin.ts@.
-data WaspNpmPackageAvailable = WaspNpmPackageAvailable deriving (Typeable)
+data WaspNpmPackageAvailable = WaspNpmPackageAvailable
 
 instance Requirable WaspNpmPackageAvailable where
   checkRequirement = do

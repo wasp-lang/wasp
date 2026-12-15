@@ -10,7 +10,7 @@ where
 import Data.Function (on)
 import Data.Functor ((<&>))
 import Data.List (nubBy)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Wasp.Psl.Ast.Common (Name)
 
 -- | Represents a config block in the PSL.
@@ -32,8 +32,8 @@ import Wasp.Psl.Ast.Common (Name)
 --   The config block would be `ConfigBlock Datasource "db" [ ... ]`.
 data ConfigBlock = ConfigBlock
   { _type :: ConfigBlockType,
-    _name :: Name,
-    _keyValuePairs :: [KeyValuePair]
+    name :: Name,
+    keyValuePairs :: [KeyValuePair]
   }
   deriving (Show, Eq)
 

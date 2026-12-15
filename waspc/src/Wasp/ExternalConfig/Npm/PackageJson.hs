@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.ExternalConfig.Npm.PackageJson
@@ -20,17 +19,17 @@ module Wasp.ExternalConfig.Npm.PackageJson
 where
 
 import Data.Aeson (FromJSON, (.!=), (.:), (.:?))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (Parser, explicitParseFieldMaybe)
 import Data.Bifunctor (first)
 import Data.Map (Map)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import StrongPath (Abs, File, Path')
 import Wasp.ExternalConfig.Npm.Dependency (Dependency)
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.Util.IO qualified as IOUtil
 
 data PackageJson = PackageJson
   { name :: !(Maybe String),
@@ -117,14 +116,14 @@ type PackageName = String
 type PackageVersion = String
 
 getDependencies :: PackageJson -> [Dependency]
-getDependencies packageJson = D.fromList . M.toList $ dependencies packageJson
+getDependencies packageJson = D.fromList . M.toList $ packageJson.dependencies
 
 getDevDependencies :: PackageJson -> [Dependency]
-getDevDependencies packageJson = D.fromList . M.toList $ devDependencies packageJson
+getDevDependencies packageJson = D.fromList . M.toList $ packageJson.devDependencies
 
 getOverriddenDeps :: PackageJson -> [Dependency]
 getOverriddenDeps pkgJson =
-  maybe [] (D.fromList . M.toList) $ overriddenDeps =<< wasp pkgJson
+  maybe [] (D.fromList . M.toList) $ overriddenDeps =<< pkgJson.wasp
 
 class PackageJsonFile f
 

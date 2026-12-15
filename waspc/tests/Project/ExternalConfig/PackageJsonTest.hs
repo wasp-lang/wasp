@@ -1,10 +1,10 @@
 module Project.ExternalConfig.PackageJsonTest (spec_PackageJson) where
 
 import Data.List (isInfixOf)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (TsConfigPaths (..), tsConfigPaths)
 import Wasp.Project.ExternalConfig.PackageJson (validatePackageJsonForProject)
 
@@ -44,4 +44,4 @@ requiredNodeTypesDependency =
 
 withDevDependency :: P.PackageJson -> (P.PackageName, P.PackageVersion) -> P.PackageJson
 withDevDependency packageJson (name, version) =
-  packageJson {P.devDependencies = M.insert name version (P.devDependencies packageJson)}
+  packageJson {P.devDependencies = M.insert name version packageJson.devDependencies}

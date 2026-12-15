@@ -1,7 +1,7 @@
 module Tests.ServerTypeCheckingTest (serverTypeCheckingTest) where
 
 import Control.Monad.Reader (ask)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
@@ -94,7 +94,7 @@ serverTypeCheckingTest =
     serverFeaturesWithoutAuthMainWaspTs :: T.Text
     serverFeaturesWithoutAuthMainWaspTs =
       [trimming|
-        import { action, api, apiNamespace, app, crud, job, page, query, route } from "@wasp/spec";
+        import { action, api, apiNamespace, app, job, page, query, route } from "@wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import {
           cleanUpTasks,
@@ -120,13 +120,6 @@ serverTypeCheckingTest =
             apiNamespace("/api", { middlewareConfigFn }),
             api("GET", "/api/tasks", getTasksApi, { entities: ["Task"], middlewareConfigFn }),
             job(cleanUpTasks, { executor: "PgBoss", entities: ["Task"] }),
-            crud("tasks", "Task", {
-              get: {},
-              getAll: {},
-              create: {},
-              update: {},
-              delete: { isPublic: true },
-            }),
           ],
         });
       |]

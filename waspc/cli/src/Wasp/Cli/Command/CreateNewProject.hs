@@ -9,8 +9,8 @@ import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
 import Data.Maybe (isJust)
-import qualified Data.Text as T
-import qualified StrongPath as SP
+import Data.Text qualified as T
+import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
@@ -39,13 +39,13 @@ import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDev
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.TextStyle (styleCode)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
@@ -55,7 +55,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
   newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
-      needsMigration = newProjectDescription.template.metadata._migratesDbOnCreation
+      needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
   createProjectOnDisk newProjectDescription
   isDev <- liftIO isDevWaspCli
@@ -80,10 +80,10 @@ createProjectOnDisk
   newProjectDescription@(NewProjectDescription {template}) = do
     cliSendMessageC $ Msg.Start $ "Creating your project from the \"" ++ show template ++ "\" template..."
     case template of
-      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName = archiveName', archivePath = archivePath'} ->
-        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName' archivePath'
-      BundledStarterTemplate {bundledPath = bundledPath'} ->
-        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath'
+      GhRepoReleaseArchiveTemplate {repo = ghRepoRef, archiveName, archivePath} ->
+        createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef archiveName archivePath
+      BundledStarterTemplate {bundledPath} ->
+        liftIO $ createProjectOnDiskFromBundledTemplate newProjectDescription bundledPath
 
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
@@ -105,7 +105,7 @@ migrateDbForNewProject absWaspProjectDir =
   (throwIfDbUrlInEnvironment >> inProjectDir (migrateDev (initialMigrateArgs, defaultDevDbOptions)) $> True)
     `catchError` warnAboutFailedMigration
   where
-    initialMigrateArgs = defaultMigrateArgs {_migrationName = Just "initial-migration"}
+    initialMigrateArgs = defaultMigrateArgs {migrationName = Just "initial-migration"}
 
     -- We leave the database alone if the user's environment points us to a specific
     -- one, since it might not be a throwaway dev database.
@@ -130,9 +130,9 @@ migrateDbForNewProject absWaspProjectDir =
       cliWriteLineC
         $ TextStyle.applyStyles [TextStyle.Yellow]
         $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ _errorTitle commandError
+          ++ commandError.errorTitle
           ++ ": "
-          ++ _errorMsg commandError
+          ++ commandError.errorMsg
           ++ "\n"
       return False
 

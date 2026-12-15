@@ -1,11 +1,11 @@
 module Util.Prisma where
 
 import Data.Either (fromRight)
-import qualified Data.Text as T
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Parser.Model as Psl.Model.Parser
-import qualified Wasp.Psl.Parser.Schema as Psl.Schema.Parser
+import Data.Text qualified as T
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Parser.Model qualified as Psl.Model.Parser
+import Wasp.Psl.Parser.Schema qualified as Psl.Schema.Parser
 
 getPrismaSchema :: T.Text -> Psl.Schema.Schema
 getPrismaSchema = fromRight (error "Failed to parse Prisma schema") . Psl.Schema.Parser.parsePrismaSchema . T.unpack

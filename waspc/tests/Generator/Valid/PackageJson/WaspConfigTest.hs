@@ -1,16 +1,16 @@
 module Generator.Valid.PackageJson.WaspConfigTest where
 
 import Data.List (isInfixOf)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Fixtures.AppSpec (basicAppSpec)
 import Test.Hspec
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.Core.Decl as AS.Decl
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Core.Decl qualified as AS.Decl
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.Valid.PackageJson.Common (getGeneratedServerDeps)
 import Wasp.Generator.Valid.PackageJson.WaspConfig (waspConfigValidator)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 spec_waspConfigValidator :: Spec
 spec_waspConfigValidator = do

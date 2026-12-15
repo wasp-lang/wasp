@@ -8,20 +8,20 @@ module Wasp.Generator.SdkGenerator.Server.JobGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromJust, fromMaybe)
 import StrongPath (Dir', File', Path, Path', Posix, Rel, Rel', castRel, parseRelFile, reldir, relfile, relfileP, (</>))
 import Wasp.AppSpec (AppSpec, getJobs)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.JSON as AS.JSON
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.JSON qualified as AS.JSON
 import Wasp.AppSpec.Job (Job, JobExecutor (PgBoss), jobExecutors)
-import qualified Wasp.AppSpec.Job as J
+import Wasp.AppSpec.Job qualified as J
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
@@ -30,8 +30,8 @@ import Wasp.Generator.SdkGenerator.Common
     mkTmplFdWithData,
     mkTmplFdWithDstAndData,
   )
-import qualified Wasp.JsImport as JI
-import qualified Wasp.SemanticVersion as SV
+import Wasp.JsImport qualified as JI
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util
 import Wasp.Util.Js (makeJsStringLiteral)
 
@@ -72,12 +72,12 @@ genJob job =
       object
         [ "jobName" .= job.name,
           "typeName" .= toUpperFirst job.name,
-          "jobExecutorImportPath" .= getJobExecutorSdkInternalImportPath (J.executor job),
-          "entities" .= maybe [] (map (makeJsonWithEntityData . AS.refName)) (J.entities job),
+          "jobExecutorImportPath" .= getJobExecutorSdkInternalImportPath job.executor,
+          "entities" .= maybe [] (map (makeJsonWithEntityData . AS.refName)) job.entities,
           -- NOTE: You cannot directly input an Aeson.object for Mustache to substitute.
           -- This is why we must get a text representation of the object, either by
           -- `Aeson.Text.encodeToLazyText` on an Aeson.Object, or `show` on an AS.JSON.
-          "jobSchedule" .= getJobScheduleData (J.schedule job),
+          "jobSchedule" .= getJobScheduleData job.schedule,
           "jobPerformOptions" .= show (fromMaybe AS.JSON.emptyObject maybeJobPerformOptions)
         ]
     maybeJobPerformOptions = J.performExecutorOptionsJson job
@@ -87,8 +87,8 @@ genJob job =
         ( \schedule ->
             object
               [ "isDefined" .= True,
-                "cron" .= makeJsStringLiteral (J.cron schedule),
-                "args" .= getJobScheduleArgs (J.args schedule),
+                "cron" .= makeJsStringLiteral schedule.cron,
+                "args" .= getJobScheduleArgs schedule.args,
                 "options" .= getJobScheduleOptions (J.scheduleExecutorOptionsJson job)
               ]
         )
@@ -106,11 +106,11 @@ getImportJsonForJobDefinition jobName =
   GJI.jsImportToImportJson
     $ Just
     $ JI.JsImport
-      { JI._kind = JI.ValueImport,
-        JI._path = JI.ModuleImportPath $ makeSdkImportPath [relfileP|server/jobs|],
-        JI._name = JI.JsImportField jobName,
+      { JI.kind = JI.ValueImport,
+        JI.path = JI.ModuleImportPath $ makeSdkImportPath [relfileP|server/jobs|],
+        JI.name = JI.JsImportField jobName,
         -- NOTE: We are using alias to avoid name conflicts with user defined imports.
-        JI._importAlias = Just "_waspJobDefinition"
+        JI.importAlias = Just "_waspJobDefinition"
       }
 
 genJobExecutors :: AppSpec -> Generator [FileDraft]
