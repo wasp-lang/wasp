@@ -1,7 +1,7 @@
 module Tests.SnapshotTests.WaspBuildSnapshotTest (waspBuildSnapshotTest) where
 
 import Control.Monad.Reader (asks)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
@@ -14,11 +14,11 @@ import ShellCommands
     waspCliBuild,
     writeToFile,
   )
-import qualified ShellCommands as WaspProjectContext
+import ShellCommands qualified as WaspProjectContext
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
-import qualified StrongPath.FilePath as FP
+import StrongPath qualified as SP
+import StrongPath.FilePath qualified as FP
 import Wasp.Project.Common (WaspProjectDir)
 
 waspBuildSnapshotTest :: SnapshotTest

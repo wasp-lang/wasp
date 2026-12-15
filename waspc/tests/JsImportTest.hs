@@ -1,7 +1,7 @@
 module JsImportTest where
 
 import StrongPath ((</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.JsImport
 

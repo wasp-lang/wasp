@@ -11,7 +11,7 @@ import System.Exit (ExitCode (..))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), GeneratedAppStatus (..), isServerUpToDate)
-import qualified Wasp.Cli.DevStatus as DevStatus
+import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))

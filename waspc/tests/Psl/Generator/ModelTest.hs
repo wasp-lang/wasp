@@ -4,11 +4,11 @@ module Psl.Generator.ModelTest where
 
 import Psl.Common.ModelTest (sampleBodyAst)
 import Test.Hspec
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Generator.Schema (generateSchemaBlock)
-import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
+import Wasp.Psl.Parser.Model qualified as Psl.Parser.Model
 
 spec_generatePslModel :: Spec
 spec_generatePslModel = do
