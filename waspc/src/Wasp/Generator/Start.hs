@@ -4,7 +4,7 @@ module Wasp.Generator.Start
 where
 
 import Control.Concurrent (MVar, newEmptyMVar, takeMVar, threadDelay, tryPutMVar)
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Monad (forever, void)
 import Control.Monad.IO.Class (liftIO)
 import Data.Void (Void, absurd)
@@ -13,7 +13,7 @@ import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerStatus)
 import Wasp.Generator.ServerGenerator.Start (ServerInbox, startServer)
 import Wasp.Generator.WebAppGenerator.Start (startWebApp)
-import qualified Wasp.Job as J
+import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util (secondsToMicroSeconds)

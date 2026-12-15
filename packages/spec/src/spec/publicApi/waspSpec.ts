@@ -76,7 +76,7 @@ export interface App {
    *
    * Build entries with the dedicated constructors ({@link page}, {@link route},
    * {@link query}, {@link action}, {@link api}, {@link apiNamespace},
-   * {@link job}, {@link crud}).
+   * {@link job}).
    */
   spec: Spec;
 }
@@ -937,8 +937,7 @@ export type SpecElement =
   | Action
   | Api
   | ApiNamespace
-  | Job
-  | Crud;
+  | Job;
 
 /**
  * A page in the app, normally a React component rendered for a {@link Route}.
@@ -1257,101 +1256,6 @@ export interface Schedule {
  */
 export interface ExecutorOptions {
   pgBoss: object;
-}
-
-/**
- * Auto-generated CRUD operations for an entity.
- *
- * Create one with the {@link crud} constructor.
- *
- * See [Automatic CRUD](https://wasp.sh/docs/features/data/crud).
- *
- * @category Specifications
- */
-export interface Crud extends BaseSpecElement<"crud"> {
-  /** Unique name for this CRUD. */
-  name: string;
-  /** Entity to generate operations for. */
-  entity: EntityName;
-  /** Which operations to generate and how to configure each one. */
-  operations: CrudOperations;
-}
-
-/**
- * Mapping of CRUD operations to their options.
- *
- * Each key enables the matching operation; an empty object enables it with
- * Wasp's defaults.
- *
- * The default implementations map directly to Prisma calls on the entity, and
- * use the field marked with `@id` in the Prisma schema as the entity ID. Unless
- * an operation is marked with {@link CrudOperationOptions.isPublic}, its
- * default implementation checks that an authenticated user is making the
- * request.
- *
- * CRUD operations are implemented with Wasp queries and actions. See
- * [Operations](https://wasp.sh/docs/features/data/operations/overview).
- */
-export interface CrudOperations {
-  /**
-   * @default
-   * `Entity.findUnique({ where: { id: args.id } })`
-   */
-  get?: CrudOperationOptions;
-  /**
-   * @default
-   * `Entity.findMany()`
-   */
-  getAll?: CrudOperationOptions;
-  /**
-   * @default
-   * `Entity.create({ data: args })`
-   */
-  create?: CrudOperationOptions;
-  /**
-   * @default
-   * `Entity.update({ where: { id }, data })`, where `{ id, ...data } = args`
-   */
-  update?: CrudOperationOptions;
-  /**
-   * @default
-   * `Entity.delete({ where: { id: args.id } })`
-   */
-  delete?: CrudOperationOptions;
-}
-
-/**
- * Configuration for a single CRUD operation.
- */
-export interface CrudOperationOptions {
-  /**
-   * If `true`, the operation skips Wasp's auth check and can be called by
-   * anyone.
-   *
-   * @default false
-   */
-  isPublic?: boolean;
-  /**
-   * Reference to a custom implementation that replaces Wasp's auto-generated
-   * one. Use this when you need custom business logic for an operation (e.g.
-   * attaching `userId` on `create`).
-   *
-   * See the [CRUD guide](https://wasp.sh/docs/features/data/crud#adding-crud-to-the-task-entity-)
-   * for an override example.
-   *
-   * The override receives the caller-provided `args` payload and a
-   * Wasp-provided `context` containing the current user and the entity being
-   * operated on.
-   *
-   * **Important**
-   * Use an override to validate or filter input before saving it;
-   * the default `create` and `update` implementations pass client-sent data to
-   * Prisma.
-   *
-   * Wasp doesn't check auth for an override, and `isPublic` has no effect on
-   * it, so check `context.user` yourself.
-   */
-  overrideFn?: Reference<AnyFunction>;
 }
 
 /**

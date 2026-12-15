@@ -2,10 +2,10 @@ module AppSpec.EntityTest where
 
 import Test.Hspec
 import Wasp.AppSpec.Entity (getIdField)
-import qualified Wasp.AppSpec.Entity as Entity
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.AppSpec.Entity qualified as Entity
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 
 spec_AppSpecEntityTest :: Spec
 spec_AppSpecEntityTest = do

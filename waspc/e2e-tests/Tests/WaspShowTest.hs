@@ -1,8 +1,8 @@
 module Tests.WaspShowTest (waspShowTest) where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.Char8 as BLC
-import qualified Data.Text as T
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.Char8 qualified as BLC
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, waspCliShowStatus, (~&&))
 import Test (Test (..), TestCase (..))

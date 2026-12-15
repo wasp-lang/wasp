@@ -1,8 +1,8 @@
 module ValidatorTest (spec_Validator) where
 
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Test.Hspec
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 import Prelude hiding (fail)
 
 spec_Validator :: Spec

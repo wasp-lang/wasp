@@ -3,7 +3,7 @@ module Wasp.Psl.Parser.View
   )
 where
 
-import qualified Wasp.Psl.Ast.View as Psl.View
+import Wasp.Psl.Ast.View qualified as Psl.View
 import Wasp.Psl.Parser.Common
   ( Parser,
     braces,

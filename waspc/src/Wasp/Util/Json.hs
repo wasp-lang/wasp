@@ -11,9 +11,9 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (FromJSON, ToJSON, Value (..), decodeFileStrict, eitherDecode, encodeFile)
 import StrongPath (Abs, File, Path', fromAbsFile)
 import System.Exit (ExitCode (..))
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.Util.Aeson (decodeFromString)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 -- | Uses Node.js to parse JSON with comments by treating it as a JavaScript object.
 -- We use this technique because Aeson can't read JSON with comments and we didn't want to write

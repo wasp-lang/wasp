@@ -16,16 +16,16 @@ import Control.Monad (join, when)
 import Control.Monad.IO.Class (liftIO)
 import Data.List.NonEmpty (NonEmpty (..), nonEmpty)
 import Data.Maybe (fromMaybe, isNothing)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
 import StrongPath (Abs, Dir, File', Path', Rel, (</>))
 import System.Exit (ExitCode (..))
-import qualified UnliftIO.Async as UnliftIO
+import UnliftIO.Async qualified as UnliftIO
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.ServerGenerator.Common as Common
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.ServerGenerator.Common qualified as Common
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
 import Wasp.Generator.ServerGenerator.ServerStatus
@@ -36,7 +36,7 @@ import Wasp.Generator.ServerGenerator.ServerStatus
     transitionServerStatus,
   )
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
-import qualified Wasp.Job as J
+import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.IO.Process (OutputStream (..))
