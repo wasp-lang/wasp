@@ -4,11 +4,11 @@ module Wasp.Cli.Command.Show.Table
 where
 
 import Data.List (intercalate, nub, sortOn)
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Data.Maybe (fromMaybe, mapMaybe)
 import Wasp.Inspectable (InspectionDatapoint, InspectionEntry (..))
 import Wasp.Util (alignColumns)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Renders inspection entries as per-category tables: entries are grouped by
 -- their heading, and each group becomes a table with one row per entry.

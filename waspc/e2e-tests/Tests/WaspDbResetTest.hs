@@ -1,6 +1,6 @@
 module Tests.WaspDbResetTest (waspDbResetTest) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, appendToPrismaFile, createSeedFile, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliCompile, waspCliDbMigrateDev, waspCliDbReset, waspCliDbSeed)
 import Test (Test (..), TestCase (..))

@@ -17,7 +17,7 @@ import Data.Functor ((<&>))
 import System.IO.Error (catchIOError, isDoesNotExistError)
 import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (indent, trim)
 import Wasp.Util.TextStyle (styleCode)
 

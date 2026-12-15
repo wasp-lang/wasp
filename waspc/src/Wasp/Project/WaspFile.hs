@@ -13,7 +13,7 @@ import StrongPath
     castFile,
     (</>),
   )
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Core.Decl.JSON ()
 import Wasp.CompileOptions (CompileOptions)
 import Wasp.Project.Common
@@ -23,8 +23,8 @@ import Wasp.Project.Common
     mainWaspTsFileInWaspProjectDir,
   )
 import Wasp.Project.WaspFile.TypeScript (analyzeWaspTsFile)
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.StrongPath (findAllFilesWithSuffix)
 import Wasp.Util.TextStyle (styleLiteral)
 

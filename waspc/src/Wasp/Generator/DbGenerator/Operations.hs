@@ -18,12 +18,12 @@ import Control.Monad.Catch (catch)
 import Control.Monad.Except (ExceptT (..), runExceptT)
 import Control.Monad.Extra (whenM)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
-import qualified Path as P
+import Data.Text qualified as T
+import Path qualified as P
 import StrongPath (Abs, Dir, File, Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
-import qualified Text.Regex.TDFA as TR
+import Text.Regex.TDFA qualified as TR
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator.Common
@@ -38,14 +38,14 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaFileInGeneratedAppDir,
     getOnLastDbConcurrenceChecksumFileRefreshAction,
   )
-import qualified Wasp.Generator.DbGenerator.Jobs as DbJobs
+import Wasp.Generator.DbGenerator.Jobs qualified as DbJobs
 import Wasp.Generator.FileDraft.WritableMonad (WritableMonad (copyDirectoryRecursive, doesDirectoryExist))
-import qualified Wasp.Generator.WriteFileDrafts as Generator.WriteFileDrafts
-import qualified Wasp.Job as Job
+import Wasp.Generator.WriteFileDrafts qualified as Generator.WriteFileDrafts
+import Wasp.Job qualified as Job
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
 import Wasp.Util (checkExitSuccess, checksumFromFilePath, hexToString)
 import Wasp.Util.IO (deleteFileIfExists, doesFileExist)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 data DbConnectionTestResult

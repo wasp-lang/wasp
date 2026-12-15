@@ -5,10 +5,10 @@ where
 
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.WebAppGenerator.NodeCommands as WebAppNodeCommands
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.WebAppGenerator.NodeCommands qualified as WebAppNodeCommands
 import Wasp.Generator.WebAppGenerator.RunConfig (makeEnvVars)
-import qualified Wasp.Job as J
+import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 

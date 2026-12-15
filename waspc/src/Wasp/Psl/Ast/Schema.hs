@@ -12,7 +12,7 @@ where
 
 import Data.Maybe (mapMaybe)
 import Wasp.Psl.Ast.ConfigBlock (ConfigBlock)
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Enum (Enum)
 import Wasp.Psl.Ast.Model (Model)
 import Wasp.Psl.Ast.Type (Type)

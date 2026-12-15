@@ -9,10 +9,10 @@ module Wasp.Cli.Command.Message
 where
 
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Console (Console (..))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -34,7 +34,6 @@ cliWriteDataC text = do
   console <- getConsole
   liftIO $ console.writeData text
 
--- | See 'runTaskWithStatusReport'.
 runTaskC :: String -> String -> String -> Command a -> Command a
 runTaskC runningText successText failedText task = do
   console <- getConsole
