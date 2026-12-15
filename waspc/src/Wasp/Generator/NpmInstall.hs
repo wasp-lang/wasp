@@ -72,9 +72,7 @@ installProjectNpmDependencies writeOutput projectDir =
 {- HLINT ignore installNpmDependenciesAndReport "Avoid npm and npx" -}
 
 installNpmDependenciesAndReport :: Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
-installNpmDependenciesAndReport projectDir = do
-  Job.emitOutput Stdout "Starting npm install\n"
-
+installNpmDependenciesAndReport projectDir =
   either absurd id
     <$> Job.race
       reportInstallationProgress
