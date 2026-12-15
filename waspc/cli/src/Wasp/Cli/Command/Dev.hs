@@ -140,9 +140,9 @@ keepAppInSyncWithProject console outDir projectLock ongoingCompilationResultMVar
   ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
   Recompiled compileStartTime changedProjectFiles compileResult ->
-    restartAppAfterRecompile compileStartTime changedProjectFiles compileResult
+    reportRecompileAndNotifyServer compileStartTime changedProjectFiles compileResult
   where
-    restartAppAfterRecompile compileStartTime changedProjectFiles compileResult = do
+    reportRecompileAndNotifyServer compileStartTime changedProjectFiles compileResult = do
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
           notifyRecompileOutcome warnings statusMessage watcherStatus compileOutcome = do
             reportCompilationResult console.reporter (warnings, errors)
