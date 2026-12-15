@@ -242,32 +242,6 @@ export const routes = {
         options?.hash
       ),
   },
-  CrudListRoute: {
-    to: "/crud",
-    build: (
-      options?:
-      OptionalRouteOptions
-    ) => interpolatePath(
-        
-        "/crud",
-        undefined,
-        options?.search,
-        options?.hash
-      ),
-  },
-  CrudDetailRoute: {
-    to: "/crud/:id",
-    build: (
-      options: OptionalRouteOptions
-      & { params: {"id": ParamValue;}}
-    ) => interpolatePath(
-        
-        "/crud/:id",
-        options.params,
-        options?.search,
-        options?.hash
-      ),
-  },
   StreamingRoute: {
     to: "/streaming",
     build: (

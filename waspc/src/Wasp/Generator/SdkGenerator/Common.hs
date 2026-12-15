@@ -1,11 +1,11 @@
 module Wasp.Generator.SdkGenerator.Common where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath
-import qualified StrongPath as SP
-import qualified System.FilePath.Posix as FP.Posix
-import qualified Wasp.AppSpec.Operation as AS.Operation
+import StrongPath qualified as SP
+import System.FilePath.Posix qualified as FP.Posix
+import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)
 import Wasp.Generator.Monad (Generator)

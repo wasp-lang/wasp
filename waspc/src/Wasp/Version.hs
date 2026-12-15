@@ -6,10 +6,10 @@ module Wasp.Version
 where
 
 import Data.Maybe (fromMaybe, isJust)
-import qualified Data.Version as DV
-import qualified Paths_waspc
+import Data.Version qualified as DV
+import Paths_waspc qualified
 import System.Environment (lookupEnv)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 
 -- | The version this binary was built with.
 -- Prefer 'getWaspCliNpmPackageVersion' for the version to show or compare,

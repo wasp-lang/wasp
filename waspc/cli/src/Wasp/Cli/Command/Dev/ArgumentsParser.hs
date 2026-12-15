@@ -6,7 +6,7 @@ where
 
 import Network.Socket (PortNumber)
 import Network.URI (URI)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, devDbOptionsParser)
 import Wasp.Cli.Util.HttpUrlArgument (httpUrlParser)
 import Wasp.Cli.Util.Parser (ArgsParser (..))

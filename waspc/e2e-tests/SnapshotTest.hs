@@ -9,10 +9,10 @@ where
 
 import Control.Exception (bracket)
 import Control.Monad (filterM)
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
-import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as BSL
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
+import Data.ByteString qualified as BS
+import Data.ByteString.Lazy qualified as BSL
 import Data.List (isInfixOf, sort)
 import Data.Maybe (fromJust)
 import FileSystem
@@ -28,7 +28,7 @@ import FileSystem
   )
 import ShellCommands (ShellCommand, ShellCommandBuilder, SnapshotTestContext (..), WaspProjectContext (..), buildShellCommand, (~&&))
 import StrongPath (Abs, Dir, File, Path', parseRelDir, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesFileExist)
 import System.Directory.Recursive (getDirFiltered)
 import System.Exit (ExitCode (..))

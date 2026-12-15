@@ -59,11 +59,11 @@
     "prisma": "6.19.3",
     "react": "^19.2.1",
     "react-hook-form": "^7.45.4",
-    "react-router": "^8.0.1",
-    "superjson": "^2.2.1",
+    "react-router": "^8.5.3",
+    "superjson": "^2.2.3",
     "typescript": "6.0.3",
     "vite": "^8.4.0",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
     "@vitejs/plugin-react": {
@@ -96,13 +96,13 @@
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.45.4",
-    "react-router": "^8.0.1",
-    "superjson": "^2.2.1",
+    "react-router": "^8.5.3",
+    "superjson": "^2.2.3",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
     "vite": "^8.4.0",
     "vitest": "catalog:",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "publishConfig": {
     "access": "public"

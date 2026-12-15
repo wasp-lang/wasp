@@ -5,19 +5,19 @@ module Wasp.Generator.Valid.PackageJson.Dependencies
 where
 
 import Data.List (intercalate)
-import qualified Data.Map as M
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Data.Map qualified as M
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (..),
     inDependency,
   )
 import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
-import qualified Wasp.Generator.OptionalFeature.Common as OptionalFeature
+import Wasp.Generator.OptionalFeature.Common qualified as OptionalFeature
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName, sdkPackageSpecifier)
 import Wasp.Node.PackageManager (defaultPackageManager, showPackageManagerCommand)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 dependenciesValidator :: AS.AppSpec -> V.Validator P.PackageJson
 dependenciesValidator spec =

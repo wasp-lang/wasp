@@ -1,15 +1,15 @@
 module Fixtures.AppSpec where
 
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Fixtures.Paths (systemSPRoot)
 import NeatInterpolation (trimming)
 import StrongPath (relfile)
-import qualified StrongPath as SP
-import qualified Util.Prisma as Util
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as Npm.PackageJson
-import qualified Wasp.Project.BuildType as BuildType
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import StrongPath qualified as SP
+import Util.Prisma qualified as Util
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.PackageJson qualified as Npm.PackageJson
+import Wasp.Project.BuildType qualified as BuildType
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 
 basicAppSpec :: AS.AppSpec
 basicAppSpec =

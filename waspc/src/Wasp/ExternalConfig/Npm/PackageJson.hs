@@ -1,3 +1,4 @@
+
 {-# LANGUAGE DuplicateRecordFields #-}
 
 module Wasp.ExternalConfig.Npm.PackageJson
@@ -14,14 +15,14 @@ module Wasp.ExternalConfig.Npm.PackageJson
 where
 
 import Data.Aeson (FromJSON, (.!=), (.:), (.:?))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (Parser, explicitParseFieldMaybe)
 import Data.Bifunctor (first)
 import Data.Map (Map)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import StrongPath (Abs, File, Path')
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 data PackageJson = PackageJson
   { name :: !(Maybe String),

@@ -19,16 +19,16 @@ import Data.List (intercalate, nub)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.DbGenerator as DbGenerator
+import Wasp.Generator.DbGenerator qualified as DbGenerator
 import Wasp.Generator.InstalledNpmDeps (findNotInstalledNpmDeps)
 import Wasp.Generator.Monad (GeneratorError (..), GeneratorWarning (..))
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.NodeCommands as NodeCommands
-import qualified Wasp.Generator.SdkGenerator as SdkGenerator
-import qualified Wasp.Job as J
-import qualified Wasp.Message as Msg
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.NodeCommands qualified as NodeCommands
+import Wasp.Generator.SdkGenerator qualified as SdkGenerator
+import Wasp.Job qualified as J
+import Wasp.Message qualified as Msg
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
@@ -159,5 +159,5 @@ typeCheckUserCode spec sendMessage writeOutput = do
     typeCheck =
       J.fromProc $
         NodeCommand.proc
-          (AS.waspProjectDir spec)
-          (NodeCommands.typeCheckUserCode $ AS.srcTsConfigPath spec)
+          spec.waspProjectDir
+          (NodeCommands.typeCheckUserCode spec.srcTsConfigPath)

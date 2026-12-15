@@ -22,9 +22,9 @@ module Wasp.Generator.ServerGenerator.Common
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath (Dir, File', Path', Rel, reldir, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.FilePath (splitExtension)
 import Wasp.Generator.Common
   ( GeneratedAppComponentSrcDir,

@@ -18,23 +18,23 @@ module Wasp.Project.WaspNpmPackage
 where
 
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Bifunctor (first)
 import Data.List (find, isInfixOf, isPrefixOf)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
 import StrongPath (Abs, Dir, File', Path', fromAbsDir)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
-import qualified System.Process as P
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import System.Process qualified as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Generator.NodeCommand (NodeCommand (..))
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.TextStyle (styleCode)
 
 data InstalledWaspNpmPackageError

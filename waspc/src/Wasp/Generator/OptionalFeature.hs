@@ -5,7 +5,7 @@ module Wasp.Generator.OptionalFeature
 where
 
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..), getAllNpmDepsOfOptionalFeature)
 import Wasp.Generator.SdkGenerator.EmailSender.Providers (emailSenderFeatures)
 import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)

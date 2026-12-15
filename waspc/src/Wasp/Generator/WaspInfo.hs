@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Generator.WaspInfo
   ( persist,
     isCompatibleWithExistingBuildAt,

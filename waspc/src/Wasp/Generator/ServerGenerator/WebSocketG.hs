@@ -5,7 +5,7 @@ module Wasp.Generator.ServerGenerator.WebSocketG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath
   ( Dir,
     Path,
@@ -15,20 +15,20 @@ import StrongPath
     relfile,
   )
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.WebSocket (WebSocket)
-import qualified Wasp.AppSpec.App.WebSocket as AS.App.WS
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.Common
   ( makeJsonWithEntityData,
   )
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
-import qualified Wasp.Generator.WebSocket as AS.WS
+import Wasp.Generator.WebSocket qualified as AS.WS
 
 genWebSockets :: AppSpec -> Generator [FileDraft]
 genWebSockets spec
@@ -52,7 +52,7 @@ genWebSocketInitialization spec =
             ]
       )
   where
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeWebSocket = (getApp spec).webSocket
 
 mkWebSocketFnImport :: Maybe WebSocket -> Path Posix (Rel importLocation) (Dir C.ServerSrcDir) -> Aeson.Value
 mkWebSocketFnImport maybeWebSocket relPathToServerSrcDir = extImportToImportJson relPathToServerSrcDir maybeWebSocketFn

@@ -7,7 +7,7 @@ where
 import Data.Either (isRight)
 import Data.Maybe (isJust)
 import Network.URI (URI (..), URIAuth (..), parseAbsoluteURI)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PortArgument (parsePort)
 
 httpUrlParser :: String -> String -> Opt.Parser URI

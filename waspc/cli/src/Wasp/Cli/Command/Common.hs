@@ -4,16 +4,16 @@ module Wasp.Cli.Command.Common
   )
 where
 
-import qualified Control.Monad.Except as E
+import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.Operations
 import System.Directory (findExecutable)
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import qualified Wasp.Message as Msg
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Message qualified as Msg
+import Wasp.Util.IO qualified as IOUtil
 
 throwIfExeIsNotAvailable :: String -> String -> Command ()
 throwIfExeIsNotAvailable exeName explanationMsg = do

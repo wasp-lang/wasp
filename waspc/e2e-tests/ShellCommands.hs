@@ -1,5 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 module ShellCommands
   ( ShellCommand,
@@ -67,12 +66,12 @@ module ShellCommands
 where
 
 import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
-import qualified Data.ByteString.Base64 as B64
-import qualified Data.ByteString.Char8 as C8
+import Data.ByteString.Base64 qualified as B64
+import Data.ByteString.Char8 qualified as C8
 import Data.List (intercalate)
-import qualified Data.Map as M
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as T
+import Data.Map qualified as M
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
 import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, relfile, (</>))
 import System.FilePath (joinPath)
@@ -83,7 +82,7 @@ import Wasp.Generator.OptionalFeature.Common (OptionalFeature, getAllNpmDepsOfOp
 import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
+import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
 -- TODO: In future, find a good way to test `wasp-cli dev`.

@@ -12,20 +12,20 @@ module Wasp.Generator.DbGenerator.Auth
 where
 
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.Monad
   ( Generator,
     GeneratorError (GenericGeneratorError),
     logAndThrowGeneratorError,
   )
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Generator.Attribute as Psl.Generator.Attribute
-import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
-import qualified Wasp.Util as Util
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Generator.Attribute qualified as Psl.Generator.Attribute
+import Wasp.Psl.Parser.Model qualified as Psl.Parser.Model
+import Wasp.Util qualified as Util
 
 {--
 
@@ -139,8 +139,8 @@ makeAuthEntity userEntityIdField userEntity = case Psl.Parser.Model.parseBody au
     sessionsFieldOnAuthEntityNameText = T.pack sessionsFieldOnAuthEntityName
     sessionEntityNameText = T.pack sessionEntityName
 
-    userEntityIdTypeText = T.pack $ show . Psl.Model._type $ userEntityIdField
-    userEntityIdFieldName = T.pack $ Psl.Model._name userEntityIdField
+    userEntityIdTypeText = T.pack $ show userEntityIdField._type
+    userEntityIdFieldName = T.pack userEntityIdField.name
     userEntityIdFieldAttributesText = T.pack $ makeUserEntityIdFieldAttributes userEntityIdField
 
 makeUserEntityIdFieldAttributes :: Psl.Model.Field -> String
@@ -148,7 +148,7 @@ makeUserEntityIdFieldAttributes field = unwords attrs
   where
     attrs = waspDefinedAttrs ++ (Psl.Generator.Attribute.generateAttribute <$> userDefinedNativeDbTypeAttributes)
     waspDefinedAttrs = ["@unique"]
-    userDefinedNativeDbTypeAttributes = filter Psl.Attribute.isNativeDbTypeAttr $ Psl.Model._attrs field
+    userDefinedNativeDbTypeAttributes = filter Psl.Attribute.isNativeDbTypeAttr field.attrs
 
 makeSessionEntity :: Generator AS.Entity.Entity
 makeSessionEntity = case Psl.Parser.Model.parseBody sessionEntityPslBody of

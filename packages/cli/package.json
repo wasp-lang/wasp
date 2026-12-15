@@ -59,7 +59,7 @@
     "type-fest": "^5.3.1",
     "typescript": "catalog:",
     "vitest": "catalog:",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "//": [
     "Other Wasp CLI versions hand over to this one through the `./internal/run-wasp-cli` and `./package.json` exports (see src/wasp-cli-install.ts and src/find-project-wasp-cli.ts), so renaming or removing them breaks the hand-over."

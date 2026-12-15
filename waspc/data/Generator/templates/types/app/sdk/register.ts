@@ -35,26 +35,5 @@ declare module "wasp/types" {
       '{= operationName =}': typeof {=& jsFn.dynamicImportExpression =}
     {=/ operations =}
     }
-    crudOverrides: {
-    {=# cruds =}
-      '{= name =}': {
-        {=# overrides.GetAll.isDefined =}
-        GetAll: typeof {=& overrides.GetAll.dynamicImportExpression =}
-        {=/ overrides.GetAll.isDefined =}
-        {=# overrides.Get.isDefined =}
-        Get: typeof {=& overrides.Get.dynamicImportExpression =}
-        {=/ overrides.Get.isDefined =}
-        {=# overrides.Create.isDefined =}
-        Create: typeof {=& overrides.Create.dynamicImportExpression =}
-        {=/ overrides.Create.isDefined =}
-        {=# overrides.Update.isDefined =}
-        Update: typeof {=& overrides.Update.dynamicImportExpression =}
-        {=/ overrides.Update.isDefined =}
-        {=# overrides.Delete.isDefined =}
-        Delete: typeof {=& overrides.Delete.dynamicImportExpression =}
-        {=/ overrides.Delete.isDefined =}
-      }
-    {=/ cruds =}
-    }
   }
 }

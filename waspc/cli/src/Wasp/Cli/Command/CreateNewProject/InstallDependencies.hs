@@ -7,11 +7,11 @@ import Control.Concurrent (threadDelay)
 import Control.Monad (forever)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor ((<&>))
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
-import qualified Wasp.Job as Job
+import Wasp.Job qualified as Job
 import Wasp.Node.PackageManager (PackageManager, PackageManagerCommand (..), makeInstallCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)

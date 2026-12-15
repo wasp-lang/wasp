@@ -4,9 +4,9 @@ import Data.Bifunctor (first)
 import Data.Functor (void)
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty)
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.Maybe (catMaybes)
-import qualified Validation as V
+import Validation qualified as V
 import Wasp.Util (indent)
 
 type Validator input = input -> Validation
@@ -43,10 +43,10 @@ and v1 v2 value
 
 -- | Adds file name context to validation errors produced by the inner validator.
 withFileName :: String -> Validator a -> Validator a
-withFileName fileName' innerValidator =
+withFileName fileName innerValidator =
   mapErrors setFileName . innerValidator
   where
-    setFileName err = err {fileName = Just fileName'}
+    setFileName err = err {fileName = Just fileName}
 
 -- | Runs the validator on a specific field of the input, adding the field name to the error path.
 inField :: (String, a -> b) -> Validator b -> Validator a
@@ -59,7 +59,7 @@ inField (fieldName, fieldGetter) innerValidator =
 withFieldName :: String -> Validation -> Validation
 withFieldName fieldName = mapErrors prependFieldName
   where
-    prependFieldName err = err {fieldPath = fieldName : fieldPath err}
+    prependFieldName err = err {fieldPath = fieldName : err.fieldPath}
 
 mapErrors :: (ValidationError -> ValidationError) -> Validation -> Validation
 mapErrors = first . fmap
@@ -68,10 +68,10 @@ success :: Validation
 success = pure ()
 
 failure :: String -> Validation
-failure message' =
+failure message =
   V.failure $
     ValidationError
-      { message = message',
+      { message,
         fieldPath = [],
         fileName = Nothing
       }
@@ -127,19 +127,19 @@ requiredWith _ innerValidator (Just value) = innerValidator value
 instance Show ValidationError where
   show
     ( ValidationError
-        { message = message',
-          fieldPath = fieldPath',
-          fileName = fileName'
+        { message,
+          fieldPath,
+          fileName
         }
       )
-      | null context = message'
-      | otherwise = unlines [contextLine, indent 4 message']
+      | null context = message
+      | otherwise = unlines [contextLine, indent 4 message]
       where
         contextLine = "In " ++ intercalate " → " context ++ ":"
         context = catMaybes [fileNamePart, fieldPathPart]
 
-        fileNamePart = show <$> fileName'
+        fileNamePart = show <$> fileName
 
         fieldPathPart
-          | null fieldPath' = Nothing
-          | otherwise = Just $ show $ intercalate "." fieldPath'
+          | null fieldPath = Nothing
+          | otherwise = Just $ show $ intercalate "." fieldPath

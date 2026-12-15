@@ -1,4 +1,5 @@
-{-# LANGUAGE TypeApplications #-}
+
+
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Replace case with maybe" #-}
@@ -13,8 +14,8 @@ module Wasp.Generator.ServerGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromMaybe, isJust)
 import StrongPath
   ( Dir,
@@ -28,28 +29,26 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Server as AS.App.Server
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
-import qualified Wasp.AppSpec.Util as AS.Util
+import Wasp.AppSpec.Util qualified as AS.Util
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Env (envVarsToDotEnvContent)
 import Wasp.Generator.Common (ServerRootDir)
-import qualified Wasp.Generator.Crud.Routes as CrudRoutes
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
-import qualified Wasp.Generator.ServerGenerator.Common as C
-import Wasp.Generator.ServerGenerator.CrudG (genCrud)
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
@@ -74,7 +73,6 @@ genServer spec =
     <++> genDotEnv spec
     <++> genJobs spec
     <++> genApis spec
-    <++> genCrud spec
   where
     genFileCopy = return . C.mkTmplFd
 
@@ -105,7 +103,7 @@ genTsConfigJson spec = do
       )
   where
     srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
-      waspProjectDirFromGeneratedAppComponentDir </> AS.srcTsConfigPath spec
+      waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
 genPackageJson :: AppSpec -> Generator FileDraft
 genPackageJson spec =
@@ -153,7 +151,7 @@ genPrepareProduction spec =
             ]
       )
   where
-    traceDeps = fromMaybe [] $ AS.App.server (getApp spec) >>= AS.App.Server.traceDeps
+    traceDeps = fromMaybe [] $ (getApp spec).server >>= AS.App.Server.traceDeps
 
 -- | The server runs DB migrations on start when the app has entities.
 runsMigrationsOnStart :: AppSpec -> Bool
@@ -185,7 +183,7 @@ genUncaughtErrorsTs spec =
       (C.asServerFile [relfile|src/uncaughtErrors.ts|])
       (Just $ object ["onErrorFn" .= extImportToImportJson relPathToServerSrcDir maybeOnErrorJsFunction])
   where
-    maybeOnErrorJsFunction = AS.App.Server.onError =<< AS.App.server (getApp spec)
+    maybeOnErrorJsFunction = AS.App.Server.onError =<< (getApp spec).server
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|./|]
@@ -204,8 +202,8 @@ genServerJs spec =
             ]
       )
   where
-    maybeSetupJsFunction = AS.App.Server.setupFn =<< AS.App.server (getApp spec)
-    maybeWebSocket = AS.App.webSocket $ getApp spec
+    maybeSetupJsFunction = AS.App.Server.setupFn =<< (getApp spec).server
+    maybeWebSocket = (getApp spec).webSocket
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|./|]
@@ -227,11 +225,9 @@ genRoutesIndex spec =
     tmplData =
       object
         [ "operationsRouteInRootRouter" .= (operationsRouteInRootRouter :: String),
-          "crudRouteInRootRouter" .= (CrudRoutes.crudRouteInRootRouter :: String),
           "upRouteInRootRouter" .= (upRouteInRootRouter :: String),
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
-          "areThereAnyCrudRoutes" .= (not . null $ AS.getCruds spec),
           "isDevelopment" .= (AS.isDevelopment spec :: Bool),
           "appName" .= (app.name :: String)
         ]
@@ -273,7 +269,7 @@ genMiddleware spec =
 
     globalMiddlewareConfigFnTmplData :: Aeson.Value
     globalMiddlewareConfigFnTmplData =
-      let maybeGlobalMiddlewareConfigFn = AS.App.server (getApp spec) >>= AS.App.Server.middlewareConfigFn
+      let maybeGlobalMiddlewareConfigFn = (getApp spec).server >>= AS.App.Server.middlewareConfigFn
           globalMiddlewareConfigFnAlias = "_waspGlobalMiddlewareConfigFn"
           maybeGlobalMiddlewareConfigFnImports = getAliasedJsImportStmtAndIdentifier globalMiddlewareConfigFnAlias [reldirP|../|] <$> maybeGlobalMiddlewareConfigFn
        in object

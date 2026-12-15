@@ -13,24 +13,24 @@ import Control.Monad (filterM, forM_, unless, when, (>=>))
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value (String), (.:))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as Key
-import qualified Data.Aeson.KeyMap as KM
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Key
+import Data.Aeson.KeyMap qualified as KM
 import Data.Aeson.Lens (key, _Object)
-import qualified Data.ByteString as BS
-import qualified Data.Map as M
+import Data.ByteString qualified as BS
+import Data.Map qualified as M
 import Data.Maybe (isJust)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsFile, parseAbsDir, parseRelFile, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as SD
+import StrongPath qualified as SP
+import System.Directory qualified as SD
 import System.Environment (lookupEnv)
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.ExternalConfig.PackageJson (findUserPackageJsonFile)
 import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.InstallMethod (getGlobalInstallationCommand)
 import Wasp.Util.Json (updateJsonFile)
 import Wasp.Version (isRunByWaspCliNpmPackage)
@@ -153,6 +153,7 @@ findDevWaspNpmPackages =
   where
     readDevWaspNpmPackages devPackagesDir = do
       let manifestFile = devPackagesDir </> devWaspNpmPackagesManifestFile
+          failWith :: String -> IO a
           failWith reason = ioError $ userError $ fromAbsFile manifestFile ++ " " ++ reason ++ " Run `mise run build:dev-packages`."
       doesManifestExist <- IOUtil.doesFileExist manifestFile
       unless doesManifestExist $ failWith "does not exist."

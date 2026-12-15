@@ -1,6 +1,6 @@
 module Tests.WaspSpecEntityTypesTest (waspSpecEntityTypesTest) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,

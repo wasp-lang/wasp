@@ -7,8 +7,8 @@ where
 
 import StrongPath (File', Path', Rel, relfile)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 
@@ -26,7 +26,6 @@ getEmailSenderProvider = \case
   AS.EmailSender.Mailgun -> mailgun
   AS.EmailSender.Resend -> resend
   AS.EmailSender.Dummy -> dummy
-
 emailSenderFeatures :: [OptionalFeature]
 emailSenderFeatures = map ((.optionalFeature) . getEmailSenderProvider) [minBound .. maxBound]
 
@@ -38,7 +37,7 @@ smtp =
           { description = "the SMTP email sender",
             isFeatureUsed = isEmailProviderUsed AS.EmailSender.SMTP,
             dependencies = ["nodemailer"],
-            devDependencies = ["@types/nodemailer"]
+            devDependencies = []
           },
       setupFnFile = [relfile|smtp.ts|]
     }

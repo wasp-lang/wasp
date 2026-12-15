@@ -8,7 +8,7 @@ import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
@@ -23,21 +23,21 @@ import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
-import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
 import Wasp.Cli.ProjectPorts (findProjectPorts)
 import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
 import Wasp.Cli.Util.Parser (withArguments)
-import qualified Wasp.Generator
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
-import qualified Wasp.Generator.ServerGenerator.Start as ServerGenerator.Start
-import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
-import qualified Wasp.Message as Msg
+import Wasp.Generator qualified
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
+import Wasp.Generator.ServerGenerator.Start qualified as ServerGenerator.Start
+import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
+import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
-import qualified Wasp.Project.Env as Env
+import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 
@@ -147,16 +147,16 @@ handleWatcherEvent console outDir projectLock ongoingCompilationResultMVar makeP
           setWatcherStatus projectLock watcherStatus
           updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
           ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case _compileOutcome compileResult of
+    case compileResult.compileOutcome of
       Right appSpec -> do
         dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
         projectRunConfig <- makeProjectRunConfig appSpec
         let warnings = compileWarnings ++ dbWarnings
             compileChanges =
               ServerGenerator.Start.CompileChanges
-                { _compileStartTime = compileStartTime,
-                  _changedProjectFiles = changedProjectFiles,
-                  _changedGeneratedAppPaths = _compileChangedGeneratedAppPaths compileResult
+                { compileStartTime,
+                  changedProjectFiles,
+                  changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                 }
         notifyRecompileOutcome
           warnings

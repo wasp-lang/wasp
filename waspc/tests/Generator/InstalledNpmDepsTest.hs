@@ -1,15 +1,15 @@
 module Generator.InstalledNpmDepsTest where
 
 import Data.Maybe (fromJust)
-import qualified Fixtures.AppSpec as Fixtures
-import qualified StrongPath as SP
+import Fixtures.AppSpec qualified as Fixtures
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath, createDirectoryIfMissing)
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (Spec, describe, it, shouldReturn)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.Core.Decl as AS.Decl
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Core.Decl qualified as AS.Decl
 import Wasp.Generator.InstalledNpmDeps (findNotInstalledNpmDeps)
 
 spec_findNotInstalledNpmDeps :: Spec
