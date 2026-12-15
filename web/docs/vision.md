@@ -24,7 +24,6 @@ This is what we imagine:
   They can be used inline (mixed with Wasp code) or provided via external files.
 - **Has hatches (escape mechanisms) that allow you to customize your web app** in all the right places, but remain hidden until you need them.
 - **Entity (data model) is a first-class citizen** - defined via custom Wasp syntax and it integrates very closely with the rest of the features, serving as one of the central concepts around which everything is built.
-- **Out of the box** support for CRUD UI based on the Entities, to get you quickly going, but also customizable to some level.
 - **"Smart" operations (queries and actions)** that in most cases automatically figure out when to update, and if not it is easy to define custom logic to compensate for that. User worries about client-server gap as little as possible.
 - Support, directly in Wasp, for **declaratively defining simple components and operations**.
 - Besides Wasp Spec, there will also be a **visual builder that generates/edits Wasp code**, allowing non-developers to participate in development. Since Wasp is declarative, we imagine such builder to naturally follow from the Wasp Spec.

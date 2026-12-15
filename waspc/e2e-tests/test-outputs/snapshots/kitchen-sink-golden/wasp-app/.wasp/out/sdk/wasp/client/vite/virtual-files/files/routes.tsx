@@ -191,26 +191,6 @@ const routesMapping = {
       }
     },
   },
-  CrudListRoute: {
-    lazy: async () => {
-      const Component = await import("./src/features/crud/pages/ListPage").then(m => m.ListPage);
-
-      return {
-        Component:
-          createAuthRequiredPage(Component),
-      }
-    },
-  },
-  CrudDetailRoute: {
-    lazy: async () => {
-      const Component = await import("./src/features/crud/pages/DetailPage").then(m => m.DetailPage);
-
-      return {
-        Component:
-          createAuthRequiredPage(Component),
-      }
-    },
-  },
   StreamingRoute: {
     lazy: async () => {
       const Component = await import("./src/features/streaming/pages/StreamingTestPage").then(m => m.StreamingTestPage);

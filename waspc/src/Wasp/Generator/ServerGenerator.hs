@@ -39,7 +39,6 @@ import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled
 import Wasp.Env (envVarsToDotEnvContent)
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (ServerRootDir)
-import Wasp.Generator.Crud.Routes qualified as CrudRoutes
 import Wasp.Generator.DepVersions
   ( dotenvVersionRange,
     expressTypesVersionRange,
@@ -56,7 +55,6 @@ import Wasp.Generator.NpmWorkspaces (serverPackageName)
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
 import Wasp.Generator.ServerGenerator.Common qualified as C
-import Wasp.Generator.ServerGenerator.CrudG (genCrud)
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
@@ -90,7 +88,6 @@ genServer spec =
     <++> genDotEnv spec
     <++> genJobs spec
     <++> genApis spec
-    <++> genCrud spec
   where
     genFileCopy = return . C.mkTmplFd
     npmDeps = npmDepsFromWasp spec
@@ -117,7 +114,7 @@ genTsConfigJson spec = do
       (C.asServerFile [relfile|tsconfig.json|])
       ( Just $
           object
-            [ "majorNodeVersion" .= show (SV.major NodeVersion.oldestWaspSupportedNodeVersion),
+            [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major,
               "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
             ]
       )
@@ -308,11 +305,9 @@ genRoutesIndex spec =
     tmplData =
       object
         [ "operationsRouteInRootRouter" .= (operationsRouteInRootRouter :: String),
-          "crudRouteInRootRouter" .= (CrudRoutes.crudRouteInRootRouter :: String),
           "upRouteInRootRouter" .= (upRouteInRootRouter :: String),
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
-          "areThereAnyCrudRoutes" .= (not . null $ AS.getCruds spec),
           "isDevelopment" .= (AS.isDevelopment spec :: Bool),
           "appName" .= (app.name :: String)
         ]

@@ -18,7 +18,6 @@ import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.App.Wasp qualified as AS.Wasp
 import Wasp.AppSpec.Core.Decl qualified as AS.Decl
 import Wasp.AppSpec.Core.Ref qualified as AS.Core.Ref
-import Wasp.AppSpec.Crud qualified as AS.Crud
 import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
 import Wasp.AppSpec.Job qualified as AS.Job
@@ -432,9 +431,6 @@ spec_AppSpecValid = do
       -- Using a different path not to trigger duplicate route errors
       let apiNamespaceDecl2 = makeBasicApiNamespaceDecl "testApiNamespace" "/different/path"
 
-      -- Crud
-      let crudDecl = makeBasicCrudDecl "testCrud" "TestEntity"
-
       -- Entity
       let entityDecl = makeBasicEntityDecl "TestEntity"
 
@@ -451,7 +447,6 @@ spec_AppSpecValid = do
       testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" "There are duplicate query declarations with name 'testQuery'."
       testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" "There are duplicate api declarations with name 'testApi'."
       testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" "There are duplicate apiNamespace declarations with name 'testApiNamespace'."
-      testDuplicateDecls [basicAppDecl, crudDecl, crudDecl, entityDecl] "crud" "There are duplicate crud declarations with name 'testCrud'."
       testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" "There are duplicate entity declarations with name 'TestEntity'."
       testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" "There are duplicate job declarations with name 'testJob'."
 
@@ -726,28 +721,6 @@ spec_AppSpecValid = do
           { AS.ApiNamespace.name,
             AS.ApiNamespace.middlewareConfigFn = dummyExtImport,
             AS.ApiNamespace.path
-          }
-
-    makeBasicCrudDecl name entityName =
-      AS.Decl.makeDecl
-        AS.Crud.Crud
-          { AS.Crud.name,
-            -- CRUD references testEntity, which is defined below,
-            -- it needs to be included in the test declarations.
-            AS.Crud.entity = AS.Core.Ref.Ref entityName,
-            AS.Crud.operations =
-              AS.Crud.CrudOperations
-                { AS.Crud.get =
-                    Just $
-                      AS.Crud.CrudOperationOptions
-                        { AS.Crud.isPublic = Nothing,
-                          AS.Crud.overrideFn = Nothing
-                        },
-                  AS.Crud.getAll = Nothing,
-                  AS.Crud.create = Nothing,
-                  AS.Crud.update = Nothing,
-                  AS.Crud.delete = Nothing
-                }
           }
 
     makeBasicEntityDecl name =
