@@ -108,6 +108,8 @@ compileWithOptions options = do
 -- Don't call it for a successful compile that runs as a task with
 -- 'successfulCompileText' as its success text: the task says that itself, so
 -- the line would show up twice.
+--
+-- FIXME: Find a better system for enforcing this.
 reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportCompilationResult reporter (warns, errs) = do
   if null errs
