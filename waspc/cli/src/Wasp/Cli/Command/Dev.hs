@@ -137,7 +137,7 @@ keepAppInSyncWithProject console outDir projectLock ongoingCompilationResultMVar
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
-  ProjectOutOfDate ->
+  ChangesStarted ->
     setWatcherStatus projectLock Compiling
   Recompiled compileStartTime changedProjectFiles compileResult ->
     reportRecompileAndNotifyServer compileStartTime changedProjectFiles compileResult

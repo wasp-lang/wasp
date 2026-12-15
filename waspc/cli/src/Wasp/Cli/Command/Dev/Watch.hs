@@ -29,7 +29,7 @@ data WatcherEvent
     -- recompile.
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
-    ProjectOutOfDate
+    ChangesStarted
   | Recompiled UTCTime [Path' (Rel WaspProjectDir) File'] CompileResult
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
@@ -42,7 +42,7 @@ data WatcherEvent
 -- compiles Wasp source files in @waspProjectDir@ and regenerates files in
 -- @outDir@. It will defer recompilation until no new change was detected for
 -- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, the project going out of date, and finished
+-- It reports watch startup, file changes, started changes, and finished
 -- recompiles to @reportEvent@.
 watch ::
   Console ->
@@ -94,7 +94,7 @@ watch console waspProjectDir outDir reportEvent = do
         else do
           -- Even though we wait for a quiet period before triggering the
           -- recompile, the app is already out of date, so we notify right away.
-          reportEvent ProjectOutOfDate
+          reportEvent ChangesStarted
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
           recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
