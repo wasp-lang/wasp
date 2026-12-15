@@ -1,15 +1,15 @@
 module Wasp.Cli.Archive where
 
-import qualified Codec.Archive.Tar as Tar
-import qualified Codec.Compression.GZip as GZip
+import Codec.Archive.Tar qualified as Tar
+import Codec.Compression.GZip qualified as GZip
 import Control.Exception (SomeException, try)
-import qualified Data.ByteString.Lazy as BL
+import Data.ByteString.Lazy qualified as BL
 import Data.Functor ((<&>))
 import Data.Maybe (fromJust)
 import Network.HTTP.Conduit (simpleHttp)
 import Path.IO (copyDirRecur)
 import StrongPath (Abs, Dir, File, Path', Rel, reldir, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.Path (toPathAbsDir)
 import System.FilePath (takeFileName)
 import Wasp.Cli.FileSystem (withTempDir)

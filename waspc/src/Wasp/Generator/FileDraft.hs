@@ -11,18 +11,18 @@ module Wasp.Generator.FileDraft
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Text (Text)
 import StrongPath (Abs, Dir, File, Path', Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.FileDraft.CopyAndModifyTextFileDraft as CMTextFD
+import Wasp.Generator.FileDraft.CopyAndModifyTextFileDraft qualified as CMTextFD
 import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy)
-import qualified Wasp.Generator.FileDraft.CopyDirFileDraft as CopyDirFD
-import qualified Wasp.Generator.FileDraft.CopyFileDraft as CopyFD
-import qualified Wasp.Generator.FileDraft.CopyLibDraft as CopyLibFD
-import qualified Wasp.Generator.FileDraft.TemplateFileDraft as TmplFD
-import qualified Wasp.Generator.FileDraft.TextFileDraft as TextFD
+import Wasp.Generator.FileDraft.CopyDirFileDraft qualified as CopyDirFD
+import Wasp.Generator.FileDraft.CopyFileDraft qualified as CopyFD
+import Wasp.Generator.FileDraft.CopyLibDraft qualified as CopyLibFD
+import Wasp.Generator.FileDraft.TemplateFileDraft qualified as TmplFD
+import Wasp.Generator.FileDraft.TextFileDraft qualified as TextFD
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Generator.WaspLibs.Common (LibsSourceDir)

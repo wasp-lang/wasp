@@ -14,13 +14,13 @@ module Wasp.Env
   )
 where
 
-import qualified Configuration.Dotenv as Dotenv
+import Configuration.Dotenv qualified as Dotenv
 import Control.Exception (ErrorCall (ErrorCall))
 import Data.Function (on)
 import Data.List (intercalate, nubBy)
 import Data.Set (Set)
-import qualified Data.Set as Set
-import qualified Data.Text as T
+import Data.Set qualified as Set
+import Data.Text qualified as T
 import StrongPath (Abs, File, Path', fromAbsFile)
 import UnliftIO.Exception (catch, throwIO)
 

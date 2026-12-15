@@ -6,7 +6,7 @@ where
 
 import Data.Data (Data)
 import Data.List (isPrefixOf)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
 import Prelude hiding (Enum)
 
 -- NOTE: We don't differentiate "native database type" attributes from normal attributes right now,

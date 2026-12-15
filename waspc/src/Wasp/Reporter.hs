@@ -8,7 +8,7 @@ import Control.Exception (SomeAsyncException, fromException)
 import Control.Monad.Catch (ExitCase (..), MonadMask, generalBracket)
 import Control.Monad.IO.Class (MonadIO, liftIO)
 import Data.Maybe (isJust)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 
 -- | How Wasp says things to the user.
 newtype Reporter = Reporter
@@ -23,7 +23,7 @@ runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> Str
 runTaskWithStatusReport reporter runningText successText failedText task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.Start runningText)
+      (liftIO $ reporter.send $ Msg.TaskStarted runningText)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where

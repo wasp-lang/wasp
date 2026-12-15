@@ -6,16 +6,16 @@ where
 import Control.Monad.IO.Class (MonadIO)
 import Data.Aeson as Aeson
 import Data.Text (Text)
-import qualified Data.Text.IO
-import qualified Path.IO as PathIO
+import Data.Text.IO qualified
+import Path.IO qualified as PathIO
 import StrongPath (Abs, Dir, File, Path', Rel)
-import qualified StrongPath.Path as SP.Path
-import qualified System.Directory
+import StrongPath.Path qualified as SP.Path
+import System.Directory qualified
 import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (Exception, catch)
-import qualified UnliftIO.Exception as E
-import qualified Wasp.Generator.Templates as Templates
-import qualified Wasp.Generator.WaspLibs.Common as WaspLibs
+import UnliftIO.Exception qualified as E
+import Wasp.Generator.Templates qualified as Templates
+import Wasp.Generator.WaspLibs.Common qualified as WaspLibs
 
 -- TODO: Should we use DI via data instead of typeclasses?
 --   https://news.ycombinator.com/item?id=10392044

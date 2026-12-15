@@ -8,7 +8,7 @@ module Generator.MockWritableMonad
 where
 
 import Control.Monad.State
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Bifunctor (first)
 import Data.Text (Text, pack)
 import Fixtures.Paths (systemSPRoot)
@@ -17,7 +17,7 @@ import StrongPath.Operations (castFile)
 import StrongPath.Types (File)
 import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Generator.Templates (TemplatesDir)
-import qualified Wasp.Generator.WaspLibs.Common as WaspLibs
+import Wasp.Generator.WaspLibs.Common qualified as WaspLibs
 
 -- TODO: Instead of manually defining mock like this, consider using monad-mock package,
 --   it should do most of this automatically, now there is a lot of boilerplate.

@@ -5,8 +5,8 @@ where
 
 import Data.Aeson (object, (.=))
 import StrongPath (Dir', File', Path', Rel, Rel', reldir, relfile, (</>))
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
     gitHubAuthProvider,
@@ -15,8 +15,8 @@ import Wasp.Generator.AuthProviders
     microsoftAuthProvider,
     slackAuthProvider,
   )
-import qualified Wasp.Generator.AuthProviders as AuthProviders
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
+import Wasp.Generator.AuthProviders qualified as AuthProviders
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 -- todo(filip) -- Should I put this under something like Wasp.Generator.Auth (doesn't exist) or Wasp.Generator.Common?

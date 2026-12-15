@@ -8,10 +8,10 @@ import Control.Monad.Except (ExceptT (ExceptT), liftEither, runExceptT)
 import Control.Monad.Extra (whenMaybeM)
 import Control.Monad.IO.Class (liftIO)
 import Data.Text (Text)
-import qualified Data.Text.IO as T.IO
+import Data.Text.IO qualified as T.IO
 import StrongPath (Abs, Dir, Path', relfile, toFilePath, (</>))
 import System.Directory (doesFileExist)
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.NodePackageFFI (RunnablePackage (DeployPackage), getPackageProcessOptions)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (checkExitSuccess)
