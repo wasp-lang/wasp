@@ -14,7 +14,7 @@ spec_renderMessage = do
         `shouldBe` "Listening for file changes..."
 
     it "marks a started task with a triangle" $ do
-      renderMessage Plain (Msg.Start "Compiling the project")
+      renderMessage Plain (Msg.TaskStarted "Compiling the project")
         `shouldBe` "▶ Compiling the project"
 
     it "marks a success with a check" $ do

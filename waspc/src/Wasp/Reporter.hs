@@ -23,7 +23,7 @@ runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> Str
 runTaskWithStatusReport reporter runningText successText failedText task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.Start runningText)
+      (liftIO $ reporter.send $ Msg.TaskStarted runningText)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where

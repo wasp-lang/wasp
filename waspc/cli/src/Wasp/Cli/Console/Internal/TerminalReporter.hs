@@ -22,7 +22,7 @@ makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = send
   where
     sendMessage :: Msg.Message -> IO ()
     sendMessage = \case
-      Msg.Start runningText -> announceTask runningText
+      Msg.TaskStarted runningText -> announceTask runningText
       Msg.TaskSucceeded successText -> concludeTask >> writeMessage (Msg.TaskSucceeded successText)
       Msg.TaskFailed failedText -> concludeTask >> writeMessage (Msg.TaskFailed failedText)
       Msg.TaskInterrupted -> concludeTask
@@ -34,13 +34,13 @@ makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = send
     -- leaves nothing behind. The plain one writes a line that stays.
     (announceTask, concludeTask) = case outputStyle of
       Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
-      Plain -> (writeMessage . Msg.Start, return ())
+      Plain -> (writeMessage . Msg.TaskStarted, return ())
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
   renderInOutputStyle outputStyle . \case
     Msg.Info text -> text
-    Msg.Start text -> "▶ " ++ text
+    Msg.TaskStarted text -> "▶ " ++ text
     Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
     Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔" ++ " " ++ text
     Msg.TaskFailed text -> TextStyle.styleError "✖" ++ " " ++ text
