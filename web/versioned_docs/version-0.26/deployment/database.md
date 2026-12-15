@@ -109,9 +109,9 @@ That's why we recommend setting the `DATABASE_URL` env variable in the terminal 
 
 :::
 
-If you are looking how to connect to a Fly.io production database, we wrote a guide on how to do that:
+To get the connection string or open a SQL shell for your hosting provider, and to change production data safely, follow our guide:
 
-<CardLink to="../guides/debugging/db-studio-fly-io" kind="guide" title="Database Studio with Fly.io" description="Connect to your Fly.io production database and run wasp db studio" />
+<CardLink to="../guides/deployment/database/connect-to-production" kind="guide" title="Connect to your production database" description="Open a SQL shell or Database Studio on your production database, and change data safely" />
 
 ## Troubleshooting
 
