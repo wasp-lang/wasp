@@ -2,7 +2,7 @@ module Node.VersionTest where
 
 import Test.Hspec
 import Wasp.Node.Version (isRangeInWaspSupportedRange, oldestWaspSupportedNodeVersion)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 
 spec_NodeVersion :: Spec
 spec_NodeVersion =

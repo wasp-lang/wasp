@@ -10,7 +10,7 @@ module Wasp.Cli.Console.Prompter
   )
 where
 
-import qualified Control.Exception as E
+import Control.Exception qualified as E
 import Control.Monad (unless)
 import Data.Functor ((<&>))
 import Data.List.NonEmpty (NonEmpty)

@@ -5,7 +5,7 @@ module Wasp.Cli.Command.Show
 where
 
 import Data.List (intercalate)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Show.Build (buildShowSubcommand)

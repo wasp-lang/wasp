@@ -16,19 +16,19 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Auth.EmailVerification as AS.Auth.EmailVerification
-import qualified Wasp.AppSpec.App.Auth.PasswordReset as AS.Auth.PasswordReset
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Auth.EmailVerification qualified as AS.Auth.EmailVerification
+import Wasp.AppSpec.App.Auth.PasswordReset qualified as AS.Auth.PasswordReset
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Util (getRoutePathFromRef)
 import Wasp.Generator.AuthProviders (emailAuthProvider)
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
-import qualified Wasp.Generator.AuthProviders.Email as Email
+import Wasp.Generator.AuthProviders.Email qualified as Email
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.Util ((<++>))
 import Wasp.Util.Js (makeJsStringLiteral)

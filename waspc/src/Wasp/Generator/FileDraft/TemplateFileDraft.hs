@@ -3,11 +3,11 @@ module Wasp.Generator.FileDraft.TemplateFileDraft
   )
 where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString as BS
+import Data.Aeson qualified as Aeson
+import Data.ByteString qualified as BS
 import Data.Text
 import StrongPath (Abs, File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.FileDraft.WritableMonad

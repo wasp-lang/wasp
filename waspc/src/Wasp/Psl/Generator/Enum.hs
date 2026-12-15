@@ -3,7 +3,7 @@ module Wasp.Psl.Generator.Enum
   )
 where
 
-import qualified Wasp.Psl.Ast.Enum as Psl.Enum
+import Wasp.Psl.Ast.Enum qualified as Psl.Enum
 import Wasp.Psl.Ast.WithCtx (WithCtx)
 import Wasp.Psl.Generator.Attribute (generateAttribute)
 import Wasp.Psl.Generator.Common (PslSource)

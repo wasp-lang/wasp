@@ -1,10 +1,10 @@
 module Wasp.Cli.DevStatus.HandleTest where
 
 import Control.Exception (ErrorCall (..), try)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
-import qualified Wasp.Cli.DevStatus.Data as Data
+import Wasp.Cli.DevStatus.Data qualified as Data
 import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)

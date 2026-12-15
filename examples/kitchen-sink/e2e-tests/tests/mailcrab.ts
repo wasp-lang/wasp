@@ -24,28 +24,48 @@ export async function getMailCrabEmailVerificationLink(
   page: Page,
   email: string,
 ): Promise<string> {
-  const mailCrabMessagesMetadata = await getMailCrabMessagesMetadata(page);
+  return getMailCrabLink(page, email, "/email-verification-");
+}
 
-  const mailCrabMessageMetadata = mailCrabMessagesMetadata.find(
-    (message) => message.to.at(0)?.email === email,
-  );
-  if (!mailCrabMessageMetadata) {
+export async function getMailCrabPasswordResetLink(
+  page: Page,
+  email: string,
+): Promise<string> {
+  return getMailCrabLink(page, email, "/password-reset");
+}
+
+/**
+ * Finds the first link to `linkPath` in the emails sent to `email`.
+ */
+async function getMailCrabLink(
+  page: Page,
+  email: string,
+  linkPath: string,
+): Promise<string> {
+  const mailCrabMessagesMetadata = (
+    await getMailCrabMessagesMetadata(page)
+  ).filter((message) => message.to.at(0)?.email === email);
+  if (mailCrabMessagesMetadata.length === 0) {
     throw new Error(`MailCrab message for email '${email}' not found`);
   }
 
-  const mailCrabMessage = await getMailCrabMessage(
-    page,
-    mailCrabMessageMetadata.id,
-  );
-
-  const matchedEmails = mailCrabMessage.text.match(/https?:\/\/[^\s]+/);
-  if (matchedEmails === null) {
-    throw new Error(
-      `No email verification link found inside of MailCrab message for email '${email}'`,
+  for (const mailCrabMessageMetadata of mailCrabMessagesMetadata) {
+    const mailCrabMessage = await getMailCrabMessage(
+      page,
+      mailCrabMessageMetadata.id,
     );
+
+    const link = mailCrabMessage.text
+      .match(/https?:\/\/[^\s]+/g)
+      ?.find((link) => new URL(link).pathname === linkPath);
+    if (link !== undefined) {
+      return link;
+    }
   }
 
-  return matchedEmails[0];
+  throw new Error(
+    `No '${linkPath}' link found inside of MailCrab messages for email '${email}'`,
+  );
 }
 
 async function getMailCrabMessagesMetadata(
