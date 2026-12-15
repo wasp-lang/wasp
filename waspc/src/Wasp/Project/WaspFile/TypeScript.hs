@@ -1,5 +1,3 @@
-
-
 module Wasp.Project.WaspFile.TypeScript
   ( analyzeWaspTsFile,
   )

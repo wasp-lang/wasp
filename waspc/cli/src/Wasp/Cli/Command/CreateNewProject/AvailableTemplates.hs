@@ -1,5 +1,3 @@
-
-
 module Wasp.Cli.Command.CreateNewProject.AvailableTemplates
   ( availableStarterTemplates,
     defaultStarterTemplate,

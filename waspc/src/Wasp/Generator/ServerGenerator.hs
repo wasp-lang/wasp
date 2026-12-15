@@ -1,4 +1,3 @@
-
 {-# OPTIONS_GHC -Wno-unrecognised-pragmas #-}
 
 {-# HLINT ignore "Replace case with maybe" #-}
@@ -155,8 +154,8 @@ npmDepsFromWasp spec =
         -- move to the user's project, and the Wasp libs become packages that
         -- @wasp/wasp brings.
         N.dependencies =
-      depsRequiredByWebSockets spec
-        ++ waspLibsNpmDeps,
+          depsRequiredByWebSockets spec
+            ++ waspLibsNpmDeps,
         N.devDependencies =
           Npm.Dependency.fromList
             [ ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
