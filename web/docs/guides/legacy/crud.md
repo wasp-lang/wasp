@@ -11,9 +11,11 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.27" }} />
 
-Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](../../features/data/operations/queries.md) and [Actions](../../features/data/operations/actions.md), so we removed it in Wasp 0.27.
+Automatic CRUD was a higher-level concept on top of [Queries](../../features/data/operations/queries.md) and [Actions](../../features/data/operations/actions.md), which generated basic CRUD operations for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years.
 
-## Declare the operations
+We wanted Automatic CRUD to stay simple while being powerful enough for most use cases, but mostly it led back to the operations themselves (`overrideFn`). We found no place for Automatic CRUD next to regular operations, so we removed it in Wasp 0.27.
+
+## Wasp Spec
 
 Declare each CRUD operation you used as a regular [Query](../../features/data/operations/queries.md) or [Action](../../features/data/operations/actions.md):
 
@@ -68,7 +70,7 @@ Declare each CRUD operation you used as a regular [Query](../../features/data/op
 
 ## Default CRUD implementations
 
-If you used the default implementations, replace them with the operations below, written for a `Task` entity that belongs to a `User`. Adjust them to your entities. Leave out the `context.user` check, and the filters that use it, in operations you marked with `isPublic`.
+If you used the default implementations, replace them by following the example operations below. Make sure to adjust them to your entities, and for `isPublic` operations, leave out the `context.user` check and the filters that use it.
 
 ```ts title="src/tasks.ts"
 import type { Task } from "wasp/entities";

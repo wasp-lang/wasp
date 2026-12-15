@@ -198,7 +198,7 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
 ### CRUD
 
 :::note
-Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Replace them with regular Queries and Actions by following the [Automatic CRUD migration guide](./automatic-crud.md).
+Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Replace them with regular Queries and Actions by following the [Automatic CRUD migration guide](./crud.md).
 :::
 
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`

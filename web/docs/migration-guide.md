@@ -765,7 +765,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
-Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/automatic-crud.md) to migrate away from it.
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
 
 ### 18. Enjoy your updated Wasp app
 

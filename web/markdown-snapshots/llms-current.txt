@@ -131,7 +131,7 @@
 - [Swagger UI](https://wasp.sh/docs/guides/integrations/swagger-ui.md)
 - [WebSocket Namespaces](https://wasp.sh/docs/guides/integrations/websocket-namespaces.md)
 ### Legacy
-- [Automatic CRUD](https://wasp.sh/docs/guides/legacy/automatic-crud.md)
+- [Automatic CRUD](https://wasp.sh/docs/guides/legacy/crud.md)
 - [Wasp Installer](https://wasp.sh/docs/guides/legacy/installer.md)
 - [Wasp DSL](https://wasp.sh/docs/guides/legacy/wasp-dsl.md)
 - [Wasp TS Config](https://wasp.sh/docs/guides/legacy/wasp-ts-config.md)
