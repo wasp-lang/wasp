@@ -7,10 +7,6 @@ where
 import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
-import Control.Monad (void, when)
-import Control.Monad.Except (runExceptT, throwError)
-import Control.Monad.IO.Class (liftIO)
-import Data.Either (isLeft)
 import Data.List (isPrefixOf, isSuffixOf)
 import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
@@ -19,12 +15,8 @@ import StrongPath qualified as SP
 import System.Directory (canonicalizePath)
 import System.FSNotify qualified as FSN
 import System.FilePath qualified as FP
-import Wasp.Cli.Command.Compile (CompileResult (..), compileIO)
-import Wasp.Cli.Console (Console (..))
-import Wasp.Generator.Common qualified as Wasp.Generator
 import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
-import Wasp.Reporter (runTaskWithStatusReport)
 
 data WatcherEvent
   = WatchStarted
@@ -33,7 +25,10 @@ data WatcherEvent
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
     RecompileTriggered
-  | Recompiled UTCTime [Path' (Rel WaspProjectDir) File'] CompileResult
+  | -- | Comes once the changes of a recompile have settled, with the time and
+    -- the changed files. Whoever handles it does the recompile, and the watcher
+    -- waits for the handler to return before it listens again.
+    RecompileDue UTCTime [Path' (Rel WaspProjectDir) File']
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -42,18 +37,15 @@ data WatcherEvent
 -- | Forever listens for any file changes at the very top level of
 -- @waspProjectDir@, and also for any changes at any depth in the
 -- @waspProjectDir@/src/ dir. If there is a change,
--- compiles Wasp source files in @waspProjectDir@ and regenerates files in
--- @outDir@. It will defer recompilation until no new change was detected for
--- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, triggered recompiles, and finished
+-- it says that a recompile is due. It will defer that until no new change was
+-- detected for a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
+-- It reports watch startup, file changes, triggered recompiles, and due
 -- recompiles to @onWatcherEvent@.
 watch ::
-  Console ->
   Path' Abs (Dir WaspProjectDir) ->
-  Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir onWatcherEvent = do
+watch waspProjectDir onWatcherEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -100,7 +92,7 @@ watch console waspProjectDir outDir onWatcherEvent = do
           onWatcherEvent RecompileTriggered
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
-          recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
+          onWatcherEvent $ RecompileDue currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
 
     -- Collects events until no new events are received for
@@ -126,17 +118,6 @@ watch console waspProjectDir outDir onWatcherEvent = do
 
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
-
-    recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
-    recompile compileStartTime changedProjectFiles =
-      -- TODO: Review before merging. The task runs around the compile and the
-      -- `Recompiled` event, so whoever handles the event (see `Dev.hs`) reports
-      -- from inside the task.
-      void . runExceptT $
-        runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
-          compileResult <- liftIO $ compileIO console waspProjectDir outDir
-          liftIO $ onWatcherEvent $ Recompiled compileStartTime changedProjectFiles compileResult
-          when (isLeft compileResult.compileOutcome) $ throwError ()
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,
