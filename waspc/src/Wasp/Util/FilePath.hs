@@ -4,7 +4,7 @@ module Wasp.Util.FilePath
 where
 
 import Data.List (isPrefixOf)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 
 removePathPrefix :: FilePath -> FilePath -> Maybe FilePath
 removePathPrefix pathPrefix path =

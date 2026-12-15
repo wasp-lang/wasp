@@ -1,12 +1,12 @@
 module Wasp.Psl.Util where
 
 import Data.Foldable (find)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Ast.Common (Name)
 import Wasp.Psl.Ast.ConfigBlock (Identifier)
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
-import qualified Wasp.Psl.Ast.Model as Psl.Model
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
+import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Ast.WithCtx (WithCtx (WithCtx))
 
 getModelFields :: Psl.Model.Body -> [Psl.Model.Field]

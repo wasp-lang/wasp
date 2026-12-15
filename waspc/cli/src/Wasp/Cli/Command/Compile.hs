@@ -19,8 +19,8 @@ import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
@@ -28,15 +28,15 @@ import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectP
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Reporter (Reporter (..))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
-import qualified Wasp.Generator
+import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
-import qualified Wasp.Generator.WaspInfo as WaspInfo
-import qualified Wasp.Message as Msg
+import Wasp.Generator.WaspInfo qualified as WaspInfo
+import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
-import qualified Wasp.Project
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project qualified
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
 

@@ -1,10 +1,10 @@
 module Wasp.Cli.PortTest where
 
 import Control.Exception (bracket)
-import qualified Network.Socket as S
+import Network.Socket qualified as S
 import Test.Hspec
 import Wasp.Cli.Port (findFirstFreeLocalPortAmong, findFirstFreeLocalPortInRange)
-import qualified Wasp.Util.Network.Socket as Socket
+import Wasp.Util.Network.Socket qualified as Socket
 
 -- We test with fixed ports below the range the OS hands out ports from (it
 -- starts at 32768), assuming they are free, and give each test its own ports so

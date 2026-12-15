@@ -18,12 +18,12 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
     emailAuthProvider,
@@ -35,18 +35,18 @@ import Wasp.Generator.AuthProviders
     usernameAndPasswordAuthProvider,
   )
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
-import qualified Wasp.Generator.AuthProviders.Email as EmailProvider
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuthProvider
-import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPasswordProvider
+import Wasp.Generator.AuthProviders.Email qualified as EmailProvider
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuthProvider
+import Wasp.Generator.AuthProviders.UsernameAndPassword qualified as UsernameAndPasswordProvider
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.ServerGenerator.Auth.EmailAuthG (genEmailAuth)
 import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (genOAuthAuth)
 import Wasp.Generator.ServerGenerator.Auth.UsernameAndPasswordAuthG (genUsernameAndPasswordAuth)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToAliasedImportJson)
-import qualified Wasp.JsImport as JI
+import Wasp.JsImport qualified as JI
 import Wasp.Util ((<++>))
 
 genAuth :: AppSpec -> Generator [FileDraft]

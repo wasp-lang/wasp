@@ -101,9 +101,6 @@ common common-all
     -hiedir=.hie
 
   default-extensions:
-    -- TODO: Remove once we adopt the `import X qualified as Y` style. GHC2021
-    -- enables ImportQualifiedPost, which makes ormolu rewrite all imports.
-    NoImportQualifiedPost
     OverloadedRecordDot
     OverloadedStrings
     QuasiQuotes

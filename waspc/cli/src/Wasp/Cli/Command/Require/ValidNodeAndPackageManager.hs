@@ -19,7 +19,7 @@ import Wasp.Node.PackageManager
     getUnsupportedPackageManagerErrorMessage,
     npmPackageManager,
   )
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Node.Version qualified as NodeVersion
 
 -- | For commands that run in a Wasp project.
 --
