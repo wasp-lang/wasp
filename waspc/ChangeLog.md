@@ -104,7 +104,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Declining a confirmation (e.g. in `wasp uninstall`) now prints `Aborted.` to stdout, like everything else the command says, instead of stderr. ([#5668](https://github.com/wasp-lang/wasp/pull/5668))
 - When the Wasp CLI hits an internal error, it now shows it the same way as its other errors. ([#5670](https://github.com/wasp-lang/wasp/pull/5670))
 - `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
-- When Wasp starts the PostgreSQL dev database, it now says so in one line when it starts and in one line when the database is ready, in every command that starts it (`wasp dev` didn't say when it was ready). ([#PRNUM](https://github.com/wasp-lang/wasp/pull/PRNUM))
+- When Wasp starts the PostgreSQL dev database, it now says so in one line when it starts and in one line when the database is ready, in every command that starts it (`wasp dev` didn't say when it was ready). ([#5724](https://github.com/wasp-lang/wasp/pull/5724))
 
 ### 📖 Documentation
 
