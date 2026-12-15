@@ -61,20 +61,20 @@ export type RegisteredGetQuery = FromRegisterPath<['crudOverrides', '{= crud.nam
 {=/ crud.operations.Get =}
 {=# crud.operations.Create =}
 
-type CreateInput = SuperJSONObject & Prisma.XOR<
-  Prisma.{= crud.entityUpper =}CreateInput,
-  Prisma.{= crud.entityUpper =}UncheckedCreateInput
+type CreateInput = SuperJSONObject & Pick<
+  Prisma.{= crud.entityUpper =}UncheckedCreateInput,
+  Prisma.{= crud.entityUpper =}ScalarFieldEnum
 >
 type CreateOutput = _WaspEntity
 export type RegisteredCreateAction = FromRegisterPath<['crudOverrides', '{= crud.name =}', 'Create'], {= crud.name =}.CreateAction<CreateInput, CreateOutput>>
 {=/ crud.operations.Create =}
 {=# crud.operations.Update =}
 
-type UpdateInput = SuperJSONObject & Prisma.XOR<
-    Prisma.{= crud.entityUpper =}UpdateInput,
-    Prisma.{= crud.entityUpper =}UncheckedUpdateInput
+type UpdateInput = SuperJSONObject & Pick<
+    Prisma.{= crud.entityUpper =}UncheckedUpdateInput,
+    Prisma.{= crud.entityUpper =}ScalarFieldEnum
   >
-  & Prisma.{= crud.entityUpper =}WhereUniqueInput
+  & Pick<_WaspEntity, '{= crud.idFieldName =}'>
 
 type UpdateOutput = _WaspEntity
 export type RegisteredUpdateAction = FromRegisterPath<['crudOverrides', '{= crud.name =}', 'Update'], {= crud.name =}.UpdateAction<UpdateInput, UpdateOutput>>

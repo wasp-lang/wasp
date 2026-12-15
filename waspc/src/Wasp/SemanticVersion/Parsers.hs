@@ -5,7 +5,7 @@ where
 
 import Control.Applicative ((<|>))
 import Numeric.Natural (Natural)
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 
 -- | Parses natural numbers without leading zeroes.
 -- See `<numeric identifier>` definition here: https://semver.org/#backusnaur-form-grammar-for-valid-semver-versions

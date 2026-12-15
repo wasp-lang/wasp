@@ -4,11 +4,11 @@ import Fixtures.AppSpec (basicAppSpec)
 import NeatInterpolation (trimming)
 import System.Environment (setEnv, unsetEnv)
 import Test.Hspec
-import qualified Util.Prisma as Util
-import qualified Wasp.AppSpec as AS
+import Util.Prisma qualified as Util
+import Wasp.AppSpec qualified as AS
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Project.Db.Dev (findDevDatabaseUrl)
-import qualified Wasp.Project.Db.Dev.Sqlite as DevSqlite
+import Wasp.Project.Db.Dev.Sqlite qualified as DevSqlite
 
 spec_findDevDatabaseUrl :: Spec
 spec_findDevDatabaseUrl = do

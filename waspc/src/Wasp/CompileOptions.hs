@@ -5,7 +5,7 @@ where
 
 import StrongPath (Abs, Dir, Path')
 import Wasp.Generator.Setup (SetupGoal)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Reporter (Reporter)
 import Wasp.Util.IO.Process (WriteOutput)

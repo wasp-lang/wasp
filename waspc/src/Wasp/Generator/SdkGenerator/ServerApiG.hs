@@ -4,13 +4,13 @@ module Wasp.Generator.SdkGenerator.ServerApiG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.List (nub)
 import Data.Maybe (fromMaybe)
 import StrongPath (relfile)
 import Wasp.AppSpec (AppSpec, getApis)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Api as Api
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Api qualified as Api
 import Wasp.AppSpec.Valid (isAuthEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)

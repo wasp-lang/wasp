@@ -5,7 +5,7 @@ module Wasp.Cli.Util.PortArgument
 where
 
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Text.Read (readMaybe)
 
 portParser :: String -> String -> Opt.Parser PortNumber

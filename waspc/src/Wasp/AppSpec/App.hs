@@ -8,11 +8,11 @@ import Data.List (intercalate)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.App.Auth (Auth, enabledAuthMethodNames)
-import qualified Wasp.AppSpec.App.Auth as Auth
+import Wasp.AppSpec.App.Auth qualified as Auth
 import Wasp.AppSpec.App.Client (Client)
 import Wasp.AppSpec.App.Db (Db)
 import Wasp.AppSpec.App.Deployment (Deployment)
-import qualified Wasp.AppSpec.App.Deployment as Deployment
+import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender (EmailSender)
 import Wasp.AppSpec.App.Server (Server)
 import Wasp.AppSpec.App.Wasp (Wasp)

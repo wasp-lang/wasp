@@ -3,19 +3,19 @@ module Wasp.Job.Process
   )
 where
 
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Exception (onException)
 import Control.Monad (void)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Reader (ask)
 import Data.Conduit (runConduit, (.|))
-import qualified Data.Conduit.Binary as CB
-import qualified Data.Conduit.List as CL
-import qualified Data.Conduit.Text as CT
+import Data.Conduit.Binary qualified as CB
+import Data.Conduit.List qualified as CL
+import Data.Conduit.Text qualified as CT
 import Data.Text (Text)
 import System.Exit (ExitCode)
 import System.IO (Handle, hClose)
-import qualified System.Process as P
+import System.Process qualified as P
 import System.Timeout (timeout)
 import Wasp.Job.Common (Job (..))
 import Wasp.Job.CreateProcess (CreateJobProcess, asCreateProcess)
