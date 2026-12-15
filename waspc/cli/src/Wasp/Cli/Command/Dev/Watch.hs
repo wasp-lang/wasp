@@ -23,7 +23,7 @@ data WatcherEvent
   | -- | Comes for every file change, also for the ones the watcher ignores.
     FileChanged UTCTime
   | -- | Comes once per batch of changes, as soon as the first of them arrives.
-    ProjectOutOfDate
+    ChangesStarted
   | -- | Comes once no new change has arrived for a short while, with the time
     -- the changes settled and the changed files. The watcher waits for the
     -- handler to return before it starts the next batch, and leaves changes
@@ -40,7 +40,7 @@ data WatcherEvent
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- it says so once no new change was detected for a short while (see
 -- 'quietPeriodBeforeChangesSettleInMicroseconds').
--- It reports watch startup, file changes, the project going out of date, and
+-- It reports watch startup, file changes, started changes, and
 -- settled changes to @reportEvent@.
 watch ::
   Path' Abs (Dir WaspProjectDir) ->
@@ -90,7 +90,7 @@ watch waspProjectDir reportEvent = do
         else do
           -- Even though we wait for a quiet period before saying that the changes
           -- settled, the app is already out of date, so we notify right away.
-          reportEvent ProjectOutOfDate
+          reportEvent ChangesStarted
           events <- collectEventsUntilQuiet chan lastSettleTime event
           currentTime <- getCurrentTime
           reportEvent $ ChangesSettled currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events

@@ -138,7 +138,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     setWatcherStatus projectLock UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
-  ProjectOutOfDate ->
+  ChangesStarted ->
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
     recompileAndNotifyServer compileStartTime changedProjectFiles
