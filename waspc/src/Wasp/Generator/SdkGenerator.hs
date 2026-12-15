@@ -268,7 +268,7 @@ genTsConfigJson = do
     C.mkTmplFdWithData
       [relfile|tsconfig.json|]
       ( object
-          [ "majorNodeVersion" .= show (SV.major NodeVersion.oldestWaspSupportedNodeVersion)
+          [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major
           ]
       )
 
