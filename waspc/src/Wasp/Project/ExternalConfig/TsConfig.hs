@@ -10,11 +10,11 @@ import Data.Either.Extra (maybeToEither)
 import StrongPath (Abs, Dir, File, Path', Rel, fromRelFile, toFilePath)
 import Validation (Validation (..), eitherToValidation)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile, parseTsConfigFile)
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Problem (problem)
 import Wasp.Project.Common (CompileError, WaspProjectDir, findFileInWaspProjectDir)
 import Wasp.Util.TextStyle (styleLiteral)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 parseAndValidateTsConfigFile ::
   (TsConfigFile f) =>

@@ -7,19 +7,19 @@ where
 import Data.Aeson (object, (.=))
 import Data.Maybe (fromJust, fromMaybe, isJust)
 import StrongPath (Dir, File', Path, Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.TH
 import StrongPath.Types (Posix)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Query as AS.Query
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Query qualified as AS.Query
 import Wasp.AppSpec.Valid (isAuthEnabled)
 import Wasp.Generator.Common (ServerRootDir)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator, GeneratorError (GenericGeneratorError), logAndThrowGeneratorError)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.OperationsG (operationFileInSrcDir)
 import Wasp.JsImport
   ( JsImportName (..),
@@ -27,7 +27,7 @@ import Wasp.JsImport
     getJsImportStmtAndIdentifier,
     makeValueJsImport,
   )
-import qualified Wasp.Util as U
+import Wasp.Util qualified as U
 import Wasp.Util.TextStyle (styleLiteral)
 
 genOperationsRoutes :: AppSpec -> Generator [FileDraft]

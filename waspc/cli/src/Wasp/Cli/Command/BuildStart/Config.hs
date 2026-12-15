@@ -12,20 +12,20 @@ import Control.Monad.Extra (concatMapM)
 import Control.Monad.IO.Class (MonadIO (liftIO))
 import Data.Char (toLower)
 import StrongPath ((</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.BuildStart.ArgumentsParser (BuildStartArgs (..), buildStartArgsParser)
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
-import qualified Wasp.Cli.EnvVarWithCtx as EnvVarWithCtx
+import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
 import Wasp.Cli.ProjectRunConfig (makeProjectRunConfig)
 import Wasp.Cli.Util.Parser (ArgsParser (..), getParserHelpMessage)
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
-import qualified Wasp.Generator.WebAppGenerator.RunConfig as WebAppGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
+import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir, makeAppUniqueId)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.TextStyle (styleCode, styleLiteral)

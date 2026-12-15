@@ -1,6 +1,6 @@
 module Generator.ServerGenerator.ServerEffectTest where
 
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec (Spec, describe, it, shouldBe)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
 

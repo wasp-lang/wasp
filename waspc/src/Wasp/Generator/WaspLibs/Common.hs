@@ -8,7 +8,7 @@ module Wasp.Generator.WaspLibs.Common
 where
 
 import StrongPath (Abs, Dir, Path', Rel, reldir, (</>))
-import qualified Wasp.Data as Data
+import Wasp.Data qualified as Data
 import Wasp.Generator.Common (GeneratedAppDir)
 
 data LibsSourceDir

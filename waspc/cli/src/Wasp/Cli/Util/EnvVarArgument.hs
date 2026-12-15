@@ -6,7 +6,7 @@ module Wasp.Cli.Util.EnvVarArgument
   )
 where
 
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.PathArgument (FilePathArgument, filePathReader)
 import Wasp.Env (EnvVar)
 

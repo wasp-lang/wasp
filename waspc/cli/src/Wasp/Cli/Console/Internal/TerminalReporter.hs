@@ -8,12 +8,12 @@ import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Shell (Shell)
-import qualified Wasp.Cli.Shell as Shell
-import qualified Wasp.Message as Msg
+import Wasp.Cli.Shell qualified as Shell
+import Wasp.Message qualified as Msg
 import Wasp.Problem (ToolOutput (..))
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | The interactive reporter ('Styled') is for a terminal that a user is
 -- looking at. The plain one is for output that ends up in a file, a pipe, or a
@@ -23,7 +23,7 @@ makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = send
   where
     sendMessage :: Msg.Message -> IO ()
     sendMessage = \case
-      Msg.Start runningText -> announceTask runningText
+      Msg.TaskStarted runningText -> announceTask runningText
       Msg.TaskSucceeded successText -> concludeTask >> writeMessage (Msg.TaskSucceeded successText)
       Msg.TaskFailed failedText -> concludeTask >> writeMessage (Msg.TaskFailed failedText)
       Msg.TaskInterrupted -> concludeTask
@@ -35,13 +35,13 @@ makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = send
     -- leaves nothing behind. The plain one writes a line that stays.
     (announceTask, concludeTask) = case outputStyle of
       Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
-      Plain -> (writeMessage . Msg.Start, return ())
+      Plain -> (writeMessage . Msg.TaskStarted, return ())
 
 renderMessage :: OutputStyle -> Msg.Message -> String
 renderMessage outputStyle =
   renderInOutputStyle outputStyle . \case
     Msg.Info text -> text
-    Msg.Start text -> "▶ " ++ text
+    Msg.TaskStarted text -> "▶ " ++ text
     Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
     Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔" ++ " " ++ text
     Msg.TaskFailed text -> TextStyle.styleError "✖" ++ " " ++ text

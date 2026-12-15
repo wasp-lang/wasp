@@ -1,11 +1,11 @@
 module Wasp.Generator.Valid.PackageJson.WaspConfig (waspConfigValidator) where
 
 import Data.Foldable (traverse_)
-import qualified Data.Map as M
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Data.Map qualified as M
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.Valid.PackageJson.Common (DependencySpecification, getAllWaspDependencies)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 waspConfigValidator :: AS.AppSpec -> V.Validator P.PackageJson
 waspConfigValidator spec =

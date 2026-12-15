@@ -3,8 +3,8 @@ module Generator.FileDraft.TemplateFileDraftTest where
 import Data.Aeson (object, (.=))
 import Data.Text (Text)
 import Fixtures.Paths (systemSPRoot)
-import qualified Generator.MockWritableMonad as Mock
-import qualified StrongPath as SP
+import Generator.MockWritableMonad qualified as Mock
+import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Generator.FileDraft
 
@@ -14,11 +14,11 @@ spec_TemplateFileDraft = do
     it "Creates new file from existing template file" $ do
       let mock = write dstDir fileDraft
       let mockLogs = Mock.getMockLogs mock mockConfig
-      Mock.compileAndRenderTemplate_calls mockLogs
+      mockLogs.compileAndRenderTemplate_calls
         `shouldBe` [(templatePath, templateData)]
-      Mock.createDirectoryIfMissing_calls mockLogs
+      mockLogs.createDirectoryIfMissing_calls
         `shouldBe` [(True, SP.toFilePath $ SP.parent expectedDstPath)]
-      Mock.writeFileFromText_calls mockLogs
+      mockLogs.writeFileFromText_calls
         `shouldBe` [(SP.toFilePath expectedDstPath, mockTemplateContent)]
   where
     (dstDir, dstPath, templatePath) =

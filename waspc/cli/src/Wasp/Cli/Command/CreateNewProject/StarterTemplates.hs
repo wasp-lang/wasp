@@ -11,8 +11,8 @@ where
 import Data.Foldable (find)
 import StrongPath (Dir, Dir', Path', Rel, Rel', reldir)
 import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir)
-import qualified Wasp.Cli.Console.Prompter as Prompter
-import qualified Wasp.Cli.GithubRepo as GhRepo
+import Wasp.Cli.Console.Prompter qualified as Prompter
+import Wasp.Cli.GithubRepo qualified as GhRepo
 import Wasp.Project (WaspProjectDir)
 
 -- More on how starter templates work in Wasp, including the development process,

@@ -2,7 +2,7 @@ module Project.ExternalConfig.RootTsConfigTest (spec_RootTsConfig) where
 
 import Data.List (isInfixOf)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Problem (describeProblem)
 import Wasp.Project.ExternalConfig.RootTsConfig (rootTsConfigValidator)
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)

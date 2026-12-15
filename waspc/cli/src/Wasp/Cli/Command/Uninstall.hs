@@ -6,9 +6,9 @@ where
 import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
@@ -22,7 +22,7 @@ import Wasp.Cli.FileSystem
   )
 import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter, withArguments)
 import Wasp.Message (Message)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Db.Dev.Postgres (waspDevDbDockerVolumePrefix)
 import Wasp.Util (indent)
 import Wasp.Util.IO

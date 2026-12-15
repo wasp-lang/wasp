@@ -3,7 +3,7 @@ module Wasp.Cli.Console.Internal.TerminalReporterTest where
 import Test.Hspec
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..))
 import Wasp.Cli.Console.Internal.TerminalReporter (renderMessage)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Problem (ToolOutput (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -15,7 +15,7 @@ spec_renderMessage = do
         `shouldBe` "Listening for file changes..."
 
     it "marks a started task with a triangle" $ do
-      renderMessage Plain (Msg.Start "Compiling the project")
+      renderMessage Plain (Msg.TaskStarted "Compiling the project")
         `shouldBe` "▶ Compiling the project"
 
     it "marks a success with a check" $ do

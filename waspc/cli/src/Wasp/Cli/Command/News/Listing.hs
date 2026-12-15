@@ -20,8 +20,8 @@ where
 import Data.Functor ((<&>))
 import Data.List (intercalate)
 import Data.Maybe (catMaybes)
-import qualified Data.Text as Text
-import qualified Data.Time as T
+import Data.Text qualified as Text
+import Data.Time qualified as T
 import Wasp.Cli.Command.News.Core (NewsEntry (..), NewsLevel (..))
 import Wasp.Cli.Command.News.Display (showNewsEntry)
 import Wasp.Cli.Command.News.LocalNewsState
@@ -34,7 +34,7 @@ import Wasp.Cli.Command.News.LocalNewsState
     wasNewsEntrySeen,
   )
 import Wasp.Cli.Console (Console (..))
-import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.TextStyle (styleCode)
 

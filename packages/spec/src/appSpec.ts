@@ -20,7 +20,6 @@ export type DeclTypeToValue = {
   Job: Job;
   Api: Api;
   ApiNamespace: ApiNamespace;
-  Crud: Crud;
 };
 
 export type GetDeclForType<T extends Decl["declType"]> = Extract<
@@ -96,12 +95,6 @@ export type ApiNamespace = {
   path: string;
 };
 
-export type Crud = {
-  name: string;
-  entity: Ref<"Entity">;
-  operations: CrudOperations;
-};
-
 export type App = {
   name: string;
   wasp: Wasp;
@@ -152,19 +145,6 @@ export type HttpMethod =
   | "HEAD";
 
 export type HttpRoute = [HttpMethod, string];
-
-export type CrudOperations = {
-  get: Optional<CrudOperationOptions>;
-  getAll: Optional<CrudOperationOptions>;
-  create: Optional<CrudOperationOptions>;
-  update: Optional<CrudOperationOptions>;
-  delete: Optional<CrudOperationOptions>;
-};
-
-export type CrudOperationOptions = {
-  isPublic: Optional<boolean>;
-  overrideFn: Optional<ExtImport>;
-};
 
 export type Wasp = {
   version: string;

@@ -5,7 +5,7 @@ where
 
 import Data.Text (Text)
 import StrongPath (File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
 import Wasp.Generator.FileDraft.WritableMonad

@@ -15,11 +15,11 @@ import Control.Monad.State (get, put)
 import Control.Monad.State.Strict (MonadState, StateT, execStateT)
 import Data.List (maximumBy)
 import Data.Ord (comparing)
-import qualified Data.Set as S
-import qualified Data.Text as T
-import qualified Wasp.Job.Common as J
+import Data.Set qualified as S
+import Data.Text qualified as T
+import Wasp.Job.Common qualified as J
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Writes job output out, prefixed with the job's type. Jobs can emit
 -- output from several threads at once, so it writes one message at a time.

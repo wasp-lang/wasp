@@ -9,7 +9,7 @@ module Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
 where
 
 import StrongPath (Dir, File', Path, Path', Posix, Rel, reldir, relfileP, (</>))
-import qualified Wasp.Generator.SdkGenerator.Common as C
+import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator (WebAppViteBuildDir)
 
 data VirtualFilesDir
