@@ -140,44 +140,47 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ProjectOutOfDate ->
     setWatcherStatus projectLock Compiling
-  RecompileDue compileStartTime changedProjectFiles -> do
-    recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
-      compileResult <- liftIO $ compileIO console waspProjectDir outDir
-      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-      case compileResult.compileOutcome of
-        Right appSpec -> do
-          dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-          let warnings = compileWarnings ++ dbWarnings
-          liftIO $ reportCompilationResult console.reporter (warnings, errors)
-          return (appSpec, warnings, compileResult.compileChangedGeneratedAppPaths)
-        Left _ -> do
-          liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
-          throwError (compileWarnings, errors)
-    let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
-          setWatcherStatus projectLock watcherStatus
-          updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
-          ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-    case recompileResult of
-      Right (appSpec, warnings, changedGeneratedAppPaths) -> do
-        projectRunConfig <- makeProjectRunConfig appSpec
-        let compileChanges =
-              ServerGenerator.Start.CompileChanges
-                { compileStartTime,
-                  changedProjectFiles,
-                  changedGeneratedAppPaths
-                }
-        notifyRecompileOutcome
-          warnings
-          []
-          UpToDate
-          (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-      Left (warnings, errors) -> do
-        console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
-        notifyRecompileOutcome
-          warnings
-          errors
-          CompilationFailed
-          ServerGenerator.Start.FailedCompile
+  RecompileDue compileStartTime changedProjectFiles ->
+    recompileAndRestartApp compileStartTime changedProjectFiles
+  where
+    recompileAndRestartApp compileStartTime changedProjectFiles = do
+      recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." $ do
+        compileResult <- liftIO $ compileIO console waspProjectDir outDir
+        let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        case compileResult.compileOutcome of
+          Right appSpec -> do
+            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+            let warnings = compileWarnings ++ dbWarnings
+            liftIO $ reportCompilationResult console.reporter (warnings, errors)
+            return (appSpec, warnings, compileResult.compileChangedGeneratedAppPaths)
+          Left _ -> do
+            liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
+            throwError (compileWarnings, errors)
+      let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
+            setWatcherStatus projectLock watcherStatus
+            updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
+            ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
+      case recompileResult of
+        Right (appSpec, warnings, changedGeneratedAppPaths) -> do
+          projectRunConfig <- makeProjectRunConfig appSpec
+          let compileChanges =
+                ServerGenerator.Start.CompileChanges
+                  { compileStartTime,
+                    changedProjectFiles,
+                    changedGeneratedAppPaths
+                  }
+          notifyRecompileOutcome
+            warnings
+            []
+            UpToDate
+            (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
+        Left (warnings, errors) -> do
+          console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
+          notifyRecompileOutcome
+            warnings
+            errors
+            CompilationFailed
+            ServerGenerator.Start.FailedCompile
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
