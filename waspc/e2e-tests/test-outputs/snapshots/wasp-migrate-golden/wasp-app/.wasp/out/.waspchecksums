@@ -25,21 +25,21 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "7b8dbe34826c68d2a7ee6033546d43987df419d802838f5a1b55c27b01bb2d0e"
+        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "58b91a137082b1668c89b0b20dd137dee2624fb587c5e20b60820b43aa4db10b"
+        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "f34e265ab908f4780e6290882eb0a47b8f5025fa2eaf09b33c56a2bdf425ccdc"
+        "5bd2461568e536c4af21509a8a658f729b3b41a9ebf936ac6e690b6cc1f03a11"
     ],
     [
         [
@@ -221,7 +221,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/client-entry.tsx"
         ],
-        "38266bd9135ec75ce0d064914f2f312154f40502c89ed6055eb8436c02596f13"
+        "f7bedac6962b14d6667ddc5732a15bfbce33af2ba3cafcf4578f6990f2129137"
     ],
     [
         [
@@ -284,14 +284,14 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "39205a19fa55460d364916c56c1b30eaf4c3936563968f006bd938b5794d66a7"
+        "15d0b161cb4ded14ff6ff3e4cdd44ed98880bf718932c4e0f5fbeb0bc741cb1a"
     ],
     [
         [
             "file",
             "sdk/wasp/prisma-runtime-library.d.ts"
         ],
-        "063a149e73066606948a7be815239e2446048dd066b28d542efb405c78bb3b35"
+        "c5675e6cb1f9328630fb6ecf29fefc402da134b4052f1718fce0ceedc99b19ef"
     ],
     [
         [
@@ -606,7 +606,7 @@
             "file",
             "types/app/sdk/register.ts"
         ],
-        "670e891604d8b6a65bb3b5e9d901afc14b18aa12a5eb316cc860fecaec6cc4ec"
+        "f145c2803d7f758cb47b7cfa874d521e4d43991d11793482380e1d524e022559"
     ],
     [
         [

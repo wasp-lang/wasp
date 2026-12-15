@@ -32,21 +32,21 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "7b8dbe34826c68d2a7ee6033546d43987df419d802838f5a1b55c27b01bb2d0e"
+        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "58b91a137082b1668c89b0b20dd137dee2624fb587c5e20b60820b43aa4db10b"
+        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "f34e265ab908f4780e6290882eb0a47b8f5025fa2eaf09b33c56a2bdf425ccdc"
+        "5bd2461568e536c4af21509a8a658f729b3b41a9ebf936ac6e690b6cc1f03a11"
     ],
     [
         [
@@ -380,27 +380,6 @@
     [
         [
             "file",
-            "sdk/wasp/client/crud/index.ts"
-        ],
-        "465b03093bff7d9ea5728dcfde886741429588f3ec98ae8e5bff7f50e951ece6"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/crud/taskVotes.ts"
-        ],
-        "ba0588a607fdc8f341b73f7cf62dfe9807faaeb56817256e3f045d64770b28b1"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/crud/tasks.ts"
-        ],
-        "497b3c51093249fd8f457a2f3a6d28a15dca33c438ea03bff53388f8f880bb36"
-    ],
-    [
-        [
-            "file",
             "sdk/wasp/client/env.ts"
         ],
         "0264d437ba3c89c665c3cfbfb1c0a419fe25ab7557f55cfe9aaf76a0994e10c2"
@@ -480,7 +459,7 @@
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "ad176564d3fc9e013b18977010e50ca33450948950cca1a2bf28c6d865e0052f"
+        "554867987fe62f1e7dc6a1b4d71d238ec075891cd1adf23a4b6edb0f0d34fc56"
     ],
     [
         [
@@ -529,14 +508,14 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/files/client-entry.tsx"
         ],
-        "d60aed5dd8176528330ccf9578d06a0cb9c723f98f9e6b5307aefbe796f6f487"
+        "72905ac28428f9102f0845f5309058195525e610f2c15ba9b761de1e713903ef"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/virtual-files/files/routes.tsx"
         ],
-        "a77e9eb7d9e44b5986f37ee0f70be33dec18e84a4e289e0fa4abb10e339c9129"
+        "4897231f1165b8105860cac7bc17141d4ddc5982a86a103b1a92379403a5135e"
     ],
     [
         [
@@ -606,14 +585,14 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "d6d096e624519217cc81e1a050376265199ac692a9bbe0a1110c2d0fb06dd69b"
+        "82312013e0711c71384da518c86a8f99cd2d183167823bf6c43e14b1ba83a373"
     ],
     [
         [
             "file",
             "sdk/wasp/prisma-runtime-library.d.ts"
         ],
-        "063a149e73066606948a7be815239e2446048dd066b28d542efb405c78bb3b35"
+        "c5675e6cb1f9328630fb6ecf29fefc402da134b4052f1718fce0ceedc99b19ef"
     ],
     [
         [
@@ -655,14 +634,14 @@
             "file",
             "sdk/wasp/server/auth/email/index.ts"
         ],
-        "456f0e5bd703c8155461e3602e885fe9c0faaae9dac7419854085dbb4bf89d4d"
+        "f5699806d6c52652d0fa6eeeae9c9f94821b0e4a9690aae9171dfc6ffc118c0c"
     ],
     [
         [
             "file",
             "sdk/wasp/server/auth/email/utils.ts"
         ],
-        "b512dce2bd3bb9e4f7476e23480f7a378cfa2d570af64d1baaa63b9cf9c3a84b"
+        "d11e6d9041193926ce3719073e041583d103f1060af5a2140821a9f159de3477"
     ],
     [
         [
@@ -704,7 +683,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/oneTimeCode.ts"
         ],
-        "ec39ac2441a70aef4b4c54f699cbeaecaa5f4b03639ed4e85727c2edd0d7efd3"
+        "88d41e120d881470e6885123e4e3ae3eaa50114a444ddf063f892e2c5a27a39a"
     ],
     [
         [
@@ -782,27 +761,6 @@
             "sdk/wasp/server/core/auth.ts"
         ],
         "c1ba43c766fd922a3a2d6b076760f2405e54d10df389199a50d6240463806b83"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/server/crud/index.ts"
-        ],
-        "7525490100bebe3d7c7b71f7cb941fb5b0ca2a211822e3bd8e1ac8692cfc9583"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/server/crud/taskVotes.ts"
-        ],
-        "5c6401b8d4f9ba3afc235efc1cd2667bef9f9b37f0fcbb3ca88789cd4d33e59b"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/server/crud/tasks.ts"
-        ],
-        "8d9e8d5df335dae754b7af129a57c2af61c0633af151502d24696c068c1c3790"
     ],
     [
         [
@@ -1075,7 +1033,7 @@
             "file",
             "server/package.json"
         ],
-        "b4bf75007df97a148d8a96991b4716bb4b299ec27f257676b082100eae857786"
+        "6e7fb6e24da0fb719bc56ca69976270ba2dcb53b511e3783c848f9aefc4c24a5"
     ],
     [
         [
@@ -1306,7 +1264,7 @@
             "file",
             "server/src/auth/providers/email/resetPassword.ts"
         ],
-        "4280753df6819770ca9bf9ff31bad7a978b821f14ee9ac9ace55542674ff9ad3"
+        "40c5216e3752461d2af46860a8657b129992c12e6788e51f686ec3b4c8c5540f"
     ],
     [
         [
@@ -1320,7 +1278,7 @@
             "file",
             "server/src/auth/providers/email/verifyEmail.ts"
         ],
-        "5b67bddbc3d5a4c75a01b03f3160fdeaccbecddf14e0271556e0f7ed7d63c29a"
+        "c145c32c93a2597bc5667cb1d3a05dc51e6feac8a24d264cb542dc894af048d8"
     ],
     [
         [
@@ -1384,20 +1342,6 @@
             "server/src/createRollupBundle.js"
         ],
         "071bf61d4b6bb94ddc5298669019d1955cad80d43a376ed57e22a5a95f7230c4"
-    ],
-    [
-        [
-            "file",
-            "server/src/crud/taskVotes.ts"
-        ],
-        "f2d3f80a7223d00f9e4d5d79510b2e1bf4f38354731ef29590c9b9d597b5337a"
-    ],
-    [
-        [
-            "file",
-            "server/src/crud/tasks.ts"
-        ],
-        "db6714ae88c1b0aa0f0c2d594f7ef2e1bc4e8b79d49e90dd55aa86a11281f936"
     ],
     [
         [
@@ -1591,30 +1535,9 @@
     [
         [
             "file",
-            "server/src/routes/crud/index.ts"
-        ],
-        "a96d731cb7cf32624b08f51a5b732b7529bc7047a785cc25f545c98e2a19dfd9"
-    ],
-    [
-        [
-            "file",
-            "server/src/routes/crud/taskVotes.ts"
-        ],
-        "4185ac1c4791b3af7a0651fb35c6777a33617341e41c9b7c6a055923b8230c2c"
-    ],
-    [
-        [
-            "file",
-            "server/src/routes/crud/tasks.ts"
-        ],
-        "bcc4b3e0c7db06c5cccc63ec77e87a9a03c4376a4f38c9a7d5bb738f7519513c"
-    ],
-    [
-        [
-            "file",
             "server/src/routes/index.js"
         ],
-        "224192fffe14a33e29dd9c71767e484494c0faba11eda12f9cfca69a9d8568c5"
+        "27cb49c626f9c1023ca36a909d164f8091c35102a63783d94cb8964842bca3a5"
     ],
     [
         [
@@ -1894,7 +1817,7 @@
             "file",
             "types/app/sdk/register.ts"
         ],
-        "8034a59dca83fc65d2a0a922fe94086993b264d93bcb9746610257de3a91dbd6"
+        "0e531171bf16119d4f3066f99be367dfa394285cf3c079321e013c61fcd4f9a7"
     ],
     [
         [

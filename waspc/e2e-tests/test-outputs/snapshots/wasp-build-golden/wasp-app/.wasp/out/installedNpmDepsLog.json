@@ -16,7 +16,7 @@
                 },
                 {
                     "name": "react-router",
-                    "version": "^8.0.1"
+                    "version": "^8.5.3"
                 }
             ],
             "devDependencies": [
@@ -51,7 +51,7 @@
         "dependencies": [
             {
                 "name": "zod",
-                "version": "^4.3.6"
+                "version": "^4.6.7"
             },
             {
                 "name": "@wasp/lib-auth",

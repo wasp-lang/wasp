@@ -52,7 +52,7 @@
                 },
                 {
                     "name": "react-router",
-                    "version": "^8.0.1"
+                    "version": "^8.5.3"
                 },
                 {
                     "name": "tailwind-merge",
@@ -72,7 +72,7 @@
                 },
                 {
                     "name": "zod",
-                    "version": "^4.3.6"
+                    "version": "^4.6.7"
                 }
             ],
             "devDependencies": [
@@ -171,15 +171,15 @@
             },
             {
                 "name": "nodemailer",
-                "version": "^8.0.1"
+                "version": "^10.6.3"
             },
             {
                 "name": "socket.io",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             },
             {
                 "name": "socket.io-client",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             },
             {
                 "name": "@socket.io/component-emitter",
@@ -191,7 +191,7 @@
             },
             {
                 "name": "zod",
-                "version": "^4.3.6"
+                "version": "^4.6.7"
             },
             {
                 "name": "@wasp/lib-auth",
@@ -214,10 +214,6 @@
             {
                 "name": "@types/node",
                 "version": "^26.0.0"
-            },
-            {
-                "name": "@types/nodemailer",
-                "version": "^8.0.0"
             }
         ]
     },
@@ -245,7 +241,7 @@
             },
             {
                 "name": "socket.io",
-                "version": "^4.6.1"
+                "version": "^4.8.4"
             }
         ],
         "devDependencies": [
