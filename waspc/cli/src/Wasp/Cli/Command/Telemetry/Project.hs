@@ -10,29 +10,29 @@ import Control.Monad (void, when)
 import Control.Monad.Except (catchError)
 import Crypto.Hash (SHA256 (..), hashWith)
 import Data.Aeson ((.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.UTF8 as ByteStringLazyUTF8
-import qualified Data.ByteString.UTF8 as ByteStringUTF8
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.UTF8 qualified as ByteStringLazyUTF8
+import Data.ByteString.UTF8 qualified as ByteStringUTF8
 import Data.Functor ((<&>))
 import Data.List (intercalate, intersect)
 import Data.Maybe (fromJust, fromMaybe)
-import qualified Data.Time as T
+import Data.Time qualified as T
 import Data.Version (showVersion)
 import GHC.Generics
-import qualified Network.HTTP.Simple as HTTP
+import Network.HTTP.Simple qualified as HTTP
 import Paths_waspc (version)
 import StrongPath (Abs, Dir, File', Path')
-import qualified StrongPath as SP
-import qualified System.Environment as ENV
-import qualified System.Info
+import StrongPath qualified as SP
+import System.Environment qualified as ENV
+import System.Info qualified
 import Wasp.Cli.Command (Command, require)
-import qualified Wasp.Cli.Command.Call as Command.Call
+import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Telemetry.Common (TelemetryCacheDir)
 import Wasp.Cli.Command.Telemetry.User (UserSignature (..))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Util (checkIfOnCi, ifM, isOlderThanNHours)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 considerSendingData :: Console -> Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
 considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall = do

@@ -15,7 +15,7 @@ import Wasp.ExternalConfig.Npm.PackageJson.DepValidators
   ( DependencyType (Development),
     makeRequiredDepValidator,
   )
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common
   ( CompileError,
     TsConfigPaths (..),
@@ -24,7 +24,7 @@ import Wasp.Project.Common
     findFileInWaspProjectDir,
     userPackageJsonInWaspProjectDir,
   )
-import qualified Wasp.Validator as WaspV
+import Wasp.Validator qualified as WaspV
 
 parseAndValidateUserPackageJson :: Path' Abs (Dir WaspProjectDir) -> TsConfigPaths -> IO (Validation [CompileError] PackageJson)
 parseAndValidateUserPackageJson waspDir tsConfigPaths = fmap eitherToValidation . runExceptT $ do

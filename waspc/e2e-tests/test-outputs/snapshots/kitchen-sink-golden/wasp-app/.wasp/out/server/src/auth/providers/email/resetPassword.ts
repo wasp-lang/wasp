@@ -5,6 +5,7 @@ import {
     updateAuthIdentityProviderData,
     getProviderDataWithPassword,
 } from 'wasp/server/auth/utils';
+import { PASSWORD_RESET_JWT_PURPOSE } from 'wasp/server/auth';
 import { validateJWT } from 'wasp/server/auth/jwt'
 import { invalidateAllSessionsForAuthId } from 'wasp/server/auth/session'
 import { ensureTokenIsPresent, ensurePasswordIsPresent, ensureValidPassword } from 'wasp/auth/validation';
@@ -20,7 +21,7 @@ export async function resetPassword(
     ensureTokenIsPresent(args);
 
     const { token, password } = args;
-    const { email } = await validateJWT<{ email: string }>(token)
+    const { email } = await validateJWT<{ email: string }>(PASSWORD_RESET_JWT_PURPOSE, token)
         .catch(() => {
             throw new HttpError(400, "Password reset failed, invalid token");
         });

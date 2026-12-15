@@ -1,9 +1,9 @@
 module Psl.Parser.AttributeTest where
 
 import Test.Hspec
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Parser.Attribute (attribute, blockAttribute)
 import Wasp.Psl.Parser.Common (Parser)
 

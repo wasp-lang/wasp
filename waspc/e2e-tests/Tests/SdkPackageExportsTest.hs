@@ -1,18 +1,18 @@
 module Tests.SdkPackageExportsTest (makeSdkPackageExportsTestTree) where
 
 import Control.Monad (filterM, unless)
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as AesonKey
-import qualified Data.Aeson.KeyMap as AesonKeyMap
-import qualified Data.ByteString as BS
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as AesonKey
+import Data.Aeson.KeyMap qualified as AesonKeyMap
+import Data.ByteString qualified as BS
 import Data.List (isInfixOf, isSuffixOf, stripPrefix)
 import Data.Maybe (fromMaybe)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import FileSystem (SnapshotType (Current), getSnapshotsDir, snapshotDirInSnapshotsDir)
 import StrongPath ((</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (doesDirectoryExist, doesFileExist)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Test.Hspec (Spec, expectationFailure, it)
 import Test.Tasty (TestTree)
 import Test.Tasty.Hspec (testSpec)

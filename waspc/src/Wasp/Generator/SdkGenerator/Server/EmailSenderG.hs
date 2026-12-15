@@ -8,12 +8,12 @@ import Data.Aeson (object, (.=))
 import Data.Maybe (fromMaybe, isJust, maybeToList)
 import StrongPath (Dir', Path', Rel, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
+import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.EmailSender (EmailSender)
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import qualified Wasp.Generator.EmailSenders as EmailSenders
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.Generator.EmailSenders qualified as EmailSenders
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
@@ -21,7 +21,7 @@ import Wasp.Generator.SdkGenerator.Common
     genFileCopy,
     mkTmplFdWithData,
   )
-import qualified Wasp.Generator.SdkGenerator.EmailSender.Providers as Providers
+import Wasp.Generator.SdkGenerator.EmailSender.Providers qualified as Providers
 import Wasp.Util ((<++>))
 import Wasp.Util.Js (makeJsStringLiteral)
 

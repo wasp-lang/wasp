@@ -1,9 +1,9 @@
 module SemanticVersion.RangeTest where
 
 import Data.Either (isLeft)
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Test.Hspec
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 import Wasp.SemanticVersion.PartialVersion
 import Wasp.SemanticVersion.Range
 import Wasp.SemanticVersion.RangeExpression
