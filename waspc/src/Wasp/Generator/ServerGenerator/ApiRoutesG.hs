@@ -6,20 +6,20 @@ module Wasp.Generator.ServerGenerator.ApiRoutesG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Char (toLower)
 import Data.Maybe (fromMaybe, isJust)
 import StrongPath (Dir, File', Path, Path', Posix, Rel, reldirP, relfile)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec, getApis)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Api as Api
-import qualified Wasp.AppSpec.ApiNamespace as ApiNamespace
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Api qualified as Api
+import Wasp.AppSpec.ApiNamespace qualified as ApiNamespace
 import Wasp.AppSpec.Valid (isAuthEnabled)
 import Wasp.Generator.Common (ServerRootDir, makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (getAliasedJsImportStmtAndIdentifier)
 import Wasp.Util.Js (makeJsStringLiteral)
 

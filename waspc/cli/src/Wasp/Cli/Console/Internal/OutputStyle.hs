@@ -6,7 +6,7 @@ module Wasp.Cli.Console.Internal.OutputStyle
   )
 where
 
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 data OutputStyle
   = -- | For a terminal that shows colours and other text styles.

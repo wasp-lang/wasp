@@ -4,7 +4,7 @@ module Wasp.Generator.NodeCommands
 where
 
 import StrongPath (File, Path', Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Generator.NodeCommand (NodeCommand (..))
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir)
 
