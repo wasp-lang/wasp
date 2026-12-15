@@ -83,9 +83,9 @@ dev = withArguments devArgsParser $ \args ->
 
       watchOrStartResult <- liftIO $ do
         -- This MVar is used to exchange information between the two processes below running in
-        -- parallel, specifically to allow us to pass the results of re-compilation done by 'watch'
+        -- parallel, specifically to allow us to pass the results of re-compilation triggered by 'watch'
         -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
-        -- This way we can show newest Wasp compile warnings and errors (produced by recompilation from
+        -- This way we can show newest Wasp compile warnings and errors (produced by recompilation triggered by
         -- 'watch') once jobs from 'start' quiet down a bit.
         ongoingCompilationResultMVar <- newMVar (warnings, [])
         serverInbox <- ServerGenerator.Start.newServerInbox

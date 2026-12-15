@@ -26,8 +26,9 @@ data WatcherEvent
     ProjectOutOfDate
   | -- | Comes once no new change has arrived for a short while, with the time
     -- the changes settled and the changed files. The watcher waits for the
-    -- handler to return before it listens again, and ignores changes older than
-    -- that time.
+    -- handler to return before it starts the next batch, and leaves changes
+    -- older than that time out of it. 'FileChanged' keeps coming in the
+    -- meantime.
     ChangesSettled UTCTime [Path' (Rel WaspProjectDir) File']
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
