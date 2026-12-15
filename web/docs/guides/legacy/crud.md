@@ -120,7 +120,7 @@ export const createTask: CreateTask<CreateTaskInput, Task> = async (
   return context.entities.Task.create({
     data: {
       description: args.description,
-      ...(args.isDone !== undefined && { isDone: args.isDone }),
+      isDone: args.isDone,
       user: { connect: { id: context.user.id } },
     },
   });
@@ -139,8 +139,8 @@ export const updateTask: UpdateTask<UpdateTaskInput, Task> = async (
   return context.entities.Task.update({
     where: { id: args.id, user: { id: context.user.id } },
     data: {
-      ...(args.description !== undefined && { description: args.description }),
-      ...(args.isDone !== undefined && { isDone: args.isDone }),
+      description: args.description,
+      isDone: args.isDone,
     },
   });
 };
