@@ -93,25 +93,15 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 ## Connect to the production database
 
-**In development**, you can use the `wasp db studio` command to open a web-based database management tool that allows you to inspect the database.
-
-You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the `wasp db studio` command:
+To inspect production data in Database Studio, set `DATABASE_URL` for one command:
 
 ```bash
-DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
+DATABASE_URL='<connection-string>' wasp db studio
 ```
 
-:::caution Be careful with the `DATABASE_URL` env variable
+Don't put the production URL in `.env.server`. You could accidentally run `wasp start` against production.
 
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run `wasp start` in development.
-
-That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
-
-:::
-
-To get the connection string or open a SQL shell for your hosting provider, and to change production data safely, follow our guide:
-
-<CardLink to="../guides/deployment/database/connect-to-production" kind="guide" title="Connect to your production database" description="Open a SQL shell or Database Studio on your production database, and change data safely" />
+<CardLink to="../guides/deployment/database/connect-to-production" kind="guide" title="Connect to your production database" description="Find your provider's connection string, open a SQL shell and change data safely" />
 
 ## Troubleshooting
 
