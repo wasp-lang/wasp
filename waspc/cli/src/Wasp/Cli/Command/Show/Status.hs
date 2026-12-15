@@ -9,7 +9,7 @@ import Data.Aeson (ToJSON (..), object, (.=))
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
 import Wasp.Cli.DevStatus (DevStatus (..), DevUrls (..), GeneratedAppStatus (..))
-import qualified Wasp.Cli.DevStatus as DevStatus
+import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 import Wasp.Util.Network.URI (showUri)
 

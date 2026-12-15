@@ -8,7 +8,7 @@ import Control.Monad (unless, when)
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value)
-import qualified Data.Aeson.Key as Key
+import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
@@ -18,15 +18,14 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageName)
 import Wasp.Project (compileResultWarningsAndErrors)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
   ( CompileError,
     CompileWarning,
@@ -157,7 +156,7 @@ buildIO console waspProjectDir buildDir = compileResultWarningsAndErrors <$> com
       CompileOptions
         { waspProjectDir,
           buildType = BuildType.Production,
-          sendMessage = console.reporter.send,
+          reporter = console.reporter,
           writeJobOutput = console.writeRawOutput,
           setupGoals = allSetupGoals
         }

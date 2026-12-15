@@ -8,21 +8,21 @@ import Data.Aeson (KeyValue ((.=)), object)
 import Data.Maybe (isJust)
 import StrongPath (relfile)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
-import qualified Wasp.AppSpec.App.Server as AS.App.Server
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
+import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import qualified Wasp.Generator.AuthProviders as AuthProviders
-import qualified Wasp.Generator.EmailSenders as EmailSenders
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.Generator.AuthProviders qualified as AuthProviders
+import Wasp.Generator.EmailSenders qualified as EmailSenders
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
-import qualified Wasp.Generator.ServerGenerator.AuthG as AuthG
-import qualified Wasp.Generator.ServerGenerator.Common as Server
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
-import qualified Wasp.Project.Db as Db
+import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
+import Wasp.Generator.ServerGenerator.Common qualified as Server
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
+import Wasp.Project.Db qualified as Db
 import Wasp.Util ((<++>))
 
 genEnvValidation :: AppSpec -> Generator [FileDraft]

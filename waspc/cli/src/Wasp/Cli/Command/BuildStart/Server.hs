@@ -4,11 +4,11 @@ module Wasp.Cli.Command.BuildStart.Server
   )
 where
 
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..))
-import qualified Wasp.Cli.Command.BuildStart.Config as Config
-import qualified Wasp.Job as Job
+import Wasp.Cli.Command.BuildStart.Config qualified as Config
+import Wasp.Job qualified as Job
 
 buildServer :: BuildStartConfig -> Job.Job ExitCode
 buildServer config =

@@ -23,7 +23,7 @@ import Wasp.Cli.ProjectLock.Handle
     projectLockFileInWaspProjectDir,
     releaseProjectLock,
   )
-import qualified Wasp.Cli.ProjectLock.Handle as Handle
+import Wasp.Cli.ProjectLock.Handle qualified as Handle
 
 -- | Runs the given action while holding an exclusive lock, so no other Wasp
 -- process can run at the same time. Throws a 'CommandError' if another process

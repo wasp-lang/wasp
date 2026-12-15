@@ -10,14 +10,14 @@ module Wasp.Cli.ProjectLock.Handle
 where
 
 import Control.Exception (IOException, bracketOnError, finally, try)
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BL
+import Data.Aeson qualified as Aeson
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BL
 import Data.Maybe (isJust)
-import qualified Lukko
+import Lukko qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as Directory
+import StrongPath qualified as SP
+import System.Directory qualified as Directory
 import System.IO (Handle, IOMode (ReadMode, ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize, openFile, withFile)
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
