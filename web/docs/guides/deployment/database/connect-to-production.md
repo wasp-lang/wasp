@@ -11,7 +11,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.26" }} />
 
-This guide shows you how to connect to your app's production database, so you can inspect its data or run SQL statements on it. You'll need this to debug a failed migration or fix data by hand.
+This guide shows you how to connect to your app's production database, so you can inspect its data or run SQL statements on it. You'll need this to debug a failed migration, fix data by hand, or [respond to a security incident](../../security/responding-to-an-incident.md).
 
 :::warning Working with production data
 Changes you make to production data apply immediately, and can be hard or impossible to undo. Read [Change data safely](#change-data-safely) before you change anything.
