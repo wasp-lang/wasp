@@ -938,6 +938,7 @@ wasp-app/README.md
 wasp-app/e2e-tests/playwright.config.ts
 wasp-app/e2e-tests/tests/async-jobs.spec.ts
 wasp-app/e2e-tests/tests/auth-hooks.spec.ts
+wasp-app/e2e-tests/tests/auth-tokens.spec.ts
 wasp-app/e2e-tests/tests/auth.spec.ts
 wasp-app/e2e-tests/tests/auth.ts
 wasp-app/e2e-tests/tests/catch-all-route.spec.ts

@@ -25,14 +25,14 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "2f36a85d1c4be224d98b11ef452ce2ce83854de6a4314d0acf5c9c760b91a5c8"
+        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "9c7262ed2ce9e80ff768ec7086f444477ffaeb01191fb16dfeba1ae0f9b7aa63"
+        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
     ],
     [
         [
@@ -277,7 +277,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "d5a9502a25e0d04f8881ee685d9fa137833bdb1433c5a2ca532c968d0ae5ebd6"
+        "9cbf36b0a4d8ca9271909f914dac5992b5b4f88822d03da28b6391d6831ff6e6"
     ],
     [
         [
@@ -494,7 +494,7 @@
             "file",
             "server/package.json"
         ],
-        "28e965b30ecb044ef0e06c97aea3f23ca9343558c101cf01d782145c5fd11b9b"
+        "fdf2af68ded213d965dd89177dfda792271e8911d03963efff13a698fa4b77eb"
     ],
     [
         [
