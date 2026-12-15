@@ -38,7 +38,7 @@ data WatcherEvent
 -- @waspProjectDir@, and also for any changes at any depth in the
 -- @waspProjectDir@/src/ dir. If there is a change,
 -- it says so once no new change was detected for a short while (see
--- 'quietPeriodInMicroseconds').
+-- 'quietPeriodBeforeChangesSettleInMicroseconds').
 -- It reports watch startup, file changes, the project going out of date, and
 -- settled changes to @reportEvent@.
 watch ::
@@ -96,14 +96,14 @@ watch waspProjectDir reportEvent = do
           listenForEvents canonicalWaspProjectDir chan currentTime
 
     -- Collects events until no new events are received for
-    -- 'quietPeriodInMicroseconds'. If a stale event arrives during an active
+    -- 'quietPeriodBeforeChangesSettleInMicroseconds'. If a stale event arrives during an active
     -- timer window, we immediately return control to the caller.
     collectEventsUntilQuiet :: Chan FSN.Event -> UTCTime -> FSN.Event -> IO [FSN.Event]
     collectEventsUntilQuiet chan lastSettleTime firstEvent =
       collectEvents [firstEvent]
       where
         collectEvents events = do
-          eventOrDelay <- race (readChan chan) (threadDelay quietPeriodInMicroseconds)
+          eventOrDelay <- race (readChan chan) (threadDelay quietPeriodBeforeChangesSettleInMicroseconds)
           case eventOrDelay of
             Left event
               | isStaleEvent event lastSettleTime -> return events
@@ -140,7 +140,7 @@ watch waspProjectDir reportEvent = do
 -- continuous burst, so this is long enough to catch those in one batch.
 -- Changes that arrive later, or while the handler of the settled changes runs,
 -- make one more batch right after it.
-quietPeriodInMicroseconds :: Int
-quietPeriodInMicroseconds = 200 * microsecondsInAMillisecond
+quietPeriodBeforeChangesSettleInMicroseconds :: Int
+quietPeriodBeforeChangesSettleInMicroseconds = 200 * microsecondsInAMillisecond
   where
     microsecondsInAMillisecond = 1000
