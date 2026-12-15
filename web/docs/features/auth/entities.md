@@ -587,6 +587,17 @@ The `Session` fields:
   - It is used to connect the `Session` entity with the `Auth` entity.
 - `auth` is a relation to the `Auth` entity.
 
+:::caution `Session.userId` is not the user's ID
+Despite its name, `Session.userId` holds the ID of the `Auth` entity, not of your `User` entity. To find a user's sessions, go through the `Auth` entity:
+
+```sql
+SELECT * FROM "Session"
+WHERE "userId" IN (SELECT "id" FROM "Auth" WHERE "userId" = <user-id>);
+```
+
+If you compare `Session.userId` with a user's ID directly, the query finds nothing, or fails if your user IDs are numbers.
+:::
+
 ## Custom Signup Action
 
 Let's take a look at how you can use the `Auth` and `AuthIdentity` entities to create custom login and signup actions. For example, you might want to create a custom signup action that creates a user in your app and also creates a user in a third-party service.

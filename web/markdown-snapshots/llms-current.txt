@@ -142,7 +142,7 @@
 - [Meta tags](https://wasp.sh/docs/guides/optimization/meta-tags.md)
 - [SEO & GEO](https://wasp.sh/docs/guides/optimization/seo.md)
 ### Security
-- [Responding to an Incident](https://wasp.sh/docs/guides/security/responding-to-an-incident.md)
+- [Responding to an incident](https://wasp.sh/docs/guides/security/responding-to-an-incident.md)
 
 ## API
 - [@wasp.sh/spec](https://wasp.sh/docs/api/@wasp.sh/spec.md)
