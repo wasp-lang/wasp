@@ -26,12 +26,12 @@ throwIfExeIsNotAvailable exeName explanationMsg = do
 deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do
   dirExist <- liftIO $ IOUtil.doesDirectoryExist dir
-  runTaskC ("Deleting the " ++ dirName ++ " directory...") (successText dirExist)
+  runTaskC ("Deleting the " ++ dirName ++ " directory...") (makeSuccessText dirExist)
     $ when dirExist
     $ liftIO
     $ IOUtil.removeDirectory dir
   where
-    successText dirExist
+    makeSuccessText dirExist
       | dirExist = "Deleted the " ++ dirName ++ " directory."
       | otherwise = "Nothing to delete: The " ++ dirName ++ " directory does not exist."
 
