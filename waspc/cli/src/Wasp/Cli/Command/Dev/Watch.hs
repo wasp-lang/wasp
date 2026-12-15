@@ -15,13 +15,8 @@ import StrongPath qualified as SP
 import System.Directory (canonicalizePath)
 import System.FSNotify qualified as FSN
 import System.FilePath qualified as FP
-import Wasp.Cli.Command.Compile (CompileResult, compileIO)
-import Wasp.Cli.Console (Console (..))
-import Wasp.Generator.Common qualified as Wasp.Generator
-import Wasp.Message qualified as Msg
 import Wasp.Project (WaspProjectDir)
 import Wasp.Project.Common (srcDirInWaspProjectDir)
-import Wasp.Reporter (Reporter (..))
 
 data WatcherEvent
   = WatchStarted
@@ -30,7 +25,10 @@ data WatcherEvent
     FileChanged UTCTime
   | -- | Comes once per recompile, as soon as the first of its changes arrives.
     ProjectOutOfDate
-  | Recompiled UTCTime [Path' (Rel WaspProjectDir) File'] CompileResult
+  | -- | Comes once the changes of a recompile have settled, with the time and
+    -- the changed files. Whoever handles it does the recompile, and the watcher
+    -- waits for the handler to return before it listens again.
+    RecompileDue UTCTime [Path' (Rel WaspProjectDir) File']
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -39,18 +37,15 @@ data WatcherEvent
 -- | Forever listens for any file changes at the very top level of
 -- @waspProjectDir@, and also for any changes at any depth in the
 -- @waspProjectDir@/src/ dir. If there is a change,
--- compiles Wasp source files in @waspProjectDir@ and regenerates files in
--- @outDir@. It will defer recompilation until no new change was detected for
--- a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
--- It reports watch startup, file changes, the project going out of date, and finished
+-- it says that a recompile is due. It will defer that until no new change was
+-- detected for a short while (see 'quietPeriodBeforeRecompileInMicroseconds').
+-- It reports watch startup, file changes, the project going out of date, and due
 -- recompiles to @reportEvent@.
 watch ::
-  Console ->
   Path' Abs (Dir WaspProjectDir) ->
-  Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch console waspProjectDir outDir reportEvent = do
+watch waspProjectDir reportEvent = do
   -- fsnotify reports paths under the canonical path of the watched dirs, which
   -- differs from the project dir's path if that goes through a symlink.
   canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
@@ -97,7 +92,7 @@ watch console waspProjectDir outDir reportEvent = do
           reportEvent ProjectOutOfDate
           events <- collectEventsUntilQuiet chan lastCompileTime event
           currentTime <- getCurrentTime
-          recompile currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
+          reportEvent $ RecompileDue currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
           listenForEvents canonicalWaspProjectDir chan currentTime
 
     -- Collects events until no new events are received for
@@ -123,12 +118,6 @@ watch console waspProjectDir outDir reportEvent = do
 
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastCompileTime = FSN.eventTime event < lastCompileTime
-
-    recompile :: UTCTime -> [Path' (Rel WaspProjectDir) File'] -> IO ()
-    recompile compileStartTime changedProjectFiles = do
-      console.reporter.send $ Msg.Start "Recompiling on file change..."
-      compileResult <- compileIO console waspProjectDir outDir
-      reportEvent $ Recompiled compileStartTime changedProjectFiles compileResult
 
     -- TODO: This is a hardcoded approach to ignoring most of the common tmp files that editors
     --   create next to the source code. Bad thing here is that users can't modify this,
