@@ -7,18 +7,18 @@ where
 
 import Control.Monad (unless)
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.List (stripPrefix)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Data.Maybe (fromMaybe)
-import qualified Data.Text.Encoding as TE
-import qualified Data.Text.Lazy as TL
-import qualified Data.Text.Lazy.Encoding as TLE
+import Data.Text.Encoding qualified as TE
+import Data.Text.Lazy qualified as TL
+import Data.Text.Lazy.Encoding qualified as TLE
 import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (createDirectoryIfMissing)
-import qualified System.FilePath.Posix as FP.Posix
+import System.FilePath.Posix qualified as FP.Posix
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.SdkGenerator.Common
   ( sdkPackageJsonInSdkTemplatesDir,
@@ -28,7 +28,7 @@ import Wasp.Generator.SdkGenerator.Common
     sdkTemplatesDirInTemplatesDir,
   )
 import Wasp.Generator.Templates (compileAndRenderTemplate)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 -- | An import specifier, e.g. @wasp/client/operations@, and the paths
 -- TypeScript resolves it to.

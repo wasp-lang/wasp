@@ -6,7 +6,7 @@ where
 
 import Control.Monad.Extra (whenMaybeM)
 import Data.Text (Text)
-import qualified Data.Text.IO as T.IO
+import Data.Text.IO qualified as T.IO
 import StrongPath (Abs, Dir, Path', relfile, toFilePath, (</>))
 import System.Directory (doesFileExist)
 import Wasp.Project.Common (WaspProjectDir)

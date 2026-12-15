@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Cli.Command.News.LocalNewsState
   ( LocalNewsState,
@@ -16,8 +15,8 @@ where
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Maybe (fromMaybe)
 import Data.Set (Set)
-import qualified Data.Set as Set
-import qualified Data.Time as T
+import Data.Set qualified as Set
+import Data.Time qualified as T
 import GHC.Generics (Generic)
 import Numeric.Natural (Natural)
 import StrongPath
@@ -30,11 +29,11 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified System.Directory as SD
+import System.Directory qualified as SD
 import Wasp.Cli.Command.News.Core (NewsEntry (..))
 import Wasp.Cli.FileSystem (WaspCacheDir, getUserCacheDir, getWaspCacheDir)
 import Wasp.Util (ifM, isOlderThanNHours)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.Json (readJsonFile, writeJsonFile)
 
 data LocalNewsState = LocalNewsState

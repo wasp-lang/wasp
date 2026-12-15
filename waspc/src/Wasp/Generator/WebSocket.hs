@@ -6,12 +6,12 @@ where
 
 import Data.Maybe (isJust)
 import Wasp.AppSpec (AppSpec (..))
-import qualified Wasp.AppSpec.App as AS.App
+import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 
 areWebSocketsUsed :: AppSpec -> Bool
-areWebSocketsUsed spec = isJust $ AS.App.webSocket $ getApp spec
+areWebSocketsUsed spec = isJust (getApp spec).webSocket
 
 webSocketsFeature :: OptionalFeature
 webSocketsFeature =

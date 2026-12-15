@@ -11,16 +11,16 @@ import Data.Functor ((<&>))
 import Data.Maybe (catMaybes)
 import System.Directory (findExecutable)
 import System.IO.Error (tryIOError)
-import qualified System.Info
+import System.Info qualified
 import System.Process (readProcessWithExitCode)
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Message (cliWriteLineC)
-import qualified Wasp.Node.Version as NodeVersion
-import qualified Wasp.SemanticVersion as SV
+import Wasp.Node.Version qualified as NodeVersion
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (trim)
-import qualified Wasp.Util.Docker as Docker
+import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.GitRev (gitRevDescription)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 import Wasp.Version (getWaspCliNpmPackageVersion)
 
 type Check a = ExceptT String IO a

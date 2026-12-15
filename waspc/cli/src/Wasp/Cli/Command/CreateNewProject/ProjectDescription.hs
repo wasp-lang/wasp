@@ -27,10 +27,10 @@ import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir, throwProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates
   ( StarterTemplate,
     findTemplateByString,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 import Wasp.Cli.Console.Prompter (Prompter)
-import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
 import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
@@ -47,7 +47,7 @@ data NewProjectDescription = NewProjectDescription
 
 getAbsWaspProjectDir :: NewProjectDescription -> Path' Abs (Dir WaspProjectDir)
 getAbsWaspProjectDir (NewProjectDescription {absTemplateOutputDir, template}) =
-  absTemplateOutputDir </> waspProjectDirFromTemplateOutputDir template
+  absTemplateOutputDir </> getWaspProjectDirFromTemplateOutputDir template
 
 newtype NewProjectName = NewProjectName String
 
@@ -79,10 +79,8 @@ instance Show NewProjectAppName where
   `pnpm dlx @wasp/cli new`), or the default one.
 -}
 obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg, _packageManagerName = packageManagerNameArg} starterTemplates invokingPackageManager = do
-  (projectName, appName, template) <- case projectNameArg of
-    Just projectName -> obtainArgumentsFromCliCall projectName
-    Nothing -> obtainArgumentsInteractively
+obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templateName = templateNameArg, packageManagerName = packageManagerNameArg} starterTemplates invokingPackageManager = do
+  (projectName, appName, template) <- maybe obtainArgumentsInteractively obtainArgumentsFromCliCall projectNameArg
   packageManager <- maybe (return invokingPackageManager) findPackageManagerOrThrow packageManagerNameArg
 
   absTemplateOutputDir <- obtainAvailableTemplateOutputDirPath projectName

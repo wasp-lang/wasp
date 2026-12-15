@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Cli.Command.Show.Build
   ( buildShowSubcommand,
@@ -10,13 +9,13 @@ import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (ToJSON)
 import GHC.Generics (Generic)
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (getFileSize)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Message (cliWriteRawOutputC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..))
-import qualified Wasp.Generator.WaspInfo as WI
+import Wasp.Generator.WaspInfo qualified as WI
 import Wasp.Inspectable
   ( Inspectable (inspect),
     InspectionEntry (InspectionEntry),
@@ -26,7 +25,7 @@ import Wasp.Project.Common
     dotWaspDirInWaspProjectDir,
     generatedAppDirInDotWaspDir,
   )
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (OutputStream (..))
 
 buildShowSubcommand :: ShowSubcommand
@@ -71,8 +70,8 @@ getBuildInfo = do
 
   return
     BuildInfo
-      { lastCompile = lastCompile,
-        projectDirSize = projectDirSize
+      { lastCompile,
+        projectDirSize
       }
 
 readDirectorySizeMB :: Path' Abs (Dir WaspProjectDir) -> IO String

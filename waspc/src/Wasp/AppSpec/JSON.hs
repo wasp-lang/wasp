@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Wasp.AppSpec.JSON
   ( JSON (..),
     emptyObject,
@@ -7,11 +5,11 @@ module Wasp.AppSpec.JSON
   )
 where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
-import qualified Data.Aeson.Types as Aeson.Types
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
+import Data.Aeson.Types qualified as Aeson.Types
 import Data.Data (Data)
-import qualified Data.Text.Lazy as TextL
+import Data.Text.Lazy qualified as TextL
 
 newtype JSON = JSON Aeson.Value
   deriving (Eq, Data)

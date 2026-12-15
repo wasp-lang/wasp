@@ -1,6 +1,6 @@
 ---
 title: Migrating from the Wasp TS Config in 0.24
-description: Wasp 0.24 retired the class-based TS Config (new App) for the function-based Wasp Spec. Convert the app, specifications, imports, APIs, jobs and CRUD.
+description: Wasp 0.24 retired the class-based TS Config (new App) for the function-based Wasp Spec. Convert the app, specifications, imports, APIs and jobs.
 sidebar_label: "Wasp TS Config"
 comments: true
 ---
@@ -197,36 +197,9 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
 
 ### CRUD
 
-<Tabs sideBySide>
-  <TabItem value="before" label="TS Config">
-    ```ts title="main.wasp.ts"
-    app.crud("tasks", {
-      entity: "Task",
-      operations: {
-        getAll: {},
-        create: { overrideFn: { import: "createTask", from: "@src/actions" } },
-      },
-    });
-    ```
-  </TabItem>
-  <TabItem value="after" label="Wasp Spec">
-    ```ts title="main.wasp.ts"
-    import { app, crud } from "wasp/spec";
-    import { createTask } from "./src/actions" with { type: "ref" };
-
-    export default app({
-      // ...
-      spec: [
-        crud("tasks", "Task", {
-          getAll: {},
-          create: { overrideFn: createTask },
-        }),
-      ],
-    });
-    ```
-
-  </TabItem>
-</Tabs>
+:::note
+Wasp no longer supports Automatic CRUD, so `app.crud()` calls have no Wasp Spec equivalent. Replace them with regular Queries and Actions by following the [Automatic CRUD migration guide](./crud.md).
+:::
 
 ### Top-level config: `auth`, `server`, `client`, `db`, `emailSender`, `webSocket`
 

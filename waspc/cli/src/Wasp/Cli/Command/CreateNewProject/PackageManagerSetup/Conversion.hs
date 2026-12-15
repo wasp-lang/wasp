@@ -6,11 +6,11 @@ module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
   )
 where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as Key
-import qualified Data.Aeson.KeyMap as KM
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Key
+import Data.Aeson.KeyMap qualified as KM
 import Data.Maybe (fromMaybe)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Wasp.Node.PackageManager (PackageManager (..), npmPackageManager)
 
 -- The starter templates are written for npm. These turn their npm-specific

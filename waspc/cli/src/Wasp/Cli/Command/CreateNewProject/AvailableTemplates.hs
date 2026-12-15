@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Cli.Command.CreateNewProject.AvailableTemplates
   ( availableStarterTemplates,
     defaultStarterTemplate,
@@ -10,11 +8,11 @@ module Wasp.Cli.Command.CreateNewProject.AvailableTemplates
 where
 
 import StrongPath (reldir)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
-import qualified Wasp.Cli.GithubRepo as GhRepo
+import Wasp.Cli.GithubRepo qualified as GhRepo
 import Wasp.Node.PackageManager (PackageManager, makeRunScriptCommand, showPackageManagerCommand)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.TextStyle (styleCode, styleText)
 import Wasp.Version (waspVersion)
 
@@ -36,10 +34,10 @@ minimalStarterTemplate =
     { bundledPath = [reldir|minimal|],
       metadata =
         TemplateMetadata
-          { _name = "minimal",
-            _description = "A minimal starter template that features just a single page.",
-            _migratesDbOnCreation = False,
-            _buildStartingInstructions = \packageManager projectDirName ->
+          { name = "minimal",
+            description = "A minimal starter template that features just a single page.",
+            migratesDbOnCreation = False,
+            buildStartingInstructions = \packageManager projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
@@ -56,10 +54,10 @@ basicStarterTemplate =
     { bundledPath = [reldir|basic|],
       metadata =
         TemplateMetadata
-          { _name = "basic",
-            _description = "A basic starter template designed to help you get up and running quickly. It features examples covering the most common use cases.",
-            _migratesDbOnCreation = True,
-            _buildStartingInstructions = \packageManager projectDirName ->
+          { name = "basic",
+            description = "A basic starter template designed to help you get up and running quickly. It features examples covering the most common use cases.",
+            migratesDbOnCreation = True,
+            buildStartingInstructions = \packageManager projectDirName ->
               unlines
                 [ styleText $ "To run your new app, do:",
                   styleCode $ "    cd " <> projectDirName,
@@ -77,22 +75,22 @@ openSaasStarterTemplate =
   GhRepoReleaseArchiveTemplate
     { repo =
         ( GhRepo.GithubRepoRef
-            { GhRepo._repoOwner = "wasp-lang",
-              GhRepo._repoName = "open-saas",
-              GhRepo._repoTagName = waspVersionTemplateGitTag
+            { GhRepo.repoOwner = "wasp-lang",
+              GhRepo.repoName = "open-saas",
+              GhRepo.repoTagName = waspVersionTemplateGitTag
             }
         ),
       archiveName = "template.tar.gz",
       archivePath = [reldir|.|],
-      _waspProjectDirFromTemplateOutputDir = [reldir|app|],
+      waspProjectDirFromTemplateOutputDir = [reldir|app|],
       metadata =
         ( TemplateMetadata
-            { _name = "saas",
-              _description =
+            { name = "saas",
+              description =
                 "Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more."
                   <> " Check out https://opensaas.sh/ for more details.",
-              _migratesDbOnCreation = False,
-              _buildStartingInstructions = \packageManager projectDirName ->
+              migratesDbOnCreation = False,
+              buildStartingInstructions = \packageManager projectDirName ->
                 unlines
                   [ styleText $
                       "To run your new app, follow the instructions below:",

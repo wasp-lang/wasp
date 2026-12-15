@@ -1,9 +1,9 @@
 module Generator.WaspNpmPackageJsonTest where
 
 import Data.Aeson ((.!=), (.:), (.:?))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.List (isPrefixOf, sort)
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Test.Hspec
 import Wasp.Generator.OptionalFeature (allOptionalFeaturesNpmDeps)
 

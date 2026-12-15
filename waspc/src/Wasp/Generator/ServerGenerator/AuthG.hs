@@ -17,10 +17,10 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
@@ -32,18 +32,19 @@ import Wasp.Generator.AuthProviders
     slackAuthProvider,
     usernameAndPasswordAuthProvider,
   )
-import qualified Wasp.Generator.AuthProviders.Email as EmailProvider
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuthProvider
-import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPasswordProvider
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
+import Wasp.Generator.AuthProviders.Email qualified as EmailProvider
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuthProvider
+import Wasp.Generator.AuthProviders.UsernameAndPassword qualified as UsernameAndPasswordProvider
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.ServerGenerator.Auth.EmailAuthG (genEmailAuth)
 import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (genOAuthAuth)
 import Wasp.Generator.ServerGenerator.Auth.UsernameAndPasswordAuthG (genUsernameAndPasswordAuth)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToAliasedImportJson)
-import qualified Wasp.JsImport as JI
+import Wasp.JsImport qualified as JI
 import Wasp.Util ((<++>))
 
 genAuth :: AppSpec -> Generator [FileDraft]
@@ -61,7 +62,7 @@ genAuth spec = case maybeAuth of
       <++> genOAuthAuth auth
       <++> genEmailAuth spec auth
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
     genFileCopy = return . C.mkSrcTmplFd
 
 genAuthRoutesIndex :: AS.Auth.Auth -> Generator FileDraft
@@ -85,26 +86,26 @@ genProvidersIndex auth = return $ C.mkTmplFdWithData [relfile|src/auth/providers
         ]
 
     providers =
-      makeConfigImportJson
+      makeConfigImportJson . fromProviderId
         <$> concat
-          [ [OAuthProvider.providerId slackAuthProvider | AS.Auth.isSlackAuthEnabled auth],
-            [OAuthProvider.providerId discordAuthProvider | AS.Auth.isDiscordAuthEnabled auth],
-            [OAuthProvider.providerId gitHubAuthProvider | AS.Auth.isGitHubAuthEnabled auth],
-            [OAuthProvider.providerId googleAuthProvider | AS.Auth.isGoogleAuthEnabled auth],
-            [OAuthProvider.providerId keycloakAuthProvider | AS.Auth.isKeycloakAuthEnabled auth],
-            [OAuthProvider.providerId microsoftAuthProvider | AS.Auth.isMicrosoftAuthEnabled auth],
-            [UsernameAndPasswordProvider.providerId usernameAndPasswordAuthProvider | AS.Auth.isUsernameAndPasswordAuthEnabled auth],
-            [EmailProvider.providerId emailAuthProvider | AS.Auth.isEmailAuthEnabled auth]
+          [ [slackAuthProvider.providerId | AS.Auth.isSlackAuthEnabled auth],
+            [discordAuthProvider.providerId | AS.Auth.isDiscordAuthEnabled auth],
+            [gitHubAuthProvider.providerId | AS.Auth.isGitHubAuthEnabled auth],
+            [googleAuthProvider.providerId | AS.Auth.isGoogleAuthEnabled auth],
+            [keycloakAuthProvider.providerId | AS.Auth.isKeycloakAuthEnabled auth],
+            [microsoftAuthProvider.providerId | AS.Auth.isMicrosoftAuthEnabled auth],
+            [usernameAndPasswordAuthProvider.providerId | AS.Auth.isUsernameAndPasswordAuthEnabled auth],
+            [emailAuthProvider.providerId | AS.Auth.isEmailAuthEnabled auth]
           ]
 
     makeConfigImportJson providerId =
       jsImportToImportJson
         $ Just
         $ JI.JsImport
-          { JI._kind = JI.ValueImport,
-            JI._path = JI.RelativeImportPath $ [reldirP|./config|] </> (fromJust . SP.parseRelFileP $ providerId <> ".js"),
-            JI._name = JI.JsImportModule providerId,
-            JI._importAlias = Nothing
+          { JI.kind = JI.ValueImport,
+            JI.path = JI.RelativeImportPath $ [reldirP|./config|] </> (fromJust . SP.parseRelFileP $ providerId <> ".js"),
+            JI.name = JI.JsImportModule providerId,
+            JI.importAlias = Nothing
           }
 
 genAuthHooks :: AS.Auth.Auth -> Generator FileDraft
@@ -119,12 +120,12 @@ genAuthHooks auth = return $ C.mkTmplFdWithData [relfile|src/auth/hooks.ts|] (Ju
           "onBeforeLoginHook" .= onBeforeLoginHook,
           "onAfterLoginHook" .= onAfterLoginHook
         ]
-    onBeforeSignupHook = extImportToAliasedImportJson "onBeforeSignupHook_ext" relPathToServerSrcDir $ AS.Auth.onBeforeSignup auth
-    onAfterSignupHook = extImportToAliasedImportJson "onAfterSignupHook_ext" relPathToServerSrcDir $ AS.Auth.onAfterSignup auth
-    onAfterEmailVerifiedHook = extImportToAliasedImportJson "onAfterEmailVerifiedHook_ext" relPathToServerSrcDir $ AS.Auth.onAfterEmailVerified auth
-    onBeforeOAuthRedirectHook = extImportToAliasedImportJson "onBeforeOAuthRedirectHook_ext" relPathToServerSrcDir $ AS.Auth.onBeforeOAuthRedirect auth
-    onBeforeLoginHook = extImportToAliasedImportJson "onBeforeLoginHook_ext" relPathToServerSrcDir $ AS.Auth.onBeforeLogin auth
-    onAfterLoginHook = extImportToAliasedImportJson "onAfterLoginHook_ext" relPathToServerSrcDir $ AS.Auth.onAfterLogin auth
+    onBeforeSignupHook = extImportToAliasedImportJson "onBeforeSignupHook_ext" relPathToServerSrcDir auth.onBeforeSignup
+    onAfterSignupHook = extImportToAliasedImportJson "onAfterSignupHook_ext" relPathToServerSrcDir auth.onAfterSignup
+    onAfterEmailVerifiedHook = extImportToAliasedImportJson "onAfterEmailVerifiedHook_ext" relPathToServerSrcDir auth.onAfterEmailVerified
+    onBeforeOAuthRedirectHook = extImportToAliasedImportJson "onBeforeOAuthRedirectHook_ext" relPathToServerSrcDir auth.onBeforeOAuthRedirect
+    onBeforeLoginHook = extImportToAliasedImportJson "onBeforeLoginHook_ext" relPathToServerSrcDir auth.onBeforeLogin
+    onAfterLoginHook = extImportToAliasedImportJson "onAfterLoginHook_ext" relPathToServerSrcDir auth.onAfterLogin
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|../|]

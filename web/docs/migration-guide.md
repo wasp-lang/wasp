@@ -80,6 +80,10 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
+
 ## How to migrate?
 
 ### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
@@ -126,6 +130,7 @@ Make these changes:
 - Replace the `@wasp.sh/spec` devDependency with the `@wasp/wasp` dependency.
 - Update:
   - Prisma packages to 6.19.3
+  - React Router to 8.5.3
   - Vite to 8.4
   - `@types/node` to 26
 - Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
@@ -142,8 +147,10 @@ Make these changes:
       ],
       // highlight-end
       "dependencies": {
-        // highlight-next-line
-        "@prisma/client": "5.19.1" // if already present
+        // highlight-start
+        "@prisma/client": "5.19.1", // if already present
+        "react-router": "^8.0.1"
+        // highlight-end
       },
       "devDependencies": {
         // highlight-start
@@ -170,7 +177,8 @@ Make these changes:
       "dependencies": {
         // highlight-start
         "@prisma/client": "6.19.3",
-        "@wasp/wasp": "0.27.0"
+        "@wasp/wasp": "0.27.0",
+        "react-router": "^8.5.3"
         // highlight-end
       },
       "devDependencies": {
@@ -186,6 +194,45 @@ Make these changes:
 </Tabs>
 
 Prisma 6 has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6) to see if any of them affect your app.
+
+If your `package.json` lists any of these packages, update them too:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.6",
+        "socket.io": "^4.6.1",
+        "zod": "^4.3.6"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.9.6"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.7",
+        "socket.io": "^4.8.4",
+        "zod": "^4.6.7"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.69.3"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
 
 #### If you have `wasp.overriddenDeps`
 
@@ -832,12 +879,18 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 23. Switch to pnpm or Bun (optional)
+### 23. Replace automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
+
+### 24. Switch to pnpm or Bun (optional)
 
 **If you want to stay on npm, you can skip this step.**
 
 Wasp 0.27 also works with pnpm and Bun. To move your project to one of them, follow the steps in [Package managers](./advanced/dependencies.md#package-managers).
 
-### 24. Enjoy your updated Wasp app
+### 25. Enjoy your updated Wasp app
 
 That's it!

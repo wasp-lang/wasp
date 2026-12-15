@@ -5,15 +5,15 @@ module Wasp.Cli.Command.CreateNewProject.ArgumentsParser
 where
 
 import Data.List (intercalate)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Node.PackageManager (PackageManager (..), supportedPackageManagers)
 
 data NewProjectArgs = NewProjectArgs
-  { _projectName :: Maybe String,
-    _templateName :: Maybe String,
-    _shouldInstallDeps :: Bool,
-    _packageManagerName :: Maybe String
+  { projectName :: Maybe String,
+    templateName :: Maybe String,
+    shouldInstallDeps :: Bool,
+    packageManagerName :: Maybe String
   }
 
 newProjectArgsParser :: ArgsParser NewProjectArgs

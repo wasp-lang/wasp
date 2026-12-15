@@ -41,9 +41,8 @@
     "tsconfig.paths.json"
   ],
   "peerDependencies": {
-    "@sendgrid/mail": "^7.7.0",
+    "@sendgrid/mail": "^8.1.6",
     "@socket.io/component-emitter": "^4.0.0",
-    "@types/nodemailer": "^8.0.0",
     "@wasp/client": "workspace:*",
     "@wasp/sdk": "workspace:*",
     "@wasp/server": "workspace:*",
@@ -51,20 +50,17 @@
     "arctic": "^1.2.1",
     "lucia": "^3.0.1",
     "mailgun.js": "^10.2.3",
-    "nodemailer": "^8.0.1",
+    "nodemailer": "^10.6.3",
     "pg-boss": "^8.4.2",
     "resend": "^6.0.0",
-    "socket.io": "^4.6.1",
-    "socket.io-client": "^4.6.1"
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4"
   },
   "peerDependenciesMeta": {
     "@sendgrid/mail": {
       "optional": true
     },
     "@socket.io/component-emitter": {
-      "optional": true
-    },
-    "@types/nodemailer": {
       "optional": true
     },
     "@wasp/test-utils": {

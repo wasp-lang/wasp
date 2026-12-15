@@ -1,5 +1,3 @@
-{-# LANGUAGE NamedFieldPuns #-}
-
 module Wasp.Cli.Command.Compile
   ( CompileResult (..),
     compileIO,
@@ -13,43 +11,39 @@ module Wasp.Cli.Command.Compile
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
-    analyzeWithDiagnosticsOnStderr,
   )
 where
 
-import Control.Monad (unless, when)
+import Control.Monad (unless, void, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.List (intercalate)
-import qualified Data.Text as T
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
-import System.Exit (exitFailure)
-import qualified Wasp.AppSpec as AS
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
-import qualified Wasp.Generator
+import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
-import qualified Wasp.Generator.WaspInfo as WaspInfo
-import qualified Wasp.Message as Msg
+import Wasp.Generator.WaspInfo qualified as WaspInfo
+import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
-import qualified Wasp.Project
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project qualified
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
-compileCommand :: Command ([CompileWarning], AS.AppSpec)
-compileCommand = ProjectLock.acquireExclusive compile
+compileCommand :: Command ()
+compileCommand = void $ ProjectLock.acquireExclusive compile
 
 -- | Same like 'compileWithOptions', but with default compile options.
 compile :: Command ([CompileWarning], AS.AppSpec)
@@ -77,7 +71,7 @@ compileWithOptions options = do
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
-    liftIO $ buildType options `WaspInfo.isCompatibleWithExistingBuildAt` outDir
+    liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
 
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
@@ -96,7 +90,7 @@ compileWithOptions options = do
 
   console <- getConsole
   liftIO $ reportCompilationResult console.reporter (warnings, errors)
-  case _compileOutcome compileResult of
+  case compileResult.compileOutcome of
     Right appSpec -> return (warnings, appSpec)
     Left compileErrors ->
       throwError
@@ -166,7 +160,7 @@ defaultCompileOptions console waspProjectDir =
   CompileOptions
     { waspProjectDir,
       buildType = BuildType.Development,
-      sendMessage = console.reporter.send,
+      reporter = console.reporter,
       writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
@@ -192,26 +186,3 @@ analyzeWithOptions waspProjectDir options = do
       throwError $
         CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
     Right spec -> return spec
-
--- | Like 'analyze', but keeps stdout free for machine-readable output:
--- compile warnings and errors go to stderr instead ('analyze'
--- sends them as messages, through the reporter). Exits with a failure code on
--- compile errors, bypassing 'CommandError' for the same reason.
-analyzeWithDiagnosticsOnStderr :: Path' Abs (Dir WaspProjectDir) -> Command AS.AppSpec
-analyzeWithDiagnosticsOnStderr waspProjectDir = do
-  console <- getConsole
-  (appSpecOrErrors, warnings) <-
-    liftIO $ Wasp.Project.analyzeWaspProject waspProjectDir $ defaultCompileOptions console waspProjectDir
-  liftIO
-    $ unless (null warnings)
-    $ printDiagnosticToStderr console.writeRawOutput compilationWarningsTitle (formatErrorOrWarningMessages warnings)
-  case appSpecOrErrors of
-    Right spec -> return spec
-    Left errors ->
-      liftIO $ do
-        printDiagnosticToStderr console.writeRawOutput (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
-        exitFailure
-
-printDiagnosticToStderr :: WriteOutput -> String -> String -> IO ()
-printDiagnosticToStderr writeRawOutput diagnosticTitle body =
-  writeRawOutput Stderr . T.pack $ diagnosticTitle <> ":\n" <> body <> "\n"

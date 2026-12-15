@@ -4,9 +4,9 @@ module Wasp.Generator.FileDraft.CopyFileDraft
 where
 
 import Control.Monad (when)
-import qualified Data.ByteString as BS
+import Data.ByteString qualified as BS
 import StrongPath (Abs, File', Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.IO.Error (doesNotExistErrorType, mkIOError)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft.Writable
@@ -16,10 +16,10 @@ import Wasp.Util (checksumFromByteString)
 -- | File draft based purely on another file, that is just copied.
 data CopyFileDraft = CopyFileDraft
   { -- | Path where the file will be copied to.
-    _dstPath :: !(Path' (Rel GeneratedAppDir) File'),
+    dstPath :: !(Path' (Rel GeneratedAppDir) File'),
     -- | Absolute path of source file to copy.
-    _srcPath :: !(Path' Abs File'),
-    _failIfSrcDoesNotExist :: !Bool
+    srcPath :: !(Path' Abs File'),
+    failIfSrcDoesNotExist :: !Bool
   }
   deriving (Show, Eq)
 
@@ -32,7 +32,7 @@ instance Writable CopyFileDraft where
         copyFile srcFilePath (SP.fromAbsFile absDraftDstPath)
       else
         when
-          (_failIfSrcDoesNotExist draft)
+          draft.failIfSrcDoesNotExist
           ( throwIO $
               mkIOError
                 doesNotExistErrorType
@@ -41,12 +41,12 @@ instance Writable CopyFileDraft where
                 (Just srcFilePath)
           )
     where
-      srcFilePath = SP.fromAbsFile $ _srcPath draft
-      absDraftDstPath = absDstDirPath </> _dstPath draft
+      srcFilePath = SP.fromAbsFile draft.srcPath
+      absDraftDstPath = absDstDirPath </> draft.dstPath
 
   -- NOTE: We are reading file here, but then also again later in the "write", so
   --   we are reading file at least twice! Any way to avoid it?
   --   Idea: We could cache it in an mvar in the CopyFileDraft.
-  getChecksum = (checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . _srcPath
+  getChecksum = (checksumFromByteString <$>) . BS.readFile . SP.fromAbsFile . srcPath
 
-  getDstPath draft = Left $ _dstPath draft
+  getDstPath draft = Left draft.dstPath

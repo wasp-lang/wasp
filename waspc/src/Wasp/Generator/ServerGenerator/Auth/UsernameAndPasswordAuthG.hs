@@ -16,16 +16,17 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.Generator.AuthProviders (usernameAndPasswordAuthProvider)
-import qualified Wasp.Generator.AuthProviders.UsernameAndPassword as UsernameAndPassword
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
+import Wasp.Generator.AuthProviders.UsernameAndPassword qualified as UsernameAndPassword
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
-import qualified Wasp.Util as Util
+import Wasp.Util qualified as Util
 
 genUsernameAndPasswordAuth :: AS.Auth.Auth -> Generator [FileDraft]
 genUsernameAndPasswordAuth auth = case usernameAndPasswordAuth of
@@ -37,7 +38,7 @@ genUsernameAndPasswordAuth auth = case usernameAndPasswordAuth of
       ]
   Nothing -> return []
   where
-    usernameAndPasswordAuth = AS.Auth.usernameAndPassword $ AS.Auth.methods auth
+    usernameAndPasswordAuth = auth.methods.usernameAndPassword
 
 genUsernameAndPasswordAuthConfig :: AS.Auth.UsernameAndPasswordConfig -> Generator FileDraft
 genUsernameAndPasswordAuthConfig usernameAndPasswordConfig = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tmplData)
@@ -47,12 +48,12 @@ genUsernameAndPasswordAuthConfig usernameAndPasswordConfig = return $ C.mkTmplFd
 
     tmplData =
       object
-        [ "providerId" .= UsernameAndPassword.providerId usernameAndPasswordAuthProvider,
-          "displayName" .= UsernameAndPassword.displayName usernameAndPasswordAuthProvider,
+        [ "providerId" .= fromProviderId usernameAndPasswordAuthProvider.providerId,
+          "displayName" .= usernameAndPasswordAuthProvider.displayName,
           "userSignupFields" .= extImportToImportJson relPathToServerSrcDir maybeUserSignupFields
         ]
 
-    maybeUserSignupFields = AS.Auth.userSignupFieldsForUsernameAuth usernameAndPasswordConfig
+    maybeUserSignupFields = usernameAndPasswordConfig.userSignupFields
 
     authIndexFileInSrcDir :: Path' (Rel C.ServerSrcDir) File'
     authIndexFileInSrcDir = [relfile|auth/providers/config/username.ts|]
@@ -68,7 +69,7 @@ genLoginRoute auth = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tm
     dstFile = C.serverSrcDirInServerRootDir </> C.asServerSrcFile loginRouteRelToSrc
 
     tmplData =
-      let userEntityName = AS.refName $ AS.Auth.userEntity auth
+      let userEntityName = AS.refName auth.userEntity
        in object
             [ "userEntityUpper" .= (userEntityName :: String),
               "userEntityLower" .= (Util.toLowerFirst userEntityName :: String)
@@ -83,5 +84,5 @@ genSignupRoute auth = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just t
 
     tmplData =
       object
-        [ "userEntityLower" .= (Util.toLowerFirst (AS.refName $ AS.Auth.userEntity auth) :: String)
+        [ "userEntityLower" .= (Util.toLowerFirst (AS.refName auth.userEntity) :: String)
         ]

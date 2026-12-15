@@ -18,16 +18,16 @@ module Wasp.Job
   )
 where
 
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Monad.IO.Class (MonadIO (..))
 import Control.Monad.Reader (ReaderT (..), ask)
 import Data.IORef (atomicModifyIORef', newIORef, readIORef)
 import Data.Text (Text)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import System.Exit (ExitCode (..))
 import Wasp.Job.Common (Job (..), JobType (..), runWithSink, withSink)
 import Wasp.Job.CreateProcess (CreateJobProcess, addEnvVarsOverride, markInteractive, proc, setCwd)
-import qualified Wasp.Job.IO.PrefixedWriter as PrefixedWriter
+import Wasp.Job.IO.PrefixedWriter qualified as PrefixedWriter
 import Wasp.Job.Process (fromProc)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 

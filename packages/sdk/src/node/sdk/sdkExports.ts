@@ -3,7 +3,7 @@ import * as path from "node:path";
 
 /**
  * The `exports` of the generated SDK's `package.json`: a subpath like
- * `./client/operations` or `./server/crud/*`, and the file it points at.
+ * `./client/operations`, and the file it points at.
  */
 export type SdkExports = Readonly<Record<string, string>>;
 

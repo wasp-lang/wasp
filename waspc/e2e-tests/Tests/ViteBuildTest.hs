@@ -1,7 +1,7 @@
 module Tests.ViteBuildTest (viteBuildTest) where
 
 import Control.Monad.Reader (ask)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
@@ -18,7 +18,7 @@ import ShellCommands
     writeToFile,
   )
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)

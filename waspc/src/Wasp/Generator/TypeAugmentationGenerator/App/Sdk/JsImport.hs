@@ -4,14 +4,14 @@ module Wasp.Generator.TypeAugmentationGenerator.App.Sdk.JsImport
   )
 where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath (Dir, Path, Posix, Rel, relDirToPosix, (</>))
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec.ExtImport as EI
+import StrongPath qualified as SP
+import Wasp.AppSpec.ExtImport qualified as EI
 import Wasp.Generator.Common (dropExtensionFromImportPath)
 import Wasp.Generator.JsImport (getAliasedExtImportIdentifier)
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.TypeAugmentationGenerator.App.Sdk.Common (SdkTypeAugmentationRootDir, sdkTypeAugmentationRootDirInGeneratedCodeDir)
 import Wasp.JsImport (JsImport (..), JsImportKind (TypeImport), JsImportPath (..))
 import Wasp.Project.Common (UserSrcDir, srcDirInWaspProjectDir, waspProjectDirFromGeneratedAppDir)
@@ -31,10 +31,10 @@ extOperationImportToImportJson =
 extImportToJsImport :: EI.ExtImport -> JsImport
 extImportToJsImport extImport@(EI.ExtImport extImportName extImportPath _) =
   JsImport
-    { _kind = TypeImport,
-      _path = RelativeImportPath importPath,
-      _name = GJI.extImportNameToJsImportName extImportName,
-      _importAlias = Just $ getAliasedExtImportIdentifier extImport
+    { kind = TypeImport,
+      path = RelativeImportPath importPath,
+      name = GJI.extImportNameToJsImportName extImportName,
+      importAlias = Just $ getAliasedExtImportIdentifier extImport
     }
   where
     importPath = dropExtensionFromImportPath $ SP.castRel $ extSrcDirFromSdkTypesRootDir </> extImportPath

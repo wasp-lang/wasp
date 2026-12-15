@@ -1,6 +1,6 @@
 module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Test.Hspec
 import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
   ( makePnpmWorkspaceFileContent,

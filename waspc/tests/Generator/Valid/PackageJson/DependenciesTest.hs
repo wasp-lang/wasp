@@ -1,12 +1,12 @@
 module Generator.Valid.PackageJson.DependenciesTest where
 
-import qualified Data.Map as M
+import Data.Map qualified as M
 import Test.Hspec
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.Valid.PackageJson.Dependencies (optionalFeatureNpmDepsValidator)
 import Wasp.Node.PackageManager (npmPackageManager, pnpmPackageManager)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 spec_optionalFeatureNpmDepsValidator :: Spec
 spec_optionalFeatureNpmDepsValidator = do

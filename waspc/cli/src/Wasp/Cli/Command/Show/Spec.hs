@@ -6,7 +6,7 @@ where
 import Control.Monad.IO.Class (liftIO)
 import Wasp.AppSpec.Inspectable (InspectableAppSpec (InspectableAppSpec))
 import Wasp.Cli.Command (Command, require)
-import Wasp.Cli.Command.Compile (analyzeWithDiagnosticsOnStderr)
+import Wasp.Cli.Command.Compile (analyze)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
@@ -26,4 +26,4 @@ analyzeAppSpec = do
   ValidNodeAndProjectPackageManager <- require
   InWaspProject waspDir <- require
   WaspNpmPackageAvailable <- require
-  InspectableAppSpec <$> analyzeWithDiagnosticsOnStderr waspDir <*> liftIO getWaspCliNpmPackageVersion
+  InspectableAppSpec <$> analyze waspDir <*> liftIO getWaspCliNpmPackageVersion

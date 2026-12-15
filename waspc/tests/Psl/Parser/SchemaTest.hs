@@ -1,20 +1,18 @@
-{-# LANGUAGE DeriveDataTypeable #-}
-
 module Psl.Parser.SchemaTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
-import qualified Wasp.Psl.Ast.Enum as Psl.Enum
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.Type as Psl.Type
-import qualified Wasp.Psl.Ast.View as Psl.View
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Parser.Schema as Psl.Parser
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
+import Wasp.Psl.Ast.Enum qualified as Psl.Enum
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.Type qualified as Psl.Type
+import Wasp.Psl.Ast.View qualified as Psl.View
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Parser.Schema qualified as Psl.Parser
 
 spec_parsePslSchema :: Spec
 spec_parsePslSchema = do

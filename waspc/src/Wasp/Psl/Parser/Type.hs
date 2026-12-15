@@ -3,7 +3,7 @@ module Wasp.Psl.Parser.Type
   )
 where
 
-import qualified Wasp.Psl.Ast.Type as Psl.Type
+import Wasp.Psl.Ast.Type qualified as Psl.Type
 import Wasp.Psl.Parser.Common
   ( Parser,
     braces,

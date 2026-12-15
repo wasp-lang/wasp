@@ -263,7 +263,7 @@ You can include the full user's data with other entities using the `include` opt
           },
         },
       })
-    }) satisfies tasks.GetAllQuery<{}, {}>
+    }) satisfies GetAllTasks
     ```
   </TabItem>
 </Tabs>

@@ -33,7 +33,7 @@ import Control.Monad (unless)
 import Data.Functor ((<&>))
 import Data.Maybe (fromJust)
 import StrongPath (Abs, Dir, File, File', Path', Rel, parseRelDir, parseRelFile, reldir, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory)
 import System.FilePath (joinPath, takeFileName)
 import TestPackageManagers (defaultTestPackageManager)

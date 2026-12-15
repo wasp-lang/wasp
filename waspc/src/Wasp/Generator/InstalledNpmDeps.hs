@@ -6,11 +6,11 @@ where
 import Control.Monad (filterM)
 import Control.Monad.Extra (anyM)
 import StrongPath (fromAbsDir)
-import qualified System.Directory as SD
-import qualified System.FilePath as FP
+import System.Directory qualified as SD
+import System.FilePath qualified as FP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.OptionalFeature (getUsedOptionalFeaturesWithNpmDeps)
 import Wasp.Generator.OptionalFeature.Common (getAllNpmDepsOfOptionalFeature)
 

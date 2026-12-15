@@ -172,9 +172,9 @@ url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/453012788"
 provenance = "github-attestations"
 
 [[tools."mise-cabal:hlint"]]
-version = "3.8"
+version = "3.10"
 backend = "mise-cabal:hlint"
-specifiers = ["3.8"]
+specifiers = ["3.10"]
 
 [[tools."mise-cabal:stan"]]
 version = "0.2.1.0"
@@ -187,9 +187,9 @@ backend = "mise-ghcup:cabal"
 specifiers = ["recommended"]
 
 [[tools."mise-ghcup:ghc"]]
-version = "9.6.7"
+version = "9.12.4"
 backend = "mise-ghcup:ghc"
-specifiers = ["recommended"]
+specifiers = ["9.12.4"]
 
 [[tools."mise-ghcup:hls"]]
 version = "2.14.0.0"

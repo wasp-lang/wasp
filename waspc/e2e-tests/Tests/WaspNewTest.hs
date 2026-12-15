@@ -17,7 +17,7 @@ import ShellCommands
     waspCliNewWithPipedAnswersFails,
   )
 import StrongPath (Dir, File, Path', Rel, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (basicStarterTemplate, minimalStarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbRootDirInGeneratedAppDir)

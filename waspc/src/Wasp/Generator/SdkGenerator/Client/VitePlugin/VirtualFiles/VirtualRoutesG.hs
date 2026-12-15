@@ -4,21 +4,21 @@ module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFiles.VirtualRoutesG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromMaybe)
 import StrongPath (relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
-import qualified Wasp.AppSpec.Page as AS.Page
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
+import Wasp.AppSpec.Page qualified as AS.Page
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
-import qualified Wasp.Generator.JsImport as GJI
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (virtualFilesFilesDirInViteDir)
-import qualified Wasp.Generator.SdkGenerator.Common as C
+import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.JsImport (applyJsImportAlias)
 
 genVirtualRoutesTsx :: AppSpec -> Generator FileDraft
@@ -34,8 +34,8 @@ genVirtualRoutesTsx spec =
           "setupFn" .= GJI.jsImportToImportJson (GJI.extImportToRelativeSrcImportFromViteExecution <$> maybeSetupJsFunction),
           "rootComponent" .= GJI.jsImportToImportJson (GJI.extImportToRelativeSrcImportFromViteExecution <$> maybeRootComponent)
         ]
-    maybeSetupJsFunction = AS.App.Client.setupFn =<< AS.App.client (getApp spec)
-    maybeRootComponent = AS.App.Client.rootComponent =<< AS.App.client (getApp spec)
+    maybeSetupJsFunction = AS.App.Client.setupFn =<< (getApp spec).client
+    maybeRootComponent = AS.App.Client.rootComponent =<< (getApp spec).client
 
 isRouteLazy :: AS.Route.Route -> Bool
 isRouteLazy = fromMaybe True . AS.Route.lazy

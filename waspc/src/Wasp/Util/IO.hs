@@ -1,5 +1,3 @@
-{-# LANGUAGE ScopedTypeVariables #-}
-
 module Wasp.Util.IO
   ( listDirectoryDeep,
     listDirectory,
@@ -24,12 +22,12 @@ where
 
 import Control.Monad (filterM)
 import Control.Monad.Extra (whenM)
-import qualified Data.ByteString.Lazy as B
+import Data.ByteString.Lazy qualified as B
 import Data.List (sort)
 import Data.Text (Text)
-import qualified Data.Text.IO as T.IO
-import qualified Data.Text.IO as Text.IO
-import qualified Path.IO as PathIO
+import Data.Text.IO qualified as T.IO
+import Data.Text.IO qualified as Text.IO
+import Path.IO qualified as PathIO
 import StrongPath
   ( Abs,
     Dir,
@@ -42,14 +40,14 @@ import StrongPath
     toFilePath,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified StrongPath.Path as SP.Path
-import qualified System.Directory as SD
-import qualified System.FilePath as FilePath
+import StrongPath qualified as SP
+import StrongPath.Path qualified as SP.Path
+import System.Directory qualified as SD
+import System.FilePath qualified as FilePath
 import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (catch, throwIO)
 import Prelude hiding (readFile, writeFile)
-import qualified Prelude as P
+import Prelude qualified as P
 
 -- TODO: write tests.
 

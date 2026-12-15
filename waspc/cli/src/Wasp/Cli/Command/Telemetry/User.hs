@@ -1,21 +1,19 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Cli.Command.Telemetry.User
   ( UserSignature (..),
     obtainUserSignature,
   )
 where
 
-import qualified Data.UUID.V4 as UUID
+import Data.UUID.V4 qualified as UUID
 import StrongPath (Abs, Dir, File', Path', relfile)
-import qualified StrongPath as SP
-import qualified System.Environment as ENV
+import StrongPath qualified as SP
+import System.Environment qualified as ENV
 import Wasp.Cli.Command.Telemetry.Common (TelemetryCacheDir)
 import Wasp.Util (checksumFromString, hexToString, ifM, orIfNothingM)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 -- Random, non-identifiable UUID used to represent user in analytics.
-newtype UserSignature = UserSignature {_userSignatureValue :: String} deriving (Show)
+newtype UserSignature = UserSignature {userSignatureValue :: String} deriving (Show)
 
 obtainUserSignature :: Path' Abs (Dir TelemetryCacheDir) -> IO UserSignature
 obtainUserSignature telemetryCacheDirPath =

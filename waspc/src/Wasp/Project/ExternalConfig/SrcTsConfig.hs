@@ -8,10 +8,10 @@ where
 
 import StrongPath (Abs, Dir, File, Path', Rel)
 import Validation (Validation (..))
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.Common (CompileError, SrcTsConfigFile, WaspProjectDir, waspTsFilesGlob)
 import Wasp.Project.ExternalConfig.TsConfig (extendsImportAliasesValidator, noCustomPathsValidator, parseAndValidateTsConfigFile)
-import qualified Wasp.Validator as V
+import Wasp.Validator qualified as V
 
 parseAndValidateSrcTsConfig ::
   Path' Abs (Dir WaspProjectDir) ->

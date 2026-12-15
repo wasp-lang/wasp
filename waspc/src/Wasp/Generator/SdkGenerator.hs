@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
@@ -11,49 +9,46 @@ import Data.Aeson.Types ((.=))
 import Data.Maybe (isJust, maybeToList)
 import StrongPath (Abs, Dir, Path', relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.App.Auth
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
-import qualified Wasp.AppSpec.Valid as AS.Valid
+import Wasp.AppSpec.Valid qualified as AS.Valid
 import Wasp.Generator.Common
   ( GeneratedAppDir,
     makeJsonWithEntityData,
   )
 import Wasp.Generator.DbGenerator (getEntitiesForPrismaSchema)
-import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.ImportAliases (writeImportAliasesTsConfig)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.SdkGenerator.AuthG (genAuth)
 import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
-import Wasp.Generator.SdkGenerator.Client.CrudG (genClientCrudApi)
-import qualified Wasp.Generator.SdkGenerator.Client.OperationsGenerator as ClientOpsGen
+import Wasp.Generator.SdkGenerator.Client.OperationsGenerator qualified as ClientOpsGen
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
 import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
-import qualified Wasp.Generator.SdkGenerator.Common as C
-import Wasp.Generator.SdkGenerator.CrudG (genCrud)
+import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
-import qualified Wasp.Generator.SdkGenerator.NodeCommands as SdkNodeCommands
+import Wasp.Generator.SdkGenerator.NodeCommands qualified as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
-import Wasp.Generator.SdkGenerator.Server.CrudG (genServerCrudApi)
 import Wasp.Generator.SdkGenerator.Server.EmailSenderG (genEmailSenderApi)
 import Wasp.Generator.SdkGenerator.Server.JobGenerator (genJobsApi)
-import qualified Wasp.Generator.SdkGenerator.Server.OperationsGenerator as ServerOpsGen
+import Wasp.Generator.SdkGenerator.Server.OperationsGenerator qualified as ServerOpsGen
 import Wasp.Generator.SdkGenerator.ServerApiG (genServerApi)
-import qualified Wasp.Generator.SdkGenerator.VirtualUserModules as VUM
+import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.Generator.SdkGenerator.WebSocketGenerator (genWebSockets)
-import qualified Wasp.Generator.ServerGenerator.AuthG as AuthG
-import qualified Wasp.Generator.ServerGenerator.Common as Server
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
-import qualified Wasp.Job as Job
-import qualified Wasp.Project.Db as Db
+import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
+import Wasp.Generator.ServerGenerator.Common qualified as Server
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
+import Wasp.Job qualified as Job
+import Wasp.Project.Db qualified as Db
 import Wasp.Util (checkExitSuccess, (<++>))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -99,14 +94,11 @@ genSdk spec =
     <++> genAuth spec
     <++> genEntitiesAndServerTypesDirs spec
     <++> genCoreSerializationDir spec
-    <++> genCrud spec
     <++> genServerApi spec
     <++> genWebSockets spec
     <++> genServerMiddleware
     <++> genClientAuth spec
     <++> genServerAuth spec
-    <++> genServerCrudApi spec
-    <++> genClientCrudApi spec
     <++> genEmailSenderApi spec
     <++> genJobsApi spec
     <++> genClientRouterApi spec
@@ -145,7 +137,7 @@ genEntitiesAndServerTypesDirs spec =
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
-    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> AS.App.auth (AS.Valid.getApp spec)
+    maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> (AS.Valid.getApp spec).auth
 
 genPackageJson :: Generator FileDraft
 genPackageJson =
@@ -225,7 +217,7 @@ genServerDbClient spec = do
       [relfile|server/dbClient.ts|]
       tmplData
   where
-    maybePrismaSetupFn = AS.App.db app >>= AS.Db.prismaSetupFn
+    maybePrismaSetupFn = app.db >>= AS.Db.prismaSetupFn
     app = getApp spec
 
 -- | Declares only those virtual user modules that are used by the SDK.

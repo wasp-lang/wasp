@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Cli.Command.News.Core
   ( NewsEntry (..),
     NewsLevel (..),
@@ -7,7 +5,7 @@ module Wasp.Cli.Command.News.Core
 where
 
 import Data.Aeson (FromJSON (..), genericParseJSON)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Char (toLower)
 import Data.Time (UTCTime)
 import GHC.Generics (Generic)

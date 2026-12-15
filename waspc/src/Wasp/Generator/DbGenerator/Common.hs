@@ -21,9 +21,9 @@ module Wasp.Generator.DbGenerator.Common
 where
 
 import StrongPath (Abs, Dir, File, File', Path', Rel, reldir, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as SD
-import qualified System.FilePath as FP
+import StrongPath qualified as SP
+import System.Directory qualified as SD
+import System.FilePath qualified as FP
 import Wasp.Generator.Common (DbRootDir, GeneratedAppComponentDir, GeneratedAppDir)
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
@@ -104,13 +104,13 @@ dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir :: Path' (Rel GeneratedAppDi
 dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir = dbRootDirInGeneratedAppDir </> dbSchemaChecksumOnLastGenerateFileInDbRootDir
 
 data MigrateArgs = MigrateArgs
-  { _migrationName :: Maybe String,
-    _isCreateOnlyMigration :: Bool
+  { migrationName :: Maybe String,
+    isCreateOnlyMigration :: Bool
   }
   deriving (Show, Eq)
 
 defaultMigrateArgs :: MigrateArgs
-defaultMigrateArgs = MigrateArgs {_migrationName = Nothing, _isCreateOnlyMigration = False}
+defaultMigrateArgs = MigrateArgs {migrationName = Nothing, isCreateOnlyMigration = False}
 
 data ResetArgs = ResetArgs
   { force :: Bool
@@ -126,6 +126,6 @@ getOnLastDbConcurrenceChecksumFileRefreshAction :: MigrateArgs -> RefreshOnLastD
 getOnLastDbConcurrenceChecksumFileRefreshAction migrateArgs =
   -- Since a create-only migration allows users to write any SQL, we remove the file to force
   -- revalidation with the DB. If it is a regular migration, we write it since they will be in sync.
-  if _isCreateOnlyMigration migrateArgs
+  if migrateArgs.isCreateOnlyMigration
     then RemoveOnLastDbConcurrenceChecksumFile
     else WriteOnLastDbConcurrenceChecksumFile

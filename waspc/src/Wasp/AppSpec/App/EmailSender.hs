@@ -1,6 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.AppSpec.App.EmailSender
   ( EmailSender (..),
@@ -24,7 +22,7 @@ data EmailProvider = SMTP | SendGrid | Mailgun | Resend | Dummy
   deriving (Show, Eq, Enum, Bounded, Data, Generic, FromJSON, ToJSON)
 
 isDummyEmailSender :: EmailSender -> Bool
-isDummyEmailSender emailSender = provider emailSender == Dummy
+isDummyEmailSender emailSender = emailSender.provider == Dummy
 
 data EmailFromField = EmailFromField
   { name :: Maybe String,

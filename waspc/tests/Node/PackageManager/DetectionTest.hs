@@ -5,12 +5,12 @@ import Control.Monad ((>=>))
 import Data.List (isInfixOf)
 import Data.Maybe (fromJust)
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (canonicalizePath)
 import System.Environment (lookupEnv, setEnv, unsetEnv)
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec
-import qualified Wasp.Node.PackageManager as PM
+import Wasp.Node.PackageManager qualified as PM
 import Wasp.Node.PackageManager.Detection.UserAgent (userAgentEnvVarName)
 import Wasp.Project.Common (WaspProjectDir)
 
