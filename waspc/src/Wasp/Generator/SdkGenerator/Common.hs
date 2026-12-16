@@ -52,6 +52,7 @@ mkTmplFd relSrcPath =
 genFileCopy :: Path' (Rel SdkTemplatesDir) File' -> Generator FileDraft
 genFileCopy = return . mkTmplFd
 
+-- | Keep in sync with @packages/sdk/src/node/sdk/generatedAppDirs.ts@.
 sdkRootDirInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (Dir SdkRootDir)
 sdkRootDirInGeneratedAppDir = [reldir|sdk/wasp|]
 

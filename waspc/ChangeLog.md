@@ -13,7 +13,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Wasp projects no longer use npm workspaces. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
-- `package.json` no longer lists the `wasp` dependency. `tsconfig.src.json` and `tsconfig.wasp.json` now extend `@wasp/wasp/tsconfig.paths.json` instead, and can't set `paths` of their own. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- `package.json` no longer lists the `wasp` dependency. `tsconfig.src.json` and `tsconfig.wasp.json` now extend `@wasp/wasp/tsconfig.paths.json` instead. `tsconfig.src.json` can set its own `paths` as long as they keep Wasp's `wasp/*` entry. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp projects now need to list the packages that optional features use in their own `package.json` (e.g. `pg-boss` for jobs). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp no longer runs `npm install` after compiling a project (no more double `npm install`). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))

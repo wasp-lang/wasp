@@ -1,6 +1,11 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
-import { getGeneratedAppDir, getSdkDir } from "@wasp/sdk/node/sdk";
+import {
+  getGeneratedAppDir,
+  getSdkDir,
+  importAliases,
+} from "@wasp/sdk/node/sdk";
 import ssr from "@wasp/vite-ssr";
+import * as path from "node:path";
 import type { PluginOption } from "vite";
 import {
   getGeneratedViteDir,
@@ -9,7 +14,6 @@ import {
 import { detectServerImports } from "./detectServerImports.js";
 import { envFile } from "./envFile.js";
 import { externalWaspDependencies } from "./externalWaspDependencies.js";
-import { sdkImports } from "./sdkImports.js";
 import { typescriptCheck } from "./typescriptCheck.js";
 import { validateEnv } from "./validateEnv.js";
 import { virtualUserModules } from "./virtualUserModules.js";
@@ -37,7 +41,7 @@ export function wasp(options?: WaspPluginOptions): PluginOption {
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
     waspConfig(generatedConfig),
-    sdkImports(sdkDir),
+    importAliases(path.resolve(generatedConfig.srcTsConfigPath)),
     externalWaspDependencies(generatedAppDir),
     virtualUserModules(generatedConfig.virtualUserModules),
     virtualWaspModules(generatedConfig, generatedViteDir),

@@ -106,11 +106,6 @@ function getDependencyNames(packageJson: PackageJson): string[] {
 /**
  * Whether the import is of a package that Wasp linked into the generated app
  * dir, e.g. `zod/v4`.
- *
- * Bundlers use this to leave such imports for Node to resolve when the code
- * runs. A package's path doesn't tell them that: a package manager can keep a
- * package outside of any `node_modules`, e.g. a package of the project's own
- * workspace.
  */
 export function isWaspDependencyImport(
   generatedAppDir: string,

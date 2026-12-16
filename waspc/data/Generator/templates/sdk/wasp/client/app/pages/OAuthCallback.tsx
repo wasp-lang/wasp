@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from "../../auth";
-import { api } from "../../../api";
+import { api } from "../../api";
 import {
   FullPageWrapper,
   reportClientError,

@@ -75,6 +75,7 @@
   },
   "dependencies": {
     "@wasp/auth": "workspace:*",
+    "get-tsconfig": "^4.14.3",
     "mitt": "3.0.1"
   },
   "devDependencies": {

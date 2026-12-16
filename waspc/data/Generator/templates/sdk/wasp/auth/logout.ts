@@ -1,4 +1,4 @@
-import { api, handleApiError, removeLocalUserData } from '../api/index.js'
+import { api, handleApiError, removeLocalUserData } from '../client/api/index.js'
 import { invalidateAndRemoveQueries } from '@wasp/sdk/browser'
 
 // PUBLIC API

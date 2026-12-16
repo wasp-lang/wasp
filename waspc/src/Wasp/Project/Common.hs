@@ -96,6 +96,7 @@ nodeModulesDirInWaspProjectDir = [reldir|node_modules|]
 generatedAppDirInDotWaspDir :: Path' (Rel DotWaspDir) (Dir G.Common.GeneratedAppDir)
 generatedAppDirInDotWaspDir = [reldir|out|]
 
+-- | Keep in sync with @packages/sdk/src/node/sdk/generatedAppDirs.ts@.
 generatedAppDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir G.Common.GeneratedAppDir)
 generatedAppDirInWaspProjectDir = dotWaspDirInWaspProjectDir </> generatedAppDirInDotWaspDir
 

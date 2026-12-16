@@ -16,7 +16,7 @@ spec_WaspTsConfig = do
       $ assertReturnsValidationErrorMentioningField "strict"
       $ validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.strict = Just False})}
 
-    it "returns an error when it doesn't extend the generated tsconfig"
+    it "returns an error when it doesn't extend the tsconfig that comes with Wasp"
       $ assertReturnsValidationErrorMentioningField "extends"
       $ validTsConfig {T.extends = Nothing}
 

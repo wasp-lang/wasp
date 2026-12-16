@@ -3,9 +3,5 @@ export {
   isWaspDependencyImport,
   linkWaspDependencies,
 } from "./dependencyLinks.js";
-export {
-  getGeneratedAppDir,
-  getSdkDir,
-  readSdkExports,
-  resolveSdkImport,
-} from "./sdkExports.js";
+export { getGeneratedAppDir, getSdkDir } from "./generatedAppDirs.js";
+export { importAliases } from "./importAliases.js";

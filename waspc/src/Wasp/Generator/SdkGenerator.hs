@@ -24,7 +24,6 @@ import Wasp.Generator.Common
 import Wasp.Generator.DbGenerator (getEntitiesForPrismaSchema)
 import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
-import Wasp.Generator.ImportAliases (writeImportAliasesTsConfig)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.SdkGenerator.AuthG (genAuth)
@@ -54,8 +53,6 @@ import Wasp.Util.IO.Process (WriteOutput)
 
 buildSdk :: WriteOutput -> Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
 buildSdk writeOutput generatedAppDir = do
-  -- The generated server imports the SDK that this builds.
-  writeImportAliasesTsConfig generatedAppDir
   exitCode <-
     Job.run writeOutput . Job.prefixWith Job.Wasp $
       Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.compileSdk)
@@ -74,7 +71,7 @@ genSdk spec =
       C.genFileCopy [relfile|scripts/copy-assets.js|],
       C.genFileCopy [relfile|types/index.ts|],
       C.genFileCopy [relfile|types/register.ts|],
-      C.genFileCopy [relfile|api/index.ts|],
+      C.genFileCopy [relfile|client/api/index.ts|],
       C.genFileCopy [relfile|serialization/index.ts|],
       C.genFileCopy [relfile|errors/index.ts|],
       C.genFileCopy [relfile|server/index.ts|],

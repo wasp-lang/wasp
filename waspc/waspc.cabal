@@ -197,7 +197,6 @@ library
     Wasp.Generator.FileDraft.TextFileDraft
     Wasp.Generator.FileDraft.Writable
     Wasp.Generator.FileDraft.WritableMonad
-    Wasp.Generator.ImportAliases
     Wasp.Generator.InstalledNpmDeps
     Wasp.Generator.JsImport
     Wasp.Generator.Monad
@@ -576,10 +575,10 @@ test-suite waspc-tests
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.TemplateFileDraftTest
-    Generator.ImportAliasesTest
     Generator.InstalledNpmDepsTest
     Generator.JsImportTest
     Generator.MockWritableMonad
+    Generator.SdkGenerator.CommonTest
     Generator.ServerGenerator.ServerEffectTest
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest
