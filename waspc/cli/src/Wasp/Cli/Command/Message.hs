@@ -2,10 +2,7 @@ module Wasp.Cli.Command.Message
   ( cliSendMessageC,
     cliWriteRawOutputC,
     cliWriteLineC,
-<<<<<<< HEAD
     cliWriteDataC,
-=======
->>>>>>> origin/main
     runTaskC,
   )
 where
@@ -31,14 +28,11 @@ cliWriteRawOutputC outputStream text = do
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
 
-<<<<<<< HEAD
 cliWriteDataC :: String -> Command ()
 cliWriteDataC text = do
   console <- getConsole
   liftIO $ console.writeData text
 
-=======
->>>>>>> origin/main
 runTaskC :: String -> String -> Command a -> Command a
 runTaskC runningText successText task = do
   console <- getConsole
