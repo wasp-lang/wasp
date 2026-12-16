@@ -320,13 +320,13 @@ Install nvm via your OS package manager (`apt`, `pacman`, `homebrew`, ...) or vi
 Then, install a version of Node.js that you need:
 
 ```shell
-nvm install 24
+nvm install 26
 ```
 
 Finally, whenever you need to ensure a specific version of Node.js is used, run:
 
 ```shell
-nvm use 24
+nvm use 26
 ```
 
 to set the Node.js version for the current shell session.
@@ -1013,7 +1013,7 @@ The arguments the caller passes to the Query.
 
   An object with extra information injected by Wasp. Its type depends on the Query specification.
 
-Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/orm/fundamentals/reading-data?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
+Since the Query spec in `main.wasp.ts` says that the `getTasks` Query uses the `Task` entity, Wasp injected a [Prisma client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#read) for the `Task` entity as `context.entities.Task` - we used it above to fetch all the tasks from the database.
 
 :::info
 Queries and Actions are NodeJS functions executed on the server.
@@ -1551,7 +1551,7 @@ You might notice some extra Prisma models like `Auth`, `AuthIdentity` and `Sessi
 
 ### Defining a User-Task Relation
 
-First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/prisma-schema/data-model/relations?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)):
+First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/relations?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)):
 
 ```prisma title="schema.prisma"
 // ...
@@ -2307,8 +2307,8 @@ In your project, you'll find a `schema.prisma` file in the root directory:
 
 Prisma uses the *Prisma Schema Language*, a simple definition language explicitly created for defining models. The language is declarative and very intuitive. We'll also go through an example later in the text, so there's no need to go and thoroughly learn it right away. Still, if you're curious, look no further than Prisma's official documentation:
 
-- [Basic intro and examples](https://www.prisma.io/docs/orm/prisma-schema/overview?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
-- [A more exhaustive language specification](https://www.prisma.io/docs/orm/reference/prisma-schema-reference?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
+- [Basic intro and examples](https://www.prisma.io/docs/orm/v6/prisma-schema/overview?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
+- [A more exhaustive language specification](https://www.prisma.io/docs/orm/v6/reference/prisma-schema-reference?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration)
 
 ### Defining an Entity
 
@@ -2390,7 +2390,7 @@ Most of the time, you will be working with Entities within the context of [Opera
 
 ##### Using Entities directly
 
-If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
+If you need more control, you can directly interact with Entities by importing and using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). We recommend sticking with conventional Wasp-provided mechanisms, only resorting to directly using the Prisma client only if you need a feature Wasp doesn't provide.
 
 You can only use the Prisma Client in your Wasp server code. You can import it like this:
 
@@ -2545,7 +2545,7 @@ export const getFilteredTasks: GetFilteredTasks<
 :::info[Payload constraints]
 Wasp uses [superjson](https://github.com/flightcontrolhq/superjson) under the hood. This means you're not limited to only sending and receiving JSON payloads.
 
-Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
+Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/v6/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
 
 As long as you're annotating your Operations with the correct automatically generated types, TypeScript ensures your payloads are valid (i.e., Wasp knows how to serialize and deserialize them).
 :::
@@ -2814,7 +2814,7 @@ export const getFilteredTasks: GetFilteredTasks<
 
 Again, annotating the Queries is optional, but greatly improves **full-stack type safety**.
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### API Reference
 
@@ -2992,7 +2992,7 @@ export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = (
 :::info[Payload constraints]
 Wasp uses [superjson](https://github.com/flightcontrolhq/superjson) under the hood. This means you're not limited to only sending and receiving JSON payloads.
 
-Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
+Wasp will automatically handle the serialization and deserialization [for all the data types that superjson supports](https://github.com/flightcontrolhq/superjson#decimaljs--prismadecimal:~\:text=Superjson%20supports%20many%20extra%20types) (like `biging`, `Date`, `Map`, `Set`, etc.), and for [Prisma.Decimal](https://www.prisma.io/docs/orm/v6/prisma-client/special-fields-and-types?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#working-with-decimal).
 
 As long as you're annotating your Operations with the correct automatically generated types, TypeScript ensures your payloads are valid (i.e., Wasp knows how to serialize and deserialize them).
 :::
@@ -3248,7 +3248,7 @@ export const markTaskAsDone: MarkTaskAsDone<Pick<Task, "id">, void> = async (
 
 Again, annotating the Actions is optional, but greatly improves **full-stack type safety**.
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### Cache Invalidation
 
@@ -3535,7 +3535,7 @@ export default app({
 })
 ```
 
-Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) instance used to interact with the database. This is the same Prisma Client instance that Wasp uses internally.
+Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) instance used to interact with the database. This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
 
@@ -3615,7 +3615,7 @@ You'll often want to call `wasp db seed` right after you run `wasp db reset`, as
 
 ### Customising the Prisma Client
 
-Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration):
+Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/introduction?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance. This allows you to configure features like [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration):
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -3856,7 +3856,7 @@ You can define your models in any way you like, if it's valid Prisma schema code
 
 #### The `enum` blocks
 
-As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/prisma-schema/data-model/models?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
+As our applications grow in complexity, we might want to use [Prisma `enum`s](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/models?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#defining-enums) to closely define our app's domain. For example, if we had a `Task` model with a boolean `isDone`, and we wanted to start to track whether it is in progress, we could migrate the field to a more expressive type:
 
 ```prisma title="schema.prisma"
 enum TaskStatus {
@@ -3871,7 +3871,7 @@ model Task {
 }
 ```
 
-Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/reference/database-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#misc). If it works with Prisma, it will work with Wasp.
+Make sure to check [Prisma's enum compatibility with your database](https://www.prisma.io/docs/orm/v6/reference/database-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration#misc). If it works with Prisma, it will work with Wasp.
 
 ##### How to use `enum`s in your code
 
@@ -3952,7 +3952,7 @@ generator client {
 // ...
 ```
 
-Read more about [Prisma preview features](https://www.prisma.io/docs/orm/reference/preview-features/client-preview-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/prisma-schema/postgresql-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
+Read more about [Prisma preview features](https://www.prisma.io/docs/orm/v6/reference/preview-features/client-preview-features?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) or about [using PostgreSQL extensions in Prisma](https://www.prisma.io/docs/orm/v6/prisma-schema/postgresql-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 
 ## Features / Auth / Overview
@@ -10588,7 +10588,7 @@ export const fooBar: FooBar = async (req, res, context) => {
 };
 ```
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
 
 ### Streaming Responses
 
@@ -11311,7 +11311,7 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 Install Vitest and the libraries for testing React components:
 
 ```bash
-npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw
+npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
 ```
 
 - [`vitest`](https://vitest.dev/): the test runner.
@@ -12015,7 +12015,7 @@ export default function Root() {
 }
 ```
 
-You need to import the [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outlet) component from `react-router` and put it where you want the current page to be rendered.
+Put React Router's [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outlet) component where you want the current page to be rendered. Wasp also passes the current page to the root component as `children`, so you can render `children` instead of `<Outlet />`.
 
 #### Setting up a Provider
 
@@ -12048,7 +12048,7 @@ export default function Root() {
 }
 ```
 
-As long as you render the `Outlet` component, you can put what ever you want in the root component.
+As long as you render the current page with `<Outlet />` or `children`, you can put whatever you want in the root component.
 
 For the full description of the `rootComponent` field, check the [`Client` API Reference](https://wasp.sh/docs/api/@wasp/spec#rootcomponent).
 
@@ -14599,7 +14599,7 @@ Docker Registry is a place where you can store your Docker images and then your 
 
 We'll take a look at our Coolify deployment example in the [deployment](https://wasp.sh/docs/guides/deployment/self-hosted/coolify) section. We are using Github Actions to build the Docker images and their Github Container Registry (GHCR) to store them.
 
-Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade7396498ae32a931ca563a4524#file-deploy-yml) file in the Coolify guide:
+Let's go through the [deploy.yml](https://wasp.sh/docs/guides/deployment/self-hosted/coolify#step-4-create-github-action) file in the Coolify guide:
 
 1. First, we **authenticate with the Github Container Registry (GHCR)**.
 
@@ -14623,7 +14623,7 @@ Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade739649
 
 6. Finally, we notify Coolify using their Webhook API to **deploy our new app version**.
 
-   And now you can open the [deploy.yml](https://gist.github.com/infomiho/ad6fade7396498ae32a931ca563a4524#file-deploy-yml) file in the Coolify guide and see the full deployment process.
+   And now you can open the [deploy.yml](https://wasp.sh/docs/guides/deployment/self-hosted/coolify#step-4-create-github-action) file in the Coolify guide and see the full deployment process.
 
 #### Static build of the client
 
@@ -14733,7 +14733,7 @@ Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp 
 
 #### Prisma 6
 
-Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) for the full list of changes.
+Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) for the full list of changes.
 
 #### Testing with your own Vitest setup
 
@@ -14948,228 +14948,13 @@ And run the following command to update the Wasp libraries in your project:
 wasp install
 ```
 
-#### 6. Update your Vitest setup
+#### 6. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
-The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
-Follow the part that matches your app.
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
 
-##### If you don't use `wasp test client`
-
-Wasp no longer needs `vitest`, so you can remove it from your project:
-
-1. If your `vite.config.ts` imports `defineConfig` from `vitest/config`, import it from `vite` instead, and remove the `test` section. Otherwise, Vite can't load your config after you remove `vitest`.
-
-   **Before**
-
-   ```ts title="vite.config.ts"
-   import { defineConfig } from "vitest/config";
-   import { wasp } from "wasp/client/vite";
-
-   export default defineConfig({
-     plugins: [wasp()],
-     test: {
-       exclude: ["./e2e-tests/**"],
-     },
-   });
-   ```
-
-   **After**
-
-   ```ts title="vite.config.ts"
-   import { defineConfig } from "vite";
-   import { wasp } from "wasp/client/vite";
-
-   export default defineConfig({
-     plugins: [wasp()],
-   });
-   ```
-
-2. Remove `vitest` from your `devDependencies`:
-
-   **Before**
-
-   ```json title="package.json"
-   {
-     "devDependencies": {
-       "vitest": "^4.1.9",
-       "vite": "^8.4.0"
-     }
-   }
-   ```
-
-   **After**
-
-   ```json title="package.json"
-   {
-     "devDependencies": {
-       "vite": "^8.4.0"
-     }
-   }
-   ```
-
-3. Remove the `vitest/globals` and `@testing-library/jest-dom` references from `src/vite-env.d.ts`, if you have them:
-
-   **Before**
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   /// <reference types="vitest/globals" />
-   /// <reference types="@testing-library/jest-dom" />
-   ```
-
-   **After**
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   ```
-
-##### If you use `wasp test client`
-
-1. Install Vitest and the testing libraries your tests use:
-
-   ```bash
-   npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw
-   ```
-
-   Wasp's testing helpers need Vitest 5 and MSW 3, so this also upgrades Vitest if your project is on an older version. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
-
-2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
-
-   **Before**
-
-   ```ts title="vite.config.ts"
-   import { defineConfig } from "vite";
-   import { wasp } from "wasp/client/vite";
-
-   export default defineConfig({
-     plugins: [wasp()],
-   });
-   ```
-
-   **After**
-
-   ```ts title="vite.config.ts"
-   import { defineConfig } from "vitest/config";
-   import { wasp } from "wasp/client/vite";
-   import { waspTestConfig } from "wasp/test";
-
-   export default defineConfig({
-     plugins: [wasp()],
-     test: waspTestConfig({
-       setupFiles: ["./src/test/setup.ts"],
-     }),
-   });
-   ```
-
-   Wasp used to make `test`, `expect`, and the other test functions available globally. If your tests use them without importing them, pass `globals: true` to `waspTestConfig`:
-
-   **Before**
-
-   ```ts title="vite.config.ts"
-   test: waspTestConfig({
-     setupFiles: ["./src/test/setup.ts"],
-   }),
-   ```
-
-   **After**
-
-   ```ts title="vite.config.ts"
-   test: waspTestConfig({
-     setupFiles: ["./src/test/setup.ts"],
-     globals: true,
-   }),
-   ```
-
-   Keep the `vitest/globals` types in `src/vite-env.d.ts`, so TypeScript knows about the globals when Wasp type-checks your tests:
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   /// <reference types="vitest/globals" />
-   ```
-
-   Or import them from `vitest` in each test file instead:
-
-   **Before**
-
-   ```ts title="src/utils.test.ts"
-   import { add } from "./utils";
-
-   test("adds numbers", () => {
-     expect(add(1, 2)).toBe(3);
-   });
-   ```
-
-   **After**
-
-   ```ts title="src/utils.test.ts"
-   import { expect, test } from "vitest";
-   import { add } from "./utils";
-
-   test("adds numbers", () => {
-     expect(add(1, 2)).toBe(3);
-   });
-   ```
-
-3. Create the setup file you referenced in `setupFiles`. It adds the DOM matchers, like `toBeInTheDocument()`, and removes what a test rendered when the test ends:
-
-   ```ts title="src/test/setup.ts"
-   import "@testing-library/jest-dom/vitest";
-   import { cleanup } from "@testing-library/react";
-   import { afterEach } from "vitest";
-
-   afterEach(() => {
-     cleanup();
-   });
-   ```
-
-   The `import "@testing-library/jest-dom/vitest"` line also adds the types for the DOM matchers, so you can remove the `@testing-library/jest-dom` reference from `src/vite-env.d.ts`:
-
-   **Before**
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   /// <reference types="vitest/globals" />
-   /// <reference types="@testing-library/jest-dom" />
-   ```
-
-   **After**
-
-   ```ts title="src/vite-env.d.ts"
-   /// <reference types="vite/client" />
-   /// <reference types="vitest/globals" />
-   ```
-
-4. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`, or change it if it runs `wasp test client`:
-
-   **Before**
-
-   ```json title="package.json"
-   {
-     "scripts": {
-       "test": "wasp test client"
-     }
-   }
-   ```
-
-   **After**
-
-   ```json title="package.json"
-   {
-     "scripts": {
-       "test": "vitest"
-     }
-   }
-   ```
-
-   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
-
-   ```bash
-   wasp compile
-   npm test
-   ```
-
-Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
+Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
 
 #### 7. Upgrade to Prisma 6
 
@@ -15208,7 +14993,7 @@ wasp install
 wasp db migrate-dev
 ```
 
-Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to see if any of them affect your app.
+Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to see if any of them affect your app.
 
 #### 8. Check relative paths in your server code
 
@@ -15237,12 +15022,12 @@ export default app({
 
 #### 10. Install the system dependencies your app needs
 
-**If your app doesn't run Python on the server, you can skip this step.**
+**If your server code doesn't run Python or OpenSSL, you can skip this step.**
 
-The generated Dockerfile no longer installs `python3` in the final image, because the Wasp server doesn't use it. If your app runs Python, install it in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
+The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](https://wasp.sh/docs/deployment/methods/overview#customizing-the-dockerfile):
 
 ```dockerfile title="Dockerfile"
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 openssl
 ```
 
 #### 11. Update your custom Dockerfile
@@ -15402,11 +15187,230 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 17. Replace automatic CRUD with Operations {#replace-automatic-crud}
+#### 17. Update your Vitest setup
 
-**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
-Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
+This step comes last because `wasp compile` type-checks your tests together with the rest of your code, so it only passes once the earlier steps are done.
+
+Follow the part that matches your app.
+
+##### If you don't use `wasp test client`
+
+Wasp no longer needs `vitest`, so you can remove it from your project:
+
+1. If your `vite.config.ts` imports `defineConfig` from `vitest/config`, import it from `vite` instead, and remove the `test` section. Otherwise, Vite can't load your config after you remove `vitest`.
+
+   **Before**
+
+   ```ts title="vite.config.ts"
+   import { defineConfig } from "vitest/config";
+   import { wasp } from "wasp/client/vite";
+
+   export default defineConfig({
+     plugins: [wasp()],
+     test: {
+       exclude: ["./e2e-tests/**"],
+     },
+   });
+   ```
+
+   **After**
+
+   ```ts title="vite.config.ts"
+   import { defineConfig } from "vite";
+   import { wasp } from "wasp/client/vite";
+
+   export default defineConfig({
+     plugins: [wasp()],
+   });
+   ```
+
+2. Remove `vitest` from your `devDependencies`:
+
+   **Before**
+
+   ```json title="package.json"
+   {
+     "devDependencies": {
+       "vitest": "^4.1.9",
+       "vite": "^8.4.0"
+     }
+   }
+   ```
+
+   **After**
+
+   ```json title="package.json"
+   {
+     "devDependencies": {
+       "vite": "^8.4.0"
+     }
+   }
+   ```
+
+3. Remove the `vitest/globals` and `@testing-library/jest-dom` references from `src/vite-env.d.ts`, if you have them:
+
+   **Before**
+
+   ```ts title="src/vite-env.d.ts"
+   /// <reference types="vite/client" />
+   /// <reference types="vitest/globals" />
+   /// <reference types="@testing-library/jest-dom" />
+   ```
+
+   **After**
+
+   ```ts title="src/vite-env.d.ts"
+   /// <reference types="vite/client" />
+   ```
+
+##### If you use `wasp test client`
+
+1. Install Vitest and the testing libraries your tests use:
+
+   ```bash
+   npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
+   ```
+
+   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
+
+2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
+
+   **Before**
+
+   ```ts title="vite.config.ts"
+   import { defineConfig } from "vite";
+   import { wasp } from "wasp/client/vite";
+
+   export default defineConfig({
+     plugins: [wasp()],
+   });
+   ```
+
+   **After**
+
+   ```ts title="vite.config.ts"
+   import { defineConfig } from "vitest/config";
+   import { wasp } from "wasp/client/vite";
+   import { waspTestConfig } from "wasp/test";
+
+   export default defineConfig({
+     plugins: [wasp()],
+     test: waspTestConfig({
+       setupFiles: ["./src/test/setup.ts"],
+     }),
+   });
+   ```
+
+   Wasp used to make `test`, `expect`, and the other test functions available globally. If your tests use them without importing them, pass `globals: true` to `waspTestConfig`:
+
+   **Before**
+
+   ```ts title="vite.config.ts"
+   test: waspTestConfig({
+     setupFiles: ["./src/test/setup.ts"],
+   }),
+   ```
+
+   **After**
+
+   ```ts title="vite.config.ts"
+   test: waspTestConfig({
+     setupFiles: ["./src/test/setup.ts"],
+     globals: true,
+   }),
+   ```
+
+   Keep the `vitest/globals` types in `src/vite-env.d.ts`, so TypeScript knows about the globals when Wasp type-checks your tests:
+
+   ```ts title="src/vite-env.d.ts"
+   /// <reference types="vite/client" />
+   /// <reference types="vitest/globals" />
+   ```
+
+   Or import them from `vitest` in each test file instead:
+
+   **Before**
+
+   ```ts title="src/utils.test.ts"
+   import { add } from "./utils";
+
+   test("adds numbers", () => {
+     expect(add(1, 2)).toBe(3);
+   });
+   ```
+
+   **After**
+
+   ```ts title="src/utils.test.ts"
+   import { expect, test } from "vitest";
+   import { add } from "./utils";
+
+   test("adds numbers", () => {
+     expect(add(1, 2)).toBe(3);
+   });
+   ```
+
+3. Create the setup file you referenced in `setupFiles`. It adds the DOM matchers, like `toBeInTheDocument()`, and removes what a test rendered when the test ends:
+
+   ```ts title="src/test/setup.ts"
+   import "@testing-library/jest-dom/vitest";
+   import { cleanup } from "@testing-library/react";
+   import { afterEach } from "vitest";
+
+   afterEach(() => {
+     cleanup();
+   });
+   ```
+
+   The `import "@testing-library/jest-dom/vitest"` line also adds the types for the DOM matchers, so you can remove the `@testing-library/jest-dom` reference from `src/vite-env.d.ts`:
+
+   **Before**
+
+   ```ts title="src/vite-env.d.ts"
+   /// <reference types="vite/client" />
+   /// <reference types="vitest/globals" />
+   /// <reference types="@testing-library/jest-dom" />
+   ```
+
+   **After**
+
+   ```ts title="src/vite-env.d.ts"
+   /// <reference types="vite/client" />
+   /// <reference types="vitest/globals" />
+   ```
+
+4. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`, or change it if it runs `wasp test client`:
+
+   **Before**
+
+   ```json title="package.json"
+   {
+     "scripts": {
+       "test": "wasp test client"
+     }
+   }
+   ```
+
+   **After**
+
+   ```json title="package.json"
+   {
+     "scripts": {
+       "test": "vitest"
+     }
+   }
+   ```
+
+   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
+
+   ```bash
+   wasp compile
+   npm test
+   ```
+
+Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
 
 #### 18. Enjoy your updated Wasp app
 
