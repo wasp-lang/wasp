@@ -10,7 +10,6 @@ module Wasp.Cli.Command.Compile
     makeCompileError,
     reportWarningsIfAny,
     reportWarningsThenErrors,
-    reportWarningsIfAny,
     analyze,
     analyzeWithOptions,
   )
