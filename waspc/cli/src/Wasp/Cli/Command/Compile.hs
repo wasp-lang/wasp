@@ -8,7 +8,6 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     makeCompileError,
-    reportSuccessfulCompile,
     reportWarningsAndErrorsIfAny,
     analyze,
     analyzeWithOptions,
@@ -85,7 +84,7 @@ compileWithOptions options = do
     $ removeDirectory outDir
 
   (warnings, appSpec) <-
-    runTaskC "Compiling wasp project..." successfulCompileText "Compilation failed" $ do
+    runTaskC "Compiling wasp project..." "Your wasp project has successfully compiled." "Compilation failed" $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case compileResult.compileOutcome of
@@ -103,21 +102,6 @@ makeCompileError errors warnings =
     { errors = map problem errors,
       warnings = map problem warnings
     }
-
--- | Reports that the compilation went well, followed by any warnings it had.
---
--- Don't call it for a compile that runs as a task with
--- 'successfulCompileText' as its success text: the task says that itself, so
--- the line would show up twice.
---
--- FIXME: Find a better system for enforcing this.
-reportSuccessfulCompile :: Reporter -> [CompileWarning] -> IO ()
-reportSuccessfulCompile reporter warnings = do
-  reporter.send $ Msg.Success successfulCompileText
-  reportWarningsIfAny reporter warnings
-
-successfulCompileText :: String
-successfulCompileText = "Your wasp project has successfully compiled."
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
