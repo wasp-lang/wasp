@@ -67,7 +67,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      putPromptLine terminal $ TextStyle.styleError "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -81,9 +81,9 @@ askToChoose terminal question options = do
               optionDescription
             ]
           where
-            indexPrefix = TextStyle.applyStyles [TextStyle.Yellow] (showIndex idx) <> " "
+            indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
             optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
-            tags = whenDefault (TextStyle.applyStyles [TextStyle.Yellow] " (default)")
+            tags = whenDefault (TextStyle.styleAccent " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
 
@@ -114,7 +114,7 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      putPromptLine terminal $ TextStyle.styleError errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
@@ -123,7 +123,7 @@ repeatUntil terminal predicate errorMessage action = do
 prompt :: PrompterTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal.interactiveTerminal
-  putPromptText terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  putPromptText terminal $ TextStyle.styleAccent " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: PrompterTerminal -> String -> IO ()

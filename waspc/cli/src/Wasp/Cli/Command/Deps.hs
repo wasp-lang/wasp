@@ -59,6 +59,6 @@ printDeps dependenciesTitle dependencies =
 
 printDep :: Npm.Dependency.Dependency -> String
 printDep dep =
-  TextStyle.applyStyles [TextStyle.Cyan] dep.name
+  TextStyle.styleHighlight dep.name
     ++ "@"
-    ++ TextStyle.applyStyles [TextStyle.Yellow] dep.version
+    ++ TextStyle.styleAccent dep.version
