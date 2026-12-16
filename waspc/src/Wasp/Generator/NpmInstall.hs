@@ -65,7 +65,7 @@ installProjectNpmDependencies ::
   Reporter -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
 installProjectNpmDependencies reporter projectDir =
   runExceptT
-    $ runTaskWithFixedTexts reporter "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies"
+    $ runTaskWithFixedTexts reporter "Installing dependencies" "Installed dependencies" "Failed to install dependencies"
     $ ExceptT
     $ Job.runCapturingToolOutput "npm install"
     $ Job.fromProc

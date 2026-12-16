@@ -40,6 +40,7 @@ import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Reporter (Reporter (..), TaskEnd (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
@@ -70,6 +71,7 @@ compileWithOptions options = do
   InWaspProject waspProjectDir <- require
 
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
+      outDirName = styleLiteral $ SP.fromRelDir generatedAppDirInWaspProjectDir
 
   generatedAppIsCompatible <-
     liftIO $ options.buildType `WaspInfo.isCompatibleWithExistingBuildAt` outDir
@@ -78,14 +80,14 @@ compileWithOptions options = do
 
   when (outDirExists && not generatedAppIsCompatible)
     $ runTaskC
-      ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
-      ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-      ("Failed to clear the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+      ("Clearing the " ++ outDirName ++ " directory")
+      ("Cleared the " ++ outDirName ++ " directory")
+      ("Failed to clear the " ++ outDirName ++ " directory")
     $ liftIO
     $ removeDirectory outDir
 
   compileResult <-
-    runTaskWithResultC "Compiling wasp project..." (describeCompileEnd "Your wasp project has successfully compiled." compilationFailedText) compilationFailedText
+    runTaskWithResultC "Compiling the project" (describeCompileEnd "Compiled the project" compilationFailedText) compilationFailedText
       $ liftIO
       $ compileIOWithOptions options waspProjectDir outDir
   let (warnings, errors) = compileResultWarningsAndErrors compileResult

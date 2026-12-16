@@ -35,7 +35,7 @@ import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess, indent)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
@@ -49,7 +49,7 @@ startPostgresDevDb waspProjectDir appName devDbOptions =
     throwDbIsAlreadyRunningError :: Dev.Postgres.DevDbSpec -> Command ()
     throwDbIsAlreadyRunningError devDbSpec =
       E.throwError
-        $ singleProblemError ("Your PostgreSQL dev database is already running on port " ++ show devDbSpec.port)
+        $ singleProblemError ("The dev database is already running on port " ++ styleLiteral (show devDbSpec.port))
         $ showFacts
         $ connectionFacts devDbSpec
 
@@ -87,8 +87,8 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         devDbOptions.dbPort
         defaultPostgresPort
         []
-        "Choose a different port with --db-port, or free up this one."
-        "Free at least one of those ports by exiting the program listening on it, or choose the port yourself with --db-port."
+        ("Choose a different port with " ++ styleCode "--db-port" ++ ", or free up this one.")
+        ("Free at least one of those ports by exiting the program listening on it, or choose the port yourself with " ++ styleCode "--db-port" ++ ".")
 
     startDbOnPort :: PortNumber -> Command a
     startDbOnPort port = do
@@ -104,7 +104,7 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
-        runTaskC "Starting a PostgreSQL dev database (based on your Wasp config)..." "PostgreSQL dev database is ready." "Failed to start the PostgreSQL dev database" $ do
+        runTaskC "Starting the dev database" "The dev database is ready" "Failed to start the dev database" $ do
           cliSendMessageC $ Msg.Info $ indent 2 $ showFacts $ connectionFacts devDbSpec ++ dockerRunFacts
           liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
@@ -146,7 +146,7 @@ throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
   throwIfExeIsNotAvailable
     "docker"
-    "To run PostgreSQL dev database, Wasp needs `docker` installed and in PATH."
+    ("To run PostgreSQL dev database, Wasp needs " ++ styleCode "docker" ++ " installed and in PATH.")
   throwIfDockerDaemonIsNotReachable
   where
     throwIfDockerDaemonIsNotReachable :: Command ()
@@ -180,16 +180,16 @@ showFacts facts = intercalate "\n" $ map showFact facts
 
 throwCustomDatabaseInUseError :: CustomDatabaseSource -> Command a
 throwCustomDatabaseInUseError =
-  E.throwError . singleProblemError "You are using custom database already" . \case
+  E.throwError . singleProblemError "A custom database is already configured" . \case
     InEnvironment ->
-      "Wasp has detected existing "
-        <> databaseUrlEnvVarName
-        <> " var in your environment.\n"
-        <> "To have Wasp run the dev database for you, make sure you remove that env var first."
+      "Wasp found "
+        <> styleLiteral databaseUrlEnvVarName
+        <> " in your environment.\n"
+        <> "To have Wasp run the dev database for you, remove that env var first."
     InDotEnvServer ->
       printf
-        ( "Wasp has detected that you have defined %s env var in your %s file.\n"
-            <> "To have Wasp run the dev database for you, make sure you remove that env var first."
+        ( "Wasp found %s in your %s file.\n"
+            <> "To have Wasp run the dev database for you, remove that env var first."
         )
-        databaseUrlEnvVarName
-        (fromRelFile (dotEnvServer :: Path' (Rel WaspProjectDir) File'))
+        (styleLiteral databaseUrlEnvVarName)
+        (styleLiteral $ fromRelFile (dotEnvServer :: Path' (Rel WaspProjectDir) File'))
