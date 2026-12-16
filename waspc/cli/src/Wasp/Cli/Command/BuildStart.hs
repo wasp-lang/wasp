@@ -49,11 +49,11 @@ buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
 buildAndStartServerAndClient appSpec config = do
   console <- getConsole
 
-  runTaskC "Building client..." "Client built." $
+  runTaskC "Building client..." "Client built." "Failed to build the client" $
     Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
       >>= throwOnExitFailure "Building client failed." "Building the client"
 
-  runTaskC "Building server..." "Server built." $
+  runTaskC "Building server..." "Server built." "Failed to build the server" $
     Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
       >>= throwOnExitFailure "Building server failed." "Building the server"
 

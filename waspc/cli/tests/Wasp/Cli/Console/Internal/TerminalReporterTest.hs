@@ -21,6 +21,10 @@ spec_renderMessage = do
       renderMessage Plain (Msg.Success "Compiled the project")
         `shouldBe` "✔ Compiled the project"
 
+    it "marks a failed task with a cross" $ do
+      renderMessage Plain (Msg.TaskFailed "Failed to build the SDK")
+        `shouldBe` "✖ Failed to build the SDK"
+
     it "labels an error and indents its details" $ do
       renderMessage Plain (Msg.Failure "Cannot connect to the database" "It needs to be running.\nStart it first.")
         `shouldBe` "! ERROR: Cannot connect to the database\n  It needs to be running.\n  Start it first."

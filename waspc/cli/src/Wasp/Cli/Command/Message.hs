@@ -33,7 +33,7 @@ cliWriteDataC text = do
   console <- getConsole
   liftIO $ console.writeData text
 
-runTaskC :: String -> String -> Command a -> Command a
-runTaskC runningText successText task = do
+runTaskC :: String -> String -> String -> Command a -> Command a
+runTaskC runningText successText failedText task = do
   console <- getConsole
-  runTaskWithStatusReport console.reporter runningText successText task
+  runTaskWithStatusReport console.reporter runningText successText failedText task

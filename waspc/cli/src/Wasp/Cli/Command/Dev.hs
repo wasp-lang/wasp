@@ -143,7 +143,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
-      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
+      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed"
       $ recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
@@ -176,7 +176,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
             compileWarnings
             CompilationFailed
             ServerGenerator.Start.FailedCompile
-          -- Ends the task without its success text.
+          -- Ends the task with its failed text.
           throwError ()
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()

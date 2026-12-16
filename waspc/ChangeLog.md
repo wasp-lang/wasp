@@ -105,6 +105,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
 - Every command that starts the PostgreSQL dev database now prints one line when it begins and another line when the database is ready. ([#5724](https://github.com/wasp-lang/wasp/pull/5724))
 - The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
+- When a step fails, the Wasp CLI now says so on a line of its own, marked with `✖` (e.g. `✖ Compilation failed`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
 
 ### 📖 Documentation
 

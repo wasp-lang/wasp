@@ -55,6 +55,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   runTaskC
     ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template...")
     ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
+    ("Failed to create the " ++ getProjectDirName newProjectDescription ++ " project")
     $ createProjectOnDisk newProjectDescription
   -- TODO consider removing if we start doing `wasp install` automatically
   console <- getConsole
