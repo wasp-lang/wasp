@@ -97,7 +97,7 @@ Find your DSN in Sentry under **Settings > Client Keys (DSN)**.
 :::
 
 :::caution Don't use `Sentry.setupExpressErrorHandler`
-Sentry's Express error handler never runs in a Wasp app, because Wasp answers failed requests itself. Use `onError` instead.
+Sentry's Express error handler never receives Wasp's errors, because Wasp answers its failed requests itself. Use `onError` instead.
 :::
 
 ### 5. Configure Client-Side Sentry
