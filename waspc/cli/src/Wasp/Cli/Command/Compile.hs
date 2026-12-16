@@ -31,7 +31,6 @@ import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import Wasp.Generator.WaspInfo qualified as WaspInfo
-import Wasp.Message qualified as Msg
 import Wasp.Problem (problem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project qualified
