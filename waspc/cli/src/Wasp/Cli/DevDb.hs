@@ -5,6 +5,7 @@ module Wasp.Cli.DevDb
   )
 where
 
+import Control.Concurrent (newEmptyMVar, putMVar, takeMVar)
 import Control.Concurrent.Async (async, cancel, race, wait)
 import Control.Monad.Catch (bracket)
 import Control.Monad.Except qualified as E
@@ -95,12 +96,17 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
       let devDbSpec = Dev.Postgres.makeDevPostgresDbSpec waspProjectDir appName port
       -- Cancelling the database job stops the container, which `docker run --rm`
       -- then removes.
-      bracket (liftIO $ async $ runDbJob console.writeRawOutput devDbSpec) (liftIO . cancel) $ \dbJob -> do
+      -- The job waits for this signal so that its output can't come before the
+      -- task's start message.
+      startMessageShown <- liftIO newEmptyMVar
+      let runDbJobAfterStartMessage = takeMVar startMessageShown >> runDbJob console.writeRawOutput devDbSpec
+      bracket (liftIO $ async runDbJobAfterStartMessage) (liftIO . cancel) $ \dbJob -> do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
         runTaskC "Starting the dev database" "The dev database is ready" "Failed to start the dev database" $ do
           cliSendMessageC $ Msg.Info $ indent 2 $ showFacts $ connectionFacts devDbSpec ++ dockerRunFacts
+          liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
             Right connectionCheck -> throwUnlessDevDbAcceptsConnections connectionCheck
             Left _exitCode -> throwDbError "The database stopped before accepting connections."

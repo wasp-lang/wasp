@@ -5,7 +5,7 @@ module Wasp.Generator.NpmInstall
 where
 
 import Control.Monad (when)
-import Control.Monad.Except (MonadError (throwError), runExceptT)
+import Control.Monad.Except (ExceptT (ExceptT), MonadError (throwError), runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
 import StrongPath qualified as SP
@@ -17,16 +17,18 @@ import Wasp.Generator.NpmInstall.InstalledNpmDepsLog (forgetInstalledNpmDepsLog,
 import Wasp.Job qualified as Job
 import Wasp.Problem (ToolOutput)
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
+import Wasp.Reporter (Reporter, runTaskWithFixedTexts)
 import Wasp.Util.IO qualified as IOUtil
 
 -- Installs the npm deps of the user's project and its workspaces (the generated server and the
 -- Wasp SDK). Skips the install if `node_modules` exists and the installed npm deps log matches
 -- the current deps. Saves the log after a successful install.
 installNpmDependenciesWithInstallRecord ::
+  Reporter ->
   AppSpec ->
   Path' Abs (Dir GeneratedAppDir) ->
   IO (Either GeneratorError ())
-installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
+installNpmDependenciesWithInstallRecord reporter spec dstDir = runExceptT $ do
   let allNpmDeps = getAllNpmDeps spec
 
   shouldInstallNpmDeps <-
@@ -44,7 +46,7 @@ installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
     -- a broken state, we remove the log of installed npm deps before we start npm install.
     liftIO $ forgetInstalledNpmDepsLog dstDir
 
-    liftIO (installProjectNpmDependencies waspProjectDirPath)
+    liftIO (installProjectNpmDependencies reporter waspProjectDirPath)
       >>= onLeftThrowError
 
     liftIO $ saveInstalledNpmDepsLog allNpmDeps dstDir
@@ -60,9 +62,12 @@ installNpmDependenciesWithInstallRecord spec dstDir = runExceptT $ do
 -- its npm workspaces (the generated server and the Wasp SDK). What npm prints is not shown, and
 -- is returned if the install fails.
 installProjectNpmDependencies ::
-  SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
-installProjectNpmDependencies projectDir =
-  Job.runCapturingToolOutput "npm install"
+  Reporter -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
+installProjectNpmDependencies reporter projectDir =
+  runExceptT
+    $ runTaskWithFixedTexts reporter "Installing dependencies" "Installed dependencies" "Failed to install dependencies"
+    $ ExceptT
+    $ Job.runCapturingToolOutput "npm install"
     $ Job.fromProc
     $ Job.setCwd projectDir
     $ Job.proc "npm" ["install"]
