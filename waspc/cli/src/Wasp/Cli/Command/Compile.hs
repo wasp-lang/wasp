@@ -7,8 +7,8 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportCompilationResult,
-    reportWarningsAndErrorsIfAny,
+    reportErrorsThenWarnings,
+    reportWarningsThenErrors,
     analyze,
     analyzeWithOptions,
   )
@@ -90,7 +90,7 @@ compileWithOptions options = do
         Right appSpec -> return (warnings, appSpec)
         Left compileErrors -> do
           console <- getConsole
-          liftIO $ reportCompilationResult console.reporter (warnings, errors)
+          liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           throwError
             $ CommandError "Compilation of wasp project failed"
             $ show (length compileErrors) ++ " errors found"
@@ -101,13 +101,13 @@ compileWithOptions options = do
 -- | Given any compile warnings and errors, prints them: the errors first, then the warnings.
 -- Normally you will want to call this function after compile step is done and you want
 -- to report to user how it went.
-reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportCompilationResult reporter (warns, errs) = do
+reportErrorsThenWarnings :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportErrorsThenWarnings reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
   reportWarningsIfAny reporter warns
 
-reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportWarningsAndErrorsIfAny reporter (warns, errs) = do
+reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportWarningsThenErrors reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
 
