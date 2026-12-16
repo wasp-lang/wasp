@@ -12,5 +12,6 @@ spec_makeLocalUrl =
       showUri (makeLocalUrl 3001 Nothing) `shouldBe` "http://localhost:3001"
       showUri (makeLocalUrl 3000 (Just [absdirP|/app/|])) `shouldBe` "http://localhost:3000/app/"
 
-    it "percent-encodes characters that are invalid in a URI path" $
+    it "percent-encodes spaces while preserving existing %HH escapes" $ do
       showUri (makeLocalUrl 3000 (Just [absdirP|/my preview/|])) `shouldBe` "http://localhost:3000/my%20preview/"
+      showUri (makeLocalUrl 3000 (Just [absdirP|/my%20preview/|])) `shouldBe` "http://localhost:3000/my%20preview/"
