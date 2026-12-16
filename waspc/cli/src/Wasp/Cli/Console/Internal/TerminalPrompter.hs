@@ -14,33 +14,40 @@ import Data.Text qualified as T
 import Text.Read (readMaybe)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
+import Wasp.Cli.Shell (Shell, getCapabilities, putStrFlush, readLine)
+import Wasp.Cli.Shell.Capabilities (Capabilities (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
-makeTerminalPrompter :: InteractiveTerminal -> Prompter
-makeTerminalPrompter interactiveTerminal =
-  Prompter
-    { Prompter.askForInput = askForInput interactiveTerminal,
-      Prompter.askForRequiredInput = askForRequiredInput interactiveTerminal,
-      Prompter.askForConfirmation = askForConfirmation interactiveTerminal,
-      Prompter.askToChoose = askToChoose interactiveTerminal
-    }
+-- This is the only way to get a terminal prompter.
+-- The caller can decide what to do if they can't get one: fail with a way to
+-- pass the answers as arguments, skip the question, etc.
+makeTerminalPrompter :: Shell -> Maybe Prompter
+makeTerminalPrompter shell
+  | (getCapabilities shell).canPrompt =
+      Just
+        Prompter
+          { Prompter.askForInput = askForInput shell,
+            Prompter.askForRequiredInput = askForRequiredInput shell,
+            Prompter.askForConfirmation = askForConfirmation shell,
+            Prompter.askToChoose = askToChoose shell
+          }
+  | otherwise = Nothing
 
-askForRequiredInput :: InteractiveTerminal -> String -> IO String
-askForRequiredInput terminal question = repeatIfNull terminal $ askForInput terminal question
+askForRequiredInput :: Shell -> String -> IO String
+askForRequiredInput shell question = repeatIfNull shell $ askForInput shell question
 
 -- | Asks a yes/no question. Only "y" or "yes" (case-insensitive) count as yes.
-askForConfirmation :: InteractiveTerminal -> String -> IO Bool
-askForConfirmation terminal question = do
-  answer <- askForInput terminal (question <> " [y/N]")
+askForConfirmation :: Shell -> String -> IO Bool
+askForConfirmation shell question = do
+  answer <- askForInput shell (question <> " [y/N]")
   return $ map toLower answer `elem` ["y", "yes"]
 
-askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
+askToChoose :: forall o. (IsOption o) => Shell -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
-askToChoose terminal question options = do
-  putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
-  putPromptLine terminal showIndexedOptions
-  answer <- prompt terminal
+askToChoose shell question options = do
+  putPromptLine shell $ TextStyle.applyStyles [TextStyle.Bold] question
+  putPromptLine shell showIndexedOptions
+  answer <- prompt shell
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
     getOptionMatchingAnswer :: String -> Maybe o
@@ -59,8 +66,8 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
-      askToChoose terminal question options
+      putPromptLine shell $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      askToChoose shell question options
 
     showIndexedOptions :: String
     showIndexedOptions = intercalate "\n" $ showIndexedOption <$> zip [1 ..] (NE.toList options)
@@ -93,30 +100,29 @@ askToChoose terminal question options = do
     isDefaultOption :: o -> Bool
     isDefaultOption option = showOption option == showOption defaultOption
 
-askForInput :: InteractiveTerminal -> String -> IO String
-askForInput terminal question = do
-  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Bold] question
-  prompt terminal
+askForInput :: Shell -> String -> IO String
+askForInput shell question = do
+  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Bold] question
+  prompt shell
 
-repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
-repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
+repeatIfNull :: (Foldable t) => Shell -> IO (t a) -> IO (t a)
+repeatIfNull shell action = repeatUntil shell null "This field cannot be empty." action
 
-repeatUntil :: InteractiveTerminal -> (a -> Bool) -> String -> IO a -> IO a
-repeatUntil terminal predicate errorMessage action = do
+repeatUntil :: Shell -> (a -> Bool) -> String -> IO a -> IO a
+repeatUntil shell predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
-      repeatUntil terminal predicate errorMessage action
+      putPromptLine shell $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      repeatUntil shell predicate errorMessage action
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
-prompt :: InteractiveTerminal -> IO String
-prompt terminal = do
-  let shell = getShell terminal
+prompt :: Shell -> IO String
+prompt shell = do
   putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
-putPromptLine :: InteractiveTerminal -> String -> IO ()
-putPromptLine terminal line = putStrFlush (getShell terminal) $ line <> "\n"
+putPromptLine :: Shell -> String -> IO ()
+putPromptLine shell line = putStrFlush shell $ line <> "\n"
