@@ -88,7 +88,7 @@ createProjectOnDisk
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
 installDepsForNewProject console absWaspProjectDir =
-  installIO console.writeRawOutput absWaspProjectDir >>= \case
+  installIO console absWaspProjectDir >>= \case
     Right () -> return True
     Left _err -> do
       console.writeRawOutput Stdout . T.pack . (++ "\n") $
