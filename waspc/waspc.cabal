@@ -514,7 +514,6 @@ library cli-lib
     Wasp.Cli.Command.Uninstall
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Internal.OutputStyle
     Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
     Wasp.Cli.DevDb

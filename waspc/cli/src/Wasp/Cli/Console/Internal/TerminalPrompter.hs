@@ -12,12 +12,10 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.OutputStyle (getOutputStyle, renderInOutputStyle)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.Shell (Shell, getCapabilities, putStrFlush, readLine)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..))
-import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
 -- This is the only way to get a terminal prompter.
@@ -104,7 +102,7 @@ askToChoose shell question options = do
 
 askForInput :: Shell -> String -> IO String
 askForInput shell question = do
-  putPromptText shell $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt shell
 
 repeatIfNull :: (Foldable t) => Shell -> IO (t a) -> IO (t a)
@@ -123,12 +121,8 @@ repeatUntil shell predicate errorMessage action = do
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: Shell -> IO String
 prompt shell = do
-  putPromptText shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: Shell -> String -> IO ()
-putPromptLine shell line = putPromptText shell $ line <> "\n"
-
--- The prompts are written to stdout.
-putPromptText :: Shell -> String -> IO ()
-putPromptText shell = putStrFlush shell . renderInOutputStyle (getOutputStyle shell Stdout)
+putPromptLine shell line = putStrFlush shell $ line <> "\n"

@@ -12,6 +12,7 @@ module Wasp.Cli.Shell
     writeErrorLine,
     writeOutput,
     writeErrorOutput,
+    writeOutputExactly,
     getCapabilities,
     isOutputATerminal,
     isErrorOutputATerminal,
@@ -28,8 +29,9 @@ import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Capabilities (Capabilities, Surroundings (..), decideCapabilities)
+import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Util (checkIfOnCi)
+import Wasp.Util.TextStyle qualified as TextStyle
 
 data Shell = Shell
   { input :: Handle,
@@ -74,19 +76,32 @@ getCapabilities :: Shell -> Capabilities
 getCapabilities shell = shell.capabilities
 
 writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output
+writeLine shell = hPutStrLn shell.output . dropStylesUnless shell.capabilities.canStyleOutput
 
 writeErrorLine :: Shell -> String -> IO ()
-writeErrorLine shell = hPutStrLn shell.errorOutput
+writeErrorLine shell = hPutStrLn shell.errorOutput . dropStylesUnless shell.capabilities.canStyleErrorOutput
 
 writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output
+writeOutput shell = writeAndFlush shell.output . dropTextStylesUnless shell.capabilities.canStyleOutput
 
 writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput
+writeErrorOutput shell = writeAndFlush shell.errorOutput . dropTextStylesUnless shell.capabilities.canStyleErrorOutput
+
+-- | Unlike the other functions that write, this one keeps the text as it is,
+-- whatever the output can show.
+writeOutputExactly :: Shell -> T.Text -> IO ()
+writeOutputExactly shell = writeAndFlush shell.output
 
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
+
+-- | The call sites mark parts of their text with styles (e.g. code), whatever
+-- the output is. This drops the styles when the output can't show them.
+dropStylesUnless :: Bool -> String -> String
+dropStylesUnless canOutputShowStyles = if canOutputShowStyles then id else TextStyle.stripStyles
+
+dropTextStylesUnless :: Bool -> T.Text -> T.Text
+dropTextStylesUnless canOutputShowStyles = if canOutputShowStyles then id else T.pack . TextStyle.stripStyles . T.unpack
 
 isOutputATerminal :: Shell -> IO Bool
 isOutputATerminal shell = hIsTerminalDevice shell.output
@@ -104,7 +119,7 @@ instance E.Exception PromptInputEnded
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 putStrFlush :: Shell -> String -> IO ()
 putStrFlush shell msg = do
-  hPutStr shell.output msg
+  hPutStr shell.output $ dropStylesUnless shell.capabilities.canStyleOutput msg
   hFlush shell.output
 
 readLine :: Shell -> IO String

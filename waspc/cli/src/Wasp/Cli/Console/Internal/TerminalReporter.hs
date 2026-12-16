@@ -3,7 +3,6 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
-import Wasp.Cli.Console.Internal.OutputStyle (getOutputStyle, renderInOutputStyle)
 import Wasp.Cli.Shell (Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
@@ -12,9 +11,8 @@ import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalReporter :: Shell -> OutputStream -> Reporter
-makeTerminalReporter shell messageStream = Reporter {send = writeTerminalLine . renderInOutputStyle outputStyle . renderMessage}
+makeTerminalReporter shell messageStream = Reporter {send = writeTerminalLine . renderMessage}
   where
-    outputStyle = getOutputStyle shell messageStream
     writeTerminalLine = case messageStream of
       Stdout -> Shell.writeLine shell
       Stderr -> Shell.writeErrorLine shell
