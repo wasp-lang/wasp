@@ -98,9 +98,6 @@ compileWithOptions options = do
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
 
--- | Given any compile warnings and errors, prints them: the errors first, then the warnings.
--- Normally you will want to call this function after compile step is done and you want
--- to report to user how it went.
 reportErrorsThenWarnings :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportErrorsThenWarnings reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
