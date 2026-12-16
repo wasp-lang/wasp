@@ -160,6 +160,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
         Right appSpec -> do
           dbMigrationStatus <- checkDbMigrationStatus console.writeRawOutput appSpec outDir
           projectRunConfig <- makeProjectRunConfig appSpec
+          DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
           let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
               compileChanges =
                 ServerGenerator.Start.CompileChanges
