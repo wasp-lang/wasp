@@ -5,6 +5,7 @@ module Wasp.Cli.DevStatus.Handle
     recordGeneratedAppStatus,
     recordCompileSucceeded,
     recordServerStatus,
+    recordDbMigrationStatus,
     readDevStatus,
   )
 where
@@ -26,6 +27,7 @@ import Wasp.Cli.DevStatus.Urls (DevUrls)
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus)
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -63,11 +65,15 @@ recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . Data.recordDev
 recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
 recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordGeneratedAppStatus
 
-recordCompileSucceeded :: DevStatusHandle -> CompileStartTime -> IO ()
-recordCompileSucceeded devStatusHandle = updateDevStatus devStatusHandle . Data.recordCompileSucceeded
+recordCompileSucceeded :: DevStatusHandle -> CompileStartTime -> DbMigrationStatus -> IO ()
+recordCompileSucceeded devStatusHandle compileStartTime =
+  updateDevStatus devStatusHandle . Data.recordCompileSucceeded compileStartTime
 
 recordServerStatus :: DevStatusHandle -> ServerStatus -> IO ()
 recordServerStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordServerStatus
+
+recordDbMigrationStatus :: DevStatusHandle -> DbMigrationStatus -> IO ()
+recordDbMigrationStatus devStatusHandle = updateDevStatus devStatusHandle . Data.recordDbMigrationStatus
 
 updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
 updateDevStatus devStatusHandle updateStatus =

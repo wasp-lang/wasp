@@ -8,17 +8,19 @@ import Network.URI (parseURI)
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls, recordGeneratedAppStatus, recordServerStatus)
+import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDbMigrationStatus, recordDevUrls, recordGeneratedAppStatus, recordServerStatus)
 import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus.Urls (DevUrls (..))
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
 spec_ShowStatus :: Spec
 spec_ShowStatus = do
   describe "StatusReport JSON encoding" $ do
-    it "encodes a running server" $ do
+    it "encodes a running server and up-to-date database" $ do
       let devStatus =
-            recordServerStatus (ServerRunning compileTime)
+            recordDbMigrationStatus DbUpToDate
+              $ recordServerStatus (ServerRunning compileTime)
               $ recordGeneratedAppStatus (UpToDate InitialCompile)
               $ recordDevUrls devUrls
               $ makeInitialDevStatus 42
@@ -31,12 +33,25 @@ spec_ShowStatus = do
                   "server" .= ("http://localhost:3001" :: String)
                 ],
             "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True]
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("UpToDate" :: String)]
           ]
 
-    it "encodes an updating server" $ do
+    it "encodes database as null before the initial check completes" $ do
+      let devStatus = makeInitialDevStatus 42
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp" .= ("Compiling" :: String),
+            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= Null
+          ]
+
+    it "encodes database NeedsMigration reason" $ do
       let devStatus =
-            recordServerStatus ServerUpdating
+            recordDbMigrationStatus (DbNeedsMigration SchemaChanged)
+              $ recordServerStatus (ServerRunning compileTime)
               $ recordGeneratedAppStatus (UpToDate InitialCompile)
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
@@ -44,7 +59,23 @@ spec_ShowStatus = do
           [ "pid" .= (42 :: Int),
             "urls" .= Null,
             "generatedApp" .= ("UpToDate" :: String),
-            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False]
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
+          ]
+
+    it "encodes database CheckFailed" $ do
+      let devStatus =
+            recordDbMigrationStatus DbMigrationCheckFailed
+              $ recordServerStatus (ServerRunning compileTime)
+              $ recordGeneratedAppStatus (UpToDate InitialCompile)
+              $ makeInitialDevStatus 42
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp" .= ("UpToDate" :: String),
+            "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
+            "database" .= object ["status" .= ("CheckFailed" :: String)]
           ]
 
     describe "encodes a down server for each reason" $
@@ -59,7 +90,8 @@ spec_ShowStatus = do
                 [ "pid" .= (42 :: Int),
                   "urls" .= Null,
                   "generatedApp" .= ("UpToDate" :: String),
-                  "server" .= expectedServerJson
+                  "server" .= expectedServerJson,
+                  "database" .= Null
                 ]
         )
         [ (ServerCompilationFailed, object ["status" .= ("Down" :: String), "reason" .= ("CompilationFailed" :: String), "upToDate" .= False]),
