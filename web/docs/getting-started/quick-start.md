@@ -130,13 +130,13 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
     Then, install a version of Node.js that you need:
 
     ```shell
-    nvm install 24
+    nvm install 26
     ```
 
     Finally, whenever you need to ensure a specific version of Node.js is used, run:
 
     ```shell
-    nvm use 24
+    nvm use 26
     ```
 
     to set the Node.js version for the current shell session.
