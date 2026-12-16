@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//MISE description="Packs the unreleased @wasp/wasp and the packages it depends on into waspc/.dev-packages/, for Wasp projects to depend on the Wasp in this repo."
+//MISE description="Builds the unreleased @wasp/wasp and the packages it depends on, for Wasp projects to depend on the Wasp in this repo. Packs them into waspc/.dev-packages/ and refreshes the copies in the repo's Wasp apps."
 /// <reference types="node" />
 // The unreleased Wasp isn't on npm. The repo's Wasp apps get it through the
 // pnpm workspace. Projects outside of the workspace, which `wasp new` creates
@@ -45,6 +45,7 @@ import {
 import {
   assertPackageVersionMatchesWaspc,
   getPackageJson,
+  getRepoRootPath,
   getWaspcDirPath,
   runCmd,
   runCmdAndGetStdout,
@@ -67,6 +68,7 @@ const CLI_PACKAGE_NAME = "@wasp/cli";
 
 try {
   buildDevPackages();
+  refreshWorkspaceCopiesOfPackages();
 } catch (e) {
   console.error(`ERROR: ${e instanceof Error ? e.message : String(e)}`);
   process.exitCode = 1;
@@ -105,6 +107,21 @@ function buildDevPackages(): void {
   }
 
   console.log(`Dev packages are in ${devPackagesDir}`);
+}
+
+/**
+ * pnpm gives the repo's Wasp apps copies of the packages (see
+ * `injectWorkspacePackages` in `pnpm-workspace.yaml`), which only an install
+ * refreshes.
+ */
+function refreshWorkspaceCopiesOfPackages(): void {
+  console.log("Refreshing the copies of the packages in the repo's Wasp apps");
+  // By default pnpm skips an install when no manifest or lockfile changed,
+  // and a rebuild changes neither.
+  runCmd("pnpm", ["install", "--config.optimistic-repeat-install=false"], {
+    cwd: getRepoRootPath(),
+    stdio: "inherit",
+  });
 }
 
 /** The tarball's file name of each package, by the package's name. */

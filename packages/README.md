@@ -30,7 +30,7 @@ Projects outside of the workspace, like the ones `wasp-cli new` creates, depend 
 The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. They sit next to `package.json` because npm reads such a path as relative to the tarball, and pnpm and Bun as relative to the project. Only there do both mean the same.
 
 > [!WARNING]
-> After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
+> After you change a package, run `mise run build:dev-packages`. It builds the packages and refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
 
 ### Updating the dev packages of a project outside of the workspace
 
