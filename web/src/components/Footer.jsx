@@ -37,6 +37,10 @@ const community = [
     text: "GitHub",
     url: "https://github.com/wasp-lang/wasp",
   },
+  {
+    text: "Swag store",
+    url: "https://commitgoods.com/collections/wasp?utm_source=wasp.sh&utm_medium=referral",
+  },
 ];
 
 const company = [
