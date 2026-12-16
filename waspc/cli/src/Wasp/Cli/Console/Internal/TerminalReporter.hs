@@ -1,62 +1,46 @@
 module Wasp.Cli.Console.Internal.TerminalReporter
   ( makeTerminalReporter,
+    renderMessage,
   )
 where
 
+import Data.Char (isSpace)
+import Data.List (dropWhileEnd, intercalate)
 import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
+import Wasp.Util (indent)
 import Wasp.Util.TextStyle qualified as TextStyle
 
+-- | The interactive reporter ('Styled') is for a terminal that a user is
+-- looking at. The plain one is for output that ends up in a file, a pipe, or a
+-- terminal that can't show styles.
 makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
-makeTerminalReporter writeTerminalLine outputStyle = Reporter {send = writeTerminalLine . renderInOutputStyle outputStyle . renderMessage}
+makeTerminalReporter writeTerminalLine outputStyle = Reporter {send = writeTerminalLine . renderMessage outputStyle}
 
-renderMessage :: Msg.Message -> String
-renderMessage (Msg.Info msg) =
-  waspSays msg
-renderMessage (Msg.Start msg) =
-  waspSays $ asWaspStartMessage msg
-renderMessage (Msg.Success msg) =
-  waspSays $ asWaspSuccessMessage msg
-renderMessage (Msg.Failure title msg) =
-  waspScreams $ asWaspFailureMessage (title ++ ":") ++ msg
-renderMessage (Msg.Warning title msg) =
-  waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
-
-waspSays :: String -> String
-waspSays what = TextStyle.styleMessage what
-
-waspWarns :: String -> String
-waspWarns what = TextStyle.styleNotice what
-
-waspScreams :: String -> String
-waspScreams what = TextStyle.styleError what
-
-asWaspStartMessage :: String -> String
-asWaspStartMessage = waspMessageWithEmoji "🐝"
-
-asWaspSuccessMessage :: String -> String
-asWaspSuccessMessage = waspMessageWithEmoji "✅"
-
-asWaspWarningMessage :: String -> String
-asWaspWarningMessage str = concat ["\n", waspMessageWithEmoji "👀" errorStr, "\n"]
+renderMessage :: OutputStyle -> Msg.Message -> String
+renderMessage outputStyle =
+  renderInOutputStyle outputStyle . \case
+    Msg.Info text -> text
+    Msg.Start text -> "▶ " ++ text
+    Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
+    Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
+    Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
   where
-    errorStr = "[Warning] " ++ str
+    errorLabel = renderLabel outputStyle TextStyle.styleError TextStyle.styleErrorLabel "ERROR"
+    warningLabel = renderLabel outputStyle TextStyle.styleWarning TextStyle.styleWarningLabel "WARNING"
 
-asWaspFailureMessage :: String -> String
--- Add a bit more padding on errors for more pronounced
--- visibility and better display of any following error context.
-asWaspFailureMessage str = concat ["\n", waspMessageWithEmoji "❌" errorStr, "\n"]
+renderLabeledMessage :: String -> String -> String -> String
+renderLabeledMessage label headline details =
+  intercalate "\n" $ (label ++ " " ++ TextStyle.styleTitle headline) : [indent 2 trimmedDetails | not (null trimmedDetails)]
   where
-    errorStr = "[Error] " ++ str
+    trimmedDetails = dropWhileEnd isSpace details
 
-waspMessageWithEmoji :: String -> String -> String
-waspMessageWithEmoji emoji message = concat ["\n", prefix, " ", message, " ", suffix, "\n"]
-  where
-    prefix = emoji ++ " ---"
-    prefixAndMessageLength = length prefix + length message
-    idealLength = 80
-    -- Pad suffix until returned message is the ideal length. However, if we have to go
-    -- beyond ideal length due to input length, just use 3 at the end to match the prefix.
-    rightPadLength = max 3 (idealLength - prefixAndMessageLength)
-    suffix = concat (replicate rightPadLength "-")
+-- | The label stands on a coloured background. Where that can't be shown, a
+-- colon sets it apart from the text after it.
+renderLabel :: OutputStyle -> (String -> String) -> (String -> String) -> String -> String
+renderLabel Styled styleSymbol styleLabel labelName = styleSymbol labelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
+renderLabel Plain _ _ labelName = labelSymbol ++ " " ++ labelName ++ ":"
+
+labelSymbol :: String
+labelSymbol = "!"

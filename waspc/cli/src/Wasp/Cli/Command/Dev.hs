@@ -62,7 +62,7 @@ dev = withArguments devArgsParser $ \args ->
     InWaspProject waspProjectDir <- require
     let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
-    cliSendMessageC $ Msg.Start "Starting compilation and setup phase. Hold tight..."
+    cliSendMessageC $ Msg.Info "Starting compilation and setup phase. Hold tight..."
 
     (compileWarnings, appSpec) <- compile
 
@@ -78,8 +78,8 @@ dev = withArguments devArgsParser $ \args ->
       dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
-      cliSendMessageC $ Msg.Start "Listening for file changes..."
-      cliSendMessageC $ Msg.Start "Starting up generated project..."
+      cliSendMessageC $ Msg.Info "Listening for file changes..."
+      cliSendMessageC $ Msg.Info "Starting up generated project..."
       cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
 
       watchOrStartResult <- liftIO $ do
