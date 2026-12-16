@@ -83,7 +83,7 @@ compileWithOptions options = do
     $ removeDirectory outDir
 
   (warnings, appSpec) <-
-    runTaskC "Compiling wasp project..." successfulCompileText $ do
+    runTaskC "Compiling wasp project..." "Your wasp project has successfully compiled." $ do
       compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case compileResult.compileOutcome of
@@ -98,26 +98,13 @@ compileWithOptions options = do
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
 
--- | Given any compile warnings and errors, prints information about how compilation went:
--- reports it as success if there was no errors, or if a failure if there were errors,
--- also shows any warnings (and errors), ... .
+-- | Given any compile warnings and errors, prints them: the errors first, then the warnings.
 -- Normally you will want to call this function after compile step is done and you want
 -- to report to user how it went.
---
--- Don't call it for a successful compile that runs as a task with
--- 'successfulCompileText' as its success text: the task says that itself, so
--- the line would show up twice.
---
--- FIXME: Find a better system for enforcing this.
 reportCompilationResult :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportCompilationResult reporter (warns, errs) = do
-  if null errs
-    then reporter.send $ Msg.Success successfulCompileText
-    else reportErrorsIfAny reporter errs
+  reportErrorsIfAny reporter errs
   reportWarningsIfAny reporter warns
-
-successfulCompileText :: String
-successfulCompileText = "Your wasp project has successfully compiled."
 
 reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsAndErrorsIfAny reporter (warns, errs) = do
