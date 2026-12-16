@@ -27,7 +27,7 @@ import Wasp.AppSpec.Operation qualified as Operation
 import Wasp.AppSpec.Page qualified as AS.Page
 import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid qualified as ASV
-import Wasp.Cli.Command (Command, CommandError (CommandError), require)
+import Wasp.Cli.Command (Command, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
 import Wasp.Cli.Command.Message (cliSendMessageC)
@@ -171,7 +171,7 @@ studio = withArguments studioArgsParser $ \args -> do
   result <- liftIO $ do
     Wasp.Project.Studio.startStudio (SP.toFilePath waspStudioDataJsonFilePath) studioPort
 
-  either (throwError . CommandError "Studio command failed") return result
+  either (throwError . singleProblemError "Studio command failed") return result
   where
     getLinkedEntitiesData spec entityRefs =
       map

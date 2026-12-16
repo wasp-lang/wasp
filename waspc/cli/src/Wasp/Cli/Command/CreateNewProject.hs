@@ -8,12 +8,13 @@ import Control.Monad.Catch (bracket_)
 import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor (($>))
+import Data.List (intercalate)
 import Data.Maybe (isJust)
 import Data.Text qualified as T
 import StrongPath qualified as SP
 import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
@@ -37,6 +38,7 @@ import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
+import Wasp.Problem (describeProblem)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -110,7 +112,7 @@ migrateDbForNewProject absWaspProjectDir =
       isDbUrlInEnvironment <- liftIO $ isJust <$> lookupEnv databaseUrlEnvVarName
       when isDbUrlInEnvironment
         $ throwError
-        $ CommandError
+        $ singleProblemError
           "Migration skipped"
           (databaseUrlEnvVarName ++ " is set in your environment, and that database might not be a throwaway dev database.")
 
@@ -123,13 +125,11 @@ migrateDbForNewProject absWaspProjectDir =
         (liftIO $ setCurrentDirectory originalDir)
         action
 
-    warnAboutFailedMigration commandError = do
+    warnAboutFailedMigration migrationError = do
       cliWriteLineC
         $ TextStyle.styleWarning
         $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ commandError.errorTitle
-          ++ ": "
-          ++ commandError.errorMsg
+          ++ intercalate "\n" (map describeProblem migrationError.errors)
           ++ "\n"
       return False
 

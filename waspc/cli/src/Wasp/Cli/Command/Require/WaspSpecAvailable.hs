@@ -7,7 +7,7 @@ import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Map qualified as M
 import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (CommandError (CommandError), Requirable (checkRequirement), require)
+import Wasp.Cli.Command (Requirable (checkRequirement), require, singleProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
@@ -38,7 +38,7 @@ instance Requirable WaspSpecAvailable where
             dependsOnLegacyWaspSpec <- liftIO $ userPackageJsonDependsOnLegacyWaspSpec waspProjectDir
             throwError $ if dependsOnLegacyWaspSpec then legacyWaspSpecError else missingDepsError
       legacyWaspSpecError =
-        CommandError
+        singleProblemError
           "Outdated Wasp spec package"
           $ "Wasp's spec package is now called "
             ++ styleCode "@wasp/spec"
@@ -54,7 +54,7 @@ instance Requirable WaspSpecAvailable where
             ++ styleCode "wasp install"
             ++ "."
       missingDepsError =
-        CommandError
+        singleProblemError
           "Missing or stale dependencies in project"
           $ "Your project dependencies are out of date. Run " ++ styleCode "wasp install" ++ " to fix this."
 

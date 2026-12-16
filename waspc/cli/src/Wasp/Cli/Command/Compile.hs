@@ -7,21 +7,21 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportErrorsThenWarnings,
+    makeCompileError,
+    reportWarningsIfAny,
     reportWarningsThenErrors,
     analyze,
     analyzeWithOptions,
   )
 where
 
-import Control.Monad (unless, void, when)
+import Control.Monad (void, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
-import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
+import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -32,7 +32,7 @@ import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import Wasp.Generator.WaspInfo qualified as WaspInfo
-import Wasp.Message qualified as Msg
+import Wasp.Problem (problem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project qualified
 import Wasp.Project.BuildType qualified as BuildType
@@ -89,20 +89,19 @@ compileWithOptions options = do
       let (warnings, errors) = compileResultWarningsAndErrors compileResult
       case compileResult.compileOutcome of
         Right appSpec -> return (warnings, appSpec)
-        Left compileErrors -> do
-          console <- getConsole
-          liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
-          throwError
-            $ CommandError "Compilation of wasp project failed"
-            $ show (length compileErrors) ++ " errors found"
+        Left _ -> throwError $ makeCompileError errors warnings
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   return (warnings, appSpec)
 
-reportErrorsThenWarnings :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportErrorsThenWarnings reporter (warns, errs) = do
-  reportErrorsIfAny reporter errs
-  reportWarningsIfAny reporter warns
+-- | A failed compile fails the command with all of its errors, and with its
+-- warnings next to them.
+makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
+makeCompileError errors warnings =
+  CommandError
+    { errors = map problem errors,
+      warnings = map problem warnings
+    }
 
 reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsThenErrors reporter (warns, errs) = do
@@ -110,27 +109,10 @@ reportWarningsThenErrors reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter warns = do
-  unless (null warns)
-    $ reporter.send
-    $ Msg.Warning compilationWarningsTitle
-    $ formatErrorOrWarningMessages warns
+reportWarningsIfAny reporter = reportWarnings reporter . map problem
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter errs = do
-  unless (null errs)
-    $ reporter.send
-    $ Msg.Failure "Your wasp project failed to compile"
-    $ formatErrorOrWarningMessages errs
-
-formatErrorOrWarningMessages :: [String] -> String
-formatErrorOrWarningMessages = intercalate "\n" . map ("- " ++)
-
-compilationWarningsTitle :: String
-compilationWarningsTitle = "Your wasp project reported following warnings during compilation"
-
-analysisErrorsTitle :: [CompileError] -> String
-analysisErrorsTitle errors = "Analyzing wasp project failed, " <> show (length errors) <> " errors found"
+reportErrorsIfAny reporter = reportErrors reporter . map problem
 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
@@ -177,7 +159,7 @@ analyzeWithOptions waspProjectDir options = do
   console <- getConsole
   liftIO $ reportWarningsIfAny console.reporter warnings
   case appSpecOrErrors of
-    Left errors ->
-      throwError $
-        CommandError (analysisErrorsTitle errors) (formatErrorOrWarningMessages errors)
+    -- The warnings are not a part of the error, because they have already been
+    -- reported.
+    Left errors -> throwError $ makeCompileError errors []
     Right spec -> return spec
