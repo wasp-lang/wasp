@@ -149,9 +149,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings maybeStatusMessage watcherStatus compileOutcome = liftIO $ do
-            reportCompilationResult console.reporter (warnings, errors)
-            mapM_ console.reporter.send maybeStatusMessage
+          notifyRecompileOutcome warnings watcherStatus compileOutcome = liftIO $ do
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
@@ -166,16 +164,16 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
                     changedProjectFiles,
                     changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
+          liftIO $ reportCompilationResult console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
-            -- The task says that the recompile succeeded, when it ends.
-            Nothing
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
+          liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
+          liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
             compileWarnings
-            (Just $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
             CompilationFailed
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.
