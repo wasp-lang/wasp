@@ -7,7 +7,7 @@ generator client {
   provider = "prisma-client-js"
 }
 
-// Use Prisma Schema file to define your entities: https://www.prisma.io/docs/concepts/components/prisma-schema.
+// Use Prisma Schema file to define your entities: https://www.prisma.io/docs/orm/v6/prisma-schema/overview.
 // When changing them, run `wasp db migrate-dev` in the CLI to update the database tables.
 // Run `wasp db studio` to open Prisma Studio and view your db models.
 model User {
