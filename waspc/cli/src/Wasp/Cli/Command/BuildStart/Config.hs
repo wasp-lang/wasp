@@ -28,7 +28,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir, makeAppUniqueId)
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 data BuildStartConfig = BuildStartConfig
   { appUniqueId :: String,
@@ -89,7 +89,7 @@ makeBuildStartConfig appSpec args projectDir = do
           ++ "To faithfully simulate the production environment, "
           ++ styleCode buildStartArgsParser.commandName
           ++ " won't automatically read your "
-          ++ styleCode ".env"
+          ++ styleLiteral ".env"
           ++ " files unless you explicitly tell it.\n"
           ++ getParserHelpMessage buildStartArgsParser
 
