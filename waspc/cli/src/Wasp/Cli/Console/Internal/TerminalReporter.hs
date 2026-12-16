@@ -3,12 +3,13 @@ module Wasp.Cli.Console.Internal.TerminalReporter
   )
 where
 
+import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
-makeTerminalReporter :: (String -> IO ()) -> Reporter
-makeTerminalReporter writeTerminalLine = Reporter {send = writeTerminalLine . renderMessage}
+makeTerminalReporter :: (String -> IO ()) -> OutputStyle -> Reporter
+makeTerminalReporter writeTerminalLine outputStyle = Reporter {send = writeTerminalLine . renderInOutputStyle outputStyle . renderMessage}
 
 renderMessage :: Msg.Message -> String
 renderMessage (Msg.Info msg) =
