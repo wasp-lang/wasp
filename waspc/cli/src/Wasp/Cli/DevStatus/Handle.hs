@@ -42,10 +42,11 @@ withDevStatusHandle ::
   WaspProcessId ->
   (DevStatusHandle -> m a) ->
   m a
-withDevStatusHandle _projectLock waspProjectDir pid action =
-  withStatusFile $ do
-    devStatusMVar <- liftIO $ newMVar initialDevStatus
-    action $ DevStatusHandle waspProjectDir devStatusMVar
+withDevStatusHandle projectLock waspProjectDir pid action =
+  withStatusFile $
+    ProjectLock.Handle.withDevLock projectLock $ do
+      devStatusMVar <- liftIO $ newMVar initialDevStatus
+      action $ DevStatusHandle waspProjectDir devStatusMVar
   where
     initialDevStatus = makeInitialDevStatus pid
     withStatusFile =
