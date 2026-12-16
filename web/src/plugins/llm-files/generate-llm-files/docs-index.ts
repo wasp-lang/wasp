@@ -245,7 +245,7 @@ function buildApiSectionItems(
 
 /**
  * The folders where `typedoc-plugin-markdown`'s member router puts the pages
- * of individual members, e.g. `api/@wasp.sh/spec/functions/app`. The module
+ * of individual members, e.g. `api/@wasp/spec/functions/app`. The module
  * router puts them in their module's page instead.
  */
 const API_DOCS_MEMBER_PAGE_FOLDERS = new Set([
@@ -267,7 +267,7 @@ const API_DOCS_MEMBER_PAGE_FOLDERS = new Set([
  * @example ("api/wasp/server", "wasp") -> true
  * @example ("api/wasp/auth/providers", "wasp") -> true
  * @example ("api/wasp/index", "wasp") -> false
- * @example ("api/@wasp.sh/spec/functions/app", "@wasp.sh/spec") -> false
+ * @example ("api/@wasp/spec/functions/app", "@wasp/spec") -> false
  */
 function isApiDocsModulePage(docId: string, packageName: string): boolean {
   const packagePrefix = `api/${packageName}/`;
