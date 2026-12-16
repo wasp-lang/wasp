@@ -976,3 +976,14 @@ div[class*="announcementBarContent_"] a {
   font-size: inherit;
   cursor: pointer;
 }
+
+/* Docusaurus draws the arrow of a <details> block as a border on
+   summary::before. src/pages/preflight.css ends up in the site-wide CSS and
+   sets every ::before border to 0, and because it isn't in a cascade layer it
+   beats Docusaurus' layered styles, so the arrow disappeared. */
+details.alert > summary::before {
+  border-width: var(--docusaurus-details-summary-arrow-size);
+  border-style: solid;
+  border-color: transparent transparent transparent
+    var(--docusaurus-details-decoration-color);
+}
