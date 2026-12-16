@@ -7,7 +7,7 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportWarningsAndErrorsIfAny,
+    reportWarningsThenErrors,
     reportWarningsIfAny,
     makeCompileError,
     describeCompileEnd,
@@ -128,8 +128,8 @@ withCountsOf text compileResult = case mapMaybe showCount [(length errors, "erro
     showCount (1, name) = Just $ "1 " ++ name
     showCount (count, name) = Just $ show count ++ " " ++ name ++ "s"
 
-reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportWarningsAndErrorsIfAny reporter (warns, errs) = do
+reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportWarningsThenErrors reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
 
