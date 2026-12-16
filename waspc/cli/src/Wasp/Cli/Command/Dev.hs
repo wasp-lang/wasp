@@ -5,6 +5,7 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
+import Control.Monad (void)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
@@ -141,46 +142,44 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
   ChangesStarted ->
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
-    recompileAndNotifyServer compileStartTime changedProjectFiles
+    void . runExceptT
+      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed"
+      $ recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed" $ do
-        compileResult <- liftIO $ compileIO console waspProjectDir outDir
-        let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        case compileResult.compileOutcome of
-          Right appSpec -> do
-            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-            let warnings = compileWarnings ++ dbWarnings
-            liftIO $ reportCompilationResult console.reporter (warnings, errors)
-            return (appSpec, warnings, compileResult.compileChangedGeneratedAppPaths)
-          Left _ -> do
-            liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
-            throwError (compileWarnings, errors)
-      let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
+      compileResult <- liftIO $ compileIO console waspProjectDir outDir
+      let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+          notifyRecompileOutcome warnings maybeStatusMessage watcherStatus compileOutcome = liftIO $ do
+            reportCompilationResult console.reporter (warnings, errors)
+            mapM_ console.reporter.send maybeStatusMessage
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-      case recompileResult of
-        Right (appSpec, warnings, changedGeneratedAppPaths) -> do
-          projectRunConfig <- makeProjectRunConfig appSpec
-          let compileChanges =
+      case compileResult.compileOutcome of
+        Right appSpec -> do
+          dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+          projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+          let warnings = compileWarnings ++ dbWarnings
+              compileChanges =
                 ServerGenerator.Start.CompileChanges
                   { compileStartTime,
                     changedProjectFiles,
-                    changedGeneratedAppPaths
+                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
           notifyRecompileOutcome
             warnings
-            []
+            -- The task says that the recompile succeeded, when it ends.
+            Nothing
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-        Left (warnings, errors) -> do
-          console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
+        Left _ -> do
           notifyRecompileOutcome
-            warnings
-            errors
+            compileWarnings
+            (Just $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
             CompilationFailed
             ServerGenerator.Start.FailedCompile
+          -- Ends the task with its failed text.
+          throwError ()
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
