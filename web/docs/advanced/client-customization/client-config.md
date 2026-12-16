@@ -98,7 +98,7 @@ export default app({
   </TabItem>
 </Tabs>
 
-You need to import the [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outlet) component from `react-router` and put it where you want the current page to be rendered.
+Put React Router's [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outlet) component where you want the current page to be rendered. Wasp also passes the current page to the root component as `children`, so you can render `children` instead of `<Outlet />`.
 
 ### Setting up a Provider
 
@@ -151,7 +151,7 @@ export default app({
   </TabItem>
 </Tabs>
 
-As long as you render the `Outlet` component, you can put what ever you want in the root component.
+As long as you render the current page with `<Outlet />` or `children`, you can put whatever you want in the root component.
 
 For the full description of the `rootComponent` field, check the [`Client` API Reference](../../api/@wasp/spec.md#rootcomponent).
 
