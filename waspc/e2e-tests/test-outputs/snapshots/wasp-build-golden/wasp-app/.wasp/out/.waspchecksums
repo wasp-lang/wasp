@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "d6ec4099923e2a298987f48fe1da8fa90ee51f846e4c2b14c152813a84c804e3"
+        "78dea942eb6c3179f3c4a58b28df7733afb6dcd491c4b7be6c00d0e207322304"
     ],
     [
         [
@@ -23,9 +23,9 @@
     [
         [
             "file",
-            "sdk/wasp/api/index.ts"
+            "sdk/wasp/client/api/index.ts"
         ],
-        "3f6d9f5afa996c41de138345f6677ae5142c55fe27e29c8a90db20170ea5cd24"
+        "2eedbb977376d08987106a032ca73692d79652663ad6c634e0f29ff57369b807"
     ],
     [
         [
@@ -109,7 +109,7 @@
             "file",
             "sdk/wasp/client/operations/internal/index.ts"
         ],
-        "4a2b05c2c1cb5c594074b0d3a0b13206ccc3e5f0ab63e5fcd0bfe024744213d6"
+        "7b82017fd1b9ab1afb2923566605286b0cb22f2f6332253b1bf063c109ebd52c"
     ],
     [
         [
@@ -207,7 +207,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "16725bd99898113fc221bf025137db7885ff91952fcd577fe4c67cc2a0f61d98"
+        "42d834f868a43df469147c2f3b9462d7c4d173e750ef5e914109f285984e9b3a"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "server/src/createRollupBundle.js"
         ],
-        "0310a686462fe238f53f63ec478d63226c004a96d7ebd9c1bc8c5e59704f856a"
+        "755fa07681f120a2fa3168df1ebd267a20b88b4bfd26aabd01759f74f3488ff9"
     ],
     [
         [
@@ -460,13 +460,6 @@
             "server/src/middleware/operations.ts"
         ],
         "08c4c24a9eaee24af4237ff694be570231de9e8b3b90cc86bfca3b776aab6e34"
-    ],
-    [
-        [
-            "file",
-            "server/src/plugins/sdkImports.js"
-        ],
-        "cabf46e6d504bd3bfd3f8e32e3ba258bd7ed83fb5cd540b073eb0b87b2b5a045"
     ],
     [
         [
@@ -508,7 +501,7 @@
             "file",
             "server/tsconfig.json"
         ],
-        "ca69bbbbea4ab1f3641bcdb82de1f315fb8db7aa1dff0b1b59444e26e0220b54"
+        "29d466d4b1418b7672edc9f95144c69e80767d22c751a07e6a00d0ed2c4edc79"
     ],
     [
         [

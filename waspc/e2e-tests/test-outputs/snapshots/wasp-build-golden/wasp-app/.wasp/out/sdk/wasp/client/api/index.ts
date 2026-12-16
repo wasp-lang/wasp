@@ -1,5 +1,5 @@
 import ky from 'ky'
-import { config } from '../client/config.js'
+import { config } from '../config.js'
 import { getSessionId, clearSessionId } from '@wasp/sdk/browser'
 export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handleApiError } from '@wasp/sdk/browser'
 

@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "b957ad8d30c35a065c5ef3d557426da3379ef2614c1357a3aef862c5311eadf0"
+        "18dd0a54dbf1de9cc7e75659cbb14bb271bf77c77d6e1311195b05ba3ab5bd20"
     ],
     [
         [
@@ -30,37 +30,30 @@
     [
         [
             "file",
-            "sdk/wasp/api/index.ts"
-        ],
-        "3f6d9f5afa996c41de138345f6677ae5142c55fe27e29c8a90db20170ea5cd24"
-    ],
-    [
-        [
-            "file",
             "sdk/wasp/auth/email/actions/login.ts"
         ],
-        "21d021fbc3aa13deadbb2ac1165cbd10974c8178e03de6dacda5d69314d4f643"
+        "fe8c31c63d141ee84039475c23589ebafa3ec0ad5de44e72b6eaa5385007fef8"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/email/actions/passwordReset.ts"
         ],
-        "5d7564c06b2c228a621cf7f4db69e27326a4ebbd258dde723444494b22622b23"
+        "199b242b3c9c4a62d85d49e3bdbf826b1f76b5523491341e0adb19700131926e"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/email/actions/signup.ts"
         ],
-        "3d02af88180d75e14f253efc07edcad0bd1133f31de6692fcfea538bedf2d9b7"
+        "89ef051eff110cf2e73612c200131a85ea011edc9f9a5ce156a2cd2a3b209f6a"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/email/actions/verifyEmail.ts"
         ],
-        "7e9ddfeec1f88a8ec05c46b0c8417343ee3fae292f0568b5aec81c45ccb8c240"
+        "ba52e07e155212c6902c6d3b2ddecfb6b95c780a8ac0f55de90a7d2fdfd5f95a"
     ],
     [
         [
@@ -207,7 +200,7 @@
             "file",
             "sdk/wasp/auth/logout.ts"
         ],
-        "dbf1bf93d74fdfe73117f27c79863fb2bed60577c0ca32152a57bb5d908f3dcc"
+        "78a8be9a943d0b99618e68d6902cc2a2b0bf3f870cd3938176fb620e3d6791bb"
     ],
     [
         [
@@ -228,7 +221,7 @@
             "file",
             "sdk/wasp/auth/useAuth.ts"
         ],
-        "24428f4d840a91b96a60eb622e42ae3cbc3d9effddde1022450ba478ad4c2aa1"
+        "9d9f38cafa811857a651481ab62c6e21a02a2593ad095f71002f021bf55291f7"
     ],
     [
         [
@@ -243,6 +236,13 @@
             "sdk/wasp/auth/validation.ts"
         ],
         "eac65cf5137cfc310cd607d41e7494a9414e59c29792137cdbf21781b3a6f198"
+    ],
+    [
+        [
+            "file",
+            "sdk/wasp/client/api/index.ts"
+        ],
+        "2eedbb977376d08987106a032ca73692d79652663ad6c634e0f29ff57369b807"
     ],
     [
         [
@@ -270,7 +270,7 @@
             "file",
             "sdk/wasp/client/app/pages/OAuthCallback.tsx"
         ],
-        "1d6fcd4ae16332f3ab63d6ca1398d9551db6329b3e5cbdd6a9c8040564b267cb"
+        "8f280c28f4b414b3375c0e1e13b738b32b6c7413086f0aa6f423c82c8024d47f"
     ],
     [
         [
@@ -396,7 +396,7 @@
             "file",
             "sdk/wasp/client/operations/internal/index.ts"
         ],
-        "4a2b05c2c1cb5c594074b0d3a0b13206ccc3e5f0ab63e5fcd0bfe024744213d6"
+        "7b82017fd1b9ab1afb2923566605286b0cb22f2f6332253b1bf063c109ebd52c"
     ],
     [
         [
@@ -466,7 +466,7 @@
             "file",
             "sdk/wasp/client/webSocket/WebSocketProvider.tsx"
         ],
-        "c0e9fc63e7909c25749d2f0a9414c2fe6a02b91235560af1f43a5f1e4eb9ff9d"
+        "deb411c074e84907f22506e3f231e750a3f97f5d544220710b9a86b3b4e06daf"
     ],
     [
         [
@@ -515,7 +515,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "16725bd99898113fc221bf025137db7885ff91952fcd577fe4c67cc2a0f61d98"
+        "42d834f868a43df469147c2f3b9462d7c4d173e750ef5e914109f285984e9b3a"
     ],
     [
         [
@@ -1264,7 +1264,7 @@
             "file",
             "server/src/createRollupBundle.js"
         ],
-        "0310a686462fe238f53f63ec478d63226c004a96d7ebd9c1bc8c5e59704f856a"
+        "755fa07681f120a2fa3168df1ebd267a20b88b4bfd26aabd01759f74f3488ff9"
     ],
     [
         [
@@ -1321,13 +1321,6 @@
             "server/src/middleware/operations.ts"
         ],
         "b7e2dc990c87a962e9ad624af77e4885f2915d4c0abceb9b7772d4d63ecceef3"
-    ],
-    [
-        [
-            "file",
-            "server/src/plugins/sdkImports.js"
-        ],
-        "cabf46e6d504bd3bfd3f8e32e3ba258bd7ed83fb5cd540b073eb0b87b2b5a045"
     ],
     [
         [
@@ -1740,7 +1733,7 @@
             "file",
             "server/tsconfig.json"
         ],
-        "ca69bbbbea4ab1f3641bcdb82de1f315fb8db7aa1dff0b1b59444e26e0220b54"
+        "29d466d4b1418b7672edc9f95144c69e80767d22c751a07e6a00d0ed2c4edc79"
     ],
     [
         [

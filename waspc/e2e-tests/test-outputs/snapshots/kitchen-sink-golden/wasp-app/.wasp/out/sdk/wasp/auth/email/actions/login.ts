@@ -1,4 +1,4 @@
-import { api, handleApiError } from '../../../api/index.js';
+import { api, handleApiError } from '../../../client/api/index.js';
 import { initSession } from '@wasp/sdk/browser';
 import { SessionResponseSchema } from '@wasp/sdk';
 

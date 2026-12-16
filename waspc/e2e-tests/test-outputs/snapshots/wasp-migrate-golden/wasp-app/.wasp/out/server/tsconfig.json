@@ -1,7 +1,11 @@
 {
-  // Maps the `wasp/*` imports to the generated SDK.
-  "extends": "../tsconfig.paths.json",
   "compilerOptions": {
+    // The generated SDK isn't a package in `node_modules`, so TypeScript finds
+    // the `wasp/*` imports through this.
+    "paths": {
+      "wasp/*": ["../sdk/wasp/dist/*"]
+    },
+
     /* Strictness and type checking */
     // TODO: Enable `strict` once the server code is typed for it.
     // Until then, we only enable the flags whose errors can't depend on the
