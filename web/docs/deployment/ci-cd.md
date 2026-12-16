@@ -103,7 +103,7 @@ Docker Registry is a place where you can store your Docker images and then your 
 
 We'll take a look at our Coolify deployment example in the [deployment](../guides/deployment/self-hosted/coolify.md) section. We are using Github Actions to build the Docker images and their Github Container Registry (GHCR) to store them.
 
-Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade7396498ae32a931ca563a4524#file-deploy-yml) file in the Coolify guide:
+Let's go through the [deploy.yml](../guides/deployment/self-hosted/coolify.md#step-4-create-github-action) file in the Coolify guide:
 
 1. First, we **authenticate with the Github Container Registry (GHCR)**.
 
@@ -127,7 +127,7 @@ Let's go through the [deploy.yml](https://gist.github.com/infomiho/ad6fade739649
 
 6. Finally, we notify Coolify using their Webhook API to **deploy our new app version**.
 
-   And now you can open the [deploy.yml](https://gist.github.com/infomiho/ad6fade7396498ae32a931ca563a4524#file-deploy-yml) file in the Coolify guide and see the full deployment process.
+   And now you can open the [deploy.yml](../guides/deployment/self-hosted/coolify.md#step-4-create-github-action) file in the Coolify guide and see the full deployment process.
 
 ### Static build of the client
 
