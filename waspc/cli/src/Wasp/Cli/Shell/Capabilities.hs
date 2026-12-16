@@ -1,16 +1,17 @@
-module Wasp.Cli.Console.Capabilities
+module Wasp.Cli.Shell.Capabilities
   ( Capabilities (..),
     Surroundings (..),
     decideCapabilities,
   )
 where
 
--- | What the console can do, decided once at startup.
+-- | What can be done through a shell, decided once when the shell is created.
 data Capabilities = Capabilities
-  { -- | Styling means colours (and anything else that only a terminal shows
+  { canPrompt :: Bool,
+    -- | Styling means colours (and anything else that only a terminal shows
     -- properly).
     canStyleOutput :: Bool,
-    canPrompt :: Bool
+    canStyleErrorOutput :: Bool
   }
   deriving (Show, Eq)
 
@@ -18,6 +19,7 @@ data Capabilities = Capabilities
 data Surroundings = Surroundings
   { isInputTerminal :: Bool,
     isOutputTerminal :: Bool,
+    isErrorOutputTerminal :: Bool,
     isOnCi :: Bool,
     -- | The value of the @TERM@ environment variable.
     terminalType :: Maybe String,
@@ -28,12 +30,14 @@ data Surroundings = Surroundings
 decideCapabilities :: Surroundings -> Capabilities
 decideCapabilities surroundings =
   Capabilities
-    { canStyleOutput = isUserWatchingOutput && not isTerminalDumb && not isColorTurnedOff,
-      -- A question written into a file or a CI log is a question nobody sees.
-      canPrompt = surroundings.isInputTerminal && isUserWatchingOutput
+    { -- A question written into a file or a CI log is a question nobody sees.
+      canPrompt = surroundings.isInputTerminal && isUserWatching surroundings.isOutputTerminal,
+      canStyleOutput = canStyle surroundings.isOutputTerminal,
+      canStyleErrorOutput = canStyle surroundings.isErrorOutputTerminal
     }
   where
-    isUserWatchingOutput = surroundings.isOutputTerminal && not surroundings.isOnCi
+    canStyle isTerminal = isUserWatching isTerminal && not isTerminalDumb && not isColorTurnedOff
+    isUserWatching isTerminal = isTerminal && not surroundings.isOnCi
     isTerminalDumb = surroundings.terminalType == Just "dumb"
     -- https://no-color.org/: turned off when present and not an empty string.
     isColorTurnedOff = maybe False (not . null) surroundings.noColor

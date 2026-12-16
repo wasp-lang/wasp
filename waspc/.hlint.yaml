@@ -90,5 +90,7 @@
       within:
         - Main
         - Wasp.Cli.Console
+        - Wasp.Cli.Console.Internal.OutputStyle
         - Wasp.Cli.Console.Internal.TerminalPrompter
+        - Wasp.Cli.Console.Internal.TerminalReporter
       message: "Use the console (see Wasp.Cli.Console)."

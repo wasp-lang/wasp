@@ -50,7 +50,7 @@ import Wasp.Version (waspVersion)
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- newConsoleViaShell shell Stdout
+  let console = newConsoleViaShell shell Stdout
   runCommand console $ runWaspCli shell
 
 runWaspCli :: Shell -> Command ()
@@ -117,7 +117,7 @@ runWaspCli shell = do
       -- FIXME: No other command does this. `newConsoleViaShell` takes a
       -- stream only because of it. Once we decide where the messages of
       -- every command go (stdout or stderr), remove the argument.
-      stderrConsole <- newConsoleViaShell shell Stderr
+      let stderrConsole = newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> news
     Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction

@@ -514,7 +514,6 @@ library cli-lib
     Wasp.Cli.Command.Uninstall
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Capabilities
     Wasp.Cli.Console.Internal.OutputStyle
     Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
@@ -530,6 +529,7 @@ library cli-lib
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
     Wasp.Cli.Shell
+    Wasp.Cli.Shell.Capabilities
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
@@ -694,8 +694,8 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
-    Wasp.Cli.Console.CapabilitiesTest
     Wasp.Cli.PortTest
+    Wasp.Cli.Shell.CapabilitiesTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
