@@ -10,6 +10,7 @@ export function SecretGeneratorBlock({
   buttonLabel = "Generate secret",
 }: Props) {
   const [secret, setSecret] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const generateSecret = () => {
     const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -17,10 +18,15 @@ export function SecretGeneratorBlock({
       "",
     );
     setSecret(hex);
+    setCopied(false);
   };
 
   const copySecret = () => {
-    if (secret) navigator.clipboard?.writeText(secret).catch(() => {});
+    if (!secret || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(secret)
+      .then(() => setCopied(true))
+      .catch(() => {});
   };
 
   if (!secret) {
@@ -46,6 +52,11 @@ export function SecretGeneratorBlock({
         <CopyIcon />
       </button>
       <code className={styles.secret}>{secret}</code>
+      {copied && (
+        <span className={styles.copied} role="status">
+          Copied!
+        </span>
+      )}
       <button
         onClick={generateSecret}
         className={styles.iconBtn}
