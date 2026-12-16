@@ -12,7 +12,7 @@ import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
 import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
@@ -68,7 +68,7 @@ build = ProjectLock.acquireExclusive $ do
     $ do
       console <- getConsole
       (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-      liftIO $ reportCompilationResult console.reporter (warnings, errors)
+      liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
       unless (null errors)
         $ throwError
         $ CommandError "Building of wasp project failed"

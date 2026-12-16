@@ -13,7 +13,7 @@ import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportCompilationResult, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportErrorsThenWarnings, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -121,7 +121,7 @@ dev = withArguments devArgsParser $ \args ->
         Just ([], []) -> return ()
         Just (warnings, errors) -> do
           console.writeRawOutput Stdout "\n"
-          reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
+          reportWarningsThenErrors console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
 keepAppInSyncWithProject ::
@@ -164,13 +164,13 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
                     changedProjectFiles,
                     changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
-          liftIO $ reportCompilationResult console.reporter (warnings, errors)
+          liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
-          liftIO $ reportCompilationResult console.reporter (compileWarnings, errors)
+          liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
             compileWarnings
