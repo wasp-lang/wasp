@@ -12,6 +12,7 @@ import Wasp.Cli.Command.Compile (defaultCompileOptions)
 import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
+import Wasp.Cli.Console (Console (..))
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.ServerGenerator qualified as ServerGenerator
@@ -27,7 +28,7 @@ deps = do
   WaspSpecAvailable <- require
   console <- getConsole
   (appSpecOrAnalyzerErrors, _analyzerWarnings) <-
-    liftIO $ analyzeWaspProject waspProjectDir (defaultCompileOptions console waspProjectDir)
+    liftIO $ analyzeWaspProject waspProjectDir (defaultCompileOptions console.reporter waspProjectDir)
   appSpec <-
     either
       (throwError . singleProblemError "Determining dependencies failed due to a compilation error in your Wasp project" . unwords . map describeProblem)

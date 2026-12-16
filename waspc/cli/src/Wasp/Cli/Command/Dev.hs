@@ -182,7 +182,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     -- task's end line counts the warning it gives.
     compileAndCheckDb :: IO CompileResult
     compileAndCheckDb = do
-      compileResult <- compileIO console waspProjectDir outDir
+      compileResult <- compileIO console.reporter waspProjectDir outDir
       dbWarnings <- case compileResult.compileOutcome of
         Right appSpec -> warnIfDbNeedsMigration appSpec outDir
         Left _ -> return []
