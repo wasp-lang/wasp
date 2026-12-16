@@ -21,7 +21,7 @@ import Wasp.Generator.NpmInstall.Common (AllNpmDeps (..), getAllNpmDeps)
 import Wasp.Generator.NpmInstall.InstalledNpmDepsLog (forgetInstalledNpmDepsLog, loadInstalledNpmDepsLog, saveInstalledNpmDepsLog)
 import Wasp.Job qualified as Job
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
-import Wasp.Reporter (Reporter, runTaskWithStatusReport)
+import Wasp.Reporter (Reporter, runTaskWithFixedTexts)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
@@ -69,7 +69,7 @@ installProjectNpmDependencies ::
   Reporter -> WriteOutput -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either String ())
 installProjectNpmDependencies reporter writeOutput projectDir =
   runExceptT
-    $ runTaskWithStatusReport reporter "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies"
+    $ runTaskWithFixedTexts reporter "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies"
     $ ExceptT
     $ Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
       <&> checkExitSuccess "Project setup"

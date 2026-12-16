@@ -5,14 +5,14 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (runExceptT, throwError)
+import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeCompileEnd, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -144,41 +144,49 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      recompileResult <- runExceptT $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." "Recompilation failed" $ do
-        compileResult <- liftIO $ compileIO console waspProjectDir outDir
-        let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-        case compileResult.compileOutcome of
-          Right appSpec -> do
-            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-            return (appSpec, compileWarnings ++ dbWarnings, compileResult.compileChangedGeneratedAppPaths)
-          Left _ -> throwError (compileWarnings, errors)
-      let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
+      compileResult <-
+        runTaskWithStatusReport
+          console.reporter
+          "Recompiling on file change..."
+          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
+          recompilationFailedText
+          compileAndCheckDb
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
+          notifyRecompileOutcome watcherStatus compileOutcome = do
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-      case recompileResult of
-        Right (appSpec, warnings, changedGeneratedAppPaths) -> do
+      case compileResult.compileOutcome of
+        Right appSpec -> do
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 ServerGenerator.Start.CompileChanges
                   { compileStartTime,
                     changedProjectFiles,
-                    changedGeneratedAppPaths
+                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
           reportWarningsIfAny console.reporter warnings
           notifyRecompileOutcome
-            warnings
-            []
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-        Left (warnings, errors) -> do
+        Left _ -> do
           -- The command carries on, so the error is reported here and not thrown.
           reportCommandError console.reporter $ makeCompileError errors warnings
           notifyRecompileOutcome
-            warnings
-            errors
             CompilationFailed
             ServerGenerator.Start.FailedCompile
+
+    recompilationFailedText = "Recompilation failed"
+
+    -- The check for database migrations is part of the task, because the
+    -- task's end line counts the warning it gives.
+    compileAndCheckDb :: IO CompileResult
+    compileAndCheckDb = do
+      compileResult <- compileIO console waspProjectDir outDir
+      dbWarnings <- case compileResult.compileOutcome of
+        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        Left _ -> return []
+      return compileResult {compileWarnings = compileResult.compileWarnings ++ dbWarnings}
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =
