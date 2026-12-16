@@ -34,7 +34,7 @@ import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.ServerGenerator.Start qualified as ServerGenerator.Start
 import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Message qualified as Msg
-import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
+import Wasp.Project (CompileError, CompileWarning, checkDbMigrationStatus, compileResultWarningsAndErrors, dbMigrationWarnings)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
@@ -76,8 +76,8 @@ dev = withArguments devArgsParser $ \args ->
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
-        dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        let warnings = compileWarnings ++ dbWarnings
+        dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
+        let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
         cliSendMessageC $ Msg.Start "Starting up generated project..."
@@ -158,10 +158,10 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
-          dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+          dbMigrationStatus <- checkDbMigrationStatus console.writeRawOutput appSpec outDir
           projectRunConfig <- makeProjectRunConfig appSpec
           DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
-          let warnings = compileWarnings ++ dbWarnings
+          let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
               compileChanges =
                 ServerGenerator.Start.CompileChanges
                   { compileStartTime,
