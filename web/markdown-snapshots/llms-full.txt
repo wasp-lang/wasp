@@ -25402,23 +25402,9 @@ The SQL in this guide works with Wasp auth's tables. If your app doesn't use Was
 
 Patching your app doesn't end sessions the attacker already has. Wasp stores sessions in the database, so deleting a session logs it out immediately.
 
-If you know which accounts were affected, **log out only those**, so your other users aren't bothered. If you can't narrow it down, log out everyone.
+If you know which accounts were affected, **log out only those**, so your other users aren't bothered. If you can't narrow it down, or the attacker could write to your database, log out everyone.
 
 Before each `DELETE`, [preview the rows and use a transaction](https://wasp.sh/docs/guides/deployment/database/connect-to-production#change-data-safely).
-
-If the attacker could write to your database, check for unusual sessions before deleting them
-
-Sessions the attacker created by writing to the database directly might not look like the ones Wasp creates. This query lists sessions whose ID format or expiration date doesn't match Wasp 0.26's defaults:
-
-```sql
-SELECT a."userId", s."expiresAt"
-FROM "Session" s
-JOIN "Auth" a ON a."id" = s."userId"
-WHERE s."expiresAt" > now() + interval '30 days'
-   OR s."id" !~ '^[a-z2-7]{40}$';
-```
-
-Look into the accounts it returns. The attacker can make their sessions look normal, though, so an empty result doesn't mean nothing happened.
 
 #### Log out specific users
 
