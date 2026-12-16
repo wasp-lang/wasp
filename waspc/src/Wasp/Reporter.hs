@@ -23,14 +23,14 @@ runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> Str
 runTaskWithStatusReport reporter runningText successText failedText task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.Start runningText)
+      (liftIO $ reporter.send $ Msg.TaskStarted runningText)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
     reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
-      ExitCaseSuccess _ -> reporter.send $ Msg.Success successText
+      ExitCaseSuccess _ -> reporter.send $ Msg.TaskSucceeded successText
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
-        | isJust (fromException exception :: Maybe SomeAsyncException) -> return ()
+        | isJust (fromException exception :: Maybe SomeAsyncException) -> reporter.send Msg.TaskInterrupted
       _failed -> reporter.send $ Msg.TaskFailed failedText
