@@ -10,6 +10,7 @@ import StrongPath (Abs, Dir, Path')
 import Wasp.Cli.Command (Command, getConsole, require, toolProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
+import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), ensurePackageIsAtInstallationPathInProject)
