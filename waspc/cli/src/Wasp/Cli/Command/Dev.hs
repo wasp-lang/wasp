@@ -21,7 +21,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusHandle, GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus (CompileVersion (..), DevStatusHandle, GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -94,7 +94,7 @@ dev = withArguments devArgsParser $ \args ->
           let watchWaspProjectSource =
                 watch waspProjectDir $
                   keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (const $ return ()) (onJobsQuietDown console ongoingCompilationResultMVar)
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (DevStatus.recordServerStatus devStatusHandle) (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -137,7 +137,7 @@ keepAppInSyncWithProject ::
   IO ()
 keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    DevStatus.recordGeneratedAppStatus devStatusHandle UpToDate
+    DevStatus.recordGeneratedAppStatus devStatusHandle $ UpToDate InitialCompile
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted ->
@@ -149,10 +149,11 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
       console.reporter.send $ Msg.Start "Recompiling on file change..."
       compileResult <- compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings statusMessage generatedAppStatus compileOutcome = do
+          notifyRecompileOutcome :: [CompileWarning] -> Msg.Message -> IO () -> ServerGenerator.Start.CompileOutcome -> IO ()
+          notifyRecompileOutcome warnings statusMessage recordStatus compileOutcome = do
             reportCompilationResult console.reporter (warnings, errors)
             console.reporter.send statusMessage
-            DevStatus.recordGeneratedAppStatus devStatusHandle generatedAppStatus
+            recordStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
@@ -170,13 +171,13 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
           notifyRecompileOutcome
             warnings
             (Msg.Success "Recompilation on file change succeeded.")
-            UpToDate
+            (DevStatus.recordCompileSucceeded devStatusHandle compileStartTime)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ ->
           notifyRecompileOutcome
             compileWarnings
             (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
-            CompilationFailed
+            (DevStatus.recordGeneratedAppStatus devStatusHandle CompilationFailed)
             ServerGenerator.Start.FailedCompile
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
