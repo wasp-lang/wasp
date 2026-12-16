@@ -52,22 +52,18 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
+  runTaskC
+    ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template...")
+    ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
+    $ createProjectOnDisk newProjectDescription
+  -- TODO consider removing if we start doing `wasp install` automatically
   console <- getConsole
-  (areDepsInstalled, isDbMigrated) <-
-    runTaskC
-      ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template...")
-      ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
-      $ do
-        createProjectOnDisk newProjectDescription
-        -- TODO consider removing if we start doing `wasp install` automatically
-        areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
+  areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
 
-        isDbMigrated <-
-          if needsMigration && areDepsInstalled
-            then migrateDbForNewProject absWaspProjectDir
-            else return False
-
-        return (areDepsInstalled, isDbMigrated)
+  isDbMigrated <-
+    if needsMigration && areDepsInstalled
+      then migrateDbForNewProject absWaspProjectDir
+      else return False
 
   liftIO $ printGettingStartedInstructionsForProject console.writeRawOutput newProjectDescription
 
