@@ -12,7 +12,7 @@ import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, makeCompileError, reportWarningsAndErrorsIfAny, reportWarningsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -120,7 +120,7 @@ dev = withArguments devArgsParser $ \args ->
         Just ([], []) -> return ()
         Just (warnings, errors) -> do
           console.writeRawOutput Stdout "\n"
-          reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
+          reportWarningsThenErrors console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
 keepAppInSyncWithProject ::
