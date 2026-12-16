@@ -1,10 +1,14 @@
 module Tests.WaspShowTest (waspShowTest) where
 
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.Char8 qualified as BLC
 import Data.Text qualified as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, (~&&))
+import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, waspCliShowStatus, (~&&))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
+import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
+import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
@@ -16,7 +20,7 @@ waspShowTest =
         (return [waspCliShowFails]),
       TestCase
         "fail-outside-project"
-        (return [waspCliShowSpecFails, waspCliShowBuildFails]),
+        (return [waspCliShowSpecFails, waspCliShowBuildFails, waspCliShowStatusFails]),
       TestCase
         "succeed-inside-project"
         ( sequence
@@ -26,6 +30,24 @@ waspShowTest =
                   waspCliShowSpecJson,
                   waspCliShowBuild,
                   waspCliShowBuildJson
+                ]
+            ]
+        ),
+      TestCase
+        "fail-status-without-wasp-dev"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ assertCommandFails waspCliShowStatus,
+                  -- A leftover dev-status.json from a crashed session must be ignored
+                  -- when nothing holds .projectlock.
+                  return $
+                    "mkdir -p .wasp"
+                      ~&& ( "printf %s '"
+                              ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate})
+                              ++ "' > .wasp/dev-status.json"
+                          ),
+                  assertCommandFails waspCliShowStatus
                 ]
             ]
         ),
@@ -95,3 +117,6 @@ waspShowTest =
 
     waspCliShowBuildFails :: ShellCommand
     waspCliShowBuildFails = "! $WASP_CLI_CMD show build"
+
+    waspCliShowStatusFails :: ShellCommand
+    waspCliShowStatusFails = "! $WASP_CLI_CMD show status"

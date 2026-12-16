@@ -10,6 +10,7 @@ import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Show.Build (buildShowSubcommand)
 import Wasp.Cli.Command.Show.Spec (specShowSubcommand)
+import Wasp.Cli.Command.Show.Status (statusShowSubcommand)
 import Wasp.Cli.Command.Show.Subcommand (ShowSubcommand (..), runShowSubcommand)
 import Wasp.Cli.Util.Parser (ArgsParser (..), withArguments)
 
@@ -19,7 +20,7 @@ showCommand :: Arguments -> Command ()
 showCommand = withArguments showParser id
 
 subcommands :: [ShowSubcommand]
-subcommands = [specShowSubcommand, buildShowSubcommand]
+subcommands = [specShowSubcommand, buildShowSubcommand, statusShowSubcommand]
 
 showParser :: ArgsParser (Command ())
 showParser =
