@@ -108,10 +108,9 @@ runSetupStep step spec generatedAppDir reporter = case step of
   TypeCheckUserCode -> typeCheckUserCode spec reporter
 
 installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
-installDependencies spec generatedAppDir reporter =
-  runTaskWithFixedTexts reporter "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies" $ do
-    result <- liftIO $ installNpmDependenciesWithInstallRecord spec generatedAppDir
-    either (throwError . pure) return result
+installDependencies spec generatedAppDir reporter = do
+  result <- liftIO $ installNpmDependenciesWithInstallRecord reporter spec generatedAppDir
+  either (throwError . pure) return result
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
 formatPrismaSchema generatedAppDir = do
