@@ -42,7 +42,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server answers every failed request itself. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request to the routes Wasp generates. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 
@@ -441,7 +441,7 @@ Its status code is also available as `status` now. `statusCode` still works, but
 
 This step is only for apps that send errors to an error tracking service, like Sentry.
 
-Wasp now answers failed requests itself, so an Express error handler you add in `setupFn`, like `Sentry.setupExpressErrorHandler(app)`, no longer receives them. Capture the errors in the new `server.onError` function instead:
+Wasp now answers failed requests to the routes it generates, so an Express error handler you add in `setupFn`, like `Sentry.setupExpressErrorHandler(app)`, no longer receives their errors. Capture them in the new `server.onError` function instead:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -564,7 +564,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-2. Remove `vitest` from your `devDependencies`:
+2. Remove `vitest` and any `@vitest/*` packages, like `@vitest/ui`, from your `devDependencies`:
 
    <Tabs sideBySide>
      <TabItem value="before" label="Before">
@@ -610,7 +610,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 #### If you use `wasp test client`
 
-1. Install Vitest and the testing libraries your tests use:
+1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
    ```bash
    npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
