@@ -5,7 +5,7 @@ module Wasp.Project.RunConfig
 where
 
 import Network.Socket (PortNumber)
-import Network.URI (URI (..), URIAuth (..))
+import Network.URI (URI (..), URIAuth (..), escapeURIString, isUnescapedInURIComponent)
 import StrongPath (Abs, Dir, Path, Posix)
 import StrongPath qualified as SP
 
@@ -29,7 +29,9 @@ makeLocalUrl port path =
   URI
     { uriScheme = "http:",
       uriAuthority = Just $ URIAuth "" "localhost" (":" ++ show port),
-      uriPath = maybe "" SP.fromAbsDirP path,
+      uriPath = maybe "" (escapeURIString isAllowedInPath . SP.fromAbsDirP) path,
       uriQuery = "",
       uriFragment = ""
     }
+  where
+    isAllowedInPath c = c == '/' || isUnescapedInURIComponent c
