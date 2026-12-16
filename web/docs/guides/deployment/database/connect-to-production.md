@@ -9,7 +9,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 # Connect to your production database
 
-<LastCheckedWithVersionsNotice versions={{ Wasp: "0.26" }} />
+<LastCheckedWithVersionsNotice versions={{ Wasp: "0.26", "hosting providers": new Date("2026-12-16") }} />
 
 This guide shows you how to connect to your app's production database, so you can look at its data or change it by hand, for example to debug a failed migration.
 
@@ -156,6 +156,10 @@ Database Studio only shows the models in your Prisma schema. To look at other ta
 ```bash
 pg_dump '<connection-string>' --format=custom --file=backup.dump
 ```
+
+:::warning Match your database's version
+`pg_dump` refuses to back up a database running a newer major version of PostgreSQL than its own. Compare `pg_dump --version` with the result of `SHOW server_version;` on your database, and update your local PostgreSQL tools if they're older.
+:::
 
 Check that the backup worked before you continue. It contains your users' personal data and password hashes, so keep it somewhere only you can access, and delete it when you no longer need it.
 

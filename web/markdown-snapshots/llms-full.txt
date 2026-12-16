@@ -21267,7 +21267,7 @@ When you make updates and need to redeploy:
 ## Deployment / Database / Connect to Production
 
 :::note
-Last checked with Wasp 0.26.
+Last checked with Wasp 0.26 and hosting providers (as of Dec 16, 2026).
 
 This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
 :::
@@ -21417,6 +21417,10 @@ Database Studio only shows the models in your Prisma schema. To look at other ta
 ```bash
 pg_dump '<connection-string>' --format=custom --file=backup.dump
 ```
+
+:::warning[Match your database's version]
+`pg_dump` refuses to back up a database running a newer major version of PostgreSQL than its own. Compare `pg_dump --version` with the result of `SHOW server_version;` on your database, and update your local PostgreSQL tools if they're older.
+:::
 
 Check that the backup worked before you continue. It contains your users' personal data and password hashes, so keep it somewhere only you can access, and delete it when you no longer need it.
 
