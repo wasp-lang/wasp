@@ -667,6 +667,7 @@ test-suite waspc-tests
     Util.GlobTest
     Util.IO.RetryTest
     Util.JsTest
+    Util.Network.URITest
     Util.Prisma
     Util.StrongPathTest
     Util.WebRouterPathTest
