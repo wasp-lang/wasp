@@ -353,7 +353,23 @@ TypeScript now finds your `wasp/...` imports through a tsconfig file that comes 
 }
 ```
 
-If either file sets `compilerOptions.paths`, remove it. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours would hide Wasp's.
+If `tsconfig.src.json` sets its own `compilerOptions.paths`, add Wasp's `wasp/*` entry to them. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's:
+
+```json title="tsconfig.src.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      // highlight-next-line
+      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
+    }
+    // ...
+  }
+}
+```
+
+If `tsconfig.wasp.json` sets `compilerOptions.paths`, remove them. Wasp doesn't support custom `paths` in that file.
 
 Your editor can't find the extended file until you install `@wasp/wasp` in [step 10](#reinstall-dependencies).
 
