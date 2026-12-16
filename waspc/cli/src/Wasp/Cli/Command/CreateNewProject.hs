@@ -93,7 +93,7 @@ createProjectOnDisk
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
 installDepsForNewProject console absWaspProjectDir =
-  installIO absWaspProjectDir >>= \case
+  installIO console absWaspProjectDir >>= \case
     Right () -> return True
     Left npmInstallOutput -> do
       console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" "" (Just npmInstallOutput)

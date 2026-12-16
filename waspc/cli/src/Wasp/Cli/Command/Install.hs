@@ -7,8 +7,7 @@ where
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
-import Wasp.Cli.Command (Command, require, toolProblemError)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command (Command, getConsole, require, toolProblemError)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.ProjectLock qualified as ProjectLock
@@ -22,13 +21,13 @@ install :: Command ()
 install = ProjectLock.acquireExclusive $ do
   ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
-  runTaskC "Installing npm dependencies..." "Installed npm dependencies." "Failed to install dependencies" $
-    liftIO (installIO waspProjectDir)
-      >>= either
-        (throwError . toolProblemError "Installing the project's dependencies failed")
-        return
+  console <- getConsole
+  liftIO (installIO console waspProjectDir)
+    >>= either
+      (throwError . toolProblemError "Installing the project's dependencies failed")
+      return
 
-installIO :: Path' Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
-installIO waspProjectDir = do
+installIO :: Console -> Path' Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
+installIO console waspProjectDir = do
   ensurePackageIsAtInstallationPathInProject waspProjectDir WaspSpecPackage
-  installProjectNpmDependencies waspProjectDir
+  installProjectNpmDependencies console.reporter waspProjectDir
