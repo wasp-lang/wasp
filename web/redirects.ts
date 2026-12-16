@@ -37,6 +37,7 @@ export function getRedirects({
 // prettier-ignore
 const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/advanced/deployment/overview",       "/docs/deployment/overview"),
+  permanent("/docs/context7.json",                      "/docs/context7/wasp_sh/context7.json"),
   permanent("/docs/data-model/backends",                "/docs/features/data/databases"),
   permanent("/docs/data-model/crud",                    "/docs/guides/legacy/crud"),
   permanent("/docs/deploying",                          "/docs/deployment/overview"),
