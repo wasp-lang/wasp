@@ -108,6 +108,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Every command that starts the PostgreSQL dev database now prints one line when it begins and another line when the database is ready. ([#5724](https://github.com/wasp-lang/wasp/pull/5724))
 - The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
 - When a step fails, the Wasp CLI now says so on a line of its own, marked with `✖` (e.g. `✖ Compilation failed`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
+- `wasp dev` now says once that a recompile succeeded. Before, it said it twice. ([#5627](https://github.com/wasp-lang/wasp/pull/5627))
 
 ### 📖 Documentation
 
