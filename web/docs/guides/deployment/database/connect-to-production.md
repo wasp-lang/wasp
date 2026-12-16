@@ -25,7 +25,7 @@ Most of the commands below need your provider's CLI, installed and signed in. Ex
 
 ### Fly.io {#flyio}
 
-`wasp deploy fly` creates an [unmanaged Postgres app](https://docs.fly.io/unmanaged-postgres/connecting/connecting-with-flyctl) for your database, and the steps below are for that. If you use [Fly Managed Postgres](https://docs.fly.io/postgres) follow [Fly's connection guide](https://docs.fly.io/postgres/create-and-connect).
+`wasp deploy fly` creates an [unmanaged Postgres app](https://docs.fly.io/unmanaged-postgres/connecting/connecting-with-flyctl) for your database, and the steps below are for that. If you use [Fly Managed Postgres](https://docs.fly.io/postgres), follow [Fly's connection guide](https://docs.fly.io/postgres/create-and-connect).
 
 The examples below use an app deployed as `my-wasp-app`, so replace that with your app's name. Wasp names the Postgres app `my-wasp-app-db`, and the database inside it is named after your server app, with underscores instead of dashes: `my_wasp_app_server`.
 
