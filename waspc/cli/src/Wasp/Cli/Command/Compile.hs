@@ -8,7 +8,7 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     makeCompileError,
-    reportWarningsAndErrorsIfAny,
+    reportWarningsThenErrors,
     reportWarningsIfAny,
     analyze,
     analyzeWithOptions,
@@ -104,8 +104,8 @@ makeCompileError errors warnings =
       warnings = map problem warnings
     }
 
-reportWarningsAndErrorsIfAny :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
-reportWarningsAndErrorsIfAny reporter (warns, errs) = do
+reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
+reportWarningsThenErrors reporter (warns, errs) = do
   reportWarningsIfAny reporter warns
   reportErrorsIfAny reporter errs
 
