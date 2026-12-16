@@ -8,6 +8,7 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     makeCompileError,
+    reportWarningsIfAny,
     reportWarningsThenErrors,
     analyze,
     analyzeWithOptions,
