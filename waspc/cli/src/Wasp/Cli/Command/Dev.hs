@@ -10,9 +10,9 @@ import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
+import Wasp.Cli.Command (Command, getConsole, reportCommandError, reportWarnings, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeCompileEnd, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeCompileEnd, makeCompileError, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -74,7 +74,7 @@ dev = withArguments devArgsParser $ \args ->
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
       throwIfDbConnectionNotEstablished projectRunConfig
-      dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+      dbWarnings <- liftIO $ warnIfDbNeedsMigration appSpec outDir
       let warnings = compileWarnings ++ dbWarnings
 
       cliSendMessageC $ Msg.Info "Listening for file changes..."
@@ -165,7 +165,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
                     changedProjectFiles,
                     changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
-          reportWarningsIfAny console.reporter warnings
+          reportWarnings console.reporter warnings
           notifyRecompileOutcome
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
@@ -184,7 +184,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     compileAndCheckDb = do
       compileResult <- compileIO console waspProjectDir outDir
       dbWarnings <- case compileResult.compileOutcome of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+        Right appSpec -> warnIfDbNeedsMigration appSpec outDir
         Left _ -> return []
       return compileResult {compileWarnings = compileResult.compileWarnings ++ dbWarnings}
 

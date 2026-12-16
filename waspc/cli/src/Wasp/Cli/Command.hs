@@ -5,6 +5,7 @@ module Wasp.Cli.Command
     getConsole,
     CommandError (..),
     singleProblemError,
+    toolProblemError,
     reportCommandError,
     reportErrors,
     reportWarnings,
@@ -44,7 +45,7 @@ import System.Exit (exitFailure)
 import Wasp.Cli.Console (Console (..), PromptInputEnded (..))
 import Wasp.Cli.Console.Prompter (ConfirmationDeclined (..))
 import Wasp.Message qualified as Msg
-import Wasp.Problem (Problem (..), describeProblem)
+import Wasp.Problem (Problem (..), ToolOutput)
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Retry (MonadRetry (..))
@@ -69,12 +70,15 @@ runCommand console cmd =
       console.reporter.send $ Msg.Info "Aborted."
       exitFailure
     HitInternalError e -> do
-      console.reporter.send
-        $ Msg.Failure "Internal Wasp error"
-        $ "This is a bug in Wasp. Please report it at "
-          ++ styleLiteral newIssueUrl
-          ++ " and include the following error:\n"
-          ++ indent 2 (show e)
+      console.reporter.send $
+        Msg.Failure
+          "Internal Wasp error"
+          ( "This is a bug in Wasp. Please report it at "
+              ++ styleLiteral newIssueUrl
+              ++ " and include the following error:\n"
+              ++ indent 2 (show e)
+          )
+          Nothing
       exitFailure
   where
     newIssueUrl = "https://github.com/wasp-lang/wasp/issues/new"
@@ -101,7 +105,15 @@ data CommandError = CommandError
 singleProblemError :: String -> String -> CommandError
 singleProblemError problemHeadline problemDetails =
   CommandError
-    { errors = [Problem {headline = problemHeadline, details = problemDetails}],
+    { errors = [Problem {headline = problemHeadline, details = problemDetails, toolOutput = Nothing}],
+      warnings = []
+    }
+
+-- | For a command that fails because a tool that Wasp ran has failed.
+toolProblemError :: String -> ToolOutput -> CommandError
+toolProblemError problemHeadline failedToolOutput =
+  CommandError
+    { errors = [Problem {headline = problemHeadline, details = "", toolOutput = Just failedToolOutput}],
       warnings = []
     }
 
@@ -112,10 +124,10 @@ reportCommandError reporter cmdError = do
   reportWarnings reporter cmdError.warnings
 
 reportErrors :: Reporter -> [Problem] -> IO ()
-reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details
+reportErrors reporter = mapM_ $ \reportedError -> reporter.send $ Msg.Failure reportedError.headline reportedError.details reportedError.toolOutput
 
 reportWarnings :: Reporter -> [Problem] -> IO ()
-reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details
+reportWarnings reporter = mapM_ $ \reportedWarning -> reporter.send $ Msg.Warning reportedWarning.headline reportedWarning.details reportedWarning.toolOutput
 
 data Requirement where
   Requirement :: (Requirable r) => r -> Requirement
@@ -157,8 +169,9 @@ tryRunningCommand console cmd =
   where
     -- An error's text is lazy, so an internal error hidden in it would only
     -- surface once the text is printed, outside of the handlers above.
-    failWith cmdError = E.evaluate $ describeProblemsOf cmdError `deepseq` Failed cmdError
-    describeProblemsOf cmdError = map describeProblem $ cmdError.errors ++ cmdError.warnings
+    failWith cmdError = E.evaluate $ showProblemsOf cmdError `deepseq` Failed cmdError
+    -- 'show' goes through every text of a problem, its tool output included.
+    showProblemsOf cmdError = map show $ cmdError.errors ++ cmdError.warnings
 
 data CommandOutcome
   = Succeeded

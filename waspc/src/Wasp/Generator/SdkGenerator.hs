@@ -73,19 +73,17 @@ import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Job qualified as Job
 import Wasp.Node.Version qualified as NodeVersion
+import Wasp.Problem (ToolOutput)
 import Wasp.Project.Db qualified as Db
 import Wasp.SemanticVersion.Version qualified as SV
-import Wasp.Util (checkExitSuccess, (<++>))
-import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util ((<++>))
 
-buildSdk :: WriteOutput -> Path' Abs (Dir GeneratedAppDir) -> IO (Either String ())
-buildSdk writeOutput generatedAppDir = do
-  exitCode <-
-    Job.run writeOutput . Job.prefixWith Job.Wasp $
-      Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.compileSdk)
-        `Job.andThen` Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.copySdkAssets)
-
-  return $ checkExitSuccess "SDK build" exitCode
+-- | What the build prints is not shown, and is returned if the build fails.
+buildSdk :: Path' Abs (Dir GeneratedAppDir) -> IO (Either ToolOutput ())
+buildSdk generatedAppDir =
+  Job.runCapturingToolOutput "tsc" $
+    Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.compileSdk)
+      `Job.andThen` Job.fromProc (NodeCommand.proc sdkRootDir SdkNodeCommands.copySdkAssets)
   where
     sdkRootDir = generatedAppDir </> C.sdkRootDirInGeneratedAppDir
 

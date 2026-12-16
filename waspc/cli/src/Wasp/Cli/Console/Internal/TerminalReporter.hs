@@ -10,6 +10,7 @@ import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputSt
 import Wasp.Cli.Shell (Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
+import Wasp.Problem (ToolOutput (..))
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.TextStyle qualified as TextStyle
@@ -46,17 +47,35 @@ renderMessage outputStyle =
     Msg.TaskFailed text -> TextStyle.styleError "✖" ++ " " ++ text
     -- An interrupted task leaves no line.
     Msg.TaskInterrupted -> ""
-    Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
-    Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
+    Msg.Failure headline details maybeToolOutput ->
+      renderLabeledMessage errorLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleError) maybeToolOutput
+    Msg.Warning headline details maybeToolOutput ->
+      renderLabeledMessage warningLabel headline $ details `followedBy` maybe "" (renderToolOutput TextStyle.styleWarning) maybeToolOutput
   where
     errorLabel = renderLabel outputStyle TextStyle.styleError TextStyle.styleErrorLabel "ERROR"
     warningLabel = renderLabel outputStyle TextStyle.styleWarning TextStyle.styleWarningLabel "WARNING"
+
+    followedBy "" text = text
+    followedBy text "" = text
+    followedBy text moreText = text ++ "\n" ++ moreText
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
   intercalate "\n" $ (label ++ " " ++ TextStyle.styleTitle headline) : [indent 2 trimmedDetails | not (null trimmedDetails)]
   where
     trimmedDetails = dropWhileEnd isSpace details
+
+-- | Shows what the tool printed behind a gutter, which sets it apart from what
+-- Wasp itself says.
+renderToolOutput :: (String -> String) -> ToolOutput -> String
+renderToolOutput styleGutter failedToolOutput =
+  intercalate "\n" $
+    ("Output of " ++ TextStyle.styleCode failedToolOutput.command ++ ":")
+      : map renderOutputLine (lines failedToolOutput.output)
+      ++ [styleGutter "└─" ++ " exited with code " ++ show failedToolOutput.exitCode]
+  where
+    renderOutputLine "" = styleGutter "│"
+    renderOutputLine outputLine = styleGutter "│" ++ " " ++ outputLine
 
 -- | The label stands on a coloured background. Where that can't be shown, a
 -- colon sets it apart from the text after it.

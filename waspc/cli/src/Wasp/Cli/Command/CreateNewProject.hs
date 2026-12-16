@@ -38,9 +38,11 @@ import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
+import Wasp.Message qualified as Msg
 import Wasp.Problem (describeProblem)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.TextStyle (styleCode)
@@ -89,9 +91,8 @@ installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -
 installDepsForNewProject console absWaspProjectDir =
   installIO console absWaspProjectDir >>= \case
     Right () -> return True
-    Left _err -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        TextStyle.styleWarning "Warning: The project was created, but dependency installation failed.\n"
+    Left npmInstallOutput -> do
+      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" "" (Just npmInstallOutput)
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the

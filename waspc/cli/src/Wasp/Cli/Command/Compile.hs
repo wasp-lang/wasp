@@ -8,7 +8,6 @@ module Wasp.Cli.Command.Compile
     defaultCompileOptions,
     withSetupGoals,
     reportWarningsThenErrors,
-    reportWarningsIfAny,
     makeCompileError,
     describeCompileEnd,
     analyze,
@@ -35,7 +34,6 @@ import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator qualified
 import Wasp.Generator.Setup (SetupGoal, allSetupGoals)
 import Wasp.Generator.WaspInfo qualified as WaspInfo
-import Wasp.Problem (problem)
 import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProjectDir, compileResultWarningsAndErrors)
 import Wasp.Project qualified
 import Wasp.Project.BuildType qualified as BuildType
@@ -105,8 +103,8 @@ compileWithOptions options = do
 makeCompileError :: [CompileError] -> [CompileWarning] -> CommandError
 makeCompileError errors warnings =
   CommandError
-    { errors = map problem errors,
-      warnings = map problem warnings
+    { errors,
+      warnings
     }
 
 -- | Says how a compile ended on the line that ends its task, together with
@@ -134,10 +132,10 @@ reportWarningsThenErrors reporter (warns, errs) = do
   reportErrorsIfAny reporter errs
 
 reportWarningsIfAny :: Reporter -> [CompileWarning] -> IO ()
-reportWarningsIfAny reporter = reportWarnings reporter . map problem
+reportWarningsIfAny = reportWarnings
 
 reportErrorsIfAny :: Reporter -> [CompileError] -> IO ()
-reportErrorsIfAny reporter = reportErrors reporter . map problem
+reportErrorsIfAny = reportErrors
 
 -- | Compiles Wasp source code in waspProjectDir directory and generates a project
 --   in given outDir directory.
@@ -163,7 +161,6 @@ defaultCompileOptions console waspProjectDir =
     { waspProjectDir,
       buildType = BuildType.Development,
       reporter = console.reporter,
-      writeJobOutput = console.writeRawOutput,
       setupGoals = allSetupGoals
     }
 
