@@ -45,6 +45,5 @@ getExpose :: Operation -> Maybe Expose
 getExpose (QueryOp query) = query.expose
 getExpose (ActionOp action) = action.expose
 
--- | Whether the operation gets an HTTP route and a client export (`expose.client`, default true).
 isExposedToClient :: Operation -> Bool
 isExposedToClient = Expose.isExposedToClient . getExpose
