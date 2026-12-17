@@ -16,23 +16,23 @@ import {
   type AdditionalSignupField,
   type AdditionalSignupFieldRenderFn,
   type FormState,
-} from '@wasp/sdk/browser'
+} from '@wasp/sdk-core/browser'
 
 import { useAuthContext } from '@wasp/auth/browser'
 {=# enabledProviders.isEmailAuthEnabled =}
-import { emailFieldRules, emailInputProps } from '@wasp/sdk/browser'
+import { emailFieldRules, emailInputProps } from '@wasp/sdk-core/browser'
 {=/ enabledProviders.isEmailAuthEnabled =}
 {=# isSocialAuthEnabled =}
-import * as SocialIcons from '@wasp/sdk/browser'
-import { SocialButton } from '@wasp/sdk/browser'
+import * as SocialIcons from '@wasp/sdk-core/browser'
+import { SocialButton } from '@wasp/sdk-core/browser'
 {=/ isSocialAuthEnabled =}
 {=# isAnyPasswordBasedAuthEnabled =}
 import { useNavigate } from 'react-router'
-import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/sdk/browser'
+import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/sdk-core/browser'
 import { passwordValidationSchema } from '../../../validation.js'
 {=/ isAnyPasswordBasedAuthEnabled =}
 {=# enabledProviders.isUsernameAndPasswordAuthEnabled =}
-import { usernameFieldRules } from '@wasp/sdk/browser'
+import { usernameFieldRules } from '@wasp/sdk-core/browser'
 import { useUsernameAndPassword } from '../usernameAndPassword/useUsernameAndPassword'
 {=/ enabledProviders.isUsernameAndPasswordAuthEnabled =}
 {=# enabledProviders.isEmailAuthEnabled =}
@@ -62,7 +62,7 @@ const gitHubSignInUrl = `${config.apiUrl}{= gitHubSignInPath =}`
 const microsoftSignInUrl = `${config.apiUrl}{= microsoftSignInPath =}`
 {=/ enabledProviders.isMicrosoftAuthEnabled =}
 
-import type { LoginSignupFormFields } from '@wasp/sdk/browser'
+import type { LoginSignupFormFields } from '@wasp/sdk-core/browser'
 
 
 // PRIVATE API

@@ -10,4 +10,4 @@ export {
   HttpError,
   type HttpErrorData,
   type HttpErrorOptions,
-} from "@wasp/sdk";
+} from "@wasp/sdk-core";

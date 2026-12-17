@@ -76,7 +76,7 @@ If `waspc` runs the package:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk` still lists the packages that only the generated SDK imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: The three packages only list dependencies for now, and the code that the generated SDK imports is in `@wasp/sdk-core`. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -96,7 +96,7 @@ The optional `peerDependencies` of `wasp/package.json` are the packages that onl
 There are two ways to add code to the generated Wasp apps:
 
 - by writing Mustache templates in the `waspc/data/Generator/templates` folder
-- by working on the packages in this folder that the generated code imports, e.g. `sdk/`
+- by working on the packages in this folder that the generated code imports, e.g. `sdk-core/`
 
 Templates are not a real JS project, since they include Mustache syntax. You can't write tests for them or type-check them. The packages are real JS projects, with tests and type checks.
 

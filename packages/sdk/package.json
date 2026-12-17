@@ -1,8 +1,7 @@
 {
   "name": "@wasp/sdk",
   "version": "0.27.0",
-  "type": "module",
-  "description": "Contains the API that Wasp's users interact with to build Wasp applications.",
+  "description": "The npm packages that the SDK of every Wasp app needs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",
@@ -18,33 +17,7 @@
   },
   "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
   "license": "MIT",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "default": "./dist/index.mjs"
-    },
-    "./node": {
-      "types": "./dist/node.d.mts",
-      "default": "./dist/node.mjs"
-    },
-    "./browser": {
-      "types": "./dist/browser.d.mts",
-      "default": "./dist/browser.mjs"
-    },
-    "./node/vite": {
-      "types": "./dist/vite.d.mts",
-      "default": "./dist/vite.mjs"
-    }
-  },
-  "files": [
-    "dist"
-  ],
-  "scripts": {
-    "build": "tsdown",
-    "test": "pnpm run test:types && pnpm run test:unit",
-    "test:types": "tsc --noEmit",
-    "test:unit": "vitest run"
-  },
+  "files": [],
   "peerDependencies": {
     "@prisma/client": "6.19.3",
     "@tanstack/react-query": "~4.42.0",
@@ -78,41 +51,12 @@
   },
   "dependencies": {
     "@wasp/auth": "workspace:*",
-    "dotenv": "^16.6.1",
-    "dotenv-expand": "^12.0.3",
-    "mitt": "3.0.1"
-  },
-  "devDependencies": {
-    "@arethetypeswrong/core": "^0.18.2",
-    "@tanstack/react-query": "~4.42.0",
-    "@tsdown/css": "^0.21.10",
-    "@types/express": "^5.0.0",
-    "@types/node": "catalog:",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
-    "arctic": "^1.2.1",
-    "ky": "^2.0.0",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
-    "react-hook-form": "^7.45.4",
-    "react-router": "^8.5.3",
-    "superjson": "^2.2.3",
-    "tsdown": "^0.21.5",
-    "typescript": "catalog:",
-    "vite": "^8.4.0",
-    "vitest": "catalog:",
-    "zod": "^4.6.7"
+    "@wasp/sdk-core": "workspace:*"
   },
   "publishConfig": {
     "access": "public"
   },
-  "sideEffects": [
-    "**/*.css",
-    "./dist/browser.mjs",
-    "./dist/browser/auth/session.mjs"
-  ],
   "//": [
-    "TODO: The `peerDependencies` also list the packages that only the generated SDK imports. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+    "TODO: This package only lists dependencies for now. Move the code of the generated SDK that imports them here, and make the ones only Wasp imports regular dependencies."
   ]
 }
