@@ -37,37 +37,35 @@ We will give a brief overview of what Wasp is, how it works on a high level and 
 
 ### Wasp is a tool to build modern web applications
 
-It is an opinionated way of building **full-stack web applications**. It takes care of all three major parts of a web application: **client** (front-end), **server** (back-end) and **database**.
+It is an opinionated way of building **full-stack web applications**. It handles all three major parts of a web application: **client** (front-end), **server** (back-end), and **database**.
 
 #### Works well with your existing stack
 
-Wasp is not trying to do everything at once but rather focuses on the complexity that arises from connecting all the parts of the stack (client, server, database, deployment).
+Wasp isn't trying to do everything at once but rather focuses on the complexity that arises from connecting all parts of the stack (client, server, database, deployment).
 
-Wasp is using **React**, **Node.js** and **Prisma** under the hood and relies on them to define web components and server queries and actions.
+Wasp uses **React**, **Node.js**, and **Prisma** under the hood and relies on them to define web components, server queries, and actions.
 
 #### Wasp's secret sauce
 
-At the core is the Wasp compiler which takes the Wasp Spec and your Javascript code and outputs the client app, server app and deployment code.
+At its core is the Wasp compiler, which takes the Wasp Spec and your JavaScript code and outputs the client app, server app, and deployment code.
 
-The cool thing about having a compiler that understands your code is that it can do a lot of things for you.
-
-Define your app in the Wasp file and get:
+A compiler that understands your code can do a lot for you. Define your app in the Wasp file and get:
 
 - login and signup with Auth UI components,
 - full-stack type safety,
 - e-mail sending,
 - async processing jobs,
-- React Query powered data fetching,
+- TanStack Query powered data fetching,
 - security best practices,
 - and more.
 
-You don't need to write any code for these features, Wasp will take care of it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
+You don't need to write any code for these features, Wasp handles it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
 
 ### So what does the code look like?
 
 Let's say you want to build a web app that allows users to **create and share their favorite recipes**.
 
-Let's start with the `main.wasp.ts` file: it is the central spec file of your app, where you describe the app from the high level.
+Let's start with the `main.wasp.ts` file: it is the central spec file of your app, where you describe the app at a high level.
 
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
@@ -88,7 +86,7 @@ export default app({
 })
 ```
 
-Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users and Users can own Recipes:
+Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users, and Users can own Recipes:
 
 ```prisma title="schema.prisma"
 ...
@@ -110,7 +108,7 @@ model Recipe {
 
 Next, let's define how to do something with these data models!
 
-We do that by defining Operations, in this case, a Query `getRecipes` and Action `addRecipe`, which are in their essence Node.js functions that execute on the server and can, thanks to Wasp, very easily be called from the client.
+We do that by defining Operations, in this case, a Query `getRecipes` and an Action `addRecipe`, which are in essence Node.js functions that execute on the server and can, thanks to Wasp, very easily be called from the client.
 
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
@@ -130,7 +128,7 @@ export default app({
 })
 ```
 
-... and then implement them in our Javascript (or TypeScript) code (we show just the query here, using TypeScript):
+... and then implement them in our JavaScript (or TypeScript) code (we show just the query here, using TypeScript):
 
 ```ts title="src/recipe/operations.ts"
 // Wasp generates the types for you.
@@ -148,9 +146,7 @@ export const addRecipe ...
 
 Now we can very easily use these in our React components!
 
-For the end, let's create a home page of our app.
-
-First, we define it in `main.wasp.ts`:
+Finally, let's create the home page of our app. First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
 import { app, page, route } from "@wasp/spec"
@@ -162,8 +158,7 @@ export default app({
     // ...
     route("HomeRoute", "/", page(HomePage, {
       authRequired: true, // Will send user to /login if not authenticated.
-    })
-    ),
+    })),
   ],
 })
 ```
@@ -200,29 +195,29 @@ export function HomePage({ user }: { user: User }) {
 }
 ```
 
-And voila! We are listing all the recipes in our app 🎉
+And voila! We are listing all the recipes in our app 🎉!
 
-This was just a quick example to give you a taste of what Wasp is. For step by step tour through the most important Wasp features, check out the [Todo App tutorial](https://wasp.sh/docs/tutorial/create).
+This was just a quick example to give you a taste of what Wasp is. For a step-by-step tour through the most important Wasp features, check out the [Todo App tutorial](https://wasp.sh/docs/tutorial/create).
 
 :::note
-Above we skipped defining `/login` and `/signup` pages to keep the example a bit shorter, but those are very simple to do by using Wasp's Auth UI feature.
+Above, we skipped defining `/login` and `/signup` pages to keep the example a bit shorter, but those are very simple to do by using Wasp's [Auth UI feature](https://wasp.sh/docs/features/auth/ui).
 :::
 
 ### When to use Wasp
 
-Wasp addresses the same core problems that typical web app frameworks are addressing, and it in big part [looks, swims and quacks](https://en.wikipedia.org/wiki/Duck_test) like a web app framework.
+Wasp addresses the same core problems that typical web app frameworks do, and it, in a big way, [looks, swims, and quacks](https://en.wikipedia.org/wiki/Duck_test) like a web app framework.
 
 #### Best used for
 
-- building full-stack web apps (like e.g. Airbnb or Asana)
-- quickly starting a web app with industry best practices
-- to be used alongside modern web dev stack (React and Node.js are currently supported)
+- Building full-stack web apps (like e.g. Airbnb or Asana).
+- Quickly starting a web app with industry best practices.
+- To be used alongside a modern web dev stack (React and Node.js are currently supported).
 
 #### Avoid using Wasp for
 
-- building static/presentational websites
-- to be used as a no-code solution
-- to be a solve-it-all tool in a single language
+- Building static/presentational websites.
+- To be used as a no-code solution.
+- To be a solve-it-all tool in a single language.
 
 ### Wasp is a spec-driven framework
 
@@ -245,7 +240,9 @@ Let's create and run our first Wasp app in 3 short steps:
    npm i -g @wasp/cli@latest
    ```
 
-   ℹ️ Wasp requires Node.js and npm, which are usually installed together: check below for [more details](#requirements).
+   :::info
+   Wasp requires Node.js and npm, which are usually installed together: [check below](#requirements) for more details.
+   :::
 
 2. **Then, create a new app by running:**
 
@@ -260,11 +257,11 @@ Let's create and run our first Wasp app in 3 short steps:
    wasp dev
    ```
 
-That's it 🎉 You have successfully created a new full-stack web app and Wasp is serving both frontend and backend for you. Open the client URL that Wasp printed on startup (usually <http://localhost:3000>, unless it's taken) to see it.
+That's it 🎉! You have successfully created a new full-stack web app, and Wasp is serving both frontend and backend for you. Open the client URL that Wasp printed on startup (usually <http://localhost:3000>, unless it's taken) to see it.
 
-But don't stop there! Turn your coding agent into a Wasp framework expert in the next step.
+But don't stop there! Turn your coding agent into a Wasp framework expert in the next step:
 
-4. **Install Agent Plugin / Skills:**
+4. **Install Agent Plugin/Skills:**
 
    **Claude Code:**
 
@@ -279,27 +276,29 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
    npx skills add wasp-lang/wasp-agent-plugins
    ```
 
-   **Initialize the plugin / skills:** Invoke the `/wasp-plugin-init` skill to add Wasp knowledge to your agent's memory file (e.g. `CLAUDE.md`, `AGENTS.md`):
+   **Initialize the plugin/skills:** Invoke the `/wasp-plugin-init` skill to add Wasp knowledge to your agent's memory file (e.g., `CLAUDE.md`, `AGENTS.md`):
 
    ```bash
    Run the '/wasp-plugin-init' skill.
    ```
 
-   For more info check out the [Wasp Agent Plugin / Skills](https://wasp.sh/docs/getting-started/agent-integration) page.
+   For more info, check out the [Wasp Agent Plugin/Skills](https://wasp.sh/docs/getting-started/agent-integration) page.
 
 :::note[Something Unclear?]
-Check [More Details](#more-details) section below if anything went wrong with the installation, or if you have additional questions.
+Check the [More Details](#more-details) section below if anything went wrong with the installation, or if you have additional questions.
 :::
 
 :::tip[Having trouble running Wasp?]
-If you get stuck with a weird error while developing with Wasp, try running `wasp clean` - this is the Wasp equivalent of "turning it off and on again"! Do however let us know about the issue on our GitHub repo or Discord server.
+If you get stuck with a weird error while developing with Wasp, try running `wasp clean` - this is the Wasp equivalent of "turning it off and on again"!
+
+Do, however, let us know about the issue on our [GitHub repo](https://github.com/wasp-lang/wasp/issues) or [Discord server](https://discord.gg/rzdnErX).
 :::
 
 #### What next?
 
 - [ ] 👉 **Check out the [Todo App tutorial](https://wasp.sh/docs/tutorial/create), which will take you through all the core features of Wasp!** 👈
-- [ ] Join us on [Discord](https://discord.gg/rzdnErX)! Any feedback or questions you have, we are there for you.
-- [ ] Follow Wasp development by subscribing to our newsletter: <https://wasp.sh/#signup> . We usually send 1 per month, and [Matija](https://github.com/matijaSos) does his best to unleash his creativity to make them engaging and fun to read \:D!
+- [ ] Join us on [Discord](https://discord.gg/rzdnErX)! If you have any feedback or questions, we are here for you.
+- [ ] Follow Wasp development by subscribing to our newsletter: <https://wasp.sh/#signup>. We usually send 1 per month, and [Matija](https://github.com/matijaSos) does his best to unleash his creativity to make them engaging and fun to read \:D!
 
 ---
 
@@ -339,7 +338,7 @@ node -v
 
 to check the version of Node.js currently being used in this shell session.
 
-Check NVM repo for more details: <https://github.com/nvm-sh/nvm>.
+Check the NVM repo for more details: <https://github.com/nvm-sh/nvm>.
 
 #### Installation {#detailed-installation}
 
@@ -357,19 +356,19 @@ Check out the **[Legacy installer guide](https://wasp.sh/docs/guides/legacy/inst
 
 **Windows**
 
-With Wasp for Windows, we are almost there: Wasp is successfully compiling and running on Windows but there is a bug or two stopping it from fully working. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
+With Wasp for Windows, we are almost there: Wasp compiles and runs on Windows, but a bug or two is stopping it from working fully. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
 
-In the meantime, the best way to start using Wasp on Windows is by using [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, just follow Linux instructions for installing Wasp. If you prefer a step by step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
+In the meantime, the best way to start using Wasp on Windows is by using [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, follow the Linux instructions to install Wasp. If you prefer a step-by-step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
 
 :::caution
-If you are using WSL2, make sure that your Wasp project is not on the Windows file system, but instead on the Linux file system. Otherwise, Wasp won't be able to detect file changes, due to the [issue in WSL2](https://github.com/microsoft/WSL/issues/4739). If you use VS Code, install the [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl) and open the project from inside WSL (run `code .` in the project directory). Without it, TypeScript support in VS Code won't work on WSL2.
+If you are using WSL2, make sure your Wasp project is on the Linux file system, not the Windows file system. Otherwise, Wasp won't be able to detect file changes, due to the [issue in WSL2](https://github.com/microsoft/WSL/issues/4739). If you use VS Code, install the [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl) and open the project from inside WSL (run `code .` in the project directory). Without it, TypeScript support in VS Code won't work on WSL2.
 :::
 
 **From source**
 
-If the other methods are not working for you or your OS is not supported, you can try building Wasp from the source.
+If the other methods don't work for you or your OS isn't supported, you can try building Wasp from source.
 
-To build from source, you need to clone the [wasp repo](https://github.com/wasp-lang/wasp), install [mise](https://mise.jdx.dev/getting-started.html) on your machine and then run these commands from the repo:
+To build from source, you need to clone the [wasp repo](https://github.com/wasp-lang/wasp), install [mise](https://mise.jdx.dev/getting-started.html) on your machine, and then run these commands from the repo:
 
 ```shell
 mise install
@@ -385,7 +384,7 @@ Check [waspc/](https://github.com/wasp-lang/wasp/tree/main/waspc) for more detai
 
 ## Getting started / Starter templates
 
-We created a few starter templates to help you get started with Wasp. Check out the list [below](#available-templates).
+We created a few starter templates to help you get started with Wasp. Check out the [list below](#available-templates).
 
 ### Using a Template
 
@@ -409,11 +408,13 @@ Choose a starter template
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
     cd MyFirstProject
     wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 ### Available Templates
@@ -424,7 +425,7 @@ When you have a good idea for a new product, you don't want to waste your time o
 
 ![SaaS Template](https://wasp.sh/assets/images/open-saas-banner-0e2c9194bba58b98451afda04a638cb3.png)
 
-Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more. Check out <https://opensaas.sh/> for more details.
+Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments, and more. Check out <https://opensaas.sh/> for more details.
 
 **Features:** Stripe Payments, OpenAI GPT API, Google Auth, SendGrid, Tailwind, & Cron Jobs
 
@@ -463,18 +464,16 @@ wasp new <project-name> -t minimal
 
 ## Getting started / Agent integration
 
-Wasp provides an official plugin for coding agents that transforms them into Wasp framework experts.
+Wasp has an official plugin for coding agents. It gives your agent the Wasp docs, workflows, and best practices it needs to build full-stack apps with React, Node.js, and Prisma.
 
-The plugin gives your agent curated access to Wasp docs, workflows, and best practices so it can develop full-stack web apps (React, Node.js, Prisma) more effectively.
-
-The plugin / skills work with just about all the popular coding agents, such as [Claude Code](https://claude.com/product/claude-code), [Cursor](https://www.cursor.com/), [Codex](https://openai.com/codex/), [Gemini CLI](https://geminicli.com/), [GitHub Copilot](https://github.com/features/copilot/cli), [OpenCode](https://opencode.ai/), and more.
+It installs as a plugin in [Claude Code](https://claude.com/product/claude-code) and as skills in [Cursor](https://www.cursor.com/), [Codex](https://openai.com/codex/), [Gemini CLI](https://geminicli.com/), [GitHub Copilot](https://github.com/features/copilot/cli), [OpenCode](https://opencode.ai/), and most other coding agents.
 
 ### Features
 
-- **Wasp Documentation** — Ensures your agent always accesses LLM-friendly Wasp docs in sync with your current project's Wasp version.
-- **Wasp Knowledge** — Imports Wasp best practices and conventions into your project's memory file (e.g. `CLAUDE.md`, `AGENTS.md`).
-- **Feature Configuration** — Easily add Wasp features like authentication, database, email, styling (Tailwind, shadcn/ui), and other integrations through your agent.
-- **Deployment Guidance** — Your agent will guide you through deploying your Wasp app to Railway or Fly.io via the Wasp CLI, or manually to your favorite cloud provider.
+- **Docs for your Wasp version.** Your agent reads the LLM-friendly Wasp docs for the version your project uses.
+- **Wasp conventions.** The plugin adds Wasp best practices to your project's memory file, such as `CLAUDE.md` or `AGENTS.md`.
+- **Feature setup.** Ask your agent to add auth, a database, email, Tailwind, shadcn/ui, or other integrations.
+- **Deployment.** Your agent walks you through deploying to Railway or Fly.io with the Wasp CLI, or by hand to another cloud provider.
 
 ### Installation
 
@@ -12855,15 +12854,17 @@ Choose a starter template
 [3] saas
     Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more.
     Check out https://opensaas.sh/ for more details.
-▸ 1
+ ▸ 1
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
     cd MyFirstProject
     wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 - To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
@@ -12873,11 +12874,13 @@ $ wasp new MyFirstProject
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
-cd MyFirstProject
-wasp dev
+    cd MyFirstProject
+    wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 #### Project Commands
