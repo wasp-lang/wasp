@@ -71,6 +71,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp db seed` now type-checks your code like `wasp dev` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp dev` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
 - `wasp dev` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
+- `wasp dev` no longer stops when a prerendered page throws. The page shows Vite's error overlay instead. ([#5076](https://github.com/wasp-lang/wasp/pull/5076))
+- The local client URL is now valid when `client.baseDir` contains spaces or special characters. ([#5726](https://github.com/wasp-lang/wasp/pull/5726))
 
 ### 🔧 Small improvements
 
