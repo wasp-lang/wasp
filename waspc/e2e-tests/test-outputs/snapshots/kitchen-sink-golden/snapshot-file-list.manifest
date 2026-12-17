@@ -888,6 +888,8 @@ wasp-app/.wasp/out/user/src/features/operations/helpers.d.ts
 wasp-app/.wasp/out/user/src/features/operations/helpers.js
 wasp-app/.wasp/out/user/src/features/operations/helpers.test.d.ts
 wasp-app/.wasp/out/user/src/features/operations/helpers.test.js
+wasp-app/.wasp/out/user/src/features/operations/mockQuerySerialization.test.d.ts
+wasp-app/.wasp/out/user/src/features/operations/mockQuerySerialization.test.js
 wasp-app/.wasp/out/user/src/features/operations/pages/SerializationPage.d.ts
 wasp-app/.wasp/out/user/src/features/operations/pages/SerializationPage.jsx
 wasp-app/.wasp/out/user/src/features/operations/pages/TaskDetailPage.d.ts
@@ -1048,6 +1050,7 @@ wasp-app/src/features/operations/components/Todo.tsx
 wasp-app/src/features/operations/getOldestTask.ts
 wasp-app/src/features/operations/helpers.test.ts
 wasp-app/src/features/operations/helpers.ts
+wasp-app/src/features/operations/mockQuerySerialization.test.ts
 wasp-app/src/features/operations/operations.wasp.ts
 wasp-app/src/features/operations/pages/SerializationPage.tsx
 wasp-app/src/features/operations/pages/TaskDetailPage.tsx
