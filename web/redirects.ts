@@ -48,6 +48,8 @@ const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),
   permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
   permanent("/docs/guides/crud",                        "/docs/features/data/crud"),
+  // We stopped maintaining the Heroku guide, 0.25 is the last version that has it.
+  permanent("/docs/guides/deployment/cloud-providers/heroku", "/docs/0.25/guides/deployment/cloud-providers/heroku"),
   permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
   permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
   permanent("/docs/guides/testing",                     "/docs/advanced/testing"),
