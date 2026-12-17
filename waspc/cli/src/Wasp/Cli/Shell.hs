@@ -120,30 +120,30 @@ getOutputHandle shell Stdout = shell.output
 getOutputHandle shell Stderr = shell.errorOutput
 
 -- | A shell with a person at it. We can show them something and ask them for
--- an answer.
-newtype InteractiveTerminal = InteractiveTerminal Shell
+-- an answer, on the output it was made for.
+data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
-getInteractiveTerminal shell
-  | shell.outputCapabilities.canPrompt = Just $ InteractiveTerminal shell
+getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
+getInteractiveTerminal shell outputStream
+  | (getCapabilities shell outputStream).canPrompt = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell) line = write shell Stdout . T.pack $ line <> "\n"
+displayLine (InteractiveTerminal shell outputStream) line = write shell outputStream . T.pack $ line <> "\n"
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
 ask :: InteractiveTerminal -> String -> IO String
-ask (InteractiveTerminal shell) text = do
-  write shell Stdout $ T.pack text
+ask (InteractiveTerminal shell outputStream) text = do
+  write shell outputStream $ T.pack text
   readLine shell
 
 -- | Whether the styles of a text shown to the person are visible.
 showsTerminalStyles :: InteractiveTerminal -> Bool
-showsTerminalStyles (InteractiveTerminal shell) = showsStyles shell Stdout
+showsTerminalStyles (InteractiveTerminal shell outputStream) = showsStyles shell outputStream
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
