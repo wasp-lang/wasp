@@ -131,7 +131,9 @@ getInteractiveTerminal shell
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell) = writeLine shell Stdout
+displayLine (InteractiveTerminal shell) line =
+  -- Explicit flush ensures prompt messages are printed immediately on all systems.
+  write shell Stdout . T.pack $ line ++ "\n"
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
