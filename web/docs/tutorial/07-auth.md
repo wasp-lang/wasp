@@ -206,7 +206,7 @@ export default app({
 
 Now that auth is required for this page, unauthenticated users will be redirected to `/login`, as we specified with `auth.onAuthFailedRedirectTo`.
 
-Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as prop.
+Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as a prop.
 
 <TutorialAction id="main-page-add-auth" action="APPLY_PATCH">
 

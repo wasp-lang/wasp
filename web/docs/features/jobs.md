@@ -179,7 +179,7 @@ The `PgBoss` executor in Wasp does not (yet) support independent, horizontal sca
 
 If you need to customize the creation of the `PgBoss` instance, you can set an environment variable called `PG_BOSS_NEW_OPTIONS` to a stringified JSON object containing the initialization parameters. See the [pg-boss documentation](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions).
 
-Please note that setting `PG_BOSS_NEW_OPTIONS` environment variable overwrites all Wasp defaults, so you must include the `connectionString` parameter inside it as well.
+Please note that setting the `PG_BOSS_NEW_OPTIONS` environment variable overwrites all Wasp defaults, so you must include the `connectionString` parameter inside it as well.
 
 For example, to set the connection string and change the job archival and deletion settings, you can set the environment variable like this:
 
