@@ -1,0 +1,149 @@
+---
+title: "Incident report: account takeover vulnerabilities in Wasp auth and automatic CRUD"
+authors: [cprecioso]
+image: /img/blog/2026-12-17-auth-security-incident/security-incident.png
+tags: [security, auth, crud, wasp]
+keywords:
+  [
+    "wasp security vulnerability",
+    "wasp account takeover",
+    "GHSA-xpfx-m9jf-3jp6",
+    "GHSA-jrgr-h4w3-5jx5",
+    "wasp email social login vulnerability",
+    "wasp automatic crud vulnerability",
+    "prisma nested writes security",
+    "jwt token confusion",
+    "prisma undefined where clause",
+    "wasp 0.26.2",
+    "wasp security update",
+  ]
+description: "Wasp fixed two account takeover vulnerabilities in social login and automatic CRUD. Check whether your app was exposed, which version to deploy, and what to look for in your logs."
+---
+
+On December 14, 2026, we released fixes for two vulnerabilities in Wasp that let an attacker log in as another user of your app. One affects apps that use both email and social login, and the other affects some apps that use automatic CRUD. We know the first one has been exploited in production apps, so please treat this as urgent.
+
+{/* truncate */}
+
+## TL;DR
+
+- **[Account takeover through unbound JWTs](#account-takeover-through-unbound-jwts)** (critical, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6)). You're affected if you use Wasp 0.13 or newer and have both email and a social login method enabled.
+- **[Session forgery via nested writes in automatic CRUD](#session-forgery-via-nested-writes-in-automatic-crud)** (high, [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)). You may be affected if you use automatic CRUD on Wasp 0.11 or newer, even if your app doesn't use auth. We're not aware of it being exploited.
+
+Each advisory lists the exact conditions.
+
+If your app could be affected, [update and redeploy](#update-to-a-patched-version) as soon as you can, then [log out affected users and check for signs of compromise](#after-you-redeploy). Updating doesn't end sessions an attacker already has, so don't skip the second step.
+
+If neither vulnerability applies to your app, you don't need to do anything.
+
+## Update to a patched version
+
+We've released hotfixes for older versions of Wasp. Follow the migration guide for your version, and if you're upgrading across several 0.x versions, follow each guide in order.
+
+| You use      | Patched version and migration guide                                    |
+| ------------ | ---------------------------------------------------------------------- |
+| 0.11 to 0.16 | [0.16.9](/docs/0.16/migration-guide#updating-to-0-16-9)                |
+| 0.17 to 0.20 | [0.20.3](/docs/0.20/migration-guide#updating-to-0-20-3)                |
+| 0.21         | [0.21.2](/docs/0.21/migration-guide#updating-to-0-21-2)                |
+| 0.22         | [0.22.1](/docs/0.22/migration-guide#updating-to-0-22-1)                |
+| 0.23         | [0.23.1](/docs/0.23/migration-guide#updating-to-0-23-1)                |
+| 0.24         | [0.24.1](/docs/0.24/migration-guide#updating-to-0-24-1)                |
+| 0.25         | [0.25.1](/docs/0.25/migration-guide#updating-to-0-25-1)                |
+| 0.26         | [0.26.2](https://wasp.sh/docs/0.26/migration-guide#updating-to-0-26-2) |
+
+Update Wasp everywhere you build your app, including CI. If your app pins an exact version, update that too. Both bugs are in the code Wasp generates, so **rebuild and redeploy your app** for the fixes to take effect.
+
+- **Automatic CRUD has a [breaking change](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).** The default `create` and `update` operations no longer accept nested writes to related records.
+- **Pending email verification and password reset links stop working.** Users will need to request new links.
+
+If you can't update right away, each advisory has a workaround you can deploy in the meantime. See the [unbound JWT advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and the [automatic CRUD advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+### After you redeploy {#after-you-redeploy}
+
+Neither the patch nor the workaround ends sessions an attacker already has. **Once the fix is live, log out the affected users right away:**
+
+- For the [unbound JWT vulnerability](#account-takeover-through-unbound-jwts), you only need to [log out the first account the database returned](/docs/guides/security/responding-to-an-incident#log-out-specific-users). [The advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) explains how to find it, and what to do if you've deleted users.
+- If [automatic CRUD](#session-forgery-via-nested-writes-in-automatic-crud) exposed your auth tables, through `User` or an entity linked to it, [log everyone out](/docs/guides/security/responding-to-an-incident#log-out-all-users).
+
+Then follow the rest of the steps in each advisory that affects your app, together with our new guide to [responding to a security incident](/docs/guides/security/responding-to-an-incident). The guide walks you through saving evidence from your [production database](/docs/guides/deployment/database/connect-to-production) and logs, finding what the attacker reached, and cleaning up. The section on each vulnerability below summarizes what to look for.
+
+## Account takeover through unbound JWTs
+
+All an attacker needed was an email address they controlled. They didn't need an account in your app or anything from the victim. They couldn't choose whose account they'd get, but it usually belonged to the first person who signed up, often the app's owner or an admin.
+
+For the full details, see the advisory: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6).
+
+### What went wrong
+
+Wasp used the same `JWT_SECRET` to sign email verification tokens, password reset tokens, and social login codes. We didn't mark what each of the tokens was for. At the last step of social login, Wasp checked only the signature and expiration. An email token passed both checks even though it wasn't intended for that flow.
+
+It then looked up the user by the token's `id`. Email tokens contain an email address instead of an `id`, so the query was effectively:
+
+```ts
+prisma.auth.findFirst({ where: { id: undefined } });
+```
+
+Prisma [ignores filters set to `undefined`](https://www.prisma.io/docs/orm/v6/prisma-client/special-fields-and-types/null-and-undefined), so instead of finding nothing, the query returned the first `Auth` row in the database, and Wasp created a session for that user. The query didn't specify an order, so PostgreSQL returned the rows in the order they're stored, which usually puts the oldest account first. Unless you've deleted users since then, running the same query now returns the same account.
+
+### The fix
+
+We now bind each token to its purpose, so a token from an email no longer works as a social login code, and we reject social login codes without an ID.
+
+### What to look for
+
+Review what the first account did recently. If it was an admin, look for new users and admins, permission changes, and data exports.
+
+These logins didn't trigger your `onBeforeLogin` or `onAfterLogin` hooks, so you'll have to find them in your server logs. A legitimate social login makes a `POST /auth/exchange-code` request right after a `GET /auth/<provider>/callback` from the same client. A successful `POST /auth/exchange-code` without that callback is suspicious, especially if it comes shortly after a `POST /auth/email/signup` or `POST /auth/email/request-password-reset`.
+
+## Session forgery via nested writes in automatic CRUD
+
+In apps with auth, an attacker had to be logged in, unless you declared the operation with `isPublic: true`. We're not aware of this vulnerability being exploited in the wild yet.
+
+For the full details, see the advisory: [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+
+### What went wrong
+
+The default `create` and `update` operations in [automatic CRUD](/docs/0.26/features/data/crud) passed client input straight to Prisma's `data` argument. Prisma supports [nested writes](https://www.prisma.io/docs/orm/v6/prisma-client/queries/relation-queries#nested-writes). For example, a request to edit a `Task` could also change its related `User` and any records linked to that user.
+
+Since Wasp 0.12.0, your `User` entity has been related to Wasp's auth tables. Through those relations, an attacker could create a session for any user, add a login method to an existing account, or create new users without running your signup hooks.
+
+### The fix
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys. They return a `400` error for relation fields or unknown fields.
+
+The patch doesn't change your own operations or CRUD overrides. If they pass client input straight to Prisma (`data: args` or `data: { ...args }`), they have the same problem. Check the caller's permissions and explicitly pick the fields they can write.
+
+### What to look for
+
+If your CRUD entities exposed your auth tables, [check for added or changed login identities](/docs/guides/security/responding-to-an-incident#login-identities). Even after you log everyone out, an attacker can still use a login method they added.
+
+Compare new accounts with your signup records, starting with admins. An attacker could set the email verification flag without verifying the address, so don't rely on it.
+
+If you find a user or login identity without a matching signup, look in your logs for `POST /crud/<name>/create` or `POST /crud/<name>/update` requests around the time it appeared.
+
+Even if your app doesn't use auth, compare the records related to your CRUD entity with a backup from before the attack, and look for unexpected edits, deletions, or changes of ownership. The [advisory](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) has the full checklist.
+
+## Timeline
+
+- 2026-09-18: [@zer0d4y5](https://github.com/zer0d4y5) reported the unbound JWT vulnerability through a GitHub Security Advisory. We didn't receive a notification and missed the report.
+- 2026-12-09: [@DaWe35](https://github.com/DaWe35) reported the same vulnerability, told us they'd been attacked through it, and pinged us on Discord. We started working on a fix and a response plan.
+- 2026-12-10: While investigating further with the help of LLMs, we found the automatic CRUD vulnerability. We prepared workarounds for apps that couldn't update yet, and privately sent a first notice with them to the Wasp users we're in touch with.
+- 2026-12-11: We requested CVE IDs for both vulnerabilities and started backporting the fixes to older Wasp versions.
+- 2026-12-12: We posted a notice and the workarounds on our Discord server.
+- 2026-12-14: We released the [patched versions](#update-to-a-patched-version), merged the fixes into `main`, and announced them through `wasp news`.
+- 2026-12-17: We published the GitHub advisories and this post, then announced them on social media.
+
+## What's next
+
+We'll update this post once the vulnerabilities get their CVE IDs. Beyond that, we'll:
+
+- Do a postmortem of this incident.
+- Make sure that reports filed through GitHub Security Advisories reach us.
+- Invest in LLM-assisted pipelines to find and fix vulnerabilities in Wasp.
+
+If you need help updating your app, ask us on [Discord](https://discord.gg/rzdnErX).
+
+If you find a vulnerability in Wasp, please follow our [security policy](https://github.com/wasp-lang/wasp/security/policy) to report it.
+
+## Credits
+
+Thanks to [@zer0d4y5](https://github.com/zer0d4y5) and [@DaWe35](https://github.com/DaWe35) for reporting the unbound JWT vulnerability.
