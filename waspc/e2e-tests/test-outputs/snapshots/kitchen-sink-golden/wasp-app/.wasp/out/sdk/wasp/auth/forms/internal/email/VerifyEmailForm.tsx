@@ -1,7 +1,7 @@
 import { useAuthContext } from '@wasp/auth/browser'
 import { useLocation } from 'react-router'
 import { verifyEmail } from '../../../email/actions/verifyEmail.js'
-import { Message, useEffectOnce, getAuthErrorMessage } from '@wasp/sdk/browser'
+import { Message, useEffectOnce, getAuthErrorMessage } from '@wasp/sdk-core/browser'
 
 // PRIVATE API
 export const VerifyEmailForm = () => {

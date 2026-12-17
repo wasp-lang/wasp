@@ -1,1 +1,1 @@
-export { defineEnvValidationSchema } from '@wasp/sdk'
+export { defineEnvValidationSchema } from '@wasp/sdk-core'
