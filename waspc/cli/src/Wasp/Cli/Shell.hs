@@ -12,8 +12,10 @@ module Wasp.Cli.Shell
     writeErrorLine,
     writeOutput,
     writeErrorOutput,
-    writeOutputExactly,
-    getCapabilities,
+    InteractiveTerminal,
+    getInteractiveTerminal,
+    canStyle,
+    canStylePrompts,
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
@@ -31,7 +33,7 @@ import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTermi
 import System.IO.Error (isEOFError)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Util (checkIfOnCi)
-import Wasp.Util.TextStyle qualified as TextStyle
+import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
@@ -72,36 +74,38 @@ getSurroundings inputHandle outputHandle errorOutputHandle = do
   noColor <- lookupEnv "NO_COLOR"
   return Surroundings {isInputTerminal, isOutputTerminal, isErrorOutputTerminal, isOnCi, terminalType, noColor}
 
-getCapabilities :: Shell -> Capabilities
-getCapabilities shell = shell.capabilities
+-- | Whether the styles of a text written to the given stream would be shown.
+canStyle :: Shell -> OutputStream -> Bool
+canStyle shell Stdout = shell.capabilities.canStyleOutput
+canStyle shell Stderr = shell.capabilities.canStyleErrorOutput
 
 writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output . dropStylesUnless shell.capabilities.canStyleOutput
+writeLine shell = hPutStrLn shell.output
 
 writeErrorLine :: Shell -> String -> IO ()
-writeErrorLine shell = hPutStrLn shell.errorOutput . dropStylesUnless shell.capabilities.canStyleErrorOutput
+writeErrorLine shell = hPutStrLn shell.errorOutput
 
 writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output . dropTextStylesUnless shell.capabilities.canStyleOutput
+writeOutput shell = writeAndFlush shell.output
 
 writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput . dropTextStylesUnless shell.capabilities.canStyleErrorOutput
-
--- | Unlike the other functions that write, this one keeps the text as it is,
--- whatever the output can show.
-writeOutputExactly :: Shell -> T.Text -> IO ()
-writeOutputExactly shell = writeAndFlush shell.output
+writeErrorOutput shell = writeAndFlush shell.errorOutput
 
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
--- | The call sites mark parts of their text with styles (e.g. code), whatever
--- the output is. This drops the styles when the output can't show them.
-dropStylesUnless :: Bool -> String -> String
-dropStylesUnless canOutputShowStyles = if canOutputShowStyles then id else TextStyle.stripStyles
+newtype InteractiveTerminal = InteractiveTerminal Shell
 
-dropTextStylesUnless :: Bool -> T.Text -> T.Text
-dropTextStylesUnless canOutputShowStyles = if canOutputShowStyles then id else T.pack . TextStyle.stripStyles . T.unpack
+-- This is the only way to get an interactive terminal.
+-- The caller can decide what to do if they can't get one: fail with a way to
+-- pass the answers as arguments, skip the question, etc.
+getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
+getInteractiveTerminal shell
+  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
+  | otherwise = Nothing
+
+canStylePrompts :: InteractiveTerminal -> Bool
+canStylePrompts (InteractiveTerminal shell) = canStyle shell Stdout
 
 isOutputATerminal :: Shell -> IO Bool
 isOutputATerminal shell = hIsTerminalDevice shell.output
@@ -117,13 +121,13 @@ data PromptInputEnded = PromptInputEnded
 instance E.Exception PromptInputEnded
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: Shell -> String -> IO ()
-putStrFlush shell msg = do
-  hPutStr shell.output $ dropStylesUnless shell.capabilities.canStyleOutput msg
+putStrFlush :: InteractiveTerminal -> String -> IO ()
+putStrFlush (InteractiveTerminal shell) msg = do
+  hPutStr shell.output msg
   hFlush shell.output
 
-readLine :: Shell -> IO String
-readLine shell =
+readLine :: InteractiveTerminal -> IO String
+readLine (InteractiveTerminal shell) =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

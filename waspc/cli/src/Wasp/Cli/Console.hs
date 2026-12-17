@@ -13,6 +13,7 @@ import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Everything the CLI uses to talk to the user.
 data Console = Console
@@ -33,15 +34,20 @@ newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
     { reporter = makeTerminalReporter shell messageStream,
-      writeRawOutput = writeRawOutputToShell shell,
-      writeData = Shell.writeOutputExactly shell . T.pack,
-      prompter = makeTerminalPrompter shell,
+      writeRawOutput = makeWriteRawOutput shell,
+      writeData = Shell.writeOutput shell . T.pack,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
       checkIfOutputIsAttended = isMessageOutputATerminal
     }
   where
     isMessageOutputATerminal = case messageStream of
       Stdout -> Shell.isOutputATerminal shell
       Stderr -> Shell.isErrorOutputATerminal shell
+
+makeWriteRawOutput :: Shell -> WriteOutput
+makeWriteRawOutput shell outputStream
+  | Shell.canStyle shell outputStream = writeRawOutputToShell shell outputStream
+  | otherwise = writeRawOutputToShell shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
 
 writeRawOutputToShell :: Shell -> WriteOutput
 writeRawOutputToShell shell Stdout = Shell.writeOutput shell

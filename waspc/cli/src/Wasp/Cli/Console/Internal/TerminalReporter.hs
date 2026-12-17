@@ -11,8 +11,9 @@ import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalReporter :: Shell -> OutputStream -> Reporter
-makeTerminalReporter shell messageStream = Reporter {send = writeTerminalLine . renderMessage}
+makeTerminalReporter shell messageStream = Reporter {send = writeTerminalLine . TextStyle.stripStylesUnless canStyleMessages . renderMessage}
   where
+    canStyleMessages = Shell.canStyle shell messageStream
     writeTerminalLine = case messageStream of
       Stdout -> Shell.writeLine shell
       Stderr -> Shell.writeErrorLine shell
