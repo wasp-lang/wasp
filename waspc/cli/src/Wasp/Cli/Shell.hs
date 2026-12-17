@@ -8,16 +8,15 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
+    Output,
+    getOutput,
     writeLine,
-    writeErrorLine,
-    writeOutput,
-    writeErrorOutput,
+    write,
+    isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    isOutputATerminal,
-    isErrorOutputATerminal,
+    getPromptOutput,
     PromptInputEnded (..),
-    putStrFlush,
     readLine,
   )
 where
@@ -26,9 +25,10 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..))
+import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
@@ -57,20 +57,22 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
         capabilities = Capabilities {canPrompt = isInputTerminal}
       }
 
-writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output
+-- | One of the two places a shell writes to.
+newtype Output = Output Handle
 
-writeErrorLine :: Shell -> String -> IO ()
-writeErrorLine shell = hPutStrLn shell.errorOutput
+getOutput :: Shell -> OutputStream -> Output
+getOutput shell Stdout = Output shell.output
+getOutput shell Stderr = Output shell.errorOutput
 
-writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output
+writeLine :: Output -> String -> IO ()
+writeLine (Output handle) = hPutStrLn handle
 
-writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
+write :: Output -> T.Text -> IO ()
+write (Output handle) text = T.IO.hPutStr handle text >> hFlush handle
 
-writeAndFlush :: Handle -> T.Text -> IO ()
-writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
+isTerminal :: Output -> IO Bool
+isTerminal (Output handle) = hIsTerminalDevice handle
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -82,11 +84,8 @@ getInteractiveTerminal shell
   | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-isOutputATerminal :: Shell -> IO Bool
-isOutputATerminal shell = hIsTerminalDevice shell.output
-
-isErrorOutputATerminal :: Shell -> IO Bool
-isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
+getPromptOutput :: InteractiveTerminal -> Output
+getPromptOutput (InteractiveTerminal shell) = getOutput shell Stdout
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -94,12 +93,6 @@ data PromptInputEnded = PromptInputEnded
   deriving (Show)
 
 instance E.Exception PromptInputEnded
-
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: InteractiveTerminal -> String -> IO ()
-putStrFlush (InteractiveTerminal shell) msg = do
-  hPutStr shell.output msg
-  hFlush shell.output
 
 readLine :: InteractiveTerminal -> IO String
 readLine (InteractiveTerminal shell) =

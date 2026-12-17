@@ -27,16 +27,13 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter = makeTerminalReporter shell messageStream,
+    { reporter = makeTerminalReporter messageOutput,
       writeRawOutput = writeRawOutputToShell shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
-      checkIfOutputIsAttended = isMessageOutputATerminal
+      checkIfOutputIsAttended = Shell.isTerminal messageOutput
     }
   where
-    isMessageOutputATerminal = case messageStream of
-      Stdout -> Shell.isOutputATerminal shell
-      Stderr -> Shell.isErrorOutputATerminal shell
+    messageOutput = Shell.getOutput shell messageStream
 
 writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell Stdout = Shell.writeOutput shell
-writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell
+writeRawOutputToShell shell = Shell.write . Shell.getOutput shell
