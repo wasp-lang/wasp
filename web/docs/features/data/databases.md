@@ -74,7 +74,7 @@ If you are using SQLite, you don't need to do anything special to connect to the
 
 If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
-1. For managed experience, let Wasp spin up a ready-to-go development database for you.
+1. For a managed experience, let Wasp spin up a ready-to-go development database for you.
 2. For more control, you can specify a database URL and connect to an existing database that you provisioned yourself.
 
 #### Using the Dev Database provided by Wasp

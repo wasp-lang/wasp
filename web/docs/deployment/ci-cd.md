@@ -10,13 +10,13 @@ Setting up a CI/CD pipeline is an optional but highly recommended part of deploy
 
 **Continuous Integration (CI)** involves verifying/testing code changes through an automated process whenever code is pushed to the repository. This helps us catch bugs early and make sure that our app works.
 
-**Continuous Deployment (CD)** refers to the automatic deployment of code changes to the production environment. This is commonly know as "push to deploy" and frees developers from having to manually deploy code changes.
+**Continuous Deployment (CD)** refers to the automatic deployment of code changes to the production environment. This is commonly known as "push to deploy" and frees developers from having to manually deploy code changes.
 
 ## Running tests in CI
 
 ### End to end tests
 
-End to end (e2e) tests simulate real user using your app and you can test different scenarios like login, adding items to cart, etc. Writing end to end tests frees you from
+End to end (e2e) tests simulate a real user using your app and you can test different scenarios like login, adding items to cart, etc. Writing end to end tests frees you from
 manually testing your app after every change.
 
 **To run e2e tests with Wasp in the CI**, you'll need to:
@@ -27,7 +27,7 @@ manually testing your app after every change.
 
 #### Example app
 
-We'll show you how to run end-to-end tests in CI using the [Github Actions](https://github.com/features/actions) as our CI and the [Playwright](https://playwright.dev/) as our e2e testing framework.
+We'll show you how to run end-to-end tests in CI using [Github Actions](https://github.com/features/actions) as our CI and [Playwright](https://playwright.dev/) as our e2e testing framework.
 
 1. Check our example app and its e2e tests in the [e2e-tests](https://github.com/wasp-lang/e2e-test-example/tree/main/e2e-tests) directory.
 
@@ -131,7 +131,7 @@ Let's go through the [deploy.yml](../guides/deployment/self-hosted/coolify.md#st
 
 ### Static build of the client
 
-Wasp's client app is a single page application (SPA) which you build into static HTML, CSS, and JS files that you can upload to any hosting provider that supports serving static files. This means that for the client app, you don't need to use Docker images if don't want to. It's usually cheaper to host static files than to host Docker images.
+Wasp's client app is a single page application (SPA) which you build into static HTML, CSS, and JS files that you can upload to any hosting provider that supports serving static files. This means that for the client app, you don't need to use Docker images if you don't want to. It's usually cheaper to host static files than to host Docker images.
 
 **To deploy the client app as static files**, you'll need to:
 
