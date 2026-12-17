@@ -5,7 +5,7 @@ export function assertHasWaspCommand(
   assertHasCommand(componentName, command);
   if (!isWaspCommand(command)) {
     throw new Error(
-      `${componentName} got a command that doesn't run \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand instead.`,
+      `${componentName} got a command with no line that starts with \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand for an npm command, or plain code to keep a command like \`cd app && wasp dev\` as it is.`,
     );
   }
 }
