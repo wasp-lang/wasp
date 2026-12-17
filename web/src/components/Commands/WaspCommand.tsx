@@ -1,9 +1,9 @@
 import { type ReactNode } from "react";
-import { assertHasWaspCommand, getCommandFromChildren } from "./commandProps";
+import { assertHasWaspCommand, getCommandFromChildren } from "./command";
 import PackageManagerCommand from "./PackageManagerCommand";
 
 /**
- * Gets the command either as a prop or as children, written as you'd run it
+ * Takes the command either as a param or as children, written as you'd run it
  * with the global Wasp CLI and npm, e.g. `wasp dev`.
  */
 export type WaspCommandProps =

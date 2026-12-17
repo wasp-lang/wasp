@@ -3,7 +3,7 @@ import {
   assertHasCommand,
   assertHasWaspCommand,
   getCommandFromChildren,
-} from "./commandProps";
+} from "./command";
 
 describe("getCommandFromChildren", () => {
   it("returns nothing when there are no children", () => {

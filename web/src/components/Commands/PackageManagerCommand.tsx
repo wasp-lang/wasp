@@ -1,8 +1,8 @@
 import CodeBlock from "@theme/CodeBlock";
 import { type ReactNode } from "react";
-import { assertHasCommand, getCommandFromChildren } from "./commandProps";
+import { assertHasCommand, getCommandFromChildren } from "./command";
 
-/** Gets the npm command either as a prop or as children. */
+/** Takes the npm command either as a param or as children. */
 export type PackageManagerCommandProps =
   | { npm: string; children?: never }
   | { npm?: never; children: string };
