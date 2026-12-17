@@ -2,9 +2,9 @@ import CodeBlock from "@theme/CodeBlock";
 import { type ReactNode } from "react";
 import { assertHasCommand } from "./command";
 
-/** Shows a package manager command as a code block. */
 // TODO(#2262): Show the command of the reader's package manager, once Wasp
 // works with more than npm.
+/** Shows a package manager command as a code block. */
 export default function PackageManagerCommand({
   npm,
 }: {

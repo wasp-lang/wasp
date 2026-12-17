@@ -2,9 +2,9 @@ import { type ReactNode } from "react";
 import { assertHasWaspCommand } from "./command";
 import PackageManagerCommand from "./PackageManagerCommand";
 
-/** Shows a Wasp command as a code block. */
 // TODO(#4434): Show the command the way the reader runs Wasp, through their
 // package manager or with the global Wasp CLI.
+/** Shows a Wasp command as a code block. */
 export default function WaspCommand({
   command,
 }: {
