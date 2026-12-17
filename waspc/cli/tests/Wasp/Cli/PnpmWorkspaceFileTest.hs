@@ -20,6 +20,10 @@ spec_removeTopLevelKey = do
       )
       `shouldBe` unlines ["allowBuilds:", "  prisma: true"]
 
+  it "drops a block whose list items are not indented" $ do
+    removeTopLevelKey "packages" (unlines ["packages:", "- packages/*", "- examples/*", "allowBuilds:", "  prisma: true"])
+      `shouldBe` unlines ["allowBuilds:", "  prisma: true"]
+
   it "drops a key whose value is on the same line" $ do
     removeTopLevelKey "minimumReleaseAge" (unlines ["minimumReleaseAge: 10080", "autoInstallPeers: true"])
       `shouldBe` unlines ["autoInstallPeers: true"]

@@ -23,7 +23,7 @@ specShowSubcommand =
 
 analyzeAppSpec :: Command InspectableAppSpec
 analyzeAppSpec = do
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   InWaspProject waspDir <- require
   WaspNpmPackageAvailable <- require
   InspectableAppSpec <$> analyze waspDir <*> liftIO getWaspCliNpmPackageVersion

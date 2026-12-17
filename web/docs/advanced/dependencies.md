@@ -67,7 +67,7 @@ To move an existing project to another package manager:
 
 Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. Your project gets them through `@wasp/wasp`, so your package manager installs them.
 
-To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, or the same command of your package manager, to see which version of a package is installed and what requires it.
+To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, `pnpm why <package>` or `bun why <package>` to see which version of a package is installed and what requires it.
 
 :::warning
 Wasp brings these packages as peer dependencies. With npm, don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`. With pnpm, keep `autoInstallPeers` on, which is its default.
@@ -144,7 +144,7 @@ The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on
 
 New Bun projects don't get this setting.
 
-If you need to install a recently published package, adjust the value in that file. With npm, you can also override it for one command by passing the flag directly:
+If you need to install a recently published package, adjust the value in your `.npmrc` or `pnpm-workspace.yaml`. With npm, you can also override it for one command by passing the flag directly:
 
 ```sh
 npm install some-package --min-release-age=0

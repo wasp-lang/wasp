@@ -65,7 +65,7 @@ compile = do
 -- along with the AppSpec it compiled.
 compileWithOptions :: CompileOptions -> Command ([CompileWarning], AS.AppSpec)
 compileWithOptions options = do
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   InWaspProject waspProjectDir <- require
 
   let outDir = waspProjectDir </> generatedAppDirInWaspProjectDir

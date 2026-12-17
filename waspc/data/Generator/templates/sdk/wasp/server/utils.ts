@@ -1,8 +1,8 @@
 {{={= =}=}}
 
-export { defineHandler, redirect } from '@wasp/sdk/node'
+export { defineHandler, redirect } from '@wasp/sdk-core/node'
 
-export { sleep } from '@wasp/sdk'
+export { sleep } from '@wasp/sdk-core'
 
 {=# isAuthEnabled =}
 import type { AuthUserData } from '../auth/user.js'

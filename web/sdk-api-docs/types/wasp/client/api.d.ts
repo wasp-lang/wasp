@@ -91,4 +91,4 @@ interface KyInstance {
  */
 export declare const api: KyInstance;
 
-export { handleApiError } from "@wasp/sdk/browser";
+export { handleApiError } from "@wasp/sdk-core/browser";

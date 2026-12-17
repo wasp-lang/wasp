@@ -10,7 +10,7 @@ export {
     useQuery,
     // PUBLIC API
     type OptimisticUpdateDefinition,
-} from '@wasp/sdk/browser'
+} from '@wasp/sdk-core/browser'
 
 export {
     // PUBLIC API
@@ -19,9 +19,9 @@ export {
     initializeQueryClient,
     // PRIVATE API (framework code)
     queryClientInitialized
-} from '@wasp/sdk/browser'
+} from '@wasp/sdk-core/browser'
 
 export type {
     // PUBLIC API
     QueryMetadata,
-} from '@wasp/sdk'
+} from '@wasp/sdk-core'

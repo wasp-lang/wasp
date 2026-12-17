@@ -49,7 +49,7 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   GeneratedAppIsDevelopment outDir <- require
   -- Testing the connection runs Prisma, so it requires Node.js and the
   -- project's package manager to be present.
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
 
   dbIsRunning <- liftIO $ isDbConnectionPossible <$> testDbConnection (ServerGenerator.makeEnvVars projectRunConfig) outDir
 

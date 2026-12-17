@@ -20,17 +20,18 @@ const require = createRequire(import.meta.url);
  * it throws rely on that.
  */
 export function waspSpecImportsPlugin(): Plugin {
-  const moduleUrlByImportSource: Record<string, string> = {
-    [PUBLIC_REF_HELPER_IMPORT_SOURCE]: getOwnModuleUrl("@wasp/spec"),
-    [INTERNAL_MAKE_REF_HELPER_IMPORT_SOURCE]: getOwnModuleUrl(
-      "@wasp/spec/internal",
-    ),
-  };
+  const moduleUrlByImportSource = new Map([
+    [PUBLIC_REF_HELPER_IMPORT_SOURCE, getOwnModuleUrl("@wasp/spec")],
+    [
+      INTERNAL_MAKE_REF_HELPER_IMPORT_SOURCE,
+      getOwnModuleUrl("@wasp/spec/internal"),
+    ],
+  ]);
 
   return {
     name: "wasp:spec-imports",
     resolveId(source) {
-      const moduleUrl = moduleUrlByImportSource[source];
+      const moduleUrl = moduleUrlByImportSource.get(source);
       return moduleUrl === undefined ? null : { id: moduleUrl, external: true };
     },
   };

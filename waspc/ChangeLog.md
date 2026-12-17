@@ -10,10 +10,10 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Removed the `wasp install` command. Run `npm install` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp deps` command. The packages Wasp uses are regular npm packages of your project now, so `npm ls` shows them. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- `wasp.overriddenDeps` no longer works. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
+- `wasp.overriddenDeps` no longer works. Use your package manager's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238), [#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Wasp projects no longer use npm workspaces. ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
-- `package.json` no longer lists the `wasp` dependency. `tsconfig.src.json` and `tsconfig.wasp.json` now extend `@wasp/wasp/tsconfig.paths.json` instead, and can't set `paths` of their own. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- `tsconfig.src.json` and `tsconfig.wasp.json` now need to extend `@wasp/wasp/tsconfig.paths.json`, which maps the `wasp/*` imports. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp projects now need to list the packages that optional features use in their own `package.json` (e.g. `pg-boss` for jobs). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - Wasp no longer runs `npm install` after compiling a project (no more double `npm install`). ([#5384](https://github.com/wasp-lang/wasp/pull/5384))
 - The Wasp Vite plugin is now imported from `@wasp/wasp/vite` (previously `wasp/client/vite`). ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
@@ -41,7 +41,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 ### 🎉 New Features
 
-- Wasp projects can now use pnpm or Bun instead of npm. `wasp new` sets the project up for the package manager that ran it (e.g. pnpm for `pnpm dlx @wasp/cli new`), or for the one from `--package-manager`. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- Wasp projects can now use pnpm or Bun instead of npm, and `wasp new` sets the project up for the package manager that ran it or the one from `--package-manager`. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
+- `tsconfig.src.json` can now set its own `paths` (e.g. an `@/*` alias), as long as they keep Wasp's `wasp/*` entry. ([#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - The server and the client now share one `HttpError` class, exported from `wasp/errors`. Client code can check for it with `instanceof`, and read the response's headers from its `response`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s status code is now available as `status`. `statusCode` still works, but is deprecated. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))

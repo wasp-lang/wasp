@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { IfAny, _Awaited, _Parameters, _ReturnType } from '@wasp/sdk'
+import type { IfAny, _Awaited, _Parameters, _ReturnType } from '@wasp/sdk-core'
 
 {=# isAuthEnabled =}
 import type { AuthUser } from '../../auth/user.js'

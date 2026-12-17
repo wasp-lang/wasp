@@ -14,13 +14,13 @@ import {
   type CliSubPackageAPI,
   type PlatformTarget,
 } from "./package-data.js";
-import { getRepoDevSubPackage } from "./repo-dev-sub-package.js";
+import { loadRepoDevSubPackage } from "./repo-dev-sub-package.js";
 
 export async function loadSubPackageForCurrentPlatform(): Promise<CliSubPackageAPI> {
   const packageData = await readPackageData();
   if (packageData === undefined) {
     debug("No CLI package data, so this is the Wasp repo's own @wasp/cli.");
-    return getRepoDevSubPackage(
+    return loadRepoDevSubPackage(
       path.dirname(fileURLToPath(import.meta.resolve("#/package.json"))),
     );
   }

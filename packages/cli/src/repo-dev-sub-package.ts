@@ -14,7 +14,9 @@ import type { CliSubPackageAPI } from "./package-data.js";
 const devPackagesDirInRepo = path.join("waspc", ".dev-packages");
 const devPackagesManifestFileName = "dev-packages.json";
 
-export function getRepoDevSubPackage(packageRootDir: string): CliSubPackageAPI {
+export function loadRepoDevSubPackage(
+  packageRootDir: string,
+): CliSubPackageAPI {
   // pnpm can put a copy of the package into `node_modules` at the repo root.
   const repoRootDir = findRepoRootDir(fs.realpathSync(packageRootDir));
   if (repoRootDir === undefined) {

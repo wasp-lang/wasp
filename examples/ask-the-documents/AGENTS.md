@@ -25,7 +25,7 @@ This project uses the Wasp framework.
 
 - Run `mise run build` before other Wasp commands in a fresh clone or worktree. The example is part of the repo's pnpm workspace, so this builds Wasp from source and installs the example's dependencies.
 - Set up `.env.server` and `.env.client` from the example files or the project README.
-- Run `pnpm run wasp db migrate-dev --db-image pgvector/pgvector:pg18`. Pass `--db-image pgvector/pgvector:pg18` to the other commands that automatically start the development database too, e.g. `npm run dev -- --db-image pgvector/pgvector:pg18`.
+- Run `pnpm run wasp db migrate-dev --db-image pgvector/pgvector:pg18`. Pass `--db-image pgvector/pgvector:pg18` to the other commands that automatically start the development database too, e.g. `pnpm run dev --db-image pgvector/pgvector:pg18`.
 
 ### Verification
 

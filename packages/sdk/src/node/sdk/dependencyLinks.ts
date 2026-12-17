@@ -3,9 +3,9 @@ import * as path from "node:path";
 
 /*
 The generated code in `.wasp/out` imports packages like `express` or
-`@wasp/sdk` by their names. Node, TypeScript and the bundlers find a package
-by walking up the directory tree and looking into each `node_modules` on the
-way.
+`@wasp/sdk-core` by their names. Node, TypeScript and the bundlers find a
+package by walking up the directory tree and looking into each `node_modules`
+on the way.
 
 That walk only reaches the project's `node_modules`, and what is in there
 depends on the package manager. npm puts every installed package there. pnpm
@@ -90,27 +90,9 @@ export function linkWaspDependencies({
   syncLinks(linksDir, links);
 }
 
-function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
-  return Object.keys(packageJson.peerDependencies ?? {}).filter(
-    (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
-  );
-}
-
-function getDependencyNames(packageJson: PackageJson): string[] {
-  return [
-    ...Object.keys(packageJson.dependencies ?? {}),
-    ...Object.keys(packageJson.peerDependencies ?? {}),
-  ];
-}
-
 /**
  * Whether the import is of a package that Wasp linked into the generated app
  * dir, e.g. `zod/v4`.
- *
- * Bundlers use this to leave such imports for Node to resolve when the code
- * runs. A package's path doesn't tell them that: a package manager can keep a
- * package outside of any `node_modules`, e.g. a package of the project's own
- * workspace.
  */
 export function isWaspDependencyImport(
   generatedAppDir: string,
@@ -127,7 +109,8 @@ export function isWaspDependencyImport(
 
 /**
  * The name of the package that the import is of, e.g. `@wasp/auth` for
- * `@wasp/auth/browser`. `undefined` when it imports a file by its path.
+ * `@wasp/auth/browser`. `undefined` when it imports a file by its path, or
+ * names only a scope.
  */
 export function getImportedPackageName(
   importSpecifier: string,
@@ -136,9 +119,25 @@ export function getImportedPackageName(
     return undefined;
   }
   const [scopeOrName, nameInScope] = importSpecifier.split("/");
-  return importSpecifier.startsWith("@")
-    ? `${scopeOrName}/${nameInScope}`
-    : scopeOrName;
+  if (!importSpecifier.startsWith("@")) {
+    return scopeOrName;
+  }
+  return nameInScope === undefined
+    ? undefined
+    : `${scopeOrName}/${nameInScope}`;
+}
+
+function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
+  return Object.keys(packageJson.peerDependencies ?? {}).filter(
+    (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
+  );
+}
+
+function getDependencyNames(packageJson: PackageJson): string[] {
+  return [
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...Object.keys(packageJson.peerDependencies ?? {}),
+  ];
 }
 
 /**

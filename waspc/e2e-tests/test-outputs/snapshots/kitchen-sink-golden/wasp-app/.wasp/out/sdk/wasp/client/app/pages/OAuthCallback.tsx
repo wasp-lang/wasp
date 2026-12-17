@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from "../../auth";
-import { api } from "../../../api";
+import { api } from "../../api";
 import {
   FullPageWrapper,
   reportClientError,
@@ -9,7 +9,7 @@ import {
   MessageError,
   MessageLoading,
   useEffectOnce,
-} from "@wasp/sdk/browser";
+} from "@wasp/sdk-core/browser";
 
 const oAuthCallbackWrapperClassName = "wasp-oauth-callback-wrapper";
 

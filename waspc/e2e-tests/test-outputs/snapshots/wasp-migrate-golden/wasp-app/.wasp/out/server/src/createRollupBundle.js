@@ -1,11 +1,11 @@
 import resolve from "@rollup/plugin-node-resolve";
-import { isWaspDependencyImport } from "@wasp/sdk/node/sdk";
+import { importAliases } from "@wasp/sdk/node/sdk";
 import path from "node:path";
 import esbuild from "rollup-plugin-esbuild";
-import { sdkImports } from "./plugins/sdkImports.js";
 import { virtualUserModules } from "./plugins/virtualUserModules.js";
 
-const generatedAppDir = path.resolve(import.meta.dirname, "..", "..");
+const serverDir = path.resolve(import.meta.dirname, "..");
+const srcTsConfigFile = path.resolve(serverDir, "../../../tsconfig.src.json");
 
 /**
  * @param {string} inputFilePath
@@ -21,7 +21,10 @@ export function createRollupBundle(inputFilePath, outputFilePath) {
       sourcemap: true,
     },
     plugins: [
-      sdkImports(),
+      // The SDK's files end up in the bundle, because its relative imports
+      // have no file extensions, so only a bundler can resolve them (see
+      // https://github.com/wasp-lang/wasp/issues/2492).
+      importAliases(srcTsConfigFile),
       virtualUserModules(),
       // We added `".ts"` to the default `extensions` array value
       // (default is `[".mjs", ".js", ".json", ".node"]`).
@@ -33,10 +36,9 @@ export function createRollupBundle(inputFilePath, outputFilePath) {
       }),
     ],
     // We don't want to bundle any of the node_module deps because we want to
-    // keep them as external dependencies.
+    // keep them as external dependencies. Rollup asks about an import before
+    // and after it resolves it, and only the resolved path says where it is.
     external: (source, _importer, isResolved) =>
-      isResolved
-        ? /node_modules/.test(source)
-        : isWaspDependencyImport(generatedAppDir, source),
+      isResolved && /node_modules/.test(source),
   }
 }

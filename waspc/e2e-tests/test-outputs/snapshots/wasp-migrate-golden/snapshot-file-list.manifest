@@ -8,7 +8,7 @@ wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/migrations/no-date-foo/migration.sql
 wasp-app/.wasp/out/db/schema.prisma
 wasp-app/.wasp/out/db/schema.prisma.wasp-last-db-concurrence-checksum
-wasp-app/.wasp/out/sdk/wasp/api/index.ts
+wasp-app/.wasp/out/sdk/wasp/client/api/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/app/components/WaspApp.tsx
 wasp-app/.wasp/out/sdk/wasp/client/app/index.tsx
 wasp-app/.wasp/out/sdk/wasp/client/app/layout.tsx
@@ -32,10 +32,10 @@ wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/routes.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/prisma.ts
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts.map
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.js
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.js
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.jsx
@@ -242,7 +242,6 @@ wasp-app/.wasp/out/server/src/createRollupBundle.js
 wasp-app/.wasp/out/server/src/middleware/globalMiddleware.ts
 wasp-app/.wasp/out/server/src/middleware/index.ts
 wasp-app/.wasp/out/server/src/middleware/operations.ts
-wasp-app/.wasp/out/server/src/plugins/sdkImports.js
 wasp-app/.wasp/out/server/src/plugins/virtualUserModules.js
 wasp-app/.wasp/out/server/src/routes/index.js
 wasp-app/.wasp/out/server/src/routes/operations/index.js
@@ -250,7 +249,6 @@ wasp-app/.wasp/out/server/src/server.ts
 wasp-app/.wasp/out/server/src/uncaughtErrors.ts
 wasp-app/.wasp/out/server/src/views/wrong-port.ts
 wasp-app/.wasp/out/server/tsconfig.json
-wasp-app/.wasp/out/tsconfig.paths.json
 wasp-app/.wasp/out/types/app/sdk/register.ts
 wasp-app/.wasp/out/types/spec/register.ts
 wasp-app/.wasp/out/user/.wasp/out/types/app/sdk/register.d.ts

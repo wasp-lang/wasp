@@ -1,7 +1,7 @@
 ---
 title: "Shadcn in a Wasp app: Vite setup and components"
 sidebar_label: Shadcn
-description: "Set up Shadcn in a Wasp project: add Tailwind CSS, set the @ alias only for shadcn init, then add components and fix their utils import."
+description: "Set up Shadcn in a Wasp project: add Tailwind CSS, set up the @ alias, run shadcn init, then add components."
 comments: true
 ---
 
@@ -9,28 +9,42 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 # Shadcn
 
-<LastCheckedWithVersionsNotice versions={{ Wasp: "0.27", Shadcn: new Date("2026-11-04") }} />
+<LastCheckedWithVersionsNotice versions={{ Wasp: "0.27", Shadcn: new Date("2026-12-16") }} />
 
 ## Setting up Shadcn in a Wasp project
 
 We'll be loosely following [the Vite instructions for Shadcn](https://ui.shadcn.com/docs/installation/vite) since Wasp is using Vite + React. Some of the steps don't apply, so we've adjusted them accordingly.
 
-You won't be able to use the `@` alias setup since it's not currently supported by Wasp. Because of this you'll need to adjust some imports when we generate components, but it should be fairly straightforward to do.
-
 ### 1. Add Tailwind CSS
 
 If you haven't added Tailwind CSS to your Wasp project yet, follow the instructions in the [Tailwind CSS guide](./tailwind.md) first.
 
-### 2. Temporarily set up the `@` alias
+### 2. Set up the `@` alias
 
-We need to temporarily setup the `@` alias to pass Shadcn's "Preflight checks". We'll remove it later.
+Shadcn components import each other through the `@` alias (e.g. `@/components/ui/button`).
 
-Add a top-level `compilerOptions` block to your `tsconfig.json`:
+Add the alias to the `paths` in your `tsconfig.src.json`, together with the `wasp/*` entry that Wasp needs:
+
+```diff title="tsconfig.src.json"
+ {
+   "extends": "@wasp/wasp/tsconfig.paths.json",
+   "compilerOptions": {
++    "paths": {
++      "@/*": ["./src/*"],
++      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
++    },
+     // ...
+   }
+ }
+```
+
+TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's. That's why they have to repeat the `wasp/*` entry.
+
+The Shadcn CLI only reads `tsconfig.json`, so add the alias there too:
 
 ```diff title="tsconfig.json"
  {
 +  "compilerOptions": {
-+    "baseUrl": ".",
 +    "paths": {
 +      "@/*": ["./src/*"]
 +    }
@@ -64,46 +78,6 @@ This initializes Shadcn with the Radix component library and the Luma preset. Yo
 - src/lib/utils.ts
 ```
 
-### 4. Remove the `@` alias
-
-Remove the lines we added in the `tsconfig.json`:
-
-```diff title="tsconfig.json"
- {
--  "compilerOptions": {
--    "baseUrl": ".",
--    "paths": {
--      "@/*": ["./src/*"]
--    }
--  },
-   "files": [],
-   "references": [
-     { "path": "./tsconfig.src.json" },
-     { "path": "./tsconfig.wasp.json" }
-   ],
- }
-```
-
-### 5. Adjust the `components.json`
-
-Adjust the `aliases` in `components.json` to be:
-
-```json title="components.json"
-{
-  "$schema": "https://ui.shadcn.com/schema.json",
-  // ...
-  "aliases": {
-     // highlight-start
-     "components": "src/components",
-     "utils": "src/lib/utils",
-     "ui": "src/components/ui",
-     "lib": "src/lib",
-     "hooks": "src/hooks"
-     // highlight-end
-   },
- }
-```
-
 ## Adding a component
 
 In this example, we'll add the `Button` component.
@@ -114,27 +88,16 @@ We'll add a button component with:
 
 <PackageManagerCommand npm="npx shadcn@latest add button" />
 
-### 2. Adjust the `utils` import, if needed
+You now have a brand new `button.tsx` file in `src/components/ui`.
 
-You'll notice that you now have a brand new `button.tsx` file in `src/components/ui`. Recent versions of Shadcn import `cn` from the `cn` package, which works as is. If your component imports from `@/lib/utils` instead, change it to a relative path:
-
-```diff title="src/components/ui/button.tsx"
- import * as React from "react"
- import { cva, type VariantProps } from "class-variance-authority"
- import { Slot } from "radix-ui"
-
--import { cn } from "@/lib/utils"
-+import { cn } from "../../lib/utils"
-```
-
-### 3. Use the `Button` component
+### 2. Use the `Button` component
 
 That's it, now you are ready to use the `Button` component!
 
 ```tsx title="src/MainPage.tsx"
 import "./Main.css";
 
-import { Button } from "./components/ui/button";
+import { Button } from "@/components/ui/button";
 
 export const MainPage = () => {
   return (

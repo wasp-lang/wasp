@@ -27,7 +27,7 @@ import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
 import Wasp.Message qualified as Msg
-import Wasp.Node.PackageManager (PackageManager (..), detectProjectPackageManagerOrDefault, pnpmPackageManager)
+import Wasp.Node.PackageManager (PackageManager (..), pnpmPackageManager)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
@@ -53,7 +53,7 @@ build :: Command ()
 build = ProjectLock.acquireExclusive $ do
   InWaspProject waspProjectDir <- require
   WaspNpmPackageAvailable <- require
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager packageManager <- require
 
   let buildDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
@@ -77,7 +77,6 @@ build = ProjectLock.acquireExclusive $ do
     $ CommandError "Building of wasp project failed"
     $ show (length errors) ++ " errors found."
 
-  packageManager <- liftIO $ detectProjectPackageManagerOrDefault waspProjectDir
   liftIO (prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir) >>= \case
     Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
     Right () -> return ()

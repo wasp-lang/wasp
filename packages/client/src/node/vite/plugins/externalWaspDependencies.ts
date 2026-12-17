@@ -3,9 +3,7 @@ import {
   isWaspDependencyImport,
 } from "@wasp/sdk/node/sdk";
 import * as path from "node:path";
-import type { Plugin } from "vite";
-
-type NoExternal = true | string | RegExp | readonly (string | RegExp)[];
+import { createFilter, type Plugin, type SSROptions } from "vite";
 
 /**
  * Keeps the packages that Wasp linked for the generated code out of the bundle that
@@ -43,19 +41,17 @@ function isJsImport(importSpecifier: string): boolean {
   return ["", ".js", ".mjs", ".cjs"].includes(path.extname(pathInPackage));
 }
 
+/** Matches a package the way Vite does, where a string is a glob. */
 function isConfiguredAsNoExternal(
-  noExternal: NoExternal,
+  noExternal: NonNullable<SSROptions["noExternal"]>,
   importSpecifier: string,
 ): boolean {
   if (noExternal === true) {
     return true;
   }
   const packageName = getImportedPackageName(importSpecifier);
-  return [noExternal]
-    .flat()
-    .some((pattern) =>
-      typeof pattern === "string"
-        ? pattern === packageName
-        : packageName !== undefined && pattern.test(packageName),
-    );
+  const isExternalByConfig = createFilter(undefined, noExternal, {
+    resolve: false,
+  });
+  return packageName !== undefined && !isExternalByConfig(packageName);
 }

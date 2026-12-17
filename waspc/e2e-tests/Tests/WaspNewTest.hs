@@ -7,7 +7,7 @@ import ShellCommands
     ShellCommandBuilder,
     TestContext (..),
     WaspProjectContext (..),
-    assertCommandOutputContains,
+    assertCommandFailsWith,
     assertCommandOutputContainsAll,
     createTestWaspProject,
     inTestWaspProjectDir,
@@ -43,11 +43,10 @@ waspNewTest =
             ]
         ),
       TestCase
-        "create-with-unknown-package-manager-fails"
+        "create-with-unsupported-package-manager-fails"
         ( sequence
-            [ assertCommandOutputContains
-                (("! " ++) <$> waspCliNewWithPackageManagerName "yarn" "wasp-app" minimalStarterTemplate)
-                "Wasp doesn't work with the package manager 'yarn'"
+            [ assertCommandFailsWith "Wasp doesn't work with the package manager 'yarn'" $
+                waspCliNewWithPackageManagerName "yarn" "wasp-app" minimalStarterTemplate
             ]
         ),
       TestCase

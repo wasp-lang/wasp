@@ -7,6 +7,7 @@ packages:
   - packages/cli
   - packages/client
   - packages/sdk
+  - packages/sdk-core
   - packages/server
   - packages/deploy
   - packages/spec
@@ -51,8 +52,8 @@ minimumReleaseAgeExclude:
 # that installs them from npm, with the peer dependencies resolved from the
 # app. Linked, a package would resolve its peers (Vite, React) from its own
 # dev dependencies, a second copy next to the app's.
-# `pnpm install` refreshes the copies, so it has to run after the packages are
-# built (see the `build` task).
+# Only an install refreshes the copies, so `mise run build:dev-packages` runs
+# one after it builds the packages.
 injectWorkspacePackages: true
 
 # Install scripts we do not need: messages, or binaries that are optional

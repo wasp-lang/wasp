@@ -54,7 +54,7 @@ Inside a project, the global CLI hands each command over to the project's own Wa
 
 Outside of a project, there's no project Wasp to hand the command over to, so the global CLI runs it with its own version. For example, `wasp new` creates projects on the global CLI's version. Update the global CLI at any time to run these commands with the latest Wasp.
 
-To run a command outside of a project without installing the global CLI, run it through npx with the latest version, e.g. creating a new project:
+To run a command outside of a project without installing the global CLI, run the latest version with your package manager, e.g. creating a new project:
 
 <PackageManagerCommand npm="npx @wasp/cli@latest new" />
 

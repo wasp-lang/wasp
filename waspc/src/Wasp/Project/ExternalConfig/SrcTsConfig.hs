@@ -10,7 +10,7 @@ import StrongPath (Abs, Dir, File, Path', Rel)
 import Validation (Validation (..))
 import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.Common (CompileError, SrcTsConfigFile, WaspProjectDir, waspTsFilesGlob)
-import Wasp.Project.ExternalConfig.TsConfig (extendsImportAliasesValidator, noCustomPathsValidator, parseAndValidateTsConfigFile)
+import Wasp.Project.ExternalConfig.TsConfig (parseAndValidateTsConfigFile, sdkImportAliasValidator)
 import Wasp.Validator qualified as V
 
 parseAndValidateSrcTsConfig ::
@@ -31,7 +31,7 @@ parseAndValidateSrcTsConfig = parseAndValidateTsConfigFile srcTsConfigValidator
 srcTsConfigValidator :: V.Validator T.TsConfig
 srcTsConfigValidator =
   V.all
-    [ extendsImportAliasesValidator,
+    [ sdkImportAliasValidator,
       V.inField ("include", T.include) $ V.required $ V.containsAll ["src", ".wasp/out/types/app"],
       V.inField ("exclude", T.exclude) $ V.required $ V.containsAll [waspTsFilesGlob],
       V.inField ("compilerOptions", T.compilerOptions) $ V.required compilerOptionsValidator
@@ -76,6 +76,5 @@ srcTsConfigValidator =
           -- The composite flag is required because Wasp uses project references
           -- (i.e., web app and server reference user code as a subproject)
           V.inField ("composite", T.composite) $ V.eqJust True,
-          V.inField ("skipLibCheck", T.skipLibCheck) $ V.eqJust True,
-          noCustomPathsValidator
+          V.inField ("skipLibCheck", T.skipLibCheck) $ V.eqJust True
         ]

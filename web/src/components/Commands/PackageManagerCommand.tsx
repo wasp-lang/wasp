@@ -14,7 +14,8 @@ import { fromNpmCommand } from "./toPackageManagerCommands";
 /**
  * Gets the npm command either as a prop or as children. The commands of the
  * other package managers follow from it. Pass another package manager's
- * command only when it isn't what follows.
+ * command only when it isn't what follows, e.g. `pnpm="pnpm exec vite build"`
+ * for `npx vite build`, which would become `pnpm dlx vite build`.
  */
 export type PackageManagerCommandProps =
   | (Pick<PackageManagerCommands, "npm"> &

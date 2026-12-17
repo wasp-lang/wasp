@@ -13,7 +13,7 @@ The most important ones are:
 - `@wasp/spec`
   - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files as `wasp/spec`.
 
-Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
+They are part of the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
@@ -30,7 +30,7 @@ Projects outside of the workspace, like the ones `wasp-cli new` creates, depend 
 The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. They sit next to `package.json` because npm reads such a path as relative to the tarball, and pnpm and Bun as relative to the project. Only there do both mean the same.
 
 > [!WARNING]
-> After you change a package, run `mise run build`. It builds the packages and runs `pnpm install`, which refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
+> After you change a package, run `mise run build:dev-packages`. It builds the packages and refreshes the copies of them that pnpm gives to the Wasp apps in this repo.
 
 ### Updating the dev packages of a project outside of the workspace
 
@@ -86,7 +86,7 @@ Under pnpm, the generated code in `.wasp/out/` can't see packages that the proje
 
 `@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
 
-TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: `@wasp/server` only lists dependencies for now, `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports, and the code that the generated SDK imports is in `@wasp/sdk-core`. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -106,7 +106,7 @@ The optional `peerDependencies` of `wasp/package.json` are the packages that onl
 There are two ways to add code to the generated Wasp apps:
 
 - by writing Mustache templates in the `waspc/data/Generator/templates` folder
-- by working on the packages in this folder that the generated code imports, e.g. `sdk/`
+- by working on the packages in this folder that the generated code imports, e.g. `sdk-core/`
 
 Templates are not a real JS project, since they include Mustache syntax. You can't write tests for them or type-check them. The packages are real JS projects, with tests and type checks.
 

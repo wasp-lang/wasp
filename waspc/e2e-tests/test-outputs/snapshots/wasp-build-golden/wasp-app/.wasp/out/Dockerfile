@@ -42,8 +42,6 @@ COPY --link package.json pnpm-lock.yam[l] pnpm-workspace.yam[l] .wasp-dev-*.tg[z
 RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --ignore-scripts; else pnpm install --ignore-scripts; fi
 # We mirror the same directory structure as the Wasp project.
 COPY --link tsconfig*.json ./
-# The project's tsconfig and the server's extend this one.
-COPY --link tsconfig.paths.json .wasp/out/
 COPY --link types .wasp/out/types
 COPY --link sdk .wasp/out/sdk
 COPY --link server .wasp/out/server

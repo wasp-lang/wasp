@@ -25,7 +25,7 @@ In this repo, the example is part of the repo's pnpm workspace and depends on th
 mise run build
 ```
 
-Run the commands above with `pnpm` instead of `npm` then. To use the example outside of this repo, set `@wasp/wasp` in its `package.json` to a released Wasp version.
+After that, skip the install above and run the other commands with `pnpm run`, without the `--` (e.g. `pnpm run wasp db migrate-dev`). To use the example outside of this repo, set `@wasp/wasp` in its `package.json` to a released Wasp version.
 
 ## Modifying the example to track the data of your choice
 

@@ -13,7 +13,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.DevWaspNpmPackages (isDevWaspCli, syncDevWaspNpmPackagesIntoProject)
 import Wasp.Message qualified as Msg
-import Wasp.Node.PackageManager (PackageManager, detectProjectPackageManagerOrDefault, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.NpmPackageNames (waspCliNpmPackageName, waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
 import Wasp.Project.WaspNpmPackage
@@ -40,10 +40,9 @@ data WaspNpmPackageAvailable = WaspNpmPackageAvailable
 instance Requirable WaspNpmPackageAvailable where
   checkRequirement = do
     InWaspProject waspProjectDir <- require
-    ValidNodeAndProjectPackageManager <- require
+    ValidNodeAndProjectPackageManager packageManager <- require
 
     cliVersion <- liftIO getWaspCliNpmPackageVersion
-    packageManager <- liftIO $ detectProjectPackageManagerOrDefault waspProjectDir
     isDev <- liftIO isDevWaspCli
     when isDev $ syncDevWaspNpmPackages waspProjectDir
     declaredVersion <- getDeclaredWaspNpmPackageVersion waspProjectDir packageManager cliVersion

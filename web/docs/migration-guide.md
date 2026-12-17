@@ -28,7 +28,7 @@ The side effect is that now you need to list the dependencies of the optional Wa
 
 ### `wasp/*` imports without a dependency
 
-Your `package.json` no longer lists the `wasp` package. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
+Wasp's generated code is no longer a package in your `node_modules`. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
 
 You import the Wasp Spec from `wasp/spec` in `main.wasp.ts`, and the Wasp Vite plugin from `@wasp/wasp/vite` in `vite.config.ts`.
 
@@ -133,7 +133,7 @@ Make these changes:
   - React Router to 8.5.3
   - Vite to 8.4
   - `@types/node` to 26
-- Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
+- Add `@prisma/client` to `dependencies` if it isn't there, in the same version as `prisma`. Your code can then import it with any package manager.
 - Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
 
 <Tabs sideBySide>
@@ -353,7 +353,23 @@ TypeScript now finds your `wasp/...` imports through a tsconfig file that comes 
 }
 ```
 
-If either file sets `compilerOptions.paths`, remove it. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours would hide Wasp's.
+If `tsconfig.src.json` sets its own `compilerOptions.paths`, add Wasp's `wasp/*` entry to them. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's:
+
+```json title="tsconfig.src.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      // highlight-next-line
+      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
+    }
+    // ...
+  }
+}
+```
+
+If `tsconfig.wasp.json` sets `compilerOptions.paths`, remove them. Wasp doesn't support custom `paths` in that file.
 
 Your editor can't find the extended file until you install `@wasp/wasp` in [step 10](#reinstall-dependencies).
 

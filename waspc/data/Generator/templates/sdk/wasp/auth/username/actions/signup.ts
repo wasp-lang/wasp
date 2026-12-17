@@ -1,5 +1,5 @@
 {{={= =}=}}
-import { api, handleApiError } from '../../../api/index.js'
+import { api, handleApiError } from '../../../client/api/index.js'
 {=# isUsernameAndPasswordUserSignupFieldsDefined =}
 import type { UserUsernameAndPasswordSignupFields } from '../../providers'
 {=/ isUsernameAndPasswordUserSignupFieldsDefined =}

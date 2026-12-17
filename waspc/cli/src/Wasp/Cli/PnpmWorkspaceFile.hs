@@ -23,4 +23,5 @@ removeTopLevelKey topLevelKey = unlines . removeKey . lines
       | (topLevelKey ++ ":") `isPrefixOf` line = removeKey $ dropWhile isInBlock restOfLines
       | otherwise = line : removeKey restOfLines
 
-    isInBlock line = null line || " " `isPrefixOf` line || "#" `isPrefixOf` line
+    -- A list's items don't have to be indented.
+    isInBlock line = null line || any (`isPrefixOf` line) [" ", "#", "-"]

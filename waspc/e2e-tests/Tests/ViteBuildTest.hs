@@ -10,6 +10,7 @@ import ShellCommands
     WaspProjectContext (..),
     appendToFile,
     assertCommandFails,
+    assertCommandFailsWith,
     createTestWaspProject,
     executePackageBinary,
     inTestWaspProjectDir,
@@ -70,6 +71,13 @@ viteBuildTest =
         ( createViteBuildTestCase
             [ addTypeErrorToSrcFile,
               assertCommandFails viteBuildWithApiUrl
+            ]
+        ),
+      TestCase
+        "fail-on-server-import-in-client-code"
+        ( createViteBuildTestCase
+            [ addServerImportToSrcFile,
+              assertCommandFailsWith "Server code cannot be imported in the client code" viteBuildWithApiUrl
             ]
         ),
       TestCase
@@ -142,6 +150,9 @@ viteBuildTest =
 
     addTypeErrorToSrcFile :: ShellCommandBuilder WaspProjectContext ShellCommand
     addTypeErrorToSrcFile = appendToFile "src/MainPage.tsx" typeError
+
+    addServerImportToSrcFile :: ShellCommandBuilder WaspProjectContext ShellCommand
+    addServerImportToSrcFile = appendToFile "src/MainPage.tsx" "import 'wasp/server'"
 
     addTypeErrorToWaspTsFile :: ShellCommandBuilder WaspProjectContext ShellCommand
     addTypeErrorToWaspTsFile = appendToFile "main.wasp.ts" typeError

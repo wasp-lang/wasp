@@ -27,7 +27,10 @@ export type ClientConfig = {
   apiUrl: string;
 };
 
-export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/sdk/browser";
+export type {
+  ClientErrorContext,
+  ClientOnErrorFn,
+} from "@wasp/sdk-core/browser";
 
 /**
  * The client's validated environment variables.
@@ -94,7 +97,7 @@ type ClientEnv = {
  * Use it to describe a {@link Route}, for example when mocking an API with the
  * `mockApi` helper that `mockServer` from `@wasp/test-utils` returns.
  */
-export { HttpMethod } from "@wasp/sdk";
+export { HttpMethod } from "@wasp/sdk-core";
 
 /**
  * An HTTP method and path that identify an endpoint of your server.
@@ -106,4 +109,4 @@ export { HttpMethod } from "@wasp/sdk";
  * const route: Route = { method: HttpMethod.Get, path: "/foo/bar" };
  * ```
  */
-export type { Route } from "@wasp/sdk";
+export type { Route } from "@wasp/sdk-core";

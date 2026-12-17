@@ -11740,7 +11740,7 @@ To move an existing project to another package manager:
 
 Wasp internally uses certain dependencies (e.g. React, Prisma, Vite, Express) with specific versions. Your project gets them through `@wasp/wasp`, so your package manager installs them.
 
-To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, or the same command of your package manager, to see which version of a package is installed and what requires it.
+To import one of them in your own code, add it to your `package.json`, in a version that Wasp accepts. npm also lets you import them without listing them, but pnpm doesn't. With npm, a version that conflicts with Wasp's fails the install with an error that names the version Wasp requires. pnpm warns instead. Run `npm ls <package>`, `pnpm why <package>` or `bun why <package>` to see which version of a package is installed and what requires it.
 
 :::warning
 Wasp brings these packages as peer dependencies. With npm, don't set `legacy-peer-deps` or `omit=peer` in your `.npmrc`. With pnpm, keep `autoInstallPeers` on, which is its default.
@@ -11819,7 +11819,7 @@ The same file excludes Wasp's own `@wasp/*` packages, so you can upgrade Wasp on
 
 New Bun projects don't get this setting.
 
-If you need to install a recently published package, adjust the value in that file. With npm, you can also override it for one command by passing the flag directly:
+If you need to install a recently published package, adjust the value in your `.npmrc` or `pnpm-workspace.yaml`. With npm, you can also override it for one command by passing the flag directly:
 
 ```sh
 npm install some-package --min-release-age=0
@@ -13994,7 +13994,7 @@ Inside a project, the global CLI hands each command over to the project's own Wa
 
 Outside of a project, there's no project Wasp to hand the command over to, so the global CLI runs it with its own version. For example, `wasp new` creates projects on the global CLI's version. Update the global CLI at any time to run these commands with the latest Wasp.
 
-To run a command outside of a project without installing the global CLI, run it through npx with the latest version, e.g. creating a new project:
+To run a command outside of a project without installing the global CLI, run the latest version with your package manager, e.g. creating a new project:
 
 **npm**
 
@@ -14631,7 +14631,7 @@ Your code might also depend on some development-only features in your libraries,
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 
-### Differences from `npm run dev` {#differences-from-}
+### Differences from `wasp dev`
 
 | Aspect                                   | `npm run dev`       | `npm run preview`                                                               |
 | ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
@@ -17214,7 +17214,7 @@ The side effect is that now you need to list the dependencies of the optional Wa
 
 #### `wasp/*` imports without a dependency
 
-Your `package.json` no longer lists the `wasp` package. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
+Wasp's generated code is no longer a package in your `node_modules`. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
 
 You import the Wasp Spec from `wasp/spec` in `main.wasp.ts`, and the Wasp Vite plugin from `@wasp/wasp/vite` in `vite.config.ts`.
 
@@ -17323,7 +17323,7 @@ Make these changes:
   - Vite to 8.4
   - `@types/node` to 26
 
-- Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
+- Add `@prisma/client` to `dependencies` if it isn't there, in the same version as `prisma`. Your code can then import it with any package manager.
 
 - Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](https://wasp.sh/docs/advanced/cli#running-wasp-commands) for more details.
 
@@ -17511,7 +17511,22 @@ TypeScript now finds your `wasp/...` imports through a tsconfig file that comes 
 }
 ```
 
-If either file sets `compilerOptions.paths`, remove it. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours would hide Wasp's.
+If `tsconfig.src.json` sets its own `compilerOptions.paths`, add Wasp's `wasp/*` entry to them. TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's:
+
+```json title="tsconfig.src.json"
+{
+  "extends": "@wasp/wasp/tsconfig.paths.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
+    }
+    // ...
+  }
+}
+```
+
+If `tsconfig.wasp.json` sets `compilerOptions.paths`, remove them. Wasp doesn't support custom `paths` in that file.
 
 Your editor can't find the extended file until you install `@wasp/wasp` in [step 10](#reinstall-dependencies).
 
@@ -27157,7 +27172,7 @@ page MainPage {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "wasp/spec";
+import { app, page, route } from "@wasp/spec";
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
@@ -27191,7 +27206,7 @@ action createTask {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "wasp/spec";
+import { action, app, query } from "@wasp/spec";
 import { getTasks } from "./src/queries" with { type: "ref" };
 import { createTask } from "./src/actions" with { type: "ref" };
 
@@ -27227,7 +27242,7 @@ api barBaz {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "wasp/spec";
+import { api, apiNamespace, app } from "@wasp/spec";
 import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
@@ -27261,7 +27276,7 @@ job mySpecialJob {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, job } from "wasp/spec";
+import { app, job } from "@wasp/spec";
 import { foo } from "./src/jobs/bar" with { type: "ref" };
 
 export default app({
@@ -27310,7 +27325,7 @@ app todoApp {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app } from "wasp/spec";
+import { app } from "@wasp/spec";
 import App from "./src/App" with { type: "ref" };
 
 export default app({
@@ -27475,7 +27490,7 @@ app.query("getTasks", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "wasp/spec";
+import { app, page, query, route } from "@wasp/spec";
 import MainPage from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -27554,7 +27569,7 @@ export default app;
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, page, query, route } from "wasp/spec";
+import { app, page, query, route } from "@wasp/spec";
 import MainPage from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/queries" with { type: "ref" };
 
@@ -27590,7 +27605,7 @@ app.api("barBaz", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "wasp/spec";
+import { api, apiNamespace, app } from "@wasp/spec";
 import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
 
 export default app({
@@ -27622,7 +27637,7 @@ app.job("mySpecialJob", {
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app, job } from "wasp/spec";
+import { app, job } from "@wasp/spec";
 import { foo } from "./src/jobs/bar" with { type: "ref" };
 
 export default app({
@@ -27676,7 +27691,7 @@ export default app;
 **Wasp Spec**
 
 ```ts title="main.wasp.ts"
-import { app } from "wasp/spec";
+import { app } from "@wasp/spec";
 import App from "./src/App" with { type: "ref" };
 
 export default app({
@@ -27933,7 +27948,7 @@ See the [Radix Themes documentation](https://www.radix-ui.com/themes/docs/overvi
 ## Libraries / Shadcn
 
 :::note
-Last checked with Wasp 0.27 and Shadcn (as of Nov 4, 2026).
+Last checked with Wasp 0.27 and Shadcn (as of Dec 16, 2026).
 
 This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
 :::
@@ -27942,22 +27957,36 @@ This guide depends on external libraries or services, so it may become outdated 
 
 We'll be loosely following [the Vite instructions for Shadcn](https://ui.shadcn.com/docs/installation/vite) since Wasp is using Vite + React. Some of the steps don't apply, so we've adjusted them accordingly.
 
-You won't be able to use the `@` alias setup since it's not currently supported by Wasp. Because of this you'll need to adjust some imports when we generate components, but it should be fairly straightforward to do.
-
 #### 1. Add Tailwind CSS
 
 If you haven't added Tailwind CSS to your Wasp project yet, follow the instructions in the [Tailwind CSS guide](https://wasp.sh/docs/guides/libraries/tailwind) first.
 
-#### 2. Temporarily set up the `@` alias
+#### 2. Set up the `@` alias
 
-We need to temporarily setup the `@` alias to pass Shadcn's "Preflight checks". We'll remove it later.
+Shadcn components import each other through the `@` alias (e.g. `@/components/ui/button`).
 
-Add a top-level `compilerOptions` block to your `tsconfig.json`:
+Add the alias to the `paths` in your `tsconfig.src.json`, together with the `wasp/*` entry that Wasp needs:
+
+```diff title="tsconfig.src.json"
+ {
+   "extends": "@wasp/wasp/tsconfig.paths.json",
+   "compilerOptions": {
++    "paths": {
++      "@/*": ["./src/*"],
++      "wasp/*": ["./.wasp/out/sdk/wasp/dist/*"]
++    },
+     // ...
+   }
+ }
+```
+
+TypeScript doesn't merge `paths` with the ones of the extended tsconfig, so yours replace Wasp's. That's why they have to repeat the `wasp/*` entry.
+
+The Shadcn CLI only reads `tsconfig.json`, so add the alias there too:
 
 ```diff title="tsconfig.json"
  {
 +  "compilerOptions": {
-+    "baseUrl": ".",
 +    "paths": {
 +      "@/*": ["./src/*"]
 +    }
@@ -28007,44 +28036,6 @@ This initializes Shadcn with the Radix component library and the Luma preset. Yo
 - src/lib/utils.ts
 ```
 
-#### 4. Remove the `@` alias
-
-Remove the lines we added in the `tsconfig.json`:
-
-```diff title="tsconfig.json"
- {
--  "compilerOptions": {
--    "baseUrl": ".",
--    "paths": {
--      "@/*": ["./src/*"]
--    }
--  },
-   "files": [],
-   "references": [
-     { "path": "./tsconfig.src.json" },
-     { "path": "./tsconfig.wasp.json" }
-   ],
- }
-```
-
-#### 5. Adjust the `components.json`
-
-Adjust the `aliases` in `components.json` to be:
-
-```json title="components.json"
-{
-  "$schema": "https://ui.shadcn.com/schema.json",
-  // ...
-  "aliases": {
-     "components": "src/components",
-     "utils": "src/lib/utils",
-     "ui": "src/components/ui",
-     "lib": "src/lib",
-     "hooks": "src/hooks"
-   },
- }
-```
-
 ### Adding a component
 
 In this example, we'll add the `Button` component.
@@ -28071,27 +28062,16 @@ pnpm dlx shadcn@latest add button
 bunx shadcn@latest add button
 ```
 
-#### 2. Adjust the `utils` import, if needed
+You now have a brand new `button.tsx` file in `src/components/ui`.
 
-You'll notice that you now have a brand new `button.tsx` file in `src/components/ui`. Recent versions of Shadcn import `cn` from the `cn` package, which works as is. If your component imports from `@/lib/utils` instead, change it to a relative path:
-
-```diff title="src/components/ui/button.tsx"
- import * as React from "react"
- import { cva, type VariantProps } from "class-variance-authority"
- import { Slot } from "radix-ui"
-
--import { cn } from "@/lib/utils"
-+import { cn } from "../../lib/utils"
-```
-
-#### 3. Use the `Button` component
+#### 2. Use the `Button` component
 
 That's it, now you are ready to use the `Button` component!
 
 ```tsx title="src/MainPage.tsx"
 import "./Main.css";
 
-import { Button } from "./components/ui/button";
+import { Button } from "@/components/ui/button";
 
 export const MainPage = () => {
   return (
@@ -29214,7 +29194,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 ##### Example
 
 ```ts
-import { app, action } from "@wasp/spec"
+import { app, action } from "wasp/spec"
 import { createTask } from "./src/actions" with { type: "ref" }
 export default app({
   // ...
@@ -29523,7 +29503,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 ##### Example
 
 ```ts
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getTasks } from './src/queries' with { type: 'ref' }
 
 export default app({
@@ -31709,7 +31689,7 @@ npm install -D @wasp/test-utils vitest msw @testing-library/react @testing-libra
 - [`@testing-library/jest-dom`](https://testing-library.com/docs/ecosystem-jest-dom/) adds the DOM matchers the examples use, like `toBeInTheDocument()`. It is not a peer dependency, so you can leave it out.
 - [`jsdom`](https://github.com/jsdom/jsdom) is the browser environment that `waspTestConfig` sets by default. You can leave it out if you set another `environment`.
 
-The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk`) are already in your project, because they come with `@wasp/wasp`.
+The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk-core`) are already in your project, because they come with `@wasp/wasp`.
 
 The [testing guide](https://wasp.sh/docs/advanced/testing) has the full setup.
 
@@ -32253,7 +32233,7 @@ Each of the modules below is a path you can import from.
 
 ### Getting the package
 
-You don't need to install anything, and the package isn't published to npm. The Wasp CLI generates it specifically for your app, based on your Wasp Spec and Prisma schema, and sets it up as a dependency in your project.
+You don't need to install anything, and the package isn't published to npm. The Wasp CLI generates it specifically for your app, based on your Wasp Spec and Prisma schema, and your tsconfig maps the `wasp/*` imports to it.
 
 ### Modules
 

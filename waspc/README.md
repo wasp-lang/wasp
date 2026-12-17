@@ -121,8 +121,6 @@ mise run wasp-cli dev
 
 to run the example app in the development mode.
 
-If you are doing this for the very first time, it might take a minute or so to download and install npm dependencies.
-
 When done, new tab in your browser should open and you will see the Kitchen Sink App!
 
 > [!NOTE]
@@ -275,7 +273,7 @@ On any changes you do to the source code of Wasp, Wasp project gets recompiled, 
 
 `waspc`, while implemented in Haskell, relies on TypeScript for some of its functionality (e.g. for parsing TS code, or for deployment scripts). In these cases, the Haskell code runs these TS packages as separate processes and communicates through input/output streams. These packages are located in `<repo>/packages/` and are normal npm projects. See [`packages/README.md`](../packages/README.md) for how the projects are expected to be set up.
 
-The project's `@wasp/wasp` brings these packages, and `waspc` runs the project's copies of them. The Wasp projects in this repo, the examples, get them through the repo's pnpm workspace. After you change a package, run `mise run build`, which also refreshes the copies that the examples use.
+The project's `@wasp/wasp` brings these packages, and `waspc` runs the project's copies of them. The Wasp projects in this repo, the examples, get them through the repo's pnpm workspace. After you change a package, run `mise run build:dev-packages`, which also refreshes the copies that the examples use.
 
 ## Tests
 

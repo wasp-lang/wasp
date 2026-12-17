@@ -1,4 +1,7 @@
-import { type PackageManagerCommands } from "./packageManagers";
+import {
+  type PackageManagerCommands,
+  type PackageManagerName,
+} from "./packageManagers";
 
 /** The Wasp that runs a command, the project's own or the global Wasp CLI. */
 export type WaspCli = "project" | "global";
@@ -28,6 +31,10 @@ export function toPackageManagerCommands(
 /**
  * Writes a command of npm out for each package manager. The lines that run
  * `npm` or `npx` change, every other line stays.
+ *
+ * `npx` becomes the command that runs a package without installing it (e.g.
+ * `pnpm dlx`). That is wrong for an executable of an installed package, which
+ * pnpm runs with `pnpm exec`.
  */
 export function fromNpmCommand(npmCommand: string): PackageManagerCommands {
   const npmCommandLines = npmCommand.split("\n");
@@ -89,9 +96,13 @@ function runNpmScript(scriptName: string, scriptArgs: string[]): string {
 // arguments.
 const NPM_COMMAND_LINE = /^((?:\w+=\S+ )*)(npm|npx) (.+)$/;
 
+// A line that runs `npm` or `npx` after something else, e.g. `cd app && npm
+// ci`. Comments may mention them.
+const NPM_INSIDE_COMMAND_LINE = /^[^#]*\s(npm|npx) /;
+
 /** How a package manager spells what npm does. */
 interface PackageManagerSpelling {
-  name: string;
+  name: Exclude<PackageManagerName, "npm">;
   /** Runs a package without installing it, like `npx`. */
   runPackage: string;
   devFlag: string;
@@ -122,6 +133,11 @@ function makeCommandLineTranslator(
   return (npmCommandLine) => {
     const npmCommandLineMatch = npmCommandLine.match(NPM_COMMAND_LINE);
     if (!npmCommandLineMatch) {
+      if (NPM_INSIDE_COMMAND_LINE.test(npmCommandLine)) {
+        throw new Error(
+          `Don't know how to write \`${npmCommandLine}\` for ${spelling.name}, because it doesn't start with npm. Put the npm command on its own line.`,
+        );
+      }
       return npmCommandLine;
     }
     const [, envVars, tool, args] = npmCommandLineMatch;
@@ -154,6 +170,11 @@ function fromNpmArgs(
         ...fromNpmInstallArgs(spelling, npmArgs),
       ];
     case "ci":
+      if (npmArgs.length > 0) {
+        throw new Error(
+          `Don't know how to write \`npm ci ${npmArgs.join(" ")}\` for ${spelling.name}. Teach it to toPackageManagerCommands.ts.`,
+        );
+      }
       return [spelling.name, "install", "--frozen-lockfile"];
     case "run":
       return [spelling.name, "run", ...withoutArgsSeparator(npmArgs)];
@@ -186,7 +207,11 @@ function fromNpmInstallArgs(
   });
 }
 
-/** Only npm takes the script's own arguments after `--`. */
+/**
+ * Only npm takes the script's own arguments after `--`. A later `--` is the
+ * script's own.
+ */
 function withoutArgsSeparator(npmArgs: string[]): string[] {
-  return npmArgs.filter((arg) => arg !== "--");
+  const separatorIndex = npmArgs.indexOf("--");
+  return npmArgs.filter((_arg, index) => index !== separatorIndex);
 }

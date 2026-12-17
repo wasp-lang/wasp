@@ -306,7 +306,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 #### Example
 
 ```ts
-import { app, action } from "@wasp/spec"
+import { app, action } from "wasp/spec"
 import { createTask } from "./src/actions" with { type: "ref" }
 export default app({
   // ...
@@ -615,7 +615,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 #### Example
 
 ```ts
-import { app, query } from "@wasp/spec"
+import { app, query } from "wasp/spec"
 import { getTasks } from './src/queries' with { type: 'ref' }
 
 export default app({
