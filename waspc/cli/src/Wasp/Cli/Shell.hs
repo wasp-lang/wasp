@@ -31,7 +31,12 @@ data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
-    isInputTerminal :: Bool
+    -- | Whether each of the three is a terminal, checked once when the shell
+    -- is created. 'Nothing' means that the check failed. Whoever asks decides
+    -- what that means for them.
+    isInputTerminal :: Maybe Bool,
+    isOutputTerminal :: Maybe Bool,
+    isErrorOutputTerminal :: Maybe Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -45,14 +50,21 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  isInputTerminal <- hIsTerminalDevice inputHandle
+  isInputTerminal <- checkIfTerminal inputHandle
+  isOutputTerminal <- checkIfTerminal outputHandle
+  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
   return
     Shell
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
-        isInputTerminal
+        isInputTerminal,
+        isOutputTerminal,
+        isErrorOutputTerminal
       }
+
+checkIfTerminal :: Handle -> IO (Maybe Bool)
+checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
@@ -62,8 +74,9 @@ write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
     handle = getOutputHandle shell outputStream
 
-isTerminal :: Shell -> OutputStream -> IO Bool
-isTerminal shell outputStream = hIsTerminalDevice $ getOutputHandle shell outputStream
+isTerminal :: Shell -> OutputStream -> Maybe Bool
+isTerminal shell Stdout = shell.isOutputTerminal
+isTerminal shell Stderr = shell.isErrorOutputTerminal
 
 getOutputHandle :: Shell -> OutputStream -> Handle
 getOutputHandle shell Stdout = shell.output
@@ -78,7 +91,7 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
 getInteractiveTerminal shell
-  | shell.isInputTerminal = Just $ InteractiveTerminal shell
+  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
