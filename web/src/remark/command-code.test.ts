@@ -28,12 +28,14 @@ describe("commandCodePlugin", () => {
     });
   });
 
-  it("ignores the whitespace around a command that runs wasp", async () => {
-    expect(await transform(shellCodeBlock("command", "  wasp dev\n"))).toEqual({
+  it("finds a command that runs wasp on an indented line", async () => {
+    const command = "npm install\n  wasp dev";
+
+    expect(await transform(shellCodeBlock("command", command))).toEqual({
       type: "mdxJsxFlowElement",
       name: "WaspCommand",
       attributes: [
-        { type: "mdxJsxAttribute", name: "command", value: "wasp dev" },
+        { type: "mdxJsxAttribute", name: "command", value: command },
       ],
       children: [],
     });
