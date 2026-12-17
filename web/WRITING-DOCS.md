@@ -170,7 +170,7 @@ This Docusaurus plugin is implemented in [./src/remark/code-with-hole.ts](./src/
 
 ### Commands
 
-These components show the commands that readers run. Every docs page can use them without importing them:
+These components show the commands that readers run:
 
 - `<WaspCommand command="wasp dev" />` shows a Wasp command as a code block.
 - `<InlineWaspCommand command="wasp dev" />` shows a Wasp command inside a sentence.
