@@ -139,8 +139,7 @@ export type App = {
 export type Mcp = {
   instructions: string;
   consentRoute: Ref<"Route">;
-  whoami: Optional<boolean>;
-  // A list, so the consent screen keeps the declaration order.
+  enableWhoamiTool: Optional<boolean>;
   scopes: Optional<McpScope[]>;
   initialScopes: Optional<string[]>;
   insufficientScope: Optional<McpInsufficientScope>;

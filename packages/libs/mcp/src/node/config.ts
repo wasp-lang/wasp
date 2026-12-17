@@ -4,7 +4,6 @@ import type { McpStore } from "./store";
 
 export type InsufficientScopeBehavior = "stepUp" | "hide";
 
-/** Who is calling a tool: the user, through one connected app. */
 export type McpPrincipal = {
   userId: string;
   connectionId: string;
@@ -13,32 +12,20 @@ export type McpPrincipal = {
   scopes: string[];
 };
 
-/**
- * What an operation sees as `context.mcp` when it runs as a tool. Web calls
- * don't have it, so `context.mcp` being set means an agent is calling.
- */
 export type McpCallContext = {
-  /** Granted to this connection, with implied scopes included. */
   scopes: string[];
   connection: {
     id: string;
-    /** The client's CIMD URL: its verified identity. */
     clientId: string;
     clientName: string;
   };
 };
 
-/** The context a tool's operation is called with: the connection's user, plus `mcp`. */
 export type McpOperationContext<User = unknown> = {
   user: User;
   mcp: McpCallContext;
 };
 
-/**
- * A Wasp operation as the tool runtime calls it. Server-side operations from
- * `wasp/server/operations` fit this shape: they spread the context they get,
- * so the handler sees `context.mcp` next to `context.entities`.
- */
 export type McpOperation<Args = never, Result = unknown, User = unknown> = (
   args: Args,
   context: McpOperationContext<User>,
@@ -51,33 +38,23 @@ export type McpToolDefinition<
   Output extends z.ZodType | undefined = z.ZodType | undefined,
   User = unknown,
 > = {
-  /** What the model calls it: snake_case, verb_noun. */
   name: string;
   title?: string;
-  /** Written for the model: when to use it instead of a related tool, what it returns, what to do next. */
+  scope?: string;
+  insufficientScope?: InsufficientScopeBehavior;
   description: string;
   input: Input;
   output?: Output;
-  /** The scope a connection needs to call it. Omit for tools any connection can call. */
-  scope?: string;
-  /** Overrides the server's `insufficientScope` for this tool. */
-  insufficientScope?: InsufficientScopeBehavior;
   readOnly?: boolean;
   idempotent?: boolean;
   openWorld?: boolean;
-  /**
-   * The operation the tool runs, called with the args parsed with `input` and
-   * `{ user, mcp }`. Its result goes to the model as JSON, parsed with
-   * `output` when set, so only what `output` describes is sent.
-   */
   operation: McpOperation<
-    z.infer<Input>,
+    never,
     Output extends z.ZodType ? z.infer<Output> : unknown,
     User
   >;
 };
 
-/** Erases a tool's generics so tools with different schemas fit in one list. */
 export type AnyMcpTool<User = unknown> = McpToolDefinition<
   AnyZodObject,
   z.ZodType | undefined,
@@ -89,14 +66,9 @@ export function defineMcpTool<
   Output extends z.ZodType | undefined = undefined,
   User = unknown,
 >(tool: McpToolDefinition<Input, Output, User>): AnyMcpTool<User> {
-  return tool as unknown as AnyMcpTool<User>;
+  return tool;
 }
 
-/**
- * `defineMcpTool` with the user type fixed, so operations get a
- * typed `context.user` without annotating every tool:
- * `const defineTool = defineMcpToolFor<AuthUser>()`.
- */
 export function defineMcpToolFor<User>() {
   return <
     Input extends AnyZodObject,
@@ -110,46 +82,29 @@ export type McpServerConfig<User = unknown> = {
   name: string;
   title?: string;
   version?: string;
-  /** Given to the model when it connects: what the app is and how the tools fit together. */
   instructions: string;
   scopes: ScopeDefinitions;
-  /** What clients ask for when they first connect. Defaults to every scope. */
   initialScopes?: string[];
-  /** What happens to tools whose scope wasn't granted. Defaults to "stepUp". */
   insufficientScope?: InsufficientScopeBehavior;
-  /** Adds the built-in whoami tool. Defaults to true. */
-  whoami?: boolean;
+  enableWhoamiTool?: boolean;
   tools: AnyMcpTool<User>[];
-
   urls: {
-    /** Where the server runs, e.g. http://localhost:3001. The OAuth issuer and MCP resource live here. */
     serverUrl: string;
-    /** Where the client runs, e.g. http://localhost:3000. The consent page lives here. */
     frontendUrl: string;
-    /** The consent page's path. It is also the OAuth authorization endpoint. */
     consentPath: string;
-    /** Defaults to "/mcp". */
     mcpPath?: string;
   };
-
   store: McpStore;
-  /** Loads the user a tool runs as. */
-  getUser: (userId: string) => Promise<User>;
-  /** What whoami says about the user. Defaults to `{ id }`. */
+  getUser: (userId: string) => Promise<User | null>;
   describeUser?: (user: User) => Record<string, unknown>;
-  /**
-   * The server secret, at least 32 bytes and the same on every instance.
-   * Seals auth codes, access tokens and refresh tokens. Changing it signs every client out
-   * (their connections stay, so users only re-consent).
-   */
   secret: string;
-  /** Allows http://localhost client IDs, for local development. Defaults to false. */
   allowLoopbackClients?: boolean;
+  log?: (entry: McpLogEntry) => void;
+};
 
-  /** Hooks for tests and logging. */
+export type McpServerTestHooks = {
   now?: () => Date;
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
-  log?: (entry: McpLogEntry) => void;
 };
 
 export type McpLogEntry = {

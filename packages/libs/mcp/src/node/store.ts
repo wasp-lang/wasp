@@ -1,52 +1,37 @@
-// What the MCP server persists: only state that can't be stateless (§5.3).
-// Codes and tokens are sealed and never stored (crypto.ts), and client
-// metadata documents are cached in memory. A Wasp app backs this with the
-// models Wasp adds to its Prisma schema (see prismaStore.ts); tests use the
-// in-memory store.
-
-/**
- * One authorization a user gave a client. A client installed twice (say on
- * two machines), or authorized again for more scopes, has one per
- * authorization; the connections page groups them by client.
- */
 export type ConnectionRecord = {
   id: string;
   userId: string;
-  /** The client's CIMD URL. */
   clientId: string;
   clientName: string;
   scopes: string[];
-  /** The ceiling for later edits on the connections page. */
   requestedScopes: string[];
-  /**
-   * Bumped each time a code is exchanged or a refresh token is used. Codes
-   * and refresh tokens carry the generation they expect, so each works once.
-   */
   refreshGeneration: number;
   createdAt: Date;
   lastUsedAt: Date | null;
   revokedAt: Date | null;
 };
 
+export type CreateConnectionResult =
+  | { status: "created"; connection: ConnectionRecord }
+  | { status: "already_exists" };
+
+export type AdvanceGenerationResult =
+  | { status: "advanced"; generation: number }
+  | { status: "conflict" };
+
 export interface ConnectionStore {
   getConnection(id: string): Promise<ConnectionRecord | null>;
-  /** The newest unrevoked connection from this user to this client. */
   findActiveConnection(
     userId: string,
     clientId: string,
   ): Promise<ConnectionRecord | null>;
-  /** Newest first. */
   listActiveConnections(userId: string): Promise<ConnectionRecord[]>;
-  /**
-   * Null if a connection with this id already exists: the id comes from the
-   * authorization code, so that means the code was used twice.
-   */
   createConnection(
     record: Omit<
       ConnectionRecord,
       "lastUsedAt" | "revokedAt" | "refreshGeneration"
     >,
-  ): Promise<ConnectionRecord | null>;
+  ): Promise<CreateConnectionResult>;
   updateConnection(
     id: string,
     patch: Partial<
@@ -56,13 +41,10 @@ export interface ConnectionStore {
       >
     >,
   ): Promise<void>;
-  /**
-   * Moves `refreshGeneration` from `from` to `from + 1` if it's still `from`
-   * and the connection isn't revoked. False otherwise: a code or refresh token
-   * was used twice.
-   */
-  advanceGeneration(id: string, from: number): Promise<boolean>;
-  /** Every code and token issued for it stops working on its next use. */
+  advanceGeneration(
+    id: string,
+    expectedGeneration: number,
+  ): Promise<AdvanceGenerationResult>;
   revokeConnection(id: string, now: Date): Promise<void>;
 }
 

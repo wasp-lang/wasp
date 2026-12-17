@@ -1,168 +1,110 @@
-// The logic of the MCP pages, as hooks. The default components are views over
-// them, and apps can build their own UI on the same hooks.
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
-import type { AuthorizeRequestView, ConnectionView, ScopeView } from "../views";
+import type {
+  AuthorizeRequest,
+  ConnectionSummary,
+  ScopeOption,
+} from "../types";
 
 export type McpHooksOptions = {
-  /** Calls the app's `/mcp-app` endpoints in the user's session. */
-  call: McpAppCall;
+  callEndpoint: McpAppCall;
 };
 
-export type Loadable<T> =
+export type Loadable<Data> =
   | { status: "loading" }
-  | { status: "ready"; data: T }
+  | { status: "ready"; data: Data }
   | { status: "error"; message: string };
 
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Something went wrong.";
-
-// The pages act for the user, so they refuse to run inside a frame, where
-// another site could trick the user into clicking (clickjacking). Wasp can't
-// set `frame-ancestors` on the client's hosting, so the page checks itself.
-const FRAMED_MESSAGE =
-  "This page can't be opened inside another site. Open it in its own tab.";
-
-function isFramed(): boolean {
-  return window.top !== window.self;
-}
-
-// A page can come to the front under the user's cursor between the two clicks
-// of a double click on another site (double-clickjacking). Like Chromium's
-// permission prompts, approving only works once the page has been in front
-// for a moment.
-const MIN_SHOWN_MS = 500;
-
-function useShownLongEnough(shown: boolean): () => boolean {
-  const shownAt = React.useRef<number | null>(null);
-  React.useEffect(() => {
-    if (!shown) return;
-    const restart = () => {
-      shownAt.current = performance.now();
-    };
-    restart();
-    // The page can be loaded in the background and brought to the front later.
-    window.addEventListener("focus", restart);
-    return () => window.removeEventListener("focus", restart);
-  }, [shown]);
-  return () =>
-    shownAt.current !== null &&
-    performance.now() - shownAt.current >= MIN_SHOWN_MS;
-}
-
-/**
- * Loads once on mount. `setData` replaces the data after a change. The signal
- * aborts when the component unmounts: the result is then dropped, and `load`
- * must check the signal before a side effect.
- * Every page loads through it, so none of them runs inside a frame.
- */
-function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
-  const [state, setState] = React.useState<Loadable<T>>({ status: "loading" });
-  React.useEffect(() => {
-    if (isFramed()) {
-      setState({ status: "error", message: FRAMED_MESSAGE });
-      return;
-    }
-    const controller = new AbortController();
-    const { signal } = controller;
-    const setIfMounted = (loaded: Loadable<T>) => {
-      if (!signal.aborted) setState(loaded);
-    };
-    load(signal)
-      .then((data) => setIfMounted({ status: "ready", data }))
-      .catch((e) =>
-        setIfMounted({ status: "error", message: errorMessage(e) }),
-      );
-    return () => controller.abort();
-    // Loads once: `load` only reads values fixed for the page's lifetime.
-  }, []);
-  const setData = (update: (data: T) => T) =>
-    setState((s) =>
-      s.status === "ready" ? { ...s, data: update(s.data) } : s,
-    );
-  return { state, setData };
-}
-
 export type McpConsent = {
-  /** The authorization request the page was opened with, once checked. */
-  request: Loadable<AuthorizeRequestView>;
-  /** The scopes the user is allowing: what the agent asked for, plus what it already has. */
+  request: Loadable<AuthorizeRequest>;
   selectedScopes: string[];
   setSelectedScopes: (scopes: string[]) => void;
-  submitting: boolean;
+  isSubmitting: boolean;
   submitError: string | null;
-  /**
-   * Allows the agent the selected scopes and sends the browser back to it.
-   * Ignored until the page has been in front for half a second.
-   */
   approve: () => Promise<void>;
-  /** Denies the agent and sends the browser back to it. */
   deny: () => Promise<void>;
 };
 
+export type McpConnectionsData = {
+  connections: ConnectionSummary[];
+  scopes: ScopeOption[];
+};
+
 export type McpConnectionsState = {
-  /** The user's connections and the app's scopes. */
-  connections: Loadable<{ connections: ConnectionView[]; scopes: ScopeView[] }>;
-  /** Agents with a change in flight, by client ID. */
-  busy: ReadonlySet<string>;
+  connections: Loadable<McpConnectionsData>;
+  busyClientIds: ReadonlySet<string>;
   changeError: string | null;
-  /** Sets what the agent may do: at most the scopes it asked for. */
   updateScopes: (clientId: string, scopes: string[]) => Promise<void>;
-  /** Disconnects the agent. */
   revoke: (clientId: string) => Promise<void>;
 };
 
-export function createMcpHooks({ call }: McpHooksOptions) {
-  /**
-   * The consent logic, for the page `app.mcp.consentRoute` points to. It reads
-   * the authorization request from the page's query string. `McpConsentForm`
-   * is built on it.
-   */
+export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
   function useMcpConsent(): McpConsent {
-    // The consent page is the OAuth authorization endpoint: the request is its query.
     const query = React.useMemo(() => window.location.search, []);
     const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
-    const [submitting, setSubmitting] = React.useState(false);
     const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-    const { state: request } = useLoad(async (signal) => {
-      const described = await call("authorize/describe", { query });
-      signal.throwIfAborted();
-      // Problems the client should hear about go back to it. A bad client or
-      // redirect URI throws instead, so it's shown here and never redirected.
-      if (!described.ok) {
-        window.location.assign(described.redirectTo);
-        return new Promise<never>(() => {});
-      }
-      // What the agent asked for, plus what this user already granted it.
-      const existing = described.existingConnection?.scopes ?? [];
-      setSelectedScopes(
-        described.scopes
-          .map((s) => s.scope)
-          .filter(
-            (s) =>
-              described.requestedScopes.includes(s) || existing.includes(s),
-          ),
-      );
-      return described;
+    const requestQuery = useQuery({
+      queryKey: ["wasp-mcp", "authorize", "describe", query],
+      retry: false,
+      refetchOnWindowFocus: false,
+      queryFn: async (): Promise<AuthorizeRequest> => {
+        if (isInIframe()) {
+          throw new Error(IFRAME_ERROR_MESSAGE);
+        }
+        const described = await callEndpoint("authorize/describe", { query });
+        if (!described.ok) {
+          window.location.assign(described.redirectTo);
+          return new Promise<never>(() => {});
+        }
+        const existingScopes = described.existingConnection?.scopes ?? [];
+        setSelectedScopes(
+          described.scopes
+            .map((option) => option.scope)
+            .filter(
+              (scope) =>
+                described.requestedScopes.includes(scope) ||
+                existingScopes.includes(scope),
+            ),
+        );
+        return described;
+      },
     });
-    const shownLongEnough = useShownLongEnough(request.status === "ready");
+
+    const request = toLoadable(requestQuery);
+    const isShownLongEnough = useShownLongEnough(request.status === "ready");
+
+    const decisionMutation = useMutation({
+      mutationFn: async (decision: "approve" | "deny") => {
+        if (isInIframe()) {
+          throw new Error(IFRAME_ERROR_MESSAGE);
+        }
+        return decision === "approve"
+          ? callEndpoint("authorize/approve", { query, scopes: selectedScopes })
+          : callEndpoint("authorize/deny", { query });
+      },
+      onMutate: () => {
+        setSubmitError(null);
+      },
+      onSuccess: ({ redirectTo }) => {
+        window.location.assign(redirectTo);
+      },
+      onError: (error) => {
+        setSubmitError(getErrorMessage(error));
+      },
+    });
 
     async function decide(decision: "approve" | "deny") {
-      setSubmitting(true);
-      setSubmitError(null);
       try {
-        const { redirectTo } =
-          decision === "approve"
-            ? await call("authorize/approve", {
-                query,
-                scopes: selectedScopes,
-              })
-            : await call("authorize/deny", { query });
-        window.location.assign(redirectTo);
-      } catch (e) {
-        setSubmitting(false);
-        setSubmitError(errorMessage(e));
+        await decisionMutation.mutateAsync(decision);
+      } catch {
+        // Error state is captured in onError.
       }
     }
 
@@ -170,63 +112,153 @@ export function createMcpHooks({ call }: McpHooksOptions) {
       request,
       selectedScopes,
       setSelectedScopes,
-      submitting,
+      isSubmitting: decisionMutation.isLoading,
       submitError,
       approve: async () => {
-        if (shownLongEnough()) await decide("approve");
+        if (isShownLongEnough()) {
+          await decide("approve");
+        }
       },
       deny: () => decide("deny"),
     };
   }
 
-  /**
-   * The user's connections, with ways to change what each agent may do or
-   * disconnect it. `McpConnections` is built on it.
-   */
   function useMcpConnections(): McpConnectionsState {
-    const { state: connections, setData } = useLoad(() =>
-      call("connections/list", {}),
-    );
-    // Agents with a change in flight; their controls are disabled meanwhile.
-    const [busy, setBusy] = React.useState<ReadonlySet<string>>(new Set());
+    const queryClient = useQueryClient();
+    const queryKey = ["wasp-mcp", "connections", "list"] as const;
+    const [busyClientIds, setBusyClientIds] = React.useState<
+      ReadonlySet<string>
+    >(new Set());
     const [changeError, setChangeError] = React.useState<string | null>(null);
 
-    async function change(
+    const connectionsQuery = useQuery({
+      queryKey,
+      retry: false,
+      refetchOnWindowFocus: false,
+      queryFn: async () => {
+        if (isInIframe()) {
+          throw new Error(IFRAME_ERROR_MESSAGE);
+        }
+        return callEndpoint("connections/list", {});
+      },
+    });
+
+    const updateMutation = useMutation({
+      mutationFn: ({
+        clientId,
+        scopes,
+      }: {
+        clientId: string;
+        scopes: string[];
+      }) => callEndpoint("connections/update", { clientId, scopes }),
+      onSuccess: (updated, { clientId }) => {
+        queryClient.setQueryData<McpConnectionsData>(queryKey, (previous) =>
+          previous
+            ? {
+                ...previous,
+                connections: previous.connections.map((connection) =>
+                  connection.clientId === clientId ? updated : connection,
+                ),
+              }
+            : previous,
+        );
+      },
+    });
+
+    const revokeMutation = useMutation({
+      mutationFn: (clientId: string) =>
+        callEndpoint("connections/revoke", { clientId }),
+      onSuccess: (_result, clientId) => {
+        queryClient.setQueryData<McpConnectionsData>(queryKey, (previous) =>
+          previous
+            ? {
+                ...previous,
+                connections: previous.connections.filter(
+                  (connection) => connection.clientId !== clientId,
+                ),
+              }
+            : previous,
+        );
+      },
+    });
+
+    async function runClientAction(
       clientId: string,
-      run: () => Promise<(connections: ConnectionView[]) => ConnectionView[]>,
+      action: () => Promise<unknown>,
     ) {
-      setBusy((b) => new Set(b).add(clientId));
+      setBusyClientIds((previous) => new Set(previous).add(clientId));
       setChangeError(null);
       try {
-        const apply = await run();
-        setData((d) => ({ ...d, connections: apply(d.connections) }));
+        await action();
       } catch (e) {
-        setChangeError(errorMessage(e));
+        setChangeError(getErrorMessage(e));
       } finally {
-        setBusy((b) => {
-          const next = new Set(b);
+        setBusyClientIds((previous) => {
+          const next = new Set(previous);
           next.delete(clientId);
           return next;
         });
       }
     }
 
-    const updateScopes = (clientId: string, scopes: string[]) =>
-      change(clientId, async () => {
-        const updated = await call("connections/update", { clientId, scopes });
-        return (cs) => cs.map((c) => (c.clientId === clientId ? updated : c));
-      });
-
-    const revoke = (clientId: string) =>
-      change(clientId, async () => {
-        await call("connections/revoke", { clientId });
-        return (cs) => cs.filter((c) => c.clientId !== clientId);
-      });
-
-    return { connections, busy, changeError, updateScopes, revoke };
+    return {
+      connections: toLoadable(connectionsQuery),
+      busyClientIds,
+      changeError,
+      updateScopes: (clientId, scopes) =>
+        runClientAction(clientId, () =>
+          updateMutation.mutateAsync({ clientId, scopes }),
+        ),
+      revoke: (clientId) =>
+        runClientAction(clientId, () => revokeMutation.mutateAsync(clientId)),
+    };
   }
 
   return { useMcpConsent, useMcpConnections };
 }
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;
+
+function toLoadable<Data>(query: UseQueryResult<Data>): Loadable<Data> {
+  if (query.isError) {
+    return { status: "error", message: getErrorMessage(query.error) };
+  }
+  if (query.isLoading || query.data === undefined) {
+    return { status: "loading" };
+  }
+  return { status: "ready", data: query.data };
+}
+
+// Refuse to run inside an iframe to prevent clickjacking because Wasp cannot control client host headers.
+const IFRAME_ERROR_MESSAGE =
+  "This page can't be opened inside another site. Open it in its own tab.";
+
+function isInIframe(): boolean {
+  return window.top !== window.self;
+}
+
+// Require the page to stay visible briefly before approving to mitigate double-clickjacking.
+function useShownLongEnough(isShown: boolean): () => boolean {
+  const minShownMs = 500;
+  const shownAtRef = React.useRef<number | null>(null);
+
+  React.useEffect(() => {
+    if (!isShown) {
+      return;
+    }
+    const resetTimer = () => {
+      shownAtRef.current = performance.now();
+    };
+    resetTimer();
+    window.addEventListener("focus", resetTimer);
+    return () => window.removeEventListener("focus", resetTimer);
+  }, [isShown]);
+
+  return () =>
+    shownAtRef.current !== null &&
+    performance.now() - shownAtRef.current >= minShownMs;
+}
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Something went wrong.";
+}

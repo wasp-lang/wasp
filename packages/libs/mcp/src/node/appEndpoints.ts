@@ -1,9 +1,13 @@
-// Serves the McpAppEndpoints (../appEndpoints.ts) for the app's session-
-// authenticated router: validates the body, then calls the user function.
-import { z } from "zod";
-import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
-import type { AuthorizeParams } from "../views";
-import { McpUserError } from "./errors";
+import { HttpError } from "@wasp/lib-sdk-core";
+import express, { type Request as ExpressRequest, type Router } from "express";
+import type { z } from "zod";
+import type { AuthorizeParams } from "../types";
+import {
+  approveAuthorizationBodySchema,
+  authorizeQueryBodySchema,
+  revokeConnectionBodySchema,
+  updateConnectionBodySchema,
+} from "./appEndpointSchemas";
 import {
   approveAuthorization,
   denyAuthorization,
@@ -11,16 +15,80 @@ import {
 } from "./oauth/authorize";
 import {
   listConnections,
+  listScopeOptions,
   revokeConnection,
-  scopeViews,
   updateConnection,
 } from "./oauth/connections";
-import type { Runtime } from "./runtime";
+import type { McpRuntimeBase } from "./runtime";
 
-const query = z.string();
-const scopes = z.array(z.string());
+export type CreateAppRouterOptions = {
+  getUserId: (req: ExpressRequest) => Promise<string> | string;
+};
 
-const AUTHORIZE_PARAMS = [
+export function createAppRouter(
+  runtime: McpRuntimeBase,
+  { getUserId }: CreateAppRouterOptions,
+): Router {
+  const router = express.Router();
+
+  router.post("/authorize/describe", async (req, res) => {
+    const userId = await getUserId(req);
+    const body = parseBody(authorizeQueryBodySchema, req.body);
+    res.json(
+      await describeAuthorizeRequest(
+        runtime,
+        userId,
+        parseAuthorizeParams(body.query),
+      ),
+    );
+  });
+
+  router.post("/authorize/approve", async (req, res) => {
+    const userId = await getUserId(req);
+    const body = parseBody(approveAuthorizationBodySchema, req.body);
+    res.json(
+      await approveAuthorization(runtime, userId, {
+        params: parseAuthorizeParams(body.query),
+        scopes: body.scopes,
+      }),
+    );
+  });
+
+  router.post("/authorize/deny", async (req, res) => {
+    await getUserId(req);
+    const body = parseBody(authorizeQueryBodySchema, req.body);
+    res.json(
+      await denyAuthorization(runtime, {
+        params: parseAuthorizeParams(body.query),
+      }),
+    );
+  });
+
+  router.post("/connections/list", async (req, res) => {
+    const userId = await getUserId(req);
+    res.json({
+      connections: await listConnections(runtime, userId),
+      scopes: listScopeOptions(runtime),
+    });
+  });
+
+  router.post("/connections/update", async (req, res) => {
+    const userId = await getUserId(req);
+    const body = parseBody(updateConnectionBodySchema, req.body);
+    res.json(await updateConnection(runtime, userId, body));
+  });
+
+  router.post("/connections/revoke", async (req, res) => {
+    const userId = await getUserId(req);
+    const body = parseBody(revokeConnectionBodySchema, req.body);
+    await revokeConnection(runtime, userId, body);
+    res.json({});
+  });
+
+  return router;
+}
+
+const AUTHORIZE_PARAM_KEYS = [
   "response_type",
   "client_id",
   "redirect_uri",
@@ -31,79 +99,25 @@ const AUTHORIZE_PARAMS = [
   "resource",
 ] as const satisfies readonly (keyof AuthorizeParams)[];
 
-/** The authorization request from the consent page's query string. */
 function parseAuthorizeParams(search: string): AuthorizeParams {
-  const all = new URLSearchParams(search);
+  const searchParams = new URLSearchParams(search);
   const params: AuthorizeParams = {};
-  for (const key of AUTHORIZE_PARAMS) {
-    const value = all.get(key);
-    if (value !== null) params[key] = value;
+  for (const key of AUTHORIZE_PARAM_KEYS) {
+    const value = searchParams.get(key);
+    if (value !== null) {
+      params[key] = value;
+    }
   }
   return params;
 }
 
-type Handlers = {
-  [E in McpAppEndpoint]: (
-    userId: string,
-    body: unknown,
-  ) => Promise<McpAppEndpoints[E]["result"]>;
-};
-
-export function createAppEndpoints(rt: Runtime): Handlers {
-  return {
-    "authorize/describe": (userId, body) => {
-      const b = parse(z.object({ query }), body);
-      return describeAuthorizeRequest(
-        rt,
-        userId,
-        parseAuthorizeParams(b.query),
-      );
-    },
-    "authorize/approve": (userId, body) => {
-      const b = parse(z.object({ query, scopes }), body);
-      return approveAuthorization(rt, userId, {
-        params: parseAuthorizeParams(b.query),
-        scopes: b.scopes,
-      });
-    },
-    "authorize/deny": async (_userId, body) => {
-      const b = parse(z.object({ query }), body);
-      return denyAuthorization(rt, { params: parseAuthorizeParams(b.query) });
-    },
-    "connections/list": async (userId) => ({
-      connections: await listConnections(rt, userId),
-      scopes: scopeViews(rt),
-    }),
-    "connections/update": (userId, body) =>
-      updateConnection(
-        rt,
-        userId,
-        parse(
-          z.object({
-            clientId: z.string(),
-            scopes: scopes.optional(),
-          }),
-          body,
-        ),
-      ),
-    "connections/revoke": async (userId, body) => {
-      await revokeConnection(
-        rt,
-        userId,
-        parse(z.object({ clientId: z.string() }), body),
-      );
-      return {};
-    },
-  };
-}
-
-function parse<T>(schema: z.ZodType<T>, body: unknown): T {
+function parseBody<Schema extends z.ZodType>(
+  schema: Schema,
+  body: unknown,
+): z.infer<Schema> {
   const result = schema.safeParse(body ?? {});
-  if (!result.success) throw new McpUserError(400, "Invalid request body.");
+  if (!result.success) {
+    throw new HttpError(400, "Invalid request body.");
+  }
   return result.data;
 }
-
-export const isAppEndpoint = (
-  handlers: Handlers,
-  name: string,
-): name is McpAppEndpoint => Object.hasOwn(handlers, name);

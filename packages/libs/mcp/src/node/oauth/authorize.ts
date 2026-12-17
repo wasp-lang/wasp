@@ -1,22 +1,98 @@
-// The authorization request. The consent page is the authorization endpoint,
-// so the request arrives as its query params and is validated again on approve:
-// nothing needs to be stored before the user decides.
+import { HttpError, stripTrailingSlash } from "@wasp/lib-sdk-core";
 import { randomUUID } from "node:crypto";
 import { expandScopes, normalizeScopes } from "../../scopes";
 import type {
+  AuthorizeDescribeResult,
   AuthorizeParams,
-  AuthorizeRequestView,
   RedirectableAuthorizeError,
-} from "../../views";
-import { seal } from "../crypto";
-import type { Runtime } from "../runtime";
-import { InvalidClientError, redirectUriMatches, resolveClient } from "./cimd";
-import { scopeViews } from "./connections";
+} from "../../types";
+import type { McpRuntimeBase } from "../runtime";
+import { MINUTE_MS } from "../time";
+import { doesRedirectUriMatch, resolveClient } from "./cimd";
+import { listScopeOptions } from "./connections";
 import type { AuthCodePayload } from "./token";
 
-export const CODE_TTL_MS = 60_000;
+export async function describeAuthorizeRequest(
+  runtime: McpRuntimeBase,
+  userId: string,
+  params: AuthorizeParams,
+): Promise<AuthorizeDescribeResult> {
+  const validated = await validateAuthorizeRequest(runtime, params);
+  if (!validated.ok) {
+    return validated;
+  }
+  const connection = await runtime.connections.findActiveConnection(
+    userId,
+    validated.clientId,
+  );
+  return {
+    ok: true,
+    clientId: validated.clientId,
+    clientName: validated.clientName,
+    clientHost: validated.clientHost,
+    scopes: listScopeOptions(runtime),
+    requestedScopes: validated.requestedScopes,
+    existingConnection: connection ? { scopes: connection.scopes } : null,
+  };
+}
 
-type ValidRequest = {
+export async function approveAuthorization(
+  runtime: McpRuntimeBase,
+  userId: string,
+  input: { params: AuthorizeParams; scopes: string[] },
+): Promise<{ redirectTo: string }> {
+  const validated = await validateAuthorizeRequest(runtime, input.params);
+  if (!validated.ok) {
+    return { redirectTo: validated.redirectTo };
+  }
+
+  const scopes = expandScopes(runtime.scopes, input.scopes);
+  const payload: AuthCodePayload = {
+    connectionId: randomUUID(),
+    userId,
+    clientId: validated.clientId,
+    clientName: validated.clientName,
+    redirectUri: validated.redirectUri,
+    codeChallenge: validated.codeChallenge,
+    scopes,
+    requestedScopes: normalizeScopes(runtime.scopes, [
+      ...validated.requestedScopes,
+      ...scopes,
+    ]),
+    resource: validated.resource,
+  };
+  const codeTtlMs = MINUTE_MS;
+  const code = await runtime.cipher.encryptToken(
+    "code",
+    payload,
+    runtime.now().getTime() + codeTtlMs,
+  );
+  return {
+    redirectTo: buildAuthorizeRedirectUrl(runtime, validated.redirectUri, {
+      code,
+      state: validated.state,
+    }),
+  };
+}
+
+export async function denyAuthorization(
+  runtime: McpRuntimeBase,
+  input: { params: AuthorizeParams },
+): Promise<{ redirectTo: string }> {
+  const validated = await validateAuthorizeRequest(runtime, input.params);
+  if (!validated.ok) {
+    return { redirectTo: validated.redirectTo };
+  }
+  return {
+    redirectTo: buildAuthorizeRedirectUrl(runtime, validated.redirectUri, {
+      error: "access_denied",
+      error_description: "The user denied the request.",
+      state: validated.state,
+    }),
+  };
+}
+
+type ValidAuthorizeRequest = {
   ok: true;
   clientId: string;
   clientName: string;
@@ -28,171 +104,170 @@ type ValidRequest = {
   requestedScopes: string[];
 };
 
-export function authorizeRedirect(
-  rt: Runtime,
-  redirectUri: string,
-  params: Record<string, string | undefined>,
-): string {
-  const url = new URL(redirectUri);
-  for (const [k, v] of Object.entries({ ...params, iss: rt.urls.issuer })) {
-    if (v !== undefined) url.searchParams.set(k, v);
-  }
-  return url.toString();
-}
+type ValidateAuthorizeResult =
+  | ValidAuthorizeRequest
+  | RedirectableAuthorizeError;
 
-/**
- * A bad `client_id` or `redirect_uri` throws InvalidClientError: the page shows
- * it and never redirects, since the redirect target itself can't be trusted.
- * Other problems are returned as redirectable errors.
- */
-async function validate(
-  rt: Runtime,
+const PKCE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43,128}$/;
+
+async function validateAuthorizeRequest(
+  runtime: McpRuntimeBase,
   params: AuthorizeParams,
-): Promise<ValidRequest | RedirectableAuthorizeError> {
-  if (!params.client_id)
-    throw new InvalidClientError("The request is missing client_id.");
-  const client = await resolveClient(rt, params.client_id);
-  if (!params.redirect_uri)
-    throw new InvalidClientError("The request is missing redirect_uri.");
-  if (!redirectUriMatches(params.redirect_uri, client.redirectUris)) {
-    throw new InvalidClientError(
-      "redirect_uri isn't one of the redirect URIs in the client's metadata document.",
-    );
-  }
-
-  const fail = (
+): Promise<ValidateAuthorizeResult> {
+  const { client, redirectUri } = await validateClientAndRedirectUri(
+    runtime,
+    params,
+  );
+  const createRedirectError = (
     error: string,
     errorDescription: string,
   ): RedirectableAuthorizeError => ({
     ok: false,
     error,
     errorDescription,
-    redirectTo: authorizeRedirect(rt, params.redirect_uri!, {
+    redirectTo: buildAuthorizeRedirectUrl(runtime, redirectUri, {
       error,
       error_description: errorDescription,
       state: params.state,
     }),
   });
 
-  if (params.response_type !== "code")
-    return fail(
+  if (params.response_type !== "code") {
+    return createRedirectError(
       "unsupported_response_type",
       "Only response_type=code is supported.",
     );
-  if (
-    !params.code_challenge ||
-    !/^[A-Za-z0-9_-]{43,128}$/.test(params.code_challenge)
-  ) {
-    return fail("invalid_request", "PKCE is required: send a code_challenge.");
-  }
-  if (params.code_challenge_method !== "S256")
-    return fail("invalid_request", "code_challenge_method must be S256.");
-
-  let requestedScopes: string[];
-  if (params.scope?.trim()) {
-    const requested = params.scope.trim().split(/\s+/);
-    const unknown = requested.filter((s) => !(s in rt.scopes));
-    if (unknown.length)
-      return fail("invalid_scope", `Unknown scope: ${unknown.join(", ")}.`);
-    requestedScopes = expandScopes(rt.scopes, requested);
-  } else {
-    requestedScopes = rt.initialScopes;
   }
 
-  const resource = params.resource
-    ? params.resource.replace(/\/+$/, "")
-    : rt.urls.mcpResource;
-  if (resource !== rt.urls.mcpResource)
-    return fail("invalid_target", `resource must be ${rt.urls.mcpResource}.`);
+  const pkceResult = validatePkceParams(params);
+  if (!pkceResult.ok) {
+    return createRedirectError(pkceResult.error, pkceResult.errorDescription);
+  }
+
+  const parsedScopes = parseRequestedScopes(runtime, params.scope);
+  if (!parsedScopes.ok) {
+    return createRedirectError(
+      "invalid_scope",
+      `Unknown scope: ${parsedScopes.unknownScopes.join(", ")}.`,
+    );
+  }
+
+  const resourceResult = validateTargetResource(runtime, params.resource);
+  if (!resourceResult.ok) {
+    return createRedirectError(
+      resourceResult.error,
+      resourceResult.errorDescription,
+    );
+  }
 
   return {
     ok: true,
     clientId: client.clientId,
     clientName: client.clientName,
     clientHost: client.clientHost,
-    redirectUri: params.redirect_uri,
-    codeChallenge: params.code_challenge,
+    redirectUri,
+    codeChallenge: pkceResult.codeChallenge,
     state: params.state,
-    resource,
-    requestedScopes,
+    resource: resourceResult.resource,
+    requestedScopes: parsedScopes.scopes,
   };
 }
 
-/** What the consent page shows: the request, and this user's newest connection to the client. */
-export async function describeAuthorizeRequest(
-  rt: Runtime,
-  userId: string,
+async function validateClientAndRedirectUri(
+  runtime: McpRuntimeBase,
   params: AuthorizeParams,
-): Promise<AuthorizeRequestView | RedirectableAuthorizeError> {
-  const req = await validate(rt, params);
-  if (!req.ok) return req;
-  const connection = await rt.connections.findActiveConnection(
-    userId,
-    req.clientId,
-  );
-  return {
-    ok: true,
-    clientId: req.clientId,
-    clientName: req.clientName,
-    clientHost: req.clientHost,
-    scopes: scopeViews(rt),
-    requestedScopes: req.requestedScopes,
-    existingConnection: connection ? { scopes: connection.scopes } : null,
-  };
+) {
+  // Per OAuth RFC 6749 section 4.1.2.1, never redirect when client_id or redirect_uri is invalid.
+  if (!params.client_id) {
+    throw new HttpError(400, "The request is missing client_id.");
+  }
+  const client = await resolveClient(runtime, params.client_id);
+  if (!params.redirect_uri) {
+    throw new HttpError(400, "The request is missing redirect_uri.");
+  }
+  if (!doesRedirectUriMatch(params.redirect_uri, client.redirectUris)) {
+    throw new HttpError(
+      400,
+      "redirect_uri isn't one of the redirect URIs in the client's metadata document.",
+    );
+  }
+  return { client, redirectUri: params.redirect_uri };
 }
 
-export async function approveAuthorization(
-  rt: Runtime,
-  userId: string,
-  input: {
-    params: AuthorizeParams;
-    scopes: string[];
-  },
-): Promise<{ redirectTo: string }> {
-  const req = await validate(rt, input.params);
-  if (!req.ok) return { redirectTo: req.redirectTo };
-
-  // The user may tick more than the client asked for (a client starting
-  // read-only, say), but never undeclared scopes.
-  const scopes = expandScopes(rt.scopes, input.scopes);
-  // Sealed, not stored. It carries the id of the connection it creates, so it
-  // can be exchanged once (token.ts).
-  const payload: AuthCodePayload = {
-    connectionId: randomUUID(),
-    userId,
-    clientId: req.clientId,
-    clientName: req.clientName,
-    redirectUri: req.redirectUri,
-    codeChallenge: req.codeChallenge,
-    scopes,
-    // The ceiling for later edits on the connections page.
-    requestedScopes: normalizeScopes(rt.scopes, [
-      ...req.requestedScopes,
-      ...scopes,
-    ]),
-    resource: req.resource,
-    exp: rt.now().getTime() + CODE_TTL_MS,
-  };
-  const code = seal(rt.keys.code, "code", payload);
-  return {
-    redirectTo: authorizeRedirect(rt, req.redirectUri, {
-      code,
-      state: req.state,
-    }),
-  };
+function validatePkceParams(
+  params: AuthorizeParams,
+):
+  | { ok: true; codeChallenge: string }
+  | { ok: false; error: string; errorDescription: string } {
+  if (
+    !params.code_challenge ||
+    !PKCE_CHALLENGE_PATTERN.test(params.code_challenge)
+  ) {
+    return {
+      ok: false,
+      error: "invalid_request",
+      errorDescription: "PKCE is required: send a code_challenge.",
+    };
+  }
+  if (params.code_challenge_method !== "S256") {
+    return {
+      ok: false,
+      error: "invalid_request",
+      errorDescription: "code_challenge_method must be S256.",
+    };
+  }
+  return { ok: true, codeChallenge: params.code_challenge };
 }
 
-export async function denyAuthorization(
-  rt: Runtime,
-  input: { params: AuthorizeParams },
-): Promise<{ redirectTo: string }> {
-  const req = await validate(rt, input.params);
-  if (!req.ok) return { redirectTo: req.redirectTo };
-  return {
-    redirectTo: authorizeRedirect(rt, req.redirectUri, {
-      error: "access_denied",
-      error_description: "The user denied the request.",
-      state: req.state,
-    }),
-  };
+function validateTargetResource(
+  runtime: McpRuntimeBase,
+  rawResource: string | undefined,
+):
+  | { ok: true; resource: string }
+  | { ok: false; error: string; errorDescription: string } {
+  const resource = rawResource
+    ? stripTrailingSlash(rawResource)
+    : runtime.urls.mcpResource;
+  if (resource !== runtime.urls.mcpResource) {
+    return {
+      ok: false,
+      error: "invalid_target",
+      errorDescription: `resource must be ${runtime.urls.mcpResource}.`,
+    };
+  }
+  return { ok: true, resource };
+}
+
+function parseRequestedScopes(
+  runtime: McpRuntimeBase,
+  rawScope: string | undefined,
+): { ok: true; scopes: string[] } | { ok: false; unknownScopes: string[] } {
+  const trimmed = rawScope?.trim();
+  if (!trimmed) {
+    return { ok: true, scopes: runtime.initialScopes };
+  }
+  const requested = trimmed.split(/\s+/);
+  const unknownScopes = requested.filter((scope) => !(scope in runtime.scopes));
+  if (unknownScopes.length > 0) {
+    return { ok: false, unknownScopes };
+  }
+  return { ok: true, scopes: expandScopes(runtime.scopes, requested) };
+}
+
+function buildAuthorizeRedirectUrl(
+  runtime: McpRuntimeBase,
+  redirectUri: string,
+  params: Record<string, string | undefined>,
+): string {
+  const url = new URL(redirectUri);
+  // Per OAuth RFC 9207, include the issuer identifier to prevent mix-up attacks.
+  for (const [key, value] of Object.entries({
+    ...params,
+    iss: runtime.urls.issuer,
+  })) {
+    if (value !== undefined) {
+      url.searchParams.set(key, value);
+    }
+  }
+  return url.toString();
 }

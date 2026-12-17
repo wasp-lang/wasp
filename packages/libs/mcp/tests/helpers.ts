@@ -1,54 +1,49 @@
-// A small notes app on the MCP lib, driven in-process: OAuth through the real
-// endpoints, and an MCP SDK client whose fetch goes straight to the handler.
 import {
   Client,
   StreamableHTTPClientTransport,
 } from "@modelcontextprotocol/client";
+import { HttpError } from "@wasp/lib-sdk-core";
+import express, {
+  type ErrorRequestHandler,
+  type Request as ExpressRequest,
+  type Response as ExpressResponse,
+  type NextFunction,
+} from "express";
 import { randomBytes } from "node:crypto";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { z } from "zod";
 import type { McpAppCall } from "../src/appEndpoints";
 import {
-  createMemoryStore,
   createWaspMcp,
   defineMcpTool,
   McpToolError,
   type McpServerConfig,
+  type McpServerTestHooks,
 } from "../src/node";
-import { pkceChallenge } from "../src/node/crypto";
+import { createPkceChallenge } from "../src/node/crypto";
+import { createMemoryStore } from "./memoryStore";
 
-export const SERVER_URL = "http://localhost:3001";
 export const FRONTEND_URL = "http://localhost:3000";
 export const CLIENT_ID = "https://client.example/oauth/metadata.json";
 export const REDIRECT_URI = "http://127.0.0.1:9999/callback";
 
-type User = { id: string; username: string };
-type Note = { id: string; userId: string; text: string };
+type TestUser = { id: string; username: string };
+type TestNote = { id: string; userId: string; text: string };
 
-/** Mimics Wasp's HttpError: a status code and optional data. */
-class HttpError extends Error {
-  constructor(
-    public statusCode: number,
-    message: string,
-    public data?: unknown,
-  ) {
-    super(message);
-  }
-}
-
-/** An authorization request as the consent page's query string. */
-export const toQuery = (params: Record<string, string>): string =>
-  `?${new URLSearchParams(params)}`;
-
-export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
+export async function createTestApp(
+  overrides: Partial<McpServerConfig<TestUser>> = {},
+  testHooks: McpServerTestHooks = {},
+) {
   const store = createMemoryStore();
-  const users = new Map<string, User>([
+  const users = new Map<string, TestUser>([
     ["u1", { id: "u1", username: "alice" }],
     ["u2", { id: "u2", username: "bob" }],
   ]);
-  const notes: Note[] = [];
-  let nextId = 1;
+  const notes: TestNote[] = [];
+  let nextNoteId = 1;
 
-  const tools = [
+  const defaultTools = [
     defineMcpTool({
       name: "list_notes",
       title: "List notes",
@@ -59,9 +54,9 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       }),
       scope: "notes:read",
       readOnly: true,
-      operation: async (_args, context: { user: User }) => ({
+      operation: async (_args, context: { user: TestUser }) => ({
         notes: notes
-          .filter((n) => n.userId === context.user.id)
+          .filter((note) => note.userId === context.user.id)
           .map(({ id, text }) => ({ id, text })),
       }),
     }),
@@ -72,13 +67,19 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       input: z.object({ text: z.string().min(1).max(200) }),
       output: z.object({ id: z.string(), text: z.string() }),
       scope: "notes:write",
-      operation: async ({ text }, context: { user: User }) => {
-        const note = { id: String(nextId++), userId: context.user.id, text };
+      operation: async (
+        { text }: { text: string },
+        context: { user: TestUser },
+      ) => {
+        const note = {
+          id: String(nextNoteId++),
+          userId: context.user.id,
+          text,
+        };
         notes.push(note);
         return {
           id: note.id,
           text: note.text,
-          // Not in the output schema, so it's never sent.
           extra: "not in the output schema",
         };
       },
@@ -90,14 +91,18 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
       scope: "notes:write",
-      operation: async ({ id }, context: { user: User }) => {
+      operation: async (
+        { id }: { id: string },
+        context: { user: TestUser },
+      ) => {
         const index = notes.findIndex(
-          (n) => n.id === id && n.userId === context.user.id,
+          (note) => note.id === id && note.userId === context.user.id,
         );
-        if (index === -1)
+        if (index === -1) {
           throw new HttpError(404, `Note ${id} not found.`, {
-            nextStep: "Use list_notes to find valid IDs.",
+            data: { nextStep: "Use list_notes to find valid IDs." },
           });
+        }
         notes.splice(index, 1);
         return { id };
       },
@@ -106,19 +111,29 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       name: "explode",
       description: "Always fails.",
       input: z.object({ kind: z.enum(["tool", "internal"]) }),
-      operation: async ({ kind }) => {
-        if (kind === "tool")
+      operation: async ({ kind }: { kind: "tool" | "internal" }) => {
+        if (kind === "tool") {
           throw new McpToolError(
             "conflict",
             "Already exploded.",
             "Try something else.",
           );
+        }
         throw new Error("database password is hunter2");
       },
     }),
   ];
 
-  const config: McpServerConfig<User> = {
+  const expressApp = express();
+  const server = await new Promise<Server>((resolve) => {
+    const httpServer = expressApp.listen(0, "127.0.0.1", () =>
+      resolve(httpServer),
+    );
+  });
+  const listenUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const serverUrl = overrides.urls?.serverUrl ?? listenUrl;
+
+  const config: McpServerConfig<TestUser> = {
     name: "notes",
     title: "Notes",
     instructions: "Notes keeps short notes. Use list_notes first.",
@@ -129,34 +144,91 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
         implies: ["notes:read"],
       },
     },
-    tools: tools as McpServerConfig<User>["tools"],
+    tools: defaultTools,
     urls: {
-      serverUrl: SERVER_URL,
+      serverUrl,
       frontendUrl: FRONTEND_URL,
       consentPath: "/mcp/connect",
     },
     store,
-    getUser: async (id) => users.get(id)!,
-    describeUser: (u) => ({ id: u.id, username: u.username }),
+    getUser: async (id) => users.get(id) ?? null,
+    describeUser: (user) => ({ id: user.id, username: user.username }),
     secret: "test-secret-that-is-at-least-32-bytes-long",
+    ...overrides,
+  };
+
+  const resolvedTestHooks: McpServerTestHooks = {
     fetchClientMetadata: async (url) => ({
       client_id: url.toString(),
       client_name: "Test Client",
       redirect_uris: [REDIRECT_URI],
     }),
-    log: () => {},
-    ...overrides,
+    ...testHooks,
   };
-  const mcp = createWaspMcp(config);
 
-  /** Sends a request to the MCP routes, as an HTTP server would. */
-  const send = async (path: string, init?: RequestInit) =>
-    (await mcp.handle(new Request(`${SERVER_URL}${path}`, init))) ??
-    new Response("not found", { status: 404 });
+  let mcp: ReturnType<typeof createWaspMcp<TestUser>>;
+  try {
+    mcp = createWaspMcp(config, resolvedTestHooks);
+  } catch (e) {
+    await closeHttpServer(server);
+    throw e;
+  }
 
-  /** Calls the app endpoints as user `userId`, like the browser pages do. */
+  expressApp.use(mcp.router);
+  expressApp.use(
+    "/mcp-app",
+    express.json(),
+    mcp.createAppRouter({
+      getUserId: (req) => {
+        const userId = req.get("x-test-user-id");
+        if (!userId) {
+          throw new HttpError(401);
+        }
+        return userId;
+      },
+    }),
+  );
+  expressApp.get("/app-route", (_req, res) => {
+    res.json({ fromApp: true });
+  });
+  const errorHandler: ErrorRequestHandler = (
+    error: unknown,
+    _req: ExpressRequest,
+    res: ExpressResponse,
+    _next: NextFunction,
+  ) => {
+    if (error instanceof HttpError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
+    res.status(500).json({ message: "Internal error" });
+  };
+  expressApp.use(errorHandler);
+
+  const openClients: { close: () => Promise<void> }[] = [];
+
+  const send = (path: string, init?: RequestInit) =>
+    fetch(`${listenUrl}${path}`, init);
+
   const callAs = (userId: string): McpAppCall =>
-    ((endpoint, body) => mcp.user.handle(userId, endpoint, body)) as McpAppCall;
+    (async (endpoint, body) => {
+      const response = await send(`/mcp-app/${endpoint}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-test-user-id": userId,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new HttpError(
+          response.status,
+          (data as { message?: string }).message ?? "Request failed",
+        );
+      }
+      return data;
+    }) as McpAppCall;
 
   /** What user `userId` sees on the connections page. */
   const listConnections = async (userId: string) =>
@@ -167,31 +239,29 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     requested?: string[];
   };
 
-  /** User `userId` approves `scopes` on the consent page: an unused authorization code. */
-  async function approve(userId: string, opts: AuthorizeOptions = {}) {
+  async function approve(userId: string, options: AuthorizeOptions = {}) {
     const verifier = randomBytes(32).toString("base64url");
     const params = {
       response_type: "code",
       client_id: CLIENT_ID,
       redirect_uri: REDIRECT_URI,
-      code_challenge: pkceChallenge(verifier),
+      code_challenge: createPkceChallenge(verifier),
       code_challenge_method: "S256",
       state: "xyz",
-      scope: (opts.requested ?? opts.scopes ?? ["notes:write"]).join(" "),
-      resource: `${SERVER_URL}/mcp`,
+      scope: (options.requested ?? options.scopes ?? ["notes:write"]).join(" "),
+      resource: `${serverUrl}/mcp`,
     };
     const { redirectTo } = await callAs(userId)("authorize/approve", {
-      query: toQuery(params),
-      scopes: opts.scopes ?? ["notes:write"],
+      query: toQueryString(params),
+      scopes: options.scopes ?? ["notes:write"],
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     return { code, verifier, redirectTo };
   }
 
-  /** Runs the OAuth flow as user `userId` approving `scopes` on the consent page. */
-  async function authorize(userId: string, opts: AuthorizeOptions = {}) {
-    const { code, verifier, redirectTo } = await approve(userId, opts);
-    const res = await send("/mcp/oauth/token", {
+  async function authorize(userId: string, options: AuthorizeOptions = {}) {
+    const { code, verifier, redirectTo } = await approve(userId, options);
+    const response = await send("/mcp/oauth/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -202,7 +272,7 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
         code_verifier: verifier,
       }),
     });
-    const tokens = (await res.json()) as {
+    const tokens = (await response.json()) as {
       access_token: string;
       refresh_token: string;
       scope: string;
@@ -210,22 +280,15 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     return { ...tokens, code, verifier, redirectTo };
   }
 
-  type ConnectOptions = {
-    era?: "modern" | "legacy";
-  };
-
-  /** An MCP SDK client using `accessToken`. */
-  async function connect(accessToken: string, opts: ConnectOptions = {}) {
+  async function connect(
+    accessToken: string,
+    options: { era?: "modern" | "legacy" } = {},
+  ) {
     const transport = new StreamableHTTPClientTransport(
-      new URL(`${SERVER_URL}/mcp`),
+      new URL(`${listenUrl}/mcp`),
       {
-        fetch: async (url, init) => {
-          const request = new Request(url, init);
-          request.headers.set("Authorization", `Bearer ${accessToken}`);
-          return (
-            (await mcp.handle(request)) ??
-            new Response("not found", { status: 404 })
-          );
+        requestInit: {
+          headers: { Authorization: `Bearer ${accessToken}` },
         },
       },
     );
@@ -233,21 +296,33 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       { name: "test", version: "1.0.0" },
       {
         capabilities: {},
-        versionNegotiation: { mode: opts.era === "legacy" ? "legacy" : "auto" },
+        versionNegotiation: {
+          mode: options.era === "legacy" ? "legacy" : "auto",
+        },
       },
     );
     await client.connect(transport);
-    return {
+    const handle = {
       client,
-      call: (name: string, args: Record<string, unknown> = {}) =>
+      callTool: (name: string, args: Record<string, unknown> = {}) =>
         client.callTool({ name, arguments: args }),
       toolNames: async () =>
-        (await client.listTools()).tools.map((t) => t.name).sort(),
+        (await client.listTools()).tools.map((tool) => tool.name).sort(),
       close: () => client.close(),
     };
+    openClients.push(handle);
+    return handle;
   }
 
-  /** A raw 2025-era JSON-RPC call, to see HTTP-level answers like 403 challenges. */
+  async function connectAs(
+    userId: string,
+    options: { era?: "modern" | "legacy" } & AuthorizeOptions = {},
+  ) {
+    const { access_token } = await authorize(userId, options);
+    const connection = await connect(access_token, options);
+    return { ...connection, accessToken: access_token };
+  }
+
   const rawCall = (
     accessToken: string | null,
     name: string,
@@ -269,8 +344,17 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
       }),
     });
 
+  async function close() {
+    for (const handle of openClients) {
+      await handle.close();
+    }
+    openClients.length = 0;
+    await closeHttpServer(server);
+  }
+
   return {
     mcp,
+    serverUrl,
     store,
     notes,
     users,
@@ -280,8 +364,39 @@ export function createTestApp(overrides: Partial<McpServerConfig<User>> = {}) {
     approve,
     authorize,
     connect,
+    connectAs,
     rawCall,
+    close,
   };
 }
 
-export type TestApp = ReturnType<typeof createTestApp>;
+export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+
+export async function withTestApp<Result>(
+  run: (app: TestApp) => Promise<Result>,
+  overrides: Partial<McpServerConfig<TestUser>> = {},
+  testHooks: McpServerTestHooks = {},
+): Promise<Result> {
+  const app = await createTestApp(overrides, testHooks);
+  try {
+    return await run(app);
+  } finally {
+    await app.close();
+  }
+}
+
+export function toQueryString(params: Record<string, string>): string {
+  return `?${new URLSearchParams(params)}`;
+}
+
+function closeHttpServer(server: Server): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
+}

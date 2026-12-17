@@ -8,22 +8,207 @@ import {
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
 import { toggleScope } from "../scopes";
-import type { ScopeView } from "../views";
-import { type Loadable, type McpHooks } from "./hooks";
+import type { ConnectionSummary, ScopeOption } from "../types";
+import type { Loadable, McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
-/**
- * Styling for the MCP components, the same as the auth forms take: `logo`, and
- * `appearance.colors` / `appearance.fontSizes` (e.g. `brand` colors the Allow
- * button). Every element also has a `wasp-mcp-*` class name.
- */
 export type McpCustomizationOptions = Pick<
   CustomizationOptions,
   "logo" | "appearance"
 >;
 
-/** Page frame: logo, the loading and load-error states, then the content. */
-function Shell<T>({
+export type CreateMcpComponentsOptions = {
+  defaultAppName?: string;
+  mcpServerUrl: string;
+};
+
+export function createMcpComponents(
+  { useMcpConsent, useMcpConnections }: McpHooks,
+  options: CreateMcpComponentsOptions,
+) {
+  function McpConsentForm({
+    appName,
+    logo,
+    appearance,
+  }: { appName?: string } & McpCustomizationOptions) {
+    const consent = useMcpConsent();
+    const resolvedAppName = appName ?? options.defaultAppName ?? "your account";
+
+    return (
+      <Shell
+        className="wasp-mcp-consent"
+        logo={logo}
+        appearance={appearance}
+        state={consent.request}
+        loadingText="Checking the request…"
+        errorTitle="This agent can't connect"
+      >
+        {(request) => (
+          <>
+            <h2 className={styles.title}>Connect {request.clientName}?</h2>
+            <ClientPanel
+              className="wasp-mcp-consent-client"
+              name={request.clientName}
+              host={request.clientHost}
+            />
+            <p className={styles.text}>
+              It will be able to use {resolvedAppName} as you, through the tools
+              this app makes available to agents.
+            </p>
+            {request.scopes.length > 0 && (
+              <ScopeChecklist
+                scopes={request.scopes}
+                selected={consent.selectedScopes}
+                onChange={consent.setSelectedScopes}
+                disabled={consent.isSubmitting}
+                legend="Allow it to:"
+              />
+            )}
+            <p className={styles.muted}>
+              Only allow agents you trust. You can change this or disconnect it
+              at any time.
+            </p>
+            {consent.submitError && (
+              <FormMessageError role="alert">
+                {consent.submitError}
+              </FormMessageError>
+            )}
+            <DecisionButtons
+              classPrefix="wasp-mcp-consent"
+              disabled={consent.isSubmitting}
+              isApproveDisabled={
+                request.scopes.length > 0 && consent.selectedScopes.length === 0
+              }
+              onApprove={consent.approve}
+              onDeny={consent.deny}
+            />
+          </>
+        )}
+      </Shell>
+    );
+  }
+
+  function McpConnections({
+    appearance,
+  }: Pick<McpCustomizationOptions, "appearance">) {
+    const {
+      connections: state,
+      busyClientIds,
+      changeError,
+      updateScopes,
+      revoke,
+    } = useMcpConnections();
+
+    return (
+      <Shell
+        className="wasp-mcp-connections"
+        appearance={appearance}
+        state={state}
+        loadingText="Loading…"
+        errorTitle=""
+      >
+        {({ connections, scopes }) => (
+          <>
+            <section
+              className={clsx("wasp-mcp-connect-card", styles.container)}
+            >
+              <h2 className={styles.sectionTitle}>Connect an agent</h2>
+              <p className={styles.text}>
+                Add this URL as a custom connector (MCP server) in your agent:
+              </p>
+              <code className={styles.code}>{options.mcpServerUrl}</code>
+            </section>
+            <section className={styles.container}>
+              <h2 className={styles.sectionTitle}>Connected agents</h2>
+              {changeError && (
+                <FormMessageError role="alert">{changeError}</FormMessageError>
+              )}
+              {connections.length === 0 ? (
+                <p className={styles.muted}>No agents are connected.</p>
+              ) : (
+                <ul className={clsx("wasp-mcp-connection-list", styles.list)}>
+                  {connections.map((connection) => (
+                    <ConnectionItem
+                      key={connection.clientId}
+                      connection={connection}
+                      scopes={scopes}
+                      isBusy={busyClientIds.has(connection.clientId)}
+                      onUpdateScopes={(nextScopes) =>
+                        updateScopes(connection.clientId, nextScopes)
+                      }
+                      onRevoke={() => revoke(connection.clientId)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </Shell>
+    );
+  }
+
+  return { McpConsentForm, McpConnections };
+}
+
+function ConnectionItem({
+  connection,
+  scopes,
+  isBusy,
+  onUpdateScopes,
+  onRevoke,
+}: {
+  connection: ConnectionSummary;
+  scopes: ScopeOption[];
+  isBusy: boolean;
+  onUpdateScopes: (nextScopes: string[]) => void;
+  onRevoke: () => void;
+}) {
+  const availableScopes = scopes.filter((option) =>
+    connection.requestedScopes.includes(option.scope),
+  );
+
+  return (
+    <li className={clsx("wasp-mcp-connection", styles.connection)}>
+      <div className={styles.connectionBody}>
+        <div>
+          <strong>{connection.clientName}</strong>
+          <p className={styles.muted}>
+            {connection.clientHost} · connected{" "}
+            {formatDate(connection.createdAt)}
+            {connection.lastUsedAt
+              ? ` · last used ${formatDate(connection.lastUsedAt)}`
+              : ""}
+          </p>
+        </div>
+        {scopes.length > 0 && (
+          <ScopeChecklist
+            scopes={availableScopes}
+            selected={connection.scopes}
+            onChange={onUpdateScopes}
+            disabled={isBusy}
+            legend={`What ${connection.clientName} can do`}
+          />
+        )}
+      </div>
+      <button
+        type="button"
+        className={clsx("wasp-mcp-connection-revoke", styles.smallButton)}
+        aria-label={`Disconnect ${connection.clientName}`}
+        disabled={isBusy}
+        onClick={onRevoke}
+      >
+        Disconnect
+      </button>
+    </li>
+  );
+}
+
+function formatDate(isoDate: string): string {
+  return new Date(isoDate).toLocaleDateString();
+}
+
+function Shell<Data>({
   className,
   logo,
   appearance,
@@ -33,10 +218,10 @@ function Shell<T>({
   children,
 }: McpCustomizationOptions & {
   className: string;
-  state: Loadable<T>;
+  state: Loadable<Data>;
   loadingText: string;
   errorTitle: string;
-  children: (data: T) => React.ReactNode;
+  children: (data: Data) => React.ReactNode;
 }) {
   const appearanceStyle = React.useMemo(
     () => ({
@@ -79,18 +264,78 @@ function ClientPanel({
   );
 }
 
+function ScopeChecklist({
+  scopes,
+  selected,
+  onChange,
+  disabled,
+  legend,
+}: {
+  scopes: ScopeOption[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  disabled?: boolean;
+  legend: string;
+}) {
+  const definitions = React.useMemo(
+    () =>
+      Object.fromEntries(
+        scopes.map((option) => [
+          option.scope,
+          { label: option.label, implies: option.implies },
+        ]),
+      ),
+    [scopes],
+  );
+
+  return (
+    <fieldset
+      className={clsx("wasp-mcp-scopes", styles.checkboxList)}
+      disabled={disabled}
+    >
+      <legend className={styles.legend}>{legend}</legend>
+      {scopes.map((option) => (
+        <label
+          key={option.scope}
+          className={clsx("wasp-mcp-scope", styles.checkboxOption)}
+        >
+          <input
+            type="checkbox"
+            className={styles.checkbox}
+            checked={selected.includes(option.scope)}
+            onChange={(event) =>
+              onChange(
+                toggleScope(
+                  definitions,
+                  selected,
+                  option.scope,
+                  event.target.checked,
+                ),
+              )
+            }
+          />
+          <span>
+            {option.label}
+            {option.description && (
+              <span className={styles.hint}>{option.description}</span>
+            )}
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function DecisionButtons({
   classPrefix,
-  approveLabel,
   disabled,
-  approveDisabled,
+  isApproveDisabled,
   onApprove,
   onDeny,
 }: {
   classPrefix: string;
-  approveLabel: string;
   disabled: boolean;
-  approveDisabled?: boolean;
+  isApproveDisabled?: boolean;
   onApprove: () => void;
   onDeny: () => void;
 }) {
@@ -107,259 +352,11 @@ function DecisionButtons({
       <SubmitButton
         type="button"
         className={`${classPrefix}-approve`}
-        disabled={disabled || approveDisabled}
+        disabled={disabled || isApproveDisabled}
         onClick={onApprove}
       >
-        {approveLabel}
+        Allow
       </SubmitButton>
     </div>
   );
-}
-
-const toDefinitions = (scopes: ScopeView[]) =>
-  Object.fromEntries(
-    scopes.map((s) => [s.scope, { label: s.label, implies: s.implies }]),
-  );
-
-/**
- * One checkbox per scope. Ticking a scope ticks what it implies; unticking one
- * unticks the scopes that imply it.
- */
-function ScopeChecklist({
-  scopes,
-  selected,
-  onChange,
-  disabled,
-  legend,
-}: {
-  scopes: ScopeView[];
-  selected: string[];
-  onChange: (selected: string[]) => void;
-  disabled?: boolean;
-  legend: string;
-}) {
-  const definitions = React.useMemo(() => toDefinitions(scopes), [scopes]);
-  return (
-    <fieldset
-      className={clsx("wasp-mcp-scopes", styles.checkboxList)}
-      disabled={disabled}
-    >
-      <legend className={styles.legend}>{legend}</legend>
-      {scopes.map((scope) => (
-        <label
-          key={scope.scope}
-          className={clsx("wasp-mcp-scope", styles.checkboxOption)}
-        >
-          <input
-            type="checkbox"
-            className={styles.checkbox}
-            checked={selected.includes(scope.scope)}
-            onChange={(e) =>
-              onChange(
-                toggleScope(
-                  definitions,
-                  selected,
-                  scope.scope,
-                  e.target.checked,
-                ),
-              )
-            }
-          />
-          <span>
-            {scope.label}
-            {scope.description && (
-              <span className={styles.hint}>{scope.description}</span>
-            )}
-          </span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
-export type McpComponentsOptions = McpHooks & {
-  /** The URL users add to their agent, shown on the connections page. */
-  mcpServerUrl: string;
-};
-
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString();
-
-/** The default MCP pages, as views over the hooks. */
-export function createMcpComponents({
-  useMcpConsent,
-  useMcpConnections,
-  mcpServerUrl,
-}: McpComponentsOptions) {
-  /**
-   * The consent screen agents send users to. Render it on the page that
-   * `app.mcp.consentRoute` points to. It shows which agent is asking (and its
-   * verified domain), what it may do, and lets the user allow or deny it.
-   */
-  function McpConsentForm({
-    appName,
-    logo,
-    appearance,
-  }: { appName?: string } & McpCustomizationOptions) {
-    const consent = useMcpConsent();
-
-    return (
-      <Shell
-        className="wasp-mcp-consent"
-        logo={logo}
-        appearance={appearance}
-        state={consent.request}
-        loadingText="Checking the request…"
-        errorTitle="This agent can't connect"
-      >
-        {(request) => (
-          <>
-            <h2 className={styles.title}>Connect {request.clientName}?</h2>
-            <ClientPanel
-              className="wasp-mcp-consent-client"
-              name={request.clientName}
-              host={request.clientHost}
-            />
-            <p className={styles.text}>
-              It will be able to use {appName ?? "your account"} as you, through
-              the tools this app makes available to agents.
-            </p>
-            {request.scopes.length > 0 && (
-              <ScopeChecklist
-                scopes={request.scopes}
-                selected={consent.selectedScopes}
-                onChange={consent.setSelectedScopes}
-                disabled={consent.submitting}
-                legend="Allow it to:"
-              />
-            )}
-            <p className={styles.muted}>
-              Only allow agents you trust. You can change this or disconnect it
-              at any time.
-            </p>
-            {consent.submitError && (
-              <FormMessageError role="alert">
-                {consent.submitError}
-              </FormMessageError>
-            )}
-            <DecisionButtons
-              classPrefix="wasp-mcp-consent"
-              approveLabel="Allow"
-              disabled={consent.submitting}
-              // With scopes, allowing nothing would connect an agent that can't do anything.
-              approveDisabled={
-                request.scopes.length > 0 && consent.selectedScopes.length === 0
-              }
-              onApprove={consent.approve}
-              onDeny={consent.deny}
-            />
-          </>
-        )}
-      </Shell>
-    );
-  }
-
-  /**
-   * The user's connected agents, each with a Disconnect button and, if the
-   * app declares scopes, what it's allowed. Plus the MCP URL to connect a new one.
-   */
-  function McpConnections({
-    appearance,
-  }: Pick<McpCustomizationOptions, "appearance">) {
-    const {
-      connections: state,
-      busy,
-      changeError,
-      updateScopes,
-      revoke,
-    } = useMcpConnections();
-
-    return (
-      <Shell
-        className="wasp-mcp-connections"
-        appearance={appearance}
-        state={state}
-        loadingText="Loading…"
-        errorTitle=""
-      >
-        {({ connections, scopes }) => (
-          <>
-            <section
-              className={clsx("wasp-mcp-connect-card", styles.container)}
-            >
-              <h2 className={styles.sectionTitle}>Connect an agent</h2>
-              <p className={styles.text}>
-                Add this URL as a custom connector (MCP server) in your agent:
-              </p>
-              <code className={styles.code}>{mcpServerUrl}</code>
-            </section>
-            <section className={styles.container}>
-              <h2 className={styles.sectionTitle}>Connected agents</h2>
-              {changeError && (
-                <FormMessageError role="alert">{changeError}</FormMessageError>
-              )}
-              {connections.length === 0 ? (
-                <p className={styles.muted}>No agents are connected.</p>
-              ) : (
-                <ul className={clsx("wasp-mcp-connection-list", styles.list)}>
-                  {connections.map((connection) => {
-                    const isBusy = busy.has(connection.clientId);
-                    return (
-                      <li
-                        key={connection.clientId}
-                        className={clsx(
-                          "wasp-mcp-connection",
-                          styles.connection,
-                        )}
-                      >
-                        <div className={styles.connectionBody}>
-                          <div>
-                            <strong>{connection.clientName}</strong>
-                            <p className={styles.muted}>
-                              {connection.clientHost} · connected{" "}
-                              {formatDate(connection.createdAt)}
-                              {connection.lastUsedAt
-                                ? ` · last used ${formatDate(connection.lastUsedAt)}`
-                                : ""}
-                            </p>
-                          </div>
-                          {scopes.length > 0 && (
-                            // Only what the agent asked for: a user can narrow or restore, never exceed it.
-                            <ScopeChecklist
-                              scopes={scopes.filter((s) =>
-                                connection.requestedScopes.includes(s.scope),
-                              )}
-                              selected={connection.scopes}
-                              onChange={(next) =>
-                                updateScopes(connection.clientId, next)
-                              }
-                              disabled={isBusy}
-                              legend={`What ${connection.clientName} can do`}
-                            />
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          className={clsx(
-                            "wasp-mcp-connection-revoke",
-                            styles.smallButton,
-                          )}
-                          aria-label={`Disconnect ${connection.clientName}`}
-                          disabled={isBusy}
-                          onClick={() => revoke(connection.clientId)}
-                        >
-                          Disconnect
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </section>
-          </>
-        )}
-      </Shell>
-    );
-  }
-
-  return { McpConsentForm, McpConnections };
 }
