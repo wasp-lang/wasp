@@ -101,7 +101,7 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 ### 2. Switch to the new Wasp CLI package
 
-The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first, otherwise npm fails with an `EEXIST` error when installing the new one:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first. Otherwise, npm fails with an `EEXIST` error when installing the new one:
 
 ```sh
 npm uninstall -g @wasp.sh/wasp-cli
