@@ -1,34 +1,20 @@
 import { type ReactNode } from "react";
-import { assertHasWaspCommand, getCommand } from "./command";
+import { assertHasWaspCommand } from "./command";
 import PackageManagerCommand from "./PackageManagerCommand";
 
-/** Takes the command either as a param or as children. */
-export type WaspCommandProps =
-  | { command: string; children?: never }
-  | { command?: never; children: ReactNode };
-
 /**
- * Shows a Wasp command as a code block, e.g.
- * `<WaspCommand command="wasp dev" />`.
- *
- * A command with several lines goes in a code block:
- *
- * ````mdx
- * <WaspCommand>
- * ```shell
- * npm install
- * wasp dev
- * ```
- * </WaspCommand>
- * ````
+ * Shows a Wasp command as a code block. The docs write it as a `shell` code
+ * block with the `command` meta, which `src/remark/command-code.ts` turns
+ * into this component.
  */
 // TODO(#4434): Show the command the way the reader runs Wasp, through their
 // package manager or with the global Wasp CLI.
 export default function WaspCommand({
-  command: commandParam,
-  children,
-}: WaspCommandProps): ReactNode {
-  const command = getCommand("WaspCommand", commandParam, children);
+  command,
+}: {
+  /** The command as you'd run it with the global Wasp CLI, e.g. `wasp dev`. */
+  command: string;
+}): ReactNode {
   assertHasWaspCommand("WaspCommand", command);
 
   // The command can have package manager lines too, e.g. `npm install`.

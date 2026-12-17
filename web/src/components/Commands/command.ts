@@ -1,32 +1,3 @@
-import MDXPre from "@theme/MDXComponents/Pre";
-import { isValidElement, type ReactNode } from "react";
-
-/**
- * Reads the command of a component that takes it either as a param or as a
- * fenced code block inside the component.
- */
-export function getCommand(
-  componentName: string,
-  commandParam: string | undefined,
-  children: ReactNode,
-): string | undefined {
-  if (children === undefined) {
-    return commandParam;
-  }
-  if (commandParam !== undefined) {
-    throw new Error(
-      `${componentName} got its command both as a param and as a code block. Keep only one of them.`,
-    );
-  }
-  const command = getFencedCodeBlockContent(children);
-  if (command === undefined) {
-    throw new Error(
-      `${componentName} needs its command as a fenced code block.`,
-    );
-  }
-  return command.trim();
-}
-
 export function assertHasWaspCommand(
   componentName: string,
   command: string | undefined,
@@ -34,7 +5,7 @@ export function assertHasWaspCommand(
   assertHasCommand(componentName, command);
   if (!isWaspCommand(command)) {
     throw new Error(
-      `${componentName} got a command that doesn't run \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand or a code block instead.`,
+      `${componentName} got a command that doesn't run \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand instead.`,
     );
   }
 }
@@ -49,24 +20,7 @@ export function assertHasCommand(
   }
 }
 
-function getFencedCodeBlockContent(children: ReactNode): string | undefined {
-  // Docusaurus renders `MDXPre` only for a fenced code block, around its
-  // `code` element.
-  if (
-    !isValidElement<{ children?: ReactNode }>(children) ||
-    children.type !== MDXPre
-  ) {
-    return undefined;
-  }
-  const codeElement = children.props.children;
-  if (!isValidElement<{ children?: ReactNode }>(codeElement)) {
-    return undefined;
-  }
-  const content = codeElement.props.children;
-  return typeof content === "string" ? content : undefined;
-}
-
-function isWaspCommand(command: string): boolean {
+export function isWaspCommand(command: string): boolean {
   return command
     .split("\n")
     .some((commandLine) => WASP_COMMAND_LINE.test(commandLine));

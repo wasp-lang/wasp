@@ -13,6 +13,7 @@ import { docusaurusPluginLlmFiles } from "./src/plugins/llm-files/docusaurus-plu
 import autoImportTabs from "./src/remark/auto-import-tabs";
 import autoJSCode from "./src/remark/auto-js-code";
 import codeWithHole from "./src/remark/code-with-hole";
+import commandCode from "./src/remark/command-code";
 import fileExtSwitcher from "./src/remark/file-ext-switcher";
 import fixAPILinks from "./src/remark/fix-api-links";
 import partnerLinkParams, {
@@ -221,6 +222,7 @@ const config: Config = {
             fileExtSwitcher,
             searchAndReplace,
             codeWithHole,
+            commandCode,
             fixAPILinks,
             [partnerLinkParams, getPartnerLinks("docs")],
           ],

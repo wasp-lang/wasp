@@ -1,35 +1,21 @@
 import CodeBlock from "@theme/CodeBlock";
 import { type ReactNode } from "react";
-import { assertHasCommand, getCommand } from "./command";
-
-/** Takes the npm command either as a param or as children. */
-export type PackageManagerCommandProps =
-  | { npm: string; children?: never }
-  | { npm?: never; children: ReactNode };
+import { assertHasCommand } from "./command";
 
 /**
- * Shows a package manager command as a code block, e.g.
- * `<PackageManagerCommand npm="npm install" />`.
- *
- * A command with several lines goes in a code block:
- *
- * ````mdx
- * <PackageManagerCommand>
- * ```shell
- * npm install multer
- * npm install --save-dev @types/multer
- * ```
- * </PackageManagerCommand>
- * ````
+ * Shows a package manager command as a code block. The docs write it as a
+ * `shell` code block with the `command` meta, which
+ * `src/remark/command-code.ts` turns into this component.
  */
 // TODO(#2262): Show the command of the reader's package manager, once Wasp
 // works with more than npm.
 export default function PackageManagerCommand({
   npm,
-  children,
-}: PackageManagerCommandProps): ReactNode {
-  const npmCommand = getCommand("PackageManagerCommand", npm, children);
-  assertHasCommand("PackageManagerCommand", npmCommand);
+}: {
+  /** The command as you'd run it with npm, e.g. `npm install`. */
+  npm: string;
+}): ReactNode {
+  assertHasCommand("PackageManagerCommand", npm);
 
-  return <CodeBlock language="shell">{npmCommand.trim()}</CodeBlock>;
+  return <CodeBlock language="shell">{npm.trim()}</CodeBlock>;
 }

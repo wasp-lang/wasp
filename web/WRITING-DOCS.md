@@ -170,27 +170,24 @@ This Docusaurus plugin is implemented in [./src/remark/code-with-hole.ts](./src/
 
 ### Commands
 
-These components show the commands that readers run:
+Write a command that readers run as a `shell` code block with the `command` meta attribute:
 
-- `<WaspCommand command="wasp dev" />` shows a Wasp command as a code block.
-- `<InlineWaspCommand command="wasp dev" />` shows a Wasp command inside a sentence.
-- `<PackageManagerCommand npm="npm install" />` shows any other package manager command as a code block.
-
-For now they show the command as you wrote it. Once a Wasp project installs Wasp as a dependency ([#4434](https://github.com/wasp-lang/wasp/issues/4434)) and Wasp works with more package managers ([#2262](https://github.com/wasp-lang/wasp/issues/2262)), a command has a different form for each reader, and the components are the one place that writes those forms out. So use them instead of plain code blocks.
-
-Write a command with several lines as a code block inside the component:
-
-````mdx
-<WaspCommand>
-```shell
-wasp dev \
-  --client-port 3000 \
-  --server-port 3001
+````md
+```shell command
+npm install
+wasp dev
 ```
-</WaspCommand>
 ````
 
+Inside a sentence, use `<InlineWaspCommand command="wasp dev" />`.
+
+For now both show the command as you wrote it. Once a Wasp project installs Wasp as a dependency ([#4434](https://github.com/wasp-lang/wasp/issues/4434)) and Wasp works with more package managers ([#2262](https://github.com/wasp-lang/wasp/issues/2262)), a command has a different form for each reader, and these are the one place that writes those forms out. So use them instead of plain code blocks.
+
 When you only name a command and don't tell the reader to run it (e.g. "`wasp dev` watches your files"), plain inline code is fine.
+
+The code block becomes a `<WaspCommand>` component when a line runs `wasp`, and a `<PackageManagerCommand>` component otherwise. Write those components yourself only for a command built from props, as in [`_custom-server-url-option.md`](./docs/deployment/methods/wasp-deploy/_custom-server-url-option.md).
+
+This Docusaurus plugin is implemented in [./src/remark/command-code.ts](./src/remark/command-code.ts).
 
 ## Links
 
