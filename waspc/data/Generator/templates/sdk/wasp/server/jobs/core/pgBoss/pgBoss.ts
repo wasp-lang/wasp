@@ -110,10 +110,11 @@ function getPgBossOptions(): PgBoss.ConstructorOptions {
   }
   try {
     return JSON.parse(env.PG_BOSS_NEW_OPTIONS);
-  } catch (error: unknown) {
+  } catch {
+    // We don't pass on the parse error, because it can quote sensitive data
+    // from the value, like a password.
     throw new Error(
       "The PG_BOSS_NEW_OPTIONS environment variable isn't valid JSON.",
-      { cause: error },
     );
   }
 }

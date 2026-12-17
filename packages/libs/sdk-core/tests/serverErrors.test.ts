@@ -6,7 +6,7 @@ import {
   reportFatalServerError,
   reportUnexpectedServerError,
 } from "../src/node/errors/report";
-import { makeErrorHandler } from "../src/node/errors/response";
+import { makeErrorHandler } from "../src/node/errors/errorHandler";
 import { listenForUncaughtServerErrors } from "../src/node/errors/uncaught";
 import { toHeadersInit } from "../src/node/errors/utils";
 

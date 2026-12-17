@@ -72,6 +72,12 @@ As an example, adding a custom route would look something like:
   </TabItem>
 </Tabs>
 
+### Adding a Custom Error Handler
+
+Wasp's error handler runs after `setupFn`, so an Express error handler you add there receives every error first, including the ones from Wasp's routes. Pass the errors you don't handle on to Wasp with `next(error)`.
+
+Wasp doesn't see the errors your handler answers, so it doesn't log them or pass them to your [`server.onError`](#handling-unexpected-errors) function. To report them anyway, call your [`ServerOnErrorFn`](../../api/wasp/server.md#serveronerrorfn) from your handler, e.g. `onServerError(error, { source: "request" })`.
+
 ### Storing Some Values for Later Use
 
 In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview) you do that in the `setupFn` function.

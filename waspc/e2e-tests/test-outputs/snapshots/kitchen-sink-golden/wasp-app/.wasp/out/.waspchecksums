@@ -39,7 +39,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "7830a2a0d05100aaaa337cc975b4999f77ed8467914f2b12e385983616667ea4"
+        "efd3881240357055afa5e69c5714739e92d3dd63a685ee726df78a2ed643449c"
     ],
     [
         [
@@ -837,7 +837,7 @@
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBoss.ts"
         ],
-        "bc6c319441044882756b6fdd86f8373b7b5323374ab5e0967b30631722f5b1b5"
+        "e5262b6110bad3c0761914368c5d2285ad5d90f3ae23f186cc130381d1212f3e"
     ],
     [
         [
