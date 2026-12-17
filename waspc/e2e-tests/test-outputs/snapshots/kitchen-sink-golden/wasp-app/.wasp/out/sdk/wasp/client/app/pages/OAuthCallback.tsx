@@ -9,7 +9,7 @@ import {
   MessageError,
   MessageLoading,
   useEffectOnce,
-} from "@wasp/sdk/browser";
+} from "@wasp/sdk-core/browser";
 
 const oAuthCallbackWrapperClassName = "wasp-oauth-callback-wrapper";
 

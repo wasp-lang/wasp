@@ -1,6 +1,6 @@
-import { HttpError } from '@wasp/sdk'
+import { HttpError } from '@wasp/sdk-core'
 import { config } from '../../index.js'
-import { reportUnexpectedServerError } from "@wasp/sdk/node";
+import { reportUnexpectedServerError } from "@wasp/sdk-core/node";
 
 // PRIVATE API (server)
 export const loginPath = 'login'
