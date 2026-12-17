@@ -29,7 +29,7 @@ On December 14, 2026, we released fixes for two vulnerabilities in Wasp that let
 - **[Account takeover through unbound JWTs](#account-takeover-through-unbound-jwts)** (critical, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6)). You're affected if you use Wasp 0.13 or newer and have both email and a social login method enabled.
 - **[Session forgery via nested writes in automatic CRUD](#session-forgery-via-nested-writes-in-automatic-crud)** (high, [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)). You may be affected if you use automatic CRUD on Wasp 0.11 or newer.
 
-If your app could be affected, [update and redeploy](#update-to-a-patched-version) as soon as you can, then [check for signs of compromise](#after-you-update-check-for-signs-of-compromise). Updating doesn't end sessions an attacker already has, so don't skip the second step.
+If your app could be affected, [update and redeploy](#update-to-a-patched-version) as soon as you can, then [check for signs of compromise](/docs/guides/security/responding-to-an-incident). Updating doesn't end sessions an attacker already has, so don't skip the second step.
 
 If neither vulnerability applies to your app, you don't need to do anything.
 
@@ -78,7 +78,7 @@ We now bind each token to its purpose, so a token from an email no longer works 
 
 ### What to look for
 
-Since an attacker could only log in as the first user the database returned, [you can log out just that account](/docs/guides/security/responding-to-an-incident#revoke-sessions) instead of everyone.
+Since an attacker could only log in as the first user the database returned, [you can log out just that account](/docs/guides/security/responding-to-an-incident#log-out-specific-users) instead of everyone.
 
 Then review what that account did recently. If it was an admin, look for new users and admins, permission changes, and data exports.
 
@@ -102,9 +102,9 @@ We haven't changed your own operations or CRUD overrides. If any of them pass cl
 
 ### What to look for
 
-If you use CRUD on your `User` entity, or on an entity with properties that link to it, an attacker could have created a session for any user, so [log everyone out](/docs/guides/security/responding-to-an-incident#revoke-sessions).
+If you use CRUD on your `User` entity, or on an entity with properties that link to it, an attacker could have created a session for any user, so [log everyone out](/docs/guides/security/responding-to-an-incident#log-out-all-users).
 
-An attacker could also have added a login method to an existing account, which keeps working after you log everyone out, so [check for added or changed login identities](/docs/guides/security/responding-to-an-incident#remove-what-the-attacker-left-behind). If you find a user or login identity without a matching signup, look in your logs for `POST /crud/<name>/create` or `POST /crud/<name>/update` requests around the time it appeared.
+An attacker could also have added a login method to an existing account, which keeps working after you log everyone out, so [check for added or changed login identities](/docs/guides/security/responding-to-an-incident#remove-the-breaches-and-leftovers). If you find a user or login identity without a matching signup, look in your logs for `POST /crud/<name>/create` or `POST /crud/<name>/update` requests around the time it appeared.
 
 Compare new accounts with your signup records, starting with admins. Don't rely on the email verification flag, since an attacker could set it without verifying anything. Even if you don't use auth, compare the records related to your CRUD entity with a backup from before the attack, and look for unexpected edits, deletions, or changes of ownership.
 
