@@ -45,7 +45,7 @@ Most apps need environment variables set up before they work. We can set up the 
     cp .env.client.example .env.client
     ```
 
-    Sometimes, this is enough to get the app running if the example files contain dummy values but features like OAuth might not work.
+    Sometimes, this is enough to get the app running if the example files contain dummy values, but features like OAuth might not work.
 
 - Copy the environment files from the existing `.env.server` and `.env.client` files.
 
