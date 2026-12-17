@@ -1,10 +1,9 @@
-import { type ReactNode } from "react";
+import { isValidElement, type ReactNode } from "react";
 
 /**
- * Reads a command passed as children, e.g.
- * `<WaspCommand>{`wasp dev`}</WaspCommand>`. MDX parses plain text children
- * as Markdown, so only a template literal works. MDX also drops the leading
- * spaces of each line, so the lines can't be indented.
+ * Reads a command passed as a fenced code block inside the component. The
+ * code block keeps the command as written, with its indentation and `\` line
+ * continuations.
  */
 export function getCommandFromChildren(
   componentName: string,
@@ -13,12 +12,13 @@ export function getCommandFromChildren(
   if (children === undefined) {
     return undefined;
   }
-  if (typeof children !== "string") {
+  const command = getFencedCodeBlockContent(children);
+  if (command === undefined) {
     throw new Error(
-      `${componentName} needs its command as a template literal, e.g. {\`wasp dev\`}.`,
+      `${componentName} needs its command as a fenced code block, with an empty line before and after the block.`,
     );
   }
-  return children.trim();
+  return command.trim();
 }
 
 export function assertHasWaspCommand(
@@ -41,6 +41,19 @@ export function assertHasCommand(
   if (!command?.trim()) {
     throw new Error(`${componentName} is missing its command.`);
   }
+}
+
+// MDX renders a fenced code block as a `pre` element around a `code` element.
+function getFencedCodeBlockContent(children: ReactNode): string | undefined {
+  if (!isValidElement<{ children?: ReactNode }>(children)) {
+    return undefined;
+  }
+  const codeElement = children.props.children;
+  if (!isValidElement<{ children?: ReactNode }>(codeElement)) {
+    return undefined;
+  }
+  const content = codeElement.props.children;
+  return typeof content === "string" ? content : undefined;
 }
 
 function isWaspCommand(command: string): boolean {

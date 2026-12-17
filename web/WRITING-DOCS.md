@@ -178,24 +178,19 @@ These components show the commands that readers run:
 
 For now they show the command as you wrote it. Once a Wasp project installs Wasp as a dependency ([#4434](https://github.com/wasp-lang/wasp/issues/4434)) and Wasp works with more package managers ([#2262](https://github.com/wasp-lang/wasp/issues/2262)), a command has a different form for each reader, and the components are the one place that writes those forms out. So use them instead of plain code blocks.
 
-Write a command with several lines as the component's children:
+Write a command with several lines as a code block inside the component, with an empty line before and after the block:
 
-```mdx
-<WaspCommand>{`
-npm install
-wasp dev
-`}</WaspCommand>
+````mdx
+<WaspCommand>
+
+```shell
+wasp dev \
+  --client-port 3000 \
+  --server-port 3001
 ```
 
-The children are a JavaScript template literal, which swallows a `\` at the end of a line, so write a line continuation as `\\`. MDX also drops the leading spaces of each line, so don't indent the lines, not even the continued ones:
-
-```mdx
-<WaspCommand>{`
-wasp dev \\
---client-port 3000 \\
---server-port 3001
-`}</WaspCommand>
-```
+</WaspCommand>
+````
 
 When you only name a command and don't tell the reader to run it (e.g. "`wasp dev` watches your files"), plain inline code is fine.
 

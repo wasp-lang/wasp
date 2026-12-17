@@ -5,20 +5,24 @@ import { assertHasCommand, getCommandFromChildren } from "./command";
 /** Takes the npm command either as a param or as children. */
 export type PackageManagerCommandProps =
   | { npm: string; children?: never }
-  | { npm?: never; children: string };
+  | { npm?: never; children: ReactNode };
 
 /**
  * Shows a package manager command as a code block, e.g.
  * `<PackageManagerCommand npm="npm install" />`.
  *
- * A command with several lines reads better as children:
+ * A command with several lines goes in a code block:
  *
- * ```mdx
- * <PackageManagerCommand>{`
+ * ````mdx
+ * <PackageManagerCommand>
+ *
+ * ```shell
  * npm install multer
  * npm install --save-dev @types/multer
- * `}</PackageManagerCommand>
  * ```
+ *
+ * </PackageManagerCommand>
+ * ````
  */
 // TODO(#2262): Show the command of the reader's package manager, once Wasp
 // works with more than npm.

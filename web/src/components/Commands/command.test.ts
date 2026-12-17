@@ -1,3 +1,4 @@
+import { createElement, type ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 import {
   assertHasCommand,
@@ -10,18 +11,32 @@ describe("getCommandFromChildren", () => {
     expect(getCommandFromChildren("WaspCommand", undefined)).toBeUndefined();
   });
 
-  it("trims the line breaks around a template literal", () => {
+  it("reads the content of a fenced code block as it was written", () => {
     expect(
-      getCommandFromChildren("WaspCommand", "\nnpm install\nwasp dev\n"),
-    ).toBe("npm install\nwasp dev");
+      getCommandFromChildren(
+        "WaspCommand",
+        fencedCodeBlock("wasp dev \\\n  --client-port 3000\n"),
+      ),
+    ).toBe("wasp dev \\\n  --client-port 3000");
   });
 
-  it("rejects children that MDX parsed as Markdown", () => {
-    expect(() => getCommandFromChildren("WaspCommand", ["wasp dev"])).toThrow(
-      "WaspCommand needs its command as a template literal",
+  it.each([
+    ["a template literal", "wasp dev"],
+    ["Markdown text", createElement("p", null, "wasp dev")],
+    [
+      "several code blocks",
+      [fencedCodeBlock("npm install\n"), fencedCodeBlock("wasp dev\n")],
+    ],
+  ])("rejects %s", (_childrenKind, children) => {
+    expect(() => getCommandFromChildren("WaspCommand", children)).toThrow(
+      "WaspCommand needs its command as a fenced code block",
     );
   });
 });
+
+function fencedCodeBlock(content: string): ReactElement {
+  return createElement("pre", null, createElement("code", null, content));
+}
 
 describe("assertHasWaspCommand", () => {
   it.each([
