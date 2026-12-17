@@ -62,9 +62,9 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
         isOutputTerminal,
         isErrorOutputTerminal
       }
-
-checkIfTerminal :: Handle -> IO (Maybe Bool)
-checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
+  where
+    checkIfTerminal :: Handle -> IO (Maybe Bool)
+    checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
