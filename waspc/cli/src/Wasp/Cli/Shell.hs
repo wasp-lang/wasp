@@ -26,14 +26,13 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Capabilities (Capabilities (..))
 import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
-    capabilities :: Capabilities
+    isInputTerminal :: Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -53,7 +52,7 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
-        capabilities = Capabilities {canPrompt = isInputTerminal}
+        isInputTerminal
       }
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
@@ -81,7 +80,7 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell promptStream
-  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell promptStream
+  | shell.isInputTerminal = Just $ InteractiveTerminal shell promptStream
   | otherwise = Nothing
 
 getShell :: InteractiveTerminal -> Shell
