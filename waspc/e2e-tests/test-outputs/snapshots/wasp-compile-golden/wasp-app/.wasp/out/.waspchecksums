@@ -39,7 +39,7 @@
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "5bd2461568e536c4af21509a8a658f729b3b41a9ebf936ac6e690b6cc1f03a11"
+        "488e12399bca730ce6ffe786cdd8eb333eb5b1f74988f731a2a2b5852de9f134"
     ],
     [
         [
@@ -179,7 +179,7 @@
             "file",
             "sdk/wasp/client/test/index.ts"
         ],
-        "1e11ec499f6ced0883b05c13691eb9a1623e7e86d96351fb9ad1e59dff9573ba"
+        "7079e91a21fe877afde43af64b6a318f16f3dca8e32993ad41c03a934cdee96a"
     ],
     [
         [
