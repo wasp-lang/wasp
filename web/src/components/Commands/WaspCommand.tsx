@@ -15,12 +15,10 @@ export type WaspCommandProps =
  *
  * ````mdx
  * <WaspCommand>
- *
  * ```shell
  * npm install
  * wasp dev
  * ```
- *
  * </WaspCommand>
  * ````
  */

@@ -111,12 +111,10 @@ Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run y
 Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with <InlineWaspCommand command="wasp compile" /> before running the tests:
 
 <WaspCommand>
-
 ```shell
 wasp compile
 npm test
 ```
-
 </WaspCommand>
 
 ### Running tests visually
@@ -124,12 +122,10 @@ npm test
 Vitest has a [UI](https://vitest.dev/guide/ui) that shows your test results in the browser. Install it and start Vitest with it:
 
 <PackageManagerCommand>
-
 ```shell
 npm install -D @vitest/ui
 npm test -- --ui
 ```
-
 </PackageManagerCommand>
 
 ## Writing client tests
