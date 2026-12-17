@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { assertRunsWasp } from "./commandProps";
+import { assertHasWaspCommand } from "./commandProps";
 
 /**
  * Shows a Wasp command inside a sentence, e.g.
@@ -13,7 +13,7 @@ export default function InlineWaspCommand({
   /** The command as you'd run it with the global Wasp CLI, e.g. `wasp dev`. */
   command: string;
 }): ReactNode {
-  assertRunsWasp("InlineWaspCommand", command);
+  assertHasWaspCommand("InlineWaspCommand", command);
 
   return <code>{command}</code>;
 }

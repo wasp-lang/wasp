@@ -21,16 +21,12 @@ export function getCommandFromChildren(
   return children.trim();
 }
 
-/**
- * A command without `wasp` is the same however the reader runs Wasp, so it
- * doesn't belong in the Wasp command components.
- */
-export function assertRunsWasp(
+export function assertHasWaspCommand(
   componentName: string,
   command: string | undefined,
 ): asserts command is string {
   assertHasCommand(componentName, command);
-  if (!runsWasp(command)) {
+  if (!isWaspCommand(command)) {
     throw new Error(
       `${componentName} got a command that doesn't run \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand or a code block instead.`,
     );
@@ -47,7 +43,7 @@ export function assertHasCommand(
   }
 }
 
-function runsWasp(command: string): boolean {
+function isWaspCommand(command: string): boolean {
   return command
     .split("\n")
     .some((commandLine) => WASP_COMMAND_LINE.test(commandLine));
