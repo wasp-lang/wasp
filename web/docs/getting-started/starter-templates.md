@@ -57,9 +57,7 @@ Use this template:
 
 <Trackable event="CLI Command: Copy" command="wasp_new">
 
-```
-wasp new <project-name> -t saas
-```
+<WaspCommand command="wasp new <project-name> -t saas" />
 
 </Trackable>
 
@@ -69,13 +67,11 @@ wasp new <project-name> -t saas
 
 The default template: a to-do app with email and password auth, tasks and tags, styled with Tailwind. It covers the features most apps need, like pages, auth, entities, queries, and actions.
 
-When you run it for the first time, it opens on a welcome page that walks you through the app: creating a user and logging in, managing tasks, inspecting your app and data with `wasp studio` and `wasp db studio`, finding the docs for each Wasp feature, and deploying.
+When you run it for the first time, it opens on a welcome page that walks you through the app: creating a user and logging in, managing tasks, inspecting your app and data with <InlineWaspCommand command="wasp studio" /> and <InlineWaspCommand command="wasp db studio" />, finding the docs for each Wasp feature, and deploying.
 
 Use this template:
 
-```
-wasp new <project-name> -t basic
-```
+<WaspCommand command="wasp new <project-name> -t basic" />
 
 ### Minimal Template
 
@@ -87,8 +83,6 @@ Use this template:
 
 <Trackable event="CLI Command: Copy" command="wasp_new">
 
-```
-wasp new <project-name> -t minimal
-```
+<WaspCommand command="wasp new <project-name> -t minimal" />
 
 </Trackable>

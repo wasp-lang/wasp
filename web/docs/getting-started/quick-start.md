@@ -34,9 +34,7 @@ Let's create and run our first Wasp app in 3 short steps:
 
    <Trackable event="CLI Command: Copy" command="wasp_new">
 
-   ```shell
-   wasp new
-   ```
+   <WaspCommand command="wasp new" />
 
    </Trackable>
 
@@ -44,10 +42,10 @@ Let's create and run our first Wasp app in 3 short steps:
 
    <Trackable event="CLI Command: Copy" command="wasp_start">
 
-   ```shell
+   <WaspCommand>{`
    cd <my-project-name>
    wasp dev
-   ```
+   `}</WaspCommand>
 
    </Trackable>
 
@@ -72,9 +70,7 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
     <Trackable event="Agent Plugin: Copy" kind="skills_cli">
 
-    ```bash
-    npx skills add wasp-lang/wasp-agent-plugins
-    ```
+    <PackageManagerCommand npm="npx skills add wasp-lang/wasp-agent-plugins" />
 
     </Trackable>
 
@@ -96,7 +92,7 @@ Check the [More Details](#more-details) section below if anything went wrong wit
 :::
 
 :::tip Having trouble running Wasp?
-If you get stuck with a weird error while developing with Wasp, try running `wasp clean` - this is the Wasp equivalent of "turning it off and on again"!
+If you get stuck with a weird error while developing with Wasp, try running <InlineWaspCommand command="wasp clean" /> - this is the Wasp equivalent of "turning it off and on again"!
 
 Do, however, let us know about the issue on our [GitHub repo](https://github.com/wasp-lang/wasp/issues) or [Discord server](https://discord.gg/rzdnErX).
 :::

@@ -19,10 +19,10 @@ This guide shows you how to implement file uploads in your Wasp application usin
 
 Install the Multer package and its types:
 
-```bash
+<PackageManagerCommand>{`
 npm install multer
 npm install --save-dev @types/multer
-```
+`}</PackageManagerCommand>
 
 ### 2. Define the API endpoint in main.wasp.ts
 
