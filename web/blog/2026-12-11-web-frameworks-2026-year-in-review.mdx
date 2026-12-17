@@ -1,0 +1,540 @@
+---
+title: "Web Frameworks 2026: Year in Review"
+title_meta: "Web Frameworks in 2026: The Biggest Insights, Misses, and Trends"
+authors: [vinny]
+image: /img/blog/2026-12-11-web-frameworks-2026-year-in-review/banner.webp
+tags: [webdev, frameworks, year-review, ai agents, wasp]
+keywords: ["web frameworks 2026", "web frameworks year in review", "web framework trends 2026", "what happened in web frameworks in 2026", "javascript frameworks 2026", "tanstack start vs next.js", "best web framework for ai coding agents", "batteries-included frameworks", "rails or laravel for javascript", "laravel rust", "is deno shutting down", "cloudflare acquires astro"]
+description: "A bird's-eye view of web frameworks in 2026: how agentic coding changed them, how they adapted, and why they matter more than ever."
+---
+
+import { ImgWithCaption } from './components/ImgWithCaption';
+import { HtmlEmbed } from './components/HtmlEmbed';
+
+## TL;DR
+
+AI got most of the attention in 2026, but web frameworks had one of their biggest years of late, with agents driving most of the change.
+
+{/* truncate */}
+
+Overall framework growth is up big, with nearly every framework measured growing significantly faster than the average project in its package registry.
+
+TanStack Start was the star, far outpacing the competition in growth, and becoming the default framework for new apps built on platforms like Lovable, Base44, and Netlify's Agent Runners.
+
+Batteries-included full-stack frameworks also made a comeback, with 5 new faces, including Void by the makers of Vite, and Lakebed by Theo of T3 fame. Amongst the incumbents, Adonis had strong growth, and Wasp replaced their custom DSL with a TypeScript Spec.
+
+Frameworks also went mix-and-match. Next.js added experimental routes in Go and Laravel got beta Rust and Go versions, while new full-stack layers like Void and Farm.js work with several UI libraries or even other meta-frameworks like TanStack Start and Nuxt.
+
+Frameworks also started building for agents directly, with skills or MCP servers for agents as coders, and some even adding tools for agents as end users of the apps they create.
+
+On top of that, Cloudflare took in Astro, the makers of Vite, and the Deno team, overall releases got more boring and more secure on purpose, and 2027 is shaping up to be an exciting year for frameworks as they adapt to the agentic era.
+
+## Was 2026 a quiet year for web frameworks?
+
+> nobody cares about javascript frameworks anymore
+>
+> — [@alexanderOpalic on X](https://x.com/alexanderOpalic/status/2122815511566172552), November 17, 2026
+
+Framework news was largely neglected by developers this year, as attention went to AI models, coding agents, and workflows.
+
+But the changelogs and download numbers had a lot to say, even if fewer people were listening.
+
+Because agentic coding increased download growth of all npm projects this year, we measured each framework against a baseline of active, popular projects. Surprisingly, nearly all frameworks grew significantly faster than that baseline.
+
+For example, Next.js grew 2 times more than the npm baseline, but TanStack Start, with 37 times more growth, was this year's winner. Outside JavaScript, Laravel and Rails also outgrew their registries.
+
+<HtmlEmbed
+  src="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/framework-growth-vs-registry.html"
+  title="Interactive chart: download growth of eleven web frameworks against the rest of their registries, November 2025 to November 2026"
+  caption="From November 2025 to November 2026, TanStack Start's monthly npm downloads grew 94x (from under 1 million to 57 million), Astro's 15x and Next.js's 6.4x (from 61 million to 390 million), while long-established npm packages grew about 2.5x. Hover or tap a line to highlight a framework."
+  initialHeight={700}
+/>
+
+Our own numbers at Wasp tell the same story. The number of people actively using Wasp grew this year, but the number of new projects per user grew more than ten times.
+
+The same people are presumably doing far more, because agents now do much of the coding. That matches [Vercel's report](https://nextjs.org/blog/native-languages-in-nextjs) that coding agents drove 60% of deployments, up from 3% at the start of the year.
+
+<ImgWithCaption
+  alt="Line chart titled 11x project growth for Wasp: new Wasp projects grew 11x from December 2025 to November 2026, about 10 new projects per active user per month."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/wasp-project-growth.webp"
+  caption="New Wasp projects grew 11x from December 2025 to November 2026, to about 10 new projects per active user per month."
+/>
+
+Besides higher downloads, many frameworks also shipped a major release this year, and a whole wave of new frameworks entered the scene. On top of that, the rise in agentic coding inspired a handful of surprising framework trends this year.
+
+Let's check them out in detail.
+
+## What were the biggest web framework trends of 2026?
+
+### Did AI app builders pick your framework?
+
+Partly, yes. In 2026 the AI app builders ("vibe coding platforms") became some of the most important framework users, because their defaults decide the stack for every app they generate.
+
+<ImgWithCaption
+  alt="Grid of the default stacks of seven AI app builders as of December 2026: Lovable, Base44 and Netlify Agent Runners start new apps on TanStack Start, v0 on Next.js, Wix on Astro, Replit Agent on plain React, and Bolt has no fixed default."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/builder-stacks.webp"
+/>
+
+The biggest move came in May, when [Lovable switched new projects](https://lovable.dev/blog/building-apps-using-tanstack-start) from React apps with a Supabase backend to TanStack Start. That gave its apps server rendering and let them run on Cloudflare Workers.
+
+Lovable then [partnered with TanStack](https://tanstack.com/blog/lovable-partnership) in July and moved its own site, [lovable.dev](https://lovable.dev), off Next.js in August. The switch had a cost, though. Lovable had to teach the models TanStack Start's patterns, because they fall back on what they saw most in training.
+
+Netlify's Agent Runners [now start projects on TanStack Start 1.0](https://www.netlify.com/changelog/2026-10-13-tanstack-start-1-0/) too, unless you ask for something else, and [Base44 followed](https://base44.com/blog/base44-apps-full-stack) in November.
+
+Elsewhere, v0 still generates Next.js, Google AI Studio defaults to plain React, and Bolt builds whatever you ask for.
+
+<ImgWithCaption
+  alt="Line chart of each meta-framework's share of npm downloads, November 2025 to November 2026: Next.js falls from 82% to 71%, TanStack Start peaks at 25% in June and ends at 10%, and Astro ends at 9%."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/meta-framework-share.webp"
+  caption="From November 2025 to November 2026, TanStack Start's share of meta-framework npm downloads rose from 0.8% to 10.3% (peaking at 25.5% in June) and Astro's doubled from 4.6% to 9.3%, while Next.js's fell from 82.1% to 70.7% and Nuxt's from 5.7% to 2.6%."
+/>
+
+You can see it in the downloads. TanStack Start's share of meta-framework downloads started climbing in April and peaked in June, a month after Lovable's switch. It settled lower as the rest of the market kept growing, and Astro doubled its share over the year.
+
+Next.js is still far ahead, but its share fell from 82% to 71%. It spent the year opening up ([stable Adapter API](https://nextjs.org/blog/nextjs-across-platforms) for other hosts, docs bundled for agents, Go routes) to try to win back that ground.
+
+### How did frameworks start designing for AI agents?
+
+Framework authors sensing the vibe shift have been adding features for agents as coders, and as end users of apps.
+
+**Agents writing your code**
+
+About three in four frameworks in this roundup now ship something for coding agents with docs and skills being the most common, ahead of MCP servers.
+
+A big issue framework authors encountered was models writing the API they learned during training instead of the version in front of them. That's why [Next.js 16.2 started shipping full versioned docs](https://nextjs.org/blog/next-16-2-ai) inside the npm package in March, with an AGENTS.md file telling agents to read them. [16.3 added workflow Skills](https://nextjs.org/blog/next-16-3-ai-improvements) and error messages that come with a ready-made fix prompt.
+
+In [Vercel's own tests](https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals), pointing agents at those docs from AGENTS.md took them from 53% to 100% on tasks that used new Next.js APIs.
+
+<ImgWithCaption
+  alt="Bar chart of what 31 web frameworks ship for AI agents: skills 55%, an AGENTS.md file 45%, docs in the package 32%, a CLI or dev server 32%, an MCP server 26%, and tools for agents using your app 23%."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/agent-features.webp"
+  caption="About 75% of the 31 frameworks we checked ship at least one feature for coding agents, and skills are the most common, at 55%."
+/>
+
+Other frameworks opted for MCP servers for coding agents, like Angular and Svelte, while some went the other direction and retired MCP tools in favor of bundled docs, such as Next.js and TanStack.
+
+Dev servers got nice agent-friendly upgrades too. [Astro 7 detects coding agents](https://astro.build/blog/astro-7/) and runs in the background with a health check. [Wasp 0.26](/blog/2026/10/23/wasp-0-26-changelog) picks free ports and gives each git worktree its own dev database, so several agents can run the same app side by side, and its 0.27 release adds a single `wasp dev` command that starts the database, server and client together.
+
+Error messages and command lines changed as well. [Solid 2.0's dev builds](https://www.solidjs.com/blog/solid-2-0-the-long-hold/) report mistakes with an error code, a location and a suggested fix, and Wasp, Void, Lakebed, Farm.js and AdonisJS added machine-readable output to their CLIs.
+
+Hono 5 went further and shipped a CLI made for agents, which loads the app directly so an agent can test a route without having to start a dev server. In [Hono's own tests](https://github.com/honojs/hono/releases/tag/v5.0.0), agents started a dev server in 15 of 15 runs without it, and in none of 15 with the CLI and its skill.
+
+**Agents calling your app**
+
+This side is still emerging with only about one in four frameworks giving its apps tools for agents as end users. The [Agent-Native framework](https://www.builder.io/blog/introducing-agent-native) makes it its whole premise. You define a server action once, and it becomes available in the client and as agent tools over MCP, an API, a CLI and A2A.
+
+Farm.js also serves a Markdown copy of every page by default, and can experimentally turn an app's API routes and server functions into MCP tools.
+
+Angular 22 and Nuxt 4.7 added experimental support for WebMCP, the browser API [Chrome previewed in February](https://developer.chrome.com/blog/webmcp-epp) that lets browser agents call a site's tools directly.
+
+Meanwhile, Laravel, TanStack and Vercel all shipped AI SDKs to make their frameworks extendable with similar capabilities.
+
+### Are batteries-included frameworks coming back?
+
+Yes, and agents are the reason.
+
+For a decade, the JavaScript world assembled its stack from parts: a UI library, a meta-framework, then separate picks for auth, database, jobs, email and hosting. In 2026 a wave of frameworks bet that agents work better when those pieces come in the box.
+
+The new arrivals all launched this year:
+
+- Cloudflare open-sourced [Void](https://blog.cloudflare.com/deploy-with-void/), VoidZero's SDK and deploy platform that gives Vite apps a database, queues and auth by import.
+- Builder.io's Agent-Native lets the UI, a built-in agent, MCP, API, and CLIs share one set of actions.
+- [Farm.js](https://farmjs.dev/blog) ships its own auth, cron and jobs, with integrations for billing and email providers.
+- Theo Browne's [Lakebed](https://lakebed.dev) packs a runtime, datastore, auth and hosting into a few files.
+- [Remix 3](https://remix.run/blog/remix-3-release-candidate) is a new framework under an old name. It dropped React and ships its own database layer, sessions and auth.
+
+<ImgWithCaption
+  alt="Four charts of npm downloads for batteries-included frameworks new in 2026: Void at 31K a day, Agent-Native at 24K, Farm.js at 840 and Lakebed at 320."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/batteries-included-new.webp"
+  caption="Of this year's new batteries-included frameworks, Void reached about 31K npm downloads a day and Agent-Native about 24K."
+/>
+
+Wasp, our own framework, spent the year getting ready for 1.0, which it [announced](/blog/2026/10/20/wasp-1-0-is-coming) for around Spring 2027. In June it replaced its custom configuration language with a TypeScript spec, so an app's pages, routes, jobs and auth are now described in plain TypeScript.
+
+The downloads back the trend up. Every established batteries-included framework we could measure grew faster than the rest of its registry, with AdonisJS and Wasp out in front.
+
+ASP.NET Core fits the pattern too growing 1.4x faster than the rest of NuGet.
+
+<ImgWithCaption
+  alt="Four charts of download growth against the rest of the registry, November 2025 to November 2026: AdonisJS 2.6x, Wasp 2.3x, Laravel 1.6x and Rails 1.3x."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/batteries-included-established.webp"
+  caption="Against the rest of their registries, AdonisJS grew 2.6x faster, Wasp 2.3x, Laravel 1.6x and Rails 1.3x."
+/>
+
+The likely reason why these frameworks grew is that it frees agents from deciding and gluing together integrations. Their conventions also give agents an easy to read "map" of the codebase. As AdonisJS creator [Harminder Virk put it](https://adonisjs.com/blog/frameworks-in-the-era-of-ai), "The framework provided the patterns. AI just filled them in."
+
+Theo Browne built Lakebed for the same reason. AI had cut the coding down to minutes, but deploying still took him three hours or more. "Getting it deployed has not gotten easier thanks to AI," [he said](https://www.youtube.com/watch?v=n2YtM-MecZk).
+
+### Are web frameworks adding Go and Rust to their runtime?
+
+For the last decade, JavaScript (or TypeScript) was the main framework language across the stack, with Rust and Go hidden inside the build tools. In 2026, those faster languages started moving into the framework itself.
+
+Next.js 16.5 added experimental `route.go` files, so a single route can be written in Go inside a normal Next.js app. In [one early measurement from Vercel](https://nextjs.org/blog/native-languages-in-nextjs), a Go route used 81% less CPU than the same route in TypeScript. Farm.js is trying the same idea, with an experimental plugin for routes in Rust and Go.
+
+<ImgWithCaption
+  alt="Bar chart of CPU time to serve 200 requests in Next.js: 23.4 seconds for a TypeScript route against 4.5 seconds for a Go route, 81% less."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/nextjs-go-routes-cpu.webp"
+  caption="Serving 200 requests took 23.4 seconds of CPU time with a TypeScript route and 4.5 seconds with a Go route."
+/>
+
+Laravel went further and shipped betas of [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) and [Laravel Go](https://laravel.com/blog/introducing-laravel-for-go), its whole set of conventions in compiled languages. Laravel says the Rust version is close to feature parity with Laravel PHP and handles about 18x the throughput in [its own benchmark](https://laravel.com/blog/laravel-rust-benchmark) of a small read-only app.
+
+Laravel argues that the old cost of a second language mostly disappears when a coding agent writes the code. [Taylor Otwell wrote](https://laravel.com/blog/a-letter-to-the-laravel-community) that "programming languages are an implementation detail" of Laravel's philosophy, and [Laravel's launch post](https://laravel.com/blog/laravel-rust-and-laravel-cloud-for-every-framework) quotes him saying, "We're sort of post-programming language."
+
+<ImgWithCaption
+  alt="Bar chart of requests per second for the same small app: 97 on Laravel PHP, 1,294 on Laravel Go and 1,774 on Laravel Rust, 18x PHP."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/laravel-rust-throughput.webp"
+  caption="In Laravel's benchmark, the same small app served 97 requests per second on Laravel PHP, 1,294 on Laravel Go and 1,774 on Laravel Rust."
+/>
+
+The two bets look alike but aim at different things. Next.js keeps React, TypeScript and Node.js as its core and adds Go for the routes where speed matters. Laravel treats its conventions as the product and lets you pick the language underneath, so it rebuilt the whole framework instead of adding a second runtime.
+
+Laravel's case is about safety as much as speed, because a stricter compiler catches more mistakes before the code runs.
+
+There are trade-offs, though. Rust cold builds on Laravel Cloud take about three minutes, against 27 seconds for Laravel PHP. Models also have far less training data for new Rust and Go framework APIs, so adoption may not be as smooth as hoped.
+
+### Is the meta-framework layer being reshuffled?
+
+Yes. The meta-framework used to be a UI library underneath, and Next.js, SvelteKit or SolidStart on top, adding routing, server rendering and server functions. This year that middle layer got squeezed from both directions.
+
+Solid squeezed it from below. Solid 2.0 moved server functions, SolidStart's main feature, into Solid itself, and [SolidStart was retired](https://github.com/solidjs/solid-start/discussions/2281) nine days after its own 2.0 as a result.
+
+Remix squeezed it from above. Its old job as React's meta-framework went to React Router, and Remix 3 became the whole stack, with its own component model instead of React, plus a data layer and auth.
+
+<ImgWithCaption
+  alt="Grid plotting frameworks by server languages and by UI frameworks you can plug in: Laravel has three languages and four UIs, Next.js two languages and one UI, Void one language and four UIs, Farm.js one language and five or more UIs."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/frameworks-unbundled.webp"
+  caption="Laravel now spans three server languages, while Void and Farm.js each work with four or more UI frameworks."
+/>
+
+At the same time, the full-stack pieces are coming loose from any single meta-framework:
+
+- Void, Cloudflare's full-stack layer on top of Vite, runs on its own with pages in React, Vue, Svelte or Solid, or under TanStack Start, React Router, SvelteKit, Nuxt or Astro, where it handles the database, storage, jobs and deployment.
+- Farm.js renders with React by default, has beta support for Preact, Solid, Vue and Svelte, and is experimenting with routes written in Rust and Go.
+- Nitro, the server layer that started inside Nuxt, now also powers Farm.js and Agent-Native, and will soon power Wasp.
+- [TanStack Start added Rsbuild](https://tanstack.com/blog/start-adds-rsbuild-support) as an alternative to Vite, so even the build tool under a meta-framework is now a choice.
+
+Why decouple? Next.js's share is falling while TanStack Start and Astro rise, so a backend tied to one meta-framework covers a shrinking slice of the market.
+
+And when Cloudflare can [rebuild the Next.js API in about a week](https://blog.cloudflare.com/vinext) with AI, the front end starts to look like the replaceable part of an app. The data, auth, jobs and deployment are harder to redo, so that's where these tools put their batteries.
+
+### What happened to server frameworks like Express and Hono?
+
+Their download charts had the strangest year of all, because the fastest growth came from tools installing them, not from developers choosing them.
+
+<HtmlEmbed
+  src="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/server-framework-growth.html"
+  title="Interactive chart: npm download growth of seven JavaScript server frameworks, November 2025 to November 2026"
+  caption="From November 2025 to November 2026, Hono's monthly npm downloads grew 32x (from 14 million to 462 million) and h3's 14x (from 12 million to 171 million), against about 2.5x for long-established npm packages. Most of Hono's growth came from the MCP SDK, which installs it. Hover or tap a line to highlight a framework."
+  initialHeight={720}
+/>
+
+Hono is the clearest case. Its npm downloads went up more than thirty times this year, enough to pass Next.js in pure download numbers. Most of that growth can be attributed to Hono being included as a dependency in the MCP SDK, the library most MCP servers are built on, which started installing Hono in December 2025.
+
+[A count of about 6,000 MCP servers](https://dev.to/jiangw2718i/the-median-mcp-server-installs-94-packages-and-88-pull-an-http-framework-into-a-stdio-process-1mdi) on npm in July found Hono in 86% of them.
+
+Take every SDK download out and Hono still grew more than twice as fast as npm as a whole, so it's growing on its own too. Express comes with the same SDK, and without the SDK's downloads its growth would be on par with the rest of npm's.
+
+Even so, Express went from having 15 times more downloads than Hono to less than 2 times as many in the course of the year.
+
+<ImgWithCaption
+  alt="Log-scale line chart of monthly npm downloads, November 2025 to November 2026: Express goes from 213 million to 850 million and Hono from 14 million to 462 million, so the gap shrinks from 15x to 1.8x."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/express-vs-hono.webp"
+  caption="Express went from 213 million to 850 million monthly npm downloads and Hono from 14 million to 462 million, so the gap shrank from 15x to 1.8x."
+/>
+
+h3, the server library under Nitro, had a similar year. Its curve follows TanStack Start's and took off in the spring but slipped after TanStack Start dropped it in October.
+
+Aside from these big gains, the frameworks themselves kept shipping, with agent-friendly features being a centerpoint to most releases.
+
+### Who owns your framework now?
+
+More and more, an infrastructure company.
+
+Cloudflare had the biggest year. It [bought the company behind Astro](https://www.cloudflare.com/press/press-releases/2026/cloudflare-acquires-astro-to-accelerate-the-future-of-high-performance-web-development/) in January, [acquired VoidZero](https://blog.cloudflare.com/voidzero-joins-cloudflare), the team behind Vite and Void, in June, and [welcomed the Deno team](https://deno.com/blog/cloudflare) in October. So one company has now absorbed a large share of the JavaScript stack.
+
+<ImgWithCaption
+  alt="Cards listing what Cloudflare took in during 2026: Astro (acquired in January), VoidZero with Vite, Vitest, Rolldown and Oxc (June), the Deno team (October), plus vinext and Void."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/cloudflare-ownership.webp"
+/>
+
+Cloudflare wasn't alone:
+
+- Anthropic has owned Bun since December 2025.
+- Vercel, home of Next.js and Nuxt, [is acquiring Better Auth](https://vercel.com/blog/vercel-acquires-better-auth).
+- Shopify, which already stewards React Router and Remix, [took in Tailwind Labs](https://tailwindcss.com/blog/tailwind-is-joining-shopify).
+
+Meanwhile Meta handed React, React Native and JSX to [the new React Foundation](https://react.dev/blog/2026/02/24/the-react-foundation) under the Linux Foundation, so the most-used UI library now has neutral governance.
+
+The Astro and VoidZero deals came with promises that the projects stay open source and keep working with other hosts. Astro stays MIT-licensed and multi-host, and Vite stays MIT with a $1M fund for its ecosystem, which [paid its first grants](https://blog.cloudflare.com/launching-vite-ecosystem-fund) in November.
+
+Deno's deal was different as they announced an end to development after a year, although the runtime stays open source.
+
+As agents are generating more and more apps, it makes sense that hosting providers would want to scoop them up. The frameworks stay free, and the platforms underneath them earn the money. For example, Vercel and Cloudflare are eighth and ninth on [Ramp's list](https://ramp.com/ramp-rate-top-100) of the fastest-growing software vendors of 2026.
+
+The question for 2027 is whether those promises hold if business priorities shift.
+
+### Did AI make frameworks boring?
+
+Partly, and mostly for the better. When agents write the code, big changes leave a model's training data out of date. Next.js even [warns agents](https://nextjs.org/docs/app/guides/ai-agents) in its AGENTS.md that its APIs "may all differ from your training data." So several projects chose to change less:
+
+- Angular moved from two major releases a year to one, citing, [in the pull request that made the change](https://github.com/angular/angular/pull/69817), fewer breaking changes for teams and "increased API stability for developers using agentic workflows."
+- [React Router 8 set out](https://remix.run/blog/react-router-v8) to make majors "as boring as possible."
+- Laravel 13 had almost no breaking changes.
+- [Node.js plans to move](https://nodejs.org/en/blog/announcements/evolving-the-nodejs-release-schedule) to one major release a year, starting with Node 27 in April 2027.
+
+Even the Django community's [annual survey report](https://blog.jetbrains.com/pycharm/2026/08/the-state-of-django-2026-boring-is-so-back/) is titled "Boring is so back."
+
+Training data favors the familiar in another way too. In August, Cursor engineer [Lauren Tan said](https://x.com/poteto/status/2089227731305464150) the company had largely moved its own app from Solid to React, partly because coding agents were "quite bad at writing good Solid code." The frameworks agents know best have an edge that newer APIs can't easily close.
+
+Security got more predictable too. AI writes more code against these frameworks, but it also finds more holes in them. In July, Next.js [moved to scheduled, roughly monthly security releases](https://nextjs.org/blog/next-security-release-program) announced a week ahead, saying vulnerability research is rising fast, "driven by LLM-assisted discovery."
+
+The year's security news shows why:
+
+- Next.js logged [51 advisories](https://nextjs.org/blog/how-were-using-ai-to-make-nextjs-more-secure) in 2026, against 14 the year before.
+- [Rails fixed 21 security issues](https://www.openwall.com/lists/oss-security/2026/11/04/2) in one coordinated release in November.
+- In May, attackers briefly published [malicious versions of 42 TanStack packages](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem).
+
+Stability now means predictable patching, along with fewer breaking changes.
+
+## What should you watch in 2027?
+
+Plenty of releases are lined up for 2027, but we're more curious about where a few of this year's trends go next.
+
+<ImgWithCaption
+  alt="What to watch in 2027: 1. Platform lock-in with Void, Cloudflare, Lakebed, ChatGPT and Claude vs. deploy-anywhere frameworks like Farm.js and Wasp. 2. Whether TanStack Start keeps taking share from Next.js, React Router and Astro. 3. Incumbents like React and Next.js vs. Go and Rust versions of frameworks. 4. The small batteries-included frameworks Void, Lakebed, Farm.js and Wasp."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/what-to-watch-2027.webp"
+  caption="Four of this year's trends we're watching in 2027."
+/>
+
+Batteries-included frameworks made a comeback, and a lot of the new ones come attached to a hosting platform, like Void with Cloudflare, or Lakebed with its own cloud. Agents are heading the same way, with tools like [ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-managing-sites) and Claude's artifacts already building and hosting small apps without you ever picking a framework. That's convenient, but it's also lock-in. It'll be interesting to see if people keep trading portability for a platform that does it all, or if open alternatives you can deploy anywhere, like Farm.js and Wasp, win out.
+
+TanStack Start is the other big one to watch. After a breakout year, will it keep taking share from Next.js and the other meta-frameworks, or level off? A lot of that could come down to the AI app builders. Coding agents keep getting more powerful, and if the builders start losing ground, their underlying models may be deciding which framework to build with instead.
+
+The same goes for incumbents like React. If models get so good at coding that their training data stops mattering, a faster stack built by agents, for agents, could start eating into its lead, and we'll find out whether the new Go and Rust versions of frameworks actually catch on.
+
+Last but not least, keep an eye on the smaller batteries-included frameworks like Void, Lakebed, Farm.js and Wasp. They're more nimble than the big names, so whether they grow or stagnate, and what features they add, should say a lot about where things are headed. At Wasp, we're pretty excited about [full-stack modules](/blog/2026/06/22/javascript-still-cant-ship-a-full-stack-module), which will let you (or your agent) install a whole feature like payments as one package, with the client, server and database already glued together through the spec.
+
+Regardless, whatever happens, it seems like we're in for an exciting year.
+
+## Do web frameworks still matter?
+
+This roundup shows that frameworks are more important than ever, even if fewer people are paying attention. Everything from the download growth to the new features was driven by agents, and the numbers show they aren't skipping frameworks either.
+
+That makes sense, since agents lean on the abstractions a framework gives them to get the job done faster and with fewer tokens. Writing code is now cheap, which shifts most of the burden to maintaining it, and every bit of auth or payments glue an agent doesn't have to write is one less thing to review, patch and pay for.
+
+Cloudflare rebuilding the Next.js API in about a week and Laravel showing up in Rust and Go point the same way, because the code underneath turned out to be replaceable while the conventions on top are what bring the value.
+
+That's why so many of them are now trying to expand and cover the whole stack from client to database and deployments, and why we expect more ideas like Go and Rust runtimes or Wasp's full-stack modules, which all make bringing apps to life with agents a lot easier.
+
+And let's not forget the human side of the equation also. Someone (in many cases) still has to read the code, review it and keep it running, so the frameworks that do well in 2027 will be the ones that make agents efficient and still give the humans working alongside them something they can understand.
+
+Onwards!
+
+---
+
+## For reference
+
+### 2026 at a glance: what shipped, launched and ended
+
+Every major release, launch and ending of the year in one place. Dates are 2026 unless noted.
+
+<ImgWithCaption
+  alt="Timeline of frameworks that launched in 2026, from RedwoodSDK 1.0 in March to the Laravel Rust and Laravel Go betas in December."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/new-in-2026.webp"
+/>
+
+**UI frameworks**
+
+| Framework | 2026 release | Headline change | Status |
+| --- | --- | --- | --- |
+| React | [19.3 (Sep 9)](https://react.dev/blog/2026/09/09/react-19-3) | View Transitions and Fragment refs stable; moved from Meta to the React Foundation (Feb) | Shipped |
+| Vue | [3.6 RC](https://github.com/vuejs/core/releases/tag/v3.6.0-rc.1) | Vapor Mode (no virtual DOM) and reactivity rebuilt on alien-signals | Release candidate |
+| Angular | [22 (Jun 3)](https://blog.angular.dev/announcing-angular-v22-c52bb83a4664) | Signal Forms and resource stable, OnPush by default; now one major a year | Shipped |
+| Solid | [2.0 (Nov 17)](https://www.solidjs.com/blog/solid-2-0-the-long-hold/) | Async inside the reactive graph; SolidStart retired, its server functions moved into core | Shipped |
+| Qwik | [2.0 RC](https://next.qwik.dev/blog/qwik-2-rc/) (rc.0 Oct 1, rc.6 Dec 6) | Rewritten signals, leaner resumable HTML, experimental out-of-order streaming | Release candidate |
+| htmx | [4.0 (Aug 28)](https://four.htmx.org/announcements/2026-08-28-htmx-4.0.0-is-released) | fetch() replaces XHR, morphing built in; 2.x supported indefinitely | Shipped (npm `latest` stays on 2.x until early 2027) |
+| Preact | [11 (Sep 29)](https://preactjs.com/blog/preact-11) | First major since 2019: reworked hydration, automatic ref forwarding | Shipped |
+| ArrowJS | [1.0 (Mar 20)](https://arrow-js.com/) | A tiny, no-build UI library pitched as "the first UI framework for the agentic era" | New (no release since April) |
+
+**Meta-frameworks**
+
+| Framework | 2026 release | Headline change | Status |
+| --- | --- | --- | --- |
+| Next.js | [16.2–16.5](https://nextjs.org/blog) | Stable Adapter API for other hosts, scheduled security releases, docs bundled in the package for agents; experimental Go route handlers (16.5, Dec 2) | Shipped (no v17) |
+| TanStack Start | [1.0 (Oct 13)](https://tanstack.com/blog/tanstack-start-1-0) | First stable; default for Lovable, Base44 and Netlify's Agent Runners | New stable |
+| React Router | [8.0 (Jun 17)](https://remix.run/blog/react-router-v8) | Deliberately boring: middleware always on, ESM-only; v6 and Remix v2 reached end of life | Shipped |
+| Remix | [3.0 (Oct 1)](https://github.com/remix-run/remix/releases) | A new framework under an old name: its own component model instead of React; Remix 2 apps move to React Router, not Remix 3 | New |
+| Nuxt | [4.3–4.7](https://nuxt.com/blog) | Experimental SSR streaming and WebMCP, groundwork for Nuxt 5; Nuxt 3 reached end of life (Jul 31) | Shipped |
+| SvelteKit | [3.0 (Oct 1)](https://svelte.dev/blog/sveltekit-3-is-here) | Config moves into Vite; remote functions are the big idea, still experimental | Shipped |
+| Fresh | [2.3 (Apr 24)](https://deno.com/blog/fresh-2.3) | Deno's framework; moved to its own GitHub org in June after its lead maintainers left Deno. A runtime-agnostic Fresh 3 (Vite and Nitro) is in the works; no release since the spring | Uncertain |
+| Astro | [6.0 (Mar 10)](https://astro.build/blog/astro-6/), [7.0 (Jun 22)](https://astro.build/blog/astro-7/) | Rust compiler, Vite 8, stable route caching and an agent-aware dev server (7); production runtime in dev, CSP and Fonts APIs (6); acquired by Cloudflare (Jan) | Shipped |
+| vinext | [1.0 (Sep 28)](https://blog.cloudflare.com/vinext-nextjs-on-vite/) | Cloudflare's reimplementation of the Next.js API on Vite, started as an AI-built experiment | New |
+
+**Batteries-included full-stack frameworks**
+
+| Framework | 2026 release | Headline change | Status |
+| --- | --- | --- | --- |
+| Laravel | [13 (Mar 17)](https://laravel.com/docs/13.x/releases) | Almost no breaking changes; around it, the first-party AI SDK (1.0 in Sep) and Laravel MCP 1.0 (Sep) | Shipped |
+| Livewire / Inertia.js | [Livewire 4 (Jan 14)](https://laravel.com/blog/livewire-4-is-here-the-artisan-of-the-day-is-caleb-porzio), [Inertia 3.0 (Mar 25)](https://laravel-news.com/inertia-3-0-0) | Single-file components and Islands (Livewire); optimistic updates and optional Axios (Inertia) | Shipped |
+| [Laravel Rust](https://laravel.com/blog/introducing-laravel-for-rust) / [Laravel Go](https://laravel.com/blog/introducing-laravel-for-go) | Beta (Dec 1–2) | Laravel's conventions in Rust and Go, with agent skills built in | New (beta) |
+| Django | [6.0 (Dec 2025)](https://docs.djangoproject.com/en/6.0/releases/6.0), [6.1 (Aug 5)](https://www.djangoproject.com/weblog/2026/aug/05/django-61-released) | A tasks framework, template partials and CSP in core (6.0); fetch modes to curb N+1 queries (6.1) | Shipped |
+| AdonisJS | [7 (Feb 25)](https://adonisjs.com/blog/v7) | End-to-end type safety, first-party OpenTelemetry package | Shipped |
+| Phoenix LiveView | [1.2 (Jun 10)](https://phoenixframework.org/blog/phoenix-liveview-1-2-released) | Colocated CSS, reworked HEEx compilation | Shipped |
+| Ruby on Rails | None | No 8.2 yet, only 8.1.x patches; published an [agent benchmark series](https://rubyonrails.org/2026/8/13/agents-on-rails-the-first-benchmark-report) instead (Aug to Oct) | No major |
+| ASP.NET Core | .NET 11 (Nov 10) | Async validation, OpenAPI 3.2 and experimental Blazor AI components; the .NET 11 SDK adds an MCP server template and skills for coding agents | Shipped |
+| Spring Boot | 4.1 (Jun 10), 4.2 (Nov 19) | gRPC auto-configuration (4.1); alongside it, [Spring AI 2.0 (Jun 12)](https://spring.io/blog/2026/06/12/spring-ai-2-0-0-GA-available-now) adds one-annotation MCP tools | Shipped |
+| Wasp | [0.21–0.26](https://github.com/wasp-lang/wasp/releases) | Custom DSL replaced by a TypeScript spec (0.24); agent-friendly CLI with parallel worktrees (0.26); 1.0 targeted for around April 2027 | Shipped |
+| Void | [Open-sourced (Oct 15)](https://blog.cloudflare.com/deploy-with-void/) | VoidZero's full-stack SDK, CLI and deploy platform for Vite apps, open-sourced by Cloudflare | New |
+| Agent-Native | [Beta (Oct 14)](https://www.builder.io/blog/introducing-agent-native) | Builder.io's framework where the UI and agent tools (MCP, CLI, API) share one set of actions | New (beta) |
+| Farm.js | [0.1 (Oct 1), 0.2 (Dec 2)](https://farmjs.dev/blog) | Vite and Nitro framework with built-in auth, cron and jobs, and integrations for billing and email | New |
+| Lakebed | [Public alpha](https://lakebed.dev) | Theo Browne's agent-first runtime and cloud for small full-stack apps | New (alpha) |
+| RedwoodJS | None | No release in 2026. The core team moved to [RedwoodSDK (1.0, Mar 11)](https://rwsdk.com/blog/redwood-v1-getting-out-of-the-weeds); the independent fork [CedarJS](https://cedarjs.com) carries the original forward and shipped five majors this year | Dormant |
+
+**Server frameworks**
+
+| Framework | 2026 release | Headline change | Status |
+| --- | --- | --- | --- |
+| Hono | [5.0 (Dec 8)](https://github.com/honojs/hono/releases/tag/v5.0.0) | ESM-only and about half the size, runtime adapters moved to separate packages; a CLI, starter templates and skills built for coding agents | Shipped |
+| NestJS | [12 (Aug 27)](https://github.com/nestjs/nest/releases/tag/v12.0.0) | ESM packages, Standard Schema validation, a rebuilt CLI and its own observability SDK; official agent skills | Shipped |
+| Express | [5.3 (Oct 9)](https://github.com/expressjs/express/releases/tag/v5.3.0) | A minor release, with security releases most months | Shipped (no major) |
+| h3 / Nitro | h3 2.0 (Oct 3), Nitro v3 RC (Oct 22) | h3 rewritten on web standards; Nitro v3 has a stable API and already runs under Farm.js and Agent-Native | Shipped (h3), release candidate (Nitro) |
+| Fastify | 6.0 alpha (since Aug 11) | 5.x minors and security fixes while 6.0 is in alpha | Alpha |
+| Elysia | [2.0 RC](https://elysiajs.com/blog/elysia-20) (since Oct 19) | A rewrite that is more than 50% smaller, with ahead-of-time compilation | Release candidate |
+| FastAPI (Python) | 0.x, no 1.0 yet | Starlette, the library under it, reached 1.0 (Mar 22); [an official agent skill](https://fastapi.tiangolo.com/ai-development) ships inside the package (Nov) | Shipped (still 0.x) |
+| Echo (Go) | 5, current since Jan 18 | New major line; v4 support ends Dec 31 | Shipped |
+| Loco (Rust) | 1.0 (Jul 29) | Rails-style framework built on Axum | New stable |
+
+<ImgWithCaption
+  alt="List of ten things that ended in 2026, including Remix 2, React Router 6, Nuxt 3, SolidStart, Wasp's custom language, Deno Deploy and RedwoodJS."
+  source="/img/blog/2026-12-11-web-frameworks-2026-year-in-review/ten-things-ended.webp"
+/>
+
+### FAQ
+
+#### What happened in web frameworks in 2026?
+
+AI coding agents changed how frameworks are built and chosen. AI app builders like Lovable made TanStack Start a default, frameworks started shipping docs and skills for coding agents, batteries-included full-stack frameworks came back, and Cloudflare took in Astro, Vite's team and the Deno team. Downloads grew too: nearly every framework we measured outgrew the rest of its registry. Major releases included SvelteKit 3, Angular 22, Solid 2.0, TanStack Start 1.0, Astro 7, React Router 8, htmx 4, Laravel 13, NestJS 12 and Hono 5. The full list is in the table above.
+
+#### What new web frameworks launched in 2026?
+
+Most of the newcomers are batteries-included: Void (open-sourced by Cloudflare), Agent-Native, Farm.js and Lakebed. Remix 3 is a new framework under an old name, vinext is Cloudflare's version of the Next.js API on Vite, and Laravel shipped betas of Laravel Rust and Laravel Go in December. TanStack Start, RedwoodSDK and Loco reached their first 1.0.
+
+#### Which framework should I use for a new SaaS in 2027?
+
+It depends on how much you want built in. Next.js has the biggest ecosystem and the most existing code for AI models to learn from, while TanStack Start is now the default for Lovable, Base44 and Netlify's Agent Runners. If you want auth, a database, background jobs and deployment to come in the box, look at a batteries-included framework: Laravel, Rails or Django outside JavaScript, or AdonisJS, Wasp, CedarJS and newer options like Void inside it.
+
+#### Next.js or TanStack Start for a new React app?
+
+Next.js has the larger ecosystem, React Server Components and far more existing code for models to learn from, and it's still v0's default. TanStack Start reached 1.0 in October, is built on Vite (or Rsbuild) with strongly typed routing, runs on many hosts and is now the default for Lovable, Base44 and Netlify's Agent Runners. Models know it less well, so give your agent its docs.
+
+#### Which web framework works best with coding agents like Claude Code or Cursor?
+
+There's no single winner, but some frameworks give agents more to work with. Look for docs shipped inside the package (Next.js 16.2+), official agent skills (React Router, TanStack, Solid, htmx, Remix 3, Laravel Boost, Wasp, NestJS, Hono), MCP servers (Angular, Svelte, Nuxt) and dev servers and CLIs built for agents (Astro 7, Wasp 0.26, Hono 5). Stable APIs and strong conventions help too, because they leave the agent fewer decisions to get wrong.
+
+#### How do I stop my agent from writing outdated Next.js code?
+
+Point it at the docs for the version you have installed. Since 16.2, Next.js ships its full docs inside the npm package and new apps include an AGENTS.md file that tells agents to read them instead of relying on training data. Recent Next.js versions also add the AGENTS.md block when they detect an agent. In a test Vercel ran in January, before 16.2 shipped, a docs index in AGENTS.md took agents from 53% to 100% on tasks that used new Next.js APIs.
+
+#### What framework do Lovable, Base44, v0 and Bolt use?
+
+Lovable and Base44 start new apps on TanStack Start, as do Netlify's Agent Runners. v0 generates Next.js, Google AI Studio defaults to plain React, and Bolt and Replit don't name a default.
+
+#### Why did Lovable switch to TanStack Start?
+
+Mainly for server rendering. Lovable's apps used to be client-rendered React apps on static hosting. In May 2026 it [made TanStack Start the default](https://lovable.dev/blog/building-apps-using-tanstack-start) for new projects, which added server rendering and lets the apps run on Cloudflare Workers while staying on React. Lovable partnered with TanStack in July and moved its own site off Next.js in August. The cost was that it had to teach the models TanStack Start's patterns.
+
+#### Is there a Rails or Laravel for JavaScript and TypeScript?
+
+Several frameworks aim for that role. AdonisJS is the closest to Laravel in style, Wasp is a full-stack framework on React and Node.js with auth, jobs, email and deployment built in, and CedarJS continues the original RedwoodJS. Newer options include Void, Farm.js and Agent-Native. Laravel itself now comes in Rust and Go, but not in JavaScript.
+
+#### What is Wasp, and when is Wasp 1.0 coming?
+
+Wasp is a full-stack TypeScript framework built on React, Node.js and Prisma, where you describe your app's pages, routes, operations, jobs and auth in [a TypeScript spec](/docs/features/spec), keep your data models in a Prisma schema, and Wasp generates the wiring. [Wasp 1.0 was announced](/blog/2026/10/20/wasp-1-0-is-coming) on October 20 and is targeted for roughly six months later, around April 2027.
+
+#### What is Laravel Rust? Is Laravel moving away from PHP?
+
+Laravel Rust and Laravel Go are official betas, released December 1 and 2, that bring Laravel's conventions to Rust and Go, with agent skills in every new app. Laravel PHP isn't going anywhere: Taylor Otwell's letter to the community says it isn't entering maintenance mode. Laravel says the Rust version goes stable after six to eight weeks of feedback.
+
+#### Can I write Next.js routes in Go?
+
+Yes, experimentally. Next.js 16.5 (December 2) added `route.go` files, so a single route can be written in Go inside a normal Next.js app, and Vercel has started rewriting `next start` in Go.
+
+#### Is Hono more popular than Express now?
+
+Not yet, but the gap closed fast. Hono had 462 million npm downloads in November 2026 against 850 million for Express, up from 14 million against 213 million a year earlier, and it passed Next.js along the way. Most of that growth came from the MCP SDK, which installs both Hono and Express, so the downloads overstate how many developers chose either one. Without the SDK's downloads Hono still grew at least 5.8x, more than twice as fast as npm as a whole.
+
+#### Did Cloudflare buy Astro? What else does Cloudflare own?
+
+Yes. Cloudflare acquired the company behind Astro in January 2026 and Astro stays MIT-licensed. In June it took in VoidZero, the team behind Vite, Vitest, Rolldown and Oxc, and in October the Deno team joined. Cloudflare also builds vinext, its version of the Next.js API on Vite, and Void. Vite stays MIT-licensed too, and its $1M ecosystem fund paid its first grants to 44 projects and maintainers in November.
+
+#### Is React still owned by Meta?
+
+No. In February 2026 Meta handed React, React Native and JSX to [the new React Foundation](https://react.dev/blog/2026/02/24/the-react-foundation), which sits under the Linux Foundation, so React now has neutral governance.
+
+#### Which web frameworks were discontinued or reached end of life in 2026?
+
+SolidStart was retired nine days after its own 2.0, with its server functions moved into Solid 2.0. It still gets maintenance releases and has a migration guide. The original RedwoodJS had no release in 2026: its core team moved to RedwoodSDK, and the independent fork CedarJS carries the original forward. Remix 2 and React Router 6 reached end of life this year, as did Nuxt 3 (July 31). Deno Deploy shuts down around April 2027.
+
+#### Is Deno shutting down?
+
+Partly. After the Deno team joined Cloudflare in October, Deno Deploy shuts down around April 2027, and the Deno runtime gets one year of maintenance releases before its current team stops developing it. JSR, the package registry, continues on Cloudflare. Fresh, Deno's web framework, moved to its own GitHub organization in June after its lead maintainers left Deno. A runtime-agnostic Fresh 3 is in the works, but there has been no release since the spring.
+
+#### Should I upgrade from Remix 2 to Remix 3?
+
+No, not directly. Remix 3 is a new framework with its own component model and no React, and there's no official upgrade guide or codemod, so moving is a rewrite. [Remix 2 apps upgrade to React Router](https://reactrouter.com/upgrading/remix) instead, and Remix 2 reached end of life in June 2026.
+
+### How we counted
+
+Download figures compare November 2025 through November 2026. npm numbers come from npm's public downloads API, Packagist numbers from its package statistics (daily installs, averaged per month), RubyGems numbers from [bestgems.org](https://bestgems.org), PyPI numbers from the public ClickHouse dataset, and NuGet numbers from NuGet Trends. Downloads count installs by CI systems and coding agents as well as people, so they measure activity, not headcount. npm's API has no data for October 14, 19 and 20, 2026.
+
+"The rest of the registry" is the average growth (geometric mean) of long-established packages that nobody newly chooses and that the framework doesn't drive, which accounted for 17 on npm (2.5x), 10 on Packagist (2.4x), 13 on RubyGems (1.35x) and 12 on NuGet (1.8x). Examples are semver, debug, chalk and uuid on npm; drupal/core, doctrine/orm and twig/twig on Packagist; faraday, rubocop and sinatra on RubyGems; and Newtonsoft.Json, NLog and Dapper on NuGet. Share figures are each framework's share of the combined downloads of six meta-framework packages: Next.js, Astro, Nuxt, TanStack Start, SvelteKit and React Router's framework mode.
+
+Wasp moved its installer to npm in February 2026, so its November 2025 to January 2026 figures come from our own install data. ASP.NET Core ships inside the .NET SDK, so its figure is based on seven packages that its apps add. Hono and Express are both installed by the MCP SDK, so their "without the SDK" figures take one download off for every SDK download in the same month. Not every SDK download brings a Hono or Express download with it, so those figures are floors: at least 5.8x for Hono and at least 2.6x for Express. The counts of agent features cover 31 frameworks and come from their published packages, starter templates and docs, checked on December 7, 2026.
+
+### Chart data
+
+**Framework growth against the rest of each registry**
+
+Download growth from November 2025 to November 2026. The last column divides each framework's growth by the growth of long-established packages in the same registry: 2.5x on npm, 2.4x on Packagist, 1.35x on RubyGems and 1.8x on NuGet.
+
+| Framework | Registry | Downloads grew | Faster than the rest of its registry |
+| --- | --- | --- | --- |
+| TanStack Start | npm | 94x | 37x |
+| Astro | npm | 15x | 6.0x |
+| React Router | npm | 7.8x | 3.1x |
+| SvelteKit | npm | 7.5x | 3.0x |
+| AdonisJS | npm | 6.6x | 2.6x |
+| Next.js | npm | 6.4x | 2.5x |
+| Wasp | npm | 5.9x | 2.3x |
+| RedwoodSDK | npm | 5.9x | 2.3x |
+| Laravel | Packagist | 3.8x | 1.6x |
+| Nuxt | npm | 3.5x | 1.4x |
+| Rails | RubyGems | 1.7x | 1.3x |
+| ASP.NET Core | NuGet | Not measured directly | 1.4x |
+| Django | PyPI | 1.5x | No baseline |
+
+**Share of meta-framework downloads**
+
+Each framework's share of the combined npm downloads of six meta-framework packages. SvelteKit and React Router's framework mode make up the rest.
+
+| Framework | November 2025 | November 2026 |
+| --- | --- | --- |
+| Next.js | 82.1% | 70.7% |
+| TanStack Start | 0.8% | 10.3% (peak of 25.5% in June) |
+| Astro | 4.6% | 9.3% |
+| Nuxt | 5.7% | 2.6% |
+
+**Server framework downloads**
+
+Monthly npm downloads. The MCP SDK installs both Hono and Express, so their growth without the SDK's downloads is a floor, as explained above.
+
+| Framework | November 2025 | November 2026 | Growth |
+| --- | --- | --- | --- |
+| Hono | 14 million | 462 million | 32x (at least 5.8x without the MCP SDK) |
+| h3 | 12 million | 171 million | 14x |
+| Elysia | 0.7 million | 9.1 million | 13x |
+| Fastify | 13 million | 98 million | 7.3x |
+| NestJS | 24 million | 103 million | 4.4x |
+| Express | 213 million | 850 million | 4x (at least 2.6x without the MCP SDK) |
+| Koa | 21 million | 40 million | 1.9x |

@@ -80,6 +80,7 @@ writeOutput shell = writeAndFlush shell.output
 writeErrorOutput :: Shell -> T.Text -> IO ()
 writeErrorOutput shell = writeAndFlush shell.errorOutput
 
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
@@ -96,15 +97,12 @@ getInteractiveTerminal shell
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell) line =
-  -- Explicit flush ensures prompt messages are printed immediately on all systems.
-  writeOutput shell . T.pack $ line ++ "\n"
+displayLine (InteractiveTerminal shell) line = writeOutput shell . T.pack $ line <> "\n"
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
 ask :: InteractiveTerminal -> String -> IO String
 ask (InteractiveTerminal shell) text = do
-  -- Explicit flush ensures prompt messages are printed immediately on all systems.
   writeOutput shell $ T.pack text
   readLine shell
 
