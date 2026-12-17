@@ -36,6 +36,12 @@ data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
+    -- | Whether each of the three is a terminal, checked once when the shell
+    -- is created. 'Nothing' means that the check failed. Whoever asks decides
+    -- what that means for them.
+    isInputTerminal :: Maybe Bool,
+    isOutputTerminal :: Maybe Bool,
+    isErrorOutputTerminal :: Maybe Bool,
     outputCapabilities :: Capabilities,
     errorOutputCapabilities :: Capabilities
   }
@@ -51,27 +57,42 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  outputCapabilities <- decideCapabilities <$> getSurroundings inputHandle outputHandle
-  errorOutputCapabilities <- decideCapabilities <$> getSurroundings inputHandle errorOutputHandle
+  isInputTerminal <- checkIfTerminal inputHandle
+  isOutputTerminal <- checkIfTerminal outputHandle
+  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
+  outputCapabilities <- decideCapabilities <$> getSurroundings isInputTerminal isOutputTerminal
+  errorOutputCapabilities <- decideCapabilities <$> getSurroundings isInputTerminal isErrorOutputTerminal
   return
     Shell
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
+        isInputTerminal,
+        isOutputTerminal,
+        isErrorOutputTerminal,
         outputCapabilities,
         errorOutputCapabilities
       }
 
+checkIfTerminal :: Handle -> IO (Maybe Bool)
+checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
+
 -- | This is the only place that looks at where Wasp runs to decide how to talk
 -- to the user.
-getSurroundings :: Handle -> Handle -> IO Surroundings
-getSurroundings inputHandle outputHandle = do
-  isInputTerminal <- hIsTerminalDevice inputHandle
-  isOutputTerminal <- hIsTerminalDevice outputHandle
+getSurroundings :: Maybe Bool -> Maybe Bool -> IO Surroundings
+getSurroundings isInputKnownAsTerminal isOutputKnownAsTerminal = do
   isOnCi <- checkIfOnCi
   terminalType <- lookupEnv "TERM"
   noColor <- lookupEnv "NO_COLOR"
-  return Surroundings {isInputTerminal, isOutputTerminal, isOnCi, terminalType, noColor}
+  return
+    Surroundings
+      { -- When a check failed, we don't count on there being a terminal.
+        isInputTerminal = isInputKnownAsTerminal == Just True,
+        isOutputTerminal = isOutputKnownAsTerminal == Just True,
+        isOnCi,
+        terminalType,
+        noColor
+      }
 
 getCapabilities :: Shell -> OutputStream -> Capabilities
 getCapabilities shell Stdout = shell.outputCapabilities
@@ -89,8 +110,9 @@ write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
     handle = getOutputHandle shell outputStream
 
-isTerminal :: Shell -> OutputStream -> IO Bool
-isTerminal shell outputStream = hIsTerminalDevice $ getOutputHandle shell outputStream
+isTerminal :: Shell -> OutputStream -> Maybe Bool
+isTerminal shell Stdout = shell.isOutputTerminal
+isTerminal shell Stderr = shell.isErrorOutputTerminal
 
 getOutputHandle :: Shell -> OutputStream -> Handle
 getOutputHandle shell Stdout = shell.output
