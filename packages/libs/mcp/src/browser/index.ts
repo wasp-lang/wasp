@@ -1,5 +1,6 @@
 export {
   createMcpComponents,
+  type CreateMcpComponentsOptions,
   type McpCustomizationOptions,
 } from "./components";
 export {

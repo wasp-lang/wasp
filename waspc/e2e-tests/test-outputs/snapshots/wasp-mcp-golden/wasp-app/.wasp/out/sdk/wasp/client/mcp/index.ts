@@ -2,7 +2,7 @@ import type { McpAppCall } from '@wasp/lib-mcp'
 import { createMcpComponents, createMcpHooks } from '@wasp/lib-mcp/browser'
 import { api, handleApiError } from '../../api/index.js'
 
-const call: McpAppCall = async (endpoint, body) => {
+const callEndpoint: McpAppCall = async (endpoint, body) => {
   try {
     return await api.post(`/mcp-app/${endpoint}`, { json: body }).json()
   } catch (e) {
@@ -10,21 +10,18 @@ const call: McpAppCall = async (endpoint, body) => {
   }
 }
 
-const mcpHooks = createMcpHooks({ call })
+const mcpHooks = createMcpHooks({ callEndpoint })
+const mcpComponents = createMcpComponents(mcpHooks, {
+  defaultAppName: "wasp-app",
+})
 
-// PUBLIC API (experimental)
-/**
- * - `useMcpConsent`: the consent logic, to build your own consent page.
- */
-export const { useMcpConsent } = mcpHooks
+// PUBLIC API
+/** @experimental */
+export const useMcpConsent = mcpHooks.useMcpConsent
 
-// PUBLIC API (experimental)
-/**
- * - `McpConsentForm`: the consent screen, on the page `app.mcp.consentRoute` points to.
- *
- * It takes the same `logo` and `appearance` as the auth forms.
- */
-export const { McpConsentForm } = createMcpComponents(mcpHooks)
+// PUBLIC API
+/** @experimental */
+export const McpConsentForm = mcpComponents.McpConsentForm
 
-// PUBLIC API (experimental)
+// PUBLIC API
 export type { McpConsent, McpCustomizationOptions } from '@wasp/lib-mcp/browser'

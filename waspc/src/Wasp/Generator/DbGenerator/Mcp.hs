@@ -3,93 +3,51 @@ module Wasp.Generator.DbGenerator.Mcp
   )
 where
 
-import Data.Maybe (fromJust)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import Wasp.AppSpec.App.Mcp
   ( connectionEntityName,
-    mcpConnectionsFieldOnUserEntityName,
+    mcpConnectionsFieldOnAuthEntityName,
   )
 import qualified Wasp.AppSpec.Entity as AS.Entity
-import Wasp.Generator.Monad
-  ( Generator,
-    GeneratorError (GenericGeneratorError),
-    logAndThrowGeneratorError,
-  )
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.DbGenerator.Common (addFieldToEntity, parseEntity)
+import Wasp.Generator.Monad (Generator)
 import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Generator.Attribute as Psl.Generator.Attribute
-import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
 
-{--
-
-The MCP server (app.mcp) keeps its state in entities Wasp injects into the
-Prisma schema, like the auth entities (see DbGenerator.Auth):
-
-User <-> McpConnection (one per authorization a user gave a client)
-
-The runtime library (@wasp/lib-mcp) reads and writes them through Prisma.
-
---}
-
--- | Adds the MCP entities and the user entity's relation to connections.
--- Expects the user entity to be in the list (it was validated).
-injectMcp :: [AS.Entity.Entity] -> AS.Entity.Entity -> Generator [AS.Entity.Entity]
-injectMcp entities userEntity = do
-  connectionEntity <- parseEntity connectionEntityName (connectionPslBody userEntity)
-  return $
-    map addConnectionsRelation entities
-      ++ [connectionEntity]
+injectMcp :: [AS.Entity.Entity] -> Generator [AS.Entity.Entity]
+injectMcp entities = do
+  connectionEntity <- parseEntity connectionEntityName connectionPslBody
+  return $ map addConnectionsRelationToAuth entities ++ [connectionEntity]
   where
-    addConnectionsRelation entity
-      | AS.Entity.getName entity == AS.Entity.getName userEntity = addField connectionsField entity
+    addConnectionsRelationToAuth entity
+      | AS.Entity.getName entity == DbAuth.authEntityName = addFieldToEntity connectionsField entity
       | otherwise = entity
     connectionsField =
       Psl.Model.Field
-        mcpConnectionsFieldOnUserEntityName
+        mcpConnectionsFieldOnAuthEntityName
         (Psl.Model.UserType connectionEntityName)
         [Psl.Model.List]
         []
 
-addField :: Psl.Model.Field -> AS.Entity.Entity -> AS.Entity.Entity
-addField field entity =
-  AS.Entity.makeEntity $
-    Psl.Model.Model (AS.Entity.getName entity) (Psl.Model.Body $ existing ++ [Psl.WithCtx.empty $ Psl.Model.ElementField field])
-  where
-    (Psl.Model.Body existing) = AS.Entity.getPslModelBody entity
-
-parseEntity :: String -> String -> Generator AS.Entity.Entity
-parseEntity name body = case Psl.Parser.Model.parseBody body of
-  Left err -> logAndThrowGeneratorError $ GenericGeneratorError $ "Error while generating " ++ name ++ " entity: " ++ show err
-  Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model name pslBody
-
-connectionPslBody :: AS.Entity.Entity -> String
-connectionPslBody userEntity =
+connectionPslBody :: String
+connectionPslBody =
   T.unpack
     [trimming|
       id                  String    @id @default(uuid())
-      userId              ${userIdType} ${userIdNativeTypeAttrs}
-      user                ${userEntityName} @relation(fields: [userId], references: [${userIdFieldName}], onDelete: Cascade)
-      // The client's metadata document URL (its OAuth client_id).
+      authId              ${authEntityIdTypeText}
+      auth                ${authEntityNameText} @relation(fields: [authId], references: [id], onDelete: Cascade)
       clientId            String
       clientName          String
-      // JSON arrays of scope names. Connections made before the app declared
-      // scopes have none, and their agents step up to get them.
+      // Stored as JSON arrays because SQLite lacks Prisma scalar lists.
       scopes              String    @default("[]")
       requestedScopes     String    @default("[]")
-      // Codes and refresh tokens carry the generation they expect, so each works once.
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
       revokedAt           DateTime?
 
-      @@index([userId, clientId])
+      @@index([authId, clientId])
     |]
   where
-    -- The user entity was validated to have an id field.
-    userIdField = fromJust $ AS.Entity.getIdField userEntity
-    userIdType = T.pack $ show $ Psl.Model._type userIdField
-    userIdFieldName = T.pack $ Psl.Model.name userIdField
-    userIdNativeTypeAttrs =
-      T.pack $ unwords $ Psl.Generator.Attribute.generateAttribute <$> filter Psl.Attribute.isNativeDbTypeAttr (Psl.Model.attrs userIdField)
-    userEntityName = T.pack $ AS.Entity.getName userEntity
+    authEntityIdTypeText = T.pack DbAuth.authEntityIdType
+    authEntityNameText = T.pack DbAuth.authEntityName

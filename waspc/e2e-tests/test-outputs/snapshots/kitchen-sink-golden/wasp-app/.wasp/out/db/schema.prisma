@@ -18,7 +18,6 @@ model User {
   votes                              TaskVote[]
   uppercaseTextRequests              UppercaseTextRequest[]
   auth                               Auth?
-  mcpConnections                     McpConnection[]
 }
 
 model Task {
@@ -50,11 +49,12 @@ model UppercaseTextRequest {
 }
 
 model Auth {
-  id         String         @id @default(uuid())
-  userId     Int?           @unique
-  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  identities AuthIdentity[]
-  sessions   Session[]
+  id             String          @id @default(uuid())
+  userId         Int?            @unique
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identities     AuthIdentity[]
+  sessions       Session[]
+  mcpConnections McpConnection[]
 }
 
 model AuthIdentity {
@@ -78,8 +78,8 @@ model Session {
 
 model McpConnection {
   id                String    @id @default(uuid())
-  userId            Int
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authId            String
+  auth              Auth      @relation(fields: [authId], references: [id], onDelete: Cascade)
   clientId          String
   clientName        String
   scopes            String    @default("[]")
@@ -88,7 +88,7 @@ model McpConnection {
   createdAt         DateTime  @default(now())
   revokedAt         DateTime?
 
-  @@index([userId, clientId])
+  @@index([authId, clientId])
 }
 
 enum TaskVisibility {

@@ -1,8 +1,6 @@
-// Client ID Metadata Documents: the OAuth `client_id` is an HTTPS URL that
-// serves a JSON description of the client. Any client with a valid document
-// can connect: there is no allowlist. The consent screen is the boundary.
-import { McpUserError } from "../errors";
-import type { Runtime } from "../runtime";
+import { HttpError } from "@wasp/lib-sdk-core";
+import { z } from "zod";
+import type { McpRuntimeBase } from "../runtime";
 import { fetchJsonGuarded, isLoopbackHost, SsrfError } from "./ssrf";
 
 export type ClientMetadata = {
@@ -12,128 +10,72 @@ export type ClientMetadata = {
   redirectUris: string[];
 };
 
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-/** Anyone can send a client_id, so the cache drops its oldest entry past this size. */
-const CACHE_MAX_ENTRIES = 1000;
-
-/** Errors about the client itself: the consent page shows them and never redirects. */
-export class InvalidClientError extends McpUserError {
-  constructor(message: string) {
-    super(400, message);
-    this.name = "InvalidClientError";
-  }
-}
-
-/** `client_id` must be an https URL with a path (or loopback http, when allowed). */
-export function parseClientIdUrl(
+export async function resolveClient(
+  runtime: McpRuntimeBase,
   clientId: string,
-  allowLoopback: boolean,
-): URL {
-  let url: URL;
+): Promise<ClientMetadata> {
+  const allowLoopback = runtime.allowLoopbackClients;
+  const url = parseClientIdUrl(clientId, allowLoopback);
+
+  const cached = runtime.clientMetadataCache.get(clientId);
+  if (cached) {
+    return cached;
+  }
+
+  const fetchDocument =
+    runtime.fetchClientMetadata ??
+    ((targetUrl: URL) => fetchJsonGuarded(targetUrl, { allowLoopback }));
+
+  let document: unknown;
   try {
-    url = new URL(clientId);
-  } catch {
-    throw new InvalidClientError(
-      "client_id must be a URL pointing to the client's metadata document.",
-    );
-  }
-  const loopback = isLoopbackHost(url.hostname);
-  if (loopback && !allowLoopback)
-    throw new InvalidClientError("client_id can't point at localhost.");
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && loopback)) {
-    throw new InvalidClientError("client_id must be an https:// URL.");
-  }
-  if (url.pathname === "/" || url.pathname === "")
-    throw new InvalidClientError("client_id URL must include a path.");
-  if (url.hash || url.username || url.password) {
-    throw new InvalidClientError(
-      "client_id URL must not contain credentials or a fragment.",
-    );
-  }
-  return url;
-}
-
-export function validateMetadataDocument(
-  clientId: string,
-  doc: unknown,
-): ClientMetadata {
-  if (!doc || typeof doc !== "object")
-    throw new InvalidClientError(
-      "The client metadata document must be a JSON object.",
-    );
-  const d = doc as Record<string, unknown>;
-  if (d.client_id !== clientId) {
-    throw new InvalidClientError(
-      "The client metadata document's client_id doesn't match the URL it was fetched from.",
-    );
-  }
-  const redirectUris = d.redirect_uris;
-  if (
-    !Array.isArray(redirectUris) ||
-    redirectUris.length === 0 ||
-    !redirectUris.every((u) => typeof u === "string")
-  ) {
-    throw new InvalidClientError(
-      "The client metadata document must list at least one redirect_uris entry.",
-    );
-  }
-  for (const uri of redirectUris as string[]) {
-    let parsed: URL;
-    try {
-      parsed = new URL(uri);
-    } catch {
-      throw new InvalidClientError(
-        `Invalid redirect URI in client metadata: ${uri}`,
-      );
+    document = await fetchDocument(url);
+  } catch (e) {
+    if (e instanceof SsrfError) {
+      throw new HttpError(400, e.message);
     }
-    if (parsed.hash)
-      throw new InvalidClientError(
-        "Redirect URIs must not contain a fragment.",
-      );
-    // The consent page sends the browser there, so a javascript: or data: URI
-    // would run on the app's origin. MCP allows https, and http on loopback.
-    if (
-      parsed.protocol !== "https:" &&
-      !(parsed.protocol === "http:" && isLoopbackHost(parsed.hostname))
-    )
-      throw new InvalidClientError(
-        `Redirect URIs must use https (or http on localhost): ${uri}`,
-      );
+    const message = e instanceof Error ? e.message : String(e);
+    throw new HttpError(
+      400,
+      `Couldn't fetch the client metadata document: ${message}`,
+    );
   }
-  const host = new URL(clientId).hostname;
-  const name =
-    typeof d.client_name === "string" && d.client_name.trim()
-      ? d.client_name.trim().slice(0, 100)
-      : host;
-  return {
-    clientId,
-    clientName: name,
-    clientHost: host,
-    redirectUris: redirectUris as string[],
-  };
+
+  const metadata = validateMetadataDocument(clientId, document);
+  runtime.clientMetadataCache.set(clientId, metadata);
+  return metadata;
 }
 
-/** Exact match, except loopback redirects match on any port (RFC 8252 §7.3). */
-export function redirectUriMatches(
-  requested: string,
-  registered: string[],
+// Per OAuth RFC 8252 section 7.3, loopback redirect URIs match on any port.
+export function doesRedirectUriMatch(
+  requestedUri: string,
+  registeredUris: string[],
 ): boolean {
-  if (registered.includes(requested)) return true;
-  let req: URL;
+  if (registeredUris.includes(requestedUri)) {
+    return true;
+  }
+
+  let requestedUrl: URL;
   try {
-    req = new URL(requested);
+    requestedUrl = new URL(requestedUri);
   } catch {
     return false;
   }
-  if (req.protocol !== "http:" || !isLoopbackHost(req.hostname)) return false;
-  return registered.some((r) => {
+
+  if (
+    requestedUrl.protocol !== "http:" ||
+    !isLoopbackHost(requestedUrl.hostname)
+  ) {
+    return false;
+  }
+
+  return registeredUris.some((registeredUri) => {
     try {
-      const reg = new URL(r);
+      const registeredUrl = new URL(registeredUri);
       return (
-        reg.protocol === "http:" &&
-        reg.hostname === req.hostname &&
-        reg.pathname === req.pathname &&
-        reg.search === req.search
+        registeredUrl.protocol === "http:" &&
+        registeredUrl.hostname === requestedUrl.hostname &&
+        registeredUrl.pathname === requestedUrl.pathname &&
+        registeredUrl.search === requestedUrl.search
       );
     } catch {
       return false;
@@ -141,40 +83,112 @@ export function redirectUriMatches(
   });
 }
 
-/** Resolves a client: from the 24h cache, else fetched with SSRF guards, then validated. */
-export async function resolveClient(
-  rt: Runtime,
-  clientId: string,
-): Promise<ClientMetadata> {
-  const allowLoopback = rt.config.allowLoopbackClients ?? false;
-  const url = parseClientIdUrl(clientId, allowLoopback);
-
-  const cached = rt.clientCache.get(clientId);
-  if (
-    cached &&
-    rt.now().getTime() - cached.fetchedAt.getTime() < CACHE_TTL_MS
-  ) {
-    return cached.metadata;
-  }
-
-  const fetchDocument =
-    rt.config.fetchClientMetadata ??
-    ((u: URL) => fetchJsonGuarded(u, { allowLoopback }));
-  let doc: unknown;
+function parseClientIdUrl(clientId: string, allowLoopback: boolean): URL {
+  let url: URL;
   try {
-    doc = await fetchDocument(url);
-  } catch (e) {
-    if (e instanceof SsrfError) throw new InvalidClientError(e.message);
-    throw new InvalidClientError(
-      `Couldn't fetch the client metadata document: ${(e as Error).message}`,
+    url = new URL(clientId);
+  } catch {
+    throw new HttpError(
+      400,
+      "client_id must be a URL pointing to the client's metadata document.",
     );
   }
-  const metadata = validateMetadataDocument(clientId, doc);
-  rt.clientCache.delete(clientId);
-  if (rt.clientCache.size >= CACHE_MAX_ENTRIES) {
-    const oldest = rt.clientCache.keys().next().value;
-    if (oldest !== undefined) rt.clientCache.delete(oldest);
+
+  const isLoopback = isLoopbackHost(url.hostname);
+  if (isLoopback && !allowLoopback) {
+    throw new HttpError(400, "client_id can't point at localhost.");
   }
-  rt.clientCache.set(clientId, { metadata, fetchedAt: rt.now() });
-  return metadata;
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
+    throw new HttpError(400, "client_id must be an https:// URL.");
+  }
+  if (url.pathname === "/" || url.pathname === "") {
+    throw new HttpError(400, "client_id URL must include a path.");
+  }
+  if (url.hash || url.username || url.password) {
+    throw new HttpError(
+      400,
+      "client_id URL must not contain credentials or a fragment.",
+    );
+  }
+  return url;
+}
+
+const clientMetadataDocumentSchema = z.object({
+  client_id: z.string(),
+  redirect_uris: z.array(z.string()).min(1),
+  client_name: z.unknown().optional(),
+});
+
+function validateMetadataDocument(
+  clientId: string,
+  document: unknown,
+): ClientMetadata {
+  if (!document || typeof document !== "object") {
+    throw new HttpError(
+      400,
+      "The client metadata document must be a JSON object.",
+    );
+  }
+
+  const parsed = clientMetadataDocumentSchema.safeParse(document);
+  if (!parsed.success) {
+    const rawDocument = document as Record<string, unknown>;
+    if (rawDocument.client_id !== clientId) {
+      throw new HttpError(
+        400,
+        "The client metadata document's client_id doesn't match the URL it was fetched from.",
+      );
+    }
+    throw new HttpError(
+      400,
+      "The client metadata document must list at least one redirect_uris entry.",
+    );
+  }
+
+  if (parsed.data.client_id !== clientId) {
+    throw new HttpError(
+      400,
+      "The client metadata document's client_id doesn't match the URL it was fetched from.",
+    );
+  }
+
+  for (const uri of parsed.data.redirect_uris) {
+    validateRedirectUri(uri);
+  }
+
+  const clientHost = new URL(clientId).hostname;
+  const rawName = parsed.data.client_name;
+  const clientName =
+    typeof rawName === "string" && rawName.trim().length > 0
+      ? rawName.trim().slice(0, 100)
+      : clientHost;
+
+  return {
+    clientId,
+    clientName,
+    clientHost,
+    redirectUris: parsed.data.redirect_uris,
+  };
+}
+
+function validateRedirectUri(uri: string): void {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(uri);
+  } catch {
+    throw new HttpError(400, `Invalid redirect URI in client metadata: ${uri}`);
+  }
+  if (parsedUrl.hash) {
+    throw new HttpError(400, "Redirect URIs must not contain a fragment.");
+  }
+  // Reject non-http(s) schemes such as javascript: because the consent page redirects the browser here.
+  const isAllowedProtocol =
+    parsedUrl.protocol === "https:" ||
+    (parsedUrl.protocol === "http:" && isLoopbackHost(parsedUrl.hostname));
+  if (!isAllowedProtocol) {
+    throw new HttpError(
+      400,
+      `Redirect URIs must use https (or http on localhost): ${uri}`,
+    );
+  }
 }

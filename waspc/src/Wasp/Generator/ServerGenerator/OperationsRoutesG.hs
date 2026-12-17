@@ -32,8 +32,8 @@ import qualified Wasp.Util as U
 genOperationsRoutes :: AppSpec -> Generator [FileDraft]
 genOperationsRoutes spec =
   sequence . concat $
-    [ map genActionRoute (AS.getClientActions spec),
-      map genQueryRoute (AS.getClientQueries spec),
+    [ map genActionRoute (AS.getActionsExposedToClient spec),
+      map genQueryRoute (AS.getQueriesExposedToClient spec),
       [genOperationsRouter spec]
     ]
 
@@ -103,8 +103,8 @@ genOperationsRouter spec
     dstFile = operationsRoutesDirInServerRootDir </> [relfile|index.js|]
     -- `expose.client: false` operations get no route: only server code calls them.
     operations =
-      map AS.Operation.ActionOp (AS.getClientActions spec)
-        ++ map AS.Operation.QueryOp (AS.getClientQueries spec)
+      map AS.Operation.ActionOp (AS.getActionsExposedToClient spec)
+        ++ map AS.Operation.QueryOp (AS.getQueriesExposedToClient spec)
     tmplData =
       object
         [ "operationRoutes" .= map makeOperationRoute operations,

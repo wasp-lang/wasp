@@ -1,6 +1,7 @@
 module Wasp.Generator.DbGenerator.Auth
   ( injectAuth,
     authEntityName,
+    authEntityIdType,
     authIdentityEntityName,
     sessionEntityName,
     authFieldOnSessionEntityName,
@@ -15,16 +16,11 @@ import Data.Maybe (fromJust)
 import qualified Data.Text as T
 import NeatInterpolation (trimming)
 import qualified Wasp.AppSpec.Entity as AS.Entity
-import Wasp.Generator.Monad
-  ( Generator,
-    GeneratorError (GenericGeneratorError),
-    logAndThrowGeneratorError,
-  )
+import Wasp.Generator.DbGenerator.Common (addFieldToEntity, parseEntity)
+import Wasp.Generator.Monad (Generator)
 import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
 import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
 import qualified Wasp.Psl.Generator.Attribute as Psl.Generator.Attribute
-import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
 import qualified Wasp.Util as Util
 
 {--
@@ -94,9 +90,7 @@ injectAuth entities userEntity = do
     userEntityIdField = fromJust $ AS.Entity.getIdField userEntity
 
 makeAuthIdentityEntity :: Generator AS.Entity.Entity
-makeAuthIdentityEntity = case Psl.Parser.Model.parseBody authIdentityPslBody of
-  Left err -> logAndThrowGeneratorError $ GenericGeneratorError $ "Error while generating " ++ authIdentityEntityName ++ " entity: " ++ show err
-  Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model authIdentityEntityName pslBody
+makeAuthIdentityEntity = parseEntity authIdentityEntityName authIdentityPslBody
   where
     authIdentityPslBody =
       T.unpack
@@ -117,9 +111,7 @@ makeAuthIdentityEntity = case Psl.Parser.Model.parseBody authIdentityPslBody of
     authFieldOnAuthIdentityEntityNameText = T.pack authFieldOnAuthIdentityEntityName
 
 makeAuthEntity :: Psl.Model.Field -> AS.Entity.Entity -> Generator AS.Entity.Entity
-makeAuthEntity userEntityIdField userEntity = case Psl.Parser.Model.parseBody authEntityPslBody of
-  Left err -> logAndThrowGeneratorError $ GenericGeneratorError $ "Error while generating " ++ authEntityName ++ " entity: " ++ show err
-  Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model authEntityName pslBody
+makeAuthEntity userEntityIdField userEntity = parseEntity authEntityName authEntityPslBody
   where
     authEntityPslBody =
       T.unpack
@@ -151,9 +143,7 @@ makeUserEntityIdFieldAttributes field = unwords attrs
     userDefinedNativeDbTypeAttributes = filter Psl.Attribute.isNativeDbTypeAttr field.attrs
 
 makeSessionEntity :: Generator AS.Entity.Entity
-makeSessionEntity = case Psl.Parser.Model.parseBody sessionEntityPslBody of
-  Left err -> logAndThrowGeneratorError $ GenericGeneratorError $ "Error while generating " ++ sessionEntityName ++ " entity: " ++ show err
-  Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model sessionEntityName pslBody
+makeSessionEntity = parseEntity sessionEntityName sessionEntityPslBody
   where
     sessionEntityPslBody =
       T.unpack
@@ -175,20 +165,12 @@ makeSessionEntity = case Psl.Parser.Model.parseBody sessionEntityPslBody of
 
 injectAuthIntoUserEntity :: AS.Entity.Entity -> [AS.Entity.Entity] -> [AS.Entity.Entity]
 injectAuthIntoUserEntity userEntity entities =
-  injectRelationToAuth userEntity : filter ((/= userEntityName) . AS.Entity.getName) entities
+  addFieldToEntity authRelationField userEntity : filter ((/= userEntityName) . AS.Entity.getName) entities
   where
     userEntityName = AS.Entity.getName userEntity
-
-    injectRelationToAuth :: AS.Entity.Entity -> AS.Entity.Entity
-    injectRelationToAuth entity = AS.Entity.makeEntity $ Psl.Model.Model userEntityName newPslBody
-      where
-        (Psl.Model.Body existingPsl) = AS.Entity.getPslModelBody entity
-        relationToAuthEntity =
-          [ Psl.Model.ElementField $
-              Psl.Model.Field
-                authFieldOnUserEntityName
-                (Psl.Model.UserType authEntityName)
-                [Psl.Model.Optional]
-                []
-          ]
-        newPslBody = Psl.Model.Body $ existingPsl ++ (Psl.WithCtx.empty <$> relationToAuthEntity)
+    authRelationField =
+      Psl.Model.Field
+        authFieldOnUserEntityName
+        (Psl.Model.UserType authEntityName)
+        [Psl.Model.Optional]
+        []

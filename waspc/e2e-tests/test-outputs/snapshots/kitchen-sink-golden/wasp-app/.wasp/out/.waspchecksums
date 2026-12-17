@@ -18,14 +18,14 @@
             "dir",
             "db/migrations/"
         ],
-        "5804a9e7760ec60f3fb43eef1aca137c8823c2cd7ae70866964fc4e1b249a94c"
+        "6351a6bbb666844eff9f0022315250ba323e340e416551e3f69a6d10b8ae5f00"
     ],
     [
         [
             "file",
             "db/schema.prisma"
         ],
-        "c7e28efa937e317fd5bc306d0751133a172dc2edfca1da9bf06c5addaa1a81a9"
+        "8a081a26828b171996084172c773ae1e10ee3cf182fbe58c0a5830de999e02b9"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "624624fcf67348b3387239160b66956b098b7be47edfa368ca2c2a80f173bacc"
+        "6af06209ce1d59278f6afd7d86230d8002a2e063a77fe1ace7d21e4911759ff4"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "88768edaadf303737bc9219e7da613eb1ec5ee7bdf7a40b5b208baebff1261e6"
+        "5c6c0f528dde1d3ce24e884df5229ec85b98681979c778d088d26704bf1908ba"
     ],
     [
         [
@@ -879,7 +879,7 @@
             "file",
             "sdk/wasp/server/env.ts"
         ],
-        "ed93470197c9afc5268455d426caf324a38aa1fe05fc2c151b520e4b28d9869f"
+        "385818c2906f91d71f9d62993e7425e9bb79d9acc003c7cffc1396271516ea0d"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "9006ecf26b4936ae6bf5e1e00694cae77dbf9a88f095e105a4e53d2b759c879c"
+        "25499ce0d640b9ed52822ee6aed33627ab481b202da83b0e34c2953b024e95cf"
     ],
     [
         [
@@ -1481,14 +1481,21 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "8e1ced25112b6611709f8f9193ae6d65b442047aaf4eb58c51341cae40801718"
+        "7a6314f729cc4ddf885699c44c8c0e34d483a15c6f2808dfcd3c17298ebef169"
     ],
     [
         [
             "file",
             "server/src/mcp/router.ts"
         ],
-        "2cae4df2649037e7d245e073c4c4c40c53d745870f97002948f569dbc44c483b"
+        "0d124094218e13e6e9c227c66b9911c003aaf11f7606b7b4995655b5ed37e66f"
+    ],
+    [
+        [
+            "file",
+            "server/src/mcp/store.ts"
+        ],
+        "8772f4376a7259173cb650f5373f905a20d352ab18d88cc5bc47c081bb312cc9"
     ],
     [
         [
