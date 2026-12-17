@@ -68,7 +68,7 @@ describe("importAliases", () => {
 
     it("leaves other packages alone", async () => {
       expect(await resolveImport("react")).toBeNull();
-      expect(await resolveImport("@wasp/sdk")).toBeNull();
+      expect(await resolveImport("@wasp/sdk-core")).toBeNull();
     });
   });
 

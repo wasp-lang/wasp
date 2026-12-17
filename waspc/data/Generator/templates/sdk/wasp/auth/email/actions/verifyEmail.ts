@@ -1,6 +1,6 @@
 {{={= =}=}}
 import { api, handleApiError } from '../../../client/api/index.js'
-import { SuccessResponseSchema } from '@wasp/sdk'
+import { SuccessResponseSchema } from '@wasp/sdk-core'
 
 // PUBLIC API
 export async function verifyEmail(data: {

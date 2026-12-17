@@ -86,7 +86,7 @@ Under pnpm, the generated code in `.wasp/out/` can't see packages that the proje
 
 `@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
 
-TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: `@wasp/server` only lists dependencies for now, `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports, and the code that the generated SDK imports is in `@wasp/sdk-core`. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -106,7 +106,7 @@ The optional `peerDependencies` of `wasp/package.json` are the packages that onl
 There are two ways to add code to the generated Wasp apps:
 
 - by writing Mustache templates in the `waspc/data/Generator/templates` folder
-- by working on the packages in this folder that the generated code imports, e.g. `sdk/`
+- by working on the packages in this folder that the generated code imports, e.g. `sdk-core/`
 
 Templates are not a real JS project, since they include Mustache syntax. You can't write tests for them or type-check them. The packages are real JS projects, with tests and type checks.
 

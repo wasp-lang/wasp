@@ -1,9 +1,9 @@
 {{={= =}=}}
-import { type ProviderConfig, type RequestWithWasp } from '@wasp/sdk/node'
-export { type ProviderConfig, type RequestWithWasp } from '@wasp/sdk/node'
+import { type ProviderConfig, type RequestWithWasp } from '@wasp/sdk-core/node'
+export { type ProviderConfig, type RequestWithWasp } from '@wasp/sdk-core/node'
 
 import type { Prisma } from '@prisma/client'
-import type { Exact, Expand, ProviderName } from '@wasp/sdk'
+import type { Exact, Expand, ProviderName } from '@wasp/sdk-core'
 {=# isEmailUserSignupFieldsDefined =}
 import type { FromRegister } from '../../types/register'
 {=/ isEmailUserSignupFieldsDefined =}

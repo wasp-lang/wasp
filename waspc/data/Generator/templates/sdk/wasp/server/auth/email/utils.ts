@@ -1,7 +1,7 @@
 {{={= =}=}}
-import { isEmailResendAllowed } from '@wasp/sdk'
+import { isEmailResendAllowed } from '@wasp/sdk-core'
 // PUBLIC API
-export { isEmailResendAllowed } from '@wasp/sdk'
+export { isEmailResendAllowed } from '@wasp/sdk-core'
 
 import { createJWT, TimeSpan } from '../jwt.js'
 import { emailSender } from '../../email/index.js';

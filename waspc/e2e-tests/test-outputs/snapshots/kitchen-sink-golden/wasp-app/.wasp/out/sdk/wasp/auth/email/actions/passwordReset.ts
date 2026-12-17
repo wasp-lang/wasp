@@ -1,5 +1,5 @@
 import { api, handleApiError } from '../../../client/api/index.js';
-import { SuccessResponseSchema } from '@wasp/sdk';
+import { SuccessResponseSchema } from '@wasp/sdk-core';
 
 // PUBLIC API
 export async function requestPasswordReset(data: { email: string; }): Promise<{ success: boolean }> {

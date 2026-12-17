@@ -3,9 +3,9 @@ import * as path from "node:path";
 
 /*
 The generated code in `.wasp/out` imports packages like `express` or
-`@wasp/sdk` by their names. Node, TypeScript and the bundlers find a package
-by walking up the directory tree and looking into each `node_modules` on the
-way.
+`@wasp/sdk-core` by their names. Node, TypeScript and the bundlers find a
+package by walking up the directory tree and looking into each `node_modules`
+on the way.
 
 That walk only reaches the project's `node_modules`, and what is in there
 depends on the package manager. npm puts every installed package there. pnpm
