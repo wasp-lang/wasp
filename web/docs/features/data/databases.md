@@ -82,12 +82,10 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 Run migrations, then start the app. Wasp starts the development database automatically:
 
 <WaspCommand>
-
 ```shell
 wasp db migrate-dev
 wasp dev
 ```
-
 </WaspCommand>
 
 Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
@@ -123,7 +121,6 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 Here are some examples of customising the development database:
 
 <WaspCommand>
-
 ```shell
 # Use default PostgreSQL image:
 wasp db start
@@ -139,7 +136,6 @@ wasp db start --db-image pgvector/pgvector:pg18
 # Use PostgreSQL version 15 (requires different volume path):
 wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
 ```
-
 </WaspCommand>
 
 :::note
@@ -190,12 +186,10 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [<InlineWaspCommand command="wasp clean" />](../../advanced/cli#project-commands):
 
    <WaspCommand>
-
    ```shell
    rm -r migrations/
    wasp clean
    ```
-
    </WaspCommand>
 
 3. Run <InlineWaspCommand command="wasp db migrate-dev" /> to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.

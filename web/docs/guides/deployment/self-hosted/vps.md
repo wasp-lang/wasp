@@ -146,12 +146,10 @@ Confirm the Wasp CLI works by running:
 In your project directory, install dependencies and build the app:
 
 <WaspCommand>
-
 ```shell
 wasp install
 wasp build
 ```
-
 </WaspCommand>
 
 ### Step 10: Start the Database

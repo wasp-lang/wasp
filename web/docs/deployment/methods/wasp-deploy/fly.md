@@ -197,12 +197,10 @@ We have crafted a small guide on [how to create a custom Docker image with PostG
 You only need to specify the Docker image once, when creating the database:
 
 <WaspCommand>
-
 ```shell
 wasp deploy fly create-db <region> --db-image <custom-postgres-image>
 wasp deploy fly launch <app-name> <region> --db-image <custom-postgres-image>
 ```
-
 </WaspCommand>
 :::
 
@@ -227,13 +225,11 @@ It accepts the following arguments:
 Running <InlineWaspCommand command="wasp deploy fly launch" /> is the same as running the following commands:
 
 <WaspCommand>
-
 ```shell
 wasp deploy fly setup <app-name> <region>
 wasp deploy fly create-db <region>
 wasp deploy fly deploy
 ```
-
 </WaspCommand>
 
 #### Database options

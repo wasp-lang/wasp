@@ -305,12 +305,10 @@ Update the Prisma packages in your `package.json`:
 Then run:
 
 <WaspCommand>
-
 ```shell
 wasp install
 wasp db migrate-dev
 ```
-
 </WaspCommand>
 
 Prisma 6 changed how some things are stored in the database, so <InlineWaspCommand command="wasp db migrate-dev" /> creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
@@ -767,12 +765,10 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    Your tests import the Wasp SDK, so generate it first with <InlineWaspCommand command="wasp compile" />, or keep <InlineWaspCommand command="wasp dev" /> running in another terminal:
 
    <WaspCommand>
-
    ```shell
    wasp compile
    npm test
    ```
-
    </WaspCommand>
 
 Read more in the [testing docs](./advanced/testing.md).
