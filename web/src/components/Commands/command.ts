@@ -1,10 +1,6 @@
 import { isValidElement, type ReactNode } from "react";
 
-/**
- * Reads a command passed as a fenced code block inside the component. The
- * code block keeps the command as written, with its indentation and `\` line
- * continuations.
- */
+/** Reads a command passed as a fenced code block inside the component. */
 export function getCommandFromChildren(
   componentName: string,
   children: ReactNode,
