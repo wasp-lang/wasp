@@ -29,7 +29,7 @@ newConsoleViaShell shell messageStream =
   Console
     { reporter = makeTerminalReporter shell messageStream,
       writeRawOutput = writeRawOutputToShell shell,
-      prompter = makeTerminalPrompter shell,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
       checkIfOutputIsAttended = isMessageOutputATerminal
     }
   where

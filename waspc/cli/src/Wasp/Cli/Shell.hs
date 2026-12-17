@@ -12,7 +12,8 @@ module Wasp.Cli.Shell
     writeErrorLine,
     writeOutput,
     writeErrorOutput,
-    getCapabilities,
+    InteractiveTerminal,
+    getInteractiveTerminal,
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
@@ -56,9 +57,6 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
         capabilities = Capabilities {canPrompt = isInputTerminal}
       }
 
-getCapabilities :: Shell -> Capabilities
-getCapabilities shell = shell.capabilities
-
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
 
@@ -74,6 +72,16 @@ writeErrorOutput shell = writeAndFlush shell.errorOutput
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
+newtype InteractiveTerminal = InteractiveTerminal Shell
+
+-- This is the only way to get an interactive terminal.
+-- The caller can decide what to do if they can't get one: fail with a way to
+-- pass the answers as arguments, skip the question, etc.
+getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
+getInteractiveTerminal shell
+  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
+  | otherwise = Nothing
+
 isOutputATerminal :: Shell -> IO Bool
 isOutputATerminal shell = hIsTerminalDevice shell.output
 
@@ -88,13 +96,13 @@ data PromptInputEnded = PromptInputEnded
 instance E.Exception PromptInputEnded
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: Shell -> String -> IO ()
-putStrFlush shell msg = do
+putStrFlush :: InteractiveTerminal -> String -> IO ()
+putStrFlush (InteractiveTerminal shell) msg = do
   hPutStr shell.output msg
   hFlush shell.output
 
-readLine :: Shell -> IO String
-readLine shell =
+readLine :: InteractiveTerminal -> IO String
+readLine (InteractiveTerminal shell) =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e
