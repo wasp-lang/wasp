@@ -130,7 +130,7 @@ Below you can find a starting point for making your own UI in the client code. T
       )
     }
 
-    // This will be shown has clicked on the link in their
+    // This will be shown after the user has clicked on the link in their
     // email to verify their email address
     export function EmailVerificationPage() {
       const [error, setError] = useState(null)
@@ -350,7 +350,7 @@ Below you can find a starting point for making your own UI in the client code. T
       )
     }
 
-    // This will be shown has clicked on the link in their
+    // This will be shown after the user has clicked on the link in their
     // email to verify their email address
     export function EmailVerificationPage() {
       const [error, setError] = useState<Error | null>(null)

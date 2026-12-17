@@ -1681,7 +1681,7 @@ export const MainPage = ({ user }: { user: AuthUser }) => {
 };
 ```
 
-This is it, we have a working authentication system, and our Todo app is multi-user!
+This is it. We have a working authentication system, and our Todo app is multi-user!
 
 ### What's Next?
 
@@ -5882,7 +5882,7 @@ export function SignupPage() {
   )
 }
 
-// This will be shown has clicked on the link in their
+// This will be shown after the user has clicked on the link in their
 // email to verify their email address
 export function EmailVerificationPage() {
   const [error, setError] = useState<Error | null>(null)
@@ -10136,7 +10136,7 @@ All job data will be stored in a separate database schema called `pgboss`. It ha
 
 ##### Job data retention and cleanup
 
-By default, `PgBoss` keeps job data for 12 hours after completion or failure. After that, it moves the data to an archive table, where it is kept for 7 days before being deleted. If you want to change this behavior, you can configure the `PG_BOSS_NEW_OPTIONS` environment variable to set custom values for job archival ([`archivedCompletedAfterSeconds`/`archiveFailedAfterSeconds`](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~\:text=v1%22%20or%20%22v4%22-,archiveCompletedAfterSeconds,-Specifies%20how%20long)) and removal ([`deleteAfterSeconds`/`deleteAfterMinutes`/etc](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~\:text=the%20skew%20warnings.-,Archive%20options,-When%20jobs%20in)).
+By default, `PgBoss` keeps job data for 12 hours after completion or failure. After that, it moves the data to an archive table, where it is kept for 7 days before being deleted. If you want to change this behavior, you can configure the `PG_BOSS_NEW_OPTIONS` environment variable to set custom values for job archival ([`archiveCompletedAfterSeconds`/`archiveFailedAfterSeconds`](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~\:text=v1%22%20or%20%22v4%22-,archiveCompletedAfterSeconds,-Specifies%20how%20long)) and removal ([`deleteAfterSeconds`/`deleteAfterMinutes`/etc](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~\:text=the%20skew%20warnings.-,Archive%20options,-When%20jobs%20in)).
 
 ```bash
 PG_BOSS_NEW_OPTIONS={"connectionString":"...your Postgres connection url...","archiveCompletedAfterSeconds":86400,"deleteAfterDays":30,"maintenanceIntervalMinutes":5}
@@ -10809,7 +10809,7 @@ When you override dependencies, it's up to you to test your app thoroughly and v
 :::
 
 :::tip
-If you find the need to override any dependency, we'd appreciate for you to [post an issue on GitHub](https://github.com/wasp-lang/wasp/issues/new/choose), or a [message on our Discord](https://discord.gg/rzdnErX), explaining your use case. This will make us aware of your needs, and help us prioritize giving you a supported solution faster.
+If you find the need to override any dependency, we'd appreciate it if you would [post an issue on GitHub](https://github.com/wasp-lang/wasp/issues/new/choose), or a [message on our Discord](https://discord.gg/rzdnErX), explaining your use case. This will make us aware of your needs, and help us prioritize giving you a supported solution faster.
 :::
 
 To override a dependency, add the `wasp` field to your `package.json` with an `overriddenDeps` object. The keys are the package names, and the values are **what Wasp currently requires** (not your desired version):
@@ -14822,7 +14822,7 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 #### 2. Switch to the new Wasp CLI package
 
-The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first, otherwise npm fails with an `EEXIST` error when installing the new one:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first. Otherwise, npm fails with an `EEXIST` error when installing the new one:
 
 ```sh
 npm uninstall -g @wasp.sh/wasp-cli

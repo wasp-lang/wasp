@@ -405,7 +405,7 @@ export const MainPage = ({ user }: { user: AuthUser }) => {
 ```
 </TutorialAction>
 
-This is it, we have a working authentication system, and our Todo app is multi-user!
+This is it. We have a working authentication system, and our Todo app is multi-user!
 
 ## What's Next?
 
