@@ -42,7 +42,9 @@ The `build.publish` path should point from the directory containing `netlify.tom
 
 We can now deploy the client with:
 
-<PackageManagerCommand npm="npx netlify-cli deploy --filter wasp --no-build" />
+```shell command
+npx netlify-cli deploy --filter wasp --no-build
+```
 
 <small>
   Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed, etc. Netlify CLI detects Wasp's generated server and SDK packages as workspaces, so `--filter wasp` makes that selection explicit. The `build.publish` setting still determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
@@ -50,7 +52,9 @@ We can now deploy the client with:
 
 The final step is to run:
 
-<PackageManagerCommand npm="npx netlify-cli deploy --prod --filter wasp --no-build" />
+```shell command
+npx netlify-cli deploy --prod --filter wasp --no-build
+```
 
 That is it! Your client should be live at `https://<app-name>.netlify.app`.
 

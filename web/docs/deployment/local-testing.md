@@ -22,8 +22,7 @@ While it's not identical to a real production environment, it's the closest you 
 
 <InlineWaspCommand command="wasp build start" /> doesn't start a database. Run <InlineWaspCommand command="wasp db start" /> in a separate terminal before previewing the production build.
 
-<WaspCommand>
-```shell
+```shell command
 # Start a local database, copy the connection URL
 wasp db start
 
@@ -31,7 +30,6 @@ wasp db start
 # (this is an example, you'll probably need to add more environment variables)
 wasp build start --server-env DATABASE_URL=<your-database-url> --server-env JWT_SECRET=<your-jwt-secret>
 ```
-</WaspCommand>
 
 :::tip
 For `JWT_SECRET`, you can generate a random secret here: <SecretGeneratorBlock />.
@@ -89,21 +87,29 @@ The only exception is the environment variables that configure your app's ports 
 
 Example:
 
-<WaspCommand command="wasp build start --server-env-file .env.staging --client-env-file .env.client.staging" />
+```shell command
+wasp build start --server-env-file .env.staging --client-env-file .env.client.staging
+```
 
 ### Server environment variables
 
 Use `--server-env` to specify environment variables for the server:
 
-<WaspCommand command="wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp" />
+```shell command
+wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp
+```
 
 You can specify multiple server environment variables:
 
-<WaspCommand command="wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key" />
+```shell command
+wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
+```
 
 You can also point to an `.env` file to load environment variables:
 
-<WaspCommand command="wasp build start --server-env-file .env.production" />
+```shell command
+wasp build start --server-env-file .env.production
+```
 
 :::warning
 Do not commit your `.env` files with sensitive information to your version control system. Use `.gitignore` to exclude them.
@@ -113,15 +119,21 @@ Do not commit your `.env` files with sensitive information to your version contr
 
 Use `--client-env` to specify environment variables for the client:
 
-<WaspCommand command="wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456" />
+```shell command
+wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
+```
 
 Multiple client environment variables:
 
-<WaspCommand command="wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456" />
+```shell command
+wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
+```
 
 You can also point to an `.env` file for client variables:
 
-<WaspCommand command="wasp build start --client-env-file .env.client.production" />
+```shell command
+wasp build start --client-env-file .env.client.production
+```
 
 :::warning
 Do not commit your `.env` files with sensitive information to your version control system. Use `.gitignore` to exclude them.

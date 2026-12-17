@@ -115,7 +115,9 @@ export default defineConfig({
 
 <InlineWaspCommand command="wasp dev" /> automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
 
-<WaspCommand command="wasp dev --client-port 4000" />
+```shell command
+wasp dev --client-port 4000
+```
 
 ### Editing from the Chrome DevTools {#devtools-workspace}
 
@@ -123,7 +125,9 @@ Chrome DevTools support [mapping a page's resources to a folder](https://develop
 
 1. Install the plugin as a **dev dependency**:
 
-<PackageManagerCommand npm="npm i -D vite-plugin-devtools-json" />
+```shell command
+npm i -D vite-plugin-devtools-json
+```
 
 2. Extend your `vite.config.{ts,js}`:
 

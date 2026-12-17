@@ -28,7 +28,9 @@ Creating the worktree is only the first step. Each worktree is a fresh copy of t
 
 After you create a new worktree for your Wasp app, you must first run:
 
-<WaspCommand command="wasp install" />
+```shell command
+wasp install
+```
 
 It installs the Wasp app dependencies. When creating a new project, `wasp new` installs them for you, but in a fresh clone or worktree you need to run it manually.
 
@@ -59,13 +61,17 @@ See [Environment variables](./env-vars.md) for Wasp's environment file rules.
 
 If you are using SQLite, it doesn't need a separate database process. It's enough to apply the migrations:
 
-<WaspCommand command="wasp db migrate-dev" />
+```shell command
+wasp db migrate-dev
+```
 
 #### PostgreSQL
 
 Apply the migrations. Wasp starts the development database automatically:
 
-<WaspCommand command="wasp db migrate-dev" />
+```shell command
+wasp db migrate-dev
+```
 
 Wasp gives each worktree a unique [development database](../features/data/databases.md#using-the-dev-database-provided-by-wasp) name and Docker volume.
 
@@ -77,7 +83,9 @@ If your app needs to seed scaffold data, you can apply it with the <InlineWaspCo
 
 After the setup, the app should start successfully:
 
-<WaspCommand command="wasp dev" />
+```shell command
+wasp dev
+```
 
 ## Running worktrees at the same time
 

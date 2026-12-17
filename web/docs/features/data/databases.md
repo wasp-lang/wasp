@@ -81,12 +81,10 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
-<WaspCommand>
-```shell
+```shell command
 wasp db migrate-dev
 wasp dev
 ```
-</WaspCommand>
 
 Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
 
@@ -96,7 +94,9 @@ To keep the database running across commands, run <InlineWaspCommand command="wa
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
-<WaspCommand command="wasp dev --db-port 8080" />
+```shell command
+wasp dev --db-port 8080
+```
 
 ##### Customising the dev database {#custom-database}
 
@@ -120,8 +120,7 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
-<WaspCommand>
-```shell
+```shell command
 # Use default PostgreSQL image:
 wasp db start
 # Same as:
@@ -136,7 +135,6 @@ wasp db start --db-image pgvector/pgvector:pg18
 # Use PostgreSQL version 15 (requires different volume path):
 wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
 ```
-</WaspCommand>
 
 :::note
 
@@ -163,7 +161,9 @@ DATABASE_URL=<my-db-url> wasp ...
 This trick is useful for running a certain `wasp` command on a specific database.
 For example, you could do:
 
-<WaspCommand command={"DATABASE_URL=<production-db-url> wasp db seed myProductionSeed"} />
+```shell command
+DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
+```
 
 This command seeds the data for a fresh staging or production database. Read more about [seeding the database](#seeding-the-database).
 
@@ -185,12 +185,10 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 
 2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [<InlineWaspCommand command="wasp clean" />](../../advanced/cli#project-commands):
 
-   <WaspCommand>
-   ```shell
+   ```shell command
    rm -r migrations/
    wasp clean
    ```
-   </WaspCommand>
 
 3. Run <InlineWaspCommand command="wasp db migrate-dev" /> to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
 
@@ -340,7 +338,9 @@ Run the command <InlineWaspCommand command="wasp db seed" /> and Wasp will ask y
 
 Alternatively, run the command <InlineWaspCommand command="wasp db seed <seed-name>" /> to choose a specific seed function right away, for example:
 
-<WaspCommand command="wasp db seed devSeedSimple" />
+```shell command
+wasp db seed devSeedSimple
+```
 
 Check the [API Reference](#cli-commands-for-seeding-the-database) for more details on these commands.
 
@@ -477,4 +477,6 @@ Use one of the following commands to run the seed functions:
 
   Use the following command:
 
-  <WaspCommand command="wasp db seed devSeedSimple" />
+  ```shell command
+  wasp db seed devSeedSimple
+  ```

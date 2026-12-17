@@ -47,7 +47,9 @@ Let's go through each of these steps.
 
 Running the command <InlineWaspCommand command="wasp build" /> generates deployable code for the whole app in the `.wasp/out/` directory.
 
-<WaspCommand command="wasp build" />
+```shell command
+wasp build
+```
 
 :::caution PostgreSQL in production
 You won't be able to build the app if you are using SQLite as a database (which is the default database).
