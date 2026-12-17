@@ -22,7 +22,7 @@ If your provider gives you a pooled and a direct connection string, read [Connec
 
 Every time you make a change in your [Prisma schema](../features/data/prisma-file.md) e.g. adding a new model, changing a field type, etc., you need to create a migration. Migrations are some code that describes the change you made in the schema, and they are used to apply the change to the database.
 
-The benefit of migrations is that you can apply the same change to multiple databases. If there are multiple people working on the project, they can all apply the same changes to their local databases. When you deploy the app to production, the same chaanges are applied to the production database.
+The benefit of migrations is that you can apply the same change to multiple databases. If there are multiple people working on the project, they can all apply the same changes to their local databases. When you deploy the app to production, the same changes are applied to the production database.
 
 ### Creating migrations
 
@@ -105,7 +105,7 @@ That's why we recommend setting the `DATABASE_URL` env variable in the terminal 
 
 :::
 
-If you are looking how to connect to a Fly.io production database, we wrote a guide on how to do that:
+If you are looking for how to connect to a Fly.io production database, we wrote a guide on how to do that:
 
 <CardLink to="../guides/debugging/db-studio-fly-io" kind="guide" title="Database Studio with Fly.io" description="Connect to your Fly.io production database and run wasp db studio" />
 

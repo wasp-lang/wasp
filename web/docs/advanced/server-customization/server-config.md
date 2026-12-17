@@ -9,7 +9,7 @@ import { ShowForTs, ShowForJs } from "@site/src/components/TsJsHelpers";
 
 # Server config
 
-You can configure the behavior of the server via the `server` field of `app` spec:
+You can configure the behavior of the server via the `server` field of the `app` spec:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -28,11 +28,11 @@ export default app({
 ## Setup Function
 
 <ShowForTs>
-  `setupFn` declares a Typescript function that will be executed on server start.
+  `setupFn` declares a TypeScript function that will be executed on server start.
 </ShowForTs>
 
 <ShowForJs>
-  `setupFn` declares a Javascript function that will be executed on server start.
+  `setupFn` declares a JavaScript function that will be executed on server start.
 </ShowForJs>
 
 ### Adding a Custom Route
@@ -80,9 +80,9 @@ Wasp doesn't see the errors your handler answers, so it doesn't log them or pass
 
 ### Storing Some Values for Later Use
 
-In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview) you do that in the `setupFn` function.
+In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview), you do that in the `setupFn` function.
 
-Dummy example of such function and its usage:
+Dummy example of such a function and its usage:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">

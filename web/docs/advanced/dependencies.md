@@ -43,7 +43,7 @@ When you override dependencies, it's up to you to test your app thoroughly and v
 
 :::tip
 
-If you find the need to override any dependency, we'd appreciate for you to [post an issue on GitHub](https://github.com/wasp-lang/wasp/issues/new/choose), or a [message on our Discord](https://discord.gg/rzdnErX), explaining your usecase. This will make us aware of your needs, and helps us prioritize giving you a supported solution faster.
+If you find the need to override any dependency, we'd appreciate it if you would [post an issue on GitHub](https://github.com/wasp-lang/wasp/issues/new/choose), or a [message on our Discord](https://discord.gg/rzdnErX), explaining your use case. This will make us aware of your needs, and help us prioritize giving you a supported solution faster.
 
 :::
 

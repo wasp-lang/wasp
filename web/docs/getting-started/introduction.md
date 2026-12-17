@@ -44,7 +44,7 @@ A compiler that understands your code can do a lot for you. Define your app in t
 - security best practices,
 - and more.
 
-You don't need to write any code for these features, Wasp handles it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
+You don't need to write any code for these features. Wasp handles it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
 
 ## So what does the code look like?
 

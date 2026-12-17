@@ -31,7 +31,7 @@ Enabling Keycloak Authentication comes down to a series of steps:
 1. Enabling Keycloak authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Keycloak client.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />

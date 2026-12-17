@@ -115,7 +115,7 @@ datasource db {
 }
 ```
 
-Wasp takes the `datasource` you write and use it as-is.
+Wasp takes the `datasource` you write and uses it as-is.
 
 There are some rules you need to follow:
 

@@ -17,7 +17,7 @@ import { Client } from '../DeploymentTag'
 
 This guide shows you how to deploy your Wasp app's client to [Cloudflare](https://www.cloudflare.com/) Workers, a free hosting service. You will need a Cloudflare account to follow these instructions.
 
-Make sure you are logged in with the Cloudflare's CLI called Wrangler. You can log in by running:
+Make sure you are logged in with Cloudflare's CLI called Wrangler. You can log in by running:
 
 <PackageManagerCommand npm="npx wrangler login" />
 

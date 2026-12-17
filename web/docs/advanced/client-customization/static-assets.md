@@ -64,7 +64,7 @@ For example, if you have a file `favicon.ico` in the `public` directory, and you
 :::info Usage in client code
 Note that:
 
-- You should always reference public assets using root absolute path
+- You should always reference public assets using a root absolute path
   - for example, `public/icon.png` should be referenced in source code as `/icon.png`.
 - Assets in the `public` directory **cannot be imported** from <ShowForJs>JavaScript</ShowForJs><ShowForTs>TypeScript</ShowForTs>.
   :::

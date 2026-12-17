@@ -54,7 +54,7 @@ For example, your app might rely on environment variables that are set in your l
 
 <InlineWaspCommand command="wasp build start" /> forces you to explicitly specify the environment variables your app needs to run in production. This helps you double-check which ones you also need to set in your deployment environment for the app to work correctly.
 
-Your code might also depend on some development-only features in your libraries, such as React development or strict mode. <InlineWaspCommand command="wasp build start" /> runs your app as they would for your users, which means that these features are disabled. This helps you catch issues that might only appear in production.
+Your code might also depend on some development-only features in your libraries, such as React development or strict mode. <InlineWaspCommand command="wasp build start" /> runs your app as it would for your users, which means that these features are disabled. This helps you catch issues that might only appear in production.
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 

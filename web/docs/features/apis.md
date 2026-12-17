@@ -196,7 +196,7 @@ export default app({
 })
 ```
 
-Wasp will inject the specified Entity into the APIs `context` argument, giving you access to the Entity's Prisma API:
+Wasp will inject the specified Entity into the API's `context` argument, giving you access to the Entity's Prisma API:
 
 ```ts title="src/apis.ts" auto-js
 import type { FooBar } from "wasp/server/api";
