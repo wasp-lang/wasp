@@ -7,7 +7,7 @@ import {
   tokenObjToCSSVars,
   type CustomizationOptions,
   type AdditionalSignupFields,
-} from '@wasp/sdk-core/browser'
+} from '@wasp/sdk/browser'
 
 import type { State } from './types'
 import { LoginSignupForm } from './internal/common/LoginSignupForm'

@@ -1,4 +1,7 @@
-import { getGeneratedAppDir, linkWaspDependencies } from "@wasp/sdk/node/sdk";
+import {
+  getGeneratedAppDir,
+  linkWaspDependencies,
+} from "@wasp/sdk-core/node/sdk";
 import * as path from "node:path";
 
 // Run from the project dir. Node gives the real path of this file, which is

@@ -14631,7 +14631,7 @@ Your code might also depend on some development-only features in your libraries,
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 
-### Differences from `wasp dev`
+### Differences from `npm run dev` {#differences-from-}
 
 | Aspect                                   | `npm run dev`       | `npm run preview`                                                               |
 | ---------------------------------------- | ------------------- | ------------------------------------------------------------------------------- |
@@ -31689,7 +31689,7 @@ npm install -D @wasp/test-utils vitest msw @testing-library/react @testing-libra
 - [`@testing-library/jest-dom`](https://testing-library.com/docs/ecosystem-jest-dom/) adds the DOM matchers the examples use, like `toBeInTheDocument()`. It is not a peer dependency, so you can leave it out.
 - [`jsdom`](https://github.com/jsdom/jsdom) is the browser environment that `waspTestConfig` sets by default. You can leave it out if you set another `environment`.
 
-The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk-core`) are already in your project, because they come with `@wasp/wasp`.
+The other peer dependencies (`react`, `react-router`, `@tanstack/react-query`, `superjson` and `@wasp/sdk`) are already in your project, because they come with `@wasp/wasp`.
 
 The [testing guide](https://wasp.sh/docs/advanced/testing) has the full setup.
 

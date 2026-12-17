@@ -238,7 +238,7 @@ importers:
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -326,7 +326,7 @@ importers:
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -462,7 +462,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       lucia:
         specifier: ^3.2.2
         version: 3.2.2
@@ -508,7 +508,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       lucia:
         specifier: ^3.2.2
         version: 3.2.2
@@ -557,7 +557,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       arctic:
         specifier: ^1.9.2
         version: 1.9.2
@@ -621,7 +621,7 @@ importers:
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       ky:
         specifier: ^2.0.0
         version: 2.2.0
@@ -673,7 +673,7 @@ importers:
         version: 4.0.0
       '@wasp/wasp':
         specifier: workspace:*
-        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
+        version: file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)
       express:
         specifier: ~5.1.0
         version: 5.1.0(supports-color@10.2.2)
@@ -864,9 +864,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.0.3
         version: 6.1.2(vite@8.4.0)
-      '@wasp/sdk':
+      '@wasp/sdk-core':
         specifier: workspace:*
-        version: link:../sdk
+        version: link:../sdk-core
       tsdown:
         specifier: ^0.21.5
         version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
@@ -920,87 +920,29 @@ importers:
         specifier: ^4.1.9
         version: 4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(msw@2.15.0)(vite@8.4.0)
 
-  packages/sdk:
+  packages/sdk-core:
     dependencies:
       '@prisma/client':
         specifier: 6.19.3
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
-      '@tanstack/react-query':
-        specifier: ~4.42.0
-        version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
-      '@types/express':
-        specifier: ^5.0.0
-        version: 5.0.6
       '@types/express-serve-static-core':
         specifier: ^5.0.0
         version: 5.1.3
-      '@types/react':
-        specifier: ^19.2.7
-        version: 19.3.0
       '@wasp/auth':
         specifier: workspace:*
         version: link:../auth
-      '@wasp/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-      arctic:
-        specifier: ^1.2.1
-        version: 1.9.2
       express:
         specifier: ~5.1.0
         version: 5.1.0(supports-color@10.2.2)
       get-tsconfig:
         specifier: ^4.14.3
         version: 4.14.3
-      ky:
-        specifier: ^2.0.0
-        version: 2.2.0
-      prisma:
-        specifier: 6.19.3
-        version: 6.19.3(typescript@6.0.3)
-      react:
-        specifier: ^19.2.1
-        version: 19.3.1
-      react-hook-form:
-        specifier: ^7.45.4
-        version: 7.90.0(@types/react@19.3.0)(react@19.3.1)
-      react-router:
-        specifier: ^8.5.3
-        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
-      superjson:
-        specifier: ^2.2.3
-        version: 2.2.6
-      vite:
-        specifier: ^8.4.0
-        version: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@arethetypeswrong/core':
-        specifier: ^0.18.2
-        version: 0.18.5
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.6
-      tsdown:
-        specifier: ^0.21.5
-        version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
-      typescript:
-        specifier: 'catalog:'
-        version: 6.0.3
-      vitest:
-        specifier: 'catalog:'
-        version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@3.0.3)(vite@8.4.0)
-
-  packages/sdk-core:
-    dependencies:
-      '@wasp/auth':
-        specifier: workspace:*
-        version: link:../auth
       mitt:
         specifier: 3.0.1
         version: 3.0.1
+      prisma:
+        specifier: 6.19.3
+        version: 6.19.3(typescript@6.0.3)
     devDependencies:
       '@arethetypeswrong/core':
         specifier: ^0.18.2
@@ -1360,9 +1302,9 @@ importers:
       '@wasp/client':
         specifier: workspace:*
         version: link:../client
-      '@wasp/sdk':
+      '@wasp/sdk-core':
         specifier: workspace:*
-        version: link:../sdk
+        version: link:../sdk-core
       '@wasp/server':
         specifier: workspace:*
         version: link:../server
@@ -7779,7 +7721,7 @@ packages:
       '@types/react': ^19.2.7
       '@types/react-dom': ^19.2.3
       '@vitejs/plugin-react': ^6.0.3
-      '@wasp/sdk': workspace:*
+      '@wasp/sdk-core': workspace:*
       react: ^19.2.1
       react-dom: ^19.2.1
       react-router: ^8.5.3
@@ -7791,25 +7733,6 @@ packages:
 
   '@wasp/sdk-core@file:packages/sdk-core':
     resolution: {directory: packages/sdk-core, type: directory}
-    peerDependencies:
-      '@tanstack/react-query': ~4.42.0
-      '@types/express': ^5.0.0
-      arctic: ^1.2.1
-      ky: ^2.0.0
-      react: ^19.2.1
-      react-hook-form: ^7.45.4
-      react-router: ^8.5.3
-      superjson: ^2.2.3
-      vite: ^8.4.0
-      zod: ^4.6.7
-    peerDependenciesMeta:
-      arctic:
-        optional: true
-      vite:
-        optional: true
-
-  '@wasp/sdk@file:packages/sdk':
-    resolution: {directory: packages/sdk, type: directory}
     peerDependencies:
       '@prisma/client': 6.19.3
       '@tanstack/react-query': ~4.42.0
@@ -7895,7 +7818,7 @@ packages:
       '@sendgrid/mail': ^8.1.6
       '@socket.io/component-emitter': ^4.0.0
       '@wasp/client': workspace:*
-      '@wasp/sdk': workspace:*
+      '@wasp/sdk-core': workspace:*
       '@wasp/server': workspace:*
       '@wasp/test-utils': workspace:~
       arctic: ^1.2.1
@@ -21691,19 +21614,6 @@ snapshots:
 
   '@tsconfig/node26@26.0.2': {}
 
-  '@tsdown/css@0.21.10(jiti@2.7.0)(postcss@8.5.32)(tsdown@0.21.10)(tsx@4.23.15)(yaml@2.9.1)':
-    dependencies:
-      lightningcss: 1.33.0
-      postcss-load-config: 6.0.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(yaml@2.9.1)
-      rolldown: 1.0.0-rc.17
-      tsdown: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
-    optionalDependencies:
-      postcss: 8.5.32
-    transitivePeerDependencies:
-      - jiti
-      - tsx
-      - yaml
-
   '@tsdown/css@0.21.10(jiti@2.7.0)(postcss@8.5.34)(tsdown@0.21.10)(tsx@4.23.15)(yaml@2.9.1)':
     dependencies:
       lightningcss: 1.33.0
@@ -22410,12 +22320,12 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@wasp/client@file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)':
+  '@wasp/client@file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk-core@file:packages/sdk-core)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)':
     dependencies:
       '@types/react': 19.3.0
       '@types/react-dom': 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react': 6.1.2(vite@8.4.0)
-      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/sdk-core': file:packages/sdk-core(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
       '@wasp/vite-ssr': file:packages/vite-ssr(vite@8.4.0)
       dotenv: 16.6.1
       dotenv-expand: 12.0.3
@@ -22436,39 +22346,31 @@ snapshots:
     transitivePeerDependencies:
       - '@types/node'
 
-  '@wasp/sdk-core@file:packages/sdk-core(@tanstack/react-query@4.42.2)(@types/express@4.17.25)(arctic@1.9.2)(ky@2.2.0)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vite@8.4.0)(zod@4.6.7)':
+  '@wasp/sdk-core@file:packages/sdk-core(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@4.17.25)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
     dependencies:
+      '@prisma/client': 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@types/express': 4.17.25
+      '@types/express-serve-static-core': 5.1.3
+      '@types/node': 26.6.6
+      '@types/react': 19.3.0
       '@wasp/auth': file:packages/auth(react@19.3.1)
+      express: 5.1.0(supports-color@5.5.0)
+      get-tsconfig: 4.14.3
       ky: 2.2.0
       mitt: 3.0.1
+      prisma: 6.19.3(typescript@6.0.3)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
       react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson: 2.2.6
+      typescript: 6.0.3
       zod: 4.6.7
     optionalDependencies:
       arctic: 1.9.2
       vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
 
-  '@wasp/sdk-core@file:packages/sdk-core(@tanstack/react-query@4.42.2)(@types/express@5.0.6)(arctic@1.9.2)(ky@2.2.0)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vite@8.4.0)(zod@4.6.7)':
-    dependencies:
-      '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
-      '@types/express': 5.0.6
-      '@wasp/auth': file:packages/auth(react@19.3.1)
-      ky: 2.2.0
-      mitt: 3.0.1
-      react: 19.3.1
-      react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
-      react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
-      superjson: 2.2.6
-      zod: 4.6.7
-    optionalDependencies:
-      arctic: 1.9.2
-      vite: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-
-  '@wasp/sdk@file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
+  '@wasp/sdk-core@file:packages/sdk-core(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)':
     dependencies:
       '@prisma/client': 6.19.3(prisma@6.19.3)(typescript@6.0.3)
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
@@ -22477,10 +22379,10 @@ snapshots:
       '@types/node': 26.6.6
       '@types/react': 19.3.0
       '@wasp/auth': file:packages/auth(react@19.3.1)
-      '@wasp/sdk-core': file:packages/sdk-core(@tanstack/react-query@4.42.2)(@types/express@5.0.6)(arctic@1.9.2)(ky@2.2.0)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vite@8.4.0)(zod@4.6.7)
       express: 5.1.0(supports-color@10.2.2)
       get-tsconfig: 4.14.3
       ky: 2.2.0
+      mitt: 3.0.1
       prisma: 6.19.3(typescript@6.0.3)
       react: 19.3.1
       react-hook-form: 7.90.0(@types/react@19.3.0)(react@19.3.1)
@@ -22553,7 +22455,7 @@ snapshots:
     dependencies:
       '@tanstack/react-query': 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@testing-library/react': 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
-      '@wasp/sdk-core': file:packages/sdk-core(@tanstack/react-query@4.42.2)(@types/express@5.0.6)(arctic@1.9.2)(ky@2.2.0)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/sdk-core': file:packages/sdk-core(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
       msw: 3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.0)
       react: 19.3.1
       react-router: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
@@ -22575,11 +22477,11 @@ snapshots:
       p-retry: 7.1.1
       semver: 7.8.5
 
-  '@wasp/wasp@file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk@file:packages/sdk)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)':
+  '@wasp/wasp@file:packages/wasp(@sendgrid/mail@8.1.6)(@socket.io/component-emitter@4.0.0)(@types/node@26.6.6)(@wasp/client@file:packages/client)(@wasp/sdk-core@file:packages/sdk-core)(@wasp/server@file:packages/server)(@wasp/test-utils@file:packages/test-utils)(arctic@1.9.2)(lucia@3.2.2)(mailgun.js@10.4.0)(nodemailer@10.6.4)(pg-boss@8.4.2)(resend@6.38.0)(socket.io-client@4.8.4)(socket.io@4.8.4)(supports-color@10.2.2)':
     dependencies:
       '@wasp/cli': file:packages/cli(@types/node@26.6.6)(supports-color@10.2.2)
-      '@wasp/client': file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk@file:packages/sdk)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)
-      '@wasp/sdk': file:packages/sdk(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
+      '@wasp/client': file:packages/client(@types/react-dom@19.3.0)(@types/react@19.3.0)(@vitejs/plugin-react@6.1.2)(@wasp/sdk-core@file:packages/sdk-core)(react-dom@19.3.1)(react-router@8.5.3)(react@19.3.1)(typescript@6.0.3)(vite@8.4.0)
+      '@wasp/sdk-core': file:packages/sdk-core(@prisma/client@6.19.3)(@tanstack/react-query@4.42.2)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(@types/react@19.3.0)(arctic@1.9.2)(express@5.1.0)(ky@2.2.0)(prisma@6.19.3)(react-hook-form@7.90.0)(react-router@8.5.3)(react@19.3.1)(superjson@2.2.6)(typescript@6.0.3)(vite@8.4.0)(zod@4.6.7)
       '@wasp/server': file:packages/server(@prisma/client@6.19.3)(@rollup/plugin-node-resolve@16.0.3)(@types/cors@2.8.19)(@types/express-serve-static-core@5.1.3)(@types/express@5.0.6)(@types/node@26.6.6)(cookie-parser@1.4.7)(cors@2.8.6)(dotenv@16.6.1)(express@5.1.0)(helmet@6.2.0)(morgan@1.12.1)(nf3@0.4.2)(prisma@6.19.3)(rollup-plugin-esbuild@6.2.1)(rollup@4.70.0)(typescript@6.0.3)
       '@wasp/spec': file:packages/spec
     optionalDependencies:
@@ -24674,6 +24576,38 @@ snapshots:
       router: 2.2.0(supports-color@10.2.2)
       send: 1.2.1(supports-color@10.2.2)
       serve-static: 2.2.1(supports-color@10.2.2)
+      statuses: 2.0.2
+      type-is: 2.1.0
+      vary: 1.1.2
+    transitivePeerDependencies:
+      - supports-color
+
+  express@5.1.0(supports-color@5.5.0):
+    dependencies:
+      accepts: 2.0.0
+      body-parser: 2.4.0(supports-color@5.5.0)
+      content-disposition: 1.1.0
+      content-type: 1.0.5
+      cookie: 0.7.2
+      cookie-signature: 1.2.2
+      debug: 4.4.3(supports-color@5.5.0)
+      encodeurl: 2.0.0
+      escape-html: 1.0.3
+      etag: 1.8.1
+      finalhandler: 2.1.1(supports-color@5.5.0)
+      fresh: 2.0.0
+      http-errors: 2.0.1
+      merge-descriptors: 2.0.0
+      mime-types: 3.0.2
+      on-finished: 2.4.1
+      once: 1.4.0
+      parseurl: 1.3.3
+      proxy-addr: 2.0.8
+      qs: 6.16.1
+      range-parser: 1.3.0
+      router: 2.2.0(supports-color@5.5.0)
+      send: 1.2.1(supports-color@5.5.0)
+      serve-static: 2.2.1(supports-color@5.5.0)
       statuses: 2.0.2
       type-is: 2.1.0
       vary: 1.1.2
@@ -27882,15 +27816,6 @@ snapshots:
     optionalDependencies:
       jiti: 1.21.7
       postcss: 8.5.31
-      tsx: 4.23.15
-      yaml: 2.9.1
-
-  postcss-load-config@6.0.1(jiti@2.7.0)(postcss@8.5.32)(tsx@4.23.15)(yaml@2.9.1):
-    dependencies:
-      lilconfig: 3.1.4
-    optionalDependencies:
-      jiti: 2.7.0
-      postcss: 8.5.32
       tsx: 4.23.15
       yaml: 2.9.1
 

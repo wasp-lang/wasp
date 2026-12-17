@@ -8,7 +8,7 @@ The most important ones are:
 - `@wasp/cli`
   - The `wasp` executable wrapper. It also brings `@wasp/deploy` and `@wasp/studio`.
   - `cli/scripts/make-cli-npm-packages` turns it into the published package with the platform-specific binaries as optional dependencies.
-- `@wasp/server`, `@wasp/client` and `@wasp/sdk`
+- `@wasp/server`, `@wasp/client` and `@wasp/sdk-core`
   - They each encapsulate a part of every Wasp app. See [The peer dependencies of Wasp](#the-peer-dependencies-of-wasp).
 - `@wasp/spec`
   - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files as `wasp/spec`.
@@ -69,7 +69,7 @@ Then add the package to:
 - `pnpm-workspace.yaml`.
 - The package that brings it:
   - For a CLI command, the `dependencies` of `cli/package.json`.
-  - For code that the generated app imports in every app, the `dependencies` of `sdk/package.json`, `client/package.json` or `server/package.json`.
+  - For code that the generated app imports in every app, the `dependencies` of `sdk-core/package.json`, `client/package.json` or `server/package.json`.
   - For code that only some apps need, like `@wasp/test-utils`, the optional `peerDependencies` of `wasp/package.json`. See [The optional peer dependencies of Wasp](#the-optional-peer-dependencies-of-wasp) below.
 
 If `waspc` runs the package:
@@ -80,13 +80,13 @@ If `waspc` runs the package:
 
 ### The peer dependencies of Wasp
 
-`@wasp/server`, `@wasp/client` and `@wasp/sdk` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
+`@wasp/server`, `@wasp/client` and `@wasp/sdk-core` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-Under pnpm, the generated code in `.wasp/out/` can't see packages that the project doesn't list itself. So Wasp links the three packages and what they bring into `.wasp/out/node_modules` on every compile. See `sdk/src/node/sdk/dependencyLinks.ts`.
+Under pnpm, the generated code in `.wasp/out/` can't see packages that the project doesn't list itself. So Wasp links the three packages and what they bring into `.wasp/out/node_modules` on every compile. See `sdk-core/src/node/sdk/dependencyLinks.ts`.
 
 `@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
 
-TODO: `@wasp/server` only lists dependencies for now, `@wasp/client` and `@wasp/sdk` still list the packages that only the generated code imports, and the code that the generated SDK imports is in `@wasp/sdk-core`. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk-core` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 

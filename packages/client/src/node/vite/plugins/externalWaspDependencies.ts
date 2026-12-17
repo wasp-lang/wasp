@@ -1,7 +1,7 @@
 import {
   getImportedPackageName,
   isWaspDependencyImport,
-} from "@wasp/sdk/node/sdk";
+} from "@wasp/sdk-core/node/sdk";
 import * as path from "node:path";
 import { createFilter, type Plugin, type SSROptions } from "vite";
 

@@ -13,7 +13,7 @@ spec_waspNpmPackageJson = do
     -- A third-party package must not be a regular dependency. npm can nest it
     -- under node_modules/@wasp/wasp, where the generated code and the user's
     -- code don't find it. It goes into the peer dependencies of @wasp/server,
-    -- @wasp/client or @wasp/sdk.
+    -- @wasp/client or @wasp/sdk-core.
     it "has only @wasp packages as regular dependencies" $ do
       packageJson <- readWaspNpmPackageJson
       M.keys packageJson.dependencies `shouldSatisfy` all isWaspPackage

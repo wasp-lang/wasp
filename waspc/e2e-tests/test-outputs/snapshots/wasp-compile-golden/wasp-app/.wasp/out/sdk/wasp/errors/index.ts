@@ -3,7 +3,7 @@ export {
   HttpError,
   type HttpErrorData,
   type HttpErrorOptions,
-} from "@wasp/sdk-core";
+} from "@wasp/sdk";
 
 // PUBLIC API
 // Undocumented: the wire format of an `HttpError`, for clients that don't use
@@ -13,4 +13,4 @@ export {
   isHttpErrorStatusCode,
   toHttpErrorBody,
   type HttpErrorBody,
-} from "@wasp/sdk-core";
+} from "@wasp/sdk";
