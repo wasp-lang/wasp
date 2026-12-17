@@ -22,7 +22,7 @@ export function assertHasCommand(
 function isWaspCommand(command: string): boolean {
   return command
     .split("\n")
-    .some((commandLine) => WASP_COMMAND_LINE.test(commandLine));
+    .some((commandLine) => WASP_COMMAND_LINE.test(commandLine.trim()));
 }
 
 // Environment variables set for the command, then the arguments of `wasp`,
