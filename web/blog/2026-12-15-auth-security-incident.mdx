@@ -60,6 +60,8 @@ Once you've redeployed, follow our new guide to [responding to a security incide
 
 All an attacker needed was an email address they controlled. They didn't need an account in your app or anything from the victim. They couldn't choose whose account they'd get, but it usually belonged to the first person who signed up, often the app's owner or an admin.
 
+For the full details, see the advisory: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6).
+
 ### What went wrong
 
 We signed email verification tokens, password reset tokens, and social login codes with the same `JWT_SECRET`, and didn't mark what each token was for. At the last step of social login, Wasp only checked the token's signature and expiration, so it also accepted the tokens we sent by email.
@@ -87,6 +89,8 @@ These logins didn't trigger your `onBeforeLogin` or `onAfterLogin` hooks, so you
 ## Session forgery via nested writes in automatic CRUD
 
 In apps with auth, an attacker had to be logged in, unless you declared the operation with `isPublic: true`.
+
+For the full details, see the advisory: [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
 
 ### What went wrong
 
