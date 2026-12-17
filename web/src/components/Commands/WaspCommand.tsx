@@ -5,20 +5,24 @@ import PackageManagerCommand from "./PackageManagerCommand";
 /** Takes the command either as a param or as children. */
 export type WaspCommandProps =
   | { command: string; children?: never }
-  | { command?: never; children: string };
+  | { command?: never; children: ReactNode };
 
 /**
  * Shows a Wasp command as a code block, e.g.
  * `<WaspCommand command="wasp dev" />`.
  *
- * A command with several lines reads better as children:
+ * A command with several lines goes in a code block:
  *
- * ```mdx
- * <WaspCommand>{`
+ * ````mdx
+ * <WaspCommand>
+ *
+ * ```shell
  * npm install
  * wasp dev
- * `}</WaspCommand>
  * ```
+ *
+ * </WaspCommand>
+ * ````
  */
 // TODO(#4434): Show the command the way the reader runs Wasp, through their
 // package manager or with the global Wasp CLI.
