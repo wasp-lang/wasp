@@ -14,7 +14,7 @@ import Data.Text qualified as T
 import Text.Read (readMaybe)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
+import Wasp.Cli.Shell (InteractiveTerminal, getShell, readLine, writeOutput)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -95,7 +95,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Bold] question
+  writeOutput (getShell terminal) . T.pack $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
@@ -115,8 +115,8 @@ repeatUntil terminal predicate errorMessage action = do
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal
-  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  writeOutput shell . T.pack $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()
-putPromptLine terminal line = putStrFlush (getShell terminal) $ line <> "\n"
+putPromptLine terminal line = writeOutput (getShell terminal) . T.pack $ line <> "\n"
