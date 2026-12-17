@@ -24,16 +24,14 @@ data Console = Console
     checkIfOutputIsAttended :: IO Bool
   }
 
-newConsoleViaShell :: Shell -> OutputStream -> IO Console
-newConsoleViaShell shell messageStream = do
-  interactiveTerminal <- Shell.getInteractiveTerminal shell
-  return
-    Console
-      { reporter = makeTerminalReporter writeMessageLine,
-        writeRawOutput = writeRawOutputToShell shell,
-        prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = isMessageOutputATerminal
-      }
+newConsoleViaShell :: Shell -> OutputStream -> Console
+newConsoleViaShell shell messageStream =
+  Console
+    { reporter = makeTerminalReporter writeMessageLine,
+      writeRawOutput = writeRawOutputToShell shell,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
+      checkIfOutputIsAttended = isMessageOutputATerminal
+    }
   where
     (writeMessageLine, isMessageOutputATerminal) = case messageStream of
       Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)

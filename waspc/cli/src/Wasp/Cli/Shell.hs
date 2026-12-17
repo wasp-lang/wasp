@@ -33,7 +33,8 @@ import System.IO.Error (isEOFError)
 data Shell = Shell
   { input :: Handle,
     output :: Handle,
-    errorOutput :: Handle
+    errorOutput :: Handle,
+    isInputTerminal :: Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -47,7 +48,14 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle}
+  isInputTerminal <- hIsTerminalDevice inputHandle
+  return
+    Shell
+      { input = inputHandle,
+        output = outputHandle,
+        errorOutput = errorOutputHandle,
+        isInputTerminal
+      }
 
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
@@ -69,13 +77,10 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> IO (Maybe InteractiveTerminal)
-getInteractiveTerminal shell = do
-  isTerminal <- hIsTerminalDevice shell.input
-  return $
-    if isTerminal
-      then Just $ InteractiveTerminal shell
-      else Nothing
+getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
+getInteractiveTerminal shell
+  | shell.isInputTerminal = Just $ InteractiveTerminal shell
+  | otherwise = Nothing
 
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
