@@ -9,8 +9,9 @@ export type WaspCommandProps =
 
 /**
  * Shows a Wasp command as a code block, e.g.
- * `<WaspCommand command="wasp dev" />`. A command with several lines reads
- * better as children:
+ * `<WaspCommand command="wasp dev" />`.
+ *
+ * A command with several lines reads better as children:
  *
  * ```mdx
  * <WaspCommand>{`
