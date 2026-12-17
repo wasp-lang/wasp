@@ -11,7 +11,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.26", "hosting providers": new Date("2026-12-16") }} />
 
-This guide shows you how to connect to your app's production database, so you can look at its data or change it by hand, for example to debug a failed migration.
+This guide shows you how to connect to your app's production database, so you can look at its data or change it by hand, for example to debug a failed migration or [respond to a security incident](../../security/responding-to-an-incident.md).
 
 There are two ways in. A **SQL shell** (or your provider's SQL editor) lets you run queries directly. A **connection string** lets you use other tools, like [Database Studio](#open-database-studio) or `pg_dump`. Find your provider below to see how to get each.
 
