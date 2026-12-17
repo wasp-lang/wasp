@@ -5,7 +5,7 @@ import { serialize } from "superjson";
 import { afterAll, afterEach, beforeAll } from "vitest";
 import { apiUrlEnvVarName } from "./apiUrl.js";
 
-export type MockServer = {
+export type MockServerResult = {
   server: SetupServer;
   mockQuery: MockQuery;
   mockApi: MockApi;
@@ -26,7 +26,7 @@ export type MockApi = (route: Route, mockData: unknown) => void;
  *
  * @see https://mswjs.io/docs/api/setup-server
  */
-export function mockServer(): MockServer {
+export function mockServer(): MockServerResult {
   const server = setupServer();
 
   beforeAll(() => server.listen());
