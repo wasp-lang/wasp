@@ -6,6 +6,8 @@ export default defineConfig({
     index: "./src/index.ts",
     browser: "./src/browser/index.ts",
     node: "./src/node/index.ts",
+    // What Wasp's build tooling needs to find the generated SDK.
+    sdk: "./src/node/sdk/index.ts",
   },
   platform: "neutral",
   deps: {

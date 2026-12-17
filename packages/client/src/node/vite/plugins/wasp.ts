@@ -3,7 +3,7 @@ import {
   getGeneratedAppDir,
   getSdkDir,
   importAliases,
-} from "@wasp/sdk/node/sdk";
+} from "@wasp/sdk-core/node/sdk";
 import ssr from "@wasp/vite-ssr";
 import * as path from "node:path";
 import type { PluginOption } from "vite";

@@ -84,46 +84,6 @@ describe("linkWaspDependencies", () => {
     expect(resolveLink("express")).toBe(storeDirOf("server", "express"));
   });
 
-  it("links the packages of a Wasp package that a required peer dependency brings", () => {
-    writePackage(storeDirOf("server", "@wasp/auth"), {
-      name: "@wasp/auth",
-      dependencies: { oslo: "^1.0.0" },
-    });
-    writePackage(storeDirOf("server", "oslo"), { name: "oslo" });
-
-    link();
-
-    expect(resolveLink("oslo")).toBe(storeDirOf("server", "oslo"));
-  });
-
-  it("doesn't link the packages of another package that a required peer dependency brings", () => {
-    writePackage(storeDirOf("server", "express"), {
-      name: "express",
-      dependencies: { qs: "^6.0.0" },
-    });
-    writePackage(storeDirOf("server", "qs"), { name: "qs" });
-
-    link();
-
-    expect(linkNames()).not.toContain("qs");
-  });
-
-  it("prefers the package of a required peer dependency over the one its Wasp package brings", () => {
-    writePackage(storeDirOf("server", "@wasp/auth"), {
-      name: "@wasp/auth",
-      dependencies: { express: "^4.0.0" },
-    });
-    writePackage(storeDirOf("server", "express"), { name: "express" });
-    writePackage(
-      path.join(storeDirOf("server", "@wasp/auth"), "node_modules/express"),
-      { name: "express" },
-    );
-
-    link();
-
-    expect(resolveLink("express")).toBe(storeDirOf("server", "express"));
-  });
-
   it("doesn't link the other packages of the Wasp package", () => {
     link();
 

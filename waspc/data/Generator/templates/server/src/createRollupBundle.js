@@ -1,6 +1,6 @@
 {{={= =}=}}
 import resolve from "@rollup/plugin-node-resolve";
-import { importAliases } from "@wasp/sdk/node/sdk";
+import { importAliases } from "@wasp/sdk-core/node/sdk";
 import path from "node:path";
 import esbuild from "rollup-plugin-esbuild";
 import { virtualUserModules } from "./plugins/virtualUserModules.js";
