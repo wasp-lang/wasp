@@ -8,12 +8,13 @@ import Data.Aeson (KeyValue ((.=)), object)
 import Data.Maybe (fromJust, isJust)
 import StrongPath (Dir', File', Path', Rel, Rel', parseRelFile, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.App.Auth
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.Valid as AS.Valid
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.Valid qualified as AS.Valid
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth
   ( OAuthAuthProvider,
     clientOAuthCallbackPath,
@@ -21,7 +22,7 @@ import Wasp.Generator.AuthProviders.OAuth
     serverOAuthCallbackHandlerPath,
     serverOAuthLoginHandlerPath,
   )
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
@@ -39,12 +40,12 @@ genOAuth auth
           genRedirectHelper,
           genFileCopyInServerOAuth [relfile|oneTimeCode.ts|]
         ]
-        <++> genOAuthProvider slackAuthProvider (AS.Auth.slack . AS.Auth.methods $ auth)
-        <++> genOAuthProvider discordAuthProvider (AS.Auth.discord . AS.Auth.methods $ auth)
-        <++> genOAuthProvider googleAuthProvider (AS.Auth.google . AS.Auth.methods $ auth)
-        <++> genOAuthProvider keycloakAuthProvider (AS.Auth.keycloak . AS.Auth.methods $ auth)
-        <++> genOAuthProvider gitHubAuthProvider (AS.Auth.gitHub . AS.Auth.methods $ auth)
-        <++> genOAuthProvider microsoftAuthProvider (AS.Auth.microsoft . AS.Auth.methods $ auth)
+        <++> genOAuthProvider slackAuthProvider auth.methods.slack
+        <++> genOAuthProvider discordAuthProvider auth.methods.discord
+        <++> genOAuthProvider googleAuthProvider auth.methods.google
+        <++> genOAuthProvider keycloakAuthProvider auth.methods.keycloak
+        <++> genOAuthProvider gitHubAuthProvider auth.methods.gitHub
+        <++> genOAuthProvider microsoftAuthProvider auth.methods.microsoft
   | otherwise = return []
 
 genIndexTs :: AS.Auth.Auth -> Generator FileDraft
@@ -93,17 +94,17 @@ genOAuthConfig provider =
   where
     tmplData =
       object
-        [ "providerId" .= OAuth.providerId provider,
-          "displayName" .= OAuth.displayName provider
+        [ "providerId" .= fromProviderId provider.providerId,
+          "displayName" .= provider.displayName
         ]
 
-    providerTsFile = fromJust $ parseRelFile $ OAuth.providerId provider ++ ".ts"
+    providerTsFile = fromJust $ parseRelFile $ fromProviderId provider.providerId ++ ".ts"
 
 depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByOAuth spec =
   [Npm.Dependency.make ("arctic", "^1.2.1") | (AS.App.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
   where
-    maybeAuth = AS.App.auth $ AS.Valid.getApp spec
+    maybeAuth = (AS.Valid.getApp spec).auth
 
 serverOAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverOAuthDirInSdkTemplatesDir = [reldir|server/auth/oauth|]

@@ -21,7 +21,7 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 Install Vitest and the libraries for testing React components:
 
 ```bash
-npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw
+npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
 ```
 
 - [`vitest`](https://vitest.dev/): the test runner.
@@ -106,7 +106,7 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep `wasp start` running in one terminal, and run your tests in another:
+Keep `wasp dev` running in one terminal, and run your tests in another:
 
 ```sh
 npm test

@@ -7,19 +7,17 @@ where
 import Control.Monad.Error.Class (throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Bool (bool)
-import Data.Data (Typeable)
 import StrongPath (Abs, Dir, Path')
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command (Command, CommandError (CommandError), Requirable (checkRequirement), require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.WaspInfo as WaspInfo
-import qualified Wasp.Project.BuildType as BuildType
-import qualified Wasp.Project.Common as Project.Common
+import Wasp.Generator.WaspInfo qualified as WaspInfo
+import Wasp.Project.BuildType qualified as BuildType
+import Wasp.Project.Common qualified as Project.Common
 
 data GeneratedAppIsDevelopment
   = GeneratedAppIsDevelopment (Path' Abs (Dir GeneratedAppDir))
-  deriving (Typeable)
 
 instance Requirable GeneratedAppIsDevelopment where
   checkRequirement =
@@ -31,11 +29,10 @@ instance Requirable GeneratedAppIsDevelopment where
       noDevelopmentCodeError =
         CommandError
           "Built app does not exist"
-          "You can build the app with the `wasp start` or `wasp compile` commands."
+          "You can build the app with the `wasp dev` or `wasp compile` commands."
 
 data GeneratedAppIsProduction
   = GeneratedAppIsProduction (Path' Abs (Dir GeneratedAppDir))
-  deriving (Typeable)
 
 instance Requirable GeneratedAppIsProduction where
   checkRequirement =

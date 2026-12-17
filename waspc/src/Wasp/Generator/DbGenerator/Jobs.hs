@@ -14,16 +14,16 @@ where
 
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode)
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), ResetArgs (..), dbSchemaFileInGeneratedAppDir)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.ServerGenerator.Common (serverRootDirInGeneratedAppDir)
 import Wasp.Generator.ServerGenerator.Db.Seed (dbSeedNameEnvVarName)
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
-import qualified Wasp.Job as J
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
+import Wasp.Job qualified as J
 import Wasp.Project.Common (waspProjectDirFromGeneratedAppDir)
 
 migrateDev :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> MigrateArgs -> J.Job ExitCode
@@ -53,9 +53,9 @@ asPrismaCliArgs migrateArgs = do
   concat (createOnlyArg ++ nameArg)
   where
     createOnlyArg =
-      [["--create-only"] | _isCreateOnlyMigration migrateArgs]
+      [["--create-only"] | migrateArgs.isCreateOnlyMigration]
     nameArg =
-      [["--name", name] | Just name <- [_migrationName migrateArgs]]
+      [["--name", name] | Just name <- [migrateArgs.migrationName]]
 
 -- | Diffs the Prisma schema file against the db.
 -- Because of the --exit-code flag, it changes the exit code behavior
@@ -121,7 +121,7 @@ reset envVars generatedAppDir resetArgs =
           --   happening automatically on reset is too aggressive / confusing.
           "--skip-seed"
         ]
-          ++ (["--force" | force resetArgs])
+          ++ (["--force" | resetArgs.force])
       )
   where
     schema = generatedAppDir </> dbSchemaFileInGeneratedAppDir

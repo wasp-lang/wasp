@@ -6,6 +6,7 @@ import type {
   RegisteredUpdateTaskIsDone,
   RegisteredDeleteCompletedTasks,
   RegisteredToggleAllTasks,
+  RegisteredSlowCall,
   RegisteredRequestUppercaseText,
   RegisteredTestingAction,
   RegisteredTaskToTaskUnspecified,
@@ -49,6 +50,12 @@ export const deleteCompletedTasks: ActionFor<RegisteredDeleteCompletedTasks> = c
 export const toggleAllTasks: ActionFor<RegisteredToggleAllTasks> = createAction<RegisteredToggleAllTasks>(
   "operations/toggle-all-tasks",
   ["Task"],
+)
+
+// PUBLIC API
+export const slowCall: ActionFor<RegisteredSlowCall> = createAction<RegisteredSlowCall>(
+  "operations/slow-call",
+  [],
 )
 
 // PUBLIC API

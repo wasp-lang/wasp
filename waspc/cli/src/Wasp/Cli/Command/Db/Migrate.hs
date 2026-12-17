@@ -6,23 +6,22 @@ where
 
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir, Path', (</>))
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..))
-import qualified Wasp.Generator.DbGenerator.Operations as DbOps
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.DbGenerator.Operations qualified as DbOps
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
-import qualified Wasp.Message as Msg
 import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir, dbMigrationsDirInWaspProjectDir)
 
@@ -32,7 +31,7 @@ import Wasp.Project.Db.Migrations (DbMigrationsDir, dbMigrationsDirInWaspProject
 migrateDev :: (MigrateArgs, DevDbOptions) -> Command ()
 migrateDev (migrateArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let waspDbMigrationsDir = waspProjectDir </> dbMigrationsDirInWaspProjectDir
   let generatedAppDir =
         waspProjectDir
@@ -44,10 +43,9 @@ migrateDev (migrateArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliRe
 migrateDatabase :: [EnvVar] -> MigrateArgs -> Path' Abs (Dir GeneratedAppDir) -> Path' Abs (Dir DbMigrationsDir) -> Command ()
 migrateDatabase envVars migrateArgs generatedAppDir dbMigrationsDir = do
   console <- getConsole
-  cliSendMessageC $ Msg.Start "Starting database migration..."
-  liftIO (DbOps.migrateDevAndCopyToSource console.writeRawOutput envVars dbMigrationsDir generatedAppDir migrateArgs) >>= \case
-    Left err -> throwError $ CommandError "Migrate dev failed" err
-    Right () -> cliSendMessageC $ Msg.Success "Database successfully migrated."
+  runTaskC "Starting database migration..." "Database successfully migrated." $
+    liftIO (DbOps.migrateDevAndCopyToSource console.writeRawOutput envVars dbMigrationsDir generatedAppDir migrateArgs)
+      >>= either (throwError . CommandError "Migrate dev failed") return
 
 migrateArgsParser :: ArgsParser (MigrateArgs, DevDbOptions)
 migrateArgsParser =

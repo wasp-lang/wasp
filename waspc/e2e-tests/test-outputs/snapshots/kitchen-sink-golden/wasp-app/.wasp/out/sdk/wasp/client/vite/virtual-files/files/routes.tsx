@@ -141,6 +141,16 @@ const routesMapping = {
       }
     },
   },
+  SlowCallsRoute: {
+    lazy: async () => {
+      const Component = await import("./src/features/slow-calls/pages/SlowCallsPage").then(m => m.SlowCallsPage);
+
+      return {
+        Component:
+          Component,
+      }
+    },
+  },
   JobsRoute: {
     lazy: async () => {
       const Component = await import("./src/features/jobs/pages/JobsPage").then(m => m.JobsPage);
@@ -178,26 +188,6 @@ const routesMapping = {
       return {
         Component:
           Component,
-      }
-    },
-  },
-  CrudListRoute: {
-    lazy: async () => {
-      const Component = await import("./src/features/crud/pages/ListPage").then(m => m.ListPage);
-
-      return {
-        Component:
-          createAuthRequiredPage(Component),
-      }
-    },
-  },
-  CrudDetailRoute: {
-    lazy: async () => {
-      const Component = await import("./src/features/crud/pages/DetailPage").then(m => m.DetailPage);
-
-      return {
-        Component:
-          createAuthRequiredPage(Component),
       }
     },
   },

@@ -15,20 +15,20 @@ import Control.Monad (join)
 import Control.Monad.IO.Class (liftIO)
 import Data.List.NonEmpty (NonEmpty (..), nonEmpty)
 import Data.Maybe (isNothing)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Data.Time.Clock (UTCTime, getCurrentTime)
 import Data.Void (Void)
 import StrongPath (Abs, Dir, File', Path', Rel, (</>))
 import System.Exit (ExitCode (..))
-import qualified UnliftIO.Async as UnliftIO
+import UnliftIO.Async qualified as UnliftIO
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.ServerGenerator.Common as Common
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.ServerGenerator.Common qualified as Common
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
 import Wasp.Generator.ServerGenerator.ServerEffect (ServerEffect (..), classifyServerEffect)
 import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
-import qualified Wasp.Job as J
+import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir, waspProjectDirFromGeneratedAppDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.IO.Process (OutputStream (..))
@@ -41,46 +41,51 @@ import Wasp.Util.IO.Process (OutputStream (..))
 -- the compiles sent to the inbox. Never finishes by itself.
 --
 -- The server starts with @initialProjectRunConfig@, and each later server
--- starts with the run config of the latest compile.
+-- starts with the run config of the latest compile. The server gets its env vars
+-- from the run config, so a compile that changes it restarts the server.
 startServer :: ProjectRunConfig -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> J.Job Void
 startServer initialProjectRunConfig generatedAppDir inbox = do
   startTime <- liftIO getCurrentTime
-  join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer False
+  join $ bundleAndRunServer startTime initialProjectRunConfig $ return $ runUntilReplaced noServer Nothing
   where
     -- Runs the server job, and handles compiles until it has to be replaced.
     -- `withAsync` waits for the server job to stop, and the server process to
     -- exit with it, before the next job starts, so that the port is free.
-    runUntilReplaced :: J.Job () -> Bool -> J.Job Void
-    runUntilReplaced currentServerJob isBundleUpToDate =
+    --
+    -- @upToDateServerRunConfig@ is the run config the server job started with,
+    -- if it runs an up-to-date bundle.
+    runUntilReplaced :: J.Job () -> Maybe ProjectRunConfig -> J.Job Void
+    runUntilReplaced currentServerJob upToDateServerRunConfig =
       join $ UnliftIO.withAsync currentServerJob $ \server -> do
         UnliftIO.link server -- Rethrows the server job's exception.
-        nextServerJob <- produceNextServerJob server isBundleUpToDate
+        nextServerJob <- produceNextServerJob server upToDateServerRunConfig
         return nextServerJob
 
     -- Handles compiles while the server job keeps running. Returns the `Job` to
     -- switch to.
-    produceNextServerJob :: UnliftIO.Async () -> Bool -> J.Job (J.Job Void)
-    produceNextServerJob server isBundleUpToDate = do
+    produceNextServerJob :: UnliftIO.Async () -> Maybe ProjectRunConfig -> J.Job (J.Job Void)
+    produceNextServerJob server upToDateServerRunConfig = do
       serverUpdate <- takeServerUpdate
 
       isServerRunning <- isNothing <$> UnliftIO.poll server
-      let hasUpToDateServer = isServerRunning && isBundleUpToDate
+      let runningServerRunConfig = if isServerRunning then upToDateServerRunConfig else Nothing
 
-      case (hasUpToDateServer, serverUpdate) of
-        (_, StopServer) -> waitForChanges
-        (False, ApplyServerEffect compileStartTime projectRunConfig _) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (True, ApplyServerEffect compileStartTime projectRunConfig RebundleAndRestartServer) -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
-        (True, ApplyServerEffect _ projectRunConfig RestartServer) -> restartServer projectRunConfig
-        (True, ApplyServerEffect _ _ NoChange) -> produceNextServerJob server isBundleUpToDate
+      case serverUpdate of
+        StopServer -> waitForChanges
+        ApplyServerEffect compileStartTime projectRunConfig compileServerEffect ->
+          case serverEffectOnRunningServer runningServerRunConfig projectRunConfig compileServerEffect of
+            RebundleAndRestartServer -> bundleAndRunServer compileStartTime projectRunConfig rebundleOnNextCompile
+            RestartServer -> restartServer projectRunConfig
+            NoChange -> produceNextServerJob server upToDateServerRunConfig
       where
         rebundleOnNextCompile =
           -- The current server keeps running meanwhile.
-          produceNextServerJob server False
+          produceNextServerJob server Nothing
 
     -- No server runs until the next successful compile, which bundles and
     -- starts it.
     waitForChanges :: J.Job (J.Job Void)
-    waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer False
+    waitForChanges = return $ printWaitingForChanges >> runUntilReplaced noServer Nothing
 
     restartServer :: ProjectRunConfig -> J.Job (J.Job Void)
     restartServer projectRunConfig = printUpdatingServer >> runServer projectRunConfig
@@ -96,7 +101,7 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
           Left () -> onFileChangeInterruption
 
     runServer :: ProjectRunConfig -> J.Job (J.Job Void)
-    runServer projectRunConfig = return $ runUntilReplaced (runServerProcess projectRunConfig) True
+    runServer projectRunConfig = return $ runUntilReplaced (runServerProcess projectRunConfig) (Just projectRunConfig)
 
     noServer :: J.Job ()
     noServer = return ()
@@ -105,17 +110,17 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
     -- what they require of the server.
     takeServerUpdate :: J.Job ServerUpdate
     takeServerUpdate = liftIO $ do
-      atomically $ writeTVar (_isWaitingForCompiles inbox) True
+      atomically $ writeTVar inbox.isWaitingForCompiles True
       atomically $
-        swapTVar (_pendingCompiles inbox) [] >>= \pendingCompiles -> case nonEmpty pendingCompiles of
+        swapTVar inbox.pendingCompiles [] >>= \pendingCompiles -> case nonEmpty pendingCompiles of
           Nothing -> retry
           Just compiles -> do
-            writeTVar (_isWaitingForCompiles inbox) False
+            writeTVar inbox.isWaitingForCompiles False
             return $ serverUpdateFor compiles
 
     waitForFileChangeSince :: UTCTime -> IO ()
     waitForFileChangeSince time =
-      atomically $ readTVar (_lastFileChange inbox) >>= check . (>= Just time)
+      atomically $ readTVar inbox.lastFileChange >>= check . (>= Just time)
 
     runServerProcess :: ProjectRunConfig -> J.Job ()
     runServerProcess projectRunConfig =
@@ -144,19 +149,32 @@ startServer initialProjectRunConfig generatedAppDir inbox = do
     serverDir = generatedAppDir </> Common.serverRootDirInGeneratedAppDir
     waspProjectDir = generatedAppDir </> waspProjectDirFromGeneratedAppDir
 
+-- | What the running server needs, given the run config it started with (if
+-- it's up to date), for a compile with the given run config and effect.
+serverEffectOnRunningServer :: Maybe ProjectRunConfig -> ProjectRunConfig -> ServerEffect -> ServerEffect
+serverEffectOnRunningServer runningServerRunConfig compileRunConfig compileServerEffect =
+  case runningServerRunConfig of
+    -- No up-to-date server is running, so it needs a fresh bundle.
+    Nothing -> RebundleAndRestartServer
+    -- The server gets its env vars from the run config, so it has to restart to
+    -- get the new ones.
+    Just serverRunConfig
+      | serverRunConfig /= compileRunConfig -> max RestartServer compileServerEffect
+      | otherwise -> compileServerEffect
+
 -- | What the compiles that `startServer` hasn't handled yet, newest first,
 -- require of the server.
 serverUpdateFor :: NonEmpty CompileOutcome -> ServerUpdate
 serverUpdateFor compiles@(latestCompile :| _) = case latestCompile of
   FailedCompile -> StopServer
-  SuccessfulCompile projectRunConfig changes -> ApplyServerEffect (_compileStartTime changes) projectRunConfig $ maximum $ compileServerEffect <$> compiles
+  SuccessfulCompile projectRunConfig changes -> ApplyServerEffect changes.compileStartTime projectRunConfig $ maximum $ compileServerEffect <$> compiles
   where
     compileServerEffect :: CompileOutcome -> ServerEffect
     compileServerEffect = \case
       -- Handled on its own, a failed compile would have stopped the server, and
       -- the next successful one would have bundled it again.
       FailedCompile -> RebundleAndRestartServer
-      SuccessfulCompile _ changes -> classifyServerEffect (_changedProjectFiles changes) (_changedGeneratedAppPaths changes)
+      SuccessfulCompile _ changes -> classifyServerEffect changes.changedProjectFiles changes.changedGeneratedAppPaths
 
 newServerInbox :: IO ServerInbox
 newServerInbox = ServerInbox <$> newTVarIO [] <*> newTVarIO Nothing <*> newTVarIO False
@@ -164,17 +182,17 @@ newServerInbox = ServerInbox <$> newTVarIO [] <*> newTVarIO Nothing <*> newTVarI
 notifyServer :: ServerInbox -> ServerEvent -> IO ()
 notifyServer inbox = \case
   FilesChanged changeTime ->
-    atomically $ modifyTVar' (_lastFileChange inbox) (max $ Just changeTime)
+    atomically $ modifyTVar' inbox.lastFileChange (max $ Just changeTime)
   Compiled compileOutcome ->
-    atomically $ modifyTVar' (_pendingCompiles inbox) (compileOutcome :)
+    atomically $ modifyTVar' inbox.pendingCompiles (compileOutcome :)
 
 -- | Returns once `startServer` has handled all the compiles it was notified
 -- about, and is waiting for more. For tests, which otherwise couldn't tell when
 -- a compile that changes nothing has been handled.
 waitUntilCompilesHandled :: ServerInbox -> IO ()
 waitUntilCompilesHandled inbox = atomically $ do
-  isWaitingForCompiles <- readTVar $ _isWaitingForCompiles inbox
-  pendingCompiles <- readTVar $ _pendingCompiles inbox
+  isWaitingForCompiles <- readTVar inbox.isWaitingForCompiles
+  pendingCompiles <- readTVar inbox.pendingCompiles
   check $ isWaitingForCompiles && null pendingCompiles
 
 reportServerExit :: ExitCode -> J.Job ()
@@ -195,9 +213,9 @@ data CompileOutcome
 
 data CompileChanges = CompileChanges
   { -- | Changes from this time on aren't part of the compile.
-    _compileStartTime :: UTCTime,
-    _changedProjectFiles :: [Path' (Rel WaspProjectDir) File'],
-    _changedGeneratedAppPaths :: [ChangedGeneratedAppPath]
+    compileStartTime :: UTCTime,
+    changedProjectFiles :: [Path' (Rel WaspProjectDir) File'],
+    changedGeneratedAppPaths :: [ChangedGeneratedAppPath]
   }
 
 data ServerUpdate
@@ -208,10 +226,10 @@ data ServerUpdate
 
 data ServerInbox = ServerInbox
   { -- | The compiles that `startServer` hasn't handled yet, newest first.
-    _pendingCompiles :: TVar [CompileOutcome],
+    pendingCompiles :: TVar [CompileOutcome],
     -- | Bundles of compiles that started before it are out of date.
-    _lastFileChange :: TVar (Maybe UTCTime),
+    lastFileChange :: TVar (Maybe UTCTime),
     -- | Whether `startServer` is waiting for compiles, having handled the
     -- previous ones.
-    _isWaitingForCompiles :: TVar Bool
+    isWaitingForCompiles :: TVar Bool
   }

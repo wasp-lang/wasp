@@ -4,20 +4,21 @@ module Wasp.Node.Version
     oldestWaspSupportedNodeVersion,
     nodeTypesVersionRangeMatchingNodeMajor,
     isRangeInWaspSupportedRange,
-    checkUserNodeAndNpmMeetWaspRequirements,
+    checkUserNodeMeetsWaspRequirements,
+    checkUserNpmMeetsWaspRequirements,
     getUserNodeVersion,
     getUserNpmVersion,
   )
 where
 
-import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
+import Data.Bifunctor (first)
 import Data.Conduit.Process.Typed (ExitCode (..))
 import Data.Functor ((<&>))
 import System.IO.Error (catchIOError, isDoesNotExistError)
 import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
-import qualified Wasp.SemanticVersion as SV
-import Wasp.Util (indent)
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Util (indent, trim)
 
 -- | Wasp supports any node version equal or greater to this version.
 -- | We usually keep this one equal to the latest LTS.
@@ -43,16 +44,13 @@ type VersionCheckResult = Either ErrorMessage ()
 
 type ErrorMessage = String
 
-{- HLINT ignore checkUserNodeAndNpmMeetWaspRequirements "Avoid npm and npx" -}
+checkUserNodeMeetsWaspRequirements :: IO VersionCheckResult
+checkUserNodeMeetsWaspRequirements = checkUserToolVersion "node" ["--version"] oldestWaspSupportedNodeVersion
 
-checkUserNodeAndNpmMeetWaspRequirements :: IO VersionCheckResult
-checkUserNodeAndNpmMeetWaspRequirements =
-  runExceptT $
-    mapM_
-      ExceptT
-      [ checkUserToolVersion "node" ["--version"] oldestWaspSupportedNodeVersion,
-        checkUserToolVersion "npm" ["--version"] oldestWaspSupportedNpmVersion
-      ]
+{- HLINT ignore checkUserNpmMeetsWaspRequirements "Avoid npm and npx" -}
+
+checkUserNpmMeetsWaspRequirements :: IO VersionCheckResult
+checkUserNpmMeetsWaspRequirements = checkUserToolVersion "npm" ["--version"] oldestWaspSupportedNpmVersion
 
 checkUserToolVersion :: String -> [String] -> SV.Version -> IO VersionCheckResult
 checkUserToolVersion commandName commandArgs oldestSupportedToolVersion =
@@ -81,7 +79,18 @@ getUserNpmVersion = getToolVersionFromCommandOutput "npm" ["--version"]
 getToolVersionFromCommandOutput :: String -> [String] -> IO (Either ErrorMessage SV.Version)
 getToolVersionFromCommandOutput commandName commandArgs = do
   commandOutput <- readCommandOutput commandName commandArgs
-  return $ commandOutput >>= parseVersionFromCommandOutput
+  return $ commandOutput >>= parseVersion
+  where
+    parseVersion = first wrapParseErrorMessage . parseVersionFromCommandOutput
+
+    wrapParseErrorMessage parseErr =
+      unlines
+        [ "Couldn't read a version from the output of `" ++ fullCommand ++ "`.",
+          indent 2 $ trim parseErr,
+          "Make sure the `" ++ commandName ++ "` in your PATH is a working installation."
+        ]
+
+    fullCommand = unwords $ commandName : commandArgs
 
 readCommandOutput :: String -> [String] -> IO (Either ErrorMessage String)
 readCommandOutput commandName commandArgs = do

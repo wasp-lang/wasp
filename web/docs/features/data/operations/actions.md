@@ -6,6 +6,7 @@ description: Actions create and update data in Wasp. Declare one in the spec, im
 
 import { CardLink } from '@site/src/components/CardLink';
 import SuperjsonNote from './_superjson-note.md';
+import NoTimeoutNote from './_no-timeout-note.md';
 import ReferencingCodeFromSrcNote from '../../../_referencing-code-from-src-note.md';
 
 # Actions
@@ -199,7 +200,7 @@ Here's how you might implement the previously declared Actions `createTask` and 
       If you don't care about typing the Action's inputs and outputs, you can omit both type arguments.
       TypeScript will then infer the most general types (`never` for the input and `Payload`, any serializable value, for the output).
 
-      Specifying `Input` or `Output` is completely optional, but we highly recommended it. Doing so gives you:
+      Specifying `Input` or `Output` is completely optional, but we highly recommend it. Doing so gives you:
 
       - Type support for the arguments and the return value inside the implementation.
       - **Full-stack type safety**. We'll explore what this means when we discuss calling the Action from the client.
@@ -351,6 +352,8 @@ When using Actions on the client, you'll most likely want to use them inside a c
 
 Since Actions don't require reactivity, they are safe to use inside components without a hook. Still, Wasp comes with the `useAction` hook you can use to enhance Actions. Read all about it in the [API Reference](#the-useaction-hook-and-optimistic-updates).
 
+<NoTimeoutNote operation="Action" />
+
 #### Using Actions on the server
 
 Calling an Action on the server is similar to calling it on the client.
@@ -397,7 +400,7 @@ Here's what you have to do differently:
 When your Action's NodeJS implementation throws an error, Wasp checks what kind of error it is, in this order:
 
 1. If it is an `HttpError`, the client receives the error as is, with its status code, `message`, and `data`.
-2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throw, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
+2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throws, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
 3. If it is anything else, the client receives a generic `500 Internal Server Error`.
 
 In the last two cases, Wasp hides the error's details, so you don't leak sensitive information by accident. The exception is development, where the response also includes the error's message and stack to help you debug. Wasp also logs these errors on the server when their status code is `500` or above.
@@ -544,7 +547,7 @@ Wasp invalidates frontend Query caches by looking at the Entities used by each A
   </TabItem>
 </Tabs>
 
-The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/reference/tools-and-interfaces/prisma-client/crud).
+The object `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
 
 ## Cache Invalidation
 

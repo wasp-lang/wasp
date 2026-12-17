@@ -31,7 +31,7 @@ Enabling Keycloak Authentication comes down to a series of steps:
 1. Enabling Keycloak authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Keycloak client.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -146,7 +146,7 @@ We'll define the React components for these pages in the `src/pages/auth.{jsx,ts
 
 Yay, we've successfully set up Keycloak Auth!
 
-Running `wasp db migrate-dev` and `wasp start` should now give you a working app with authentication.
+Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Default Behaviour

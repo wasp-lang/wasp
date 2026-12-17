@@ -15,8 +15,10 @@ import { barBaz as _waspbarBazfn } from "../../../../../../src/features/apis/api
 import { patchBarBaz as _wasppatchBarBazfn } from "../../../../../../src/features/apis/apis"
 import { webhookCallback as _waspwebhookCallbackfn } from "../../../../../../src/features/apis/apis"
 import { webhookCallbackMiddlewareFn as _waspwebhookCallbackmiddlewareConfigFn } from "../../../../../../src/features/apis/apis"
-import { throwUnexpectedError as _waspthrowUnexpectedErrorfn } from "../../../../../../src/features/errors/apis"
-import { throwHttpError as _waspthrowHttpErrorfn } from "../../../../../../src/features/errors/apis"
+import { throwPlainError as _waspthrowPlainErrorfn } from "../../../../../../src/features/errors/apis"
+import { throwExpectedHttpError as _waspthrowExpectedHttpErrorfn } from "../../../../../../src/features/errors/apis"
+import { throwUnexpectedHttpError as _waspthrowUnexpectedHttpErrorfn } from "../../../../../../src/features/errors/apis"
+import { throwErrorAfterResponseStarted as _waspthrowErrorAfterResponseStartedfn } from "../../../../../../src/features/errors/apis"
 import { getReportedServerErrors as _waspgetReportedServerErrorsfn } from "../../../../../../src/features/errors/serverOnError"
 import { streamingText as _waspstreamingTextfn } from "../../../../../../src/features/streaming/api"
 
@@ -25,8 +27,10 @@ const idFn: MiddlewareConfigFn = x => x
 const _waspheadBarBazmiddlewareConfigFn = idFn
 const _waspbarBazmiddlewareConfigFn = idFn
 const _wasppatchBarBazmiddlewareConfigFn = idFn
-const _waspthrowUnexpectedErrormiddlewareConfigFn = idFn
-const _waspthrowHttpErrormiddlewareConfigFn = idFn
+const _waspthrowPlainErrormiddlewareConfigFn = idFn
+const _waspthrowExpectedHttpErrormiddlewareConfigFn = idFn
+const _waspthrowUnexpectedHttpErrormiddlewareConfigFn = idFn
+const _waspthrowErrorAfterResponseStartedmiddlewareConfigFn = idFn
 const _waspgetReportedServerErrorsmiddlewareConfigFn = idFn
 const _waspstreamingTextmiddlewareConfigFn = idFn
 
@@ -123,37 +127,71 @@ router.post(
     }
   )
 )
-const throwUnexpectedErrorMiddleware = globalMiddlewareConfigForExpress(_waspthrowUnexpectedErrormiddlewareConfigFn)
+const throwPlainErrorMiddleware = globalMiddlewareConfigForExpress(_waspthrowPlainErrormiddlewareConfigFn)
 router.get(
-  "/errors/unexpected",
-  throwUnexpectedErrorMiddleware,
+  "/errors/plain",
+  throwPlainErrorMiddleware,
   defineHandler(
     (
-      req: Parameters<typeof _waspthrowUnexpectedErrorfn>[0],
-      res: Parameters<typeof _waspthrowUnexpectedErrorfn>[1],
+      req: Parameters<typeof _waspthrowPlainErrorfn>[0],
+      res: Parameters<typeof _waspthrowPlainErrorfn>[1],
     ) => {
       const context = {
         entities: {
         },
       }
-      return _waspthrowUnexpectedErrorfn(req, res, context)
+      return _waspthrowPlainErrorfn(req, res, context)
     }
   )
 )
-const throwHttpErrorMiddleware = globalMiddlewareConfigForExpress(_waspthrowHttpErrormiddlewareConfigFn)
+const throwExpectedHttpErrorMiddleware = globalMiddlewareConfigForExpress(_waspthrowExpectedHttpErrormiddlewareConfigFn)
 router.get(
-  "/errors/http",
-  throwHttpErrorMiddleware,
+  "/errors/expected-http",
+  throwExpectedHttpErrorMiddleware,
   defineHandler(
     (
-      req: Parameters<typeof _waspthrowHttpErrorfn>[0],
-      res: Parameters<typeof _waspthrowHttpErrorfn>[1],
+      req: Parameters<typeof _waspthrowExpectedHttpErrorfn>[0],
+      res: Parameters<typeof _waspthrowExpectedHttpErrorfn>[1],
     ) => {
       const context = {
         entities: {
         },
       }
-      return _waspthrowHttpErrorfn(req, res, context)
+      return _waspthrowExpectedHttpErrorfn(req, res, context)
+    }
+  )
+)
+const throwUnexpectedHttpErrorMiddleware = globalMiddlewareConfigForExpress(_waspthrowUnexpectedHttpErrormiddlewareConfigFn)
+router.get(
+  "/errors/unexpected-http",
+  throwUnexpectedHttpErrorMiddleware,
+  defineHandler(
+    (
+      req: Parameters<typeof _waspthrowUnexpectedHttpErrorfn>[0],
+      res: Parameters<typeof _waspthrowUnexpectedHttpErrorfn>[1],
+    ) => {
+      const context = {
+        entities: {
+        },
+      }
+      return _waspthrowUnexpectedHttpErrorfn(req, res, context)
+    }
+  )
+)
+const throwErrorAfterResponseStartedMiddleware = globalMiddlewareConfigForExpress(_waspthrowErrorAfterResponseStartedmiddlewareConfigFn)
+router.get(
+  "/errors/after-response-started",
+  throwErrorAfterResponseStartedMiddleware,
+  defineHandler(
+    (
+      req: Parameters<typeof _waspthrowErrorAfterResponseStartedfn>[0],
+      res: Parameters<typeof _waspthrowErrorAfterResponseStartedfn>[1],
+    ) => {
+      const context = {
+        entities: {
+        },
+      }
+      return _waspthrowErrorAfterResponseStartedfn(req, res, context)
     }
   )
 )

@@ -1,12 +1,10 @@
-{-# LANGUAGE FlexibleInstances #-}
-
 module Util.IO.RetryTest where
 
 import Control.Monad (forM_)
 import Control.Monad.State (MonadState (get), State, modify, runState)
 import Numeric.Natural (Natural)
 import Test.Hspec (Spec, describe, it, shouldBe)
-import qualified Wasp.Util.IO.Retry as R
+import Wasp.Util.IO.Retry qualified as R
 
 spec_RetryTest :: Spec
 spec_RetryTest = do

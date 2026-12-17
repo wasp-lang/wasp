@@ -8,10 +8,10 @@ module Wasp.Generator.WaspLibs.WaspLib
 where
 
 import StrongPath (Dir, Dir', File', Path', Rel, Rel', fromRelFile, (</>))
-import qualified StrongPath as SP
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import StrongPath qualified as SP
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.ExternalConfig.Npm.Tarball (TarballFilename, tarballFilenameAsRelFile)
-import qualified Wasp.ExternalConfig.Npm.Tarball as Npm.Tarball
+import Wasp.ExternalConfig.Npm.Tarball qualified as Npm.Tarball
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.WaspLibs.Common (LibsRootDir, LibsSourceDir, libsRootDirInGeneratedAppDir)
 import Wasp.Version (waspVersion)
@@ -29,17 +29,17 @@ data WaspLib = WaspLib
   }
 
 makeWaspLib :: String -> Path' Rel' Dir' -> WaspLib
-makeWaspLib waspLibPackageName libDirName' =
+makeWaspLib waspLibPackageName libDirName =
   WaspLib
     { packageName = waspLibPackageName,
-      libDirName = libDirName',
+      libDirName,
       tarballFilename = Npm.Tarball.makeTarballFilename waspLibPackageName waspVersionStr
     }
   where
     waspVersionStr = show waspVersion
 
 makeLocalNpmDepFromWaspLib :: Path' (Rel packageJsonDir) (Dir LibsRootDir) -> WaspLib -> Npm.Dependency.Dependency
-makeLocalNpmDepFromWaspLib tarballSrcDir waspLib = Npm.Dependency.make (packageName waspLib, npmDepFilePath)
+makeLocalNpmDepFromWaspLib tarballSrcDir waspLib = Npm.Dependency.make (waspLib.packageName, npmDepFilePath)
   where
     npmDepFilePath = "file:" <> fromRelFile (tarballSrcDir </> getTarballPathInLibsRootDir waspLib)
 
@@ -55,4 +55,4 @@ getTarballPathInLibsRootDir :: WaspLib -> Path' (Rel LibsRootDir) File'
 getTarballPathInLibsRootDir = getTarballPath
 
 getTarballPath :: WaspLib -> Path' (Rel rel) File'
-getTarballPath waspLib = SP.castRel (libDirName waspLib) </> (tarballFilenameAsRelFile . tarballFilename $ waspLib)
+getTarballPath waspLib = SP.castRel waspLib.libDirName </> tarballFilenameAsRelFile waspLib.tarballFilename

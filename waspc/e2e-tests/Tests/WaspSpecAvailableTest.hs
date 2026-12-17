@@ -18,12 +18,12 @@ import ShellCommands
     waspCliDbStart,
     waspCliDeploy,
     waspCliDeps,
+    waspCliDev,
     waspCliDockerfile,
     waspCliInstall,
     waspCliNews,
     waspCliShowBuild,
     waspCliShowSpec,
-    waspCliStart,
     waspCliStudio,
     waspCliTelemetry,
     waspCliVersion,
@@ -54,7 +54,7 @@ waspSpecAvailableTest =
                       waspCliDbReset,
                       waspCliDeploy ["fly", "setup"],
                       waspCliDbStart,
-                      waspCliStart
+                      waspCliDev
                     ]
             ]
         ),

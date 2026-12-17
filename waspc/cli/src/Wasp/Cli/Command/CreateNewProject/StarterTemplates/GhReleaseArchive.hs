@@ -13,7 +13,7 @@ import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectDescripti
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Templating (replaceTemplatePlaceholdersInTemplateFiles)
 import Wasp.Cli.GithubRepo
   ( GithubReleaseArchiveName,
-    GithubRepoRef (_repoName, _repoOwner),
+    GithubRepoRef (repoName, repoOwner),
     checkGitHubReleaseExists,
     fetchFolderFromGithubReleaseArchiveToDisk,
   )
@@ -35,10 +35,10 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
     >>= either throwProjectCreationError (const replaceTemplatePlaceholders)
   where
     fetchTemplateFromGhToTemplateOutputDir =
-      liftIO $ fetchFolderFromGithubReleaseArchiveToDisk ghRepoRef assetName templatePathInRepo (_absTemplateOutputDir newProjectDescription)
+      liftIO $ fetchFolderFromGithubReleaseArchiveToDisk ghRepoRef assetName templatePathInRepo newProjectDescription.absTemplateOutputDir
 
     replaceTemplatePlaceholders =
-      liftIO $ replaceTemplatePlaceholdersInTemplateFiles (_appName newProjectDescription) (_projectName newProjectDescription) absWaspProjectDir
+      liftIO $ replaceTemplatePlaceholdersInTemplateFiles newProjectDescription.appName newProjectDescription.projectName newProjectDescription.packageManager absWaspProjectDir
 
     throwOutdatedTagError =
       throwProjectCreationError $
@@ -56,7 +56,7 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
             "Then you can try creating your project again."
           ]
 
-    releasesUrl = intercalate "/" ["https://github.com", _repoOwner ghRepoRef, _repoName ghRepoRef, "releases"]
+    releasesUrl = intercalate "/" ["https://github.com", ghRepoRef.repoOwner, ghRepoRef.repoName, "releases"]
 
-    templateName = show $ _template newProjectDescription
+    templateName = show newProjectDescription.template
     absWaspProjectDir = getAbsWaspProjectDir newProjectDescription

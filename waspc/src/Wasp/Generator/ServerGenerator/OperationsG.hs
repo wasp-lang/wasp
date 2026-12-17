@@ -1,5 +1,3 @@
-{-# LANGUAGE TypeApplications #-}
-
 module Wasp.Generator.ServerGenerator.OperationsG
   ( genOperations,
     queryFileInSrcDir,
@@ -9,19 +7,19 @@ module Wasp.Generator.ServerGenerator.OperationsG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath (Dir, File', Path, Path', Posix, Rel, reldir, reldirP, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Query as AS.Query
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Query qualified as AS.Query
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.Util ((<++>))
 

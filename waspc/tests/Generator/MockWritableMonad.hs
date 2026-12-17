@@ -1,7 +1,3 @@
-{-# LANGUAGE FlexibleContexts #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
-{-# LANGUAGE RankNTypes #-}
-
 module Generator.MockWritableMonad
   ( MockWritableMonad,
     MockWritableMonadLogs (..),
@@ -12,7 +8,7 @@ module Generator.MockWritableMonad
 where
 
 import Control.Monad.State
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Bifunctor (first)
 import Data.Text (Text, pack)
 import Fixtures.Paths (systemSPRoot)
@@ -21,7 +17,7 @@ import StrongPath.Operations (castFile)
 import StrongPath.Types (File)
 import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Generator.Templates (TemplatesDir)
-import qualified Wasp.Generator.WaspLibs.Common as WaspLibs
+import Wasp.Generator.WaspLibs.Common qualified as WaspLibs
 
 -- TODO: Instead of manually defining mock like this, consider using monad-mock package,
 --   it should do most of this automatically, now there is a lot of boilerplate.
@@ -40,7 +36,7 @@ defaultMockConfig =
     }
 
 getMockLogs :: MockWritableMonad a -> MockWritableMonadConfig -> MockWritableMonadLogs
-getMockLogs mock config = fst $ execState (unMockWritableMonad mock) (emptyLogs, config)
+getMockLogs mock config = fst $ execState (runMockWritableMonad mock) (emptyLogs, config)
   where
     emptyLogs = MockWritableMonadLogs [] [] [] [] [] [] [] [] [] []
 
@@ -51,12 +47,12 @@ instance WritableMonad MockWritableMonad where
   readFileAsText srcPath = MockWritableMonad $ do
     modifyLogs (readFileAsText_addCall srcPath)
     (_, config) <- get
-    return $ readFileAsText_impl config srcPath
+    return $ config.readFileAsText_impl srcPath
 
   getTemplatesDirAbsPath = MockWritableMonad $ do
     modifyLogs getTemplatesDirAbsPath_addCall
     (_, config) <- get
-    return $ getTemplatesDirAbsPath_impl config
+    return config.getTemplatesDirAbsPath_impl
 
   createDirectoryIfMissing createParents path = MockWritableMonad $ do
     modifyLogs (createDirectoryIfMissing_addCall createParents path)
@@ -76,11 +72,11 @@ instance WritableMonad MockWritableMonad where
 
   doesFileExist path = MockWritableMonad $ do
     (_, config) <- get
-    return $ doesFileExist_impl config path
+    return $ config.doesFileExist_impl path
 
   doesDirectoryExist path = MockWritableMonad $ do
     (_, config) <- get
-    return $ doesDirectoryExist_impl config path
+    return $ config.doesDirectoryExist_impl path
 
   copyDirectoryRecursive srcPath dstPath = MockWritableMonad $ do
     modifyLogs (copyDirectoryRecursive_addCall (castDir srcPath) (castDir dstPath))
@@ -91,7 +87,7 @@ instance WritableMonad MockWritableMonad where
   getLibsSourceDirAbsPath = MockWritableMonad $ do
     modifyLogs getLibsSourceDirAbsPath_addCall
     (_, config) <- get
-    return $ getLibsSourceDirAbsPath_impl config
+    return config.getLibsSourceDirAbsPath_impl
 
   throwIO = throwIO
 
@@ -102,7 +98,7 @@ modifyLogs :: (MonadState (a, b) m) => (a -> a) -> m ()
 modifyLogs f = modify (first f)
 
 newtype MockWritableMonad a = MockWritableMonad
-  { unMockWritableMonad :: State (MockWritableMonadLogs, MockWritableMonadConfig) a
+  { runMockWritableMonad :: State (MockWritableMonadLogs, MockWritableMonadConfig) a
   }
   deriving (Monad, Applicative, Functor)
 
@@ -131,38 +127,38 @@ data MockWritableMonadConfig = MockWritableMonadConfig
 
 writeFileFromText_addCall :: FilePath -> Text -> MockWritableMonadLogs -> MockWritableMonadLogs
 writeFileFromText_addCall path text logs =
-  logs {writeFileFromText_calls = (path, text) : writeFileFromText_calls logs}
+  logs {writeFileFromText_calls = (path, text) : logs.writeFileFromText_calls}
 
 readFileAsText_addCall :: FilePath -> MockWritableMonadLogs -> MockWritableMonadLogs
 readFileAsText_addCall path logs =
-  logs {readFileAsText_calls = path : readFileAsText_calls logs}
+  logs {readFileAsText_calls = path : logs.readFileAsText_calls}
 
 getTemplatesDirAbsPath_addCall :: MockWritableMonadLogs -> MockWritableMonadLogs
 getTemplatesDirAbsPath_addCall logs =
-  logs {getTemplatesDirAbsPath_calls = () : getTemplatesDirAbsPath_calls logs}
+  logs {getTemplatesDirAbsPath_calls = () : logs.getTemplatesDirAbsPath_calls}
 
 getTemplateFileAbsPath_addCall :: Path' (Rel TemplatesDir) File' -> MockWritableMonadLogs -> MockWritableMonadLogs
 getTemplateFileAbsPath_addCall path logs =
-  logs {getTemplateFileAbsPath_calls = path : getTemplateFileAbsPath_calls logs}
+  logs {getTemplateFileAbsPath_calls = path : logs.getTemplateFileAbsPath_calls}
 
 copyFile_addCall :: FilePath -> FilePath -> MockWritableMonadLogs -> MockWritableMonadLogs
 copyFile_addCall srcPath dstPath logs =
-  logs {copyFile_calls = (srcPath, dstPath) : copyFile_calls logs}
+  logs {copyFile_calls = (srcPath, dstPath) : logs.copyFile_calls}
 
 createDirectoryIfMissing_addCall :: Bool -> FilePath -> MockWritableMonadLogs -> MockWritableMonadLogs
 createDirectoryIfMissing_addCall createParents path logs =
   logs
     { createDirectoryIfMissing_calls =
-        (createParents, path) : createDirectoryIfMissing_calls logs
+        (createParents, path) : logs.createDirectoryIfMissing_calls
     }
 
 copyDirectoryRecursive_addCall :: Path' Abs Dir' -> Path' Abs Dir' -> MockWritableMonadLogs -> MockWritableMonadLogs
 copyDirectoryRecursive_addCall srcPath dstPath logs =
-  logs {copyDirectoryRecursive_calls = (srcPath, dstPath) : copyDirectoryRecursive_calls logs}
+  logs {copyDirectoryRecursive_calls = (srcPath, dstPath) : logs.copyDirectoryRecursive_calls}
 
 removeDirectoryRecursive_addCall :: Path' Abs Dir' -> MockWritableMonadLogs -> MockWritableMonadLogs
 removeDirectoryRecursive_addCall dir logs =
-  logs {removeDirectoryRecursive_calls = dir : removeDirectoryRecursive_calls logs}
+  logs {removeDirectoryRecursive_calls = dir : logs.removeDirectoryRecursive_calls}
 
 compileAndRenderTemplate_addCall ::
   Path' (Rel TemplatesDir) File' ->
@@ -172,9 +168,9 @@ compileAndRenderTemplate_addCall ::
 compileAndRenderTemplate_addCall path json logs =
   logs
     { compileAndRenderTemplate_calls =
-        (path, json) : compileAndRenderTemplate_calls logs
+        (path, json) : logs.compileAndRenderTemplate_calls
     }
 
 getLibsSourceDirAbsPath_addCall :: MockWritableMonadLogs -> MockWritableMonadLogs
 getLibsSourceDirAbsPath_addCall logs =
-  logs {getLibsSourceDirAbsPath_calls = () : getLibsSourceDirAbsPath_calls logs}
+  logs {getLibsSourceDirAbsPath_calls = () : logs.getLibsSourceDirAbsPath_calls}

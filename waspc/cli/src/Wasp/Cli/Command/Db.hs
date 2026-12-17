@@ -7,19 +7,19 @@ where
 import Control.Monad (unless)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
 import Wasp.Cli.Command.Compile (defaultCompileOptions, withSetupGoals)
 import Wasp.Cli.Command.Require.GeneratedApp (GeneratedAppIsDevelopment (GeneratedAppIsDevelopment))
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Compile (waitEnsureCompile)
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions)
 import Wasp.Cli.ProjectRunConfig (makeDefaultDevProjectRunConfig)
 import Wasp.Generator.DbGenerator.Operations (isDbConnectionPossible, testDbConnection)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 
@@ -49,7 +49,7 @@ throwIfDbConnectionNotEstablished projectRunConfig = do
   GeneratedAppIsDevelopment outDir <- require
   -- Testing the connection runs Prisma, so it requires Node.js and npm to be
   -- present.
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
 
   dbIsRunning <- liftIO $ isDbConnectionPossible <$> testDbConnection (ServerGenerator.makeEnvVars projectRunConfig) outDir
 

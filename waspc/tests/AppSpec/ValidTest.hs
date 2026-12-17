@@ -3,37 +3,36 @@ module AppSpec.ValidTest where
 import Data.List (isInfixOf)
 import Data.Maybe (fromJust)
 import Fixtures.AppSpec (basicAppSpec)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.Api as AS.Api
-import qualified Wasp.AppSpec.ApiNamespace as AS.ApiNamespace
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Auth.EmailVerification as AS.Auth.EmailVerification
-import qualified Wasp.AppSpec.App.Auth.PasswordReset as AS.Auth.PasswordReset
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
-import qualified Wasp.AppSpec.App.Wasp as AS.Wasp
-import qualified Wasp.AppSpec.Core.Decl as AS.Decl
-import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
-import qualified Wasp.AppSpec.Crud as AS.Crud
-import qualified Wasp.AppSpec.Entity as AS.Entity
-import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
-import qualified Wasp.AppSpec.Job as AS.Job
-import qualified Wasp.AppSpec.Page as AS.Page
-import qualified Wasp.AppSpec.Query as AS.Query
-import qualified Wasp.AppSpec.Route as AS.Route
-import qualified Wasp.AppSpec.Valid as ASV
-import qualified Wasp.Project.BuildType as BuildType
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Valid as Valid
-import qualified Wasp.Version as WV
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.ApiNamespace qualified as AS.ApiNamespace
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Auth.EmailVerification qualified as AS.Auth.EmailVerification
+import Wasp.AppSpec.App.Auth.PasswordReset qualified as AS.Auth.PasswordReset
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
+import Wasp.AppSpec.App.Wasp qualified as AS.Wasp
+import Wasp.AppSpec.Core.Decl qualified as AS.Decl
+import Wasp.AppSpec.Core.Ref qualified as AS.Core.Ref
+import Wasp.AppSpec.Entity qualified as AS.Entity
+import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
+import Wasp.AppSpec.Job qualified as AS.Job
+import Wasp.AppSpec.Page qualified as AS.Page
+import Wasp.AppSpec.Query qualified as AS.Query
+import Wasp.AppSpec.Route qualified as AS.Route
+import Wasp.AppSpec.Valid qualified as ASV
+import Wasp.Project.BuildType qualified as BuildType
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Valid qualified as Valid
+import Wasp.Version qualified as WV
 
 spec_AppSpecValid :: Spec
 spec_AppSpecValid = do
@@ -300,13 +299,13 @@ spec_AppSpecValid = do
                       Psl.WithCtx.empty
                         <$> [ Psl.Model.ElementField $
                                 Psl.Model.Field
-                                  { Psl.Model._name = "id",
+                                  { Psl.Model.name = "id",
                                     Psl.Model._type = Psl.Model.String,
-                                    Psl.Model._typeModifiers = [],
-                                    Psl.Model._attrs =
+                                    Psl.Model.typeModifiers = [],
+                                    Psl.Model.attrs =
                                       [ Psl.Attribute.Attribute
-                                          { Psl.Attribute._attrName = "id",
-                                            Psl.Attribute._attrArgs = []
+                                          { Psl.Attribute.attrName = "id",
+                                            Psl.Attribute.attrArgs = []
                                           }
                                       ]
                                   }
@@ -372,7 +371,7 @@ spec_AppSpecValid = do
                                     AS.Auth.onBeforeLogin = Nothing,
                                     AS.Auth.onAfterLogin = Nothing
                                   },
-                            AS.App.emailSender = emailSender
+                            AS.App.emailSender
                           },
                       AS.Decl.makeDecl
                         $ AS.Entity.makeEntity
@@ -432,9 +431,6 @@ spec_AppSpecValid = do
       -- Using a different path not to trigger duplicate route errors
       let apiNamespaceDecl2 = makeBasicApiNamespaceDecl "testApiNamespace" "/different/path"
 
-      -- Crud
-      let crudDecl = makeBasicCrudDecl "testCrud" "TestEntity"
-
       -- Entity
       let entityDecl = makeBasicEntityDecl "TestEntity"
 
@@ -451,7 +447,6 @@ spec_AppSpecValid = do
       testDuplicateDecls [basicAppDecl, queryDecl, queryDecl] "query" "There are duplicate query declarations with name 'testQuery'."
       testDuplicateDecls [basicAppDecl, apiDecl1, apiDecl2] "api" "There are duplicate api declarations with name 'testApi'."
       testDuplicateDecls [basicAppDecl, apiNamespaceDecl1, apiNamespaceDecl2] "apiNamespace" "There are duplicate apiNamespace declarations with name 'testApiNamespace'."
-      testDuplicateDecls [basicAppDecl, crudDecl, crudDecl, entityDecl] "crud" "There are duplicate crud declarations with name 'testCrud'."
       testDuplicateDecls [basicAppDecl, entityDecl, entityDecl] "entity" "There are duplicate entity declarations with name 'TestEntity'."
       testDuplicateDecls [basicAppDecl, jobDecl, jobDecl] "job" "There are duplicate job declarations with name 'testJob'."
 
@@ -459,7 +454,7 @@ spec_AppSpecValid = do
       let makeActionDeclWithEntities name entityNames =
             AS.Decl.makeDecl
               AS.Action.Action
-                { AS.Action.name = name,
+                { AS.Action.name,
                   AS.Action.auth = Nothing,
                   AS.Action.entities = Just $ AS.Core.Ref.Ref <$> entityNames,
                   AS.Action.fn = dummyExtImport
@@ -467,7 +462,7 @@ spec_AppSpecValid = do
       let makeQueryDeclWithEntities name entityNames =
             AS.Decl.makeDecl
               AS.Query.Query
-                { AS.Query.name = name,
+                { AS.Query.name,
                   AS.Query.auth = Nothing,
                   AS.Query.entities = Just $ AS.Core.Ref.Ref <$> entityNames,
                   AS.Query.fn = dummyExtImport
@@ -505,7 +500,7 @@ spec_AppSpecValid = do
       let makePrerenderRouteDecl name pageName routePath prerenderVal =
             AS.Decl.makeDecl
               AS.Route.Route
-                { AS.Route.name = name,
+                { AS.Route.name,
                   AS.Route.to = AS.Core.Ref.Ref pageName,
                   AS.Route.path = routePath,
                   AS.Route.lazy = Nothing,
@@ -515,7 +510,7 @@ spec_AppSpecValid = do
       let makePageDeclWithAuth name authReq =
             AS.Decl.makeDecl
               AS.Page.Page
-                { AS.Page.name = name,
+                { AS.Page.name,
                   AS.Page.component = dummyExtImport,
                   AS.Page.authRequired = authReq
                 }
@@ -617,18 +612,18 @@ spec_AppSpecValid = do
   where
     makeIdField name typ =
       Psl.Model.Field
-        { Psl.Model._name = name,
+        { Psl.Model.name,
           Psl.Model._type = typ,
-          Psl.Model._typeModifiers =
+          Psl.Model.typeModifiers =
             [],
-          Psl.Model._attrs =
+          Psl.Model.attrs =
             [ Psl.Attribute.Attribute
-                { Psl.Attribute._attrName = "id",
-                  Psl.Attribute._attrArgs = []
+                { Psl.Attribute.attrName = "id",
+                  Psl.Attribute.attrArgs = []
                 },
               Psl.Attribute.Attribute
-                { Psl.Attribute._attrName = "default",
-                  Psl.Attribute._attrArgs =
+                { Psl.Attribute.attrName = "default",
+                  Psl.Attribute.attrArgs =
                     [ Psl.Argument.ArgUnnamed (Psl.Argument.FuncExpr "autoincrement" [])
                     ]
                 }
@@ -682,19 +677,19 @@ spec_AppSpecValid = do
     makeBasicPageDecl name =
       AS.Decl.makeDecl
         AS.Page.Page
-          { AS.Page.name = name,
+          { AS.Page.name,
             AS.Page.component = dummyExtImport,
             AS.Page.authRequired = Nothing
           }
 
     makeBasicRouteDecl name pageName =
       AS.Decl.makeDecl
-        AS.Route.Route {AS.Route.name = name, AS.Route.to = AS.Core.Ref.Ref pageName, AS.Route.path = "/test", AS.Route.lazy = Nothing, AS.Route.prerender = []}
+        AS.Route.Route {AS.Route.name, AS.Route.to = AS.Core.Ref.Ref pageName, AS.Route.path = "/test", AS.Route.lazy = Nothing, AS.Route.prerender = []}
 
     makeBasicActionDecl name =
       AS.Decl.makeDecl
         AS.Action.Action
-          { AS.Action.name = name,
+          { AS.Action.name,
             AS.Action.auth = Nothing,
             AS.Action.entities = Nothing,
             AS.Action.fn = dummyExtImport
@@ -703,7 +698,7 @@ spec_AppSpecValid = do
     makeBasicQueryDecl name =
       AS.Decl.makeDecl
         AS.Query.Query
-          { AS.Query.name = name,
+          { AS.Query.name,
             AS.Query.auth = Nothing,
             AS.Query.entities = Nothing,
             AS.Query.fn = dummyExtImport
@@ -712,7 +707,7 @@ spec_AppSpecValid = do
     makeBasicApiDecl name route =
       AS.Decl.makeDecl
         AS.Api.Api
-          { AS.Api.name = name,
+          { AS.Api.name,
             AS.Api.fn = dummyExtImport,
             AS.Api.middlewareConfigFn = Nothing,
             AS.Api.entities = Nothing,
@@ -723,31 +718,9 @@ spec_AppSpecValid = do
     makeBasicApiNamespaceDecl name path =
       AS.Decl.makeDecl
         AS.ApiNamespace.ApiNamespace
-          { AS.ApiNamespace.name = name,
+          { AS.ApiNamespace.name,
             AS.ApiNamespace.middlewareConfigFn = dummyExtImport,
-            AS.ApiNamespace.path = path
-          }
-
-    makeBasicCrudDecl name entityName =
-      AS.Decl.makeDecl
-        AS.Crud.Crud
-          { AS.Crud.name = name,
-            -- CRUD references testEntity, which is defined below,
-            -- it needs to be included in the test declarations.
-            AS.Crud.entity = AS.Core.Ref.Ref entityName,
-            AS.Crud.operations =
-              AS.Crud.CrudOperations
-                { AS.Crud.get =
-                    Just $
-                      AS.Crud.CrudOperationOptions
-                        { AS.Crud.isPublic = Nothing,
-                          AS.Crud.overrideFn = Nothing
-                        },
-                  AS.Crud.getAll = Nothing,
-                  AS.Crud.create = Nothing,
-                  AS.Crud.update = Nothing,
-                  AS.Crud.delete = Nothing
-                }
+            AS.ApiNamespace.path
           }
 
     makeBasicEntityDecl name =
@@ -757,7 +730,7 @@ spec_AppSpecValid = do
     makeBasicJobDecl name =
       AS.Decl.makeDecl
         AS.Job.Job
-          { AS.Job.name = name,
+          { AS.Job.name,
             AS.Job.executor = AS.Job.PgBoss,
             AS.Job.perform =
               AS.Job.Perform

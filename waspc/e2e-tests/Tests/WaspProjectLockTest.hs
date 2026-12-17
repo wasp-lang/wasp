@@ -1,7 +1,7 @@
 module Tests.WaspProjectLockTest (waspProjectLockTest) where
 
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.Char8 as BLC
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.Char8 qualified as BLC
 import ShellCommands
   ( ShellCommand,
     ShellCommandBuilder,
@@ -63,7 +63,7 @@ waspProjectLockTest =
         ),
       TestCase
         "db-command-runs-alongside-watcher-only-while-generated-app-is-up-to-date"
-        -- We can't run a real watcher (e.g. `wasp start`) here, so we fake one:
+        -- We can't run a real watcher (e.g. `wasp dev`) here, so we fake one:
         -- we hold the lock with a stalled `wasp install` (see the first test
         -- case), and then rewrite the lock file on its behalf, to go through
         -- the statuses a watcher reports.

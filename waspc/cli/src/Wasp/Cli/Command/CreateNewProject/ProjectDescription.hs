@@ -27,25 +27,27 @@ import Wasp.Cli.Command.CreateNewProject.Common (TemplateOutputDir, throwProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates
   ( StarterTemplate,
     findTemplateByString,
-    waspProjectDirFromTemplateOutputDir,
+    getWaspProjectDirFromTemplateOutputDir,
   )
 import Wasp.Cli.Console.Prompter (Prompter)
-import qualified Wasp.Cli.Console.Prompter as Prompter
+import Wasp.Cli.Console.Prompter qualified as Prompter
 import Wasp.Cli.FileSystem (getAbsPathToDirInCwd)
 import Wasp.Cli.Util.Parser (requirePrompter)
+import Wasp.Node.PackageManager (PackageManager)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Util (indent, kebabToCamelCase, whenM)
 
 data NewProjectDescription = NewProjectDescription
-  { _projectName :: NewProjectName,
-    _appName :: NewProjectAppName,
-    _template :: StarterTemplate,
-    _absTemplateOutputDir :: Path' Abs (Dir TemplateOutputDir)
+  { projectName :: NewProjectName,
+    appName :: NewProjectAppName,
+    template :: StarterTemplate,
+    absTemplateOutputDir :: Path' Abs (Dir TemplateOutputDir),
+    packageManager :: PackageManager
   }
 
 getAbsWaspProjectDir :: NewProjectDescription -> Path' Abs (Dir WaspProjectDir)
-getAbsWaspProjectDir (NewProjectDescription {_absTemplateOutputDir = absTemplateOutputDir, _template = template}) =
-  absTemplateOutputDir </> waspProjectDirFromTemplateOutputDir template
+getAbsWaspProjectDir (NewProjectDescription {absTemplateOutputDir, template}) =
+  absTemplateOutputDir </> getWaspProjectDirFromTemplateOutputDir template
 
 newtype NewProjectName = NewProjectName String
 
@@ -72,14 +74,12 @@ instance Show NewProjectAppName where
     - Project name is required.
     - Template name is required, we ask the user to choose from available templates.
 -}
-obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> Command NewProjectDescription
-obtainNewProjectDescription NewProjectArgs {_projectName = projectNameArg, _templateName = templateNameArg} starterTemplates = do
-  (projectName, appName, template) <- case projectNameArg of
-    Just projectName -> obtainArgumentsFromCliCall projectName
-    Nothing -> obtainArgumentsInteractively
+obtainNewProjectDescription :: NewProjectArgs -> [StarterTemplate] -> PackageManager -> Command NewProjectDescription
+obtainNewProjectDescription NewProjectArgs {projectName = projectNameArg, templateName = templateNameArg} starterTemplates packageManager = do
+  (projectName, appName, template) <- maybe obtainArgumentsInteractively obtainArgumentsFromCliCall projectNameArg
 
   absTemplateOutputDir <- obtainAvailableTemplateOutputDirPath projectName
-  return $ mkNewProjectDescription projectName appName absTemplateOutputDir template
+  return $ mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager
   where
     obtainArgumentsFromCliCall projectName = do
       appName <- either throwProjectCreationError pure $ parseWaspProjectNameIntoAppName projectName
@@ -156,11 +156,12 @@ obtainAvailableTemplateOutputDirPath projectName = do
           ++ projectDirName
           ++ "` already exists. Choose a different name or delete the directory first."
 
-mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> NewProjectDescription
-mkNewProjectDescription projectName appName absTemplateOutputDir template =
+mkNewProjectDescription :: String -> NewProjectAppName -> Path' Abs (Dir TemplateOutputDir) -> StarterTemplate -> PackageManager -> NewProjectDescription
+mkNewProjectDescription projectName appName absTemplateOutputDir template packageManager =
   NewProjectDescription
-    { _projectName = NewProjectName projectName,
-      _appName = appName,
-      _template = template,
-      _absTemplateOutputDir = absTemplateOutputDir
+    { projectName = NewProjectName projectName,
+      appName,
+      template,
+      absTemplateOutputDir,
+      packageManager
     }

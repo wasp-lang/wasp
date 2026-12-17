@@ -1,5 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 module ShellCommands
   ( ShellCommand,
@@ -30,7 +29,7 @@ module ShellCommands
     waspCliDbMigrateDev,
     waspCliBuild,
     waspCliBuildStart,
-    waspCliStart,
+    waspCliDev,
     waspCliClean,
     waspCliStudio,
     waspCliDbStudio,
@@ -47,6 +46,8 @@ module ShellCommands
     assertCommandFailsWith,
     skipIfDockerDisabled,
     reportedDevDbVolumeName,
+    reportedDevDbContainerId,
+    waitUntilReportedDevDbIsReady,
     waitUntilReportedDevDbContainerIsRemoved,
     removeReportedDevDbVolume,
     createSeedFile,
@@ -64,10 +65,10 @@ module ShellCommands
 where
 
 import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
-import qualified Data.ByteString.Base64 as B64
-import qualified Data.ByteString.Char8 as C8
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as T
+import Data.ByteString.Base64 qualified as B64
+import Data.ByteString.Char8 qualified as C8
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
 import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, (</>))
 import System.FilePath (joinPath)
@@ -75,10 +76,10 @@ import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTempl
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
+import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
--- TODO: In future, find a good way to test `wasp-cli start`.
+-- TODO: In future, find a good way to test `wasp-cli dev`.
 
 type ShellCommand = String
 
@@ -192,8 +193,8 @@ data WaspProjectContext = WaspProjectContext
 waspCliCompile :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliCompile = return "$WASP_CLI_CMD compile"
 
-waspCliStart :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliStart = return "$WASP_CLI_CMD start"
+waspCliDev :: ShellCommandBuilder WaspProjectContext ShellCommand
+waspCliDev = return "$WASP_CLI_CMD dev"
 
 waspCliBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliBuild = return "$WASP_CLI_CMD build"
@@ -356,6 +357,21 @@ skipDockerEnvVarName = "WASP_E2E_TESTS_SKIP_DOCKER"
 reportedDevDbVolumeName :: FilePath -> String
 reportedDevDbVolumeName outputFile =
   "$(grep -o -m 1 '" ++ Dev.Postgres.waspDevDbDockerVolumePrefix ++ "[^ ]*' " ++ outputFile ++ ")"
+
+-- | Shell substitution for the ID of the running container that uses the dev
+-- database volume Wasp printed to the given file.
+reportedDevDbContainerId :: FilePath -> String
+reportedDevDbContainerId outputFile =
+  "\"$(docker ps -q --filter volume=" ++ reportedDevDbVolumeName outputFile ++ ")\""
+
+-- | Waits until Wasp reports in the given file that the dev database is ready,
+-- and fails if it doesn't after 180 seconds.
+waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
+waitUntilReportedDevDbIsReady outputFile =
+  waitUntil
+    180
+    ("grep -q 'PostgreSQL dev database is ready' " ++ outputFile)
+    "The dev database didn't report that it's ready."
 
 -- | Waits until no container uses the dev database volume Wasp printed to the
 -- given file, and fails with the given message if one still does after 30

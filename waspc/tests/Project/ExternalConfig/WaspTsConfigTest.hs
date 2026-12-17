@@ -2,7 +2,7 @@ module Project.ExternalConfig.WaspTsConfigTest (spec_WaspTsConfig) where
 
 import Data.List (isInfixOf)
 import Test.Hspec
-import qualified Wasp.ExternalConfig.TsConfig as T
+import Wasp.ExternalConfig.TsConfig qualified as T
 import Wasp.Project.ExternalConfig.TsConfig (validateTsConfig)
 import Wasp.Project.ExternalConfig.WaspTsConfig (waspTsConfigValidator)
 
@@ -91,5 +91,6 @@ validCompilerOptions =
       T.paths = Nothing,
       T.allowJs = Just True,
       T.outDir = Nothing,
-      T.noEmit = Just True
+      T.noEmit = Just True,
+      T.noCheck = Nothing
     }

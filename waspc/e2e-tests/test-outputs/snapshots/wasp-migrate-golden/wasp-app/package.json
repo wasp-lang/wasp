@@ -9,7 +9,7 @@
   "dependencies": {
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
-    "react-router": "^8.0.1"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
@@ -19,6 +19,11 @@
     "prisma": "6.19.3",
     "typescript": "6.0.3",
     "vite": "^8.4.0"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "npm"
+    }
   },
   "name": "wasp-app",
   "type": "module",

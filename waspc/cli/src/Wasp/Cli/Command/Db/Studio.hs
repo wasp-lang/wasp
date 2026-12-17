@@ -6,23 +6,23 @@ module Wasp.Cli.Command.Db.Studio
 where
 
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath ((</>))
 import Wasp.Cli.Command (Command, getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
 import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.Command.Require.ValidNodeAndNpm (ValidNodeAndNpm (ValidNodeAndNpm))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, withDevDbOptions)
 import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Generator.DbGenerator.Jobs (runStudio)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
-import qualified Wasp.Job as Job
-import qualified Wasp.Message as Msg
+import Wasp.Job qualified as Job
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
 newtype StudioArgs = StudioArgs
@@ -39,7 +39,7 @@ studioArgsParser =
 studio :: (StudioArgs, DevDbOptions) -> Command ()
 studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndNpm <- require
+  ValidNodeAndProjectPackageManager <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   studioPort <-

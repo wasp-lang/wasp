@@ -1,5 +1,3 @@
-{-# LANGUAGE TupleSections #-}
-
 module Wasp.Generator.WriteFileDrafts
   ( ChangedGeneratedAppPath,
     synchronizeFileDraftsWithDisk,
@@ -11,15 +9,15 @@ where
 
 import Control.Arrow (Arrow (first))
 import Control.Monad (unless)
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Encode.Pretty as AesonPretty
-import qualified Data.ByteString.Lazy as BSL
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Encode.Pretty qualified as AesonPretty
+import Data.ByteString.Lazy qualified as BSL
 import Data.Either (lefts, rights)
-import qualified Data.HashMap.Strict as Map
-import qualified Data.HashSet as Set
+import Data.HashMap.Strict qualified as Map
+import Data.HashSet qualified as Set
 import Data.List (sortBy)
 import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (removeDirectoryRecursive, removeFile)
 import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (catch, throwIO)

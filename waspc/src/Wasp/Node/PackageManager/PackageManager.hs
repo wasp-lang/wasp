@@ -4,10 +4,10 @@ module Wasp.Node.PackageManager.PackageManager
     packageManagersByDetectionPriority,
     defaultPackageManager,
     supportedPackageManagers,
-    parsePackageManagerName,
+    parsePackageManagerExecutableName,
     npmPackageManager,
     pnpmPackageManager,
-    yarnPackageManager,
+    yarnBerryPackageManager,
     bunPackageManager,
   )
 where
@@ -23,6 +23,7 @@ data ProjectRootDir
 -- | Wasp detects a package manager by the files listed here.
 data PackageManager = PackageManager
   { name :: String,
+    executableName :: String,
     lockfiles :: [Path' (Rel ProjectRootDir) File'],
     configFiles :: [Path' (Rel ProjectRootDir) File'],
     installMetadataFiles :: [Path' (Rel ProjectRootDir) File']
@@ -33,7 +34,7 @@ data PackageManager = PackageManager
 packageManagersByDetectionPriority :: [PackageManager]
 packageManagersByDetectionPriority =
   [ pnpmPackageManager,
-    yarnPackageManager,
+    yarnBerryPackageManager,
     bunPackageManager,
     npmPackageManager
   ]
@@ -45,9 +46,9 @@ defaultPackageManager = npmPackageManager
 supportedPackageManagers :: [PackageManager]
 supportedPackageManagers = [npmPackageManager]
 
-parsePackageManagerName :: String -> Maybe PackageManager
-parsePackageManagerName packageManagerName =
-  find ((== packageManagerName) . (.name)) packageManagersByDetectionPriority
+parsePackageManagerExecutableName :: String -> Maybe PackageManager
+parsePackageManagerExecutableName packageManagerExecutableName =
+  find ((== packageManagerExecutableName) . (.executableName)) packageManagersByDetectionPriority
 
 {- HLINT ignore npmPackageManager "Avoid npm and npx" -}
 
@@ -55,6 +56,7 @@ npmPackageManager :: PackageManager
 npmPackageManager =
   PackageManager
     { name = "npm",
+      executableName = "npm",
       lockfiles = [[relfile|package-lock.json|], [relfile|npm-shrinkwrap.json|]],
       configFiles = [],
       installMetadataFiles = [[relfile|node_modules/.package-lock.json|]]
@@ -64,15 +66,20 @@ pnpmPackageManager :: PackageManager
 pnpmPackageManager =
   PackageManager
     { name = "pnpm",
+      executableName = "pnpm",
       lockfiles = [[relfile|pnpm-lock.yaml|]],
       configFiles = [[relfile|pnpm-workspace.yaml|]],
       installMetadataFiles = [[relfile|node_modules/.modules.yaml|]]
     }
 
-yarnPackageManager :: PackageManager
-yarnPackageManager =
+-- | Currently, we only support Yarn Berry (Yarn 2 and later).
+-- Yarn Classic (Yarn 1) goes by the same name and lockfile,
+-- so sometimes Wasp can mistake it for Yarn Berry.
+yarnBerryPackageManager :: PackageManager
+yarnBerryPackageManager =
   PackageManager
-    { name = "yarn",
+    { name = "Yarn Berry",
+      executableName = "yarn",
       lockfiles = [[relfile|yarn.lock|]],
       configFiles = [[relfile|.yarnrc.yml|]],
       installMetadataFiles =
@@ -85,7 +92,8 @@ yarnPackageManager =
 bunPackageManager :: PackageManager
 bunPackageManager =
   PackageManager
-    { name = "bun",
+    { name = "Bun",
+      executableName = "bun",
       lockfiles = [[relfile|bun.lock|], [relfile|bun.lockb|]],
       configFiles = [],
       installMetadataFiles = []

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every framework grew faster than the average project in 2026</title>
+<meta name="claude:search" content="An interactive line chart of npm, Packagist and RubyGems download growth for eleven web frameworks from November 2025 to November 2026, drawn against each registry's overall growth. Hover or tap a line to highlight it and read its numbers, and switch to a view that divides each framework by its registry's growth. Colour-coded lines with direct labels on white, in a bold monospace style.">
+<meta name="color-scheme" content="light">
+<style>
+:root{--paper:#fff;--ink:#111;--yel:#f5c842;--stip:#727272;--kick:#8a867e;--muted:#a8a49c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 16px 32px}
+.kicker{font-weight:700;color:var(--kick);letter-spacing:.12em;font-size:clamp(16px,2.6vw,26px);line-height:1.25;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 6px}
+.bar button{font:inherit;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:8px 12px;cursor:pointer;min-height:44px}
+.bar button[aria-pressed=true]{background:var(--yel)}
+.chart{position:relative}
+svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;background:var(--paper);border:3px solid var(--ink);padding:8px 10px;font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1.5;white-space:nowrap;display:none}
+.tip b{font-weight:800;font-size:14px;letter-spacing:.08em}
+.src{font-weight:500;color:var(--kick);font-size:13px;letter-spacing:0;line-height:1.5;margin-top:10px;text-transform:none}
+details{margin-top:10px;font-weight:700;font-size:12px;letter-spacing:.04em}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+table{border-collapse:collapse;margin-top:8px}td,th{border:2px solid var(--ink);padding:4px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.lab{cursor:pointer}
+.chips{flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{font:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:6px 10px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--yel)}
+.note{font-weight:700;font-size:13px;letter-spacing:.04em;line-height:1.5;margin:6px 0 0}
+.readout{font-weight:800;font-size:15px;letter-spacing:.06em;margin:10px 0 4px}
+</style></head>
+<body><div class="wrap">
+<p class="kicker">Every framework grew faster than the average project in&nbsp;2026</p>
+<div class="bar" role="group" aria-label="View">
+  <button type="button" id="mRaw" aria-pressed="true">Growth since Nov 2025</button>
+  <button type="button" id="mRel" aria-pressed="false">Compared with its registry</button>
+</div>
+<p class="note" id="how"></p>
+<p class="readout" id="readout" aria-live="polite"></p>
+<div class="chart" id="chart">
+<svg id="svg" viewBox="0 0 2048 1060" role="img" aria-label="Line chart of download growth for eleven web frameworks, Nov 2025 to Nov 2026, log scale. Hover or tap a line or a name to highlight it."></svg>
+<div class="tip" id="tip"></div>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Pick a framework"></div>
+<p class="src">Source: npm, Packagist and RubyGems downloads. Wasp’s first three months are estimates.</p>
+<details><summary>Show the numbers</summary><div id="tbl"></div></details>
+</div>
+<script>
+const D = {"months": ["NOV 2025", "DEC 2025", "JAN 2026", "FEB 2026", "MAR 2026", "APR 2026", "MAY 2026", "JUN 2026", "JUL 2026", "AUG 2026", "SEP 2026", "OCT 2026", "NOV 2026"], "series": [{"id": "tanstack", "name": "TANSTACK START", "reg": "npm", "v": [1.0, 1.274, 1.816, 2.6881, 4.2078, 25.4634, 85.404, 117.9528, 125.3525, 120.8838, 124.3844, 88.9997, 94.1915], "est": 0}, {"id": "astro", "name": "ASTRO", "reg": "npm", "v": [1.0, 1.0492, 1.3115, 1.6946, 2.2068, 2.7279, 3.6117, 4.3048, 5.1614, 5.9316, 8.1867, 11.9087, 15.1719], "est": 0}, {"id": "reactrouter", "name": "REACT ROUTER", "reg": "npm", "v": [1.0, 0.9945, 1.2731, 1.6427, 1.9469, 2.4114, 2.5367, 3.1256, 3.3361, 3.8611, 4.9657, 6.2075, 7.8136], "est": 0}, {"id": "sveltekit", "name": "SVELTEKIT", "reg": "npm", "v": [1.0, 1.055, 1.197, 1.5777, 2.4887, 2.7474, 3.0301, 3.2274, 3.4115, 3.8751, 4.7328, 6.2833, 7.5269], "est": 0}, {"id": "adonisjs", "name": "ADONISJS", "reg": "npm", "v": [1.0, 1.096, 1.1521, 1.474, 1.5712, 1.9183, 2.0581, 2.6596, 2.8119, 3.131, 3.9095, 5.4799, 6.587], "est": 0}, {"id": "next", "name": "NEXT.JS", "reg": "npm", "v": [1.0, 1.1132, 1.5156, 2.1422, 2.6217, 2.5984, 2.4995, 2.8168, 3.449, 3.7312, 4.6644, 5.8876, 6.4201], "est": 0}, {"id": "wasp", "name": "WASP", "reg": "npm", "v": [1.0, 0.8509, 0.9009, 0.9108, 0.9484, 1.6869, 1.6033, 2.1788, 3.1416, 4.2237, 4.4492, 6.1163, 5.888], "est": 3}, {"id": "rwsdk", "name": "REDWOODSDK", "reg": "npm", "v": [1.0, 1.1189, 1.4028, 1.532, 1.99, 1.9917, 2.8599, 2.8957, 2.5874, 2.8258, 2.122, 3.759, 5.8518], "est": 0}, {"id": "laravel", "name": "LARAVEL", "reg": "packagist", "v": [1.0, 0.9835, 1.021, 1.1702, 1.258, 1.2858, 1.3075, 1.4986, 1.5917, 1.7279, 2.1029, 2.7101, 3.8237], "est": 0}, {"id": "nuxt", "name": "NUXT", "reg": "npm", "v": [1.0, 1.0873, 1.0359, 1.2577, 1.4587, 1.4126, 1.425, 1.7193, 1.8136, 1.9649, 2.399, 3.0379, 3.4704], "est": 0}, {"id": "rails", "name": "RAILS", "reg": "rubygems", "v": [1.0, 1.0135, 1.0416, 1.1749, 1.4096, 1.3373, 1.2021, 1.2535, 1.2423, 1.3745, 1.4966, 1.7411, 1.7062], "est": 0}], "tides": {"npm": {"name": "NPM TIDE (17 LONG-ESTABLISHED PACKAGES)", "v": [1.0, 0.9331, 1.0313, 1.2337, 1.4342, 1.4276, 1.4676, 1.6403, 1.7061, 1.7473, 2.0864, 2.4227, 2.523]}, "packagist": {"name": "PACKAGIST TIDE (10 PACKAGES NOT TIED TO LARAVEL)", "v": [1.0, 0.9265, 0.98, 1.1533, 1.2088, 1.1963, 1.2258, 1.3902, 1.4225, 1.4376, 1.7425, 2.0884, 2.4179]}, "rubygems": {"name": "RUBYGEMS TIDE (13 GEMS NOT TIED TO RAILS)", "v": [1.0, 0.9307, 0.9739, 1.0846, 1.2396, 1.2234, 1.1936, 1.2444, 1.2596, 1.18, 1.2908, 1.3897, 1.3499]}}};
+const NS = "http://www.w3.org/2000/svg";
+// Line colours: the frameworks the article talks about; the rest stay grey. Checked for colour-blind contrast between neighbouring lines.
+const COL = {tanstack: "#f47230", astro: "#00b894", next: "#257de0", wasp: "#f2a600", laravel: "#ec4647", rails: "#008a17"};
+const colOf = (s, fallback = "#c4c0b8") => COL[s.id] || fallback;
+const NICE = {tanstack: "TanStack Start", reactrouter: "React Router", sveltekit: "SvelteKit", adonisjs: "AdonisJS", next: "Next.js", rwsdk: "RedwoodSDK"};
+const label = s => NICE[s.id] || s.name.charAt(0) + s.name.slice(1).toLowerCase();
+const REG = {npm: "npm", packagist: "Packagist", rubygems: "RubyGems"};
+const svg = document.getElementById("svg"), tip = document.getElementById("tip"), chart = document.getElementById("chart");
+let X0 = 230, X1 = 1500, Y0 = 940, YT = 60, LX = 1560, VW = 2048, VH = 1060, FS = 1, compact = false;
+let tier = "wide", sparse = false, LW = 470, LB = 25, LBON = 27, LSP = "0.08em";
+const chips = document.getElementById("chips"), readout = document.getElementById("readout");
+let mode = "raw", sel = "tanstack", hoverIdx = null;
+const tideOf = s => D.tides[s.reg].v;
+const val = (s, i) => mode === "raw" ? s.v[i] : s.v[i] / tideOf(s)[i];
+const range = () => mode === "raw" ? [0.8, 140] : [0.5, 70];
+const X = i => X0 + 20 + i * (X1 - X0 - 20) / 12;
+function Y(v) { const [lo, hi] = range(); return Y0 - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (Y0 - YT); }
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+function txt(x, y, s, size, attrs, parent) { const t = el("text", Object.assign({x, y, "font-size": size, "font-weight": 800, "letter-spacing": "0.08em", fill: "#111", "font-family": "'JetBrains Mono', monospace"}, attrs || {}), parent); t.textContent = s; return t; }
+const pts = arr => arr.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+const fmt = v => v >= 10 ? Math.round(v) + "x" : v.toFixed(1) + "x";
+
+// Three layouts by container width. "wide" is the landscape chart. Below that the viewBox is
+// sized from the container, so text stays about 13px and the plot is a little taller:
+// "medium" keeps the label column, "compact" (phones) lists the frameworks as chips underneath.
+const PX = 0.62; // CSS px per viewBox unit in the medium and compact layouts
+function geom() {
+  const w = chart.clientWidth || 690;
+  tier = w >= 960 ? "wide" : w >= 600 ? "medium" : "compact";
+  compact = tier === "compact";
+  if (tier === "wide") { X0 = 230; X1 = 1500; Y0 = 940; YT = 60; LX = 1560; VW = 2048; VH = 1060; FS = 1; LW = 470; LB = 25; LBON = 27; LSP = "0.08em"; }
+  else {
+    VW = Math.round(w / PX); FS = 0.85; X0 = 92; YT = 54; LB = 21; LBON = 22; LSP = "0.04em";
+    const plotPx = tier === "medium" ? Math.min(400, Math.max(300, w * 0.5)) : Math.min(400, Math.max(230, w * 0.8));
+    Y0 = YT + Math.round(plotPx / PX); VH = Y0 + 84;
+    if (tier === "medium") {
+      const chars = Math.max(...D.series.map(s => (s.name + "  " + fmt(val(s, 12))).length));
+      LW = Math.ceil(chars * 0.64 * LBON) + 20; LX = VW - LW - 4; X1 = LX - 50;
+    } else { X1 = VW - 64; }
+  }
+  sparse = (X1 - X0) * (tier === "wide" ? w / VW : PX) < 340;
+  svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+}
+function render() {
+  geom();
+  svg.innerHTML = "";
+  const defs = el("defs", {});
+  const p = el("pattern", {id: "stip", width: 17, height: 17, patternUnits: "userSpaceOnUse"}, defs);
+  el("circle", {cx: 8.5, cy: 8.5, r: 1.5, fill: "#727272"}, p);
+  const m = el("marker", {id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto"}, defs);
+  el("path", {d: "M0,0 L10,5 L0,10 z", fill: "#111"}, m);
+  const S = D.series.find(s => s.id === sel);
+  // gap area for the selected series
+  const fp = S.v.map((_, i) => [X(i), Y(val(S, i))]);
+  const base = mode === "raw" ? tideOf(S).map((v, i) => [X(i), Y(v)]) : S.v.map((_, i) => [X(i), Y(1)]);
+  el("polygon", {points: pts(fp.concat(base.slice().reverse())), fill: colOf(S, "#8a867e"), "fill-opacity": 0.16});
+  // axes
+  el("line", {x1: X0, y1: Y0, x2: X1 + 40, y2: Y0, stroke: "#111", "stroke-width": 5, "marker-end": "url(#arr)"});
+  el("line", {x1: X0, y1: Y0, x2: X0, y2: YT - 30, stroke: "#111", "stroke-width": 5, "marker-end": "url(#arr)"});
+  // y ticks
+  const ticks = mode === "raw" ? [1, 2, 5, 10, 20, 50, 100] : [0.5, 1, 2, 5, 10, 20, 50];
+  ticks.forEach(t => { const y = Y(t); el("line", {x1: X0 - 14, y1: y, x2: X0, y2: y, stroke: "#111", "stroke-width": 4}); txt(X0 - 24, y + 9 * FS, t + "x", 26 * FS, {"text-anchor": "end", "font-weight": 700, "letter-spacing": "0.02em"}); });
+  if (mode === "rel") el("line", {x1: X0, y1: Y(1), x2: X1, y2: Y(1), stroke: "#111", "stroke-width": 4});
+  // x labels
+  (sparse ? [0, 6, 12] : [0, 3, 6, 9, 12]).forEach(i => txt(X(i), Y0 + 50 * FS, D.months[i], 26 * FS, {"text-anchor": "middle", "font-weight": 700, "letter-spacing": "0.04em"}));
+  // tide (raw mode): the selected series' registry
+  if (mode === "raw") {
+    const T = tideOf(S);
+    el("polyline", {points: pts(T.map((v, i) => [X(i), Y(v)])), fill: "none", stroke: "#a8a49c", "stroke-width": 4, "stroke-dasharray": "12 9"});
+  }
+  // muted lines
+  D.series.slice().sort((a, b) => !!COL[a.id] - !!COL[b.id]).forEach(s => { if (s.id === sel) return;
+    el("polyline", {points: pts(s.v.map((_, i) => [X(i), Y(val(s, i))])), fill: "none", stroke: colOf(s), "stroke-width": COL[s.id] ? 4 : 3, "stroke-linejoin": "round"}); });
+  // selected line (Wasp: estimated months dotted)
+  const est = S.est;
+  el("polyline", {points: pts(fp), fill: "none", stroke: "#fff", "stroke-width": 13, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  if (est) el("polyline", {points: pts(fp.slice(0, est + 1)), fill: "none", stroke: colOf(S, "#111"), "stroke-width": 4, "stroke-dasharray": "3 10", "stroke-linecap": "round"});
+  el("polyline", {points: pts(fp.slice(est)), fill: "none", stroke: colOf(S, "#111"), "stroke-width": 7, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  const [ex, ey] = fp[12];
+  el("rect", {x: ex - 14, y: ey - 14, width: 28, height: 28, fill: colOf(S, "#f5c842"), stroke: "#111", "stroke-width": 4});
+  // invisible hit lines
+  D.series.forEach(s => { const hl = el("polyline", {points: pts(s.v.map((_, i) => [X(i), Y(val(s, i))])), fill: "none", stroke: "transparent", "stroke-width": 26, style: "cursor:pointer"});
+    hl.addEventListener("mouseenter", () => { sel = s.id; render(); }); hl.addEventListener("click", () => { sel = s.id; render(); }); });
+  // end labels, spread apart (desktop); chips (phone)
+  if (!compact) {
+  const labs = D.series.map(s => ({s, y: Y(val(s, 12)), v: val(s, 12)})).sort((a, b) => a.y - b.y);
+  const gap = tier === "wide" ? 34 : 30; for (let k = 1; k < labs.length; k++) labs[k].ly = Math.max(labs[k].y, (labs[k - 1].ly ?? labs[k - 1].y) + gap);
+  labs[0].ly = labs[0].ly ?? labs[0].y; labs.forEach(l => { if (l.ly === undefined) l.ly = l.y; });
+  const over = labs[labs.length - 1].ly - (Y0 - 4); if (over > 0) labs.forEach(l => l.ly -= over);
+  for (let k = labs.length - 2; k >= 0; k--) labs[k].ly = Math.min(labs[k].ly, labs[k + 1].ly - gap);
+  labs.forEach(l => { const on = l.s.id === sel;
+    el("polyline", {points: `${X(12) + 18},${l.y} ${LX - 14},${l.ly} ${LX - 4},${l.ly}`, fill: "none", stroke: COL[l.s.id] || (on ? "#111" : "#a8a49c"), "stroke-width": COL[l.s.id] ? 4 : 2});
+    const g = el("g", {class: "lab", tabindex: 0, role: "button", "aria-label": l.s.name + " " + fmt(l.v)});
+    el("rect", {x: LX, y: l.ly - 16, width: LW, height: 32, fill: on ? "#ebe7de" : "transparent"}, g);
+    txt(LX + 8, l.ly + (tier === "wide" ? 9 : 7.5), l.s.name + "  " + fmt(l.v), on ? LBON : LB, {fill: "#111", "font-weight": on ? 800 : 700, "letter-spacing": LSP}, g);
+    const pick = () => { sel = l.s.id; render(); };
+    g.addEventListener("mouseenter", pick); g.addEventListener("click", pick); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    if (on) { const bb = g.querySelector("text").getBBox(); const rr = g.querySelector("rect"); rr.setAttribute("x", bb.x - 8); rr.setAttribute("width", bb.width + 16); } });
+  }
+  chips.style.display = compact ? "flex" : "none"; readout.style.display = compact ? "block" : "none";
+  if (compact) {
+    chips.innerHTML = "";
+    D.series.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.textContent = s.name + " " + fmt(val(s, 12));
+      b.setAttribute("aria-pressed", s.id === sel); if (COL[s.id]) b.style.boxShadow = "inset 10px 0 0 " + COL[s.id]; b.onclick = () => { sel = s.id; render(); }; chips.appendChild(b); });
+    const T = tideOf(S)[12];
+    readout.textContent = `${S.name}: ${fmt(S.v[12])} since Nov 2025 · ${fmt(S.v[12] / T)} the rest of ${REG[S.reg]}`;
+  }
+  // hover column
+  const hit = el("rect", {x: X0, y: YT, width: X1 - X0, height: Y0 - YT, fill: "transparent"});
+  svg.insertBefore(hit, svg.querySelector("polyline"));
+  if (hoverIdx !== null) el("line", {x1: X(hoverIdx), y1: YT, x2: X(hoverIdx), y2: Y0, stroke: "#111", "stroke-width": 2, "stroke-dasharray": "4 6"});
+  document.getElementById("how").textContent = mode === "raw"
+    ? "Shaded gap shows how far the framework outgrew the rest of its registry"
+    : "Each framework's growth divided by the growth of the rest of its registry";
+}
+function showTip(evt) {
+  const r = svg.getBoundingClientRect(), sx = VW / r.width;
+  const vx = (evt.clientX - r.left) * sx;
+  if (vx < X0 || vx > X1 + 20) { tip.style.display = "none"; if (hoverIdx !== null) { hoverIdx = null; render(); } return; }
+  const i = Math.max(0, Math.min(12, Math.round((vx - X0 - 20) / ((X1 - X0 - 20) / 12))));
+  if (i !== hoverIdx) { hoverIdx = i; render(); }
+  const S = D.series.find(s => s.id === sel), T = tideOf(S)[i];
+  tip.innerHTML = `<b>${S.name}</b><br>${D.months[i]}${S.est && i < S.est ? " (estimated)" : ""}<br>${fmt(S.v[i])} its Nov 2025 level<br>rest of ${REG[S.reg]}: ${fmt(T)}<br>compared with it: ${fmt(S.v[i] / T)}`;
+  tip.style.display = "block";
+  const cr = chart.getBoundingClientRect(); let left = evt.clientX - cr.left + 16;
+  if (left + tip.offsetWidth > cr.width || evt.clientX - cr.left > cr.width * 0.5) left = evt.clientX - cr.left - tip.offsetWidth - 16;
+  if (left < 0) left = 4;
+  tip.style.left = left + "px"; tip.style.top = Math.max(0, evt.clientY - cr.top - tip.offsetHeight - 12) + "px";
+}
+svg.addEventListener("mousemove", showTip);
+svg.addEventListener("mouseleave", () => { tip.style.display = "none"; hoverIdx = null; render(); });
+svg.addEventListener("click", e => { if (e.target.tagName === "rect" && e.target.getAttribute("fill") === "transparent") showTip(e); });
+function setMode(m) { mode = m; document.getElementById("mRaw").setAttribute("aria-pressed", m === "raw"); document.getElementById("mRel").setAttribute("aria-pressed", m === "rel"); render(); }
+document.getElementById("mRaw").onclick = () => setMode("raw");
+document.getElementById("mRel").onclick = () => setMode("rel");
+// numbers table
+(() => { let h = "<table><tr><th>Framework</th><th>Registry</th><th>Growth</th><th>Rest of registry</th><th>Compared</th></tr>";
+  D.series.forEach(s => { const t = tideOf(s)[12]; h += `<tr><td>${s.name}</td><td>${s.reg}</td><td>${fmt(s.v[12])}</td><td>${fmt(t)}</td><td>${fmt(s.v[12] / t)}</td></tr>`; });
+  document.getElementById("tbl").innerHTML = h + "</table>"; })();
+render();
+window.addEventListener("resize", () => { tip.style.display = "none"; render(); });
+</script>
+</body></html>

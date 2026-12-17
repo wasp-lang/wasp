@@ -32,7 +32,7 @@ Enabling GitHub Authentication comes down to a series of steps:
 1. Enabling GitHub authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a GitHub OAuth app.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -100,7 +100,7 @@ To use GitHub as an authentication method, you'll first need to create a GitHub 
 
    ![GitHub App Screenshot 3](/img/docs/features/auth/social-auth/github/github-app-3.png)
 
-5. Finally, we can click **Generate a new client secret** button and then copy both **Client ID** and **Client secret**.
+5. Finally, we can click the **Generate a new client secret** button and then copy both **Client ID** and **Client secret**.
 
    ![GitHub App Screenshot 4](/img/docs/features/auth/social-auth/github/github-app-4.png)
 
@@ -143,7 +143,7 @@ Yay, we've successfully set up GitHub Auth! 🎉
 
 ![GitHub Auth](/img/docs/features/auth/social-auth/github/github.png)
 
-Running `wasp db migrate-dev` and `wasp start` should now give you a working app with authentication.
+Running `wasp db migrate-dev` and `wasp dev` should now give you a working app with authentication.
 To see how to protect specific pages (i.e., hide them from non-authenticated users), read the docs on [using auth](../overview).
 
 ## Default Behaviour
@@ -188,7 +188,7 @@ This is because we combine the data from the `/user` and `/user/emails` endpoint
 
 :::
 
-The data we receive from GitHub on the `/user` endpoint looks something this:
+The data we receive from GitHub on the `/user` endpoint looks something like this:
 
 ```json
 {
@@ -217,7 +217,7 @@ And the data from the `/user/emails` endpoint looks something like this:
 The fields you receive will depend on the scopes you requested. By default we don't specify any scopes. If you want to get the emails, you need to specify the `user` or `user:email` scope in the `configFn` function.
 
 <small>
-  For an up to date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
+  For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
 </small>
 
 ### Using the Data Received From GitHub

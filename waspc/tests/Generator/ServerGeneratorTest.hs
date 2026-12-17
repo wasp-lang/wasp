@@ -1,14 +1,14 @@
 module Generator.ServerGeneratorTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Fixtures.AppSpec (basicAppSpec)
 import Test.Hspec
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd))
-import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft (_content))
+import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft (content))
 import Wasp.Generator.Monad (runGenerator)
 import Wasp.Generator.ServerGenerator (genDotEnv)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 
 spec_genDotEnv :: Spec
 spec_genDotEnv = do
@@ -28,5 +28,5 @@ spec_genDotEnv = do
   where
     genDotEnvContent :: AS.AppSpec -> Maybe T.Text
     genDotEnvContent spec = case runGenerator $ genDotEnv spec of
-      (_, Right [FileDraftTextFd draft]) -> Just draft._content
+      (_, Right [FileDraftTextFd draft]) -> Just draft.content
       _ -> Nothing

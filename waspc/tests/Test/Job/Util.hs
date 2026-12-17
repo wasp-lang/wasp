@@ -5,7 +5,7 @@ where
 
 {- HLINT ignore "Avoid restricted function" -}
 
-import qualified Data.Text.IO as T.IO
+import Data.Text.IO qualified as T.IO
 import System.IO (stderr)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 

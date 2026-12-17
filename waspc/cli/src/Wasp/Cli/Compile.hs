@@ -6,14 +6,14 @@ where
 
 import Control.Monad.Except (throwError)
 import Data.Functor ((<&>))
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
 import Wasp.CompileOptions (CompileOptions (..))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Retry (constPause, retryWithCallback)
 
@@ -21,7 +21,7 @@ import Wasp.Util.IO.Retry (constPause, retryWithCallback)
 -- commands that need it.
 --   - If no other Wasp command is working on the project, it compiles the
 --     project while holding the lock.
---   - If a watcher (e.g. `wasp start`) is keeping the generated app up to date,
+--   - If a watcher (e.g. `wasp dev`) is keeping the generated app up to date,
 --     it trusts it and only analyzes the project to get the 'AS.AppSpec'.
 --     Watchers fully set up the generated app, which covers any setup goal.
 --   - If that watcher failed to compile the project, it throws.

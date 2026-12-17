@@ -9,13 +9,13 @@ import Data.Foldable (find)
 import Data.Function ((&))
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty ((:|)))
-import qualified Data.List.NonEmpty as NE
-import qualified Data.Text as T
+import Data.List.NonEmpty qualified as NE
+import Data.Text qualified as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
-import qualified Wasp.Cli.Console.Prompter as Prompter
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Cli.Console.Prompter qualified as Prompter
+import Wasp.Cli.Shell (InteractiveTerminal, getShell, putStrFlush, readLine)
+import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
 makeTerminalPrompter interactiveTerminal =
@@ -111,8 +111,7 @@ repeatUntil terminal predicate errorMessage action = do
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
--- while waiting for an answer (Ctrl+D) throws an error 'isPromptInputEOF'
--- recognizes.
+-- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal

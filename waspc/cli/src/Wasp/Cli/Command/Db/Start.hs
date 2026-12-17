@@ -4,8 +4,8 @@ module Wasp.Cli.Command.Db.Start
 where
 
 import Control.Monad.IO.Class (liftIO)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
@@ -15,7 +15,7 @@ import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAv
 import Wasp.Cli.DevDb (startPostgresDevDb, throwCustomDatabaseInUseError)
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions, devDbOptionsParser)
 import Wasp.Cli.Util.Parser (ArgsParser (..), withArguments)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Db.Dev (DevDatabase (..), findDevDatabase)
 
 -- | Starts a "managed" dev database, where "managed" means that
@@ -23,7 +23,7 @@ import Wasp.Project.Db.Dev (DevDatabase (..), findDevDatabase)
 -- Wasp is smart while doing this so it checks which database is specified
 -- in Wasp configuration and spins up a database of appropriate type.
 start :: Arguments -> Command ()
-start = withArguments startDbArgsParser $ \devDbOptions -> do
+start = withArguments startArgsParser $ \devDbOptions -> do
   InWaspProject waspProjectDir <- require
   WaspSpecAvailable <- require
   appSpec <- analyze waspProjectDir
@@ -39,5 +39,5 @@ start = withArguments startDbArgsParser $ \devDbOptions -> do
       cliSendMessageC . Msg.Info $
         "Nothing to do! You are all good, you are using SQLite which doesn't need to be started."
 
-startDbArgsParser :: ArgsParser DevDbOptions
-startDbArgsParser = ArgsParser "wasp db start" devDbOptionsParser
+startArgsParser :: ArgsParser DevDbOptions
+startArgsParser = ArgsParser "wasp db start" devDbOptionsParser

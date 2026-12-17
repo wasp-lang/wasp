@@ -131,7 +131,7 @@ We'll define the React components for these pages in the `src/pages/auth.{jsx,ts
 
 <TailwindNote />
 
-Let's create a `auth.{jsx,tsx}` file in the `src/pages` folder and add the following to it:
+Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the following to it:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
@@ -229,7 +229,7 @@ We imported the generated Auth UI components and used them in our pages. Read mo
 
 That's it! We have set up username authentication in our app. 🎉
 
-Running `wasp db migrate-dev` and then `wasp start` should give you a working app with username authentication. If you want to put some of the pages behind authentication, read the [auth overview docs](../overview).
+Running `wasp db migrate-dev` and then `wasp dev` should give you a working app with username authentication. If you want to put some of the pages behind authentication, read the [auth overview docs](../overview).
 
 <MultipleIdentitiesWarning />
 

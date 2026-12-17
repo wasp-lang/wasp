@@ -7,7 +7,8 @@ where
 import Network.Socket (PortNumber)
 import Network.URI (URI (..), URIAuth (..))
 import StrongPath (Abs, Dir, Path, Posix)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
+import Wasp.Util.Network.URI (escapeUriPath)
 
 -- | URLs used to reach each component and ports on which they listen.
 -- These can differ when a component runs behind a proxy.
@@ -29,7 +30,7 @@ makeLocalUrl port path =
   URI
     { uriScheme = "http:",
       uriAuthority = Just $ URIAuth "" "localhost" (":" ++ show port),
-      uriPath = maybe "" SP.fromAbsDirP path,
+      uriPath = maybe "" (escapeUriPath . SP.fromAbsDirP) path,
       uriQuery = "",
       uriFragment = ""
     }

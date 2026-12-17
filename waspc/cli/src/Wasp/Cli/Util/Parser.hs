@@ -8,14 +8,13 @@ where
 
 import Control.Applicative ((<**>))
 import Control.Monad.Except (throwError)
-import qualified Options.Applicative as Opt
-import qualified System.Exit as EC
+import Options.Applicative qualified as Opt
+import System.Exit qualified as EC
 import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (Prompter)
-import qualified Wasp.Message as Msg
 
 data ArgsParser a = ArgsParser
   { commandName :: String,
@@ -27,13 +26,13 @@ withArguments argsParser onSuccess args =
   case parseArguments argsParser args of
     (ArgsParsed result) -> onSuccess result
     (ParseFailure helpMessage) -> throwError $ CommandError "Parsing arguments failed" helpMessage
-    (ShowHelp helpMessage) -> cliSendMessageC $ Msg.Info helpMessage
+    (ShowHelp helpMessage) -> cliWriteLineC helpMessage
 
 getParserHelpMessage :: ArgsParser a -> String
 getParserHelpMessage argsParser =
   case parseArguments argsParser [helpFlag] of
     ShowHelp helpMessage -> helpMessage
-    _unexpected -> error $ "Asking '" <> commandName argsParser <> "' for " <> helpFlag <> " didn't produce help, but this should never happen"
+    _unexpected -> error $ "Asking '" <> argsParser.commandName <> "' for " <> helpFlag <> " didn't produce help, but this should never happen"
   where
     -- Must match the flag 'Opt.helper' defines.
     helpFlag = "--help"
@@ -59,17 +58,17 @@ data ArgsParseResult args
   | ShowHelp String
 
 parseArguments :: ArgsParser a -> Arguments -> ArgsParseResult a
-parseArguments ArgsParser {commandName = cmdName, optParser = optParser'} args =
+parseArguments ArgsParser {commandName, optParser} args =
   case Opt.execParserPure parserPreferences parserInfo args of
     (Opt.Success success) -> ArgsParsed success
     (Opt.CompletionInvoked _) ->
-      error $ "Completion invoked when parsing '" <> cmdName <> "', but this should never happen"
+      error $ "Completion invoked when parsing '" <> commandName <> "', but this should never happen"
     (Opt.Failure failure) ->
-      case Opt.execFailure failure cmdName of
+      case Opt.execFailure failure commandName of
         (help, EC.ExitSuccess, _) -> ShowHelp $ show help
         (help, EC.ExitFailure _, _) -> ParseFailure $ show help
   where
-    parserInfo = Opt.info (optParser' <**> Opt.helper) Opt.fullDesc
+    parserInfo = Opt.info (optParser <**> Opt.helper) Opt.fullDesc
 
 parserPreferences :: Opt.ParserPrefs
 parserPreferences = Opt.defaultPrefs

@@ -19,16 +19,16 @@ import Data.List (nub)
 import StrongPath (Abs, Dir, Path')
 import System.Exit (ExitCode (..))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.DbGenerator as DbGenerator
+import Wasp.Generator.DbGenerator qualified as DbGenerator
 import Wasp.Generator.Monad (GeneratorError (..), GeneratorWarning (..))
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.NodeCommands as NodeCommands
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.NodeCommands qualified as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
-import qualified Wasp.Generator.SdkGenerator as SdkGenerator
-import qualified Wasp.Job as J
-import qualified Wasp.Message as Msg
+import Wasp.Generator.SdkGenerator qualified as SdkGenerator
+import Wasp.Job qualified as J
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
@@ -72,10 +72,10 @@ type Setup = ExceptT [GeneratorError] (WriterT [GeneratorWarning] IO)
 
 -- | Runs the setup steps the goals need, each after its prerequisites.
 -- Stops at the first step that fails.
-setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
-setUpGeneratedApp goals spec generatedAppDir sendMessage writeOutput =
+setUpGeneratedApp :: [SetupGoal] -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
+setUpGeneratedApp goals spec generatedAppDir reporter writeOutput =
   forM_ (resolveSetupSteps goals) $ \step ->
-    runSetupStep step spec generatedAppDir sendMessage writeOutput
+    runSetupStep step spec generatedAppDir reporter writeOutput
 
 runSetup :: Setup a -> IO ([GeneratorWarning], [GeneratorError])
 runSetup setupAction = do
@@ -98,22 +98,20 @@ withPrerequisites = nub . concatMap prerequisitesThenStep
   where
     prerequisitesThenStep step = concatMap prerequisitesThenStep (prerequisites step) ++ [step]
 
-runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
-runSetupStep step spec generatedAppDir sendMessage writeOutput = case step of
-  InstallNpmDeps -> installDependencies spec generatedAppDir sendMessage writeOutput
+runSetupStep :: SetupStep -> AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
+runSetupStep step spec generatedAppDir reporter writeOutput = case step of
+  InstallNpmDeps -> installDependencies spec generatedAppDir reporter writeOutput
   FormatPrismaSchema -> formatPrismaSchema generatedAppDir
-  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir sendMessage writeOutput
+  GeneratePrismaClient -> generatePrismaClient spec generatedAppDir reporter writeOutput
   -- todo(filip): Should we consider building SDK as part of code generation?
   -- todo(filip): Avoid building on each setup if we don't need to.
-  BuildSdk -> buildSdk generatedAppDir sendMessage writeOutput
-  TypeCheckUserCode -> typeCheckUserCode spec sendMessage writeOutput
+  BuildSdk -> buildSdk generatedAppDir reporter writeOutput
+  TypeCheckUserCode -> typeCheckUserCode spec reporter writeOutput
 
-installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
-installDependencies spec generatedAppDir sendMessage writeOutput = do
-  result <- liftIO $ installNpmDependenciesWithInstallRecord writeOutput spec generatedAppDir
-  case result of
-    Left npmInstallError -> throwError [npmInstallError]
-    Right () -> liftIO $ sendMessage $ Msg.Success "Successfully completed npm install."
+installDependencies :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
+installDependencies spec generatedAppDir reporter writeOutput = do
+  result <- liftIO $ installNpmDependenciesWithInstallRecord reporter writeOutput spec generatedAppDir
+  either (throwError . pure) return result
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()
 formatPrismaSchema generatedAppDir = do
@@ -122,37 +120,30 @@ formatPrismaSchema generatedAppDir = do
     Just generatorError -> throwError [generatorError]
     Nothing -> return ()
 
-generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
-generatePrismaClient spec generatedAppDir sendMessage writeOutput = do
-  result <- liftIO $ do
-    sendMessage $ Msg.Start "Generating Prisma client..."
-    DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
-  case result of
-    Just generatorError -> throwError [generatorError]
-    Nothing -> liftIO $ sendMessage $ Msg.Success "Prisma client is up to date."
+generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
+generatePrismaClient spec generatedAppDir reporter writeOutput =
+  runTaskWithStatusReport reporter "Generating Prisma client..." "Prisma client is up to date." $ do
+    maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
+    forM_ maybeGeneratorError $ throwError . pure
 
-buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Msg.SendMessage -> WriteOutput -> Setup ()
-buildSdk generatedAppDir sendMessage writeOutput = do
-  result <- liftIO $ do
-    sendMessage $ Msg.Start "Building SDK..."
-    SdkGenerator.buildSdk writeOutput generatedAppDir
-  case result of
-    Left errorMessage -> throwError [GenericGeneratorError errorMessage]
-    Right () -> liftIO $ sendMessage $ Msg.Success "SDK built successfully."
+buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
+buildSdk generatedAppDir reporter writeOutput =
+  runTaskWithStatusReport reporter "Building SDK..." "SDK built successfully." $ do
+    result <- liftIO $ SdkGenerator.buildSdk writeOutput generatedAppDir
+    either (throwError . pure . GenericGeneratorError) return result
 
-typeCheckUserCode :: AppSpec -> Msg.SendMessage -> WriteOutput -> Setup ()
-typeCheckUserCode spec sendMessage writeOutput = do
-  exitCode <- liftIO $ do
-    sendMessage $ Msg.Start "Type-checking user code..."
-    J.run writeOutput $ J.prefixWith J.Wasp typeCheck
-  case exitCode of
-    ExitSuccess -> liftIO $ sendMessage $ Msg.Success "User code type-checked successfully."
-    ExitFailure code ->
-      throwError [GenericGeneratorError $ "User code type-check failed with exit code: " ++ show code]
+typeCheckUserCode :: AppSpec -> Reporter -> WriteOutput -> Setup ()
+typeCheckUserCode spec reporter writeOutput =
+  runTaskWithStatusReport reporter "Type-checking user code..." "User code type-checked successfully." $ do
+    exitCode <- liftIO $ J.run writeOutput $ J.prefixWith J.Wasp typeCheck
+    case exitCode of
+      ExitSuccess -> return ()
+      ExitFailure code ->
+        throwError [GenericGeneratorError $ "User code type-check failed with exit code: " ++ show code]
   where
     typeCheck :: J.Job ExitCode
     typeCheck =
       J.fromProc $
         NodeCommand.proc
-          (AS.waspProjectDir spec)
-          (NodeCommands.typeCheckUserCode $ AS.srcTsConfigPath spec)
+          spec.waspProjectDir
+          (NodeCommands.typeCheckUserCode spec.srcTsConfigPath)

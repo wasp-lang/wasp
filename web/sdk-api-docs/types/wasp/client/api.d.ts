@@ -65,6 +65,11 @@ interface KyInstance {
  * the browser if the server responds with `401`. Since ky is built on `fetch`,
  * you can also consume streaming responses through `Response.body`.
  *
+ * There is no default timeout, so requests will wait for the server's response
+ * for as long as the browser allows. To give up sooner, pass ky's `timeout`
+ * (per retry), or `totalTimeout` (overall) options, e.g.
+ * `api.get("/foo/bar", { timeout: 5_000 })` (in ms).
+ *
  * Non-2xx responses make ky throw an `HTTPError`, which you can pass through
  * {@link handleApiError}.
  *

@@ -9,7 +9,7 @@
  * `auth: false` in its spec.
  *
  * To make sure Wasp generates the types, add your `api`s to the Wasp Spec
- * first, and keep `wasp start` running.
+ * first, and keep `wasp dev` running.
  *
  * @module
  */
