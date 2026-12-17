@@ -189,7 +189,15 @@ wasp dev
 `}</WaspCommand>
 ```
 
-MDX drops the leading spaces of each line in the children, so don't indent the lines, not even after a `\` line continuation.
+The children are a JavaScript template literal, which swallows a `\` at the end of a line, so write a line continuation as `\\`. MDX also drops the leading spaces of each line, so don't indent the lines, not even the continued ones:
+
+```mdx
+<WaspCommand>{`
+wasp dev \\
+--client-port 3000 \\
+--server-port 3001
+`}</WaspCommand>
+```
 
 When you only name a command and don't tell the reader to run it (e.g. "`wasp dev` watches your files"), plain inline code is fine.
 

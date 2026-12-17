@@ -1,6 +1,6 @@
 import CodeBlock from "@theme/CodeBlock";
 import { type ReactNode } from "react";
-import { getCommandFromChildren } from "./commandProps";
+import { assertHasCommand, getCommandFromChildren } from "./commandProps";
 
 /** Gets the npm command either as a prop or as children. */
 export type PackageManagerCommandProps =
@@ -27,10 +27,7 @@ export default function PackageManagerCommand({
 }: PackageManagerCommandProps): ReactNode {
   const npmCommand =
     npm ?? getCommandFromChildren("PackageManagerCommand", children);
-  // MDX props aren't type-checked, so a missing command only shows up here.
-  if (!npmCommand) {
-    throw new Error("PackageManagerCommand is missing the npm command.");
-  }
+  assertHasCommand("PackageManagerCommand", npmCommand);
 
   return <CodeBlock language="shell">{npmCommand.trim()}</CodeBlock>;
 }

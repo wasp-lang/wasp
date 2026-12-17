@@ -22,21 +22,28 @@ export function getCommandFromChildren(
 }
 
 /**
- * MDX doesn't type-check props, so a missing command only shows up here. A
- * command without `wasp` is the same however the reader runs Wasp, so it
+ * A command without `wasp` is the same however the reader runs Wasp, so it
  * doesn't belong in the Wasp command components.
  */
 export function assertRunsWasp(
   componentName: string,
   command: string | undefined,
 ): asserts command is string {
-  if (!command) {
-    throw new Error(`${componentName} is missing its command.`);
-  }
+  assertHasCommand(componentName, command);
   if (!runsWasp(command)) {
     throw new Error(
       `${componentName} got a command that doesn't run \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand or a code block instead.`,
     );
+  }
+}
+
+/** MDX doesn't type-check props, so a missing command only shows up here. */
+export function assertHasCommand(
+  componentName: string,
+  command: string | undefined,
+): asserts command is string {
+  if (!command?.trim()) {
+    throw new Error(`${componentName} is missing its command.`);
   }
 }
 

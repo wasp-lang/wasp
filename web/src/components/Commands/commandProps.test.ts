@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { assertRunsWasp, getCommandFromChildren } from "./commandProps";
+import {
+  assertHasCommand,
+  assertRunsWasp,
+  getCommandFromChildren,
+} from "./commandProps";
 
 describe("getCommandFromChildren", () => {
   it("returns nothing when there are no children", () => {
@@ -39,9 +43,26 @@ describe("assertRunsWasp", () => {
     },
   );
 
-  it.each([undefined, ""])("rejects a missing command (%j)", (command) => {
-    expect(() => assertRunsWasp("InlineWaspCommand", command)).toThrow(
+  it("rejects a missing command", () => {
+    expect(() => assertRunsWasp("InlineWaspCommand", undefined)).toThrow(
       "InlineWaspCommand is missing its command.",
     );
   });
+});
+
+describe("assertHasCommand", () => {
+  it("accepts a command", () => {
+    expect(() =>
+      assertHasCommand("PackageManagerCommand", "npm install"),
+    ).not.toThrow();
+  });
+
+  it.each([undefined, "", "   ", "\n"])(
+    "rejects a missing command (%j)",
+    (command) => {
+      expect(() => assertHasCommand("PackageManagerCommand", command)).toThrow(
+        "PackageManagerCommand is missing its command.",
+      );
+    },
+  );
 });
