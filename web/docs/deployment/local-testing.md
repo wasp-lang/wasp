@@ -54,7 +54,7 @@ Your code might also depend on some development-only features in your libraries,
 
 You should treat this command as the last check before deploying your app, confirming that you know all required environment variables and that integrations behave as expected with production settings on. It is also the best way to reproduce issues that only appear in production, which can be very useful for debugging.
 
-## Differences from <InlineWaspCommand command="wasp dev" />
+## Differences from `wasp dev`
 
 | Aspect                                   | <InlineWaspCommand command="wasp dev" />          | <InlineWaspCommand command="wasp build start" />                                |
 | ---------------------------------------- | ------------------- | ------------------------------------------------- |
