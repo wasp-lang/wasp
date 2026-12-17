@@ -88,15 +88,17 @@ Choose a starter template
 [3] saas
     Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more.
     Check out https://opensaas.sh/ for more details.
-▸ 1
+ ▸ 1
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
     cd MyFirstProject
     wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 - To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
@@ -106,11 +108,13 @@ $ wasp new MyFirstProject
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
-cd MyFirstProject
-wasp dev
+    cd MyFirstProject
+    wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 ### Project Commands

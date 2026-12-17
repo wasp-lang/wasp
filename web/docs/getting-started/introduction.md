@@ -17,42 +17,40 @@ We will give a brief overview of what Wasp is, how it works on a high level and 
 
 ## Wasp is a tool to build modern web applications
 
-It is an opinionated way of building **full-stack web applications**. It takes care of all three
-major parts of a web application: **client** (front-end), **server** (back-end) and **database**.
+It is an opinionated way of building **full-stack web applications**. 
+It handles all three major parts of a web application: **client** (front-end), **server** (back-end), and **database**.
 
 ### Works well with your existing stack
 
-Wasp is not trying to do everything at once but rather focuses on the complexity that arises from connecting all the parts of the stack (client, server, database, deployment).
+Wasp isn't trying to do everything at once but rather focuses on the complexity that arises from connecting all parts of the stack (client, server, database, deployment).
 
-Wasp is using **React**, **Node.js** and **Prisma** under the hood and relies on them to define web components and server queries and actions.
+Wasp uses **React**, **Node.js**, and **Prisma** under the hood and relies on them to define web components, server queries, and actions.
 
 ### Wasp's secret sauce
 
-At the core is the Wasp compiler which takes the Wasp Spec and your Javascript code and outputs the client app, server app and deployment code.
+At its core is the Wasp compiler, which takes the Wasp Spec and your JavaScript code and outputs the client app, server app, and deployment code.
 
 <div className="figure-container">
   <HowItWorksDiagram />
 </div>
 
-The cool thing about having a compiler that understands your code is that it can do a lot of things for you.
-
-Define your app in the Wasp file and get:
+A compiler that understands your code can do a lot for you. Define your app in the Wasp file and get:
 
 - login and signup with Auth UI components,
 - full-stack type safety,
 - e-mail sending,
 - async processing jobs,
-- React Query powered data fetching,
+- TanStack Query powered data fetching,
 - security best practices,
 - and more.
 
-You don't need to write any code for these features, Wasp will take care of it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
+You don't need to write any code for these features, Wasp handles it for you 🤯 And what's even better, Wasp also maintains the code for you, so you don't have to worry about keeping up with the latest security best practices. As Wasp updates, so does your app.
 
 ## So what does the code look like?
 
 Let's say you want to build a web app that allows users to **create and share their favorite recipes**.
 
-Let's start with the `main.wasp.ts` file: it is the central spec file of your app, where you describe the app from the high level.
+Let's start with the `main.wasp.ts` file: it is the central spec file of your app, where you describe the app at a high level.
 
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
@@ -60,20 +58,23 @@ Let's give our app a title and let's immediately turn on the full-stack authenti
 import { app } from "@wasp/spec"
 
 export default app({
+  // highlight-next-line
   name: "RecipeApp",
   wasp: { version: "{latestWaspVersion}" },
   title: "My Recipes",
   head: ["<link rel='icon' href='/favicon.ico' />"],
+  // highlight-start
   auth: {
     methods: { usernameAndPassword: {} },
     onAuthFailedRedirectTo: "/login",
     userEntity: "User",
   },
+  // highlight-end
   // ...
 })
 ```
 
-Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users and Users can own Recipes:
+Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users, and Users can own Recipes:
 
 ```prisma title="schema.prisma"
 ...
@@ -95,8 +96,8 @@ model Recipe {
 
 Next, let's define how to do something with these data models!
 
-We do that by defining Operations, in this case, a Query `getRecipes` and Action `addRecipe`,
-which are in their essence Node.js functions that execute on the server and can, thanks to Wasp, very easily be called from the client.
+We do that by defining Operations, in this case, a Query `getRecipes` and an Action `addRecipe`,
+which are in essence Node.js functions that execute on the server and can, thanks to Wasp, very easily be called from the client.
 
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
@@ -109,14 +110,16 @@ export default app({
   spec: [
     // ...
     // Queries have automatic cache invalidation and are type-safe.
+  // highlight-next-line
     query(getRecipes, { entities: ["Recipe"] }),
     // Actions are type-safe and can be used to perform side-effects.
+  // highlight-next-line
     action(addRecipe, { entities: ["Recipe"] }),
   ],
 })
 ```
 
-... and then implement them in our Javascript (or TypeScript) code (we show just the query here, using TypeScript):
+... and then implement them in our JavaScript (or TypeScript) code (we show just the query here, using TypeScript):
 
 ```ts title="src/recipe/operations.ts"
 // Wasp generates the types for you.
@@ -134,9 +137,7 @@ export const addRecipe ...
 
 Now we can very easily use these in our React components!
 
-For the end, let's create a home page of our app.
-
-First, we define it in `main.wasp.ts`:
+Finally, let's create the home page of our app. First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
 import { app, page, route } from "@wasp/spec"
@@ -146,10 +147,11 @@ export default app({
   // ...
   spec: [
     // ...
+    // highlight-start
     route("HomeRoute", "/", page(HomePage, {
       authRequired: true, // Will send user to /login if not authenticated.
-    })
-    ),
+    })),
+    // highlight-end
   ],
 })
 ```
@@ -186,32 +188,33 @@ export function HomePage({ user }: { user: User }) {
 }
 ```
 
-And voila! We are listing all the recipes in our app 🎉
+And voila! We are listing all the recipes in our app 🎉!
 
-This was just a quick example to give you a taste of what Wasp is. For step by step tour through the most important Wasp features, check out the [Todo App tutorial](../tutorial/01-create.md).
+This was just a quick example to give you a taste of what Wasp is. For a step-by-step tour through the most important Wasp features, check out the [Todo App tutorial](../tutorial/01-create.md).
 
 :::note
-Above we skipped defining `/login` and `/signup` pages to keep the example a bit shorter, but those are very simple to do by using Wasp's Auth UI feature.
+Above, we skipped defining `/login` and `/signup` pages to keep the example a bit shorter, but those are very simple to do by using Wasp's [Auth UI feature](../features/auth/ui.md).
 :::
 
 ## When to use Wasp
 
-Wasp addresses the same core problems that typical web app frameworks are addressing, and it in big part [looks, swims and quacks](https://en.wikipedia.org/wiki/Duck_test) like a web app framework.
+Wasp addresses the same core problems that typical web app frameworks do, and it, in a big way, [looks, swims, and quacks](https://en.wikipedia.org/wiki/Duck_test) like a web app framework.
 
 ### Best used for
 
-- building full-stack web apps (like e.g. Airbnb or Asana)
-- quickly starting a web app with industry best practices
-- to be used alongside modern web dev stack (React and Node.js are currently supported)
+- Building full-stack web apps (like e.g. Airbnb or Asana).
+- Quickly starting a web app with industry best practices.
+- To be used alongside a modern web dev stack (React and Node.js are currently supported).
 
 ### Avoid using Wasp for
 
-- building static/presentational websites
-- to be used as a no-code solution
-- to be a solve-it-all tool in a single language
+- Building static/presentational websites.
+- To be used as a no-code solution.
+- To be a solve-it-all tool in a single language.
 
 ## Wasp is a spec-driven framework
 
-Wasp does not match typical expectations of a web app framework: it is not just a set of libraries. You describe your app in the `main.wasp.ts` spec file, and the compiler uses that spec together with your React, Node.js, and Prisma code to generate the application structure and glue code.
+Wasp does not match typical expectations of a web app framework: it is not just a set of libraries. 
+You describe your app in the `main.wasp.ts` spec file, and the compiler uses that spec together with your React, Node.js, and Prisma code to generate the application structure and glue code.
 
 This spec-driven approach lets Wasp focus on one purpose: **building modern web applications with 10x less code and less stack-specific knowledge**.
