@@ -73,9 +73,9 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
         outputCapabilities,
         errorOutputCapabilities
       }
-
-checkIfTerminal :: Handle -> IO (Maybe Bool)
-checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
+  where
+    checkIfTerminal :: Handle -> IO (Maybe Bool)
+    checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 -- | This is the only place that looks at where Wasp runs to decide how to talk
 -- to the user.
