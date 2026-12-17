@@ -10,7 +10,6 @@ export function assertHasWaspCommand(
   }
 }
 
-/** MDX doesn't type-check props, so a missing command only shows up here. */
 export function assertHasCommand(
   componentName: string,
   command: string | undefined,
