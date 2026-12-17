@@ -110,8 +110,10 @@ Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run y
 
 Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with <InlineWaspCommand command="wasp compile" /> before running the tests:
 
-<WaspCommand command={`wasp compile
-npm test`} />
+<WaspCommand>{`
+wasp compile
+npm test
+`}</WaspCommand>
 
 ### Running tests visually
 
