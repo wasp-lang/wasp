@@ -48,13 +48,12 @@ const jwtTokenSchema = z
     error: 'JWT_SECRET is required',
   })
 
-// Seals MCP OAuth codes and tokens. Changing it signs every MCP client out.
 const mcpSecretSchema = z
   .string({
-    error: 'MCP_SECRET is required (generate one with `openssl rand -base64 32`)',
+    error: 'MCP_SECRET is required',
   })
   .refine((value) => Buffer.byteLength(value, 'utf8') >= 32, {
-    error: 'MCP_SECRET must be at least 32 bytes (generate one with `openssl rand -base64 32`)',
+    error: 'MCP_SECRET must be at least 32 bytes long',
   })
 
 // In development, we provide default values for some environment variables

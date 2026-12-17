@@ -1,14 +1,11 @@
-// Fetching a client's metadata document means making an HTTP request to a URL
-// chosen by whoever starts an OAuth flow. These guards stop that request from
-// reaching internal services (SSRF): the address is checked after DNS
-// resolution, at connect time, so DNS rebinding can't slip past.
-import http from "node:http";
+import http, { type ClientRequest, type IncomingMessage } from "node:http";
 import https from "node:https";
 import {
   RequestFilteringHttpAgent,
   RequestFilteringHttpsAgent,
   type RequestFilteringAgentOptions,
 } from "request-filtering-agent";
+import { SECOND_MS } from "../time";
 
 export class SsrfError extends Error {
   constructor(message: string) {
@@ -17,51 +14,31 @@ export class SsrfError extends Error {
   }
 }
 
-const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
-
-export const isLoopbackHost = (hostname: string): boolean =>
-  LOOPBACK_HOSTNAMES.has(hostname);
-
-/** Public addresses only. Loopback too when the local-dev exception applies. */
-function addressFilter(allowLoopback: boolean): RequestFilteringAgentOptions {
-  if (!allowLoopback) return {};
-  return {
-    allowPrivateIPAddress: true,
-    filter: (_address, { range }) =>
-      range === "unicast" || range === "loopback",
-  };
-}
-
 export type GuardedFetchOptions = {
   timeoutMs?: number;
   maxBytes?: number;
   allowLoopback?: boolean;
 };
 
-/**
- * GET a JSON document with SSRF guards: private, loopback and link-local
- * addresses rejected at connect time, 5s timeout, 64 KB body limit, no redirects.
- */
+// Check resolved IPs at connect time to prevent SSRF and DNS rebinding attacks.
 export function fetchJsonGuarded(
   url: URL,
-  opts: GuardedFetchOptions = {},
+  options: GuardedFetchOptions = {},
 ): Promise<unknown> {
-  const {
-    timeoutMs = 5000,
-    maxBytes = 64 * 1024,
-    allowLoopback = false,
-  } = opts;
-  if (url.protocol !== "https:" && url.protocol !== "http:")
+  const timeoutMs = options.timeoutMs ?? 5 * SECOND_MS;
+  const maxBytes = options.maxBytes ?? 64 * 1024;
+  const allowLoopback = options.allowLoopback ?? false;
+
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
     return Promise.reject(new SsrfError("Only http(s) URLs can be fetched."));
+  }
+
   const isHttps = url.protocol === "https:";
   const client = isHttps ? https : http;
-  const agentOptions = addressFilter(allowLoopback);
-  const agent = isHttps
-    ? new RequestFilteringHttpsAgent(agentOptions)
-    : new RequestFilteringHttpAgent(agentOptions);
+  const agent = createFilteringAgent(isHttps, allowLoopback);
 
   return new Promise((resolve, reject) => {
-    const req = client.request(
+    const request = client.request(
       url,
       {
         method: "GET",
@@ -72,64 +49,101 @@ export function fetchJsonGuarded(
         agent,
         timeout: timeoutMs,
       },
-      (res) => {
-        if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400) {
-          res.resume();
-          return reject(
-            new SsrfError(
-              "The client metadata URL redirected; redirects aren't followed.",
-            ),
-          );
-        }
-        if (res.statusCode !== 200) {
-          res.resume();
-          return reject(
-            new SsrfError(
-              `The client metadata URL returned HTTP ${res.statusCode}.`,
-            ),
-          );
-        }
-        let size = 0;
-        const chunks: Buffer[] = [];
-        res.on("data", (chunk: Buffer) => {
-          size += chunk.length;
-          if (size > maxBytes) {
-            req.destroy();
-            reject(
-              new SsrfError(
-                `The client metadata document is larger than ${maxBytes / 1024} KB.`,
-              ),
-            );
-            return;
-          }
-          chunks.push(chunk);
-        });
-        res.on("end", () => {
-          try {
-            resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-          } catch {
-            reject(
-              new SsrfError("The client metadata document isn't valid JSON."),
-            );
-          }
-        });
-        res.on("error", reject);
+      (response) => {
+        readJsonResponse(request, response, maxBytes).then(resolve, reject);
       },
     );
-    const timer = setTimeout(
-      () =>
-        req.destroy(
-          new SsrfError("Timed out fetching the client metadata document."),
-        ),
-      timeoutMs,
-    );
-    req.on("close", () => clearTimeout(timer));
-    req.on("timeout", () =>
-      req.destroy(
-        new SsrfError("Timed out fetching the client metadata document."),
-      ),
-    );
-    req.on("error", reject);
-    req.end();
+
+    attachTimeoutGuard(request, timeoutMs);
+    request.on("error", reject);
+    request.end();
   });
+}
+
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+export function isLoopbackHost(hostname: string): boolean {
+  return LOOPBACK_HOSTNAMES.has(hostname);
+}
+
+function createFilteringAgent(
+  isHttps: boolean,
+  allowLoopback: boolean,
+): http.Agent {
+  const agentOptions: RequestFilteringAgentOptions = allowLoopback
+    ? {
+        allowPrivateIPAddress: true,
+        filter: (_address, { range }) =>
+          range === "unicast" || range === "loopback",
+      }
+    : {};
+  return isHttps
+    ? new RequestFilteringHttpsAgent(agentOptions)
+    : new RequestFilteringHttpAgent(agentOptions);
+}
+
+function readJsonResponse(
+  request: ClientRequest,
+  response: IncomingMessage,
+  maxBytes: number,
+): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const statusCode = response.statusCode ?? 0;
+    if (statusCode >= 300 && statusCode < 400) {
+      response.resume();
+      reject(
+        new SsrfError(
+          "The client metadata URL redirected. Redirects are not followed.",
+        ),
+      );
+      return;
+    }
+    if (statusCode !== 200) {
+      response.resume();
+      reject(
+        new SsrfError(
+          `The client metadata URL returned HTTP ${response.statusCode}.`,
+        ),
+      );
+      return;
+    }
+
+    let totalBytes = 0;
+    const chunks: Buffer[] = [];
+
+    response.on("data", (chunk: Buffer) => {
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        request.destroy();
+        reject(
+          new SsrfError(
+            `The client metadata document is larger than ${maxBytes / 1024} KB.`,
+          ),
+        );
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    response.on("end", () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+      } catch {
+        reject(new SsrfError("The client metadata document isn't valid JSON."));
+      }
+    });
+
+    response.on("error", reject);
+  });
+}
+
+function attachTimeoutGuard(request: ClientRequest, timeoutMs: number): void {
+  const destroyWithTimeout = () => {
+    request.destroy(
+      new SsrfError("Timed out fetching the client metadata document."),
+    );
+  };
+  const timer = setTimeout(destroyWithTimeout, timeoutMs);
+  request.on("close", () => clearTimeout(timer));
+  request.on("timeout", destroyWithTimeout);
 }

@@ -105,9 +105,9 @@ Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `def
 
 > `optional` **mcp?**: [`Mcp`](#mcp-2)
 
-Turns on the app's MCP server, so users can connect AI clients (Claude, ChatGPT, ...) to their own account. Operations become tools with [Expose.mcp](#mcp-1).
+**`Experimental`**
 
-Experimental. Requires [App.auth](#auth-2).
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
 ##### name
 
@@ -223,9 +223,9 @@ Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `def
 
 [`Mcp`](#mcp-2)
 
-Turns on the app's MCP server, so users can connect AI clients (Claude, ChatGPT, ...) to their own account. Operations become tools with [Expose.mcp](#mcp-1).
+**`Experimental`**
 
-Experimental. Requires [App.auth](#auth-2).
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
 ###### name {#name}
 
@@ -2234,8 +2234,6 @@ The `pgBoss` field is forwarded as-is to the matching pg-boss API. See the [pg-b
 
 Where an operation is available, keyed by surface.
 
-Experimental.
-
 #### Properties
 
 ##### client? {#client-2}
@@ -2254,7 +2252,9 @@ true
 
 > `optional` **mcp?**: [`McpTool`](#mcptool)
 
-Makes the operation an MCP tool. Requires [App.mcp](#mcp).
+**`Experimental`**
+
+Exposes the operation as an MCP tool. Requires [App.mcp](#mcp).
 
 ---
 
@@ -2344,9 +2344,9 @@ Enables username and password auth.
 
 ### Mcp {#mcp-2}
 
-Configuration for the app's MCP server: the `/mcp` endpoint, and the OAuth server MCP clients use to connect to a user's account.
+**`Experimental`**
 
-Experimental.
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
 
 #### Example
 
@@ -2374,34 +2374,64 @@ export default app({
 
 > `optional` **confirmRoute?**: `string`
 
-Name of the route where the app shows `<McpConfirmAction />` (from `wasp/client/mcp`), the page where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
+**`Experimental`**
+
+Name of the route where the app renders `<McpConfirmAction />` (from `wasp/client/mcp`), where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
 
 ##### consentRoute
 
 > **consentRoute**: `string`
 
-Name of the route where the app shows `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
+**`Experimental`**
+
+Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
+
+##### enableWhoamiTool?
+
+> `optional` **enableWhoamiTool?**: `boolean`
+
+**`Experimental`**
+
+Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
+
+###### Default
+
+```ts
+true
+```
 
 ##### initialScopes?
 
 > `optional` **initialScopes?**: `string`\[]
 
-The scopes clients ask for when they first connect. Defaults to every scope. Start with read scopes, and with `insufficientScope: "stepUp"` clients ask for more when they first need it.
+**`Experimental`**
+
+The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it.
+
+###### Default
+
+```ts
+all declared scopes
+```
 
 ##### instructions
 
 > **instructions**: `string`
 
-Given to the model when a client connects. Write it for the model: what the app is, how the tools fit together, and which tool to start with.
+**`Experimental`**
+
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ##### insufficientScope?
 
 > `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
 
-What clients see of tools whose scope they weren't granted.
+**`Experimental`**
+
+What agents see of tools whose scope they were not granted.
 
 - `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
-- `"hide"`: the tool isn't listed for that client at all.
+- `"hide"`: the tool is not listed for that agent at all.
 
 A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
 
@@ -2415,6 +2445,8 @@ A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
 
 > `optional` **rateLimit?**: `false` | { `max?`: `number`; `windowMs?`: `number`; }
 
+**`Experimental`**
+
 Limits each connection's requests, so one runaway agent can't overload the app. Each server instance counts in its own memory. `false` turns it off.
 
 ###### Default
@@ -2427,9 +2459,11 @@ Limits each connection's requests, so one runaway agent can't overload the app. 
 
 > `optional` **scopes?**: `Record`<`string`, [`McpScope`](#mcpscope)>
 
-Permissions users can grant a client, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by clients that were granted it (see [Mcp.insufficientScope](#insufficientscope)). Tools without a scope are available to every connection.
+**`Experimental`**
 
-Scopes only apply to MCP clients: your web app's calls keep the user's full access.
+Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by agents that were granted it (see [Mcp.insufficientScope](#insufficientscope)). Tools without a scope are available to every connection.
+
+Scopes only apply to MCP agents: your web app's calls keep the user's full access.
 
 ###### Example
 
@@ -2440,25 +2474,13 @@ scopes: {
 }
 ```
 
-##### whoami?
-
-> `optional` **whoami?**: `boolean`
-
-Adds the built-in `whoami` tool, which tells the model whose account it is acting for.
-
-###### Default
-
-```ts
-true
-```
-
 ---
 
 ### McpScope
 
-A permission users can grant an MCP client. The key it's declared under is its name, like `tasks:read`: no spaces, quotes or backslashes.
+**`Experimental`**
 
-Experimental.
+A permission users can grant an MCP agent. The key it is declared under is its name, such as `tasks:read` (no spaces, quotes, or backslashes).
 
 #### Properties
 
@@ -2466,27 +2488,33 @@ Experimental.
 
 > `optional` **description?**: `string`
 
-More detail for the consent screen.
+**`Experimental`**
+
+Optional extra detail shown on the consent screen.
 
 ##### implies?
 
 > `optional` **implies?**: readonly `string`\[]
 
-Scopes granted along with this one, e.g. a write scope implies its read scope, since changing something shows it too.
+**`Experimental`**
+
+Scopes granted along with this one, e.g. a write scope implies its read scope.
 
 ##### label
 
 > **label**: `string`
 
-What the consent screen shows, e.g. "View your tasks".
+**`Experimental`**
+
+Label shown on the consent screen, e.g. "View your tasks".
 
 ---
 
 ### McpTool
 
-How an operation appears as an MCP tool. The tool runs the operation's own handler as the connected user, with `context.mcp` set. A query's tool is marked read-only, an action's isn't.
+**`Experimental`**
 
-Experimental.
+How an operation appears as an MCP tool. The tool runs the operation's handler as the connected user, with `context.mcp` set. Query tools are marked read-only, while action tools are not.
 
 #### Properties
 
@@ -2494,15 +2522,19 @@ Experimental.
 
 > **description**: `string`
 
-Written for the model: what the tool does, what it returns, and which tool to use next.
+**`Experimental`**
+
+Written for agents: what the tool does, what it returns, and which tool to use next.
 
 ##### destructive?
 
 > `optional` **destructive?**: `boolean` | { `describe`: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>; }
 
-The tool can't be undone, so a call waits for the user to approve it in your app (on [Mcp.confirmRoute](#confirmroute)), unless they turned confirmations off for that connection. The agent gets a link to share with the user. Only for actions: queries are always read-only. Your web app's calls to the operation never wait.
+**`Experimental`**
 
-`{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`), e.g. "Delete the short link summer-sale". Without it, the page shows the tool and its arguments.
+Marks the tool as irreversible, so calls wait for the user to approve them in your app (on [Mcp.confirmRoute](#confirmroute)) unless confirmations are disabled for that connection. Only for actions, since queries are read-only. Web app calls to the operation never wait.
+
+`{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
 
 ###### Default
 
@@ -2513,6 +2545,8 @@ false
 ##### idempotent?
 
 > `optional` **idempotent?**: `boolean`
+
+**`Experimental`**
 
 Hint that calling the tool twice with the same arguments has no extra effect.
 
@@ -2526,11 +2560,15 @@ false
 
 > **input**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
+**`Experimental`**
+
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
 ##### insufficientScope?
 
 > `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
+
+**`Experimental`**
 
 Overrides [Mcp.insufficientScope](#insufficientscope) for this tool.
 
@@ -2538,7 +2576,9 @@ Overrides [Mcp.insufficientScope](#insufficientscope) for this tool.
 
 > `optional` **name?**: `string`
 
-The tool's name, part of the contract with models. Unique across the app.
+**`Experimental`**
+
+The tool's name, unique across the app.
 
 ###### Default
 
@@ -2547,6 +2587,8 @@ the operation's name in `snake_case`, e.g. `getLinks` becomes `get_links`
 ##### openWorld?
 
 > `optional` **openWorld?**: `boolean`
+
+**`Experimental`**
 
 Hint that the tool talks to the outside world (other services, the web).
 
@@ -2560,19 +2602,25 @@ false
 
 > `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
-Describes the result in `tools/list`. Wasp doesn't validate or filter the result with it, so return only what the model should see.
+**`Experimental`**
+
+A Zod schema describing the tool's result. Used in `tools/list` and to validate and filter the operation's return value at runtime.
 
 ##### scope?
 
 > `optional` **scope?**: `string`
 
-The scope (declared in [Mcp.scopes](#scopes)) a client needs to call this tool. What clients without it see depends on [Mcp.insufficientScope](#insufficientscope). Omit it for tools every connection can call.
+**`Experimental`**
+
+The scope (declared in [Mcp.scopes](#scopes)) an agent needs to call this tool. What agents without it see depends on [Mcp.insufficientScope](#insufficientscope). Omit it for tools every connection can call.
 
 ##### title? {#title-1}
 
 > `optional` **title?**: `string`
 
-A human-readable name clients may show.
+**`Experimental`**
+
+A human-readable name agents may display.
 
 ---
 
@@ -3025,7 +3073,9 @@ Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQ
 
 > **McpInsufficientScope** = `"stepUp"` | `"hide"`
 
-What clients see of a tool whose scope they weren't granted. See [Mcp.insufficientScope](#insufficientscope).
+**`Experimental`**
+
+What agents see of a tool whose scope they were not granted. See [Mcp.insufficientScope](#insufficientscope).
 
 ---
 

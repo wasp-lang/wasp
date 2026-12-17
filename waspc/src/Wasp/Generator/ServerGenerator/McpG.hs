@@ -1,5 +1,3 @@
--- | The app's MCP server (experimental): the tool registry built from the
--- operations with `expose.mcp`, and the routes that mount it.
 module Wasp.Generator.ServerGenerator.McpG
   ( genMcp,
     mcpAppRouteInRootRouter,
@@ -16,130 +14,101 @@ import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
 import qualified Wasp.AppSpec.App.Mcp as AS.Mcp
-import qualified Wasp.AppSpec.Entity as AS.Entity
 import qualified Wasp.AppSpec.Expose as AS.Expose
 import qualified Wasp.AppSpec.Operation as AS.Operation
 import qualified Wasp.AppSpec.Route as AS.Route
-import Wasp.AppSpec.Valid (getApp)
+import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import qualified Wasp.Generator.ServerGenerator.Common as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToAliasedImportJson)
-import qualified Wasp.Psl.Ast.Model as Psl.Model
 import Wasp.Util.Js (makeJsStringLiteral)
 
--- | Where the consent and connections components' endpoints live.
 mcpAppRouteInRootRouter :: String
 mcpAppRouteInRootRouter = "mcp-app"
 
--- | Seals OAuth codes and tokens.
 mcpSecretEnvVarName :: String
 mcpSecretEnvVarName = "MCP_SECRET"
 
 genMcp :: AppSpec -> Generator [FileDraft]
-genMcp spec = case (AS.App.mcp app, AS.App.auth app) of
-  (Just mcp, Just auth) -> return [genMcpIndex spec mcp auth, genMcpRouter]
+genMcp spec = case AS.App.mcp (getApp spec) of
+  Just mcp
+    | isAuthEnabled spec ->
+        return
+          [ genMcpIndex spec mcp,
+            C.mkSrcTmplFd [relfile|mcp/router.ts|],
+            C.mkSrcTmplFd [relfile|mcp/store.ts|]
+          ]
   _ -> return []
-  where
-    app = getApp spec
 
-genMcpRouter :: FileDraft
-genMcpRouter =
-  C.mkTmplFdWithDstAndData
-    (C.asTmplFile [relfile|src/mcp/router.ts|])
-    (C.asServerFile [relfile|src/mcp/router.ts|])
-    Nothing
-
-genMcpIndex :: AppSpec -> AS.Mcp.Mcp -> AS.Auth.Auth -> FileDraft
-genMcpIndex spec mcp auth =
-  C.mkTmplFdWithDstAndData
+genMcpIndex :: AppSpec -> AS.Mcp.Mcp -> FileDraft
+genMcpIndex spec mcp =
+  C.mkTmplFdWithData
     (C.asTmplFile [relfile|src/mcp/index.ts|])
-    (C.asServerFile [relfile|src/mcp/index.ts|])
     (Just tmplData)
   where
     app = getApp spec
     tmplData =
       object
         [ "tools" .= map toolData (AS.getMcpTools spec),
+          "scopes" .= map scopeData (AS.Mcp.getScopes mcp),
+          "initialScopesJson" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
+          "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
           "appNameLiteral" .= makeJsStringLiteral (AS.App.name app),
           "appTitleLiteral" .= makeJsStringLiteral (AS.App.title app),
           "instructionsLiteral" .= makeJsStringLiteral (AS.Mcp.instructions mcp),
-          "whoami" .= jsBool (AS.Mcp.isWhoamiEnabled mcp),
+          "enableWhoamiTool" .= AS.Mcp.isWhoamiToolEnabled mcp,
           "consentPathLiteral" .= makeJsStringLiteral (AS.Route.path consentRoute),
-          "userIdFromString" .= userIdFromString "userId",
-          "scopesLiteral" .= scopesLiteral (AS.Mcp.getScopes mcp),
           "confirmPathLiteral" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
-          "insufficientScopeJson" .= (encodeJson <$> AS.Mcp.insufficientScope mcp),
-          "initialScopesLiteral" .= (encodeJson <$> AS.Mcp.initialScopes mcp),
-          "rateLimitJson" .= (encodeJson . rateLimitJson <$> AS.Mcp.rateLimit mcp),
+          "rateLimitJson" .= (encodeJson . rateLimitToJson <$> AS.Mcp.rateLimit mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
     consentRoute = AS.resolveRef spec (AS.Mcp.consentRoute mcp)
-    userEntity = AS.resolveRef spec (AS.Auth.userEntity auth)
 
-    -- The lib passes user IDs as strings; Prisma wants the user entity's ID
-    -- type (String, Int or BigInt: Valid.Mcp checks it).
-    userIdFromString var = case Psl.Model._type <$> AS.Entity.getIdField userEntity of
-      Just Psl.Model.Int -> "Number(" ++ var ++ ")"
-      Just Psl.Model.BigInt -> "BigInt(" ++ var ++ ")"
-      _ -> var
+scopeData :: AS.Mcp.McpScope -> Aeson.Value
+scopeData scope =
+  object
+    [ "nameLiteral" .= makeJsStringLiteral (AS.Mcp.name scope),
+      "labelLiteral" .= makeJsStringLiteral (AS.Mcp.label scope),
+      "descriptionLiteral" .= (makeJsStringLiteral <$> AS.Mcp.description scope),
+      "impliesJson" .= (encodeJson <$> AS.Mcp.implies scope)
+    ]
 
 toolData :: (AS.Operation.Operation, AS.Expose.McpTool) -> Aeson.Value
-toolData (op, tool) =
+toolData (operation, tool) =
   object
     [ "operationName" .= operationName,
       "operationAlias" .= ("_waspMcpOperation_" ++ operationName),
-      "nameLiteral" .= makeJsStringLiteral (AS.Operation.getMcpToolName op tool),
+      "nameLiteral" .= makeJsStringLiteral (AS.Operation.getMcpToolName operation tool),
       "titleLiteral" .= (makeJsStringLiteral <$> AS.Expose.title tool),
       "scopeLiteral" .= (makeJsStringLiteral <$> AS.Expose.scope tool),
       "insufficientScopeJson" .= (encodeJson <$> AS.Expose.insufficientScope tool),
       "descriptionLiteral" .= makeJsStringLiteral (AS.Expose.description tool),
       "input" .= schemaImport "Input" (Just $ AS.Expose.input tool),
       "output" .= schemaImport "Output" (AS.Expose.output tool),
-      -- Queries are read-only; actions aren't.
-      "readOnly" .= jsBool (AS.Operation.isQuery op),
-      "idempotent" .= jsBool (fromMaybe False $ AS.Expose.idempotent tool),
-      "openWorld" .= jsBool (fromMaybe False $ AS.Expose.openWorld tool),
-      "destructive" .= jsBool (AS.Expose.isDestructive tool),
+      "readOnly" .= AS.Operation.isQuery operation,
+      "idempotent" .= fromMaybe False (AS.Expose.idempotent tool),
+      "openWorld" .= fromMaybe False (AS.Expose.openWorld tool),
+      "destructive" .= AS.Expose.isDestructive tool,
       "describe" .= schemaImport "Describe" (AS.Expose.describe tool)
     ]
   where
-    operationName = AS.Operation.getName op
-    -- Aliased, so schemas never clash with each other or with the operations.
+    operationName = AS.Operation.getName operation
     schemaImport suffix =
       extImportToAliasedImportJson ("_waspMcp" ++ suffix ++ "_" ++ operationName) relPathFromMcpDirToSrcDir
-
-relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
-relPathFromMcpDirToSrcDir = [reldirP|..|]
-
--- | Only the numbers the app set: the lib owns the defaults.
-rateLimitJson :: AS.Mcp.McpRateLimit -> Aeson.Value
-rateLimitJson limit
-  | not (AS.Mcp.enabled limit) = Aeson.Bool False
-  | otherwise =
-      object $
-        ["windowMs" .= windowMs | Just windowMs <- [AS.Mcp.windowMs limit]]
-          ++ ["max" .= max' | Just max' <- [AS.Mcp.max limit]]
-
--- | A JS object literal of the scopes, keeping their declaration order (the
--- consent screen's checkbox order), which an Aeson object wouldn't.
-scopesLiteral :: [AS.Mcp.McpScope] -> String
-scopesLiteral [] = "{}"
-scopesLiteral scopes = "{\n" ++ concatMap scopeEntry scopes ++ "}"
-  where
-    scopeEntry scope =
-      "  " ++ makeJsStringLiteral (AS.Mcp.name scope) ++ ": " ++ encodeJson (scopeJson scope) ++ ",\n"
-    scopeJson scope =
-      object $
-        ["label" .= AS.Mcp.label scope]
-          ++ ["description" .= d | Just d <- [AS.Mcp.description scope]]
-          ++ ["implies" .= i | Just i <- [AS.Mcp.implies scope]]
 
 encodeJson :: (Aeson.ToJSON a) => a -> String
 encodeJson = TL.unpack . Aeson.Text.encodeToLazyText
 
-jsBool :: Bool -> String
-jsBool b = if b then "true" else "false"
+rateLimitToJson :: AS.Mcp.McpRateLimit -> Aeson.Value
+rateLimitToJson limit
+  | not (AS.Mcp.isEnabled limit) = Aeson.Bool False
+  | otherwise =
+      object $
+        ["windowMs" .= windowMs | Just windowMs <- [AS.Mcp.windowMs limit]]
+          ++ ["max" .= maxRequests | Just maxRequests <- [AS.Mcp.max limit]]
+
+relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
+relPathFromMcpDirToSrcDir = [reldirP|..|]

@@ -56,7 +56,7 @@ genQueriesIndex spec =
   where
     tmplData =
       object
-        [ "queries" .= map getQueryData (AS.getClientQueries spec)
+        [ "queries" .= map getQueryData (AS.getQueriesExposedToClient spec)
         ]
 
 genActionsIndex :: AppSpec -> Generator FileDraft
@@ -68,7 +68,7 @@ genActionsIndex spec =
   where
     tmplData =
       object
-        [ "actions" .= map getActionData (AS.getClientActions spec)
+        [ "actions" .= map getActionData (AS.getActionsExposedToClient spec)
         ]
 
 getQueryData :: AS.Query.Query -> Aeson.Value

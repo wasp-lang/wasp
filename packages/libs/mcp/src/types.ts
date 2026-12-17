@@ -1,7 +1,3 @@
-// What the user-facing functions return to the consent, connections, and
-// confirm pages. Plain JSON, so they can travel through Wasp operations.
-
-/** Typed as JSON, not `unknown`: Wasp operations only accept serializable payloads. */
 export type JsonValue =
   | string
   | number
@@ -21,32 +17,26 @@ export type AuthorizeParams = {
   resource?: string;
 };
 
-export type ScopeView = {
+export type ScopeOption = {
   scope: string;
   label: string;
   description?: string;
   implies: string[];
 };
 
-/** A valid request: what the consent page shows. */
-export type AuthorizeRequestView = {
+export type AuthorizeRequest = {
   ok: true;
   clientId: string;
   clientName: string;
-  /** The domain the user is really trusting: the host of the client's metadata URL. */
   clientHost: string;
-  /** Every scope the app declares, for the checkboxes. */
-  scopes: ScopeView[];
-  /** What the client asked for (pre-checked). */
+  scopes: ScopeOption[];
   requestedScopes: string[];
-  /** This user's newest connection to the client, if any: re-consent starts from it. */
   existingConnection: {
     scopes: string[];
     requireConfirmation: boolean;
   } | null;
 };
 
-/** A problem the client should hear about: the page sends the browser to `redirectTo`. */
 export type RedirectableAuthorizeError = {
   ok: false;
   redirectTo: string;
@@ -54,29 +44,30 @@ export type RedirectableAuthorizeError = {
   errorDescription: string;
 };
 
-/** A connected client, with all its connections (one per authorization) as one. */
-export type ConnectionView = {
+export type AuthorizeDescribeResult =
+  | AuthorizeRequest
+  | RedirectableAuthorizeError;
+
+export type ConnectionSummary = {
   clientId: string;
   clientName: string;
   clientHost: string;
   scopes: string[];
-  /** The most the user can grant: what the client asked for. */
   requestedScopes: string[];
   requireConfirmation: boolean;
-  /** When it was first connected. */
   createdAt: string;
   lastUsedAt: string | null;
 };
 
 export type PendingActionStatus = "pending" | "approved" | "denied" | "expired";
 
-export type ToolErrorView = {
+export type ToolError = {
   code: string;
   message: string;
   nextStep?: string;
 };
 
-export type PendingActionView = {
+export type PendingActionSummary = {
   id: string;
   status: PendingActionStatus;
   toolName: string;
@@ -86,9 +77,8 @@ export type PendingActionView = {
   clientName: string;
   clientHost: string;
   expiresAt: string;
-  /** Set once the user approved and the tool ran. */
   outcome:
     | { ok: true; result: JsonValue }
-    | { ok: false; error: ToolErrorView }
+    | { ok: false; error: ToolError }
     | null;
 };

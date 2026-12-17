@@ -1,74 +1,27 @@
-// Running tools, shared by direct calls and by approvals on the confirm page,
-// plus the built-in whoami tool and the result envelope destructive tools use.
+import { HttpError } from "@wasp/lib-sdk-core";
 import { z } from "zod";
 import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpOperationContext, McpPrincipal } from "./config";
-import type { Runtime } from "./runtime";
+import type { McpRuntimeBase, Runtime } from "./runtime";
 
-const WHOAMI_TOOL_NAME = "whoami";
-
-export const isDestructive = (tool: AnyMcpTool<any>): boolean =>
-  Boolean(tool.destructive);
-
-/** The context a tool's operation gets: the connection's user, and `mcp` describing the connection. */
-export async function operationContext<User>(
-  rt: Runtime<User>,
-  principal: McpPrincipal,
-): Promise<McpOperationContext<User>> {
-  return {
-    user: await rt.config.getUser(principal.userId),
-    mcp: {
-      scopes: expandScopes(rt.scopes, principal.scopes),
-      connection: {
-        id: principal.connectionId,
-        clientId: principal.clientId,
-        clientName: principal.clientName,
-        requireConfirmation: principal.requireConfirmation,
-      },
-    },
-  };
+export function isDestructiveTool<User>(tool: AnyMcpTool<User>): boolean {
+  return Boolean(tool.destructive);
 }
 
-/**
- * Calls the tool's operation with parsed args: by the MCP SDK on calls, and
- * by `confirmations` on approvals, where the SDK doesn't run.
- */
-export async function runTool<User>(
-  rt: Runtime<User>,
-  tool: AnyMcpTool<User>,
-  args: Record<string, unknown>,
-  principal: McpPrincipal,
-): Promise<unknown> {
-  return tool.operation(args, await operationContext(rt, principal));
+export function getToolDescription<User>(tool: AnyMcpTool<User>): string {
+  if (!isDestructiveTool(tool)) {
+    return tool.description;
+  }
+  const destructiveDescriptionSuffix =
+    " This changes something that can't be undone, so the user may have to approve it in the app first: the result then has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve.";
+  return tool.description + destructiveDescriptionSuffix;
 }
 
-export const hasScope = (
-  rt: Runtime<any>,
-  principal: McpPrincipal,
-  scope: string | undefined,
-): boolean =>
-  !scope || expandScopes(rt.scopes, principal.scopes).includes(scope);
-
-/** The scopes to ask for in a step-up: what's granted plus what's missing, so re-consent keeps the other tools. */
-export function stepUpScopes(
-  rt: Runtime<any>,
-  principal: McpPrincipal,
-  scope: string,
-): [string, ...string[]] {
-  const scopes = expandScopes(rt.scopes, [...principal.scopes, scope]);
-  return scopes as [string, ...string[]];
-}
-
-const ConfirmationStatus = z
-  .enum(["completed", "confirmation_required", "denied", "expired"])
-  .describe(
-    "completed: the tool ran; its output is in `result`. confirmation_required: nothing happened yet; share `confirmUrl` with the user, the tool runs once they approve. denied: the user said no. expired: the user didn't decide in time.",
-  );
-
-/** Destructive tools always answer in this envelope, whether or not the user had to approve. */
-export function destructiveOutput(output: z.ZodType | undefined) {
+export function createDestructiveOutputSchema(
+  output: z.ZodType | undefined,
+): z.ZodType {
   return z.object({
-    status: ConfirmationStatus,
+    status: confirmationStatusSchema,
     result: (output ?? z.unknown())
       .optional()
       .describe("The tool's output (status completed)."),
@@ -87,31 +40,62 @@ export function destructiveOutput(output: z.ZodType | undefined) {
   });
 }
 
-export const DESTRUCTIVE_DESCRIPTION_SUFFIX =
-  " This changes something that can't be undone, so the user may have to approve it in the app first: the result then has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve.";
+const confirmationStatusSchema = z
+  .enum(["completed", "confirmation_required", "denied", "expired"])
+  .describe(
+    "completed: the tool ran, its output is in `result`. confirmation_required: nothing happened yet, share `confirmUrl` with the user, the tool runs once they approve. denied: the user said no. expired: the user didn't decide in time.",
+  );
 
-export function whoamiTool<User>(rt: Runtime<User>): AnyMcpTool<User> {
-  const describeUser = rt.config.describeUser;
+export async function runTool<User>(
+  runtime: Runtime<User>,
+  tool: AnyMcpTool<User>,
+  args: Record<string, unknown>,
+  principal: McpPrincipal,
+): Promise<unknown> {
+  const context = await createOperationContext(runtime, principal);
+  return tool.operation(args as never, context);
+}
+
+export function hasScope(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+  scope: string | undefined,
+): boolean {
+  if (!scope) {
+    return true;
+  }
+  return expandScopes(runtime.scopes, principal.scopes).includes(scope);
+}
+
+export function getStepUpScopes(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+  requiredScope: string,
+): [string, ...string[]] {
+  return expandScopes(runtime.scopes, [...principal.scopes, requiredScope]) as [
+    string,
+    ...string[],
+  ];
+}
+
+export async function createOperationContext<User>(
+  runtime: Runtime<User>,
+  principal: McpPrincipal,
+): Promise<McpOperationContext<User>> {
+  const user = await runtime.config.getUser(principal.userId);
+  if (user === null) {
+    throw new HttpError(401, "The connected user no longer exists.");
+  }
   return {
-    name: WHOAMI_TOOL_NAME,
-    title: "Who am I",
-    description: `Returns the ${rt.config.title ?? rt.config.name} account this connection acts for, the permissions (scopes) it was granted, and whether destructive actions need the user's approval. Call it first if you're unsure what you can do.`,
-    input: z.object({}),
-    output: z.object({
-      user: z.record(z.string(), z.unknown()),
-      scopes: z.array(z.string()),
-      requireConfirmation: z.boolean(),
-      client: z.object({ id: z.string(), name: z.string() }),
-    }),
-    readOnly: true,
-    idempotent: true,
-    operation: async (_args, { user, mcp }) => ({
-      user: describeUser
-        ? describeUser(user)
-        : { id: (user as { id?: unknown } | null)?.id ?? null },
-      scopes: mcp.scopes,
-      requireConfirmation: mcp.connection.requireConfirmation,
-      client: { id: mcp.connection.clientId, name: mcp.connection.clientName },
-    }),
+    user,
+    mcp: {
+      scopes: expandScopes(runtime.scopes, principal.scopes),
+      connection: {
+        id: principal.connectionId,
+        clientId: principal.clientId,
+        clientName: principal.clientName,
+        requireConfirmation: principal.requireConfirmation,
+      },
+    },
   };
 }

@@ -1,30 +1,41 @@
-// A fixed-window rate limit per connection, so one runaway agent can't lock
-// the user out of their own app. Each server instance counts in its own memory.
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
+import { MINUTE_MS, SECOND_MS } from "./time";
 
-type RateLimiter = {
-  /** Null when allowed, otherwise the seconds to wait. */
-  hit(key: string): Promise<number | null>;
+export type McpRateLimit = {
+  windowMs?: number;
+  max?: number;
 };
 
-export type McpRateLimit = { windowMs?: number; max?: number };
+export type RateLimitConsumeResult =
+  | { status: "allowed" }
+  | { status: "limited"; retryAfterSeconds: number };
+
+export type RateLimiter = {
+  consume(key: string): Promise<RateLimitConsumeResult>;
+};
 
 export function createRateLimiter({
-  windowMs = 60_000,
+  windowMs = MINUTE_MS,
   max = 120,
 }: McpRateLimit = {}): RateLimiter {
   const limiter = new RateLimiterMemory({
     points: max,
-    duration: windowMs / 1000,
+    duration: windowMs / SECOND_MS,
   });
+
   return {
-    async hit(key) {
+    async consume(key) {
       try {
         await limiter.consume(key);
-        return null;
+        return { status: "allowed" };
       } catch (e) {
-        if (!(e instanceof RateLimiterRes)) throw e;
-        return Math.max(1, Math.ceil(e.msBeforeNext / 1000));
+        if (!(e instanceof RateLimiterRes)) {
+          throw e;
+        }
+        return {
+          status: "limited",
+          retryAfterSeconds: Math.max(1, Math.ceil(e.msBeforeNext / SECOND_MS)),
+        };
       }
     },
   };

@@ -1,156 +1,271 @@
-// Destructive tools wait for the human. A call becomes a pending action the
-// user approves on the app's confirm page, in their own session. Approving
-// runs the tool right there, once, and stores the outcome; the agent's retry
-// only reads it.
-//
-// The agent gets the page as `confirmUrl` in the result, to share with the user.
+import { HttpError } from "@wasp/lib-sdk-core";
 import type {
   JsonValue,
   PendingActionStatus,
-  PendingActionView,
-  ToolErrorView,
-} from "../views";
-import { principalFromConnection } from "./authenticate";
+  PendingActionSummary,
+  ToolError,
+} from "../types";
+import { createPrincipalFromConnection } from "./authenticate";
 import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "./config";
-import { canonicalJson, sha256Hex } from "./crypto";
-import { McpUserError, toToolError } from "./errors";
+import { hashSha256Hex, serializeCanonicalJson } from "./crypto";
+import { normalizeToolError } from "./errors";
+import { extractClientHost } from "./oauth/connections";
 import type { Runtime } from "./runtime";
 import type { PendingActionRecord } from "./store";
-import { hasScope, operationContext, runTool } from "./tools";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "./time";
+import { createOperationContext, hasScope, runTool } from "./tools";
 
-const PENDING_TTL_MS = 15 * 60 * 1000;
-// An approved action runs while the user waits on the confirm page. One still
-// without an outcome after this means the server stopped mid-run.
-const RUN_TIMEOUT_MS = 5 * 60 * 1000;
-// How long an approved action's outcome waits for the agent to check back.
-// After that, the same call is a new request, not the old one's check-back.
-const COLLECT_WINDOW_MS = 60 * 60 * 1000;
-
-type Outcome =
+type ActionOutcome =
   | { ok: true; result: unknown }
-  | { ok: false; error: ToolErrorView };
+  | { ok: false; error: ToolError };
 
-export type ConfirmationEnvelope = {
-  status: "completed" | "confirmation_required" | "denied" | "expired";
-  result?: unknown;
-  confirmUrl?: string;
-  actionId?: string;
-  expiresAt?: string;
-  message?: string;
-};
+export type ConfirmationEnvelope =
+  | {
+      status: "completed";
+      result: unknown;
+      actionId?: string;
+      message?: string;
+    }
+  | {
+      status: "confirmation_required";
+      confirmUrl: string;
+      actionId: string;
+      expiresAt: string;
+      message: string;
+    }
+  | {
+      status: "denied";
+      actionId: string;
+      message: string;
+    }
+  | {
+      status: "expired";
+      actionId: string;
+      message: string;
+    };
 
-/** A tool error the agent should see as an error, not as a status. */
-export type ConfirmationError = { error: ToolErrorView };
+export type ConfirmationError = { error: ToolError };
 
-// Any connected agent can make requests, so what one connection keeps is bounded.
-const MAX_ARGS_BYTES = 16 * 1024;
-const MAX_UNDECIDED_PER_CONNECTION = 20;
+export type Confirmations<User = unknown> = ReturnType<
+  typeof createConfirmations<User>
+>;
 
-/** Pending actions are kept a day past expiry, so a late visit to the confirm page still shows what happened. */
-const PENDING_RETENTION_MS = 24 * 60 * 60 * 1000;
+export type ConfirmationAppActions = Pick<
+  Confirmations,
+  "getPendingAction" | "approvePendingAction" | "denyPendingAction"
+>;
 
-function statusOf(action: PendingActionRecord, now: Date): PendingActionStatus {
-  if (action.approvedAt) return "approved";
-  if (action.deniedAt) return "denied";
-  if (action.expiresAt <= now) return "expired";
-  return "pending";
-}
+export function createConfirmations<User>(runtime: Runtime<User>) {
+  return {
+    request,
+    getPendingAction,
+    approvePendingAction,
+    denyPendingAction,
+  };
 
-/** Approved, but the run never recorded an outcome: it may or may not have happened. */
-const isStuck = (action: PendingActionRecord, now: Date) =>
-  action.approvedAt !== null &&
-  action.outcome === null &&
-  now.getTime() - action.approvedAt.getTime() >= RUN_TIMEOUT_MS;
+  async function request(
+    tool: AnyMcpTool<User>,
+    args: Record<string, unknown>,
+    principal: McpPrincipal,
+  ): Promise<ConfirmationEnvelope | ConfirmationError> {
+    const maxArgsBytes = 16 * 1024;
+    const maxUndecidedPerConnection = 20;
 
-/** Settled: the agent can be told the outcome. An approved action settles once the tool has run, or got stuck. */
-const isSettled = (action: PendingActionRecord, now: Date) => {
-  const status = statusOf(action, now);
-  return (
-    status === "denied" ||
-    status === "expired" ||
-    (status === "approved" && (action.outcome !== null || isStuck(action, now)))
-  );
-};
+    const argsJson = serializeCanonicalJson(args);
+    if (Buffer.byteLength(argsJson) > maxArgsBytes) {
+      return {
+        error: {
+          code: "invalid_input",
+          message: `The arguments are over ${maxArgsBytes / 1024} KB, too large to ask the user about.`,
+          nextStep: "Make the change in smaller steps.",
+        },
+      };
+    }
 
-export function createConfirmations<User>(rt: Runtime<User>) {
-  async function describe(
+    const argsKey = hashSha256Hex(argsJson);
+    const now = runtime.now();
+    let existing = await findOpenAction(
+      principal.connectionId,
+      tool.name,
+      argsKey,
+      now,
+    );
+
+    if (existing && isSettledAction(existing, now)) {
+      const reportResult =
+        await runtime.pendingActions.markPendingActionReported(
+          existing.id,
+          now,
+        );
+      if (reportResult.status === "reported") {
+        return createSettledEnvelope(existing, now);
+      }
+      // Another concurrent check-back reported it first, so treat this call as a new request.
+      existing = null;
+    }
+
+    if (!existing) {
+      const undecidedCount =
+        await runtime.pendingActions.countUndecidedPendingActions(
+          principal.connectionId,
+          now,
+        );
+      if (undecidedCount >= maxUndecidedPerConnection) {
+        return {
+          error: {
+            code: "rate_limited",
+            message: `${maxUndecidedPerConnection} requests already wait for the user's decision.`,
+            nextStep: "Ask the user to approve or deny them, then call again.",
+          },
+        };
+      }
+    }
+
+    const action =
+      existing ?? (await createActionRecord(tool, args, argsKey, principal));
+
+    return {
+      status: "confirmation_required",
+      confirmUrl: runtime.urls.confirmUrl(action.id),
+      actionId: action.id,
+      expiresAt: action.expiresAt.toISOString(),
+      message:
+        "Nothing has happened yet. Share confirmUrl with the user, this runs once they approve it.",
+    };
+  }
+
+  async function getPendingAction(
+    userId: string,
+    actionId: string,
+  ): Promise<PendingActionSummary> {
+    return toPendingActionSummary(await findActionForUser(userId, actionId));
+  }
+
+  async function approvePendingAction(
+    userId: string,
+    actionId: string,
+  ): Promise<PendingActionSummary> {
+    const action = await findActionForUser(userId, actionId);
+    const now = runtime.now();
+    const status = getPendingActionStatus(action, now);
+    if (status !== "pending") {
+      throw new HttpError(
+        409,
+        `This request is ${status} and can't be approved.`,
+      );
+    }
+
+    const decisionResult = await runtime.pendingActions.decidePendingAction(
+      action.id,
+      "approved",
+      now,
+    );
+    if (decisionResult.status === "conflict") {
+      throw new HttpError(409, "This request was already handled.");
+    }
+
+    const outcome = serializeStorableOutcome(
+      await executeApprovedAction(action).catch(
+        (e): ActionOutcome => ({ ok: false, error: normalizeToolError(e) }),
+      ),
+    );
+    await runtime.pendingActions.setPendingActionOutcome(action.id, outcome);
+    return toPendingActionSummary({
+      ...action,
+      approvedAt: runtime.now(),
+      outcome,
+    });
+  }
+
+  async function denyPendingAction(
+    userId: string,
+    actionId: string,
+  ): Promise<PendingActionSummary> {
+    const action = await findActionForUser(userId, actionId);
+    const now = runtime.now();
+    const status = getPendingActionStatus(action, now);
+    if (status !== "pending") {
+      throw new HttpError(
+        409,
+        `This request is ${status} and can't be denied.`,
+      );
+    }
+
+    const decisionResult = await runtime.pendingActions.decidePendingAction(
+      action.id,
+      "denied",
+      now,
+    );
+    if (decisionResult.status === "conflict") {
+      throw new HttpError(409, "This request was already handled.");
+    }
+
+    return toPendingActionSummary({ ...action, deniedAt: now });
+  }
+
+  async function createActionRecord(
+    tool: AnyMcpTool<User>,
+    args: Record<string, unknown>,
+    argsKey: string,
+    principal: McpPrincipal,
+  ): Promise<PendingActionRecord> {
+    const pendingActionTtlMs = 15 * MINUTE_MS;
+    // Keep expired actions for a day so late visits to the confirm page still show what happened.
+    const expiredActionRetentionMs = 1 * DAY_MS;
+
+    const now = runtime.now();
+    const action = await runtime.pendingActions.createPendingAction({
+      userId: principal.userId,
+      connectionId: principal.connectionId,
+      toolName: tool.name,
+      args,
+      argsKey,
+      summary: await describeAction(tool, args, principal),
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + pendingActionTtlMs),
+    });
+
+    // Fire-and-forget cleanup so expired records never slow down or fail tool calls.
+    runtime.pendingActions
+      .deleteExpiredPendingActions(
+        new Date(now.getTime() - expiredActionRetentionMs),
+      )
+      .catch(() => {});
+
+    return action;
+  }
+
+  async function describeAction(
     tool: AnyMcpTool<User>,
     args: unknown,
     principal: McpPrincipal,
   ): Promise<McpDescribeResult> {
-    const custom =
+    const customDescribe =
       typeof tool.destructive === "object"
         ? tool.destructive.describe
         : undefined;
-    if (custom)
-      return custom(args as never, await operationContext(rt, principal));
+    if (customDescribe) {
+      return customDescribe(
+        args as never,
+        await createOperationContext(runtime, principal),
+      );
+    }
     return {
       title: tool.title ?? tool.name,
       details: JSON.stringify(args),
     };
   }
 
-  const pendingEnvelope = (
-    action: PendingActionRecord,
-    message: string,
-  ): ConfirmationEnvelope => ({
-    status: "confirmation_required",
-    confirmUrl: rt.urls.confirmUrl(action.id),
-    actionId: action.id,
-    expiresAt: action.expiresAt.toISOString(),
-    message,
-  });
-
-  /** The agent's view of a settled action. */
-  function settledEnvelope(
-    action: PendingActionRecord,
-  ): ConfirmationEnvelope | ConfirmationError {
-    switch (statusOf(action, rt.now())) {
-      case "approved": {
-        if (action.outcome === null)
-          return {
-            error: {
-              code: "unknown_outcome",
-              message:
-                "The user approved this, but the server stopped while running it, so it may or may not have happened.",
-              nextStep:
-                "Check whether it happened before calling the tool again.",
-            },
-          };
-        const outcome = action.outcome as Outcome;
-        if (!outcome.ok) return { error: outcome.error };
-        return {
-          status: "completed",
-          result: outcome.result,
-          actionId: action.id,
-          message: "The user approved this in the app, and it's done.",
-        };
-      }
-      case "denied":
-        return {
-          status: "denied",
-          actionId: action.id,
-          message: "The user denied this. Nothing changed.",
-        };
-      case "expired":
-      default:
-        return {
-          status: "expired",
-          actionId: action.id,
-          message:
-            "The approval expired before the user decided. Nothing changed; call the tool again if it's still wanted.",
-        };
-    }
-  }
-
-  function findOpen(
+  function findOpenAction(
     connectionId: string,
     toolName: string,
     argsKey: string,
     now: Date,
-  ) {
-    const approvedAfter = new Date(now.getTime() - COLLECT_WINDOW_MS);
-    return rt.pendingActions.findOpenPendingAction(
+  ): Promise<PendingActionRecord | null> {
+    // How long an approved action's outcome waits for the agent to check back before a repeat call starts a new request.
+    const outcomeCollectionWindowMs = 1 * HOUR_MS;
+    const approvedAfter = new Date(now.getTime() - outcomeCollectionWindowMs);
+    return runtime.pendingActions.findOpenPendingAction(
       connectionId,
       toolName,
       argsKey,
@@ -159,183 +274,25 @@ export function createConfirmations<User>(rt: Runtime<User>) {
     );
   }
 
-  return {
-    /** Records the pending action and hands back the link. */
-    async request(
-      tool: AnyMcpTool<User>,
-      args: Record<string, unknown>,
-      principal: McpPrincipal,
-    ): Promise<ConfirmationEnvelope | ConfirmationError> {
-      const argsJson = canonicalJson(args);
-      if (Buffer.byteLength(argsJson) > MAX_ARGS_BYTES)
-        return {
-          error: {
-            code: "invalid_input",
-            message: `The arguments are over ${MAX_ARGS_BYTES / 1024} KB, too large to ask the user about.`,
-            nextStep: "Make the change in smaller steps.",
-          },
-        };
-      const argsKey = sha256Hex(argsJson);
-
-      // The same call again (the agent checking back): report
-      // the outcome once, or hand back the same link instead of a second request.
-      let existing = await findOpen(
-        principal.connectionId,
-        tool.name,
-        argsKey,
-        rt.now(),
-      );
-      if (existing && isSettled(existing, rt.now())) {
-        const claimed = await rt.pendingActions.markPendingActionReported(
-          existing.id,
-          rt.now(),
-        );
-        if (claimed) return settledEnvelope(existing);
-        // Another check-back reported it first, so this call is a new request.
-        existing = null;
-      }
-
-      const undecided = existing
-        ? 0
-        : await rt.pendingActions.countUndecidedPendingActions(
-            principal.connectionId,
-            rt.now(),
-          );
-      if (undecided >= MAX_UNDECIDED_PER_CONNECTION)
-        return {
-          error: {
-            code: "rate_limited",
-            message: `${MAX_UNDECIDED_PER_CONNECTION} requests already wait for the user's decision.`,
-            nextStep: "Ask the user to approve or deny them, then call again.",
-          },
-        };
-
-      const action =
-        existing ??
-        (await rt.pendingActions.createPendingAction({
-          userId: principal.userId,
-          connectionId: principal.connectionId,
-          toolName: tool.name,
-          args,
-          argsKey,
-          summary: await describe(tool, args, principal),
-          createdAt: rt.now(),
-          expiresAt: new Date(rt.now().getTime() + PENDING_TTL_MS),
-        }));
-      if (!existing) {
-        // Housekeeping: drop long-expired actions, of any connection (one that
-        // was reauthorized never makes another). Fire and forget, so it never
-        // slows down or fails the call.
-        rt.pendingActions
-          .deleteExpiredPendingActions(
-            new Date(rt.now().getTime() - PENDING_RETENTION_MS),
-          )
-          .catch(() => {});
-      }
-      return pendingEnvelope(
-        action,
-        "Nothing has happened yet. Share confirmUrl with the user; this runs once they approve it.",
-      );
-    },
-
-    // The confirm page. Each takes the logged-in user's id.
-
-    async getPendingAction(
-      userId: string,
-      actionId: string,
-    ): Promise<PendingActionView> {
-      return toView(await findForUser(userId, actionId));
-    },
-
-    async approvePendingAction(
-      userId: string,
-      actionId: string,
-    ): Promise<PendingActionView> {
-      const action = await findForUser(userId, actionId);
-      const status = statusOf(action, rt.now());
-      if (status !== "pending")
-        throw new McpUserError(
-          409,
-          `This request is ${status} and can't be approved.`,
-        );
-      if (
-        !(await rt.pendingActions.decidePendingAction(
-          action.id,
-          "approved",
-          rt.now(),
-        ))
-      ) {
-        throw new McpUserError(409, "This request was already handled.");
-      }
-      // The action is approved now: whatever happens, it gets an outcome, or
-      // the client would wait for one until the action expired.
-      const outcome = asStorable(
-        await execute(action).catch(
-          (e): Outcome => ({ ok: false, error: toToolError(e) }),
-        ),
-      );
-      await rt.pendingActions.setPendingActionOutcome(action.id, outcome);
-      return toView({ ...action, approvedAt: rt.now(), outcome });
-    },
-
-    async denyPendingAction(
-      userId: string,
-      actionId: string,
-    ): Promise<PendingActionView> {
-      const action = await findForUser(userId, actionId);
-      const status = statusOf(action, rt.now());
-      if (status !== "pending")
-        throw new McpUserError(
-          409,
-          `This request is ${status} and can't be denied.`,
-        );
-      if (
-        !(await rt.pendingActions.decidePendingAction(
-          action.id,
-          "denied",
-          rt.now(),
-        ))
-      ) {
-        throw new McpUserError(409, "This request was already handled.");
-      }
-      return toView({ ...action, deniedAt: rt.now() });
-    },
-  };
-
-  /** Other users' actions are "not found". */
-  async function findForUser(
+  async function findActionForUser(
     userId: string,
     actionId: string,
   ): Promise<PendingActionRecord> {
-    const action = await rt.pendingActions.getPendingAction(actionId);
-    if (!action || action.userId !== userId)
-      throw new McpUserError(
+    const action = await runtime.pendingActions.getPendingAction(actionId);
+    if (!action || action.userId !== userId) {
+      throw new HttpError(
         404,
         "This approval link isn't valid for your account.",
       );
+    }
     return action;
   }
 
-  /** The outcome as plain JSON, as the store saves it. A result JSON can't hold (a BigInt, say) becomes an error. */
-  function asStorable(outcome: Outcome): Outcome {
-    try {
-      return JSON.parse(JSON.stringify(outcome)) as Outcome;
-    } catch {
-      return {
-        ok: false,
-        error: {
-          code: "internal",
-          message: "It ran, but its result couldn't be saved.",
-        },
-      };
-    }
-  }
-
-  /** Runs the approved tool as the connection, which is checked again now: it may have been revoked or narrowed. */
-  async function execute(action: PendingActionRecord): Promise<Outcome> {
-    const tool = rt.tools.get(action.toolName);
-    const connection = await rt.connections.getConnection(action.connectionId);
-    if (!tool)
+  async function executeApprovedAction(
+    action: PendingActionRecord,
+  ): Promise<ActionOutcome> {
+    const tool = runtime.tools.get(action.toolName);
+    if (!tool) {
       return {
         ok: false,
         error: {
@@ -343,6 +300,11 @@ export function createConfirmations<User>(rt: Runtime<User>) {
           message: `The tool ${action.toolName} no longer exists.`,
         },
       };
+    }
+
+    const connection = await runtime.connections.getConnection(
+      action.connectionId,
+    );
     if (!connection || connection.revokedAt) {
       return {
         ok: false,
@@ -352,8 +314,9 @@ export function createConfirmations<User>(rt: Runtime<User>) {
         },
       };
     }
-    const principal = principalFromConnection(connection);
-    if (!hasScope(rt, principal, tool.scope)) {
+
+    const principal = createPrincipalFromConnection(connection);
+    if (!hasScope(runtime, principal, tool.scope)) {
       return {
         ok: false,
         error: {
@@ -362,48 +325,135 @@ export function createConfirmations<User>(rt: Runtime<User>) {
         },
       };
     }
+
     try {
-      return {
-        ok: true,
-        // Stored as the MCP SDK parsed them on the call: parsing again would
-        // apply the input's transforms twice.
-        result: await runTool(
-          rt,
-          tool,
-          action.args as Record<string, unknown>,
-          principal,
-        ),
-      };
+      // Args were already validated and transformed by the MCP SDK when originally called.
+      const result = await runTool(
+        runtime,
+        tool,
+        action.args as Record<string, unknown>,
+        principal,
+      );
+      return { ok: true, result };
     } catch (e) {
-      return { ok: false, error: toToolError(e) };
+      return { ok: false, error: normalizeToolError(e) };
     }
   }
 
-  async function toView(
+  async function toPendingActionSummary(
     action: PendingActionRecord,
-  ): Promise<PendingActionView> {
-    const connection = await rt.connections.getConnection(action.connectionId);
-    const tool = rt.tools.get(action.toolName);
-    let clientHost = "";
-    try {
-      clientHost = connection ? new URL(connection.clientId).hostname : "";
-    } catch {
-      clientHost = connection?.clientId ?? "";
-    }
+  ): Promise<PendingActionSummary> {
+    const connection = await runtime.connections.getConnection(
+      action.connectionId,
+    );
+    const tool = runtime.tools.get(action.toolName);
+
     return {
       id: action.id,
-      status: statusOf(action, rt.now()),
+      status: getPendingActionStatus(action, runtime.now()),
       toolName: action.toolName,
       toolTitle: tool?.title ?? action.toolName,
       summary: action.summary,
-      // Args and results went through JSON when they were stored.
       args: action.args as JsonValue,
-      clientName: connection?.clientName ?? "An app",
-      clientHost,
+      clientName: connection?.clientName ?? "An agent",
+      clientHost: connection ? extractClientHost(connection.clientId) : "",
       expiresAt: action.expiresAt.toISOString(),
-      outcome: (action.outcome as PendingActionView["outcome"]) ?? null,
+      outcome: (action.outcome as PendingActionSummary["outcome"]) ?? null,
     };
   }
 }
 
-export type Confirmations = ReturnType<typeof createConfirmations<any>>;
+function getPendingActionStatus(
+  action: PendingActionRecord,
+  now: Date,
+): PendingActionStatus {
+  if (action.approvedAt) {
+    return "approved";
+  }
+  if (action.deniedAt) {
+    return "denied";
+  }
+  if (action.expiresAt <= now) {
+    return "expired";
+  }
+  return "pending";
+}
+
+function isStuckAction(action: PendingActionRecord, now: Date): boolean {
+  // An approved action still without an outcome after this timeout means the server stopped mid-run.
+  const approvedRunTimeoutMs = 5 * MINUTE_MS;
+  return (
+    action.approvedAt !== null &&
+    action.outcome === null &&
+    now.getTime() - action.approvedAt.getTime() >= approvedRunTimeoutMs
+  );
+}
+
+function isSettledAction(action: PendingActionRecord, now: Date): boolean {
+  const status = getPendingActionStatus(action, now);
+  return (
+    status === "denied" ||
+    status === "expired" ||
+    (status === "approved" &&
+      (action.outcome !== null || isStuckAction(action, now)))
+  );
+}
+
+function createSettledEnvelope(
+  action: PendingActionRecord,
+  now: Date,
+): ConfirmationEnvelope | ConfirmationError {
+  switch (getPendingActionStatus(action, now)) {
+    case "approved": {
+      if (action.outcome === null) {
+        return {
+          error: {
+            code: "unknown_outcome",
+            message:
+              "The user approved this, but the server stopped while running it, so it may or may not have happened.",
+            nextStep:
+              "Check whether it happened before calling the tool again.",
+          },
+        };
+      }
+      const outcome = action.outcome as ActionOutcome;
+      if (!outcome.ok) {
+        return { error: outcome.error };
+      }
+      return {
+        status: "completed",
+        result: outcome.result,
+        actionId: action.id,
+        message: "The user approved this in the app, and it's done.",
+      };
+    }
+    case "denied":
+      return {
+        status: "denied",
+        actionId: action.id,
+        message: "The user denied this. Nothing changed.",
+      };
+    case "expired":
+    default:
+      return {
+        status: "expired",
+        actionId: action.id,
+        message:
+          "The approval expired before the user decided. Nothing changed, call the tool again if it's still wanted.",
+      };
+  }
+}
+
+function serializeStorableOutcome(outcome: ActionOutcome): ActionOutcome {
+  try {
+    return JSON.parse(JSON.stringify(outcome)) as ActionOutcome;
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: "internal",
+        message: "It ran, but its result couldn't be saved.",
+      },
+    };
+  }
+}
