@@ -126,6 +126,10 @@ This is how we can define our `webSocketFn` function:
   </TabItem>
 </Tabs>
 
+### Errors in Event Listeners
+
+Wasp logs an error in one of your event listeners and passes it to your [`server.onError`](../advanced/server-customization/server-config.md#handling-unexpected-errors) function with the `"process"` source. After an error in an `async` listener the server keeps running, but an error thrown in a regular listener stops it. To keep a failing listener from stopping the server, make it `async` or catch its errors.
+
 ## Using the WebSocket On The Client
 
 <ShowForTs>

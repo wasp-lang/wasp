@@ -72,6 +72,12 @@ As an example, adding a custom route would look something like:
   </TabItem>
 </Tabs>
 
+### Adding a Custom Error Handler
+
+Wasp's error handler runs after `setupFn`, so an Express error handler you add there receives every error first, including the ones from Wasp's routes. Pass the errors you don't handle on to Wasp with `next(error)`.
+
+Wasp doesn't see the errors your handler answers, so it doesn't log them or pass them to your [`server.onError`](#handling-unexpected-errors) function. To report them anyway, call your [`ServerOnErrorFn`](../../api/wasp/server.md#serveronerrorfn) from your handler, e.g. `onServerError(error, { source: "request" })`.
+
 ### Storing Some Values for Later Use
 
 In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview) you do that in the `setupFn` function.
@@ -173,7 +179,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is unexpected only with a status of 500 or above. A lower status means you sent the error on purpose, so Wasp doesn't call the function for it.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](../../api/wasp/server.md#serveronerrorfn).
 

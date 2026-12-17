@@ -42,7 +42,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server itself answers every failed request to the routes Wasp generates. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request, unless a custom error handler you add in `setupFn` answers it first. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 
@@ -437,11 +437,13 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
 
-### 15. Move your error tracking to `onError`
+### 15. Check your custom error handlers
 
-This step is only for apps that send errors to an error tracking service, like Sentry.
+This step is only for apps that add a custom error handler in `setupFn`.
 
-Wasp now answers failed requests to the routes it generates, so an Express error handler you add in `setupFn`, like `Sentry.setupExpressErrorHandler(app)`, no longer receives their errors. Capture them in the new `server.onError` function instead:
+Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
+
+If you send errors to an error tracking service with a custom error handler, like `Sentry.setupExpressErrorHandler(app)`, it keeps working, but it still only sees failed requests. We recommend the new [`server.onError`](./advanced/server-customization/server-config.md#handling-unexpected-errors) function instead, which also receives the errors that don't come from a request, like the ones from Jobs or the server's startup:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">

@@ -22,6 +22,7 @@ export {
   type SendGridProvider,
   type SentMessageInfo,
 } from "./email/types.js";
+export { makeErrorHandler } from "./errors/errorHandler.js";
 export {
   registerServerOnErrorFn,
   reportFatalServerError,
@@ -29,10 +30,6 @@ export {
   type ServerErrorContext,
   type ServerOnErrorFn,
 } from "./errors/report.js";
-export {
-  sendErrorResponse,
-  type ErrorResponseOptions,
-} from "./errors/response.js";
 export { listenForUncaughtServerErrors } from "./errors/uncaught.js";
 export { defineHandler, redirect } from "./http/handlers.js";
 export { PG_BOSS_EXECUTOR_NAME } from "./jobs/pgBoss.js";
