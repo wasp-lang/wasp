@@ -38,7 +38,7 @@ Patching stops new attacks, but might not end the access the attacker already go
 Once the patch is live, do these right away:
 
 1. **Take the urgent measures from the bulletin**. They depend on the vulnerability, so the bulletin tells you which ones apply and how. For example, this might include logging out all users or disabling a compromised feature.
-2. **Replace any secrets that might have leaked.** Create a new credential with the provider, update your server's environment variables, and redeploy. You'll check the rest of your secrets later.
+2. **Replace any secrets that might have leaked.** Create a new credential with the provider, update your server's environment variables, and redeploy. Then revoke the old credential with the provider, and make sure it no longer works: some providers keep both active until you do. You'll check the rest of your secrets later.
 3. **Check your notification deadlines.** If personal data might have been exposed, changed, or lost, find out who you have to notify, and by when. Depending on where you and your users are, there may be legal deadlines, and some start counting as soon as you find out. For example, the [EU's data breach guidance](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en) explains when you have to notify a data protection authority within 72 hours. If a deadline comes up before you're done with the next steps, notify with what you know so far.
 :::
 
@@ -58,14 +58,17 @@ Work out everything the attacker could have used or changed: accounts, records, 
 
 Run your queries against the backup from [step 2](#preserve-evidence), not against production. It doesn't change as your users keep using the app or as you clean up, and nothing you run there can break production. It doesn't show what happened after you took it, so check your logs for that.
 
-Restore it into a local database, for example with Docker. Your backup holds personal data, so keep this database on your machine, and delete it when you're done:
+Restore it into a throwaway local database, for example with Docker. If the attacker could write to your database, the backup might contain malicious SQL that runs when you restore it, so don't restore it into a database you care about:
 
 ```bash
-docker run --name incident-db --env POSTGRES_PASSWORD=postgres --publish 127.0.0.1:5433:5432 --detach postgres
+docker run --rm --name incident-db --env POSTGRES_PASSWORD=postgres --publish 127.0.0.1:5433:5432 --detach postgres
+until docker exec incident-db pg_isready --host 127.0.0.1; do sleep 1; done
 pg_restore --no-owner --dbname 'postgresql://postgres:postgres@localhost:5433/postgres' backup.dump
 ```
 
-Then connect to it with `psql 'postgresql://postgres:postgres@localhost:5433/postgres'`.
+Check that `pg_restore` finished without errors, then connect to the database with `psql 'postgresql://postgres:postgres@localhost:5433/postgres'`.
+
+Your backup holds personal data, so keep this database on your machine. When you're done, delete it with `docker stop incident-db`.
 
 ### How to investigate
 
@@ -180,7 +183,7 @@ Check that the affected accounts still have only the access you gave them, and u
 
 ### Log out users {#log-out-users}
 
-Removing a login identity or resetting a password doesn't end the sessions already created with it. Once you've removed the attacker's access, log the affected users out, even if you already did earlier.
+Removing a login identity, or changing an account's details in the database, doesn't end the sessions already created with it. Wasp's email password reset does log the user out, but only once the owner completes it. Once you've removed the attacker's access, log the affected users out, even if you already did earlier.
 
 Wasp stores sessions in the database, so deleting a session logs it out immediately. If you know which accounts were affected, [log out only those users](#log-out-specific-users), so your other users aren't bothered. If you can't narrow it down, or the attacker could write to your database, [log out all users](#log-out-all-users).
 
