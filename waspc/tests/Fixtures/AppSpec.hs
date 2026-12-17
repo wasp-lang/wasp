@@ -8,10 +8,30 @@ import StrongPath (relfile)
 import qualified StrongPath as SP
 import qualified Util.Prisma as Util
 import qualified Wasp.AppSpec as AS
+import qualified Wasp.AppSpec.App as AS.App
+import qualified Wasp.AppSpec.App.Wasp as AS.Wasp
 import qualified Wasp.ExternalConfig.Npm.PackageJson as Npm.PackageJson
 import qualified Wasp.Generator.NpmWorkspaces as NW
 import qualified Wasp.Project.BuildType as BuildType
 import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import qualified Wasp.Version as WV
+
+basicApp :: AS.App.App
+basicApp =
+  AS.App.App
+    { AS.App.name = "TestApp",
+      AS.App.wasp = AS.Wasp.Wasp {AS.Wasp.version = "^" ++ show WV.waspVersion},
+      AS.App.title = "Test App",
+      AS.App.deployment = Nothing,
+      AS.App.db = Nothing,
+      AS.App.server = Nothing,
+      AS.App.client = Nothing,
+      AS.App.auth = Nothing,
+      AS.App.head = Nothing,
+      AS.App.emailSender = Nothing,
+      AS.App.webSocket = Nothing,
+      AS.App.mcp = Nothing
+    }
 
 basicAppSpec :: AS.AppSpec
 basicAppSpec =

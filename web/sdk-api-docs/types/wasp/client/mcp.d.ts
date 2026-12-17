@@ -22,15 +22,14 @@ import type { JSX } from "react";
  * It refuses to work inside a frame, where another site could trick the user
  * into clicking.
  *
- * `appName` names your app in the screen's text. It defaults to "your
- * account".
+ * `appName` names your app in the screen's text. It defaults to your app's `title`.
  *
  * @example
  * ```tsx
  * import { McpConsentForm } from "wasp/client/mcp";
  *
  * export function ConsentPage() {
- *   return <McpConsentForm appName="Tasks" />;
+ *   return <McpConsentForm />;
  * }
  * ```
  *

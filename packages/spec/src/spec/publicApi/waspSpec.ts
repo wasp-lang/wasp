@@ -72,11 +72,11 @@ export interface App {
   /** Configuration for the app's WebSocket support. */
   webSocket?: WebSocket;
   /**
-   * Turns on the app's MCP server, so users can connect AI clients (Claude,
-   * ChatGPT, ...) to their own account. Operations become tools with
-   * {@link Expose.mcp}.
+   * Enables the app's MCP server so users can connect agents (Claude,
+   * ChatGPT, etc.) to their account. Expose operations as tools with
+   * {@link Expose.mcp}. Requires {@link App.auth}.
    *
-   * Experimental. Requires {@link App.auth}.
+   * @experimental
    */
   mcp?: Mcp;
   /**
@@ -90,10 +90,10 @@ export interface App {
 }
 
 /**
- * Configuration for the app's MCP server: the `/mcp` endpoint, and the OAuth
- * server MCP clients use to connect to a user's account.
+ * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
+ * server agents use to connect to a user's account.
  *
- * Experimental.
+ * @experimental
  *
  * @example
  * ```ts
@@ -116,29 +116,27 @@ export interface App {
  */
 export interface Mcp {
   /**
-   * Given to the model when a client connects. Write it for the model: what
-   * the app is, how the tools fit together, and which tool to start with.
+   * Given to agents when they connect. Describe what the app is, how its tools
+   * fit together, and which tool to start with.
    */
   instructions: string;
   /**
-   * Name of the route where the app shows `<McpConsentForm />` (from
+   * Name of the route where the app renders `<McpConsentForm />` (from
    * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
    * page must have `authRequired: true`.
    */
   consentRoute: string;
   /**
-   * Adds the built-in `whoami` tool, which tells the model whose account it
-   * is acting for.
+   * Adds the built-in `whoami` tool, which tells agents whose account they are
+   * acting for.
    *
    * @default true
    */
-  whoami?: boolean;
+  enableWhoamiTool?: boolean;
 }
 
 /**
  * Where an operation is available, keyed by surface.
- *
- * Experimental.
  */
 export interface Expose {
   /**
@@ -148,30 +146,34 @@ export interface Expose {
    * @default true
    */
   client?: boolean;
-  /** Makes the operation an MCP tool. Requires {@link App.mcp}. */
+  /**
+   * Exposes the operation as an MCP tool. Requires {@link App.mcp}.
+   *
+   * @experimental
+   */
   mcp?: McpTool;
 }
 
 /**
- * How an operation appears as an MCP tool. The tool runs the operation's own
- * handler as the connected user, with `context.mcp` set. A query's tool is
- * marked read-only, an action's isn't.
+ * How an operation appears as an MCP tool. The tool runs the operation's
+ * handler as the connected user, with `context.mcp` set. Query tools are marked
+ * read-only, while action tools are not.
  *
- * Experimental.
+ * @experimental
  */
 export interface McpTool {
   /**
-   * The tool's name, part of the contract with models. Unique across the app.
+   * The tool's name, unique across the app.
    *
    * @default the operation's name in `snake_case`, e.g. `getLinks` becomes
    * `get_links`
    */
   name?: string;
-  /** A human-readable name clients may show. */
+  /** A human-readable name agents may display. */
   title?: string;
   /**
-   * Written for the model: what the tool does, what it returns, and which
-   * tool to use next.
+   * Written for agents: what the tool does, what it returns, and which tool to
+   * use next.
    */
   description: string;
   /**
@@ -180,8 +182,8 @@ export interface McpTool {
    */
   input: Reference<ZodSchema>;
   /**
-   * Describes the result in `tools/list`. Wasp doesn't validate or filter the
-   * result with it, so return only what the model should see.
+   * A Zod schema describing the tool's result. Used in `tools/list` and to
+   * validate and filter the operation's return value at runtime.
    */
   output?: Reference<ZodSchema>;
   /**

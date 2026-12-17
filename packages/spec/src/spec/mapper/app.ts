@@ -41,11 +41,11 @@ export function mapAppSpec(
 }
 
 export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
-  const { instructions, consentRoute, whoami } = mcp;
+  const { instructions, consentRoute, enableWhoamiTool } = mcp;
   return {
     instructions,
     consentRoute: ctx.resolveRouteRef(consentRoute),
-    whoami,
+    enableWhoamiTool,
   };
 }
 

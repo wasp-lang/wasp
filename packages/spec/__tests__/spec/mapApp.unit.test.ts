@@ -1071,7 +1071,7 @@ describe("mapMcp", () => {
     expect(AppSpecMapper.mapMcp(mcp, ctx)).toStrictEqual({
       instructions: mcp.instructions,
       consentRoute: ctx.resolveRouteRef(mcp.consentRoute),
-      whoami: mcp.whoami,
+      enableWhoamiTool: mcp.enableWhoamiTool,
     } satisfies AppSpec.Mcp);
   }
 });

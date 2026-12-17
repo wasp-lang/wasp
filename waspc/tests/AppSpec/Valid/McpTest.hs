@@ -3,7 +3,7 @@ module AppSpec.Valid.McpTest where
 import Data.List (isInfixOf)
 import Data.Maybe (fromJust)
 import qualified Data.Text as T
-import Fixtures.AppSpec (basicAppSpec)
+import Fixtures.AppSpec (basicApp, basicAppSpec)
 import qualified StrongPath as SP
 import Test.Hspec
 import qualified Util.Prisma as Util
@@ -11,7 +11,6 @@ import qualified Wasp.AppSpec as AS
 import qualified Wasp.AppSpec.App as AS.App
 import qualified Wasp.AppSpec.App.Auth as AS.Auth
 import qualified Wasp.AppSpec.App.Mcp as AS.Mcp
-import qualified Wasp.AppSpec.App.Wasp as AS.Wasp
 import qualified Wasp.AppSpec.Core.Decl as AS.Decl
 import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
 import qualified Wasp.AppSpec.Entity as AS.Entity
@@ -22,7 +21,6 @@ import qualified Wasp.AppSpec.Query as AS.Query
 import qualified Wasp.AppSpec.Route as AS.Route
 import qualified Wasp.AppSpec.Valid as ASV
 import qualified Wasp.Valid as Valid
-import qualified Wasp.Version as WV
 
 spec_McpValidation :: Spec
 spec_McpValidation = do
@@ -56,40 +54,28 @@ spec_McpValidation = do
 
   it "checks tool names" $ do
     validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "ListTasks"}]}
-      `shouldHaveErrorContaining` "must match ^[a-z][a-z0-9_]{0,63}$"
+      `shouldHaveErrorContaining` "must start with a lowercase letter"
+    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just (replicate 65 'a')}]}
+      `shouldHaveErrorContaining` "at most 64 characters long"
     validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "list_tasks"}, tool {AS.Expose.name = Just "list_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'list_tasks'"
     validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "whoami"}]}
       `shouldHaveErrorContaining` "taken by the built-in tool"
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "whoami"}], setupWhoami = Just False}
+    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "whoami"}], setupEnableWhoamiTool = Just False}
       `shouldBe` []
 
   it "names tools after their operation by default" $ do
-    -- getTasks and getTasks2 become get_tasks and get_tasks2.
     validate defaultSetup {setupTools = [tool, tool]} `shouldBe` []
-    -- An explicit name that matches another tool's default clashes with it.
     validate defaultSetup {setupTools = [tool, tool {AS.Expose.name = Just "get_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
       `shouldHaveErrorContaining` "The entity name 'McpConnection' is reserved"
-    validate defaultSetup {setupUserExtraFields = "  mcpConnections String"}
-      `shouldHaveErrorContaining` "can't have a field named 'mcpConnections'"
-
-  it "supports String, Int and BigInt user ids" $ do
-    validate defaultSetup {setupUserIdType = "String @default(uuid())"} `shouldBe` []
-    validate defaultSetup {setupUserIdType = "BigInt @default(autoincrement())"} `shouldBe` []
-    validate defaultSetup {setupUserIdType = "DateTime @default(now())"}
-      `shouldHaveErrorContaining` "to have an id of type String, Int or BigInt"
 
   it "refuses a consent route with parameters" $ do
     validate defaultSetup {setupConsentPath = "/connect/:client"}
       `shouldHaveErrorContaining` "(app.mcp.consentRoute) can't have parameters in its path"
-
-  it "warns that app.mcp is experimental" $ do
-    warnings defaultSetup `shouldBe` ["app.mcp is experimental: its API may change in any Wasp release."]
-    warnings defaultSetup {setupMcp = Nothing, setupTools = []} `shouldBe` []
   where
     tool =
       AS.Expose.McpTool
@@ -106,13 +92,11 @@ spec_McpValidation = do
         { setupMcp = Just (),
           setupAuth = True,
           setupInstructions = "Tasks keeps a to-do list. Start with list_tasks.",
-          setupWhoami = Nothing,
+          setupEnableWhoamiTool = Nothing,
           setupConsentAuthRequired = Just True,
           setupConsentPath = "/connect",
           setupTools = [tool],
           setupQueryAuth = Nothing,
-          setupUserIdType = "Int @default(autoincrement())",
-          setupUserExtraFields = "",
           setupExtraModels = ""
         }
 
@@ -120,25 +104,16 @@ data Setup = Setup
   { setupMcp :: Maybe (),
     setupAuth :: Bool,
     setupInstructions :: String,
-    setupWhoami :: Maybe Bool,
+    setupEnableWhoamiTool :: Maybe Bool,
     setupConsentAuthRequired :: Maybe Bool,
     setupConsentPath :: String,
-    -- | One query per tool, named getTasks, getTasks2, ...
     setupTools :: [AS.Expose.McpTool],
     setupQueryAuth :: Maybe Bool,
-    setupUserIdType :: String,
-    -- | More lines for the user model.
-    setupUserExtraFields :: String,
-    -- | More models for schema.prisma.
     setupExtraModels :: String
   }
 
--- | The errors, without warnings.
 validate :: Setup -> [Valid.ValidationError]
-validate setup = filter Valid.isValidationError $ ASV.validateAppSpec (makeSpec setup)
-
-warnings :: Setup -> [String]
-warnings setup = [message | Valid.GenericValidationWarning message <- ASV.validateAppSpec (makeSpec setup)]
+validate setup = ASV.validateAppSpec (makeSpec setup)
 
 shouldHaveErrorContaining :: [Valid.ValidationError] -> String -> Expectation
 shouldHaveErrorContaining errors text =
@@ -169,35 +144,22 @@ makeSpec setup =
             "  provider = \"prisma-client-js\"",
             "}",
             "model User {",
-            "  id             " ++ setupUserIdType setup ++ " @id",
-            setupUserExtraFields setup,
+            "  id Int @id @default(autoincrement())",
             "}",
             setupExtraModels setup
           ]
     entityDecls = AS.Entity.makeEntityDecls schema
 
     app =
-      AS.App.App
-        { AS.App.name = "TestApp",
-          AS.App.wasp = AS.Wasp.Wasp {AS.Wasp.version = "^" ++ show WV.waspVersion},
-          AS.App.title = "Test App",
-          AS.App.deployment = Nothing,
-          AS.App.db = Nothing,
-          AS.App.server = Nothing,
-          AS.App.client = Nothing,
-          AS.App.auth = if setupAuth setup then Just auth else Nothing,
-          AS.App.head = Nothing,
-          AS.App.emailSender = Nothing,
-          AS.App.webSocket = Nothing,
+      basicApp
+        { AS.App.auth = if setupAuth setup then Just auth else Nothing,
           AS.App.mcp =
-            const
-              ( AS.Mcp.Mcp
-                  { AS.Mcp.instructions = setupInstructions setup,
-                    AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
-                    AS.Mcp.whoami = setupWhoami setup
-                  }
-              )
-              <$> setupMcp setup
+            AS.Mcp.Mcp
+              { AS.Mcp.instructions = setupInstructions setup,
+                AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
+                AS.Mcp.enableWhoamiTool = setupEnableWhoamiTool setup
+              }
+              <$ setupMcp setup
         }
 
     auth =

@@ -4,8 +4,9 @@ export type {
   McpAppEndpoints,
 } from "./appEndpoints";
 export type {
+  AuthorizeDescribeResult,
   AuthorizeParams,
-  AuthorizeRequestView,
+  AuthorizeRequest,
   RedirectableAuthorizeError,
-  ToolErrorView,
-} from "./views";
+  ToolError,
+} from "./types";

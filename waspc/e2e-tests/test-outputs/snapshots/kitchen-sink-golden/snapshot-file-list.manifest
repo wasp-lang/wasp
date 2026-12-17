@@ -770,6 +770,7 @@ wasp-app/.wasp/out/server/src/jobs/mySpecialScheduledJob.ts
 wasp-app/.wasp/out/server/src/jobs/uppercaseTextJob.ts
 wasp-app/.wasp/out/server/src/mcp/index.ts
 wasp-app/.wasp/out/server/src/mcp/router.ts
+wasp-app/.wasp/out/server/src/mcp/store.ts
 wasp-app/.wasp/out/server/src/middleware/globalMiddleware.ts
 wasp-app/.wasp/out/server/src/middleware/index.ts
 wasp-app/.wasp/out/server/src/middleware/operations.ts

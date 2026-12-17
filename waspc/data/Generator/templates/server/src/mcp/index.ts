@@ -1,21 +1,15 @@
 {{={= =}=}}
-// The app's MCP server, from `app.mcp` and the operations with `expose.mcp`.
-import {
-  createPrismaStore,
-  createWaspMcp,
-  defineMcpToolFor,
-  type McpOperationContext,
-} from '@wasp/lib-mcp/node'
+import { createWaspMcp, defineMcpToolFor } from '@wasp/lib-mcp/node'
 import type { AuthUser } from 'wasp/auth'
 import { makeAuthUserIfPossible } from 'wasp/auth/user'
 import { config, env, prisma } from 'wasp/server'
 import { getAuthUserData } from 'wasp/server/auth/session'
-import { describeUser } from 'wasp/server/mcp'
 import {
   {=# tools =}
   {= operationName =} as {= operationAlias =},
   {=/ tools =}
 } from 'wasp/server/operations'
+import { createMcpStore } from './store.js'
 {=# tools =}
 {=& input.importStatement =}
 {=# output.isDefined =}
@@ -24,15 +18,6 @@ import {
 {=/ tools =}
 
 const defineTool = defineMcpToolFor<AuthUser>()
-
-// An operation as a tool calls it. In the server build, `wasp/server/operations`
-// only knows operations as `Payload` in and out (their own types come from the
-// user's code), so the tool's schemas can't be checked against them here. The
-// schemas move onto the operations in v1 (D4), which brings that check.
-type ToolOperation = (
-  args: unknown,
-  context: McpOperationContext<AuthUser>,
-) => Promise<any>
 
 // Tools call their operation through an arrow instead of a direct reference,
 // because `wasp/server/operations` and this module can import each other.
@@ -48,11 +33,10 @@ const tools = [
     {=# output.isDefined =}
     output: {= output.importIdentifier =},
     {=/ output.isDefined =}
-    readOnly: {= readOnly =},
-    idempotent: {= idempotent =},
-    openWorld: {= openWorld =},
-    operation: (args, context) =>
-      ({= operationAlias =} as unknown as ToolOperation)(args, context),
+    readOnly: {=# readOnly =}true{=/ readOnly =}{=^ readOnly =}false{=/ readOnly =},
+    idempotent: {=# idempotent =}true{=/ idempotent =}{=^ idempotent =}false{=/ idempotent =},
+    openWorld: {=# openWorld =}true{=/ openWorld =}{=^ openWorld =}false{=/ openWorld =},
+    operation: (args, context) => {= operationAlias =}(args, context),
   }),
   {=/ tools =}
 ]
@@ -61,20 +45,37 @@ export const mcp = createWaspMcp<AuthUser>({
   name: {=& appNameLiteral =},
   title: {=& appTitleLiteral =},
   instructions: {=& instructionsLiteral =},
-  whoami: {= whoami =},
+  enableWhoamiTool: {=# enableWhoamiTool =}true{=/ enableWhoamiTool =}{=^ enableWhoamiTool =}false{=/ enableWhoamiTool =},
   tools,
   urls: {
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
     consentPath: {=& consentPathLiteral =},
   },
-  // The McpConnection model Wasp adds to the Prisma schema.
-  store: createPrismaStore(prisma, {
-    userIdToDb: (userId) => {=& userIdFromString =},
-  }),
-  getUser: async (userId) =>
-    makeAuthUserIfPossible(await getAuthUserData({=& userIdFromString =})),
+  store: createMcpStore(),
+  getUser: getUserByAuthId,
   describeUser,
   secret: env.{= mcpSecretEnvVarName =},
   allowLoopbackClients: config.isDevelopment,
 })
+
+async function getUserByAuthId(authId: string): Promise<AuthUser | null> {
+  const authRecord = await prisma.auth.findUnique({
+    where: { id: authId },
+    select: { userId: true },
+  })
+  if (!authRecord || authRecord.userId === null) {
+    return null
+  }
+  try {
+    return makeAuthUserIfPossible(await getAuthUserData(authRecord.userId))
+  } catch {
+    return null
+  }
+}
+
+function describeUser(user: AuthUser): Record<string, unknown> {
+  // JSON cannot serialize a BigInt user id.
+  const id = typeof user.id === 'bigint' ? String(user.id) : user.id
+  return { id }
+}

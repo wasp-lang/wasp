@@ -1,9 +1,11 @@
-// The config, resolved once: defaults filled in, URLs built, tools indexed.
-// Every module takes a Runtime instead of the raw config.
+import { stripTrailingSlash } from "@wasp/lib-sdk-core";
 import { z } from "zod";
-import type { AnyMcpTool, McpServerConfig } from "./config";
-import { deriveKey } from "./crypto";
+import type { AnyMcpTool, McpServerConfig, McpServerTestHooks } from "./config";
+import { createTokenCipher, type TokenCipher } from "./crypto";
 import type { ClientMetadata } from "./oauth/cimd";
+import type { ConnectionStore } from "./store";
+import { DAY_MS } from "./time";
+import { createTtlCache, type TtlCache } from "./ttlCache";
 
 export const OAUTH_PATHS = {
   token: "/mcp/oauth/token",
@@ -12,72 +14,62 @@ export const OAUTH_PATHS = {
   authorizationServer: "/.well-known/oauth-authorization-server",
 } as const;
 
-// `any`: internal modules never look at the user, and `User` appears in handler parameters.
-export type Runtime<User = any> = ReturnType<typeof createRuntime<User>>;
+export type McpRuntimeBase = {
+  name: string;
+  title?: string;
+  allowLoopbackClients: boolean;
+  connections: ConnectionStore;
+  cipher: TokenCipher;
+  clientMetadataCache: TtlCache<string, ClientMetadata>;
+  now: () => Date;
+  fetchClientMetadata?: (url: URL) => Promise<unknown>;
+  urls: {
+    issuer: string;
+    frontendUrl: string;
+    mcpPath: string;
+    mcpResource: string;
+    protectedResourceMetadata: string;
+    authorizationEndpoint: string;
+    tokenEndpoint: string;
+    revocationEndpoint: string;
+  };
+};
 
-const stripSlash = (url: string) => url.replace(/\/+$/, "");
+export type Runtime<User = unknown> = McpRuntimeBase & {
+  config: McpServerConfig<User>;
+  tools: Map<string, AnyMcpTool<User>>;
+};
 
-/**
- * Tool arguments and results are plain JSON, so their schemas must be too
- * (D24): `z.iso.datetime()` instead of `z.date()`, no bigint, Map, or output
- * transforms. `z.toJSONSchema` throws on those, so checking at startup turns a
- * broken `tools/list` into an error that names the tool.
- */
-function assertJsonSchemas(tool: AnyMcpTool<any>) {
-  // Not `instanceof`: the app and the lib may resolve different copies of zod.
-  if (tool.input._zod.def.type !== "object") {
-    throw new Error(
-      `MCP tool "${tool.name}": input must be a z.object(), since MCP arguments are always an object.`,
-    );
-  }
-  const schemas = [
-    ["input", tool.input],
-    ["output", tool.output],
-  ] as const;
-  for (const [io, schema] of schemas) {
-    if (!schema) continue;
-    try {
-      z.toJSONSchema(schema, { io });
-    } catch (e) {
-      const reason = e instanceof Error ? e.message : String(e);
-      throw new Error(
-        `MCP tool "${tool.name}": its ${io} schema can't be sent as JSON (${reason}). Use JSON types, e.g. z.iso.datetime() instead of z.date().`,
-      );
-    }
-  }
-}
-
-/**
- * The config is generated from a Wasp app that `wasp compile` validated
- * (Valid/Mcp.hs: tool names; env.ts: the secret), so
- * only what needs the runtime's zod is checked here.
- */
-export function createRuntime<User>(config: McpServerConfig<User>) {
+export function createRuntime<User>(
+  config: McpServerConfig<User>,
+  testHooks: McpServerTestHooks = {},
+): Runtime<User> {
   const tools = new Map<string, AnyMcpTool<User>>();
   for (const tool of config.tools) {
     assertJsonSchemas(tool);
     tools.set(tool.name, tool);
   }
 
-  const serverUrl = stripSlash(config.urls.serverUrl);
-  const frontendUrl = stripSlash(config.urls.frontendUrl);
+  const serverUrl = stripTrailingSlash(config.urls.serverUrl);
+  const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
+  const now = testHooks.now ?? (() => new Date());
 
   return {
+    name: config.name,
+    title: config.title,
+    allowLoopbackClients: config.allowLoopbackClients ?? false,
     config,
     connections: config.store.connections,
-    keys: {
-      access: deriveKey(config.secret, "access token"),
-      refresh: deriveKey(config.secret, "refresh token"),
-      code: deriveKey(config.secret, "authorization code"),
-    },
-    /** Validated client metadata by client ID. Only read at consent and token exchange, so memory is enough. */
-    clientCache: new Map<
-      string,
-      { metadata: ClientMetadata; fetchedAt: Date }
-    >(),
+    cipher: createTokenCipher(config.secret),
+    clientMetadataCache: createTtlCache({
+      ttlMs: DAY_MS,
+      maxEntries: 1000,
+      now,
+    }),
     tools,
-    now: config.now ?? (() => new Date()),
+    now,
+    fetchClientMetadata: testHooks.fetchClientMetadata,
     urls: {
       issuer: serverUrl,
       frontendUrl,
@@ -89,4 +81,30 @@ export function createRuntime<User>(config: McpServerConfig<User>) {
       revocationEndpoint: `${serverUrl}${OAUTH_PATHS.revoke}`,
     },
   };
+}
+
+function assertJsonSchemas<User>(tool: AnyMcpTool<User>): void {
+  // Check the Zod definition tag instead of instanceof so differing Zod copies still validate.
+  if (tool.input._zod.def.type !== "object") {
+    throw new Error(
+      `MCP tool "${tool.name}": input must be a z.object(), since MCP arguments are always an object.`,
+    );
+  }
+  const schemas = [
+    ["input", tool.input],
+    ["output", tool.output],
+  ] as const;
+  for (const [io, schema] of schemas) {
+    if (!schema) {
+      continue;
+    }
+    try {
+      z.toJSONSchema(schema, { io });
+    } catch (e) {
+      const reason = e instanceof Error ? e.message : String(e);
+      throw new Error(
+        `MCP tool "${tool.name}": its ${io} schema can't be sent as JSON (${reason}). Use JSON types, e.g. z.iso.datetime() instead of z.date().`,
+      );
+    }
+  }
 }

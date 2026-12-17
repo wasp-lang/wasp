@@ -105,9 +105,9 @@ Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `def
 
 > `optional` **mcp?**: [`Mcp`](#mcp-2)
 
-Turns on the app's MCP server, so users can connect AI clients (Claude, ChatGPT, ...) to their own account. Operations become tools with [Expose.mcp](#mcp-1).
+**`Experimental`**
 
-Experimental. Requires [App.auth](#auth-2).
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
 ##### name
 
@@ -223,9 +223,9 @@ Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `def
 
 [`Mcp`](#mcp-2)
 
-Turns on the app's MCP server, so users can connect AI clients (Claude, ChatGPT, ...) to their own account. Operations become tools with [Expose.mcp](#mcp-1).
+**`Experimental`**
 
-Experimental. Requires [App.auth](#auth-2).
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
 ###### name {#name}
 
@@ -2234,8 +2234,6 @@ The `pgBoss` field is forwarded as-is to the matching pg-boss API. See the [pg-b
 
 Where an operation is available, keyed by surface.
 
-Experimental.
-
 #### Properties
 
 ##### client? {#client-2}
@@ -2254,7 +2252,9 @@ true
 
 > `optional` **mcp?**: [`McpTool`](#mcptool)
 
-Makes the operation an MCP tool. Requires [App.mcp](#mcp).
+**`Experimental`**
+
+Exposes the operation as an MCP tool. Requires [App.mcp](#mcp).
 
 ---
 
@@ -2344,9 +2344,9 @@ Enables username and password auth.
 
 ### Mcp {#mcp-2}
 
-Configuration for the app's MCP server: the `/mcp` endpoint, and the OAuth server MCP clients use to connect to a user's account.
+**`Experimental`**
 
-Experimental.
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
 
 #### Example
 
@@ -2374,19 +2374,17 @@ export default app({
 
 > **consentRoute**: `string`
 
-Name of the route where the app shows `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
+**`Experimental`**
 
-##### instructions
+Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
-> **instructions**: `string`
+##### enableWhoamiTool?
 
-Given to the model when a client connects. Write it for the model: what the app is, how the tools fit together, and which tool to start with.
+> `optional` **enableWhoamiTool?**: `boolean`
 
-##### whoami?
+**`Experimental`**
 
-> `optional` **whoami?**: `boolean`
-
-Adds the built-in `whoami` tool, which tells the model whose account it is acting for.
+Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
 
 ###### Default
 
@@ -2394,13 +2392,21 @@ Adds the built-in `whoami` tool, which tells the model whose account it is actin
 true
 ```
 
+##### instructions
+
+> **instructions**: `string`
+
+**`Experimental`**
+
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
 ---
 
 ### McpTool
 
-How an operation appears as an MCP tool. The tool runs the operation's own handler as the connected user, with `context.mcp` set. A query's tool is marked read-only, an action's isn't.
+**`Experimental`**
 
-Experimental.
+How an operation appears as an MCP tool. The tool runs the operation's handler as the connected user, with `context.mcp` set. Query tools are marked read-only, while action tools are not.
 
 #### Properties
 
@@ -2408,11 +2414,15 @@ Experimental.
 
 > **description**: `string`
 
-Written for the model: what the tool does, what it returns, and which tool to use next.
+**`Experimental`**
+
+Written for agents: what the tool does, what it returns, and which tool to use next.
 
 ##### idempotent?
 
 > `optional` **idempotent?**: `boolean`
+
+**`Experimental`**
 
 Hint that calling the tool twice with the same arguments has no extra effect.
 
@@ -2426,13 +2436,17 @@ false
 
 > **input**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
+**`Experimental`**
+
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
 ##### name? {#name-3}
 
 > `optional` **name?**: `string`
 
-The tool's name, part of the contract with models. Unique across the app.
+**`Experimental`**
+
+The tool's name, unique across the app.
 
 ###### Default
 
@@ -2441,6 +2455,8 @@ the operation's name in `snake_case`, e.g. `getLinks` becomes `get_links`
 ##### openWorld?
 
 > `optional` **openWorld?**: `boolean`
+
+**`Experimental`**
 
 Hint that the tool talks to the outside world (other services, the web).
 
@@ -2454,13 +2470,17 @@ false
 
 > `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
 
-Describes the result in `tools/list`. Wasp doesn't validate or filter the result with it, so return only what the model should see.
+**`Experimental`**
+
+A Zod schema describing the tool's result. Used in `tools/list` and to validate and filter the operation's return value at runtime.
 
 ##### title? {#title-1}
 
 > `optional` **title?**: `string`
 
-A human-readable name clients may show.
+**`Experimental`**
+
+A human-readable name agents may display.
 
 ---
 

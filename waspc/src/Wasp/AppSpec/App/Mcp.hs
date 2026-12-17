@@ -2,14 +2,12 @@
 {-# LANGUAGE DeriveDataTypeable #-}
 {-# LANGUAGE DeriveGeneric #-}
 
--- | The app's MCP server: the `/mcp` endpoint and the OAuth server MCP
--- clients use to connect to a user's account. Experimental.
 module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
-    isWhoamiEnabled,
+    isWhoamiToolEnabled,
     connectionEntityName,
     mcpEntityNames,
-    mcpConnectionsFieldOnUserEntityName,
+    mcpConnectionsFieldOnAuthEntityName,
   )
 where
 
@@ -22,24 +20,19 @@ import Wasp.AppSpec.Route (Route)
 
 data Mcp = Mcp
   { instructions :: String,
-    -- | Where the app shows the consent form. Also the OAuth authorization endpoint.
     consentRoute :: Ref Route,
-    whoami :: Maybe Bool
+    enableWhoamiTool :: Maybe Bool
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
-isWhoamiEnabled :: Mcp -> Bool
-isWhoamiEnabled mcp = fromMaybe True mcp.whoami
+isWhoamiToolEnabled :: Mcp -> Bool
+isWhoamiToolEnabled mcp = fromMaybe True mcp.enableWhoamiTool
 
--- | The entities Wasp injects into the Prisma schema for MCP (see
--- Wasp.Generator.DbGenerator.Mcp).
 connectionEntityName :: String
 connectionEntityName = "McpConnection"
 
--- | Names users can't give their own entities when MCP is on.
 mcpEntityNames :: [String]
 mcpEntityNames = [connectionEntityName]
 
--- | The relation Wasp adds to the user entity.
-mcpConnectionsFieldOnUserEntityName :: String
-mcpConnectionsFieldOnUserEntityName = "mcpConnections"
+mcpConnectionsFieldOnAuthEntityName :: String
+mcpConnectionsFieldOnAuthEntityName = "mcpConnections"

@@ -8,10 +8,9 @@ generator client {
 }
 
 model User {
-  id             Int             @id @default(autoincrement())
-  tasks          Task[]
-  auth           Auth?
-  mcpConnections McpConnection[]
+  id    Int    @id @default(autoincrement())
+  tasks Task[]
+  auth  Auth?
 }
 
 model Task {
@@ -24,11 +23,12 @@ model Task {
 }
 
 model Auth {
-  id         String         @id @default(uuid())
-  userId     Int?           @unique
-  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  identities AuthIdentity[]
-  sessions   Session[]
+  id             String          @id @default(uuid())
+  userId         Int?            @unique
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identities     AuthIdentity[]
+  sessions       Session[]
+  mcpConnections McpConnection[]
 }
 
 model AuthIdentity {
@@ -52,13 +52,13 @@ model Session {
 
 model McpConnection {
   id                String    @id @default(uuid())
-  userId            Int
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  authId            String
+  auth              Auth      @relation(fields: [authId], references: [id], onDelete: Cascade)
   clientId          String
   clientName        String
   refreshGeneration Int       @default(0)
   createdAt         DateTime  @default(now())
   revokedAt         DateTime?
 
-  @@index([userId, clientId])
+  @@index([authId, clientId])
 }

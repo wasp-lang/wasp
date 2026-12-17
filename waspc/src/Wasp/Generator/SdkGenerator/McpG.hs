@@ -1,5 +1,3 @@
--- | The SDK's MCP modules (experimental): `wasp/server/mcp` (the
--- `context.mcp` type) and `wasp/client/mcp` (the consent component).
 module Wasp.Generator.SdkGenerator.McpG
   ( genMcp,
   )
@@ -14,9 +12,10 @@ import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
 import Wasp.Generator.ServerGenerator.McpG (mcpAppRouteInRootRouter)
+import Wasp.Util.Js (makeJsStringLiteral)
 
 genMcp :: AppSpec -> Generator [FileDraft]
-genMcp spec = case AS.App.mcp (getApp spec) of
+genMcp spec = case AS.App.mcp app of
   Nothing -> return []
   Just _ ->
     sequence
@@ -24,5 +23,11 @@ genMcp spec = case AS.App.mcp (getApp spec) of
         return $
           mkTmplFdWithData
             [relfile|client/mcp/index.ts|]
-            (object ["mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter])
+            ( object
+                [ "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter,
+                  "appTitleLiteral" .= makeJsStringLiteral (AS.App.title app)
+                ]
+            )
       ]
+  where
+    app = getApp spec

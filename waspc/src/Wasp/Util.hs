@@ -77,19 +77,22 @@ import System.Exit (ExitCode (..))
 import Text.Printf (printf)
 
 camelToKebabCase :: String -> String
-camelToKebabCase "" = ""
-camelToKebabCase camel@(camelHead : camelTail) = kebabHead : kebabTail
-  where
-    kebabHead = toLower camelHead
-    kebabTail =
-      concatMap
-        (\(a, b) -> (['-' | isCamelHump (a, b)]) ++ [toLower b])
-        (zip camel camelTail)
-    isCamelHump (a, b) = (not . isUpper) a && isUpper b
+camelToKebabCase = camelToSeparatedCase '-'
 
 -- | Like 'camelToKebabCase', with underscores: @getLinks@ becomes @get_links@.
 camelToSnakeCase :: String -> String
-camelToSnakeCase = map (\c -> if c == '-' then '_' else c) . camelToKebabCase
+camelToSnakeCase = camelToSeparatedCase '_'
+
+camelToSeparatedCase :: Char -> String -> String
+camelToSeparatedCase _ "" = ""
+camelToSeparatedCase separator camel@(camelHead : camelTail) = headChar : tailChars
+  where
+    headChar = toLower camelHead
+    tailChars =
+      concatMap
+        (\(a, b) -> ([separator | isCamelHump (a, b)]) ++ [toLower b])
+        (zip camel camelTail)
+    isCamelHump (a, b) = (not . isUpper) a && isUpper b
 
 kebabToCamelCase :: String -> String
 kebabToCamelCase = concat . capitalizeAllWordsExceptForTheFirstOne . wordsBy (== '-')
