@@ -11,7 +11,7 @@ import Wasp.Cli.Console.Prompter (Prompter)
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Reporter (Reporter (..))
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+import Wasp.Util.IO.Process (OutputStream, WriteOutput)
 
 -- | Everything the CLI uses to talk to the user.
 data Console = Console
@@ -27,13 +27,8 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter = makeTerminalReporter messageOutput,
-      writeRawOutput = writeRawOutputToShell shell,
-      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
-      checkIfOutputIsAttended = Shell.isTerminal messageOutput
+    { reporter = makeTerminalReporter shell messageStream,
+      writeRawOutput = Shell.write shell,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
+      checkIfOutputIsAttended = Shell.isTerminal shell messageStream
     }
-  where
-    messageOutput = Shell.getOutput shell messageStream
-
-writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell = Shell.write . Shell.getOutput shell

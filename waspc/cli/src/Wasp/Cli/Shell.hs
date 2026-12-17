@@ -8,14 +8,12 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
-    Output,
-    getOutput,
     writeLine,
     write,
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    getPromptOutput,
+    writePrompt,
     PromptInputEnded (..),
     readLine,
   )
@@ -57,35 +55,36 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
         capabilities = Capabilities {canPrompt = isInputTerminal}
       }
 
--- | One of the two places a shell writes to.
-newtype Output = Output Handle
-
-getOutput :: Shell -> OutputStream -> Output
-getOutput shell Stdout = Output shell.output
-getOutput shell Stderr = Output shell.errorOutput
-
-writeLine :: Output -> String -> IO ()
-writeLine (Output handle) = hPutStrLn handle
+writeLine :: Shell -> OutputStream -> String -> IO ()
+writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-write :: Output -> T.Text -> IO ()
-write (Output handle) text = T.IO.hPutStr handle text >> hFlush handle
+write :: Shell -> OutputStream -> T.Text -> IO ()
+write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
+  where
+    handle = getOutputHandle shell outputStream
 
-isTerminal :: Output -> IO Bool
-isTerminal (Output handle) = hIsTerminalDevice handle
+isTerminal :: Shell -> OutputStream -> IO Bool
+isTerminal shell outputStream = hIsTerminalDevice $ getOutputHandle shell outputStream
 
-newtype InteractiveTerminal = InteractiveTerminal Shell
+getOutputHandle :: Shell -> OutputStream -> Handle
+getOutputHandle shell Stdout = shell.output
+getOutputHandle shell Stderr = shell.errorOutput
+
+-- | A shell with someone at it who can answer questions, and the output that
+-- the questions are written to.
+data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
-getInteractiveTerminal shell
-  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
+getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
+getInteractiveTerminal shell promptStream
+  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell promptStream
   | otherwise = Nothing
 
-getPromptOutput :: InteractiveTerminal -> Output
-getPromptOutput (InteractiveTerminal shell) = getOutput shell Stdout
+writePrompt :: InteractiveTerminal -> T.Text -> IO ()
+writePrompt (InteractiveTerminal shell promptStream) = write shell promptStream
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -95,7 +94,7 @@ data PromptInputEnded = PromptInputEnded
 instance E.Exception PromptInputEnded
 
 readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal shell) =
+readLine (InteractiveTerminal shell _) =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

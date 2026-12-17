@@ -14,8 +14,7 @@ import Data.Text qualified as T
 import Text.Read (readMaybe)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, getPromptOutput, readLine)
-import Wasp.Cli.Shell qualified as Shell
+import Wasp.Cli.Shell (InteractiveTerminal, readLine, writePrompt)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -122,4 +121,4 @@ putPromptLine :: InteractiveTerminal -> String -> IO ()
 putPromptLine terminal line = putPromptText terminal $ line <> "\n"
 
 putPromptText :: InteractiveTerminal -> String -> IO ()
-putPromptText terminal = Shell.write (getPromptOutput terminal) . T.pack
+putPromptText terminal = writePrompt terminal . T.pack
