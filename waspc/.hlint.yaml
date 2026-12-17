@@ -76,7 +76,6 @@
     - name:
         - Wasp.Cli.Shell.write
         - Wasp.Cli.Shell.writeLine
-        - Wasp.Cli.Shell.writePrompt
       within:
         - Wasp.Cli.Shell
         - Wasp.Cli.Console
