@@ -9,7 +9,6 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.Valid (isMcpEnabled)
 import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
 
--- | Every lib Wasp ships, whether or not an app uses it.
 waspLibs :: [WaspLib.WaspLib]
 waspLibs =
   [ -- NOTE: The package names of the libs should match the names in the
@@ -21,13 +20,11 @@ waspLibs =
     mcpLib
   ]
 
--- | The libs an app gets. Feature libs are included only when the app uses
--- the feature, so apps without it don't install their dependencies.
 getWaspLibsForApp :: AppSpec -> [WaspLib.WaspLib]
 getWaspLibsForApp spec = filter isUsed waspLibs
   where
     isUsed lib
-      | WaspLib.packageName lib == WaspLib.packageName mcpLib = isMcpEnabled spec
+      | lib == mcpLib = isMcpEnabled spec
       | otherwise = True
 
 mcpLib :: WaspLib.WaspLib
