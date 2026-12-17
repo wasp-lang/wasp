@@ -20402,8 +20402,8 @@ By default, Wasp tells the client and the server that they live on `localhost`, 
 
 ```shell
 wasp dev \
---client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
---server-port 3001 --server-url http://192.168.1.39.nip.io:3001
+  --client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
+  --server-port 3001 --server-url http://192.168.1.39.nip.io:3001
 ```
 
 Replace `192.168.1.39` with your actual IP address from Step 2. The URLs don't change the ports Wasp runs on, so we pin the ports to match them.
@@ -22553,8 +22553,8 @@ Spotify rejects `localhost`, so start Wasp with URLs that point at `127.0.0.1` i
 
 ```shell
 wasp dev \
---client-port 3000 --client-url http://127.0.0.1:3000 \
---server-port 3001 --server-url http://127.0.0.1:3001
+  --client-port 3000 --client-url http://127.0.0.1:3000 \
+  --server-port 3001 --server-url http://127.0.0.1:3001
 ```
 
 :::note
