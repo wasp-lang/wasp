@@ -178,8 +178,6 @@ These components show the commands that readers run:
 
 For now they show the command as you wrote it. Once a Wasp project installs Wasp as a dependency ([#4434](https://github.com/wasp-lang/wasp/issues/4434)) and Wasp works with more package managers ([#2262](https://github.com/wasp-lang/wasp/issues/2262)), a command has a different form for each reader, and the components are the one place that writes those forms out. So use them instead of plain code blocks.
 
-Write the Wasp command the way you'd run it with the global Wasp CLI, and the package manager command the way you'd run it with npm.
-
 Write a command with several lines as the component's children:
 
 ```mdx
