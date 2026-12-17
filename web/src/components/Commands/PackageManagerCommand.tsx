@@ -15,12 +15,10 @@ export type PackageManagerCommandProps =
  *
  * ````mdx
  * <PackageManagerCommand>
- *
  * ```shell
  * npm install multer
  * npm install --save-dev @types/multer
  * ```
- *
  * </PackageManagerCommand>
  * ````
  */

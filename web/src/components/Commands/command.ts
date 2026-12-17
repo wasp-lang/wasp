@@ -15,7 +15,7 @@ export function getCommandFromChildren(
   const command = getFencedCodeBlockContent(children);
   if (command === undefined) {
     throw new Error(
-      `${componentName} needs its command as a fenced code block, with an empty line before and after the block.`,
+      `${componentName} needs its command as a fenced code block.`,
     );
   }
   return command.trim();
