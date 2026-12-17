@@ -129,7 +129,7 @@ getEntitiesForPrismaSchema spec = case maybeUserEntity of
   Just userEntity -> do
     entitiesWithAuth <- DbAuth.injectAuth userDefinedEntities userEntity
     if ASV.isMcpEnabled spec
-      then DbMcp.injectMcp entitiesWithAuth userEntity
+      then DbMcp.injectMcp entitiesWithAuth
       else return entitiesWithAuth
   where
     userDefinedEntities = getEntities spec

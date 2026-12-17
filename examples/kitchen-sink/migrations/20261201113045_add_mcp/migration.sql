@@ -1,7 +1,7 @@
 -- CreateTable
 CREATE TABLE "McpConnection" (
     "id" TEXT NOT NULL,
-    "userId" INTEGER NOT NULL,
+    "authId" TEXT NOT NULL,
     "clientId" TEXT NOT NULL,
     "clientName" TEXT NOT NULL,
     "refreshGeneration" INTEGER NOT NULL DEFAULT 0,
@@ -12,7 +12,7 @@ CREATE TABLE "McpConnection" (
 );
 
 -- CreateIndex
-CREATE INDEX "McpConnection_userId_clientId_idx" ON "McpConnection"("userId", "clientId");
+CREATE INDEX "McpConnection_authId_clientId_idx" ON "McpConnection"("authId", "clientId");
 
 -- AddForeignKey
-ALTER TABLE "McpConnection" ADD CONSTRAINT "McpConnection_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "McpConnection" ADD CONSTRAINT "McpConnection_authId_fkey" FOREIGN KEY ("authId") REFERENCES "Auth"("id") ON DELETE CASCADE ON UPDATE CASCADE;

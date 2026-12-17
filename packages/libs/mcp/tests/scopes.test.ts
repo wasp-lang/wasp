@@ -6,17 +6,17 @@ import {
   toggleScope,
 } from "../src/scopes";
 
-const SCOPES = {
-  "links:read": { label: "View links" },
-  "links:write": { label: "Edit links", implies: ["links:read"] },
-  "links:admin": { label: "Administer links", implies: ["links:write"] },
-  "analytics:read": { label: "View analytics" },
-};
-
 describe("scopes", () => {
+  const scopes = {
+    "links:read": { label: "View links" },
+    "links:write": { label: "Edit links", implies: ["links:read"] },
+    "links:admin": { label: "Administer links", implies: ["links:write"] },
+    "analytics:read": { label: "View analytics" },
+  };
+
   it("normalizes to declared scopes in declaration order", () => {
     expect(
-      normalizeScopes(SCOPES, [
+      normalizeScopes(scopes, [
         "analytics:read",
         "nope",
         "links:read",
@@ -26,21 +26,21 @@ describe("scopes", () => {
   });
 
   it("expands implied scopes transitively", () => {
-    expect(expandScopes(SCOPES, ["links:admin"])).toEqual([
+    expect(expandScopes(scopes, ["links:admin"])).toEqual([
       "links:read",
       "links:write",
       "links:admin",
     ]);
   });
 
-  it("ticking a scope ticks what it implies; unticking unticks what implies it", () => {
-    expect(toggleScope(SCOPES, [], "links:write", true)).toEqual([
+  it("ticking a scope ticks what it implies and unticking unticks what implies it", () => {
+    expect(toggleScope(scopes, [], "links:write", true)).toEqual([
       "links:read",
       "links:write",
     ]);
     expect(
       toggleScope(
-        SCOPES,
+        scopes,
         ["links:read", "links:write", "links:admin"],
         "links:read",
         false,
@@ -48,7 +48,7 @@ describe("scopes", () => {
     ).toEqual([]);
     expect(
       toggleScope(
-        SCOPES,
+        scopes,
         ["links:read", "links:write", "analytics:read"],
         "links:write",
         false,
@@ -58,7 +58,7 @@ describe("scopes", () => {
 
   it("caps a choice to what was requested", () => {
     expect(
-      capScopes(SCOPES, ["links:write", "analytics:read"], ["links:write"]),
+      capScopes(scopes, ["links:write", "analytics:read"], ["links:write"]),
     ).toEqual(["links:read", "links:write"]);
   });
 });
