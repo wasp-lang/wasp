@@ -36,7 +36,8 @@ const commandCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
     try {
       assertCodeBlockIsInLanguage(node, SUPPORTED_LANGS);
       assertHasNoOtherMeta(node);
-      parent.children.splice(index, 1, createCommandComponent(node.value));
+      const command = node.value.trim();
+      parent.children.splice(index, 1, createCommandComponent(command));
     } catch (error) {
       file.fail(
         error instanceof Error ? error : new Error(String(error)),

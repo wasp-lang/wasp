@@ -28,6 +28,28 @@ describe("commandCodePlugin", () => {
     });
   });
 
+  it("ignores the whitespace around a command that runs wasp", async () => {
+    expect(await transform(shellCodeBlock("command", "  wasp dev\n"))).toEqual({
+      type: "mdxJsxFlowElement",
+      name: "WaspCommand",
+      attributes: [
+        { type: "mdxJsxAttribute", name: "command", value: "wasp dev" },
+      ],
+      children: [],
+    });
+  });
+
+  it("leaves a code block with the word command in its title alone", async () => {
+    const codeBlock: md.Code = {
+      type: "code",
+      lang: "js",
+      meta: "title='Copy this command to a file'",
+      value: "const a = 1;",
+    };
+
+    expect(await transform(codeBlock)).toEqual(codeBlock);
+  });
+
   it("leaves a code block without the command meta alone", async () => {
     const codeBlock = shellCodeBlock(null, "wasp dev");
 
