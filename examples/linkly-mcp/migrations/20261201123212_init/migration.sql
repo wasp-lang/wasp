@@ -61,7 +61,7 @@ CREATE TABLE "Session" (
 -- CreateTable
 CREATE TABLE "McpConnection" (
     "id" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
+    "authId" TEXT NOT NULL,
     "clientId" TEXT NOT NULL,
     "clientName" TEXT NOT NULL,
     "scopes" TEXT NOT NULL DEFAULT '[]',
@@ -112,7 +112,7 @@ CREATE UNIQUE INDEX "Session_id_key" ON "Session"("id");
 CREATE INDEX "Session_userId_idx" ON "Session"("userId");
 
 -- CreateIndex
-CREATE INDEX "McpConnection_userId_clientId_idx" ON "McpConnection"("userId", "clientId");
+CREATE INDEX "McpConnection_authId_clientId_idx" ON "McpConnection"("authId", "clientId");
 
 -- CreateIndex
 CREATE INDEX "McpPendingAction_connectionId_toolName_argsKey_idx" ON "McpPendingAction"("connectionId", "toolName", "argsKey");
@@ -133,7 +133,7 @@ ALTER TABLE "AuthIdentity" ADD CONSTRAINT "AuthIdentity_authId_fkey" FOREIGN KEY
 ALTER TABLE "Session" ADD CONSTRAINT "Session_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Auth"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "McpConnection" ADD CONSTRAINT "McpConnection_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "McpConnection" ADD CONSTRAINT "McpConnection_authId_fkey" FOREIGN KEY ("authId") REFERENCES "Auth"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "McpPendingAction" ADD CONSTRAINT "McpPendingAction_connectionId_fkey" FOREIGN KEY ("connectionId") REFERENCES "McpConnection"("id") ON DELETE CASCADE ON UPDATE CASCADE;
