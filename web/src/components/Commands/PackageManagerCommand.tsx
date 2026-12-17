@@ -9,8 +9,9 @@ export type PackageManagerCommandProps =
 
 /**
  * Shows a package manager command as a code block, e.g.
- * `<PackageManagerCommand npm="npm install" />`. A command with several lines
- * reads better as children:
+ * `<PackageManagerCommand npm="npm install" />`.
+ *
+ * A command with several lines reads better as children:
  *
  * ```mdx
  * <PackageManagerCommand>{`
