@@ -1,11 +1,7 @@
-// Shows a `shell` code block tagged with `command` meta through the command
-// components, which show the command the way the reader runs it.
-
 /*
+Turns a `shell` code block tagged with `command` meta into a command component.
 A command with a line that runs `wasp` becomes a `WaspCommand`, any other
 command becomes a `PackageManagerCommand`.
-
-Example:
 
 Input:
 
@@ -17,7 +13,6 @@ Input:
 Output:
 
     <WaspCommand command={"npm install\nwasp dev"} />
-
 */
 
 import type * as md from "mdast";
@@ -31,7 +26,6 @@ import {
 } from "./util/code-blocks";
 
 const META_FLAG = "command";
-
 const SUPPORTED_LANGS = ["shell"] as const;
 
 const commandCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
@@ -42,11 +36,8 @@ const commandCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
     try {
       assertCodeBlockIsInLanguage(node, SUPPORTED_LANGS);
       assertHasNoOtherMeta(node);
-
       parent.children.splice(index, 1, createCommandComponent(node.value));
     } catch (error) {
-      // We catch any thrown errors and annotate them as file errors, with the
-      // code block position.
       file.fail(
         error instanceof Error ? error : new Error(String(error)),
         node.position,
