@@ -17,12 +17,19 @@ const LIST_PAGE_HEADINGS = {
 const getReadingTimeStatement = (readingTimeFloat) =>
   Math.ceil(readingTimeFloat) + " min read";
 
+// A post with `pinned: true` in its frontmatter takes the hero spot instead of
+// the newest post. Items come newest first, so if several posts are pinned,
+// the newest of them wins.
+const getFeaturedItem = (items) =>
+  items.find((item) => item.content.frontMatter.pinned === true) ?? items[0];
+
 export default function BlogPostItems({
   items,
   component: BlogPostItemComponent = BlogPostItem,
 }) {
   // TODO(matija): what if there are no items (blog posts)?
-  const featuredItem = items[0];
+  const featuredItem = getFeaturedItem(items);
+  const otherItems = items.filter((item) => item !== featuredItem);
   const { pathname } = useLocation();
   const listHeading = LIST_PAGE_HEADINGS[pathname.replace(/\/$/, "")];
   const coverImgSrc =
@@ -97,7 +104,7 @@ export default function BlogPostItems({
         {...trackPlacementAttributes("post_list")}
       >
         <div className="mb-8 grid grid-cols-1 gap-5 md:-mt-12 md:grid-cols-2 xl:grid-cols-3">
-          {items.slice(1).map((item) => {
+          {otherItems.map((item) => {
             const BlogPostContent = item.content;
             const coverImgSrc =
               item.content.frontMatter.image || "/img/blog/default-cover.png";

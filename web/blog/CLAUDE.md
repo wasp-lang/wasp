@@ -86,6 +86,7 @@ Optional fields:
 ```yaml
 last_update:
   date: "YYYY-MM-DD"  # use when significantly updating an existing post
+pinned: true # shows the post in the hero at the top of the list instead of the newest post; if several posts are pinned, the newest one wins
 ```
 
 ### Truncate Marker (Required)
