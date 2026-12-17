@@ -14,10 +14,10 @@ module Wasp.Cli.Shell
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    tell,
+    displayLine,
+    ask,
     showsTerminalStyles,
     PromptInputEnded (..),
-    readLine,
   )
 where
 
@@ -97,8 +97,8 @@ getOutputHandle :: Shell -> OutputStream -> Handle
 getOutputHandle shell Stdout = shell.output
 getOutputHandle shell Stderr = shell.errorOutput
 
--- | A shell with a person at it. We can tell them something and read what
--- they answer.
+-- | A shell with a person at it. We can show them something and ask them for
+-- an answer.
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
 -- This is the only way to get an interactive terminal.
@@ -109,10 +109,17 @@ getInteractiveTerminal shell
   | shell.outputCapabilities.canPrompt = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-tell :: InteractiveTerminal -> String -> IO ()
-tell (InteractiveTerminal shell) = write shell Stdout . T.pack
+displayLine :: InteractiveTerminal -> String -> IO ()
+displayLine (InteractiveTerminal shell) = writeLine shell Stdout
 
--- | Whether the styles of a text told to the person are shown.
+-- | Shows the text and reads the answer that the person types after it, on the
+-- same line.
+ask :: InteractiveTerminal -> String -> IO String
+ask (InteractiveTerminal shell) text = do
+  write shell Stdout $ T.pack text
+  readLine shell
+
+-- | Whether the styles of a text shown to the person are visible.
 showsTerminalStyles :: InteractiveTerminal -> Bool
 showsTerminalStyles (InteractiveTerminal shell) = showsStyles shell Stdout
 
@@ -123,8 +130,8 @@ data PromptInputEnded = PromptInputEnded
 
 instance E.Exception PromptInputEnded
 
-readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal shell) =
+readLine :: Shell -> IO String
+readLine shell =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

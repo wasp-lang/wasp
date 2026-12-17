@@ -12,10 +12,10 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.StyledOutput (tellStyled)
+import Wasp.Cli.Console.Internal.StyledOutput (askStyled, displayStyledLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, readLine)
+import Wasp.Cli.Shell (InteractiveTerminal)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -39,9 +39,9 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  tellLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
-  tellLine terminal showIndexedOptions
-  answer <- prompt terminal
+  displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  displayStyledLine terminal showIndexedOptions
+  answer <- prompt terminal ""
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
     getOptionMatchingAnswer :: String -> Maybe o
@@ -60,7 +60,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      tellLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -95,9 +95,7 @@ askToChoose terminal question options = do
     isDefaultOption option = showOption option == showOption defaultOption
 
 askForInput :: InteractiveTerminal -> String -> IO String
-askForInput terminal question = do
-  tellStyled terminal $ TextStyle.applyStyles [TextStyle.Bold] question
-  prompt terminal
+askForInput terminal question = prompt terminal $ TextStyle.applyStyles [TextStyle.Bold] question
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
 repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
@@ -107,16 +105,12 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      tellLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
-prompt :: InteractiveTerminal -> IO String
-prompt terminal = do
-  tellStyled terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
-  T.unpack . T.strip . T.pack <$> readLine terminal
-
-tellLine :: InteractiveTerminal -> String -> IO ()
-tellLine terminal line = tellStyled terminal $ line <> "\n"
+prompt :: InteractiveTerminal -> String -> IO String
+prompt terminal leadingText =
+  T.unpack . T.strip . T.pack <$> askStyled terminal (leadingText ++ TextStyle.applyStyles [TextStyle.Yellow] " ▸ ")

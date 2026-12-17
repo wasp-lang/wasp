@@ -76,7 +76,8 @@
     - name:
         - Wasp.Cli.Shell.write
         - Wasp.Cli.Shell.writeLine
-        - Wasp.Cli.Shell.tell
+        - Wasp.Cli.Shell.displayLine
+        - Wasp.Cli.Shell.ask
       within:
         - Wasp.Cli.Shell
         - Wasp.Cli.Console

@@ -4,7 +4,8 @@
 module Wasp.Cli.Console.Internal.StyledOutput
   ( writeStyledLine,
     writeStyled,
-    tellStyled,
+    displayStyledLine,
+    askStyled,
   )
 where
 
@@ -24,7 +25,12 @@ writeStyled shell outputStream
   | Shell.showsStyles shell outputStream = Shell.write shell outputStream
   | otherwise = Shell.write shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
 
-tellStyled :: InteractiveTerminal -> String -> IO ()
-tellStyled terminal
-  | Shell.showsTerminalStyles terminal = Shell.tell terminal
-  | otherwise = Shell.tell terminal . TextStyle.stripStyles
+displayStyledLine :: InteractiveTerminal -> String -> IO ()
+displayStyledLine terminal
+  | Shell.showsTerminalStyles terminal = Shell.displayLine terminal
+  | otherwise = Shell.displayLine terminal . TextStyle.stripStyles
+
+askStyled :: InteractiveTerminal -> String -> IO String
+askStyled terminal
+  | Shell.showsTerminalStyles terminal = Shell.ask terminal
+  | otherwise = Shell.ask terminal . TextStyle.stripStyles
