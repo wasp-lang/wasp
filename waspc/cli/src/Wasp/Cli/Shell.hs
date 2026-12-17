@@ -33,7 +33,12 @@ data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
-    isInputTerminal :: Bool
+    -- | Whether each of the three is a terminal, checked once when the shell
+    -- is created. 'Nothing' means that the check failed. Whoever asks decides
+    -- what that means for them.
+    isInputTerminal :: Maybe Bool,
+    isOutputTerminal :: Maybe Bool,
+    isErrorOutputTerminal :: Maybe Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -47,14 +52,21 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  isInputTerminal <- hIsTerminalDevice inputHandle
+  isInputTerminal <- checkIfTerminal inputHandle
+  isOutputTerminal <- checkIfTerminal outputHandle
+  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
   return
     Shell
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
-        isInputTerminal
+        isInputTerminal,
+        isOutputTerminal,
+        isErrorOutputTerminal
       }
+
+checkIfTerminal :: Handle -> IO (Maybe Bool)
+checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
@@ -80,7 +92,7 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
 getInteractiveTerminal shell
-  | shell.isInputTerminal = Just $ InteractiveTerminal shell
+  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
@@ -94,11 +106,11 @@ ask (InteractiveTerminal shell) text = do
   writeOutput shell $ T.pack text
   readLine shell
 
-isOutputATerminal :: Shell -> IO Bool
-isOutputATerminal shell = hIsTerminalDevice shell.output
+isOutputATerminal :: Shell -> Maybe Bool
+isOutputATerminal shell = shell.isOutputTerminal
 
-isErrorOutputATerminal :: Shell -> IO Bool
-isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
+isErrorOutputATerminal :: Shell -> Maybe Bool
+isErrorOutputATerminal shell = shell.isErrorOutputTerminal
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
