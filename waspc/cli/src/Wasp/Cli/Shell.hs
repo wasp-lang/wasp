@@ -105,6 +105,7 @@ showsStyles shell outputStream = (getCapabilities shell outputStream).canStyleOu
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
 
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
@@ -131,15 +132,12 @@ getInteractiveTerminal shell
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell) line =
-  -- Explicit flush ensures prompt messages are printed immediately on all systems.
-  write shell Stdout . T.pack $ line ++ "\n"
+displayLine (InteractiveTerminal shell) line = write shell Stdout . T.pack $ line <> "\n"
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
 ask :: InteractiveTerminal -> String -> IO String
 ask (InteractiveTerminal shell) text = do
-  -- Explicit flush ensures prompt messages are printed immediately on all systems.
   write shell Stdout $ T.pack text
   readLine shell
 
