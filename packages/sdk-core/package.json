@@ -1,11 +1,11 @@
 {
-  "name": "@wasp/sdk",
+  "name": "@wasp/sdk-core",
   "version": "0.27.0",
   "description": "The npm packages that the SDK of every Wasp app needs.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",
-    "directory": "packages/sdk"
+    "directory": "packages/sdk-core"
   },
   "homepage": "https://wasp.sh/",
   "bugs": {
