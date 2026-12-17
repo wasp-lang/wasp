@@ -168,6 +168,31 @@ export const validatePassword = (password: string) => password.length > 8 && /* 
 
 This Docusaurus plugin is implemented in [./src/remark/code-with-hole.ts](./src/remark/code-with-hole.ts).
 
+### Commands
+
+These components show the commands that readers run. Every docs page can use them without importing them:
+
+- `<WaspCommand command="wasp dev" />` shows a Wasp command as a code block.
+- `<InlineWaspCommand command="wasp dev" />` shows a Wasp command inside a sentence.
+- `<PackageManagerCommand npm="npm install" />` shows any other package manager command as a code block.
+
+For now they show the command as you wrote it. Once a Wasp project installs Wasp as a dependency ([#4434](https://github.com/wasp-lang/wasp/issues/4434)) and Wasp works with more package managers ([#2262](https://github.com/wasp-lang/wasp/issues/2262)), a command has a different form for each reader, and the components are the one place that writes those forms out. So use them instead of plain code blocks.
+
+Write the Wasp command the way you'd run it with the global Wasp CLI, and the package manager command the way you'd run it with npm.
+
+Write a command with several lines as the component's children:
+
+```mdx
+<WaspCommand>{`
+npm install
+wasp dev
+`}</WaspCommand>
+```
+
+MDX drops the leading spaces of each line in the children, so don't indent the lines, not even after a `\` line continuation.
+
+When you only name a command and don't tell the reader to run it (e.g. "`wasp dev` watches your files"), plain inline code is fine.
+
 ## Links
 
 ### `fix-api-links`: rewrite absolute `wasp.sh` URLs to relative links in API docs
