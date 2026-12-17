@@ -16,4 +16,4 @@ wasp deploy railway ${props.command} my-wasp-app --db-image postgis/postgis:18-3
 `
 }</CodeBlock>
 
-Railway's [Database View](https://docs.railway.com/databases/database-view) isn't available for databases created by these commands. You can instead [connect <InlineWaspCommand command="wasp db studio" /> to the production database](../../database.md#connect-to-the-production-database).
+Railway's [Database View](https://docs.railway.com/databases/database-view) isn't available for databases created by these commands. You can instead [connect `wasp db studio` to the production database](../../database.md#connect-to-the-production-database).

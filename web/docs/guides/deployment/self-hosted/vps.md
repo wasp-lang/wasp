@@ -139,18 +139,18 @@ source ~/.bashrc
 
 Confirm the Wasp CLI works by running:
 
-<WaspCommand command="wasp version" />
+```bash
+wasp version
+```
 
 ### Step 9: Build the Application
 
 In your project directory, install dependencies and build the app:
 
-<WaspCommand>
-```shell
+```bash
 wasp install
 wasp build
 ```
-</WaspCommand>
 
 ### Step 10: Start the Database
 

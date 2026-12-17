@@ -28,7 +28,9 @@ Creating the worktree is only the first step. Each worktree is a fresh copy of t
 
 After you create a new worktree for your Wasp app, you must first run:
 
-<WaspCommand command="wasp install" />
+```bash
+wasp install
+```
 
 It installs the Wasp app dependencies. When creating a new project, `wasp new` installs them for you, but in a fresh clone or worktree you need to run it manually.
 
@@ -59,31 +61,37 @@ See [Environment variables](./env-vars.md) for Wasp's environment file rules.
 
 If you are using SQLite, it doesn't need a separate database process. It's enough to apply the migrations:
 
-<WaspCommand command="wasp db migrate-dev" />
+```bash
+wasp db migrate-dev
+```
 
 #### PostgreSQL
 
 Apply the migrations. Wasp starts the development database automatically:
 
-<WaspCommand command="wasp db migrate-dev" />
+```bash
+wasp db migrate-dev
+```
 
 Wasp gives each worktree a unique [development database](../features/data/databases.md#using-the-dev-database-provided-by-wasp) name and Docker volume.
 
 #### Seed data
 
-If your app needs to seed scaffold data, you can apply it with the <InlineWaspCommand command="wasp db seed <name>" /> command. It starts the development database if needed.
+If your app needs to seed scaffold data, you can apply it with the `wasp db seed <name>` command. It starts the development database if needed.
 
 ### Start the app
 
 After the setup, the app should start successfully:
 
-<WaspCommand command="wasp dev" />
+```bash
+wasp dev
+```
 
 ## Running worktrees at the same time
 
-<InlineWaspCommand command="wasp dev" /> picks free ports for your app automatically, starting from `3000` for the client and `3001` for the server, so apps from different worktrees can run at the same time. Wasp derives your app's dev URLs from those ports and sets them for you, so overriding them in `.env.server` or `.env.client` fails. If you need specific ports, use [`--client-port` and `--server-port`](./cli.md#project-commands).
+`wasp dev` picks free ports for your app automatically, starting from `3000` for the client and `3001` for the server, so apps from different worktrees can run at the same time. Wasp derives your app's dev URLs from those ports and sets them for you, so overriding them in `.env.server` or `.env.client` fails. If you need specific ports, use [`--client-port` and `--server-port`](./cli.md#project-commands).
 
-<InlineWaspCommand command="wasp dev" /> also starts the development database if needed, on port `5432` or the first free port after it. Each worktree gets its own database, so you can run them side by side. If you need a specific port, use [`--db-port`](./cli.md#project-commands).
+`wasp dev` also starts the development database if needed, on port `5432` or the first free port after it. Each worktree gets its own database, so you can run them side by side. If you need a specific port, use [`--db-port`](./cli.md#project-commands).
 
 ## Extra resources
 

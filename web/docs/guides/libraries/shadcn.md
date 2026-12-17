@@ -47,7 +47,9 @@ Add a top-level `compilerOptions` block to your `tsconfig.json`:
 
 Go into your project directory and run:
 
-<PackageManagerCommand npm="npx shadcn@latest init -b radix -p luma" />
+```bash
+npx shadcn@latest init -b radix -p luma
+```
 
 This initializes Shadcn with the Radix component library and the Luma preset. You should see output like this:
 
@@ -112,7 +114,9 @@ In this example, we'll add the `Button` component.
 
 We'll add a button component with:
 
-<PackageManagerCommand npm="npx shadcn@latest add button" />
+```bash
+npx shadcn@latest add button
+```
 
 ### 2. Adjust the `utils` import, if needed
 

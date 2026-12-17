@@ -6,8 +6,8 @@ import { formatCode, FormatCodeOptions } from "./prettier";
  * space-separated list of either a key-value pair `name="value"`, or a boolean
  * key `name` without a value.
  *
- * The underlying implementation here is fairly simple, only supporting double
- * quotes for values, and not allowing for escaped quotes or spaces.
+ * The underlying implementation here is fairly simple, supporting double and
+ * single quotes for values, and not allowing for escaped quotes.
  */
 export function codeBlockMetaStringToMap(
   metaString: string,
@@ -16,15 +16,17 @@ export function codeBlockMetaStringToMap(
 
   if (!metaString) return result;
 
-  for (const [, key, value] of metaString.matchAll(
+  for (const match of metaString.matchAll(
     // Regex to match key-value pairs in a meta string
-    // Matches `key="value"` or `key`
+    // Matches `key="value"`, `key='value'` or `key`
     // Groups:
     // - Match 1: key
-    // - Match 2: value (optional, if present)
-    /([^\s=]+)(?:="([^"]*)")?/g,
+    // - Match 2: double-quoted value (optional, if present)
+    // - Match 3: single-quoted value (optional, if present)
+    /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g,
   )) {
-    result.set(key, value);
+    const [, key, doubleQuotedValue, singleQuotedValue] = match;
+    result.set(key, doubleQuotedValue ?? singleQuotedValue);
   }
   return result;
 }
@@ -32,9 +34,11 @@ export function codeBlockMetaStringToMap(
 export function codeBlockMetaStringFromMap(
   meta: Map<string, string | undefined>,
 ): string {
-  return Array.from(meta.entries(), ([key, value]) =>
-    value ? `${key}="${value}"` : key,
-  ).join(" ");
+  return Array.from(meta.entries(), ([key, value]) => {
+    if (!value) return key;
+    // Only a single-quoted value can have a double quote in it.
+    return value.includes('"') ? `${key}='${value}'` : `${key}="${value}"`;
+  }).join(" ");
 }
 
 /**

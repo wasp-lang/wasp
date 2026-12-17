@@ -257,7 +257,9 @@ If your `package.json` lists any of these packages, update them too:
 
 And run the following command to update the Wasp libraries in your project:
 
-<WaspCommand command="wasp install" />
+```bash
+wasp install
+```
 
 ### 6. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
@@ -304,14 +306,12 @@ Update the Prisma packages in your `package.json`:
 
 Then run:
 
-<WaspCommand>
-```shell
+```sh
 wasp install
 wasp db migrate-dev
 ```
-</WaspCommand>
 
-Prisma 6 changed how some things are stored in the database, so <InlineWaspCommand command="wasp db migrate-dev" /> creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
+Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
 
 ### 8. Check relative paths in your server code
 
@@ -352,7 +352,7 @@ RUN apk add --no-cache python3 openssl
 
 **If you don't have a [`Dockerfile`](./deployment/methods/overview#customizing-the-dockerfile) in your project's dir, you can skip this step.**
 
-The generated Dockerfile changed. Run <InlineWaspCommand command="wasp dockerfile" /> to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
+The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
 
 The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
 
@@ -614,7 +614,9 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
-   <PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom" />
+   ```bash
+   npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
+   ```
 
    Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
@@ -762,14 +764,12 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-   Your tests import the Wasp SDK, so generate it first with <InlineWaspCommand command="wasp compile" />, or keep <InlineWaspCommand command="wasp dev" /> running in another terminal:
+   Your tests import the Wasp SDK, so generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
 
-   <WaspCommand>
-   ```shell
+   ```bash
    wasp compile
    npm test
    ```
-   </WaspCommand>
 
 Read more in the [testing docs](./advanced/testing.md).
 
