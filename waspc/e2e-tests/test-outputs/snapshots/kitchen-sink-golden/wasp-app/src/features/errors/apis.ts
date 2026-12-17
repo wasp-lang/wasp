@@ -1,5 +1,6 @@
 import { HttpError } from "wasp/errors";
 import {
+  type ThrowErrorAfterResponseStarted,
   type ThrowExpectedHttpError,
   type ThrowPlainError,
   type ThrowUnexpectedHttpError,
@@ -21,3 +22,9 @@ export const throwUnexpectedHttpError: ThrowUnexpectedHttpError = async () => {
     cause: new Error("Payment provider timed out"),
   });
 };
+
+export const throwErrorAfterResponseStarted: ThrowErrorAfterResponseStarted =
+  async (req, res) => {
+    res.write("Partial response");
+    throw new Error(`Thrown after the response started: ${req.query.id}`);
+  };

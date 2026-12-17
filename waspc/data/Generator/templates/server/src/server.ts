@@ -8,11 +8,10 @@ import { once } from 'node:events'
 
 import app from './app.js'
 import { config } from 'wasp/server'
-import { reportFatalServerError } from "wasp/server/errors";
+import { makeErrorHandler, reportFatalServerError } from "wasp/server/errors";
 
 {=# setupFn.isDefined =}
 {=& setupFn.importStatement =}
-import { errorHandler } from './app.js'
 import type { ServerSetupFn } from 'wasp/server'
 import type { ServerSetupFnContext } from 'wasp/server/types'
 {=/ setupFn.isDefined =}
@@ -39,10 +38,13 @@ const startServer = async () => {
   {=# setupFn.isDefined =}
   const serverSetupFnContext: ServerSetupFnContext = { app, server }
   await ({= setupFn.importIdentifier =} as ServerSetupFn)(serverSetupFnContext)
-  // The routes `setupFn` adds come after the error handler that `app.js`
-  // registers, so they get one of their own.
-  app.use(errorHandler)
   {=/ setupFn.isDefined =}
+
+  // Registered after `setupFn`, so:
+  // 1. It sees every error, including the ones from the routes `setupFn` adds.
+  // 2. The error handlers `setupFn` adds can override it.
+  // It never passes an error on, so it replaces Express's default one.
+  app.use(makeErrorHandler({ includeErrorDetails: config.isDevelopment }))
 
   {=# userWebSocketFn.isDefined =}
   await initWebSocket(server)

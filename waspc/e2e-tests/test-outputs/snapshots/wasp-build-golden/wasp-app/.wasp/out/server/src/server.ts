@@ -7,7 +7,7 @@ import { once } from 'node:events'
 
 import app from './app.js'
 import { config } from 'wasp/server'
-import { reportFatalServerError } from "wasp/server/errors";
+import { makeErrorHandler, reportFatalServerError } from "wasp/server/errors";
 
 
 
@@ -19,6 +19,12 @@ const startServer = async () => {
 
   const server = http.createServer(app)
 
+
+  // Registered after `setupFn`, so:
+  // 1. It sees every error, including the ones from the routes `setupFn` adds.
+  // 2. The error handlers `setupFn` adds can override it.
+  // It never passes an error on, so it replaces Express's default one.
+  app.use(makeErrorHandler({ includeErrorDetails: config.isDevelopment }))
 
 
   // `once` rejects when listening fails, e.g. because the port is already in

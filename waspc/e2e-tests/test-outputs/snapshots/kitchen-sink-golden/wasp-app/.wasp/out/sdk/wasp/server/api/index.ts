@@ -139,6 +139,22 @@ export type ThrowUnexpectedHttpError<
     ReqQuery,
     Locals
   >
+export type ThrowErrorAfterResponseStarted<
+  P extends ExpressParams = ExpressParams,
+  ResBody = any,
+  ReqBody = any,
+  ReqQuery extends ExpressQuery = ExpressQuery,
+  Locals extends Record<string, any> = Record<string, any>
+> =
+  Api<
+    [
+    ],
+    P,
+    ResBody,
+    ReqBody,
+    ReqQuery,
+    Locals
+  >
 export type GetReportedServerErrors<
   P extends ExpressParams = ExpressParams,
   ResBody = any,

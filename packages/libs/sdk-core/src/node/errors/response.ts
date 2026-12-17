@@ -21,19 +21,23 @@ type ErrorResponseOptions = { includeErrorDetails: boolean };
  * Every error that ends with a 5xx status is reported, an `HttpError`
  * included.
  *
+ * It never passes an error on. When the response has already started, it
+ * closes the connection, like Express's default error handler does.
+ *
  * @param options.includeErrorDetails Whether to attach otherwise hidden data
  * (message, stack trace) to the response of an unexpected error.
  */
 export function makeErrorHandler(
   options: ErrorResponseOptions,
 ): ErrorRequestHandler {
-  return (error: unknown, _request, response, next) => {
+  // Express only treats a function with four parameters as an error handler.
+  return (error: unknown, request, response, _next) => {
     const httpError = toHttpError(error, options);
     if (httpError.status >= 500) {
       void reportUnexpectedServerError(error, { source: "request" });
     }
     if (response.headersSent) {
-      next(error);
+      request.socket.destroy();
       return;
     }
     sendHttpError(response, httpError);

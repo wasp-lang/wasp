@@ -138,13 +138,14 @@ describe("makeErrorHandler", () => {
     );
   });
 
-  it("reports an unexpected error after the response was sent, and leaves it to Express", () => {
+  it("reports an unexpected error after the response started, and closes the connection", () => {
     const error = new Error("Failed while streaming");
     const next = vi.fn();
 
     const sent = send(error, { headersSent: true, next });
 
-    expect(next).toHaveBeenCalledExactlyOnceWith(error);
+    expect(sent.isConnectionClosed).toBe(true);
+    expect(next).not.toHaveBeenCalled();
     expect(sent.status).toBeUndefined();
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
       "Unexpected error in request:",
@@ -360,6 +361,7 @@ function collectProcessListeners(): ProcessListeners {
 }
 
 type SentResponse = {
+  isConnectionClosed: boolean;
   status: number | undefined;
   headers: { [headerName: string]: unknown };
   body: unknown;
@@ -378,6 +380,7 @@ function send(
   } = {},
 ): SentResponse {
   const sent: SentResponse = {
+    isConnectionClosed: false,
     status: undefined,
     headers: {},
     body: undefined,
@@ -397,9 +400,16 @@ function send(
       return response;
     },
   };
+  const request = {
+    socket: {
+      destroy() {
+        sent.isConnectionClosed = true;
+      },
+    },
+  };
   makeErrorHandler({ includeErrorDetails })(
     error,
-    {} as Request,
+    request as unknown as Request,
     response as unknown as Response,
     next,
   );

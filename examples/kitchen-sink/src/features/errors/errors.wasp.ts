@@ -1,6 +1,7 @@
 import { api, page, query, route, type Spec } from "@wasp/spec";
 
 import {
+  throwErrorAfterResponseStarted,
   throwExpectedHttpError,
   throwPlainError,
   throwUnexpectedHttpError,
@@ -14,6 +15,9 @@ export const errorsSpec: Spec = [
   api("GET", "/errors/plain", throwPlainError, { auth: false }),
   api("GET", "/errors/expected-http", throwExpectedHttpError, { auth: false }),
   api("GET", "/errors/unexpected-http", throwUnexpectedHttpError, {
+    auth: false,
+  }),
+  api("GET", "/errors/after-response-started", throwErrorAfterResponseStarted, {
     auth: false,
   }),
   api("GET", "/errors/reported", getReportedServerErrors, { auth: false }),

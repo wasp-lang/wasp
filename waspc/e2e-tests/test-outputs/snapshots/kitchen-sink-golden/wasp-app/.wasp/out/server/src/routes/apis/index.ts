@@ -18,6 +18,7 @@ import { webhookCallbackMiddlewareFn as _waspwebhookCallbackmiddlewareConfigFn }
 import { throwPlainError as _waspthrowPlainErrorfn } from "../../../../../../src/features/errors/apis"
 import { throwExpectedHttpError as _waspthrowExpectedHttpErrorfn } from "../../../../../../src/features/errors/apis"
 import { throwUnexpectedHttpError as _waspthrowUnexpectedHttpErrorfn } from "../../../../../../src/features/errors/apis"
+import { throwErrorAfterResponseStarted as _waspthrowErrorAfterResponseStartedfn } from "../../../../../../src/features/errors/apis"
 import { getReportedServerErrors as _waspgetReportedServerErrorsfn } from "../../../../../../src/features/errors/serverOnError"
 import { streamingText as _waspstreamingTextfn } from "../../../../../../src/features/streaming/api"
 
@@ -29,6 +30,7 @@ const _wasppatchBarBazmiddlewareConfigFn = idFn
 const _waspthrowPlainErrormiddlewareConfigFn = idFn
 const _waspthrowExpectedHttpErrormiddlewareConfigFn = idFn
 const _waspthrowUnexpectedHttpErrormiddlewareConfigFn = idFn
+const _waspthrowErrorAfterResponseStartedmiddlewareConfigFn = idFn
 const _waspgetReportedServerErrorsmiddlewareConfigFn = idFn
 const _waspstreamingTextmiddlewareConfigFn = idFn
 
@@ -173,6 +175,23 @@ router.get(
         },
       }
       return _waspthrowUnexpectedHttpErrorfn(req, res, context)
+    }
+  )
+)
+const throwErrorAfterResponseStartedMiddleware = globalMiddlewareConfigForExpress(_waspthrowErrorAfterResponseStartedmiddlewareConfigFn)
+router.get(
+  "/errors/after-response-started",
+  throwErrorAfterResponseStartedMiddleware,
+  defineHandler(
+    (
+      req: Parameters<typeof _waspthrowErrorAfterResponseStartedfn>[0],
+      res: Parameters<typeof _waspthrowErrorAfterResponseStartedfn>[1],
+    ) => {
+      const context = {
+        entities: {
+        },
+      }
+      return _waspthrowErrorAfterResponseStartedfn(req, res, context)
     }
   )
 )

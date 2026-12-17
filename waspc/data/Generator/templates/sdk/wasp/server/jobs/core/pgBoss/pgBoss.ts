@@ -2,8 +2,6 @@ import { reportUnexpectedServerError } from "@wasp/lib-sdk-core/node";
 import PgBoss from "pg-boss";
 import { config, env } from "../../../index.js";
 
-const boss = createPgBoss();
-
 let resolvePgBossStarted: (boss: PgBoss) => void;
 // PRIVATE API
 /**
@@ -50,22 +48,14 @@ export async function startPgBoss(): Promise<void> {
   pgBossStatus = PgBossStatus.Starting;
   console.log("Starting pg-boss...");
 
-  // Errors in pg-boss's own work, e.g. polling for Jobs or maintenance, which
-  // no single Job owns.
-  boss.on("error", (error) => {
-    void reportUnexpectedServerError(error, { source: "jobExecutor" });
-  });
   try {
-    await boss.start().catch((error: unknown) => {
-      throw new Error("pg-boss failed to start.", { cause: error });
-    });
-    await setUpJobs();
+    const boss = await startNewPgBoss();
+    await setUpJobs(boss);
+    resolvePgBossStarted(boss);
   } catch (error: unknown) {
     pgBossStatus = PgBossStatus.Error;
     throw error;
   }
-
-  resolvePgBossStarted(boss);
 
   console.log("pg-boss started!");
   pgBossStatus = PgBossStatus.Started;
@@ -83,7 +73,22 @@ export function queueJobSetup(jobName: string, setUp: JobSetup["setUp"]): void {
   jobSetups.push({ jobName, setUp });
 }
 
-async function setUpJobs(): Promise<void> {
+async function startNewPgBoss(): Promise<PgBoss> {
+  try {
+    const boss = new PgBoss(getPgBossOptions());
+    // Errors in pg-boss's own work, e.g. polling for Jobs or maintenance, which
+    // no single Job owns.
+    boss.on("error", (error) => {
+      void reportUnexpectedServerError(error, { source: "jobExecutor" });
+    });
+    await boss.start();
+    return boss;
+  } catch (error: unknown) {
+    throw new Error("pg-boss failed to start.", { cause: error });
+  }
+}
+
+async function setUpJobs(boss: PgBoss): Promise<void> {
   await Promise.all(
     jobSetups.map(async ({ jobName, setUp }) => {
       try {
@@ -97,21 +102,18 @@ async function setUpJobs(): Promise<void> {
   );
 }
 
-function createPgBoss() {
-  let pgBossNewOptions = {
-    connectionString: config.databaseUrl,
-  };
-
-  // Add an escape hatch for advanced configuration of pg-boss to overwrite our defaults.
-  if (env.PG_BOSS_NEW_OPTIONS) {
-    try {
-      pgBossNewOptions = JSON.parse(env.PG_BOSS_NEW_OPTIONS);
-    } catch {
-      console.error(
-        "Environment variable PG_BOSS_NEW_OPTIONS was not parsable by JSON.parse()!",
-      );
-    }
+function getPgBossOptions(): PgBoss.ConstructorOptions {
+  // An escape hatch for advanced configuration of pg-boss, which replaces our
+  // defaults.
+  if (!env.PG_BOSS_NEW_OPTIONS) {
+    return { connectionString: config.databaseUrl };
   }
-
-  return new PgBoss(pgBossNewOptions);
+  try {
+    return JSON.parse(env.PG_BOSS_NEW_OPTIONS);
+  } catch (error: unknown) {
+    throw new Error(
+      "The PG_BOSS_NEW_OPTIONS environment variable isn't valid JSON.",
+      { cause: error },
+    );
+  }
 }

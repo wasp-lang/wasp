@@ -39,7 +39,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "96666c5f7782c259e09a234247a8aa6c8b85e19ffdb50f529d6f71a50b99287c"
+        "7830a2a0d05100aaaa337cc975b4999f77ed8467914f2b12e385983616667ea4"
     ],
     [
         [
@@ -627,7 +627,7 @@
             "file",
             "sdk/wasp/server/api/index.ts"
         ],
-        "30733264abd76e4c92ac9d92abfaff2ca203ba24c113ac0ec0c8b75971367de0"
+        "b5d655c841959df99eb2f8a32e6538b276105fcb62aeaf88bd654c7c970fa5e0"
     ],
     [
         [
@@ -837,7 +837,7 @@
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBoss.ts"
         ],
-        "807933de29e0e87bd91c3b7ed5b996d30340708ca2602eece7c9aa7672e2c64e"
+        "bc6c319441044882756b6fdd86f8373b7b5323374ab5e0967b30631722f5b1b5"
     ],
     [
         [
@@ -1194,7 +1194,7 @@
             "file",
             "server/src/app.js"
         ],
-        "881310876e01d90622f81b85e5bf837e35afae1dac6438966bc9d3744144956e"
+        "68259a8d743f20f5ad589a41fa426961473be5b5044d8f483710fb6e526b7e7f"
     ],
     [
         [
@@ -1509,7 +1509,7 @@
             "file",
             "server/src/routes/apis/index.ts"
         ],
-        "00ecae7aead234daed8b5634c22f629a2e96658f1b5d27e3335e7c8f992c9f9e"
+        "8312921ce4287f66ec7b269f7e27b7ebfc516c528bdd5f0c926a754bdc48249c"
     ],
     [
         [
@@ -1782,7 +1782,7 @@
             "file",
             "server/src/server.ts"
         ],
-        "3dc9b4adf328b976e65f6995ef6608692f50e39fa22ca1060ea3bef6d22b1e22"
+        "7174bf926fc946da5f2526b655642d91d4e63d39685b06bc52807da26befbd39"
     ],
     [
         [
