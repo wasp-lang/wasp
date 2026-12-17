@@ -2,7 +2,7 @@ import Auth from './Auth'
 import type {
   CustomizationOptions,
   AdditionalSignupFields,
-} from '@wasp/sdk/browser'
+} from '@wasp/sdk-core/browser'
 import { State } from './types'
 
 // PUBLIC API
