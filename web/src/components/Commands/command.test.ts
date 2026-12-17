@@ -8,6 +8,7 @@ describe("assertHasWaspCommand", () => {
     "DATABASE_URL=postgresql://localhost:5432/app wasp db studio",
     "A=1 B=2 wasp dev",
     "npm install\nwasp dev",
+    "npm install\n  wasp dev",
   ])("accepts %j", (command) => {
     expect(() => assertHasWaspCommand("WaspCommand", command)).not.toThrow();
   });
