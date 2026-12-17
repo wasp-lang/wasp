@@ -13,10 +13,10 @@ describe("assertHasWaspCommand", () => {
   });
 
   it.each(["npm install", "wasp", "waspc dev", "cd app && wasp dev"])(
-    "rejects %j, which has no line that runs wasp",
+    "rejects %j, which has no line that starts with wasp",
     (command) => {
       expect(() => assertHasWaspCommand("WaspCommand", command)).toThrow(
-        "WaspCommand got a command that doesn't run `wasp`",
+        "WaspCommand got a command with no line that starts with `wasp`",
       );
     },
   );
