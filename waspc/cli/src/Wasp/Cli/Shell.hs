@@ -57,7 +57,6 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
 
--- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
@@ -89,6 +88,7 @@ displayLine (InteractiveTerminal shell) = writeLine shell Stdout
 -- same line.
 ask :: InteractiveTerminal -> String -> IO String
 ask (InteractiveTerminal shell) text = do
+  -- Explicit flush ensures prompt messages are printed immediately on all systems.
   write shell Stdout $ T.pack text
   readLine shell
 

@@ -111,7 +111,7 @@ You have two options to run Wasp on your Mac with Mx chip:
 
 2. Keep using the legacy installer, but install [Rosetta on your Mac](https://support.apple.com/en-us/HT211861) to enable running x86 binaries.
 
-   To install Rosetta, run the following command in your terminal
+   To install Rosetta, run the following command in your terminal:
 
    ```bash
    softwareupdate --install-rosetta
