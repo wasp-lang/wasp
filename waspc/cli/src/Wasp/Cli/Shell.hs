@@ -13,7 +13,8 @@ module Wasp.Cli.Shell
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    writePrompt,
+    getShell,
+    getPromptStream,
     PromptInputEnded (..),
     readLine,
   )
@@ -83,8 +84,11 @@ getInteractiveTerminal shell promptStream
   | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell promptStream
   | otherwise = Nothing
 
-writePrompt :: InteractiveTerminal -> T.Text -> IO ()
-writePrompt (InteractiveTerminal shell promptStream) = write shell promptStream
+getShell :: InteractiveTerminal -> Shell
+getShell (InteractiveTerminal shell _) = shell
+
+getPromptStream :: InteractiveTerminal -> OutputStream
+getPromptStream (InteractiveTerminal _ promptStream) = promptStream
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
