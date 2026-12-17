@@ -206,6 +206,39 @@ a > code {
   --ifm-alert-background-color: var(--wasp-g1);
 }
 
+/* Infima colors admonition links like the text and underlines them with the
+   border color, which is barely visible on light backgrounds. */
+.docs-wrapper .alert a,
+.blog-wrapper .alert a {
+  text-decoration-color: currentColor;
+}
+
+/* Docusaurus puts its styles in cascade layers, and Tailwind's unlayered
+   preflight beats them with `border-width: 0`, which hides the arrow that
+   marks `<details>` as collapsible. Docusaurus also places the arrow with a
+   fixed offset that assumes its own font size, so we center it on the first
+   line instead. */
+details[class*="details_"] > summary::before {
+  top: calc(0.5lh - var(--docusaurus-details-summary-arrow-size));
+  border-width: var(--docusaurus-details-summary-arrow-size);
+  border-color: transparent transparent transparent
+    var(--docusaurus-details-decoration-color);
+}
+
+/* Docusaurus opens external links in a new tab, so mark them with the same
+   icon it uses for external links in the navbar. */
+.markdown a[target="_blank"]:not(:has(img))::after {
+  content: "";
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-left: 0.25em;
+  vertical-align: baseline;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 13v10h-21v-19h12v2h-10v15h17v-8h2zm3-12h-10.988l4.035 4-6.977 7.07 2.828 2.828 6.977-7.07 4.125 4.172v-11z'/%3E%3C/svg%3E")
+    no-repeat center / contain;
+}
+
 .docs-wrapper .table-of-contents,
 .blog-wrapper .table-of-contents {
   font-size: 0.925rem; /* ~13px, compensates for reduced base */
@@ -975,4 +1008,15 @@ div[class*="announcementBarContent_"] a {
   font-family: inherit;
   font-size: inherit;
   cursor: pointer;
+}
+
+/* Docusaurus draws the arrow of a <details> block as a border on
+   summary::before. src/pages/preflight.css ends up in the site-wide CSS and
+   sets every ::before border to 0, and because it isn't in a cascade layer it
+   beats Docusaurus' layered styles, so the arrow disappeared. */
+details.alert > summary::before {
+  border-width: var(--docusaurus-details-summary-arrow-size);
+  border-style: solid;
+  border-color: transparent transparent transparent
+    var(--docusaurus-details-decoration-color);
 }
