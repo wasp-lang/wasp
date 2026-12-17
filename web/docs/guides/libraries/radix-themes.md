@@ -19,7 +19,7 @@ This guide shows you how to integrate the [Radix Themes](https://www.radix-ui.co
 
 Install the Radix Themes package:
 
-```bash
+```shell command
 npm install @radix-ui/themes
 ```
 

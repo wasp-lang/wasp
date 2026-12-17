@@ -47,7 +47,7 @@ Add a top-level `compilerOptions` block to your `tsconfig.json`:
 
 Go into your project directory and run:
 
-```bash
+```shell command
 npx shadcn@latest init -b radix -p luma
 ```
 
@@ -114,7 +114,7 @@ In this example, we'll add the `Button` component.
 
 We'll add a button component with:
 
-```bash
+```shell command
 npx shadcn@latest add button
 ```
 

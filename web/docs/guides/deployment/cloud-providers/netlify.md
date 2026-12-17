@@ -42,7 +42,7 @@ The `build.publish` path should point from the directory containing `netlify.tom
 
 We can now deploy the client with:
 
-```shell
+```shell command
 npx netlify-cli deploy --filter wasp --no-build
 ```
 
@@ -52,7 +52,7 @@ npx netlify-cli deploy --filter wasp --no-build
 
 The final step is to run:
 
-```shell
+```shell command
 npx netlify-cli deploy --prod --filter wasp --no-build
 ```
 
