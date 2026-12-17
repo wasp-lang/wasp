@@ -1,5 +1,5 @@
 import { getSessionAndUserFromBearerToken } from '../auth/session.js'
-import { createInvalidCredentialsError } from '@wasp/sdk-core/node'
+import { createInvalidCredentialsError } from '@wasp/sdk/node'
 import { defineHandler } from '../utils.js'
 
 /**

@@ -389,71 +389,14 @@ importers:
         specifier: ^4.1.9
         version: 4.1.12(@types/node@26.6.6)(jsdom@30.1.3)(msw@2.15.0)(vite@8.4.0)
 
-  packages/sdk:
+  packages/sdk-core:
     dependencies:
       '@prisma/client':
         specifier: 6.19.3
         version: 6.19.3(prisma@6.19.3)(typescript@6.0.3)
-      '@tanstack/react-query':
-        specifier: ~4.42.0
-        version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
-      '@types/express':
-        specifier: ^5.0.0
-        version: 5.0.6
       '@types/express-serve-static-core':
         specifier: ^5.0.0
         version: 5.1.3
-      '@types/node':
-        specifier: ^26.0.0
-        version: 26.6.6
-      '@types/react':
-        specifier: ^19.2.7
-        version: 19.3.0
-      '@vitejs/plugin-react':
-        specifier: ^6.0.3
-        version: 6.1.2(vite@8.4.0)
-      '@wasp/auth':
-        specifier: workspace:*
-        version: link:../auth
-      '@wasp/sdk-core':
-        specifier: workspace:*
-        version: link:../sdk-core
-      arctic:
-        specifier: ^1.2.1
-        version: 1.9.2
-      express:
-        specifier: ~5.1.0
-        version: 5.1.0(supports-color@10.2.2)
-      ky:
-        specifier: ^2.0.0
-        version: 2.2.0
-      prisma:
-        specifier: 6.19.3
-        version: 6.19.3(typescript@6.0.3)
-      react:
-        specifier: ^19.2.1
-        version: 19.3.1
-      react-hook-form:
-        specifier: ^7.45.4
-        version: 7.90.0(@types/react@19.3.0)(react@19.3.1)
-      react-router:
-        specifier: ^8.5.3
-        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
-      superjson:
-        specifier: ^2.2.3
-        version: 2.2.6
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: ^8.4.0
-        version: 8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-
-  packages/sdk-core:
-    dependencies:
       '@wasp/auth':
         specifier: workspace:*
         version: link:../auth
@@ -463,9 +406,15 @@ importers:
       dotenv-expand:
         specifier: ^12.0.3
         version: 12.0.3
+      express:
+        specifier: ~5.1.0
+        version: 5.1.0(supports-color@10.2.2)
       mitt:
         specifier: 3.0.1
         version: 3.0.1
+      prisma:
+        specifier: 6.19.3
+        version: 6.19.3(typescript@6.0.3)
     devDependencies:
       '@arethetypeswrong/core':
         specifier: ^0.18.2
@@ -828,9 +777,9 @@ importers:
       '@wasp/client':
         specifier: workspace:*
         version: link:../client
-      '@wasp/sdk':
+      '@wasp/sdk-core':
         specifier: workspace:*
-        version: link:../sdk
+        version: link:../sdk-core
       '@wasp/server':
         specifier: workspace:*
         version: link:../server

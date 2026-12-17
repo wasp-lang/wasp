@@ -2,7 +2,7 @@
   "name": "@wasp/sdk-core",
   "version": "0.27.0",
   "type": "module",
-  "description": "Contains the code that the SDK of every Wasp app builds on.",
+  "description": "Contains the API that Wasp's users interact with to build Wasp applications.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/wasp-lang/wasp.git",
@@ -46,15 +46,22 @@
     "test:unit": "vitest run"
   },
   "peerDependencies": {
+    "@prisma/client": "6.19.3",
     "@tanstack/react-query": "~4.42.0",
     "@types/express": "^5.0.0",
+    "@types/express-serve-static-core": "^5.0.0",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.2.7",
     "@vitejs/plugin-react": "^6.0.3",
     "arctic": "^1.2.1",
+    "express": "~5.1.0",
     "ky": "^2.0.0",
+    "prisma": "6.19.3",
     "react": "^19.2.1",
     "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
     "superjson": "^2.2.3",
+    "typescript": "6.0.3",
     "vite": "^8.4.0",
     "zod": "^4.6.7"
   },
@@ -104,5 +111,8 @@
     "**/*.css",
     "./dist/browser.mjs",
     "./dist/browser/auth/session.mjs"
+  ],
+  "//": [
+    "TODO: The `peerDependencies` also list the packages that only the generated SDK imports. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
   ]
 }

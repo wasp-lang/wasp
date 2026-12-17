@@ -4,11 +4,11 @@ import {
   type ProviderId,
   type ProviderName,
   type PossibleProviderData,
-} from '@wasp/sdk-core'
-export { doFakeWork, createInvalidCredentialsError, sanitizeAndSerializeProviderData } from '@wasp/sdk-core/node'
+} from '@wasp/sdk'
+export { doFakeWork, createInvalidCredentialsError, sanitizeAndSerializeProviderData } from '@wasp/sdk/node'
 
-import { ensurePasswordIsHashed } from '@wasp/sdk-core/node'
-import { HttpError } from '@wasp/sdk-core'
+import { ensurePasswordIsHashed } from '@wasp/sdk/node'
+import { HttpError } from '@wasp/sdk'
 import { prisma } from '../index.js'
 import type {
   User,
@@ -32,7 +32,7 @@ export {
   type EmailProviderData,
   type UsernameProviderData,
   type OAuthProviderData,
-} from '@wasp/sdk-core'
+} from '@wasp/sdk'
 
 // PRIVATE API
 export const contextWithUserEntity = {

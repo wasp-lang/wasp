@@ -7,5 +7,5 @@ export {
   registerClientOnErrorFn,
   reportClientError,
   reportRenderError,
-} from "@wasp/sdk-core/browser";
+} from "@wasp/sdk/browser";
 
