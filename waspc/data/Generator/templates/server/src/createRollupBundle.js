@@ -37,7 +37,8 @@ export function createRollupBundle(inputFilePath, outputFilePath) {
       }),
     ],
     // We don't want to bundle any of the node_module deps because we want to
-    // keep them as external dependencies.
+    // keep them as external dependencies. Rollup asks about an import before
+    // and after it resolves it, and only the resolved path says where it is.
     external: (source, _importer, isResolved) =>
       isResolved && /node_modules/.test(source),
   }

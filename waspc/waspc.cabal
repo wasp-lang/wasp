@@ -578,7 +578,6 @@ test-suite waspc-tests
     Generator.InstalledNpmDepsTest
     Generator.JsImportTest
     Generator.MockWritableMonad
-    Generator.SdkGenerator.CommonTest
     Generator.ServerGenerator.ServerEffectTest
     Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest

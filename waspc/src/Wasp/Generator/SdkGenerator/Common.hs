@@ -82,9 +82,3 @@ viteDirInSdkRootDir = [reldir|client/vite|]
 
 sdkPackageName :: String
 sdkPackageName = "wasp"
-
-sdkPackageJsonInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) File'
-sdkPackageJsonInSdkTemplatesDir = [relfile|package.json|]
-
-sdkPackageJsonTmplData :: Aeson.Value
-sdkPackageJsonTmplData = Aeson.object ["sdkPackageName" Aeson..= sdkPackageName]

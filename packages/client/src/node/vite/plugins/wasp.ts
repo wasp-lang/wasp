@@ -41,12 +41,14 @@ export function wasp(options?: WaspPluginOptions): PluginOption {
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
     waspConfig(generatedConfig),
+    // Must come before the plugins that resolve imports. Vite stops at the
+    // first plugin that resolves one, so this one wouldn't see it.
+    detectServerImports(generatedConfig.srcDir),
     importAliases(path.resolve(generatedConfig.srcTsConfigPath)),
     externalWaspDependencies(generatedAppDir),
     virtualUserModules(generatedConfig.virtualUserModules),
     virtualWaspModules(generatedConfig, generatedViteDir),
     envFile(generatedConfig.clientEnvFileName),
-    detectServerImports(generatedConfig.srcDir),
     /**
      * Plugins running after core Vite plugins.
      */

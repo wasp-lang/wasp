@@ -169,6 +169,7 @@ describe("getImportedPackageName", () => {
     ["zod/v4", "zod"],
     ["@wasp/auth", "@wasp/auth"],
     ["@wasp/auth/browser", "@wasp/auth"],
+    ["@wasp", undefined],
     ["./zod", undefined],
     ["/abs/zod", undefined],
   ])("of %s is %s", (importSpecifier, packageName) => {

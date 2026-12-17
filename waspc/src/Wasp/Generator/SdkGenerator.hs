@@ -139,7 +139,9 @@ genEntitiesAndServerTypesDirs spec =
 genPackageJson :: Generator FileDraft
 genPackageJson =
   return $
-    C.mkTmplFdWithData C.sdkPackageJsonInSdkTemplatesDir C.sdkPackageJsonTmplData
+    C.mkTmplFdWithData
+      [relfile|package.json|]
+      (object ["sdkPackageName" .= C.sdkPackageName])
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =

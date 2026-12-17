@@ -19,11 +19,12 @@ import Wasp.Node.PackageManager (PackageManager (..), npmPackageManager)
 allowScriptsFieldName :: String
 allowScriptsFieldName = "allowScripts"
 
+-- | The packages that `allowScripts` lets run their install scripts.
 getAllowScriptsPackageNames :: T.Text -> [String]
 getAllowScriptsPackageNames packageJsonText = fromMaybe [] $ do
   Aeson.Object packageJson <- Aeson.decodeStrictText packageJsonText
   Aeson.Object allowScripts <- KM.lookup (Key.fromString allowScriptsFieldName) packageJson
-  return $ Key.toString <$> KM.keys allowScripts
+  return [Key.toString packageName | (packageName, Aeson.Bool True) <- KM.toList allowScripts]
 
 -- | Removes npm's `allowScripts` field from the text of a package.json, and
 -- leaves the rest of the text as it is. Writing parsed JSON back would

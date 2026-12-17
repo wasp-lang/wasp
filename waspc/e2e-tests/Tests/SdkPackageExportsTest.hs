@@ -33,6 +33,20 @@ sdkPackageExportsSpec = do
       $ "Broken SDK package exports:\n"
         ++ unlines (map formatPackageExport missingExportTargets)
 
+  -- TypeScript and the bundlers find a `wasp/*` import through one `paths`
+  -- entry, `wasp/*` to `dist/*` of the generated SDK (see
+  -- @packages/wasp/tsconfig.paths.json@). They never read the SDK's `exports`,
+  -- so an export only works when its file is where that entry looks for it.
+  it "exports only the files that the `wasp/*` import alias finds" $ do
+    sdkPackageDir <- getGeneratedKitchenSinkSdkPackageDir
+    packageExports <- readPackageExports sdkPackageDir
+    let exportsOutOfReach = filter (not . isFoundThroughImportAlias) packageExports
+
+    unless (null exportsOutOfReach)
+      $ expectationFailure
+      $ "SDK package exports that a `wasp/*` import can't reach:\n"
+        ++ unlines (map formatPackageExport exportsOutOfReach)
+
 data PackageExport = PackageExport
   { exportName :: String,
     exportTarget :: String
@@ -69,6 +83,16 @@ exportTargetExists sdkPackageDir PackageExport {exportTarget} =
     else or <$> mapM (doesFileExist . (sdkPackageDir FP.</>)) (generatedSourcePathCandidates generatedSourcePath)
   where
     generatedSourcePath = exportTargetToGeneratedSourcePath exportTarget
+
+-- | For `./client/app`, a file `dist/client/app.js` or an index file in
+-- `dist/client/app/`.
+isFoundThroughImportAlias :: PackageExport -> Bool
+isFoundThroughImportAlias PackageExport {exportName, exportTarget} =
+  exportTarget
+    `elem` [ "./dist/" ++ dropPrefix "./" exportName ++ fileSuffix ++ extension
+           | fileSuffix <- ["", "/index"],
+             extension <- [".js", ".jsx"]
+           ]
 
 formatPackageExport :: PackageExport -> String
 formatPackageExport PackageExport {exportName, exportTarget} = exportName ++ " -> " ++ exportTarget

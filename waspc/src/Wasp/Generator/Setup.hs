@@ -126,7 +126,7 @@ checkNpmDepsInstalled spec = do
           "Your project lists these packages, but they are not installed: "
             ++ intercalate ", " notInstalledPackageNames
             ++ ". Run `"
-            ++ showPackageManagerCommand (makeInstallCommand $ AS.packageManager spec)
+            ++ showPackageManagerCommand (makeInstallCommand spec.packageManager)
             ++ "`."
       ]
 
@@ -142,7 +142,7 @@ linkWaspDependencies spec writeOutput = do
       throwError [GenericGeneratorError $ "Linking the packages of " ++ waspNpmPackageName ++ " into the generated code failed with exit code: " ++ show code]
   where
     linkProcess =
-      NodeCommand.proc (AS.waspProjectDir spec) $
+      NodeCommand.proc spec.waspProjectDir $
         waspNpmPackageScriptCommand WaspDependencyLinksScript []
 
 formatPrismaSchema :: Path' Abs (Dir GeneratedAppDir) -> Setup ()

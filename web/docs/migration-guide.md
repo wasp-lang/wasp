@@ -28,7 +28,7 @@ The side effect is that now you need to list the dependencies of the optional Wa
 
 ### `wasp/*` imports without a dependency
 
-Your `package.json` no longer lists the `wasp` package. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
+Wasp's generated code is no longer a package in your `node_modules`. TypeScript finds your `wasp/...` imports through a tsconfig file that comes with `@wasp/wasp`.
 
 You import the Wasp Spec from `wasp/spec` in `main.wasp.ts`, and the Wasp Vite plugin from `@wasp/wasp/vite` in `vite.config.ts`.
 
@@ -133,7 +133,7 @@ Make these changes:
   - React Router to 8.5.3
   - Vite to 8.4
   - `@types/node` to 26
-- Add `@prisma/client` to `dependencies` if it isn't there. New projects list it, because pnpm only lets your code import the packages you list.
+- Add `@prisma/client` to `dependencies` if it isn't there, in the same version as `prisma`. Your code can then import it with any package manager.
 - Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
 
 <Tabs sideBySide>

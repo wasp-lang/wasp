@@ -1,4 +1,5 @@
 import { createPathsMatcher, parseTsconfig } from "get-tsconfig";
+import * as path from "node:path";
 
 /**
  * Resolves imports through the `paths` of the project's tsconfig, the way
@@ -31,7 +32,8 @@ export function importAliases(tsConfigFile: string): ImportAliasesPlugin {
       return null;
     },
     watchChange(changedFile) {
-      if (changedFile === tsConfigFile) {
+      // Vite gives the path with forward slashes on every OS.
+      if (path.resolve(changedFile) === path.resolve(tsConfigFile)) {
         matchPaths = undefined;
       }
     },

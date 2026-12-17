@@ -44,14 +44,12 @@ describe("importAliases", () => {
 
   describe("with the tsconfig that comes with @wasp/wasp", () => {
     beforeEach(() => {
-      writeFile("node_modules/@wasp/wasp/tsconfig.paths.json", {
-        compilerOptions: {
-          paths: {
-            "wasp/*": ["${configDir}/.wasp/out/sdk/wasp/dist/*"],
-            "wasp/spec": ["./lib/spec.d.ts"],
-          },
-        },
-      });
+      const waspPackageDir = path.join(projectDir, "node_modules/@wasp/wasp");
+      fs.mkdirSync(waspPackageDir, { recursive: true });
+      fs.copyFileSync(
+        path.join(import.meta.dirname, "../../wasp/tsconfig.paths.json"),
+        path.join(waspPackageDir, "tsconfig.paths.json"),
+      );
       writeFile("tsconfig.src.json", {
         extends: "@wasp/wasp/tsconfig.paths.json",
       });

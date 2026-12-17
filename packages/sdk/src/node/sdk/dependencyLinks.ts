@@ -90,19 +90,6 @@ export function linkWaspDependencies({
   syncLinks(linksDir, links);
 }
 
-function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
-  return Object.keys(packageJson.peerDependencies ?? {}).filter(
-    (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
-  );
-}
-
-function getDependencyNames(packageJson: PackageJson): string[] {
-  return [
-    ...Object.keys(packageJson.dependencies ?? {}),
-    ...Object.keys(packageJson.peerDependencies ?? {}),
-  ];
-}
-
 /**
  * Whether the import is of a package that Wasp linked into the generated app
  * dir, e.g. `zod/v4`.
@@ -122,7 +109,8 @@ export function isWaspDependencyImport(
 
 /**
  * The name of the package that the import is of, e.g. `@wasp/auth` for
- * `@wasp/auth/browser`. `undefined` when it imports a file by its path.
+ * `@wasp/auth/browser`. `undefined` when it imports a file by its path, or
+ * names only a scope.
  */
 export function getImportedPackageName(
   importSpecifier: string,
@@ -131,9 +119,25 @@ export function getImportedPackageName(
     return undefined;
   }
   const [scopeOrName, nameInScope] = importSpecifier.split("/");
-  return importSpecifier.startsWith("@")
-    ? `${scopeOrName}/${nameInScope}`
-    : scopeOrName;
+  if (!importSpecifier.startsWith("@")) {
+    return scopeOrName;
+  }
+  return nameInScope === undefined
+    ? undefined
+    : `${scopeOrName}/${nameInScope}`;
+}
+
+function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
+  return Object.keys(packageJson.peerDependencies ?? {}).filter(
+    (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
+  );
+}
+
+function getDependencyNames(packageJson: PackageJson): string[] {
+  return [
+    ...Object.keys(packageJson.dependencies ?? {}),
+    ...Object.keys(packageJson.peerDependencies ?? {}),
+  ];
 }
 
 /**

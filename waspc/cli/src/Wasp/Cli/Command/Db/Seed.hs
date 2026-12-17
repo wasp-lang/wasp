@@ -38,7 +38,7 @@ import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 seed :: (SeedArgs, DevDbOptions) -> Command ()
 seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady, SdkReady, UserCodeTypeChecked] $ \appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec

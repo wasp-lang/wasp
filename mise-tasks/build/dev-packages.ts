@@ -65,6 +65,8 @@ const DEPENDENCY_FIELDS = [
 
 // We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
 const CLI_PACKAGE_NAME = "@wasp/cli";
+// The Wasp apps in the repo's pnpm workspace.
+const WASP_APPS_FILTER = "./examples/**";
 
 try {
   buildDevPackages();
@@ -118,10 +120,16 @@ function refreshWorkspaceCopiesOfPackages(): void {
   console.log("Refreshing the copies of the packages in the repo's Wasp apps");
   // By default pnpm skips an install when no manifest or lockfile changed,
   // and a rebuild changes neither.
-  runCmd("pnpm", ["install", "--config.optimistic-repeat-install=false"], {
-    cwd: getRepoRootPath(),
-    stdio: "inherit",
-  });
+  runCmd(
+    "pnpm",
+    [
+      "install",
+      "--filter",
+      WASP_APPS_FILTER,
+      "--config.optimistic-repeat-install=false",
+    ],
+    { cwd: getRepoRootPath(), stdio: "inherit" },
+  );
 }
 
 /** The tarball's file name of each package, by the package's name. */

@@ -10,14 +10,17 @@ where
 
 import Control.Monad.Except (ExceptT (..), liftEither, runExceptT, withExceptT)
 import Data.Either.Extra (maybeToEither)
+import Data.List (isSuffixOf)
 import Data.Map.Strict qualified as M
-import Data.Maybe (isJust)
-import StrongPath (Abs, Dir, File, Path', Rel, fromRelFile, toFilePath)
+import Data.Maybe (fromJust, isJust)
+import StrongPath (Abs, Dir, File, Path', Rel, fromRelFile, toFilePath, (</>))
+import StrongPath qualified as SP
 import Validation (Validation (..), eitherToValidation)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile, parseTsConfigFile)
 import Wasp.ExternalConfig.TsConfig qualified as T
+import Wasp.Generator.SdkGenerator.Common (sdkRootDirInGeneratedAppDir)
 import Wasp.NpmPackageNames (waspNpmPackageName)
-import Wasp.Project.Common (CompileError, WaspProjectDir, findFileInWaspProjectDir)
+import Wasp.Project.Common (CompileError, WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Validator qualified as V
 
 parseAndValidateTsConfigFile ::
@@ -41,12 +44,21 @@ parseAndValidateTsConfigFile validator waspDir tsConfigPathInProject =
 -- | The generated SDK and the Wasp Spec aren't packages in `node_modules`, so
 -- TypeScript finds the `wasp/*` imports through `paths`. \@wasp/wasp comes
 -- with a tsconfig that sets them.
+--
+-- TypeScript takes `paths` from the last extended tsconfig that sets them, so
+-- only the last place keeps another tsconfig from replacing them.
 extendsImportAliasesValidator :: V.Validator T.TsConfig
 extendsImportAliasesValidator =
-  V.inField ("extends", fmap T.extendedConfigPaths . T.extends)
-    $ V.requiredWith ("Must extend " ++ show importAliasesTsConfigPath ++ ", so TypeScript can find the `wasp/*` imports.")
-    $ V.containsAll [importAliasesTsConfigPath]
+  V.inField ("extends", fmap T.extendedConfigPaths . T.extends) $
+    V.requiredWith mustExtendMessage validateExtendedConfigPaths
   where
+    validateExtendedConfigPaths extendedConfigPaths
+      | importAliasesTsConfigPath `notElem` extendedConfigPaths = V.failure mustExtendMessage
+      | not ([importAliasesTsConfigPath] `isSuffixOf` extendedConfigPaths) =
+          V.failure $ show importAliasesTsConfigPath ++ " must be the last one, so that no other tsconfig replaces its `paths`."
+      | otherwise = V.success
+
+    mustExtendMessage = "Must extend " ++ show importAliasesTsConfigPath ++ ", so TypeScript can find the `wasp/*` imports."
     importAliasesTsConfigPath = waspNpmPackageName ++ "/tsconfig.paths.json"
 
 -- | TypeScript doesn't merge `paths` with the extended config's, it replaces
@@ -68,7 +80,11 @@ sdkImportAliasValidator tsConfig = case tsConfig.compilerOptions >>= (.paths) of
     sdkPath = "./" ++ sdkDistGlobInProjectDir
     -- Means the same in a tsconfig in the project's dir.
     sdkPathWithConfigDir = "${configDir}/" ++ sdkDistGlobInProjectDir
-    sdkDistGlobInProjectDir = ".wasp/out/sdk/wasp/dist/*"
+    -- Keep in sync with @packages/wasp/tsconfig.paths.json@.
+    sdkDistGlobInProjectDir = sdkRootDirInProjectDir ++ "dist/*"
+    sdkRootDirInProjectDir =
+      SP.fromRelDirP . fromJust . SP.relDirToPosix $
+        generatedAppDirInWaspProjectDir </> sdkRootDirInGeneratedAppDir
 
 -- | For the tsconfigs whose `paths` Wasp has no single entry to ask for.
 noCustomPathsValidator :: V.Validator T.CompilerOptions

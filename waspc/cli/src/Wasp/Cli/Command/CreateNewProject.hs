@@ -3,7 +3,7 @@ module Wasp.Cli.Command.CreateNewProject
   )
 where
 
-import Control.Monad (unless, when)
+import Control.Monad (when)
 import Control.Monad.Catch (bracket_)
 import Control.Monad.Except (catchError, throwError)
 import Control.Monad.IO.Class (liftIO)
@@ -11,10 +11,11 @@ import Data.Functor (($>))
 import Data.Maybe (isJust)
 import Data.Text qualified as T
 import StrongPath qualified as SP
-import System.Directory (findExecutable, getCurrentDirectory, setCurrentDirectory)
+import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
+import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (NewProjectArgs (..), newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
 import Wasp.Cli.Command.CreateNewProject.InstallDependencies (installProjectDependencies)
@@ -32,7 +33,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC)
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager), checkNodeAndPackageManagerVersions)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
@@ -51,14 +52,12 @@ import Wasp.Util.TextStyle qualified as TextStyle
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
-  ValidNodeAndInvokingPackageManager invokingPackageManager <- require
+  packageManager <- maybe requireInvokingPackageManager requireChosenPackageManager args.packageManager
   liftIO checkDirectlyRunWaspCanCreateProjects
     >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
-  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates invokingPackageManager
+  newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
-      packageManager = newProjectDescription.packageManager
-  ensurePackageManagerIsInstalled packageManager
 
   createProjectOnDisk newProjectDescription
   isDev <- liftIO isDevWaspCli
@@ -81,16 +80,18 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     $ map showPackageManagerCommand
     $ [makeInstallCommand packageManager | not areDepsInstalled]
       ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
+  where
+    requireInvokingPackageManager = do
+      ValidNodeAndInvokingPackageManager invokingPackageManager <- require
+      return invokingPackageManager
 
--- | Every next step of a new project needs its package manager, so Wasp looks
--- for it before it creates anything.
-ensurePackageManagerIsInstalled :: PackageManager -> Command ()
-ensurePackageManagerIsInstalled packageManager = do
-  isInstalled <- liftIO $ isJust <$> findExecutable packageManager.executableName
-  unless isInstalled
-    $ throwError
-    $ CommandError "Package manager not found"
-    $ "Couldn't find " ++ styleCode packageManager.executableName ++ ". Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
+    requireChosenPackageManager chosenPackageManager = do
+      -- Every next step of a new project needs its package manager, so Wasp
+      -- looks for it before it creates anything.
+      throwIfExeIsNotAvailable chosenPackageManager.executableName $
+        "Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
+      checkNodeAndPackageManagerVersions chosenPackageManager
+      return chosenPackageManager
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk

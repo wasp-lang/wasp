@@ -121,8 +121,6 @@ mise run wasp-cli dev
 
 to run the example app in the development mode.
 
-If you are doing this for the very first time, it might take a minute or so to download and install npm dependencies.
-
 When done, new tab in your browser should open and you will see the Kitchen Sink App!
 
 > [!NOTE]

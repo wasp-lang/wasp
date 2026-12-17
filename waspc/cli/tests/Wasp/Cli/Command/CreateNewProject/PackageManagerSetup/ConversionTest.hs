@@ -3,11 +3,21 @@ module Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.ConversionTest wher
 import Data.Text qualified as T
 import Test.Hspec
 import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup.Conversion
-  ( makePnpmWorkspaceFileContent,
+  ( getAllowScriptsPackageNames,
+    makePnpmWorkspaceFileContent,
     removeAllowScriptsField,
     useCommandsOfPackageManager,
   )
 import Wasp.Node.PackageManager (bunPackageManager, pnpmPackageManager)
+
+spec_getAllowScriptsPackageNames :: Spec
+spec_getAllowScriptsPackageNames = do
+  it "gives only the packages that are allowed to run their scripts" $ do
+    getAllowScriptsPackageNames "{\"allowScripts\": {\"prisma\": true, \"core-js\": false}}"
+      `shouldBe` ["prisma"]
+
+  it "gives nothing without the field" $ do
+    getAllowScriptsPackageNames "{\"name\": \"app\"}" `shouldBe` []
 
 spec_removeAllowScriptsField :: Spec
 spec_removeAllowScriptsField = do

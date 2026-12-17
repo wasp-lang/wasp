@@ -18,9 +18,13 @@ spec_SrcTsConfig = do
       assertReturnsValidationErrorMentioningField "extends" $
         validTsConfig {T.extends = Just (T.TsConfigExtends ["./tsconfig.base.json"])}
 
-    it "accepts other extended configs next to the one that comes with Wasp" $
+    it "accepts other extended configs before the one that comes with Wasp" $
       validate (validTsConfig {T.extends = Just (T.TsConfigExtends ["./tsconfig.base.json", "@wasp/wasp/tsconfig.paths.json"])})
         `shouldBe` []
+
+    it "returns an error when another extended config comes after the one that comes with Wasp"
+      $ assertReturnsValidationErrorMentioningField "extends"
+      $ validTsConfig {T.extends = Just (T.TsConfigExtends ["@wasp/wasp/tsconfig.paths.json", "./tsconfig.base.json"])}
 
     describe "with its own `paths`" $ do
       let withPaths paths = validTsConfig {T.compilerOptions = Just (validCompilerOptions {T.paths = Just $ M.fromList paths})}

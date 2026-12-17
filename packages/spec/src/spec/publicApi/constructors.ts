@@ -159,7 +159,7 @@ export type RouteConfig = Omit<Route, "kind" | "name" | "path" | "page">;
  *
  * @example
  * ```ts
- * import { app, query } from "@wasp/spec"
+ * import { app, query } from "wasp/spec"
  * import { getTasks } from './src/queries' with { type: 'ref' }
  *
  * export default app({
@@ -208,7 +208,7 @@ export type QueryConfig = Omit<Query, "kind" | "fn">;
  *
  * @example
  * ```ts
- * import { app, action } from "@wasp/spec"
+ * import { app, action } from "wasp/spec"
  * import { createTask } from "./src/actions" with { type: "ref" }
  * export default app({
  *   // ...
