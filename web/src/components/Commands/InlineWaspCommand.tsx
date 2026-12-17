@@ -1,12 +1,12 @@
 import { type ReactNode } from "react";
 import { assertHasWaspCommand } from "./command";
 
+// TODO(#4434): Show the command the way the reader runs Wasp, in the form
+// they picked in a `WaspCommand` block.
 /**
  * Shows a Wasp command inside a sentence, e.g.
  * `<InlineWaspCommand command="wasp dev" />`.
  */
-// TODO(#4434): Show the command the way the reader runs Wasp, in the form
-// they picked in a `WaspCommand` block.
 export default function InlineWaspCommand({
   command,
 }: {
