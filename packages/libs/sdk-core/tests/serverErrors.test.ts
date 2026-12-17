@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../src/HttpError";
+import { makeErrorHandler } from "../src/node/errors/errorHandler";
 import {
   registerServerOnErrorFn,
   reportFatalServerError,
   reportUnexpectedServerError,
 } from "../src/node/errors/report";
-import { makeErrorHandler } from "../src/node/errors/errorHandler";
 import { listenForUncaughtServerErrors } from "../src/node/errors/uncaught";
 import { toHeadersInit } from "../src/node/errors/utils";
 
