@@ -8,15 +8,14 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
-    Output,
-    getOutput,
-    showsStyles,
     writeLine,
+    showsStyles,
     write,
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    getPromptOutput,
+    writePrompt,
+    showsPromptStyles,
     PromptInputEnded (..),
     readLine,
   )
@@ -37,7 +36,8 @@ data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
-    capabilities :: Capabilities
+    outputCapabilities :: Capabilities,
+    errorOutputCapabilities :: Capabilities
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -51,59 +51,69 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  capabilities <- decideCapabilities <$> getSurroundings inputHandle outputHandle errorOutputHandle
+  outputCapabilities <- decideCapabilities <$> getSurroundings inputHandle outputHandle
+  errorOutputCapabilities <- decideCapabilities <$> getSurroundings inputHandle errorOutputHandle
   return
     Shell
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
-        capabilities
+        outputCapabilities,
+        errorOutputCapabilities
       }
 
 -- | This is the only place that looks at where Wasp runs to decide how to talk
 -- to the user.
-getSurroundings :: Handle -> Handle -> Handle -> IO Surroundings
-getSurroundings inputHandle outputHandle errorOutputHandle = do
+getSurroundings :: Handle -> Handle -> IO Surroundings
+getSurroundings inputHandle outputHandle = do
   isInputTerminal <- hIsTerminalDevice inputHandle
   isOutputTerminal <- hIsTerminalDevice outputHandle
-  isErrorOutputTerminal <- hIsTerminalDevice errorOutputHandle
   isOnCi <- checkIfOnCi
   terminalType <- lookupEnv "TERM"
   noColor <- lookupEnv "NO_COLOR"
-  return Surroundings {isInputTerminal, isOutputTerminal, isErrorOutputTerminal, isOnCi, terminalType, noColor}
+  return Surroundings {isInputTerminal, isOutputTerminal, isOnCi, terminalType, noColor}
 
--- | One of the two places a shell writes to, and whether it shows text styles.
-data Output = Output Handle Bool
+getCapabilities :: Shell -> OutputStream -> Capabilities
+getCapabilities shell Stdout = shell.outputCapabilities
+getCapabilities shell Stderr = shell.errorOutputCapabilities
 
-getOutput :: Shell -> OutputStream -> Output
-getOutput shell Stdout = Output shell.output shell.capabilities.canStyleOutput
-getOutput shell Stderr = Output shell.errorOutput shell.capabilities.canStyleErrorOutput
+-- | Whether the styles of a text written to the stream are shown.
+showsStyles :: Shell -> OutputStream -> Bool
+showsStyles shell outputStream = (getCapabilities shell outputStream).canStyleOutput
 
-showsStyles :: Output -> Bool
-showsStyles (Output _ canStyle) = canStyle
-
-writeLine :: Output -> String -> IO ()
-writeLine (Output handle _) = hPutStrLn handle
+writeLine :: Shell -> OutputStream -> String -> IO ()
+writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-write :: Output -> T.Text -> IO ()
-write (Output handle _) text = T.IO.hPutStr handle text >> hFlush handle
+write :: Shell -> OutputStream -> T.Text -> IO ()
+write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
+  where
+    handle = getOutputHandle shell outputStream
 
-isTerminal :: Output -> IO Bool
-isTerminal (Output handle _) = hIsTerminalDevice handle
+isTerminal :: Shell -> OutputStream -> IO Bool
+isTerminal shell outputStream = hIsTerminalDevice $ getOutputHandle shell outputStream
 
-newtype InteractiveTerminal = InteractiveTerminal Shell
+getOutputHandle :: Shell -> OutputStream -> Handle
+getOutputHandle shell Stdout = shell.output
+getOutputHandle shell Stderr = shell.errorOutput
+
+-- | A shell with someone at it who can answer questions, and the output that
+-- the questions are written to.
+data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
-getInteractiveTerminal shell
-  | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
+getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
+getInteractiveTerminal shell promptStream
+  | (getCapabilities shell promptStream).canPrompt = Just $ InteractiveTerminal shell promptStream
   | otherwise = Nothing
 
-getPromptOutput :: InteractiveTerminal -> Output
-getPromptOutput (InteractiveTerminal shell) = getOutput shell Stdout
+writePrompt :: InteractiveTerminal -> T.Text -> IO ()
+writePrompt (InteractiveTerminal shell promptStream) = write shell promptStream
+
+showsPromptStyles :: InteractiveTerminal -> Bool
+showsPromptStyles (InteractiveTerminal shell promptStream) = showsStyles shell promptStream
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -113,7 +123,7 @@ data PromptInputEnded = PromptInputEnded
 instance E.Exception PromptInputEnded
 
 readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal shell) =
+readLine (InteractiveTerminal shell _) =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

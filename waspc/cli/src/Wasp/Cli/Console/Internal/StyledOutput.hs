@@ -4,20 +4,28 @@
 module Wasp.Cli.Console.Internal.StyledOutput
   ( writeStyledLine,
     writeStyled,
+    writeStyledPrompt,
   )
 where
 
 import Data.Text qualified as T
-import Wasp.Cli.Shell (Output, showsStyles)
+import Wasp.Cli.Shell (InteractiveTerminal, Shell)
 import Wasp.Cli.Shell qualified as Shell
+import Wasp.Util.IO.Process (OutputStream)
 import Wasp.Util.TextStyle qualified as TextStyle
 
-writeStyledLine :: Output -> String -> IO ()
-writeStyledLine output
-  | showsStyles output = Shell.writeLine output
-  | otherwise = Shell.writeLine output . TextStyle.stripStyles
+writeStyledLine :: Shell -> OutputStream -> String -> IO ()
+writeStyledLine shell outputStream =
+  Shell.writeLine shell outputStream . dropStylesUnless (Shell.showsStyles shell outputStream)
 
-writeStyled :: Output -> T.Text -> IO ()
-writeStyled output
-  | showsStyles output = Shell.write output
-  | otherwise = Shell.write output . T.pack . TextStyle.stripStyles . T.unpack
+writeStyled :: Shell -> OutputStream -> T.Text -> IO ()
+writeStyled shell outputStream
+  | Shell.showsStyles shell outputStream = Shell.write shell outputStream
+  | otherwise = Shell.write shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
+
+writeStyledPrompt :: InteractiveTerminal -> String -> IO ()
+writeStyledPrompt terminal =
+  Shell.writePrompt terminal . T.pack . dropStylesUnless (Shell.showsPromptStyles terminal)
+
+dropStylesUnless :: Bool -> String -> String
+dropStylesUnless areStylesShown = if areStylesShown then id else TextStyle.stripStyles

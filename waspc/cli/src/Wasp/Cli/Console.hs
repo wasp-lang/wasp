@@ -33,17 +33,9 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter = makeTerminalReporter messageOutput,
-      writeRawOutput = writeRawOutputToShell shell,
-      writeData = writeDataToShell shell,
-      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
-      checkIfOutputIsAttended = Shell.isTerminal messageOutput
+    { reporter = makeTerminalReporter shell messageStream,
+      writeRawOutput = writeStyled shell,
+      writeData = Shell.write shell Stdout . T.pack,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
+      checkIfOutputIsAttended = Shell.isTerminal shell messageStream
     }
-  where
-    messageOutput = Shell.getOutput shell messageStream
-
-writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell = writeStyled . Shell.getOutput shell
-
-writeDataToShell :: Shell -> String -> IO ()
-writeDataToShell shell = Shell.write (Shell.getOutput shell Stdout) . T.pack

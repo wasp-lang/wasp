@@ -12,10 +12,10 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.StyledOutput (writeStyled)
+import Wasp.Cli.Console.Internal.StyledOutput (writeStyledPrompt)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, getPromptOutput, readLine)
+import Wasp.Cli.Shell (InteractiveTerminal, readLine)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -96,7 +96,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putPromptText terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  writeStyledPrompt terminal $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
@@ -115,11 +115,8 @@ repeatUntil terminal predicate errorMessage action = do
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
-  putPromptText terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  writeStyledPrompt terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine terminal
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()
-putPromptLine terminal line = putPromptText terminal $ line <> "\n"
-
-putPromptText :: InteractiveTerminal -> String -> IO ()
-putPromptText terminal = writeStyled (getPromptOutput terminal) . T.pack
+putPromptLine terminal line = writeStyledPrompt terminal $ line <> "\n"
