@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { assertHasWaspCommand } from "./commandProps";
+import { assertHasWaspCommand } from "./command";
 
 /**
  * Shows a Wasp command inside a sentence, e.g.
