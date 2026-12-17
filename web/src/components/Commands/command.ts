@@ -1,12 +1,22 @@
+import MDXPre from "@theme/MDXComponents/Pre";
 import { isValidElement, type ReactNode } from "react";
 
-/** Reads a command passed as a fenced code block inside the component. */
-export function getCommandFromChildren(
+/**
+ * Reads the command of a component that takes it either as a param or as a
+ * fenced code block inside the component.
+ */
+export function getCommand(
   componentName: string,
+  commandParam: string | undefined,
   children: ReactNode,
 ): string | undefined {
   if (children === undefined) {
-    return undefined;
+    return commandParam;
+  }
+  if (commandParam !== undefined) {
+    throw new Error(
+      `${componentName} got its command both as a param and as a code block. Keep only one of them.`,
+    );
   }
   const command = getFencedCodeBlockContent(children);
   if (command === undefined) {
@@ -39,9 +49,13 @@ export function assertHasCommand(
   }
 }
 
-// MDX renders a fenced code block as a `pre` element around a `code` element.
 function getFencedCodeBlockContent(children: ReactNode): string | undefined {
-  if (!isValidElement<{ children?: ReactNode }>(children)) {
+  // Docusaurus renders `MDXPre` only for a fenced code block, around its
+  // `code` element.
+  if (
+    !isValidElement<{ children?: ReactNode }>(children) ||
+    children.type !== MDXPre
+  ) {
     return undefined;
   }
   const codeElement = children.props.children;
