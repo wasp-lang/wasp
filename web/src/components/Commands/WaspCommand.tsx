@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { assertRunsWasp, getCommandFromChildren } from "./commandProps";
+import { assertHasWaspCommand, getCommandFromChildren } from "./commandProps";
 import PackageManagerCommand from "./PackageManagerCommand";
 
 /**
@@ -30,7 +30,7 @@ export default function WaspCommand({
 }: WaspCommandProps): ReactNode {
   const command =
     commandProp ?? getCommandFromChildren("WaspCommand", children);
-  assertRunsWasp("WaspCommand", command);
+  assertHasWaspCommand("WaspCommand", command);
 
   // The command can have package manager lines too, e.g. `npm install`.
   return <PackageManagerCommand npm={command} />;

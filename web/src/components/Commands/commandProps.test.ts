@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertHasCommand,
-  assertRunsWasp,
+  assertHasWaspCommand,
   getCommandFromChildren,
 } from "./commandProps";
 
@@ -23,7 +23,7 @@ describe("getCommandFromChildren", () => {
   });
 });
 
-describe("assertRunsWasp", () => {
+describe("assertHasWaspCommand", () => {
   it.each([
     "wasp dev",
     "wasp db migrate-dev --name init",
@@ -31,20 +31,20 @@ describe("assertRunsWasp", () => {
     "A=1 B=2 wasp dev",
     "npm install\nwasp dev",
   ])("accepts %j", (command) => {
-    expect(() => assertRunsWasp("WaspCommand", command)).not.toThrow();
+    expect(() => assertHasWaspCommand("WaspCommand", command)).not.toThrow();
   });
 
   it.each(["npm install", "wasp", "waspc dev", "cd app && wasp dev"])(
     "rejects %j, which has no line that runs wasp",
     (command) => {
-      expect(() => assertRunsWasp("WaspCommand", command)).toThrow(
+      expect(() => assertHasWaspCommand("WaspCommand", command)).toThrow(
         "WaspCommand got a command that doesn't run `wasp`",
       );
     },
   );
 
   it("rejects a missing command", () => {
-    expect(() => assertRunsWasp("InlineWaspCommand", undefined)).toThrow(
+    expect(() => assertHasWaspCommand("InlineWaspCommand", undefined)).toThrow(
       "InlineWaspCommand is missing its command.",
     );
   });
