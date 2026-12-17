@@ -8,7 +8,6 @@ module Wasp.Util.TextStyle
     styleText,
     styleTitle,
     stripStyles,
-    stripStylesUnless,
   )
 where
 
@@ -38,11 +37,6 @@ stripStyles text@(character : afterCharacter) = case stripPrefix ansiControlSequ
   where
     ansiControlSequenceIntroducer = ansiEscapeCode ++ "["
     isFinalCharacter c = c >= '@' && c <= '~'
-
--- | The call sites mark parts of their text with styles (e.g. code), whatever
--- the output is. This drops the styles when the output can't show them.
-stripStylesUnless :: Bool -> String -> String
-stripStylesUnless canOutputShowStyles = if canOutputShowStyles then id else stripStyles
 
 data Style
   = Black

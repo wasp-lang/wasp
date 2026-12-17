@@ -8,18 +8,16 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
+    Output,
+    getOutput,
+    showsStyles,
     writeLine,
-    writeErrorLine,
-    writeOutput,
-    writeErrorOutput,
+    write,
+    isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    canStyle,
-    canStylePrompts,
-    isOutputATerminal,
-    isErrorOutputATerminal,
+    getPromptOutput,
     PromptInputEnded (..),
-    putStrFlush,
     readLine,
   )
 where
@@ -29,7 +27,7 @@ import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Util (checkIfOnCi)
@@ -74,25 +72,25 @@ getSurroundings inputHandle outputHandle errorOutputHandle = do
   noColor <- lookupEnv "NO_COLOR"
   return Surroundings {isInputTerminal, isOutputTerminal, isErrorOutputTerminal, isOnCi, terminalType, noColor}
 
--- | Whether the styles of a text written to the given stream would be shown.
-canStyle :: Shell -> OutputStream -> Bool
-canStyle shell Stdout = shell.capabilities.canStyleOutput
-canStyle shell Stderr = shell.capabilities.canStyleErrorOutput
+-- | One of the two places a shell writes to, and whether it shows text styles.
+data Output = Output Handle Bool
 
-writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output
+getOutput :: Shell -> OutputStream -> Output
+getOutput shell Stdout = Output shell.output shell.capabilities.canStyleOutput
+getOutput shell Stderr = Output shell.errorOutput shell.capabilities.canStyleErrorOutput
 
-writeErrorLine :: Shell -> String -> IO ()
-writeErrorLine shell = hPutStrLn shell.errorOutput
+showsStyles :: Output -> Bool
+showsStyles (Output _ canStyle) = canStyle
 
-writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output
+writeLine :: Output -> String -> IO ()
+writeLine (Output handle _) = hPutStrLn handle
 
-writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
+write :: Output -> T.Text -> IO ()
+write (Output handle _) text = T.IO.hPutStr handle text >> hFlush handle
 
-writeAndFlush :: Handle -> T.Text -> IO ()
-writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
+isTerminal :: Output -> IO Bool
+isTerminal (Output handle _) = hIsTerminalDevice handle
 
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
@@ -104,14 +102,8 @@ getInteractiveTerminal shell
   | shell.capabilities.canPrompt = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-canStylePrompts :: InteractiveTerminal -> Bool
-canStylePrompts (InteractiveTerminal shell) = canStyle shell Stdout
-
-isOutputATerminal :: Shell -> IO Bool
-isOutputATerminal shell = hIsTerminalDevice shell.output
-
-isErrorOutputATerminal :: Shell -> IO Bool
-isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
+getPromptOutput :: InteractiveTerminal -> Output
+getPromptOutput (InteractiveTerminal shell) = getOutput shell Stdout
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -119,12 +111,6 @@ data PromptInputEnded = PromptInputEnded
   deriving (Show)
 
 instance E.Exception PromptInputEnded
-
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: InteractiveTerminal -> String -> IO ()
-putStrFlush (InteractiveTerminal shell) msg = do
-  hPutStr shell.output msg
-  hFlush shell.output
 
 readLine :: InteractiveTerminal -> IO String
 readLine (InteractiveTerminal shell) =

@@ -6,6 +6,7 @@ module Wasp.Cli.Console
 where
 
 import Data.Text qualified as T
+import Wasp.Cli.Console.Internal.StyledOutput (writeStyled)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
@@ -13,7 +14,6 @@ import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | Everything the CLI uses to talk to the user.
 data Console = Console
@@ -33,22 +33,17 @@ data Console = Console
 newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
-    { reporter = makeTerminalReporter shell messageStream,
-      writeRawOutput = makeWriteRawOutput shell,
-      writeData = Shell.writeOutput shell . T.pack,
+    { reporter = makeTerminalReporter messageOutput,
+      writeRawOutput = writeRawOutputToShell shell,
+      writeData = writeDataToShell shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
-      checkIfOutputIsAttended = isMessageOutputATerminal
+      checkIfOutputIsAttended = Shell.isTerminal messageOutput
     }
   where
-    isMessageOutputATerminal = case messageStream of
-      Stdout -> Shell.isOutputATerminal shell
-      Stderr -> Shell.isErrorOutputATerminal shell
-
-makeWriteRawOutput :: Shell -> WriteOutput
-makeWriteRawOutput shell outputStream
-  | Shell.canStyle shell outputStream = writeRawOutputToShell shell outputStream
-  | otherwise = writeRawOutputToShell shell outputStream . T.pack . TextStyle.stripStyles . T.unpack
+    messageOutput = Shell.getOutput shell messageStream
 
 writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell Stdout = Shell.writeOutput shell
-writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell
+writeRawOutputToShell shell = writeStyled . Shell.getOutput shell
+
+writeDataToShell :: Shell -> String -> IO ()
+writeDataToShell shell = Shell.write (Shell.getOutput shell Stdout) . T.pack
