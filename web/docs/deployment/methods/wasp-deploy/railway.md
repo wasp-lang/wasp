@@ -93,8 +93,10 @@ It accepts the following arguments:
 
 Running <InlineWaspCommand command="wasp deploy railway launch" /> is the same as running the following commands:
 
-<WaspCommand command={`wasp deploy railway setup <project-name>
-wasp deploy railway deploy <project-name>`} />
+<WaspCommand>{`
+wasp deploy railway setup <project-name>
+wasp deploy railway deploy <project-name>
+`}</WaspCommand>
 
 <CustomPostgresOption command="launch" />
 

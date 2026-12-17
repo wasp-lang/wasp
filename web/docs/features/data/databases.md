@@ -81,8 +81,10 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
-<WaspCommand command={`wasp db migrate-dev
-wasp dev`} />
+<WaspCommand>{`
+wasp db migrate-dev
+wasp dev
+`}</WaspCommand>
 
 Wasp runs the development database in [Docker](https://www.docker.com/get-started/). Each command starts it if needed, waits until it is ready, and shows its logs. When the command finishes, Wasp stops and removes the container. Database files are stored in a Docker volume and reused on the next run.
 
@@ -116,7 +118,8 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
-<WaspCommand command={`# Use default PostgreSQL image:
+<WaspCommand>{`
+# Use default PostgreSQL image:
 wasp db start
 # Same as:
 wasp db start --db-image postgres:18
@@ -128,7 +131,8 @@ wasp db start --db-image postgis/postgis:18-3.6
 wasp db start --db-image pgvector/pgvector:pg18
 
 # Use PostgreSQL version 15 (requires different volume path):
-wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data`} />
+wasp db start --db-image postgres:15 --db-volume-mount-path /var/lib/postgresql/data
+`}</WaspCommand>
 
 :::note
 

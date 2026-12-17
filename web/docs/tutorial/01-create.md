@@ -42,8 +42,10 @@ We are using the `minimal` template because we're going to implement the app fro
 
 Enter the newly created directory and start the development server:
 
-<WaspCommand command={`cd TodoApp
-wasp dev`} />
+<WaspCommand>{`
+cd TodoApp
+wasp dev
+`}</WaspCommand>
 
 <InlineWaspCommand command="wasp dev" /> will take a bit of time to start the server the first time you run it in a new project.
 
