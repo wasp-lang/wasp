@@ -14,12 +14,11 @@ module Wasp.Cli.Shell
     writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
-    getShell,
+    displayLine,
+    ask,
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
-    putStrFlush,
-    readLine,
   )
 where
 
@@ -27,7 +26,7 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 
 data Shell = Shell
@@ -72,6 +71,8 @@ writeErrorOutput shell = writeAndFlush shell.errorOutput
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
+-- | A shell with a person at it. We can show them something and ask them for
+-- an answer.
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
 -- This is the only way to get an interactive terminal.
@@ -82,8 +83,16 @@ getInteractiveTerminal shell
   | shell.isInputTerminal = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-getShell :: InteractiveTerminal -> Shell
-getShell (InteractiveTerminal shell) = shell
+displayLine :: InteractiveTerminal -> String -> IO ()
+displayLine (InteractiveTerminal shell) = writeLine shell
+
+-- | Shows the text and reads the answer that the person types after it, on the
+-- same line.
+ask :: InteractiveTerminal -> String -> IO String
+ask (InteractiveTerminal shell) text = do
+  -- Explicit flush ensures prompt messages are printed immediately on all systems.
+  writeOutput shell $ T.pack text
+  readLine shell
 
 isOutputATerminal :: Shell -> IO Bool
 isOutputATerminal shell = hIsTerminalDevice shell.output
@@ -97,12 +106,6 @@ data PromptInputEnded = PromptInputEnded
   deriving (Show)
 
 instance E.Exception PromptInputEnded
-
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: Shell -> String -> IO ()
-putStrFlush shell msg = do
-  hPutStr shell.output msg
-  hFlush shell.output
 
 readLine :: Shell -> IO String
 readLine shell =
