@@ -19,7 +19,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `HttpError` moved from `wasp/server` to `wasp/errors`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - On the client, failed requests now throw an `HttpError`, whose `data` is the `data` the error was thrown with on the server. Before, they threw an undocumented error whose `data` held the whole response body. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
-- Express error handlers added in `server.setupFn` (e.g. `Sentry.setupExpressErrorHandler(app)`) no longer receive errors from the routes Wasp generates, since the Wasp server now handles those itself. Use `server.onError` instead. ([#5019](https://github.com/wasp-lang/wasp/pull/5019), [#5361](https://github.com/wasp-lang/wasp/pull/5361))
+- Wasp's error handler now replaces Express's default one and runs after `server.setupFn`. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp dev` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
@@ -58,6 +58,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp commands running at the same time in the same project (e.g. `wasp show spec` next to `wasp dev`) no longer fail or mix up each other's `main.wasp.ts` results. ([#5054](https://github.com/wasp-lang/wasp/pull/5054))
 - `wasp uninstall` no longer claims it removed Wasp data when there was nothing to remove. ([#5045](https://github.com/wasp-lang/wasp/pull/5045))
 - The Wasp server now exits with an error code when it fails to start. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- When pg-boss fails to start or a Job can't be set up (e.g. an invalid `cron`), the Wasp server now reports the real error and exits, instead of crashing with an unhandled `#<PgBoss>` rejection. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
+- The Wasp server now fails to start when `PG_BOSS_NEW_OPTIONS` isn't valid JSON, instead of ignoring it and starting pg-boss with the defaults. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - `routes.<name>.build()` no longer crashes at runtime when called without arguments on a route with an optional static segment (e.g. `/about/details?`). TypeScript now reports the missing `path` option instead. ([#5153](https://github.com/wasp-lang/wasp/pull/5153))
 - Wasp commands no longer crash with `hGetLine: end of file` when they need to ask a question but stdin isn't an interactive terminal (e.g. in CI, scripts, or AI agents). They now fail with the command's `--help` text telling you how to pass the arguments non-interactively. Pressing Ctrl+D at a prompt now prints `Aborted.` and exits. ([#5005](https://github.com/wasp-lang/wasp/pull/5005))
 - `wasp dev` now manages the development server process directly instead of through `nodemon`, reducing the likelihood of crashes and orphaned processes. ([#4976](https://github.com/wasp-lang/wasp/pull/4976))
@@ -69,6 +71,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp db seed` now type-checks your code like `wasp dev` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp dev` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
 - `wasp dev` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
+- `wasp dev` no longer stops when a prerendered page throws. The page shows Vite's error overlay instead. ([#5076](https://github.com/wasp-lang/wasp/pull/5076))
+- The local client URL is now valid when `client.baseDir` contains spaces or special characters. ([#5726](https://github.com/wasp-lang/wasp/pull/5726))
 
 ### 🔧 Small improvements
 
@@ -77,6 +81,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), on CI, when `NO_COLOR` is set, or when `TERM` is `dumb`.
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- Routes added in `server.setupFn` now also respond to unexpected errors with JSON, unless your own error handler answers first. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))
 - `useQuery` no longer retries Queries that fail with a `4xx` status code (other than `408` and `429`), so client errors show up right away. ([#5131](https://github.com/wasp-lang/wasp/pull/5131))
 - Added `wasp help` and `wasp db help` (also `--help` and `-h`) commands to explicitly print the CLI usage. ([#5134](https://github.com/wasp-lang/wasp/pull/5134))

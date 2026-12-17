@@ -39,14 +39,14 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
+        "6649e9ec85d263ee4f5ed30cea2602e1d603234cebe4897e4496174a64ba797f"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "5bd2461568e536c4af21509a8a658f729b3b41a9ebf936ac6e690b6cc1f03a11"
+        "488e12399bca730ce6ffe786cdd8eb333eb5b1f74988f731a2a2b5852de9f134"
     ],
     [
         [
@@ -466,7 +466,7 @@
             "file",
             "sdk/wasp/client/test/index.ts"
         ],
-        "1e11ec499f6ced0883b05c13691eb9a1623e7e86d96351fb9ad1e59dff9573ba"
+        "7079e91a21fe877afde43af64b6a318f16f3dca8e32993ad41c03a934cdee96a"
     ],
     [
         [
@@ -627,7 +627,7 @@
             "file",
             "sdk/wasp/server/api/index.ts"
         ],
-        "99febcd43fe2861ca735f85e6a354d61b71127f484fad3b134a4273a7214cd54"
+        "b5d655c841959df99eb2f8a32e6538b276105fcb62aeaf88bd654c7c970fa5e0"
     ],
     [
         [
@@ -641,7 +641,7 @@
             "file",
             "sdk/wasp/server/auth/email/utils.ts"
         ],
-        "d11e6d9041193926ce3719073e041583d103f1060af5a2140821a9f159de3477"
+        "b73981c91ecaf3e8c35b0681fe70eafe4afd8555e3c82ebc141601ae846d69d9"
     ],
     [
         [
@@ -725,7 +725,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/redirect.ts"
         ],
-        "262a39431df95f16d9493aeaeabe15aba20abb1f9dd8da7289c5e45afa72d9ce"
+        "81f2abd877c5171d010f050f6042ca4ad4fa9d57da28e833c575298a0dcfdf60"
     ],
     [
         [
@@ -746,7 +746,7 @@
             "file",
             "sdk/wasp/server/auth/utils.ts"
         ],
-        "20e01ac14517ef04bcd07d168a9bae28fa6021688860de50a3f1deda8f8930e1"
+        "6e3fff87858dacd805e3f50fcc0995fae3b892fe3b3c2ddb8548db67f40f8eef"
     ],
     [
         [
@@ -816,7 +816,7 @@
             "file",
             "sdk/wasp/server/errors/index.ts"
         ],
-        "2432cb67cb912d3e04e631e82eeae60c7ef89452e6c8bb656281f1f39f324bac"
+        "636dfde43fc0fd99b53d9940b10202d3307ab9792ef5466533f9dda854f9b731"
     ],
     [
         [
@@ -837,14 +837,14 @@
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBoss.ts"
         ],
-        "44ea6eb19cb4e283e24b4d3da1105539ef81cd36dfeb71d9fa5695f0b0c15b34"
+        "e5262b6110bad3c0761914368c5d2285ad5d90f3ae23f186cc130381d1212f3e"
     ],
     [
         [
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBossJob.ts"
         ],
-        "4d8da99720a86f68d10ec39424e9ad2c858933e22db3049cde3a98ec3d00ec8d"
+        "0b09ab4bc2cd3d75b2ce20fe3d4e79a831f860bf907621fe7c3a6fdce23c8c13"
     ],
     [
         [
@@ -1194,7 +1194,7 @@
             "file",
             "server/src/app.js"
         ],
-        "d3bfe80cd0442d79d0641ebc6f345dfe0dfee756cf5bfe998502bbc54537c5ab"
+        "68259a8d743f20f5ad589a41fa426961473be5b5044d8f483710fb6e526b7e7f"
     ],
     [
         [
@@ -1257,7 +1257,7 @@
             "file",
             "server/src/auth/providers/email/requestPasswordReset.ts"
         ],
-        "66786afb361f19b6d4071577956b69e54146550ec4363fc85aeb1383fef433b7"
+        "df3402e867be2fb091fb0409e1ee86c50047666c7dad1ca08a8e369f7fe137f5"
     ],
     [
         [
@@ -1271,7 +1271,7 @@
             "file",
             "server/src/auth/providers/email/signup.ts"
         ],
-        "8f727cad5a398727c2dba7428f9b3900fa1e60d1b4fbcf28a32fbd6b64ed4144"
+        "07d37728305c93103d425962055c03994fd8a86005fb77f0894323e6d12d805e"
     ],
     [
         [
@@ -1509,7 +1509,7 @@
             "file",
             "server/src/routes/apis/index.ts"
         ],
-        "e6d3300dcbfda04e75f74f915b12f451435523320c88adf6dd744c0e356cc3db"
+        "8312921ce4287f66ec7b269f7e27b7ebfc516c528bdd5f0c926a754bdc48249c"
     ],
     [
         [
@@ -1782,7 +1782,7 @@
             "file",
             "server/src/server.ts"
         ],
-        "8c40a9b2a81d62409a883d61c7ecf0d9b98780953e3ac03d2cc9dc66b7844e65"
+        "7174bf926fc946da5f2526b655642d91d4e63d39685b06bc52807da26befbd39"
     ],
     [
         [

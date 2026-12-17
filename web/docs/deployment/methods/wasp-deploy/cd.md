@@ -24,7 +24,7 @@ To automate deployment, you need to create a workflow file in your repository th
 
 The workflow needs to include the following steps:
 
-1. Checkout the code from the repository
+1. Check out the code from the repository
 2. Install Node.js and the Wasp CLI
 3. Install any provider-specific dependencies
 4. Deploy the application using `wasp deploy <provider> deploy`

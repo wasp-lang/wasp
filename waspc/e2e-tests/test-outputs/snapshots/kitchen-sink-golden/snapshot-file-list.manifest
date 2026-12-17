@@ -860,6 +860,8 @@ wasp-app/.wasp/out/user/src/features/errors/queries.d.ts
 wasp-app/.wasp/out/user/src/features/errors/queries.js
 wasp-app/.wasp/out/user/src/features/errors/serverOnError.d.ts
 wasp-app/.wasp/out/user/src/features/errors/serverOnError.js
+wasp-app/.wasp/out/user/src/features/errors/setupFnErrors.d.ts
+wasp-app/.wasp/out/user/src/features/errors/setupFnErrors.js
 wasp-app/.wasp/out/user/src/features/jobs/bar.d.ts
 wasp-app/.wasp/out/user/src/features/jobs/bar.js
 wasp-app/.wasp/out/user/src/features/jobs/pages/JobsPage.d.ts
@@ -886,6 +888,8 @@ wasp-app/.wasp/out/user/src/features/operations/helpers.d.ts
 wasp-app/.wasp/out/user/src/features/operations/helpers.js
 wasp-app/.wasp/out/user/src/features/operations/helpers.test.d.ts
 wasp-app/.wasp/out/user/src/features/operations/helpers.test.js
+wasp-app/.wasp/out/user/src/features/operations/mockQuerySerialization.test.d.ts
+wasp-app/.wasp/out/user/src/features/operations/mockQuerySerialization.test.js
 wasp-app/.wasp/out/user/src/features/operations/pages/SerializationPage.d.ts
 wasp-app/.wasp/out/user/src/features/operations/pages/SerializationPage.jsx
 wasp-app/.wasp/out/user/src/features/operations/pages/TaskDetailPage.d.ts
@@ -1030,6 +1034,7 @@ wasp-app/src/features/errors/pages/ClientErrorsPage.tsx
 wasp-app/src/features/errors/pages/ErrorsPage.tsx
 wasp-app/src/features/errors/queries.ts
 wasp-app/src/features/errors/serverOnError.ts
+wasp-app/src/features/errors/setupFnErrors.ts
 wasp-app/src/features/jobs/bar.js
 wasp-app/src/features/jobs/jobs.wasp.ts
 wasp-app/src/features/jobs/pages/JobsPage.tsx
@@ -1045,6 +1050,7 @@ wasp-app/src/features/operations/components/Todo.tsx
 wasp-app/src/features/operations/getOldestTask.ts
 wasp-app/src/features/operations/helpers.test.ts
 wasp-app/src/features/operations/helpers.ts
+wasp-app/src/features/operations/mockQuerySerialization.test.ts
 wasp-app/src/features/operations/operations.wasp.ts
 wasp-app/src/features/operations/pages/SerializationPage.tsx
 wasp-app/src/features/operations/pages/TaskDetailPage.tsx
