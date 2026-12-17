@@ -1082,6 +1082,78 @@ html[class*="docs-doc-id-api/"] .markdown .api-nested h6 + p + * {
   margin-top: 0.15rem;
 }
 
+/* The swag survey announcement bar (see `docusaurus.config.ts`). */
+div[class*="announcementBarContent_"] a.swag-bar-link,
+div[class*="announcementBarContent_"] a.swag-bar-link:hover {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.swag-bar-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 2px solid #111;
+  background: #f5c842;
+  color: #111;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Its colors are variables, so that they can change in dark mode. */
+:root {
+  --wasp-swag-bar-bg: #fff3cc;
+  --wasp-swag-bar-fg: #111;
+}
+
+html[data-theme="dark"] {
+  --wasp-swag-bar-bg: #2b2616;
+  --wasp-swag-bar-fg: #eee;
+}
+
+/* The bar's height is fixed, so on phones its text has to fit on one line. */
+@media (max-width: 600px) {
+  div[class*="announcementBarContent_"] {
+    font-size: 13px;
+  }
+
+  .announcement-bar-hide-mobile {
+    display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  div[class*="announcementBarContent_"] {
+    font-size: 11px;
+  }
+}
+
+/* The "Wasp 1.0 is coming" strip above everything (components/WaspV1Strip).
+   Its height is here because the docs sidebar needs it too, and its colors
+   because they change in dark mode: Tailwind's `dark:` doesn't follow the
+   site's theme toggle. The landing page stays light. */
+:root {
+  --wasp-v1-strip-height: 30px;
+  --wasp-v1-strip-bg: #f7f5f0;
+  --wasp-v1-strip-fg: #111;
+  --wasp-v1-strip-box-bg: #fafafa;
+  --wasp-v1-strip-box-border: #111;
+}
+
+html.docs-wrapper[data-theme="dark"],
+html.blog-wrapper[data-theme="dark"] {
+  --wasp-v1-strip-bg: #1a1a1a;
+  --wasp-v1-strip-fg: #eee;
+  --wasp-v1-strip-box-bg: #111;
+  --wasp-v1-strip-box-border: #555;
+}
+
 /* The "Cookie settings" buttons in both footers look like the links next to
    them. Tailwind's preflight is off on this site, so a button keeps the
    browser's own look without these lines. */
@@ -1092,4 +1164,15 @@ html[class*="docs-doc-id-api/"] .markdown .api-nested h6 + p + * {
   font-family: inherit;
   font-size: inherit;
   cursor: pointer;
+}
+
+/* Docusaurus draws the arrow of a <details> block as a border on
+   summary::before. src/pages/preflight.css ends up in the site-wide CSS and
+   sets every ::before border to 0, and because it isn't in a cascade layer it
+   beats Docusaurus' layered styles, so the arrow disappeared. */
+details.alert > summary::before {
+  border-width: var(--docusaurus-details-summary-arrow-size);
+  border-style: solid;
+  border-color: transparent transparent transparent
+    var(--docusaurus-details-decoration-color);
 }
