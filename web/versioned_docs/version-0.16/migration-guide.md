@@ -147,18 +147,8 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](./data-model/crud.md).
 
-### 3. Deploy, then log everyone out
+### 3. Deploy, then follow the advisories
 
-Deploy your app with the new version.
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. Check the advisories ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)) to see if your app was affected. If it was, do this after you deploy:
-
-1. Delete all rows from the `Session` table in your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](/docs/guides/security/responding-to-an-incident).

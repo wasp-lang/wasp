@@ -185,6 +185,8 @@ Check that the affected accounts still have only the access you gave them, and u
 
 Removing a login identity, or changing an account's details in the database, doesn't end the sessions already created with it. Wasp's email password reset does log the user out, but only once the owner completes it. Once you've removed the attacker's access, log the affected users out, even if you already did earlier.
 
+Don't wait for the attacker's sessions to expire. Wasp sessions last 30 days, and extend every time they're used again. If the attacker could write to your database, they could also set any expiration date.
+
 Wasp stores sessions in the database, so deleting a session logs it out immediately. If you know which accounts were affected, [log out only those users](#log-out-specific-users), so your other users aren't bothered. If you can't narrow it down, or the attacker could write to your database, [log out all users](#log-out-all-users).
 
 If your app uses [WebSockets](../../features/websockets.md), Wasp only checks the session when a socket connects, so open sockets stay logged in. Restart your server to close them.
