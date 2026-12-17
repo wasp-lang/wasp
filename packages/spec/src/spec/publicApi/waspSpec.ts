@@ -72,11 +72,11 @@ export interface App {
   /** Configuration for the app's WebSocket support. */
   webSocket?: WebSocket;
   /**
-   * Turns on the app's MCP server, so users can connect AI clients (Claude,
-   * ChatGPT, ...) to their own account. Operations become tools with
-   * {@link Expose.mcp}.
+   * Enables the app's MCP server so users can connect agents (Claude,
+   * ChatGPT, etc.) to their account. Expose operations as tools with
+   * {@link Expose.mcp}. Requires {@link App.auth}.
    *
-   * Experimental. Requires {@link App.auth}.
+   * @experimental
    */
   mcp?: Mcp;
   /**
@@ -90,10 +90,10 @@ export interface App {
 }
 
 /**
- * Configuration for the app's MCP server: the `/mcp` endpoint, and the OAuth
- * server MCP clients use to connect to a user's account.
+ * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
+ * server agents use to connect to a user's account.
  *
- * Experimental.
+ * @experimental
  *
  * @example
  * ```ts
@@ -116,38 +116,38 @@ export interface App {
  */
 export interface Mcp {
   /**
-   * Given to the model when a client connects. Write it for the model: what
-   * the app is, how the tools fit together, and which tool to start with.
+   * Given to agents when they connect. Describe what the app is, how its tools
+   * fit together, and which tool to start with.
    */
   instructions: string;
   /**
-   * Name of the route where the app shows `<McpConsentForm />` (from
+   * Name of the route where the app renders `<McpConsentForm />` (from
    * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
    * page must have `authRequired: true`.
    */
   consentRoute: string;
   /**
-   * Name of the route where the app shows `<McpConfirmAction />` (from
-   * `wasp/client/mcp`), the page where users approve or deny a destructive
-   * tool call. Its page must have `authRequired: true`. Required when any
-   * tool is {@link McpTool.destructive}.
+   * Name of the route where the app renders `<McpConfirmAction />` (from
+   * `wasp/client/mcp`), where users approve or deny a destructive tool call.
+   * Its page must have `authRequired: true`. Required when any tool is
+   * {@link McpTool.destructive}.
    */
   confirmRoute?: string;
   /**
-   * Adds the built-in `whoami` tool, which tells the model whose account it
-   * is acting for.
+   * Adds the built-in `whoami` tool, which tells agents whose account they are
+   * acting for.
    *
    * @default true
    */
-  whoami?: boolean;
+  enableWhoamiTool?: boolean;
   /**
-   * Permissions users can grant a client, one checkbox each on the consent
-   * screen. A tool that names one with {@link McpTool.scope} can only be
-   * called by clients that were granted it (see {@link Mcp.insufficientScope}).
-   * Tools without a scope are available to every connection.
+   * Permissions users can grant an agent, one checkbox each on the consent
+   * screen. A tool that names one with {@link McpTool.scope} can only be called
+   * by agents that were granted it (see {@link Mcp.insufficientScope}). Tools
+   * without a scope are available to every connection.
    *
-   * Scopes only apply to MCP clients: your web app's calls keep the user's
-   * full access.
+   * Scopes only apply to MCP agents: your web app's calls keep the user's full
+   * access.
    *
    * @example
    * ```ts
@@ -159,16 +159,18 @@ export interface Mcp {
    */
   scopes?: Record<string, McpScope>;
   /**
-   * The scopes clients ask for when they first connect. Defaults to every
-   * scope. Start with read scopes, and with `insufficientScope: "stepUp"`
-   * clients ask for more when they first need it.
+   * The scopes agents request when they first connect. Start with read scopes,
+   * and with `insufficientScope: "stepUp"` agents ask for more when they first
+   * need it.
+   *
+   * @default all declared scopes
    */
   initialScopes?: string[];
   /**
-   * What clients see of tools whose scope they weren't granted.
+   * What agents see of tools whose scope they were not granted.
    * - `"stepUp"`: the tool is listed, and calling it sends the user back to
    *   the consent screen to allow its scope (MCP step-up authorization).
-   * - `"hide"`: the tool isn't listed for that client at all.
+   * - `"hide"`: the tool is not listed for that agent at all.
    *
    * A tool can override it with {@link McpTool.insufficientScope}.
    *
@@ -186,33 +188,33 @@ export interface Mcp {
 }
 
 /**
- * What clients see of a tool whose scope they weren't granted. See
+ * What agents see of a tool whose scope they were not granted. See
  * {@link Mcp.insufficientScope}.
+ *
+ * @experimental
  */
 export type McpInsufficientScope = "stepUp" | "hide";
 
 /**
- * A permission users can grant an MCP client. The key it's declared under is
- * its name, like `tasks:read`: no spaces, quotes or backslashes.
+ * A permission users can grant an MCP agent. The key it is declared under is
+ * its name, such as `tasks:read` (no spaces, quotes, or backslashes).
  *
- * Experimental.
+ * @experimental
  */
 export interface McpScope {
-  /** What the consent screen shows, e.g. "View your tasks". */
+  /** Label shown on the consent screen, e.g. "View your tasks". */
   label: string;
-  /** More detail for the consent screen. */
+  /** Optional extra detail shown on the consent screen. */
   description?: string;
   /**
    * Scopes granted along with this one, e.g. a write scope implies its read
-   * scope, since changing something shows it too.
+   * scope.
    */
   implies?: readonly string[];
 }
 
 /**
  * Where an operation is available, keyed by surface.
- *
- * Experimental.
  */
 export interface Expose {
   /**
@@ -222,38 +224,42 @@ export interface Expose {
    * @default true
    */
   client?: boolean;
-  /** Makes the operation an MCP tool. Requires {@link App.mcp}. */
+  /**
+   * Exposes the operation as an MCP tool. Requires {@link App.mcp}.
+   *
+   * @experimental
+   */
   mcp?: McpTool;
 }
 
 /**
- * How an operation appears as an MCP tool. The tool runs the operation's own
- * handler as the connected user, with `context.mcp` set. A query's tool is
- * marked read-only, an action's isn't.
+ * How an operation appears as an MCP tool. The tool runs the operation's
+ * handler as the connected user, with `context.mcp` set. Query tools are marked
+ * read-only, while action tools are not.
  *
- * Experimental.
+ * @experimental
  */
 export interface McpTool {
   /**
-   * The tool's name, part of the contract with models. Unique across the app.
+   * The tool's name, unique across the app.
    *
    * @default the operation's name in `snake_case`, e.g. `getLinks` becomes
    * `get_links`
    */
   name?: string;
-  /** A human-readable name clients may show. */
+  /** A human-readable name agents may display. */
   title?: string;
   /**
-   * The scope (declared in {@link Mcp.scopes}) a client needs to call this
-   * tool. What clients without it see depends on {@link Mcp.insufficientScope}.
+   * The scope (declared in {@link Mcp.scopes}) an agent needs to call this
+   * tool. What agents without it see depends on {@link Mcp.insufficientScope}.
    * Omit it for tools every connection can call.
    */
   scope?: string;
   /** Overrides {@link Mcp.insufficientScope} for this tool. */
   insufficientScope?: McpInsufficientScope;
   /**
-   * Written for the model: what the tool does, what it returns, and which
-   * tool to use next.
+   * Written for agents: what the tool does, what it returns, and which tool to
+   * use next.
    */
   description: string;
   /**
@@ -262,8 +268,8 @@ export interface McpTool {
    */
   input: Reference<ZodSchema>;
   /**
-   * Describes the result in `tools/list`. Wasp doesn't validate or filter the
-   * result with it, so return only what the model should see.
+   * A Zod schema describing the tool's result. Used in `tools/list` and to
+   * validate and filter the operation's return value at runtime.
    */
   output?: Reference<ZodSchema>;
   /**
@@ -280,17 +286,15 @@ export interface McpTool {
    */
   openWorld?: boolean;
   /**
-   * The tool can't be undone, so a call waits for the user to approve it in
-   * your app (on {@link Mcp.confirmRoute}), unless they turned confirmations
-   * off for that connection. Clients that can open web pages show the
-   * approval page themselves; others get a link to share. Only for actions:
-   * queries are always read-only. Your web app's calls to the operation
-   * never wait.
+   * Marks the tool as irreversible, so calls wait for the user to approve them
+   * in your app (on {@link Mcp.confirmRoute}) unless confirmations are disabled
+   * for that connection. Agents that support URL-mode elicitation open the
+   * approval page themselves, others get a link to share. Only for actions,
+   * since queries are read-only. Web app calls to the operation never wait.
    *
    * `{ describe }` writes what the approval page shows: a function
    * `(args, context) => ({ title, details? })` (`McpDescribeFn` from
-   * `wasp/server/mcp`), e.g. "Delete the short link summer-sale". Without it,
-   * the page shows the tool and its arguments.
+   * `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
    *
    * @default false
    */

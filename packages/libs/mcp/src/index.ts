@@ -13,13 +13,14 @@ export type {
   McpAppEndpoints,
 } from "./appEndpoints";
 export type {
+  AuthorizeDescribeResult,
   AuthorizeParams,
-  AuthorizeRequestView,
-  ConnectionView,
+  AuthorizeRequest,
+  ConnectionSummary,
   JsonValue,
   PendingActionStatus,
-  PendingActionView,
+  PendingActionSummary,
   RedirectableAuthorizeError,
-  ScopeView,
-  ToolErrorView,
-} from "./views";
+  ScopeOption,
+  ToolError,
+} from "./types";

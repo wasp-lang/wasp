@@ -50,7 +50,7 @@ import qualified Wasp.SemanticVersion as SV
 import qualified Wasp.SemanticVersion.VersionBound as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern)
+import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 import qualified Wasp.Version as WV
 
@@ -495,7 +495,6 @@ validatePrerenderRoutes spec =
       | otherwise = []
 
     prerenderPaths = Route.prerender
-    pathHasDynamicSegments path = any (`elem` path) [':', '*', '?']
     pageRequiresAuth page = page.authRequired == Just True
 
     getPage route = AS.resolveRef spec route.to

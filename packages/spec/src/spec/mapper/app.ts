@@ -45,7 +45,7 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
     instructions,
     consentRoute,
     confirmRoute,
-    whoami,
+    enableWhoamiTool,
     scopes,
     initialScopes,
     insufficientScope,
@@ -58,27 +58,30 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
       confirmRoute === undefined
         ? undefined
         : ctx.resolveRouteRef(confirmRoute),
-    whoami,
+    enableWhoamiTool,
     scopes: scopes && mapMcpScopes(scopes),
     initialScopes,
     insufficientScope,
-    rateLimit:
-      rateLimit === undefined
-        ? undefined
-        : rateLimit === false
-          ? { enabled: false, windowMs: undefined, max: undefined }
-          : {
-              enabled: true,
-              windowMs: rateLimit.windowMs,
-              max: rateLimit.max,
-            },
+    rateLimit: rateLimit !== undefined ? mapMcpRateLimit(rateLimit) : undefined,
+  };
+}
+
+function mapMcpRateLimit(
+  rateLimit: NonNullable<WaspSpec.Mcp["rateLimit"]>,
+): AppSpec.McpRateLimit {
+  if (rateLimit === false) {
+    return { isEnabled: false, windowMs: undefined, max: undefined };
+  }
+  return {
+    isEnabled: true,
+    windowMs: rateLimit.windowMs,
+    max: rateLimit.max,
   };
 }
 
 export function mapMcpScopes(
   scopes: Record<string, WaspSpec.McpScope>,
 ): AppSpec.McpScope[] {
-  // In declaration order: it's the order of the consent screen's checkboxes.
   return Object.entries(scopes).map(
     ([name, { label, description, implies }]) => ({
       name,

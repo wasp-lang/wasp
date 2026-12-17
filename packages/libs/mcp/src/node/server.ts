@@ -1,6 +1,3 @@
-// The MCP endpoint. Stateless: a fresh server is built for each request's
-// principal, so any instance can answer any request, including a 2026-07-28
-// retry. One handler serves both protocol eras.
 import {
   createMcpHandler,
   isInputRequiredResult,
@@ -11,198 +8,140 @@ import {
   type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { z } from "zod";
+import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
-import { toolErrorResult, toToolError } from "./errors";
+import { normalizeToolError, toToolErrorResult } from "./errors";
 import { createRateLimiter } from "./rateLimit";
-import type { Runtime } from "./runtime";
+import type { McpRuntimeBase, Runtime } from "./runtime";
 import {
-  DESTRUCTIVE_DESCRIPTION_SUFFIX,
-  destructiveOutput,
+  createDestructiveOutputSchema,
+  getStepUpScopes,
+  getToolDescription,
   hasScope,
-  isDestructive,
+  isDestructiveTool,
   runTool,
-  stepUpScopes,
-  whoamiTool,
 } from "./tools";
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-/** The result as the model reads it: plain JSON, and `null` for nothing. */
-function toJsonValue(result: unknown): unknown {
-  return result === undefined ? null : JSON.parse(JSON.stringify(result));
-}
-
-/** Only what the tool's output schema describes reaches the model. */
-function parseOutput(value: unknown, output: z.ZodType): unknown {
-  const parsed = output.safeParse(value);
-  if (!parsed.success)
-    // A plain Error: a mismatch is the app's bug, not the agent's input.
-    throw new Error(
-      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
-    );
-  return parsed.data;
-}
-
-/**
- * A tool's result as MCP content, the same value in structured and text form.
- * A tool with an output schema must return structured content, even an array
- * or nothing (the SDK adapts non-objects for older clients).
- */
-function success(
-  result: unknown,
-  output: z.ZodType | undefined,
-): CallToolResult {
-  try {
-    const json = toJsonValue(result);
-    const value = output ? parseOutput(json, output) : json;
-    return {
-      ...((output || isPlainObject(value)) && {
-        structuredContent: value as CallToolResult["structuredContent"],
-      }),
-      content: [{ type: "text", text: JSON.stringify(value) }],
-    };
-  } catch (e) {
-    // The tool already ran, so the usual "try again" would repeat it.
-    console.error(e);
-    return toolErrorResult({
-      code: "internal",
-      message: "The tool ran, but its result can't be sent.",
-      nextStep: "Don't call it again. Tell the user it ran.",
-    });
-  }
-}
-
-export function authInfoFor(
-  rt: Runtime<any>,
-  principal: McpPrincipal,
-): AuthInfo {
-  return {
-    token: "",
-    clientId: principal.clientId,
-    scopes: principal.scopes,
-    // Goes into scope challenges, so clients find the authorization server again for step-up.
-    resourceMetadataUrl: rt.urls.protectedResourceMetadata,
-    extra: { principal },
-  };
-}
-
 export function createMcpEndpoint<User>(
-  rt: Runtime<User>,
-  confirmations: Confirmations,
+  runtime: Runtime<User>,
+  confirmations: Confirmations<User>,
 ) {
   const builtins: AnyMcpTool<User>[] = [];
-  if (rt.config.whoami ?? true) builtins.push(whoamiTool(rt));
-  const tools = [...builtins, ...rt.tools.values()];
-  const limit = rt.config.rateLimit;
-  // One request can carry a batch of tool calls, so they're limited on their own too.
-  const toolCallLimiter = limit === false ? null : createRateLimiter(limit);
-  const log =
-    rt.config.log ??
-    ((entry: McpLogEntry) => console.log(JSON.stringify({ mcpTool: entry })));
+  if (runtime.config.enableWhoamiTool ?? true) {
+    builtins.push(createWhoamiTool(runtime));
+  }
+  const tools = [...builtins, ...runtime.tools.values()];
+  // One HTTP request can carry a JSON-RPC batch of tool calls, so limit tool calls separately.
+  const toolCallLimiter =
+    runtime.rateLimit === false ? null : createRateLimiter(runtime.rateLimit);
 
   function buildServer(principal: McpPrincipal): McpServer {
     const server = new McpServer(
       {
-        name: rt.config.name,
-        title: rt.config.title,
-        version: rt.config.version ?? "1.0.0",
+        name: runtime.config.name,
+        title: runtime.config.title,
+        version: runtime.config.version ?? "1.0.0",
       },
       {
-        instructions: rt.config.instructions,
-        requestState: { verify: confirmations.verifierFor(principal) },
-        // Answering input_required for 2025-era clients needs a session, and this
-        // server has none. Those clients never get input_required (they get the link).
+        instructions: runtime.config.instructions,
+        requestState: { verify: confirmations.createVerifier(principal) },
+        // Stateless servers cannot run legacy 2025-era input_required sessions, so older clients get the confirm link.
         inputRequired: { legacyShim: false },
       },
     );
 
     for (const tool of tools) {
-      const behavior = tool.insufficientScope ?? rt.insufficientScope;
-      const allowed = hasScope(rt, principal, tool.scope);
-      // Hidden tools aren't registered, so calling one fails like an unknown tool.
-      if (!allowed && behavior === "hide") continue;
+      const insufficientScopeBehavior =
+        tool.insufficientScope ?? runtime.insufficientScope;
+      if (
+        !hasScope(runtime, principal, tool.scope) &&
+        insufficientScopeBehavior === "hide"
+      ) {
+        continue;
+      }
 
-      const destructive = isDestructive(tool);
-      const outputSchema: z.ZodType | undefined = destructive
-        ? destructiveOutput(tool.output)
+      const isDestructive = isDestructiveTool(tool);
+      const outputSchema: z.ZodType | undefined = isDestructive
+        ? createDestructiveOutputSchema(tool.output)
         : tool.output;
+
       server.registerTool(
         tool.name,
         {
           title: tool.title,
-          description: destructive
-            ? tool.description + DESTRUCTIVE_DESCRIPTION_SUFFIX
-            : tool.description,
+          description: getToolDescription(tool),
           inputSchema: tool.input,
           outputSchema,
           annotations: {
             title: tool.title,
             readOnlyHint: tool.readOnly ?? false,
-            destructiveHint: destructive || (tool.destructiveHint ?? false),
+            destructiveHint: isDestructive || (tool.destructiveHint ?? false),
             idempotentHint: tool.idempotent ?? false,
             openWorldHint: tool.openWorld ?? false,
           },
-          // Missing scope: the endpoint answers 403 insufficient_scope instead of
-          // running the tool, and the client asks the user to allow more (step-up).
+          // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
           scopeChallenge: () =>
-            tool.scope && !hasScope(rt, principal, tool.scope)
+            tool.scope && !hasScope(runtime, principal, tool.scope)
               ? {
-                  scopes: stepUpScopes(rt, principal, tool.scope),
-                  // RFC 6750's error-description grammar has no double quotes or backslashes.
+                  scopes: getStepUpScopes(runtime, principal, tool.scope),
                   errorDescription: `${tool.name} needs the ${tool.scope} permission`,
                 }
               : undefined,
         },
         async (
           args: Record<string, unknown>,
-          ctx: ServerContext,
+          context: ServerContext,
         ): Promise<CallToolResult | InputRequiredResult> => {
-          const retryAfter = await toolCallLimiter?.hit(principal.connectionId);
-          if (retryAfter)
-            return toolErrorResult({
-              code: "rate_limited",
-              message: "Too many tool calls.",
-              nextStep: `Wait ${retryAfter} seconds, then call it again.`,
-            });
-          const started = Date.now();
+          if (toolCallLimiter) {
+            const rateLimitResult = await toolCallLimiter.consume(
+              principal.connectionId,
+            );
+            if (rateLimitResult.status === "limited") {
+              return toToolErrorResult({
+                code: "rate_limited",
+                message: "Too many tool calls.",
+                nextStep: `Wait ${rateLimitResult.retryAfterSeconds} seconds, then call it again.`,
+              });
+            }
+          }
+          const startedAtMs = Date.now();
           let outcome: McpLogEntry["outcome"] = "error";
           try {
-            if (destructive && principal.requireConfirmation) {
+            if (isDestructive && principal.requireConfirmation) {
               const result =
-                (await confirmations.resume(tool, principal, ctx)) ??
-                (await confirmations.request(tool, args, principal, ctx));
+                (await confirmations.resume(tool, principal, context)) ??
+                (await confirmations.request(tool, args, principal, context));
               if (isInputRequiredResult(result)) {
                 outcome = "confirmation_required";
                 return result;
               }
-              if ("error" in result) return toolErrorResult(result.error);
+              if ("error" in result) {
+                return toToolErrorResult(result.error);
+              }
               outcome =
                 result.status === "confirmation_required"
                   ? "confirmation_required"
                   : "ok";
-              return success(result, outputSchema);
+              return formatToolSuccess(result, outputSchema);
             }
-            const result = await runTool(rt, tool, args, principal);
+            const result = await runTool(runtime, tool, args, principal);
             outcome = "ok";
-            return success(
-              destructive
-                ? ({
-                    status: "completed",
-                    result,
-                  } satisfies ConfirmationEnvelope)
-                : result,
-              outputSchema,
-            );
+            const payload = isDestructive
+              ? ({
+                  status: "completed",
+                  result,
+                } satisfies ConfirmationEnvelope)
+              : result;
+            return formatToolSuccess(payload, outputSchema);
           } catch (e) {
-            return toolErrorResult(toToolError(e));
+            return toToolErrorResult(normalizeToolError(e));
           } finally {
-            log({
+            runtime.config.log?.({
               tool: tool.name,
               userId: principal.userId,
               connectionId: principal.connectionId,
-              durationMs: Date.now() - started,
+              durationMs: Date.now() - startedAtMs,
               outcome,
             });
           }
@@ -214,10 +153,69 @@ export function createMcpEndpoint<User>(
 
   return createMcpHandler(({ authInfo }) => {
     const principal = authInfo?.extra?.principal as McpPrincipal | undefined;
-    if (!principal)
+    if (!principal) {
       throw new Error(
         "MCP requests must be authenticated before they reach the handler.",
       );
+    }
     return buildServer(principal);
   });
+}
+
+export function createAuthInfo(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+): AuthInfo {
+  return {
+    token: "",
+    clientId: principal.clientId,
+    scopes: principal.scopes,
+    resourceMetadataUrl: runtime.urls.protectedResourceMetadata,
+    extra: { principal },
+  };
+}
+
+function formatToolSuccess(
+  result: unknown,
+  outputSchema: z.ZodType | undefined,
+): CallToolResult {
+  try {
+    const jsonValue = toJsonValue(result);
+    const validatedValue = outputSchema
+      ? parseToolOutput(jsonValue, outputSchema)
+      : jsonValue;
+    return {
+      ...((outputSchema || isPlainObject(validatedValue)) && {
+        structuredContent:
+          validatedValue as CallToolResult["structuredContent"],
+      }),
+      content: [{ type: "text", text: JSON.stringify(validatedValue) }],
+    };
+  } catch (e) {
+    // The operation already ran, so instruct the agent not to retry it.
+    console.error(e);
+    return toToolErrorResult({
+      code: "internal",
+      message: "The tool ran, but its result could not be serialized.",
+      nextStep: "Do not call it again. Tell the user it ran.",
+    });
+  }
+}
+
+function parseToolOutput(value: unknown, outputSchema: z.ZodType): unknown {
+  const parsed = outputSchema.safeParse(value);
+  if (!parsed.success) {
+    throw new Error(
+      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
+}
+
+function toJsonValue(result: unknown): unknown {
+  return result === undefined ? null : JSON.parse(JSON.stringify(result));
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

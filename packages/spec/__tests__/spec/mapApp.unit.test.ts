@@ -1114,7 +1114,7 @@ describe("mapMcp", () => {
     };
     const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
     expect(AppSpecMapper.mapMcp(mcp, ctx).rateLimit).toStrictEqual({
-      enabled: false,
+      isEnabled: false,
       windowMs: undefined,
       max: undefined,
     });
@@ -1129,7 +1129,7 @@ describe("mapMcp", () => {
         mcp.confirmRoute === undefined
           ? undefined
           : ctx.resolveRouteRef(mcp.confirmRoute),
-      whoami: mcp.whoami,
+      enableWhoamiTool: mcp.enableWhoamiTool,
       scopes: mcp.scopes && AppSpecMapper.mapMcpScopes(mcp.scopes),
       initialScopes: mcp.initialScopes,
       insufficientScope: mcp.insufficientScope,
@@ -1137,9 +1137,9 @@ describe("mapMcp", () => {
         mcp.rateLimit === undefined
           ? undefined
           : mcp.rateLimit === false
-            ? { enabled: false, windowMs: undefined, max: undefined }
+            ? { isEnabled: false, windowMs: undefined, max: undefined }
             : {
-                enabled: true,
+                isEnabled: true,
                 windowMs: mcp.rateLimit.windowMs,
                 max: mcp.rateLimit.max,
               },

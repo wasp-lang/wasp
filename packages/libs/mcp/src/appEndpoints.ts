@@ -1,53 +1,59 @@
-// The endpoints the consent, connections and confirm pages call, in the
-// user's session. The server serves them all through `mcp.user.handle`, and
-// the browser components call them through an `McpAppCall`.
 import type {
-  AuthorizeRequestView,
-  ConnectionView,
-  PendingActionView,
-  RedirectableAuthorizeError,
-  ScopeView,
-} from "./views";
+  ActionIdBody,
+  ApproveAuthorizationBody,
+  AuthorizeQueryBody,
+  RevokeConnectionBody,
+  UpdateConnectionBody,
+} from "./node/appEndpointSchemas";
+import type {
+  AuthorizeDescribeResult,
+  ConnectionSummary,
+  PendingActionSummary,
+  ScopeOption,
+} from "./types";
 
 export type McpAppEndpoints = {
-  /** `query` is the consent page's query string: the authorization request. */
   "authorize/describe": {
-    body: { query: string };
-    result: AuthorizeRequestView | RedirectableAuthorizeError;
+    body: AuthorizeQueryBody;
+    result: AuthorizeDescribeResult;
   };
   "authorize/approve": {
-    body: { query: string; scopes: string[]; requireConfirmation: boolean };
+    body: ApproveAuthorizationBody;
     result: { redirectTo: string };
   };
   "authorize/deny": {
-    body: { query: string };
+    body: AuthorizeQueryBody;
     result: { redirectTo: string };
   };
   "connections/list": {
     body: Record<string, never>;
-    result: { connections: ConnectionView[]; scopes: ScopeView[] };
+    result: { connections: ConnectionSummary[]; scopes: ScopeOption[] };
   };
   "connections/update": {
-    body: {
-      clientId: string;
-      scopes?: string[];
-      requireConfirmation?: boolean;
-    };
-    result: ConnectionView;
+    body: UpdateConnectionBody;
+    result: ConnectionSummary;
   };
   "connections/revoke": {
-    body: { clientId: string };
+    body: RevokeConnectionBody;
     result: Record<string, never>;
   };
-  "actions/get": { body: { actionId: string }; result: PendingActionView };
-  "actions/approve": { body: { actionId: string }; result: PendingActionView };
-  "actions/deny": { body: { actionId: string }; result: PendingActionView };
+  "actions/get": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
+  };
+  "actions/approve": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
+  };
+  "actions/deny": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
+  };
 };
 
 export type McpAppEndpoint = keyof McpAppEndpoints;
 
-/** POSTs `body` to the endpoint as the logged-in user and returns its result. */
-export type McpAppCall = <E extends McpAppEndpoint>(
-  endpoint: E,
-  body: McpAppEndpoints[E]["body"],
-) => Promise<McpAppEndpoints[E]["result"]>;
+export type McpAppCall = <Endpoint extends McpAppEndpoint>(
+  endpoint: Endpoint,
+  body: McpAppEndpoints[Endpoint]["body"],
+) => Promise<McpAppEndpoints[Endpoint]["result"]>;

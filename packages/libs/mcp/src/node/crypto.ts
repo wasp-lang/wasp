@@ -1,92 +1,100 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  hkdfSync,
-  randomBytes,
-} from "node:crypto";
+import { EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
+import { createHash, hkdfSync } from "node:crypto";
+import { SECOND_MS } from "./time";
 
-const TOKEN_PREFIX = {
-  access: "mcp_at_",
-  refresh: "mcp_rt_",
-  code: "mcp_code_",
-} as const;
+export type TokenKind = "access" | "refresh" | "code";
 
-type TokenKind = keyof typeof TOKEN_PREFIX;
+export type TokenCipher = {
+  encryptToken: (
+    kind: TokenKind,
+    payload: JWTPayload,
+    expiresAtMs: number,
+  ) => Promise<string>;
+  decryptToken: <Payload extends JWTPayload>(
+    kind: TokenKind,
+    token: string,
+    now: Date,
+  ) => Promise<Payload | null>;
+};
 
-export function sha256Hex(value: string): string {
-  return createHash("sha256").update(value).digest("hex");
+export function createTokenCipher(secret: string): TokenCipher {
+  const tokenPrefixes: Record<TokenKind, string> = {
+    access: "mcp_at_",
+    refresh: "mcp_rt_",
+    code: "mcp_code_",
+  };
+
+  // Derive a separate 256-bit key per token kind so tokens cannot be replayed across kinds.
+  const keys: Record<TokenKind, Uint8Array> = {
+    access: deriveKey(secret, "access token"),
+    refresh: deriveKey(secret, "refresh token"),
+    code: deriveKey(secret, "authorization code"),
+  };
+
+  return {
+    async encryptToken(kind, payload, expiresAtMs) {
+      const jwe = await new EncryptJWT(payload)
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
+        .setExpirationTime(Math.floor(expiresAtMs / SECOND_MS))
+        .encrypt(keys[kind]);
+      return tokenPrefixes[kind] + jwe;
+    },
+
+    async decryptToken<Payload extends JWTPayload>(
+      kind: TokenKind,
+      token: string,
+      now: Date,
+    ): Promise<Payload | null> {
+      const prefix = tokenPrefixes[kind];
+      if (!token.startsWith(prefix)) {
+        return null;
+      }
+      try {
+        const { payload } = await jwtDecrypt<Payload>(
+          token.slice(prefix.length),
+          keys[kind],
+          { currentDate: now },
+        );
+        return payload;
+      } catch {
+        return null;
+      }
+    },
+  };
 }
 
-/** PKCE S256: base64url(sha256(verifier)). */
-export function pkceChallenge(verifier: string): string {
+export function createPkceChallenge(verifier: string): string {
   return createHash("sha256").update(verifier).digest("base64url");
 }
 
-/** JSON with object keys sorted, so equal values always serialize the same way. */
-export function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, v) =>
-    v && typeof v === "object" && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.keys(v)
-            .sort()
-            .map((k) => [k, (v as Record<string, unknown>)[k]]),
-        )
-      : v,
-  );
+export function hashSha256Hex(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
 }
 
-/** A 32-byte key for one purpose, derived from the server secret (HKDF-SHA256). */
-export function deriveKey(secret: string, purpose: string): Buffer {
-  return Buffer.from(
+/** Serializes JSON with object keys sorted so equivalent objects produce identical hashes. */
+export function serializeCanonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map((item) => (item === undefined ? "null" : serializeCanonicalJson(item))).join(",")}]`;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value)
+      .filter(([, entryValue]) => entryValue !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(
+        ([key, entryValue]) =>
+          `${JSON.stringify(key)}:${serializeCanonicalJson(entryValue)}`,
+      );
+    return `{${entries.join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export function deriveRequestStateKey(secret: string): string {
+  return Buffer.from(deriveKey(secret, "request state")).toString("base64url");
+}
+
+function deriveKey(secret: string, purpose: string): Uint8Array {
+  return new Uint8Array(
     hkdfSync("sha256", secret, "wasp-mcp", `wasp-mcp ${purpose}`, 32),
   );
-}
-
-const IV_BYTES = 12;
-const TAG_BYTES = 16;
-
-/**
- * Codes and tokens are sealed, not stored: AES-256-GCM over a JSON payload, so
- * they can't be read or forged without the secret. Each kind has its own key,
- * so an access token can never pass as a refresh token or a code.
- */
-export function seal(key: Buffer, kind: TokenKind, payload: object): string {
-  const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv("aes-256-gcm", key, iv);
-  const body = Buffer.concat([
-    cipher.update(JSON.stringify(payload), "utf8"),
-    cipher.final(),
-  ]);
-  return (
-    TOKEN_PREFIX[kind] +
-    Buffer.concat([iv, body, cipher.getAuthTag()]).toString("base64url")
-  );
-}
-
-/** The payload, or null for anything tampered with, malformed, or of another kind. */
-export function unseal<T>(
-  key: Buffer,
-  kind: TokenKind,
-  token: string,
-): T | null {
-  const prefix = TOKEN_PREFIX[kind];
-  if (!token.startsWith(prefix)) return null;
-  const raw = Buffer.from(token.slice(prefix.length), "base64url");
-  if (raw.length < IV_BYTES + TAG_BYTES + 1) return null;
-  try {
-    const decipher = createDecipheriv(
-      "aes-256-gcm",
-      key,
-      raw.subarray(0, IV_BYTES),
-    );
-    decipher.setAuthTag(raw.subarray(raw.length - TAG_BYTES));
-    const json = Buffer.concat([
-      decipher.update(raw.subarray(IV_BYTES, raw.length - TAG_BYTES)),
-      decipher.final(),
-    ]).toString("utf8");
-    return JSON.parse(json) as T;
-  } catch {
-    return null;
-  }
 }
