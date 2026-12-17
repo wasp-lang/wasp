@@ -38,6 +38,10 @@ type Links = ReadonlyMap<string, string>;
  * packages from where each of them finds its own. That is the project's copy
  * when the project lists the package itself, so the generated code and the
  * project's code share it (e.g. React).
+ *
+ * A Wasp package among them (e.g. `@wasp/sdk-core`) brings its own packages
+ * too. A bundler can put its code into the app's bundle, and its imports then
+ * resolve from the generated app dir.
  */
 export function linkWaspDependencies({
   waspPackageDir,
@@ -65,17 +69,11 @@ export function linkWaspDependencies({
     }
     packageDirByName.set(appPartPackageName, appPartPackageDir);
 
-    for (const dependencyName of getDependencyNames(
-      readPackageJson(appPartPackageDir),
+    for (const [dependencyName, dependencyDir] of findDependencyDirs(
+      appPartPackageDir,
+      linksDir,
     )) {
-      const dependencyDir = findPackageDir(
-        dependencyName,
-        appPartPackageDir,
-        linksDir,
-      );
-      if (dependencyDir !== undefined) {
-        packageDirByName.set(dependencyName, dependencyDir);
-      }
+      packageDirByName.set(dependencyName, dependencyDir);
     }
   }
 
@@ -131,6 +129,44 @@ function getRequiredPeerDependencyNames(packageJson: PackageJson): string[] {
   return Object.keys(packageJson.peerDependencies ?? {}).filter(
     (name) => packageJson.peerDependenciesMeta?.[name]?.optional !== true,
   );
+}
+
+/**
+ * The packages that the package brings, by name. The nearest one wins when
+ * two Wasp packages bring a package with the same name.
+ */
+function findDependencyDirs(
+  packageDir: string,
+  linksDir: string,
+): Map<string, string> {
+  const dependencyDirByName = new Map<string, string>();
+  const packageDirsToVisit = [packageDir];
+  for (const packageDirToVisit of packageDirsToVisit) {
+    for (const dependencyName of getDependencyNames(
+      readPackageJson(packageDirToVisit),
+    )) {
+      if (dependencyDirByName.has(dependencyName)) {
+        continue;
+      }
+      const dependencyDir = findPackageDir(
+        dependencyName,
+        packageDirToVisit,
+        linksDir,
+      );
+      if (dependencyDir === undefined) {
+        continue;
+      }
+      dependencyDirByName.set(dependencyName, dependencyDir);
+      if (isWaspPackageName(dependencyName)) {
+        packageDirsToVisit.push(dependencyDir);
+      }
+    }
+  }
+  return dependencyDirByName;
+}
+
+function isWaspPackageName(packageName: string): boolean {
+  return packageName.startsWith("@wasp/");
 }
 
 function getDependencyNames(packageJson: PackageJson): string[] {
