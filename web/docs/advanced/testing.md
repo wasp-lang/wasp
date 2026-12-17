@@ -20,7 +20,9 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 
 Install Vitest and the libraries for testing React components:
 
-<PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom" />
+```bash
+npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
+```
 
 - [`vitest`](https://vitest.dev/): the test runner.
 - [`jsdom`](https://github.com/jsdom/jsdom): a browser environment for your component tests.
@@ -104,29 +106,27 @@ Add a script for running your tests to your `package.json`:
 ```
 
 Your tests import code from the Wasp SDK, which Wasp generates when it compiles your app.
-Keep <InlineWaspCommand command="wasp dev" /> running in one terminal, and run your tests in another:
+Keep `wasp dev` running in one terminal, and run your tests in another:
 
-<PackageManagerCommand npm="npm test" />
+```sh
+npm test
+```
 
-Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with <InlineWaspCommand command="wasp compile" /> before running the tests:
+Vitest watches your files and reruns the affected tests when you change them. In CI, it runs the tests once instead. There, generate the SDK with `wasp compile` before running the tests:
 
-<WaspCommand>
-```shell
+```sh
 wasp compile
 npm test
 ```
-</WaspCommand>
 
 ### Running tests visually
 
 Vitest has a [UI](https://vitest.dev/guide/ui) that shows your test results in the browser. Install it and start Vitest with it:
 
-<PackageManagerCommand>
-```shell
+```sh
 npm install -D @vitest/ui
 npm test -- --ui
 ```
-</PackageManagerCommand>
 
 ## Writing client tests
 
