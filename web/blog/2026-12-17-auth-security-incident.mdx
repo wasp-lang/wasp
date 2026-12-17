@@ -82,7 +82,7 @@ It then looked up the user by the token's `id`. Email tokens contain an email ad
 prisma.auth.findFirst({ where: { id: undefined } });
 ```
 
-Prisma [ignores filters set to `undefined`](https://www.prisma.io/docs/orm/v6/prisma-client/special-fields-and-types/null-and-undefined), so instead of finding nothing, the query returned the first `Auth` row in the database, and Wasp created a session for that user. The query didn't specify an order, so that's usually, the oldest account.
+Prisma [ignores filters set to `undefined`](https://www.prisma.io/docs/orm/v6/prisma-client/special-fields-and-types/null-and-undefined), so instead of finding nothing, the query returned the first `Auth` row in the database, and Wasp created a session for that user. The query didn't specify an order, so PostgreSQL returned the rows in the order they're stored, which usually puts the oldest account first. Unless you've deleted users since then, running the same query now returns the same account.
 
 ### The fix
 
