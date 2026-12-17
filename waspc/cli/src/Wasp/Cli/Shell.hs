@@ -13,8 +13,7 @@ module Wasp.Cli.Shell
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
-    getShell,
-    getPromptStream,
+    tell,
     PromptInputEnded (..),
     readLine,
   )
@@ -71,23 +70,20 @@ getOutputHandle :: Shell -> OutputStream -> Handle
 getOutputHandle shell Stdout = shell.output
 getOutputHandle shell Stderr = shell.errorOutput
 
--- | A shell with someone at it who can answer questions, and the output that
--- the questions are written to.
-data InteractiveTerminal = InteractiveTerminal Shell OutputStream
+-- | A shell with a person at it. We can tell them something and read what
+-- they answer.
+newtype InteractiveTerminal = InteractiveTerminal Shell
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
-getInteractiveTerminal shell promptStream
-  | shell.isInputTerminal = Just $ InteractiveTerminal shell promptStream
+getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
+getInteractiveTerminal shell
+  | shell.isInputTerminal = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-getShell :: InteractiveTerminal -> Shell
-getShell (InteractiveTerminal shell _) = shell
-
-getPromptStream :: InteractiveTerminal -> OutputStream
-getPromptStream (InteractiveTerminal _ promptStream) = promptStream
+tell :: InteractiveTerminal -> String -> IO ()
+tell (InteractiveTerminal shell) = write shell Stdout . T.pack
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
@@ -97,7 +93,7 @@ data PromptInputEnded = PromptInputEnded
 instance E.Exception PromptInputEnded
 
 readLine :: InteractiveTerminal -> IO String
-readLine (InteractiveTerminal shell _) =
+readLine (InteractiveTerminal shell) =
   hGetLine shell.input `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

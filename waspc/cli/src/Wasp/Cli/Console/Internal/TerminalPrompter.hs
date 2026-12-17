@@ -14,9 +14,7 @@ import Data.Text qualified as T
 import Text.Read (readMaybe)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal, Shell, getPromptStream, getShell, readLine)
-import Wasp.Cli.Shell qualified as Shell
-import Wasp.Util.IO.Process (OutputStream)
+import Wasp.Cli.Shell (InteractiveTerminal, readLine, tell)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -29,8 +27,7 @@ makeTerminalPrompter interactiveTerminal =
     }
 
 askForRequiredInput :: InteractiveTerminal -> String -> IO String
-askForRequiredInput terminal question =
-  repeatIfNull (getShell terminal) (getPromptStream terminal) $ askForInput terminal question
+askForRequiredInput terminal question = repeatIfNull terminal $ askForInput terminal question
 
 -- | Asks a yes/no question. Only "y" or "yes" (case-insensitive) count as yes.
 askForConfirmation :: InteractiveTerminal -> String -> IO Bool
@@ -41,14 +38,11 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  Shell.writeLine shell promptStream $ TextStyle.applyStyles [TextStyle.Bold] question
-  Shell.writeLine shell promptStream showIndexedOptions
+  tellLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  tellLine terminal showIndexedOptions
   answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
-    shell = getShell terminal
-    promptStream = getPromptStream terminal
-
     getOptionMatchingAnswer :: String -> Maybe o
     getOptionMatchingAnswer "" = Just defaultOption
     getOptionMatchingAnswer answer =
@@ -65,7 +59,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      Shell.writeLine shell promptStream $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      tellLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -101,24 +95,27 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  Shell.write (getShell terminal) (getPromptStream terminal) . T.pack $ TextStyle.applyStyles [TextStyle.Bold] question
+  tell terminal $ TextStyle.applyStyles [TextStyle.Bold] question
   prompt terminal
 
-repeatIfNull :: (Foldable t) => Shell -> OutputStream -> IO (t a) -> IO (t a)
-repeatIfNull shell outputStream action = repeatUntil shell outputStream null "This field cannot be empty." action
+repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
+repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
 
-repeatUntil :: Shell -> OutputStream -> (a -> Bool) -> String -> IO a -> IO a
-repeatUntil shell outputStream predicate errorMessage action = do
+repeatUntil :: InteractiveTerminal -> (a -> Bool) -> String -> IO a -> IO a
+repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      Shell.writeLine shell outputStream $ TextStyle.applyStyles [TextStyle.Red] errorMessage
-      repeatUntil shell outputStream predicate errorMessage action
+      tellLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      repeatUntil terminal predicate errorMessage action
     else return result
 
 -- | Prompts for the user's answer and reads it.. Reaching the end of input
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
-  Shell.write (getShell terminal) (getPromptStream terminal) . T.pack $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  tell terminal $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
   T.unpack . T.strip . T.pack <$> readLine terminal
+
+tellLine :: InteractiveTerminal -> String -> IO ()
+tellLine terminal line = tell terminal $ line <> "\n"

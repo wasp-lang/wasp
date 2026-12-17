@@ -29,6 +29,6 @@ newConsoleViaShell shell messageStream =
   Console
     { reporter = makeTerminalReporter shell messageStream,
       writeRawOutput = Shell.write shell,
-      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
       checkIfOutputIsAttended = Shell.isTerminal shell messageStream
     }
