@@ -1,10 +1,7 @@
-// Tool errors are written for agents: a code to branch on, a message, and
-// what to do next. Anything thrown by a tool goes through toToolError, so a
-// Wasp HttpError thrown by an operation reads the same as one thrown here.
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import type { ToolErrorView } from "../views";
+import { HttpError } from "@wasp/lib-sdk-core";
+import type { ToolError } from "../types";
 
-/** Throw from a tool to give the agent a specific code and next step. */
 export class McpToolError extends Error {
   constructor(
     public readonly code: string,
@@ -16,90 +13,47 @@ export class McpToolError extends Error {
   }
 }
 
-/**
- * Thrown by the user-facing functions (consent, connections, confirmations).
- * Has the same shape as Wasp's HttpError, so adapters can rethrow it as one.
- */
-export class McpUserError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "McpUserError";
+export function toToolErrorResult(error: ToolError): CallToolResult {
+  const suffix = error.nextStep ? ` ${error.nextStep}` : "";
+  return {
+    isError: true,
+    content: [
+      { type: "text", text: `${error.code}: ${error.message}${suffix}` },
+    ],
+  };
+}
+
+export function normalizeToolError(error: unknown): ToolError {
+  if (error instanceof McpToolError) {
+    return {
+      code: error.code,
+      message: error.message,
+      nextStep: error.nextStep,
+    };
   }
-}
-
-const CODE_BY_STATUS: Record<number, string> = {
-  400: "invalid_input",
-  401: "unauthorized",
-  403: "forbidden",
-  404: "not_found",
-  409: "conflict",
-  422: "invalid_input",
-  429: "rate_limited",
-};
-
-type HttpErrorLike = {
-  statusCode: number;
-  message: string;
-  data?: unknown;
-};
-
-function isHttpErrorLike(e: unknown): e is HttpErrorLike {
-  return (
-    e instanceof Error &&
-    typeof (e as { statusCode?: unknown }).statusCode === "number"
-  );
-}
-
-type ZodErrorLike = {
-  name: string;
-  issues: { path: PropertyKey[]; message: string }[];
-};
-
-function isZodErrorLike(e: unknown): e is ZodErrorLike {
-  return (
-    typeof e === "object" &&
-    e !== null &&
-    (e as { name?: unknown }).name === "ZodError" &&
-    Array.isArray((e as { issues?: unknown }).issues)
-  );
-}
-
-function stringField(data: unknown, key: string): string | undefined {
-  if (typeof data !== "object" || data === null) return undefined;
-  const value = (data as Record<string, unknown>)[key];
-  return typeof value === "string" ? value : undefined;
-}
-
-/**
- * Normalizes anything a tool throws. Unknown errors become `internal` with a
- * generic message, so stack traces and SQL never reach the model; they're logged instead.
- */
-export function toToolError(e: unknown): ToolErrorView {
-  if (e instanceof McpToolError) {
-    return { code: e.code, message: e.message, nextStep: e.nextStep };
-  }
-  if (isZodErrorLike(e)) {
-    const summary = e.issues
-      .map((i) => `${i.path.length ? i.path.join(".") : "input"}: ${i.message}`)
-      .join("; ");
+  if (isZodErrorLike(error)) {
+    const summary = error.issues
+      .map(
+        (issue) =>
+          `${issue.path.length > 0 ? issue.path.join(".") : "input"}: ${issue.message}`,
+      )
+      .join(", ");
     return {
       code: "invalid_input",
       message: `Invalid input. ${summary}`,
       nextStep: "Fix the listed fields and call the tool again.",
     };
   }
-  if (isHttpErrorLike(e) && e.statusCode < 500) {
+  if (isClientHttpError(error)) {
     return {
       code:
-        stringField(e.data, "code") ?? CODE_BY_STATUS[e.statusCode] ?? "error",
-      message: e.message,
-      nextStep: stringField(e.data, "nextStep"),
+        readStringField(error.data, "code") ??
+        getHttpErrorCode(error.statusCode),
+      message: error.message,
+      nextStep: readStringField(error.data, "nextStep"),
     };
   }
-  console.error(e);
+  console.error(error);
   return {
     code: "internal",
     message: "Something went wrong on the server.",
@@ -107,13 +61,57 @@ export function toToolError(e: unknown): ToolErrorView {
   };
 }
 
-function toolErrorText(error: ToolErrorView): string {
-  return `${error.code}: ${error.message}${error.nextStep ? ` ${error.nextStep}` : ""}`;
+type HttpErrorLike = {
+  statusCode: number;
+  message: string;
+  data?: unknown;
+};
+
+function isClientHttpError(error: unknown): error is HttpErrorLike {
+  if (error instanceof HttpError) {
+    return error.statusCode < 500;
+  }
+  return (
+    error instanceof Error &&
+    "statusCode" in error &&
+    typeof error.statusCode === "number" &&
+    error.statusCode < 500
+  );
 }
 
-export function toolErrorResult(error: ToolErrorView): CallToolResult {
-  return {
-    isError: true,
-    content: [{ type: "text", text: toolErrorText(error) }],
+function getHttpErrorCode(statusCode: number): string {
+  const codeByStatus: Record<number, string> = {
+    400: "invalid_input",
+    401: "unauthorized",
+    403: "forbidden",
+    404: "not_found",
+    409: "conflict",
+    422: "invalid_input",
+    429: "rate_limited",
   };
+  return codeByStatus[statusCode] ?? "error";
+}
+
+type ZodErrorLike = {
+  name: string;
+  issues: { path: PropertyKey[]; message: string }[];
+};
+
+function isZodErrorLike(error: unknown): error is ZodErrorLike {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    error.name === "ZodError" &&
+    "issues" in error &&
+    Array.isArray(error.issues)
+  );
+}
+
+function readStringField(data: unknown, key: string): string | undefined {
+  if (typeof data !== "object" || data === null || !(key in data)) {
+    return undefined;
+  }
+  const value = (data as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : undefined;
 }

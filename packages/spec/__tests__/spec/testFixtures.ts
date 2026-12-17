@@ -197,7 +197,7 @@ export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
         instructions: "Tasks keeps a to-do list. Start with list_tasks.",
         consentRoute: getRoute("full").name,
         confirmRoute: getRoute("full").name,
-        whoami: false,
+        enableWhoamiTool: false,
         scopes: {
           "tasks:read": {
             label: "View your tasks",

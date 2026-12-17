@@ -81,7 +81,6 @@ export type McpTool = {
   idempotent: Optional<boolean>;
   openWorld: Optional<boolean>;
   destructive: Optional<boolean>;
-  // From `destructive: { describe }` in the spec, which also sets `destructive`.
   describe: Optional<ExtImport>;
 };
 
@@ -143,8 +142,7 @@ export type Mcp = {
   instructions: string;
   consentRoute: Ref<"Route">;
   confirmRoute: Optional<Ref<"Route">>;
-  whoami: Optional<boolean>;
-  // A list, so the consent screen keeps the declaration order.
+  enableWhoamiTool: Optional<boolean>;
   scopes: Optional<McpScope[]>;
   initialScopes: Optional<string[]>;
   insufficientScope: Optional<McpInsufficientScope>;

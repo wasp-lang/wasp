@@ -2,18 +2,16 @@
 {-# LANGUAGE DeriveDataTypeable #-}
 {-# LANGUAGE DeriveGeneric #-}
 
--- | The app's MCP server: the `/mcp` endpoint and the OAuth server MCP
--- clients use to connect to a user's account. Experimental.
 module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
     McpScope (..),
     InsufficientScope (..),
-    isWhoamiEnabled,
+    isWhoamiToolEnabled,
     getScopes,
     connectionEntityName,
     pendingActionEntityName,
     mcpEntityNames,
-    mcpConnectionsFieldOnUserEntityName,
+    mcpConnectionsFieldOnAuthEntityName,
   )
 where
 
@@ -27,26 +25,18 @@ import Wasp.AppSpec.Route (Route)
 
 data Mcp = Mcp
   { instructions :: String,
-    -- | Where the app shows the consent form. Also the OAuth authorization endpoint.
     consentRoute :: Ref Route,
-    -- | Where the app shows the confirm page for destructive tool calls.
     confirmRoute :: Maybe (Ref Route),
-    whoami :: Maybe Bool,
-    -- | Permissions users can grant a client, in declaration order (the
-    -- consent screen's order).
+    enableWhoamiTool :: Maybe Bool,
     scopes :: Maybe [McpScope],
-    -- | The scopes clients ask for when they first connect. Defaults to every scope.
     initialScopes :: Maybe [String],
-    -- | What clients see of tools whose scope they weren't granted. Defaults to 'StepUp'.
     insufficientScope :: Maybe InsufficientScope
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
 data InsufficientScope
-  = -- | Listed; calling it sends the user back to consent for its scope.
-    StepUp
-  | -- | Not listed for that client.
-    Hide
+  = StepUp
+  | Hide
   deriving (Show, Eq, Data, Generic)
 
 instance FromJSON InsufficientScope where
@@ -60,33 +50,27 @@ instance ToJSON InsufficientScope where
   toJSON Hide = Aeson.String "hide"
 
 data McpScope = McpScope
-  { -- | E.g. @tasks:read@.
-    name :: String,
+  { name :: String,
     label :: String,
     description :: Maybe String,
-    -- | Scopes granted along with this one.
     implies :: Maybe [String]
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
-isWhoamiEnabled :: Mcp -> Bool
-isWhoamiEnabled mcp = fromMaybe True mcp.whoami
+isWhoamiToolEnabled :: Mcp -> Bool
+isWhoamiToolEnabled mcp = fromMaybe True mcp.enableWhoamiTool
 
 getScopes :: Mcp -> [McpScope]
 getScopes mcp = fromMaybe [] mcp.scopes
 
--- | The entities Wasp injects into the Prisma schema for MCP (see
--- Wasp.Generator.DbGenerator.Mcp).
 connectionEntityName :: String
 connectionEntityName = "McpConnection"
 
 pendingActionEntityName :: String
 pendingActionEntityName = "McpPendingAction"
 
--- | Names users can't give their own entities when MCP is on.
 mcpEntityNames :: [String]
 mcpEntityNames = [connectionEntityName, pendingActionEntityName]
 
--- | The relation Wasp adds to the user entity.
-mcpConnectionsFieldOnUserEntityName :: String
-mcpConnectionsFieldOnUserEntityName = "mcpConnections"
+mcpConnectionsFieldOnAuthEntityName :: String
+mcpConnectionsFieldOnAuthEntityName = "mcpConnections"

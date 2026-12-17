@@ -1,6 +1,3 @@
--- | The SDK's MCP modules (experimental): `wasp/server/mcp` (the
--- `context.mcp` and `describe` types) and `wasp/client/mcp` (the consent and
--- connections components).
 module Wasp.Generator.SdkGenerator.McpG
   ( genMcp,
   )
@@ -17,9 +14,10 @@ import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
 import Wasp.Generator.ServerGenerator.McpG (mcpAppRouteInRootRouter)
+import Wasp.Util.Js (makeJsStringLiteral)
 
 genMcp :: AppSpec -> Generator [FileDraft]
-genMcp spec = case AS.App.mcp (getApp spec) of
+genMcp spec = case AS.App.mcp app of
   Nothing -> return []
   Just _ ->
     sequence
@@ -29,11 +27,10 @@ genMcp spec = case AS.App.mcp (getApp spec) of
             [relfile|client/mcp/index.ts|]
             ( object
                 [ "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter,
-                  -- The "require confirmation" toggles only mean something with destructive tools.
-                  "hasDestructiveTools" .= if hasDestructiveTools then "true" else "false" :: String
+                  "appTitleLiteral" .= makeJsStringLiteral (AS.App.title app),
+                  "hasDestructiveTools" .= any (AS.Expose.isDestructive . snd) (AS.getMcpTools spec)
                 ]
             )
       ]
   where
-    hasDestructiveTools =
-      any (AS.Expose.isDestructive . snd) (AS.getMcpTools spec)
+    app = getApp spec

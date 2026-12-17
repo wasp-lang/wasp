@@ -55,10 +55,8 @@ isQuery (ActionOp _) = False
 getMcpTool :: Operation -> Maybe McpTool
 getMcpTool = Expose.getMcpTool . getExpose
 
--- | Whether the operation gets an HTTP route and a client export (`expose.client`, default true).
 isExposedToClient :: Operation -> Bool
 isExposedToClient = Expose.isExposedToClient . getExpose
 
--- | See 'Expose.getMcpToolName'.
 getMcpToolName :: Operation -> McpTool -> String
-getMcpToolName op = Expose.getMcpToolName (getName op)
+getMcpToolName operation = Expose.getMcpToolName (getName operation)

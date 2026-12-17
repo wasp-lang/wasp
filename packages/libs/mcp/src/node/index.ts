@@ -1,17 +1,11 @@
-import type { McpAppEndpoints } from "../appEndpoints";
-import { createAppEndpoints, isAppEndpoint } from "./appEndpoints";
-import type { McpServerConfig } from "./config";
+import { createAppRouter, type CreateAppRouterOptions } from "./appEndpoints";
+import type { McpServerConfig, McpServerTestHooks } from "./config";
 import { createConfirmations } from "./confirmations";
-import { McpUserError } from "./errors";
-import { createHttpHandler } from "./http";
-import { toNodeMiddleware } from "./nodeAdapter";
-import {
-  authorizationServerMetadata,
-  protectedResourceMetadata,
-} from "./oauth/metadata";
+import { createMcpRouter } from "./router";
 import { createRuntime } from "./runtime";
 import { createMcpEndpoint } from "./server";
 
+export type { CreateAppRouterOptions } from "./appEndpoints";
 export {
   defineMcpTool,
   defineMcpToolFor,
@@ -24,64 +18,34 @@ export {
   type McpOperationContext,
   type McpPrincipal,
   type McpServerConfig,
+  type McpServerTestHooks,
   type McpToolDefinition,
 } from "./config";
-export { McpToolError, McpUserError } from "./errors";
-export { createMemoryStore } from "./memoryStore";
-export {
-  createPrismaStore,
-  type McpPrismaClient,
-  type McpPrismaDelegate,
-  type McpPrismaStoreOptions,
-} from "./prismaStore";
+export { McpToolError } from "./errors";
 export type {
+  AdvanceGenerationResult,
   ConnectionRecord,
   ConnectionStore,
+  CreateConnectionResult,
+  DecidePendingActionResult,
+  MarkPendingActionReportedResult,
   McpStore,
   PendingActionRecord,
   PendingActionStore,
 } from "./store";
 
-/**
- * The MCP feature for one app: the MCP endpoint and OAuth routes (`handle`,
- * `nodeMiddleware`), and the functions behind the consent, connections, and
- * confirm pages (`user`). Each user function takes the logged-in user's id;
- * the caller is responsible for the session.
- */
-export function createWaspMcp<User>(config: McpServerConfig<User>) {
-  const rt = createRuntime(config);
-  const confirmations = createConfirmations(rt);
-  const http = createHttpHandler(rt, createMcpEndpoint(rt, confirmations));
-  const appEndpoints = createAppEndpoints(rt, confirmations);
+export function createWaspMcp<User>(
+  config: McpServerConfig<User>,
+  testHooks?: McpServerTestHooks,
+) {
+  const runtime = createRuntime(config, testHooks);
+  const confirmations = createConfirmations(runtime);
+  const mcpEndpoint = createMcpEndpoint(runtime, confirmations);
 
   return {
-    /** Web-standard handler: a Response for MCP routes, null for anything else. */
-    handle: http.handle,
-    /** Express/Node middleware for the same routes. */
-    nodeMiddleware: toNodeMiddleware(http, rt.urls.issuer),
-
-    user: {
-      /**
-       * Serves one of the `McpAppEndpoints` the browser components call, with
-       * the body validated. Throws McpUserError (with a status code) for an
-       * unknown endpoint, a bad body, or a missing record.
-       */
-      handle: async (
-        userId: string,
-        endpoint: string,
-        body: unknown,
-      ): Promise<McpAppEndpoints[keyof McpAppEndpoints]["result"]> => {
-        if (!isAppEndpoint(appEndpoints, endpoint))
-          throw new McpUserError(404, "Not found.");
-        return appEndpoints[endpoint](userId, body);
-      },
-    },
-
-    metadata: {
-      protectedResource: () => protectedResourceMetadata(rt),
-      authorizationServer: () => authorizationServerMetadata(rt),
-    },
-    urls: rt.urls,
+    router: createMcpRouter(runtime, mcpEndpoint),
+    createAppRouter: (options: CreateAppRouterOptions) =>
+      createAppRouter(runtime, confirmations, options),
   };
 }
 

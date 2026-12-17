@@ -1116,7 +1116,7 @@ describe("mapMcp", () => {
         mcp.confirmRoute === undefined
           ? undefined
           : ctx.resolveRouteRef(mcp.confirmRoute),
-      whoami: mcp.whoami,
+      enableWhoamiTool: mcp.enableWhoamiTool,
       scopes: mcp.scopes && AppSpecMapper.mapMcpScopes(mcp.scopes),
       initialScopes: mcp.initialScopes,
       insufficientScope: mcp.insufficientScope,

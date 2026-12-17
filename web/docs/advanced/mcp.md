@@ -55,9 +55,9 @@ export default app({
 
 - `instructions` is given to the model when an agent connects. Write it for the model: what your app is, how the tools fit together, and which tool to start with.
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`.
-- `whoami` (optional, default `true`) adds a built-in `whoami` tool that tells the model whose account it's acting for.
+- `enableWhoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
 
-Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent) and `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)). It also adds an `mcpConnections` relation to your user model. Run `wasp db migrate-dev` after turning MCP on. Your user model's id must be a `String`, `Int` or `BigInt`.
+Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent) and `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)), connected to your app's `Auth` model. Run `wasp db migrate-dev` after turning MCP on.
 
 ### 2. Add the consent page
 
@@ -77,7 +77,7 @@ To build your own consent screen, use the `useMcpConsent` hook that `McpConsentF
 import { useMcpConsent } from "wasp/client/mcp";
 
 export function ConnectPage() {
-  const { request, submitting, submitError, approve, deny } = useMcpConsent();
+  const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
 
   if (request.status === "loading") return <p>Checking the request…</p>;
   if (request.status === "error") return <p>{request.message}</p>;
@@ -87,10 +87,10 @@ export function ConnectPage() {
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
       {submitError && <p>{submitError}</p>}
-      <button disabled={submitting} onClick={deny}>
+      <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>
-      <button disabled={submitting} onClick={approve}>
+      <button disabled={isSubmitting} onClick={approve}>
         Allow
       </button>
     </div>
@@ -168,7 +168,7 @@ The `expose.mcp` options:
 | `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
 | `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
 | `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
-| `destructive` | no | The tool can't be undone, so a call [waits for the user's approval](#confirming-destructive-actions) in your app. Only for actions. `{ describe }` also writes what the approval page shows. |
+| `destructive`       | no       | The tool can't be undone, so a call [waits for the user's approval](#confirming-destructive-actions) in your app. Only for actions. `{ describe }` also writes what the approval page shows.                       |
 
 A query's tool is marked read-only and an action's isn't.
 
