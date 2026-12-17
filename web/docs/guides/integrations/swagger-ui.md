@@ -19,10 +19,14 @@ This guide shows you how to add Swagger UI documentation to your Wasp APIs, maki
 
 Install the required packages:
 
-<PackageManagerCommand>{`
+<PackageManagerCommand>
+
+```shell
 npm install swagger-jsdoc swagger-ui-express
 npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
-`}</PackageManagerCommand>
+```
+
+</PackageManagerCommand>
 
 ### 2. Configure the API namespace in main.wasp.ts
 

@@ -22,14 +22,18 @@ While it's not identical to a real production environment, it's the closest you 
 
 <InlineWaspCommand command="wasp build start" /> doesn't start a database. Run <InlineWaspCommand command="wasp db start" /> in a separate terminal before previewing the production build.
 
-<WaspCommand>{`
+<WaspCommand>
+
+```shell
 # Start a local database, copy the connection URL
 wasp db start
 
 # Start the local production build server
 # (this is an example, you'll probably need to add more environment variables)
 wasp build start --server-env DATABASE_URL=<your-database-url> --server-env JWT_SECRET=<your-jwt-secret>
-`}</WaspCommand>
+```
+
+</WaspCommand>
 
 :::tip
 For `JWT_SECRET`, you can generate a random secret here: <SecretGeneratorBlock />.

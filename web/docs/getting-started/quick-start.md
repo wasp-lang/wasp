@@ -42,10 +42,14 @@ Let's create and run our first Wasp app in 3 short steps:
 
    <Trackable event="CLI Command: Copy" command="wasp_start">
 
-   <WaspCommand>{`
+   <WaspCommand>
+
+   ```shell
    cd <my-project-name>
    wasp dev
-   `}</WaspCommand>
+   ```
+
+   </WaspCommand>
 
    </Trackable>
 
