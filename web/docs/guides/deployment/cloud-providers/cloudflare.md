@@ -19,7 +19,7 @@ This guide shows you how to deploy your Wasp app's client to [Cloudflare](https:
 
 Make sure you are logged in with Cloudflare's CLI called Wrangler. You can log in by running:
 
-```shell command
+```bash
 npx wrangler login
 ```
 
@@ -57,7 +57,7 @@ Keeping these files in the project root ensures they are tracked in your reposit
 
 Finally, deploy from your project root:
 
-```shell command
+```shell
 npx wrangler deploy
 ```
 

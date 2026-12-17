@@ -139,7 +139,7 @@ source ~/.bashrc
 
 Confirm the Wasp CLI works by running:
 
-```shell command
+```bash
 wasp version
 ```
 
@@ -147,7 +147,7 @@ wasp version
 
 In your project directory, install dependencies and build the app:
 
-```shell command
+```bash
 wasp install
 wasp build
 ```

@@ -99,7 +99,7 @@ Read more in the official Docker docs on [multi-stage builds](https://docs.docke
 
 To see what your project's (potentially combined) Dockerfile will look like, run:
 
-```shell command
+```shell
 wasp dockerfile
 ```
 

@@ -53,7 +53,7 @@ Run the following command and select all the skills:
 
 <Trackable event="Agent Plugin: Copy" kind="skills_cli">
 
-```shell command
+```bash
 npx skills add wasp-lang/wasp-agent-plugins
 ```
 

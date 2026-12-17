@@ -32,7 +32,7 @@ After creating each project, you'll receive a unique DSN (Data Source Name) that
 
 Install the Sentry SDKs:
 
-```shell command
+```bash
 npm install @sentry/node @sentry/react
 ```
 
