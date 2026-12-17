@@ -1,13 +1,16 @@
-import type { Response } from "express";
+import type { ErrorRequestHandler, Response } from "express";
 import { HttpError, toHttpErrorBody } from "../../HttpError.js";
 import * as httpErrors from "./httpErrors.js";
 import { reportUnexpectedServerError } from "./report.js";
 import * as unknownErrors from "./unknownErrors.js";
 
+type ErrorResponseOptions = { includeErrorDetails: boolean };
+
 /**
- * Sends anything thrown while handling a request as a JSON error response.
+ * Makes the Express error handler that turns anything thrown while handling a
+ * request into a JSON error response.
  *
- * 1. An `HttpError` is thrown on purpose, so we send it as is.
+ * 1. An `HttpError` is thrown on purpose, so we respond with it as is.
  * 2. Anything else is unexpected:
  *    - `http-errors` package errors, which are thrown by `express`, are
  *      properly transformed into `HttpError`s.
@@ -15,19 +18,29 @@ import * as unknownErrors from "./unknownErrors.js";
  *      If we manage to find a valid status code, we return a best bet
  *      `HttpError`, otherwise we default to a generic 500 error.
  *
- * Every unexpected error logs if it's an 5xx error.
+ * Every error that ends with a 5xx status is reported, an `HttpError`
+ * included.
  *
  * @param options.includeErrorDetails Whether to attach otherwise hidden data
  * (message, stack trace) to the response of an unexpected error.
  */
-export function sendErrorResponse(
-  response: Response,
-  error: unknown,
+export function makeErrorHandler(
   options: ErrorResponseOptions,
-): void {
-  const httpError =
-    error instanceof HttpError ? error : toHttpError(error, options);
+): ErrorRequestHandler {
+  return (error: unknown, _request, response, next) => {
+    const httpError = toHttpError(error, options);
+    if (httpError.status >= 500) {
+      void reportUnexpectedServerError(error, { source: "request" });
+    }
+    if (response.headersSent) {
+      next(error);
+      return;
+    }
+    sendHttpError(response, httpError);
+  };
+}
 
+function sendHttpError(response: Response, httpError: HttpError): void {
   const { headers } = httpError.response;
   for (const [name, value] of headers) {
     // `Headers` joins repeated headers into one value, except `Set-Cookie`,
@@ -43,19 +56,12 @@ export function sendErrorResponse(
   response.status(httpError.status).json(toHttpErrorBody(httpError));
 }
 
-export type ErrorResponseOptions = { includeErrorDetails: boolean };
-
-function toHttpError(
-  unexpectedError: unknown,
-  options: ErrorResponseOptions,
-): HttpError {
-  // `express` uses `http-errors` package to create errors
-  const httpError = httpErrors.isHttpErrorsError(unexpectedError)
-    ? httpErrors.toHttpError(unexpectedError, options)
-    : unknownErrors.toHttpError(unexpectedError, options);
-
-  if (httpError.status >= 500) {
-    void reportUnexpectedServerError(unexpectedError, { source: "request" });
+function toHttpError(error: unknown, options: ErrorResponseOptions): HttpError {
+  if (error instanceof HttpError) {
+    return error;
   }
-  return httpError;
+  // `express` uses `http-errors` package to create errors
+  return httpErrors.isHttpErrorsError(error)
+    ? httpErrors.toHttpError(error, options)
+    : unknownErrors.toHttpError(error, options);
 }

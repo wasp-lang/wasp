@@ -1,4 +1,4 @@
-import type { Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../src/HttpError";
 import {
@@ -6,11 +6,11 @@ import {
   reportFatalServerError,
   reportUnexpectedServerError,
 } from "../src/node/errors/report";
-import { sendErrorResponse } from "../src/node/errors/response";
+import { makeErrorHandler } from "../src/node/errors/response";
 import { listenForUncaughtServerErrors } from "../src/node/errors/uncaught";
 import { toHeadersInit } from "../src/node/errors/utils";
 
-describe("sendErrorResponse", () => {
+describe("makeErrorHandler", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -138,6 +138,20 @@ describe("sendErrorResponse", () => {
     );
   });
 
+  it("reports an unexpected error after the response was sent, and leaves it to Express", () => {
+    const error = new Error("Failed while streaming");
+    const next = vi.fn();
+
+    const sent = send(error, { headersSent: true, next });
+
+    expect(next).toHaveBeenCalledExactlyOnceWith(error);
+    expect(sent.status).toBeUndefined();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      "Unexpected error in request:",
+      error,
+    );
+  });
+
   it("includes the details of an unexpected error when asked to", () => {
     const error = new Error("Internal detail");
 
@@ -214,11 +228,25 @@ describe("the `server.onError` function", () => {
     });
   });
 
-  it("doesn't receive an `HttpError`", () => {
+  it("receives an `HttpError` with a status of 500 or above", () => {
+    const onErrorFn = vi.fn();
+    registerServerOnErrorFn(onErrorFn);
+    const error = new HttpError(503, "Payments are unavailable", {
+      cause: new Error("Payment provider timed out"),
+    });
+
+    send(error);
+
+    expect(onErrorFn).toHaveBeenCalledExactlyOnceWith(error, {
+      source: "request",
+    });
+  });
+
+  it("doesn't receive an `HttpError` with a status below 500", () => {
     const onErrorFn = vi.fn();
     registerServerOnErrorFn(onErrorFn);
 
-    send(new HttpError(500, "Thrown on purpose"));
+    send(new HttpError(499, "Thrown on purpose"));
 
     expect(onErrorFn).not.toHaveBeenCalled();
   });
@@ -339,7 +367,15 @@ type SentResponse = {
 
 function send(
   error: unknown,
-  options: { includeErrorDetails: boolean } = { includeErrorDetails: false },
+  {
+    includeErrorDetails = false,
+    headersSent = false,
+    next = vi.fn(),
+  }: {
+    includeErrorDetails?: boolean;
+    headersSent?: boolean;
+    next?: NextFunction;
+  } = {},
 ): SentResponse {
   const sent: SentResponse = {
     status: undefined,
@@ -347,6 +383,7 @@ function send(
     body: undefined,
   };
   const response = {
+    headersSent,
     set(name: string, value: unknown) {
       sent.headers[name] = value;
       return response;
@@ -360,7 +397,12 @@ function send(
       return response;
     },
   };
-  sendErrorResponse(response as unknown as Response, error, options);
+  makeErrorHandler({ includeErrorDetails })(
+    error,
+    {} as Request,
+    response as unknown as Response,
+    next,
+  );
   return sent;
 }
 

@@ -1,7 +1,7 @@
 import express from 'express'
 
 import { config } from "wasp/server";
-import { sendErrorResponse } from "wasp/server/errors";
+import { makeErrorHandler } from "wasp/server/errors";
 import indexRouter from './routes/index.js'
 
 // TODO: Consider extracting most of this logic into createApp(routes, path) function so that
@@ -13,13 +13,10 @@ const app = express()
 
 app.use('/', indexRouter)
 
-// Custom error handler.
-app.use(/** @type {import('express').ErrorRequestHandler} */ ((err, _req, res, next) => {
-  // As by expressjs documentation, when the headers have already
-  // been sent to the client, we must delegate to the default error handler.
-  if (res.headersSent) { return next(err) }
+export const errorHandler = makeErrorHandler({ includeErrorDetails: config.isDevelopment })
 
-  sendErrorResponse(res, err, { includeErrorDetails: config.isDevelopment });
-}))
+// Registered right after Wasp's routes, so their errors never reach the error
+// handlers that `server.setupFn` adds.
+app.use(errorHandler)
 
 export default app

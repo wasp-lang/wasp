@@ -8,6 +8,7 @@ import {
 } from "wasp/server";
 import { mySpecialJob } from "wasp/server/jobs";
 
+import { addErrorRoute } from "./features/errors/setupFnRoute";
 import "./rpcTests/operations/server";
 
 let someResource: string | undefined = undefined;
@@ -16,6 +17,7 @@ export const getSomeResource = () => someResource;
 
 export const serverSetup: ServerSetupFn = async ({ app }) => {
   addCustomRoute(app);
+  addErrorRoute(app);
 
   await new Promise((resolve) => setTimeout(resolve, 2000));
   someResource = "This resource is now set up.";

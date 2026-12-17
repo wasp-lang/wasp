@@ -91,7 +91,7 @@ export type WebhookCallback<
     ReqQuery,
     Locals
   >
-export type ThrowUnexpectedError<
+export type ThrowPlainError<
   P extends ExpressParams = ExpressParams,
   ResBody = any,
   ReqBody = any,
@@ -107,7 +107,23 @@ export type ThrowUnexpectedError<
     ReqQuery,
     Locals
   >
-export type ThrowHttpError<
+export type ThrowExpectedHttpError<
+  P extends ExpressParams = ExpressParams,
+  ResBody = any,
+  ReqBody = any,
+  ReqQuery extends ExpressQuery = ExpressQuery,
+  Locals extends Record<string, any> = Record<string, any>
+> =
+  Api<
+    [
+    ],
+    P,
+    ResBody,
+    ReqBody,
+    ReqQuery,
+    Locals
+  >
+export type ThrowUnexpectedHttpError<
   P extends ExpressParams = ExpressParams,
   ResBody = any,
   ReqBody = any,

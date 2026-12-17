@@ -32,7 +32,7 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "b4d1d3fab5e07bb79457a8fcd7779e632294e0b5a0730652dba0680fbf08dd1c"
+        "96666c5f7782c259e09a234247a8aa6c8b85e19ffdb50f529d6f71a50b99287c"
     ],
     [
         [
@@ -340,7 +340,7 @@
             "file",
             "sdk/wasp/server/errors/index.ts"
         ],
-        "2432cb67cb912d3e04e631e82eeae60c7ef89452e6c8bb656281f1f39f324bac"
+        "636dfde43fc0fd99b53d9940b10202d3307ab9792ef5466533f9dda854f9b731"
     ],
     [
         [
@@ -515,7 +515,7 @@
             "file",
             "server/src/app.js"
         ],
-        "d3bfe80cd0442d79d0641ebc6f345dfe0dfee756cf5bfe998502bbc54537c5ab"
+        "881310876e01d90622f81b85e5bf837e35afae1dac6438966bc9d3744144956e"
     ],
     [
         [
@@ -571,7 +571,7 @@
             "file",
             "server/src/server.ts"
         ],
-        "055f079fa9fe26a95e30ab04c2f8360326575bd35959b39945bfefeba9d9ac79"
+        "e7076272540d7b8ee9d66861026ba0b58e06dd00217473a7f3bf3e873284b5f6"
     ],
     [
         [

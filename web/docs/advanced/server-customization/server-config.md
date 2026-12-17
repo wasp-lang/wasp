@@ -173,7 +173,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is unexpected only with a status of 500 or above. A lower status means you sent the error on purpose, so Wasp doesn't call the function for it.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](../../api/wasp/server.md#serveronerrorfn).
 

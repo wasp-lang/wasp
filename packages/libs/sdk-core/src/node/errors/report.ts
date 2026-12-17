@@ -6,8 +6,8 @@
  * It receives the error and the {@link ServerErrorContext} it happened in.
  *
  * - An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror) you
- *   throw while handling a request is not unexpected, so Wasp doesn't call
- *   the function for it.
+ *   throw while handling a request is unexpected only with a status of 500
+ *   or above. A lower status means you sent the error on purpose.
  * - The function can be async. Wasp waits for it only when the server exits
  *   because of the error, and for at most 5 seconds. The server exits after
  *   a `"startup"` or `"dbSeed"` error, and after a `"process"` error whose
@@ -33,12 +33,20 @@ export type ServerOnErrorFn = (
 /**
  * Where an unexpected server error happened.
  *
- * - `"request"`: While handling a request to an Operation, API, or auth route.
+ * - `"request"`: While handling a request to an Operation, API, or auth
+ *   route, or to a route you add in `server.setupFn`.
  * - `"job"`: In a Job. `jobName` is the name of the Job.
- * - `"webSocket"`: While authenticating a WebSocket connection.
+ * - `"jobExecutor"`: In pg-boss, which runs your Jobs, outside of any one Job,
+ *   e.g. when it loses its database connection.
+ * - `"webSocket"`: While authenticating a WebSocket connection. Errors in your
+ *   WebSocket event listeners are `"process"` errors.
  * - `"oauth"`: During an OAuth login.
+ * - `"authEmail"`: While sending an auth email, e.g. to verify an email
+ *   address or reset a password. Wasp sends these after it answers the
+ *   request.
  * - `"startup"`: While starting the server, after your code has loaded, e.g.
- *   in `server.setupFn`.
+ *   in `server.setupFn`, while setting up your Jobs, or when the server can't
+ *   listen on its port.
  * - `"dbSeed"`: In a database seed function, when running `wasp db seed`.
  * - `"process"`: Anywhere else in the server, as an uncaught error or an
  *   unhandled promise rejection, e.g. in a timer or while your code loads.
@@ -47,8 +55,10 @@ export type ServerOnErrorFn = (
 export type ServerErrorContext =
   | { source: "request" }
   | { source: "job"; jobName: string }
+  | { source: "jobExecutor" }
   | { source: "webSocket" }
   | { source: "oauth" }
+  | { source: "authEmail" }
   | { source: "startup" }
   | { source: "dbSeed" }
   | { source: "process"; event: "uncaughtException" | "unhandledRejection" };

@@ -42,7 +42,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server itself answers every failed request to the routes Wasp generates. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request to the routes Wasp generates, and to the routes you add in `setupFn` that your own error handlers don't answer. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 

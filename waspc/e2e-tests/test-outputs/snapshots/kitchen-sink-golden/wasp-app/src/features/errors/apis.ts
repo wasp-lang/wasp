@@ -1,16 +1,23 @@
 import { HttpError } from "wasp/errors";
 import {
-  type ThrowHttpError,
-  type ThrowUnexpectedError,
+  type ThrowExpectedHttpError,
+  type ThrowPlainError,
+  type ThrowUnexpectedHttpError,
 } from "wasp/server/api";
 
-export const throwUnexpectedError: ThrowUnexpectedError = async () => {
+export const throwPlainError: ThrowPlainError = async () => {
   throw new Error("Internal detail that must not reach the client");
 };
 
-export const throwHttpError: ThrowHttpError = async () => {
+export const throwExpectedHttpError: ThrowExpectedHttpError = async () => {
   throw new HttpError(418, "I'm a teapot", {
     data: { reason: "short and stout" },
     headers: { "Content-Type": "application/vnd.teapot+json" },
+  });
+};
+
+export const throwUnexpectedHttpError: ThrowUnexpectedHttpError = async () => {
+  throw new HttpError(503, "Payments are unavailable", {
+    cause: new Error("Payment provider timed out"),
   });
 };

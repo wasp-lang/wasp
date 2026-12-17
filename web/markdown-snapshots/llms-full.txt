@@ -10271,6 +10271,10 @@ interface InterServerEvents {}
 interface SocketData extends WaspSocketData {}
 ```
 
+#### Errors in Event Listeners
+
+Wasp logs an error in one of your event listeners and passes it to your [`server.onError`](https://wasp.sh/docs/advanced/server-customization/server-config#handling-unexpected-errors) function with the `"process"` source. After an error in an `async` listener the server keeps running, but an error thrown in a regular listener stops it. To keep a failing listener from stopping the server, make it `async` or catch its errors.
+
 ### Using the WebSocket On The Client
 
 :::info[Full-stack type safety]
@@ -12500,7 +12504,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](https://wasp.sh/docs/features/data/operations/queries#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](https://wasp.sh/docs/features/data/operations/queries#error-handling) you throw while handling a request is unexpected only with a status of 500 or above. A lower status means you sent the error on purpose, so Wasp doesn't call the function for it.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](https://wasp.sh/docs/api/wasp/server#serveronerrorfn).
 
@@ -14753,7 +14757,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server itself answers every failed request to the routes Wasp generates. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request to the routes Wasp generates, and to the routes you add in `setupFn` that your own error handlers don't answer. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 
@@ -27944,7 +27948,7 @@ See [Configuring Middleware](https://wasp.sh/docs/advanced/server-customization/
 
 > `optional` **onError?**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
 
-Function called with every unexpected error on the server, so you can send it to an error tracking service. Receives the error and a context whose `source` says where the error happened, e.g. `"request"` or `"job"`. An `HttpError` you throw from a request is not unexpected, so Wasp doesn't call the function for it.
+Function called with every unexpected error on the server, so you can send it to an error tracking service. Receives the error and a context whose `source` says where the error happened, e.g. `"request"` or `"job"`. An `HttpError` you throw from a request with a status below 500 is not unexpected, so Wasp doesn't call the function for it.
 
 Can be async. Wasp awaits it only when the server is about to exit because of the error, and for at most 5 seconds.
 
@@ -32951,15 +32955,17 @@ Disconnects from the database.
 
 #### ServerErrorContext
 
-> **ServerErrorContext** = { `source`: `"request"`; } | { `jobName`: `string`; `source`: `"job"`; } | { `source`: `"webSocket"`; } | { `source`: `"oauth"`; } | { `source`: `"startup"`; } | { `source`: `"dbSeed"`; } | { `event`: `"uncaughtException"` | `"unhandledRejection"`; `source`: `"process"`; }
+> **ServerErrorContext** = { `source`: `"request"`; } | { `jobName`: `string`; `source`: `"job"`; } | { `source`: `"jobExecutor"`; } | { `source`: `"webSocket"`; } | { `source`: `"oauth"`; } | { `source`: `"authEmail"`; } | { `source`: `"startup"`; } | { `source`: `"dbSeed"`; } | { `event`: `"uncaughtException"` | `"unhandledRejection"`; `source`: `"process"`; }
 
 Where an unexpected server error happened.
 
-- `"request"`: While handling a request to an Operation, API, or auth route.
+- `"request"`: While handling a request to an Operation, API, or auth route, or to a route you add in `server.setupFn`.
 - `"job"`: In a Job. `jobName` is the name of the Job.
-- `"webSocket"`: While authenticating a WebSocket connection.
+- `"jobExecutor"`: In pg-boss, which runs your Jobs, outside of any one Job, e.g. when it loses its database connection.
+- `"webSocket"`: While authenticating a WebSocket connection. Errors in your WebSocket event listeners are `"process"` errors.
 - `"oauth"`: During an OAuth login.
-- `"startup"`: While starting the server, after your code has loaded, e.g. in `server.setupFn`.
+- `"authEmail"`: While sending an auth email, e.g. to verify an email address or reset a password. Wasp sends these after it answers the request.
+- `"startup"`: While starting the server, after your code has loaded, e.g. in `server.setupFn`, while setting up your Jobs, or when the server can't listen on its port.
 - `"dbSeed"`: In a database seed function, when running `wasp db seed`.
 - `"process"`: Anywhere else in the server, as an uncaught error or an unhandled promise rejection, e.g. in a timer or while your code loads. `event` is the name of the Node.js process event.
 
@@ -32973,7 +32979,7 @@ The type of the function you pass to the `server.onError` field of the app spec.
 
 It receives the error and the [ServerErrorContext](#servererrorcontext) it happened in.
 
-- An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+- An [`HttpError`](https://wasp.sh/docs/api/wasp/errors#httperror) you throw while handling a request is unexpected only with a status of 500 or above. A lower status means you sent the error on purpose.
 - The function can be async. Wasp waits for it only when the server exits because of the error, and for at most 5 seconds. The server exits after a `"startup"` or `"dbSeed"` error, and after a `"process"` error whose `event` is `uncaughtException`.
 - If the function throws, Wasp logs that error and keeps running.
 

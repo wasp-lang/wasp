@@ -3,6 +3,7 @@
 import "./uncaughtErrors.js";
 
 import http from 'http'
+import { once } from 'node:events'
 
 import app from './app.js'
 import { config } from 'wasp/server'
@@ -20,29 +21,14 @@ const startServer = async () => {
 
 
 
+  // `once` rejects when listening fails, e.g. because the port is already in
+  // use, which makes it a startup error.
   server.listen(port)
+  await once(server, 'listening')
 
-  server.on('error', (error: NodeJS.ErrnoException) => {
-    if (error.syscall !== 'listen') throw error
-    const bind = typeof port === 'string' ? 'Pipe ' + port : 'Port ' + port
-    // handle specific listen errors with friendly messages
-    switch (error.code) {
-    case 'EACCES':
-      console.error(bind + ' requires elevated privileges')
-      process.exit(1)
-    case 'EADDRINUSE':
-      console.error(bind + ' is already in use')
-      process.exit(1)
-    default:
-      throw error
-    }
-  })
-
-  server.on('listening', () => {
-    const addr = server.address()
-    const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
-    console.log('Server listening on ' + bind)
-  })
+  const addr = server.address()
+  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
+  console.log('Server listening on ' + bind)
 }
 
 startServer().catch(async (error: unknown) => {

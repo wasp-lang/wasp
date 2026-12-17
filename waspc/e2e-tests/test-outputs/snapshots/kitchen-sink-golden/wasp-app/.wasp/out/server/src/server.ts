@@ -3,12 +3,14 @@
 import "./uncaughtErrors.js";
 
 import http from 'http'
+import { once } from 'node:events'
 
 import app from './app.js'
 import { config } from 'wasp/server'
 import { reportFatalServerError } from "wasp/server/errors";
 
 import { serverSetup } from "../../../../src/serverSetup"
+import { errorHandler } from './app.js'
 import type { ServerSetupFn } from 'wasp/server'
 import type { ServerSetupFnContext } from 'wasp/server/types'
 
@@ -27,32 +29,20 @@ const startServer = async () => {
 
   const serverSetupFnContext: ServerSetupFnContext = { app, server }
   await (serverSetup as ServerSetupFn)(serverSetupFnContext)
+  // The routes `setupFn` adds come after the error handler that `app.js`
+  // registers, so they get one of their own.
+  app.use(errorHandler)
 
   await initWebSocket(server)
 
+  // `once` rejects when listening fails, e.g. because the port is already in
+  // use, which makes it a startup error.
   server.listen(port)
+  await once(server, 'listening')
 
-  server.on('error', (error: NodeJS.ErrnoException) => {
-    if (error.syscall !== 'listen') throw error
-    const bind = typeof port === 'string' ? 'Pipe ' + port : 'Port ' + port
-    // handle specific listen errors with friendly messages
-    switch (error.code) {
-    case 'EACCES':
-      console.error(bind + ' requires elevated privileges')
-      process.exit(1)
-    case 'EADDRINUSE':
-      console.error(bind + ' is already in use')
-      process.exit(1)
-    default:
-      throw error
-    }
-  })
-
-  server.on('listening', () => {
-    const addr = server.address()
-    const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
-    console.log('Server listening on ' + bind)
-  })
+  const addr = server.address()
+  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
+  console.log('Server listening on ' + bind)
 }
 
 startServer().catch(async (error: unknown) => {
