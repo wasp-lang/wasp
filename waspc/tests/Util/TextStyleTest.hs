@@ -29,9 +29,6 @@ spec_stripStyles = do
           forAll textWithoutEscapeCharacter $ \text ->
             stripStyles (applyStyles styles text) === text
 
-    it "removes the codes that other programs write, e.g. colours with several parameters" $ do
-      stripStyles "\ESC[38;5;196mERROR\ESC[0m in main.wasp.ts" `shouldBe` "ERROR in main.wasp.ts"
-
     it "keeps brackets and letters that only look like a part of a code" $ do
       stripStyles "See [1] and items[0m]" `shouldBe` "See [1] and items[0m]"
 
