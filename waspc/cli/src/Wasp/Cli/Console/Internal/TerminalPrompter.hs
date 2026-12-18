@@ -38,7 +38,7 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  putPromptLine terminal $ TextStyle.styleStrong question
   putPromptLine terminal showIndexedOptions
   answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
@@ -74,7 +74,7 @@ askToChoose terminal question options = do
             ]
           where
             indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
-            optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
+            optionName = TextStyle.styleStrong (showOption option)
             tags = whenDefault (TextStyle.styleAccent " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
@@ -95,7 +95,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStrFlush (getShell terminal) $ TextStyle.styleStrong question
   prompt terminal
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)

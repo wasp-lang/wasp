@@ -21,7 +21,7 @@ showNewsEntry newsEntry =
     ${body}
   |]
   where
-    title = T.pack $ TextStyle.applyStyles [TextStyle.Bold] newsEntry.title
+    title = T.pack $ TextStyle.styleTitle newsEntry.title
     publishedAt = T.pack $ TextStyle.styleDate date
     level = T.pack $ showNewsLevel newsEntry.level
     body = T.pack $ TextStyle.styleSubtle $ indent indentSize $ wrapString (maxColumns - indentSize) newsEntry.body

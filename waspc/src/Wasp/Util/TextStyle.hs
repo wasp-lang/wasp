@@ -1,7 +1,6 @@
 module Wasp.Util.TextStyle
   ( Style (..),
     styleCode,
-    applyStyles,
     getAnsiCodeFor,
     ansiEscapeCode,
     ansiResetAllCode,
@@ -14,10 +13,12 @@ module Wasp.Util.TextStyle
     styleInfo,
     styleHighlight,
     styleSubtle,
+    styleStrong,
     styleMessage,
     styleAccent,
     styleCommand,
     styleDate,
+    styleTableHeader,
   )
 where
 
@@ -58,6 +59,10 @@ styleHighlight = applyStyles [Cyan]
 styleSubtle :: String -> String
 styleSubtle = applyStyles [Grey]
 
+-- | For text that matters more than the text around it.
+styleStrong :: String -> String
+styleStrong = applyStyles [Bold]
+
 -- | For what Wasp itself says about its work.
 styleMessage :: String -> String
 styleMessage = applyStyles [Yellow]
@@ -72,6 +77,9 @@ styleCommand = applyStyles [Yellow, Bold]
 
 styleDate :: String -> String
 styleDate = applyStyles [Bold, Yellow]
+
+styleTableHeader :: String -> String
+styleTableHeader = applyStyles [Underline]
 
 data Style
   = Black
