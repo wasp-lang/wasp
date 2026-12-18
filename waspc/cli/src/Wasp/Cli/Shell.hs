@@ -25,7 +25,7 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
@@ -69,7 +69,7 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
-writeLine shell outputStream = hPutStrLn (getOutput shell outputStream).handle
+writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
@@ -97,7 +97,7 @@ getInteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell outputStream) line = write shell outputStream . T.pack $ line <> "\n"
+displayLine (InteractiveTerminal shell outputStream) = writeLine shell outputStream
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
