@@ -74,6 +74,8 @@ Which would expose the following import paths:
 - `@wasp/lib-auth/node` (for Node.js only code),
 - `@wasp/lib-auth/browser` (for browser-only code).
 
+A lib meant for a single runtime exposes that code at the root export. For example, the browser code of `@wasp/lib-client` is at `@wasp/lib-client`. Its code for the other runtime keeps the runtime prefix, like `@wasp/lib-client/node/vite`.
+
 ## Testing Libs Locally
 
 Wasp Libs are npm libraries you develop in isolation and test them using unit tests.

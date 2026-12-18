@@ -18,8 +18,7 @@
     "allowUnusedLabels": false,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "isolatedModules": true,
-    "allowJs": true
+    "isolatedModules": true
   },
   "include": ["src", "tests"]
 }
