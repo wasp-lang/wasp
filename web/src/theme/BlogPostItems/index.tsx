@@ -3,7 +3,7 @@ import { useLocation } from "@docusaurus/router";
 import BlogPostItem from "@theme/BlogPostItem";
 import type { Props } from "@theme/BlogPostItems";
 import { type ReactNode } from "react";
-import { trackPlacementAttributes } from "../../lib/analytics";
+import { Placement, trackPlacementAttributes } from "../../lib/analytics";
 
 // The main list pages get one H1 here, and the post titles below are H2.
 // Tag and author pages render their own H1, so they get none here.
@@ -34,7 +34,7 @@ export default function BlogPostItems({
     <>
       <section
         className={`bg-yellow-500 py-20 pb-20 md:py-36`}
-        {...trackPlacementAttributes("post_list")}
+        {...trackPlacementAttributes(Placement.PostList)}
       >
         <div className={`container mx-auto lg:px-8`}>
           {listHeading && (
@@ -96,7 +96,7 @@ export default function BlogPostItems({
 
       <section
         className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-8"
-        {...trackPlacementAttributes("post_list")}
+        {...trackPlacementAttributes(Placement.PostList)}
       >
         <div className="mb-8 grid grid-cols-1 gap-5 md:-mt-12 md:grid-cols-2 xl:grid-cols-3">
           {items.slice(1).map((item) => {

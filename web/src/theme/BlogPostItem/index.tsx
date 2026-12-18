@@ -6,7 +6,7 @@ import type BlogPostItemType from "@theme/BlogPostItem";
 import { type ReactNode } from "react";
 
 import SubscribeForm from "../../components/SubscribeForm";
-import { trackPlacementAttributes } from "../../lib/analytics";
+import { Placement, trackPlacementAttributes } from "../../lib/analytics";
 
 type Props = WrapperProps<typeof BlogPostItemType>;
 
@@ -17,7 +17,7 @@ export default function BlogPostItemWrapper(props: Props): ReactNode {
 
       <div
         className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2"
-        {...trackPlacementAttributes("post_card")}
+        {...trackPlacementAttributes(Placement.PostCard)}
       >
         <JoinOurCommunityCard />
         <JoinNewsletterCard />
