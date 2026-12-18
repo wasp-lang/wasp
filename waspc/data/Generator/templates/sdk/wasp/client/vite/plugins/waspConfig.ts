@@ -1,5 +1,5 @@
-{{={= =}=}}
 import type { PluginOption } from "vite";
+import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
 
 // Vite merges `userConfig` and our `waspConfig` returned from the plugin.
 // In that merge, primitive values from waspConfig take precedence, and
@@ -14,39 +14,22 @@ import type { PluginOption } from "vite";
 //  - Additive (arrays): we only return Wasp's entries; Vite's merge
 //    appends them to whatever the user already has.
 
-const forcedOptions = {
-  base: {=& baseDir =},
-  envPrefix: "REACT_APP_",
-  "build.outDir": "{= clientBuildDirPath =}",
-  // Heads up! The env referred to by `clientPortEnvVarName` is empty during
-  // `build`, so it's not persisted in the final output.
-  "server.port": envVarAsNumber("{= clientPortEnvVarName =}"),
-  "server.strictPort": true,
-  // `vite preview` falls back to `server` for most options, but not for `port`
-  // (it has its own default), so we have to set it separately.
-  "preview.port": envVarAsNumber("{= clientPortEnvVarName =}"),
-} as const;
+export function waspConfig(
+  generatedPluginConfig: GeneratedPluginConfig,
+): PluginOption {
+  const forcedOptions = getForcedOptions(generatedPluginConfig);
 
-const forcedOptionHints: Partial<Record<keyof typeof forcedOptions, string>> = {
-  base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
-  "server.port":
-    "To run the client on a different port, use `wasp dev --client-port <port>`.",
-  "preview.port":
-    "To run the client on a different port, use `wasp build start --client-port <port>`.",
-};
-
-export function waspConfig(): PluginOption {
   return {
     name: "wasp:config",
     enforce: "pre",
     config(config) {
-      throwIfOverridingForcedOptions(config);
+      throwIfOverridingForcedOptions(config, forcedOptions);
 
       // Returned config is merged with the user's config by Vite (mergeConfig).
       return {
         base: forcedOptions["base"],
         optimizeDeps: {
-          exclude: {=& depsExcludedFromOptimization =}
+          exclude: [...generatedPluginConfig.depsExcludedFromOptimization],
         },
         server: {
           port: forcedOptions["server.port"],
@@ -79,16 +62,44 @@ export function waspConfig(): PluginOption {
   };
 }
 
+function getForcedOptions(generatedPluginConfig: GeneratedPluginConfig) {
+  return {
+    base: generatedPluginConfig.baseDir,
+    envPrefix: "REACT_APP_",
+    "build.outDir": generatedPluginConfig.clientBuildDir,
+    // Heads up! The env referred to by `clientPortEnvVarName` is empty during
+    // `build`, so it's not persisted in the final output.
+    "server.port": envVarAsNumber(generatedPluginConfig.clientPortEnvVarName),
+    "server.strictPort": true,
+    // `vite preview` falls back to `server` for most options, but not for `port`
+    // (it has its own default), so we have to set it separately.
+    "preview.port": envVarAsNumber(generatedPluginConfig.clientPortEnvVarName),
+  } as const;
+}
+
+type ForcedOptions = ReturnType<typeof getForcedOptions>;
+
+const forcedOptionHints: Partial<Record<keyof ForcedOptions, string>> = {
+  base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
+  "server.port":
+    "To run the client on a different port, use `wasp dev --client-port <port>`.",
+  "preview.port":
+    "To run the client on a different port, use `wasp build start --client-port <port>`.",
+};
+
 function useUserValue<T>(userValue: T | undefined, defaultValue: T): T {
   return userValue ?? defaultValue;
 }
 
-function throwIfOverridingForcedOptions(config: Record<string, any>): void {
+function throwIfOverridingForcedOptions(
+  config: Record<string, any>,
+  forcedOptions: ForcedOptions,
+): void {
   const conflicts: string[] = [];
   for (const [path, forcedValue] of Object.entries(forcedOptions)) {
     const userValue = getByPath(config, path);
     if (userValue !== undefined && userValue !== forcedValue) {
-      const hint = forcedOptionHints[path as keyof typeof forcedOptions];
+      const hint = forcedOptionHints[path as keyof ForcedOptions];
       conflicts.push(
         `  - "${path}" is set to ${JSON.stringify(userValue)}, but Wasp requires ${JSON.stringify(forcedValue)}` +
           (hint ? `\n    ${hint}` : ""),
