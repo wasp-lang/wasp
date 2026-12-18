@@ -7,6 +7,7 @@ module Wasp.Generator.ServerGenerator
     operationsRouteInRootRouter,
     npmDepsForServer,
     npmDepsFromWasp,
+    waspLibsUsedByServer,
 
     -- * Exported for testing only
     genDotEnv,
@@ -65,6 +66,7 @@ import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
@@ -155,14 +157,13 @@ genPackageJson spec =
 
 npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
 npmDepsForServer spec =
-  npmDeps {N.dependencies = npmDeps.dependencies ++ waspLibsNpmDeps}
+  registryNpmDeps {N.dependencies = registryNpmDeps.dependencies ++ waspLibsNpmDeps}
   where
-    npmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
+    registryNpmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromServerDir (waspLibsUsedByServer spec)
 
-    waspLibsNpmDeps =
-      map
-        (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir)
-        (waspLibsRequiredByOAuth spec)
+waspLibsUsedByServer :: AppSpec -> [WaspLib]
+waspLibsUsedByServer = waspLibsRequiredByOAuth
 
 npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
 npmDepsFromWasp spec =
