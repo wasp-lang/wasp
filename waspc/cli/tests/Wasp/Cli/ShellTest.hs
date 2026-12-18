@@ -47,10 +47,10 @@ spec_writeLine = do
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input is a terminal" $ withShell $ \shell _ -> do
+    it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
 
-    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withShell $ \shell _ -> do
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
@@ -83,9 +83,7 @@ data ShellUser = ShellUser
     readWrittenLine :: OutputStream -> IO (Maybe String)
   }
 
--- | Runs a test with a shell that takes all its streams to be terminals.
---
--- The streams are really pipes. The shell only goes by what it is told here.
+-- | Runs a test with a shell whose streams are pipes.
 withShell :: (Shell -> ShellUser -> IO a) -> IO a
 withShell test =
   withPipe $ \(input, typedInput) ->
@@ -103,9 +101,9 @@ withShell test =
         mapM_ (`hSetBuffering` BlockBuffering Nothing) [output, errorOutput]
         test
           Shell
-            { input = Stream input (Just True),
-              output = Stream output (Just True),
-              errorOutput = Stream errorOutput (Just True)
+            { input = Stream input (Just False),
+              output = Stream output (Just False),
+              errorOutput = Stream errorOutput (Just False)
             }
           ShellUser
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
@@ -115,9 +113,24 @@ withShell test =
                 Stderr -> writtenErrorOutput
             }
 
+-- | Like 'withShell', with a shell that takes all its streams to be terminals.
+-- The shell only goes by what it is told here.
+withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals shell)
+
+withAllStreamsAsTerminals :: Shell -> Shell
+withAllStreamsAsTerminals shell =
+  shell
+    { input = asTerminal (input shell),
+      output = asTerminal (output shell),
+      errorOutput = asTerminal (errorOutput shell)
+    }
+  where
+    asTerminal stream = stream {isATerminal = Just True}
+
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
-  withShell $ \shell user ->
+  withTerminalShell $ \shell user ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal user
