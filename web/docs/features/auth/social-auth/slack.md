@@ -160,7 +160,7 @@ but the free tier is limited).
 
 <Collapse title="Using localtunnel">
 
-Install localtunnel globally with `npm install -g localtunnel`.
+Install localtunnel globally with <InlinePackageManagerCommand command="npm install -g localtunnel" />.
 
 Start a tunnel with `lt --port 3001 -s <subdomain>`, where `<subdomain>` is a unique subdomain you would like to have.
 

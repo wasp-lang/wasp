@@ -136,7 +136,7 @@ Wasp's client app is a single page application (SPA) which you build into static
 **To deploy the client app as static files**, you'll need to:
 
 1. Install dependencies with <InlineWaspCommand command="wasp install" /> and build the app with <InlineWaspCommand command="wasp build" /> in the CD environment.
-2. Build the client app with `npx vite build`.
+2. Build the client app with <InlinePackageManagerCommand command="npx vite build" />.
 3. Upload the static files (from `.wasp/out/web-app/build`) to your hosting provider.
 
 <!-- TODO: update links below -->

@@ -16,7 +16,7 @@ import { Client } from '../DeploymentTag'
 ## Deploy Wasp to Netlify <Client />
 This guide shows you how to deploy your Wasp app's client to Netlify. Netlify is a static hosting solution that is free for many use cases. You will need a Netlify account to follow these instructions.
 
-Make sure you are logged in with the Netlify CLI. You can check if you are logged in with `npx netlify-cli status`, and if you are not, you can log in with `npx netlify-cli login`.
+Make sure you are logged in with the Netlify CLI. You can check if you are logged in with <InlinePackageManagerCommand command="npx netlify-cli status" />, and if you are not, you can log in with <InlinePackageManagerCommand command="npx netlify-cli login" />.
 
 First, make sure you have [built the Wasp app](../../../deployment/methods/cloud-providers.md#1-generating-deployable-code). We'll build the client web app next.
 

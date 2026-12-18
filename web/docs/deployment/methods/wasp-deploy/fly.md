@@ -171,7 +171,7 @@ Please note that you should do this for **every deployment**, not just the first
 }
 ```
 
-Then you can run `npm run deploy` to deploy your app.
+Then you can run <InlinePackageManagerCommand command="npm run deploy" /> to deploy your app.
 
 ## Fly.io Regions
 

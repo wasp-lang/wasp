@@ -57,8 +57,8 @@ To get started, follow these steps:
 
 1. Make sure your Wasp app is built by running <InlineWaspCommand command="wasp build" /> in the project dir.
 1. Create a [Vercel](https://vercel.com/signup) account.
-1. Log in with the Vercel CLI by running `npx vercel login`. A browser tab will open to authenticate you.
-1. Go to your Wasp project root and run `npx vercel link`. Follow the prompts to link your project to a new Vercel project for your Wasp app's server (e.g. `my-wasp-app-server`), and use the default settings otherwise.
+1. Log in with the Vercel CLI by running <InlinePackageManagerCommand command="npx vercel login" />. A browser tab will open to authenticate you.
+1. Go to your Wasp project root and run <InlinePackageManagerCommand command="npx vercel link" />. Follow the prompts to link your project to a new Vercel project for your Wasp app's server (e.g. `my-wasp-app-server`), and use the default settings otherwise.
 
 ### Setting up the database
 
@@ -121,7 +121,7 @@ The Supabase database is linked to your Vercel account. If you remove the integr
      `/migrations` is excluded because <InlineWaspCommand command="wasp build" /> already copies your migrations into `.wasp/out/db/`, which is where the build command runs them from. `/public` is excluded so Vercel doesn't serve your client's static files from the server's domain.
    </small>
 
-1. Add the remaining [required server env variables](../../../advanced/env-vars.md#server-general-configuration) to the production environment, one at a time, with `npx vercel env add <NAME> production`:
+1. Add the remaining [required server env variables](../../../advanced/env-vars.md#server-general-configuration) to the production environment, one at a time, with <InlinePackageManagerCommand command="npx vercel env add <NAME> production" />:
    - `PORT` set to `3000`.
    - `WASP_WEB_CLIENT_URL` set to the client's domain (e.g. `https://my-wasp-app-client.vercel.app`). The `https://` prefix is required!
    - `WASP_SERVER_URL` set to the server's domain (e.g. `https://my-wasp-app-server.vercel.app`). The `https://` prefix is required!
