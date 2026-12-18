@@ -3,7 +3,9 @@ import { Terminal } from "react-feather";
 import {
   AgentPluginKind,
   AnalyticsEventName,
-  trackEventAttributes, type DeclaredEvent, } from "../../lib/analytics";
+  trackEventAttributes,
+  type DeclaredEvent,
+} from "../../lib/analytics";
 import { InstallBlock, VCSection } from "./vcWrappers";
 
 interface Step {
