@@ -56,7 +56,7 @@ withShell test =
       -- would pass even if the shell never flushed.
       --
       -- A pipe is block-buffered by default. We set it anyway so that the
-      -- tests don't hang on a default. We use the error output because the
+      -- tests don't depend on a default. We use the error output because the
       -- shell sets its own buffering on the other one.
       hSetBuffering errorOutput (BlockBuffering Nothing)
       shell <- newShellWith _input _output errorOutput
