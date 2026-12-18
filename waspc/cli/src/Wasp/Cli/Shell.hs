@@ -9,15 +9,12 @@ module Wasp.Cli.Shell
     newStdShell,
     newShellWith,
     writeLine,
-    writeErrorLine,
-    writeOutput,
-    writeErrorOutput,
+    write,
+    isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
     displayLine,
     ask,
-    isOutputATerminal,
-    isErrorOutputATerminal,
     PromptInputEnded (..),
   )
 where
@@ -28,6 +25,7 @@ import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
+import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
@@ -68,49 +66,44 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
-writeLine :: Shell -> String -> IO ()
-writeLine shell = hPutStrLn shell.output
-
-writeErrorLine :: Shell -> String -> IO ()
-writeErrorLine shell = hPutStrLn shell.errorOutput
-
-writeOutput :: Shell -> T.Text -> IO ()
-writeOutput shell = writeAndFlush shell.output
-
-writeErrorOutput :: Shell -> T.Text -> IO ()
-writeErrorOutput shell = writeAndFlush shell.errorOutput
+writeLine :: Shell -> OutputStream -> String -> IO ()
+writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
-writeAndFlush :: Handle -> T.Text -> IO ()
-writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
+write :: Shell -> OutputStream -> T.Text -> IO ()
+write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
+  where
+    handle = getOutputHandle shell outputStream
+
+isTerminal :: Shell -> OutputStream -> Maybe Bool
+isTerminal shell Stdout = shell.isOutputTerminal
+isTerminal shell Stderr = shell.isErrorOutputTerminal
+
+getOutputHandle :: Shell -> OutputStream -> Handle
+getOutputHandle shell Stdout = shell.output
+getOutputHandle shell Stderr = shell.errorOutput
 
 -- | A shell with a person at it. We can show them something and ask them for
--- an answer.
-newtype InteractiveTerminal = InteractiveTerminal Shell
+-- an answer, on the output it was made for.
+data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
-getInteractiveTerminal shell
-  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell
+getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
+getInteractiveTerminal shell outputStream
+  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell) line = writeOutput shell . T.pack $ line <> "\n"
+displayLine (InteractiveTerminal shell outputStream) line = write shell outputStream . T.pack $ line <> "\n"
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
 ask :: InteractiveTerminal -> String -> IO String
-ask (InteractiveTerminal shell) text = do
-  writeOutput shell $ T.pack text
+ask (InteractiveTerminal shell outputStream) text = do
+  write shell outputStream $ T.pack text
   readLine shell
-
-isOutputATerminal :: Shell -> Maybe Bool
-isOutputATerminal shell = shell.isOutputTerminal
-
-isErrorOutputATerminal :: Shell -> Maybe Bool
-isErrorOutputATerminal shell = shell.isErrorOutputTerminal
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
