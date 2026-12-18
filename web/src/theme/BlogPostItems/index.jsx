@@ -42,7 +42,7 @@ export default function BlogPostItems({
       >
         <div className={`container mx-auto lg:px-8`}>
           {listHeading && (
-            <h1 className="mb-0 text-sm font-semibold uppercase tracking-wider text-neutral-800 md:px-8 lg:mb-6 lg:px-0">
+            <h1 className="mx-auto mb-0 max-w-2xl text-sm font-semibold uppercase tracking-wider text-neutral-800 lg:mb-6 lg:max-w-none">
               {listHeading}
             </h1>
           )}
@@ -102,7 +102,7 @@ export default function BlogPostItems({
         className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-8"
         {...trackPlacementAttributes(Placement.PostList)}
       >
-        <div className="mb-8 mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:-mt-12 xl:grid-cols-3">
+        <div className="mx-auto mb-8 mt-8 grid max-w-2xl grid-cols-1 gap-5 lg:-mt-12 lg:max-w-none lg:grid-cols-2 xl:grid-cols-3">
           {cardItems.map((item) => {
             const BlogPostContent = item.content;
             const coverImgSrc =
@@ -118,7 +118,7 @@ export default function BlogPostItems({
                   loading="lazy"
                   src={coverImgSrc}
                   alt=""
-                  className={`mb-6 aspect-[auto_16/9] h-auto w-full rounded-xl object-cover md:-mx-6 md:-mt-6 md:aspect-auto md:h-64 md:w-auto md:max-w-none`}
+                  className={`mb-6 aspect-[auto_16/9] h-auto w-full rounded-xl object-cover lg:-mx-6 lg:-mt-6 lg:aspect-auto lg:h-64 lg:w-auto lg:max-w-none`}
                 />
 
                 {/* Written by + time to read */}
