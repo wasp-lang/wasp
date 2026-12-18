@@ -17,18 +17,23 @@ export const VCSection = ({ children, className = "", id }) => {
  */
 import { useState } from "react";
 import { Check, Copy } from "react-feather";
-import { trackDeclaredCopy, trackEventAttributes } from "../../lib/analytics";
+import {
+  AnalyticsEventName,
+  CopyMethod,
+  trackDeclaredCopy,
+  trackEventAttributes,
+} from "../../lib/analytics";
 
 export const InstallBlock = ({
   command = "npm i -g @wasp.sh/wasp-cli@latest",
   className = "",
-  trackEvent = { event: "Install Command: Copy" },
+  trackEvent = { event: AnalyticsEventName.InstallCommandCopy },
 }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = (clickEvent) => {
     navigator.clipboard.writeText(command);
-    trackDeclaredCopy(clickEvent.currentTarget, "button");
+    trackDeclaredCopy(clickEvent.currentTarget, CopyMethod.Button);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
