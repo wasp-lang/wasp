@@ -12305,14 +12305,14 @@ import { useMcpConsent } from "wasp/client/mcp";
 export function ConnectPage() {
   const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
 
-  if (request.status === "loading") return <p>Checking the request…</p>;
-  if (request.status === "error") return <p>{request.message}</p>;
+  if (request.isLoading) return <p>Checking the request…</p>;
+  if (request.isError) return <p>{request.error.message}</p>;
 
   return (
     <div>
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
-      {submitError && <p>{submitError}</p>}
+      {submitError && <p>{submitError.message}</p>}
       <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>
@@ -31687,11 +31687,11 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ###### changeError
 
-> **changeError**: `string` | `null`
+> **changeError**: `Error` | `null`
 
 ###### connections {#connections-1}
 
-> **connections**: [`Loadable`](#loadable)<[`McpConnectionsData`](#mcpconnectionsdata)>
+> **connections**: `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`>
 
 ###### revoke
 
@@ -31755,7 +31755,7 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ###### request
 
-> **request**: [`Loadable`](#loadable)<[`AuthorizeRequest`](#authorizerequest)>
+> **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
 
 ###### selectedScopes
 
@@ -31777,7 +31777,7 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ###### submitError
 
-> **submitError**: `string` | `null`
+> **submitError**: `Error` | `null`
 
 ---
 
@@ -31964,18 +31964,6 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 ###### scopes {#scopes-1}
 
 > **scopes**: `string`\[]
-
----
-
-#### Loadable
-
-> **Loadable**<`Data`> = { `status`: `"loading"`; } | { `data`: `Data`; `status`: `"ready"`; } | { `message`: `string`; `status`: `"error"`; }
-
-##### Type Parameters
-
-###### Data
-
-`Data`
 
 ---
 
