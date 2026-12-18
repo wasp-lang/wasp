@@ -23,8 +23,6 @@ import waspCoverPhoto from "../../static/img/wasp_twitter_cover.png";
 import "./index.css";
 import "./preflight.css";
 
-import "../prism/prismCustomization";
-
 const homepageTitle =
   "Wasp: full-stack TypeScript framework for React and Node.js";
 const homepageDescription =

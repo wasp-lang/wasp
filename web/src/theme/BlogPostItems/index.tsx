@@ -1,11 +1,13 @@
 import Link from "@docusaurus/Link";
 import { useLocation } from "@docusaurus/router";
 import BlogPostItem from "@theme/BlogPostItem";
+import type { Props } from "@theme/BlogPostItems";
+import { type ReactNode } from "react";
 import { trackPlacementAttributes } from "../../lib/analytics";
 
 // The main list pages get one H1 here, and the post titles below are H2.
 // Tag and author pages render their own H1, so they get none here.
-const LIST_PAGE_HEADINGS = {
+const LIST_PAGE_HEADINGS: Record<string, string | undefined> = {
   "/blog": "Wasp Blog",
   "/resources": "Wasp Resources",
 };
@@ -14,13 +16,13 @@ const LIST_PAGE_HEADINGS = {
 // decorative (`alt=""`). The link that covers the card has no text of its own,
 // so it gets the title as its accessible name (`aria-label`).
 
-const getReadingTimeStatement = (readingTimeFloat) =>
-  Math.ceil(readingTimeFloat) + " min read";
+const getReadingTimeStatement = (readingTimeFloat: number | undefined) =>
+  readingTimeFloat !== undefined && Math.ceil(readingTimeFloat) + " min read";
 
 export default function BlogPostItems({
   items,
   component: BlogPostItemComponent = BlogPostItem,
-}) {
+}: Props): ReactNode {
   // TODO(matija): what if there are no items (blog posts)?
   const featuredItem = items[0];
   const { pathname } = useLocation();

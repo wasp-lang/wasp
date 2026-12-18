@@ -13,7 +13,7 @@ import Logo from "./Logo";
 
 const Nav = () => {
   const [open, setOpen] = useState(false);
-  const navSidebarRef = useRef(null);
+  const navSidebarRef = useRef<HTMLDivElement>(null);
 
   const navLinkClass =
     "font-mono text-sm font-medium text-wasp-g6 tracking-wide hover:text-wasp-black transition-colors";
@@ -23,7 +23,7 @@ const Nav = () => {
 
   const closeMenu = () => setOpen(false);
 
-  const HamburgerButton = ({ toggleFlyOut }) => (
+  const HamburgerButton = ({ toggleFlyOut }: { toggleFlyOut: () => void }) => (
     <div
       className="absolute inset-y-0 left-0 flex items-center px-2 lg:hidden"
       onClick={toggleFlyOut}

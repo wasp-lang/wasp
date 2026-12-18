@@ -72,12 +72,33 @@ const DEMO_PANE_HEIGHT_CLASS = "h-[490px]";
 const CODE_BLOCK_PADDING_TOP_PX = 16;
 const CODE_LINE_HEIGHT_EM = 0.95 * 1.7;
 
-const getCodeFlashStyle = (startLine, lineCount = 1) => ({
+const getCodeFlashStyle = (startLine: number, lineCount = 1) => ({
   top: `calc(${CODE_BLOCK_PADDING_TOP_PX}px + ${(startLine - 1) * CODE_LINE_HEIGHT_EM}em)`,
   height: `${lineCount * CODE_LINE_HEIGHT_EM}em`,
 });
 
-const conversation = [
+type DemoEvent = "showFullCode" | "addSlack";
+
+type DemoPhase =
+  | "waiting"
+  | "typing"
+  | "responding"
+  | "responded"
+  | "deploying"
+  | "live"
+  | "done";
+
+interface Exchange {
+  prompt: string;
+  response: string[];
+}
+
+interface ConversationStep extends Exchange {
+  event?: DemoEvent;
+  deploy?: boolean;
+}
+
+const conversation: ConversationStep[] = [
   { prompt: "claude", response: ["\u23FA How can I help?"] },
   {
     prompt: "I want to build a SaaS app",
@@ -158,8 +179,8 @@ const useInteractiveDemo = () => {
   // State machine: which conversation step, typing progress, phase within step
   const [stepIndex, setStepIndex] = useState(0);
   const [charIndex, setCharIndex] = useState(0);
-  const [phase, setPhase] = useState("waiting"); // waiting | typing | responding | responded | deploying | live | done
-  const [history, setHistory] = useState([]); // completed exchanges
+  const [phase, setPhase] = useState<DemoPhase>("waiting");
+  const [history, setHistory] = useState<Exchange[]>([]); // completed exchanges
   const [responseLineIndex, setResponseLineIndex] = useState(0); // which response line we're streaming
   const [responseCharIndex, setResponseCharIndex] = useState(0); // char position within current response line
   const [showFullCode, setShowFullCode] = useState(false);
@@ -168,9 +189,9 @@ const useInteractiveDemo = () => {
   const [slackFlash, setSlackFlash] = useState(false);
   const [showReplay, setShowReplay] = useState(false);
   const [dotCount, setDotCount] = useState(0);
-  const containerRef = useRef(null);
-  const timeoutRef = useRef(null);
-  const deployTimerRef = useRef(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const deployTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const step = conversation[stepIndex];
 
@@ -193,7 +214,7 @@ const useInteractiveDemo = () => {
     return () => observer.disconnect();
   }, [phase]);
 
-  const triggerEvent = (evt) => {
+  const triggerEvent = (evt: DemoEvent) => {
     if (evt === "showFullCode") {
       setShowFullCode(true);
       setFullCodeFlash(true);

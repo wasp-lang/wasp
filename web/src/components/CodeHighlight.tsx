@@ -1,12 +1,11 @@
-import { Highlight } from "prism-react-renderer";
-import Prism from "prismjs";
+import { Highlight, type PrismTheme } from "prism-react-renderer";
 import "../css/prism.css";
 
 // Brand-aligned Prism theme — colors set here because prism-react-renderer
 // applies them as inline styles, overriding any CSS.
 // Background color matches the docs code blocks (see lightCodeTheme in
 // docusaurus.config.ts) — keep in sync if either changes.
-const waspCodeTheme = {
+const waspCodeTheme: PrismTheme = {
   plain: {
     color: "#393a34",
     backgroundColor: "#f0ede6",
@@ -65,14 +64,15 @@ const waspCodeTheme = {
   ],
 };
 
-export default function CodeHighlight({ language, source }) {
+export default function CodeHighlight({
+  language,
+  source,
+}: {
+  language: string;
+  source: string;
+}) {
   return (
-    <Highlight
-      Prism={Prism}
-      theme={waspCodeTheme}
-      code={source}
-      language={language}
-    >
+    <Highlight theme={waspCodeTheme} code={source} language={language}>
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre
           className={className}

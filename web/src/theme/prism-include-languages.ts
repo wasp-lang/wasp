@@ -1,11 +1,17 @@
 // This file gets auto-generated when you "eject" to add custom languages to Docosaurus
 // We use it to add support for Prisma and Wasp syntax highlighting
 import siteConfig from "@generated/docusaurus.config";
-export default function prismIncludeLanguages(PrismObject) {
+import type * as PrismNamespace from "prismjs";
+import addPrismaLanguage from "../prism/prisma";
+import addWaspLanguage from "../prism/wasp";
+
+export default function prismIncludeLanguages(
+  PrismObject: typeof PrismNamespace,
+): void {
   const {
     themeConfig: { prism },
   } = siteConfig;
-  const { additionalLanguages } = prism;
+  const { additionalLanguages } = prism as { additionalLanguages: string[] };
   // Prism components work on the Prism instance on the window, while prism-
   // react-renderer uses its own Prism instance. We temporarily mount the
   // instance onto window, import components to enhance it, then remove it to
@@ -18,7 +24,8 @@ export default function prismIncludeLanguages(PrismObject) {
     require(`prismjs/components/prism-${lang}`);
   });
 
-  require("./prism-prisma");
-  require("./prism-wasp");
-  delete globalThis.Prism;
+  delete (globalThis as { Prism?: typeof PrismNamespace }).Prism;
+
+  addPrismaLanguage(PrismObject);
+  addWaspLanguage(PrismObject);
 }

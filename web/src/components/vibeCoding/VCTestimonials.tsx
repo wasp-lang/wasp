@@ -1,7 +1,16 @@
 import Link from "@docusaurus/Link";
 import { VCSection } from "./vcWrappers";
 
-const testimonials = [
+interface Testimonial {
+  text: string;
+  name: string;
+  role: string;
+  img?: string;
+  url: string;
+  aiTools?: string[];
+}
+
+const testimonials: Testimonial[] = [
   {
     text: "Constraints are the feature. Wasp tells me how to do it, so the agent doesn't try to do 50 things. I tried 10 frameworks and Wasp is the only one that really stands out!",
     name: "Marcel Coetzee",
@@ -51,7 +60,14 @@ const testimonials = [
   },
 ];
 
-const TestimonialCard = ({ url, text, name, role, img, aiTools }) => {
+const TestimonialCard = ({
+  url,
+  text,
+  name,
+  role,
+  img,
+  aiTools,
+}: Testimonial) => {
   const cardClass = "rounded-none border-l-2 border-yellow-500 bg-white p-6";
 
   return (

@@ -1,5 +1,5 @@
 import Link from "@docusaurus/Link";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { BookOpen, Check, Copy, Terminal } from "react-feather";
 
 import {
@@ -15,7 +15,7 @@ const installCmd = "npm i -g @wasp.sh/wasp-cli@latest";
 const InstallCommand = () => {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = (event) => {
+  const handleCopy = (event: MouseEvent<HTMLButtonElement>) => {
     navigator.clipboard.writeText(installCmd);
     trackDeclaredCopy(event.currentTarget, "button");
     setCopied(true);

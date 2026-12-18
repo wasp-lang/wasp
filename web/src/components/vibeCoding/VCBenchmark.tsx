@@ -2,7 +2,17 @@ import Link from "@docusaurus/Link";
 import { ArrowRight } from "react-feather";
 import { VCSection } from "./vcWrappers";
 
-const stats = [
+interface Stat {
+  value: string;
+  label: string;
+  detail: string;
+  wasp: number;
+  other: number;
+  prefix?: string;
+  suffix?: string;
+}
+
+const stats: Stat[] = [
   {
     value: "45%",
     label: "lower cost",
@@ -46,7 +56,7 @@ const VCBenchmark = () => {
           const maxVal = Math.max(stat.wasp, stat.other);
           const otherPct = (stat.other / maxVal) * 100;
           const waspPct = (stat.wasp / maxVal) * 100;
-          const formatVal = (v) =>
+          const formatVal = (v: number) =>
             `${stat.prefix || ""}${v}${stat.suffix || ""}`;
 
           return (

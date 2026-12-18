@@ -1,5 +1,7 @@
+import type * as PrismNamespace from "prismjs";
+
 // Converted from the TextMate definition at https://github.com/wasp-lang/vscode-wasp/blob/main/syntaxes/wasp.tmLanguage.yaml
-module.exports = (Prism) => {
+export default function addWaspLanguage(Prism: typeof PrismNamespace): void {
   Prism.languages.wasp = {
     "prisma-closure": {
       pattern: /{=psl[\s\S]*?psl=}/,
@@ -81,4 +83,4 @@ module.exports = (Prism) => {
     },
     punctuation: /[{}[\],]/,
   };
-};
+}

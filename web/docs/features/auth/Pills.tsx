@@ -1,10 +1,18 @@
 import Link from "@docusaurus/Link";
 import { useActiveVersion } from "@docusaurus/plugin-content-docs/client";
+import type { ReactNode } from "react";
 import "./Pills.css";
 
-export function Pill({ children, linkToPage }) {
+export function Pill({
+  children,
+  linkToPage,
+}: {
+  children: ReactNode;
+  linkToPage: string;
+}) {
   // Link within the docs version this page belongs to, not the latest one.
-  const { path: versionPath } = useActiveVersion();
+  // Pills only render on docs pages, so there is always an active version.
+  const { path: versionPath } = useActiveVersion(undefined)!;
   return (
     <Link to={versionPath + linkToPage} className="pills">
       {children}
