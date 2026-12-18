@@ -6,7 +6,7 @@ import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuf
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell (Output (..), Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell (Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -44,34 +44,50 @@ spec_writeLine = do
 spec_writingStyledText :: Spec
 spec_writingStyledText = do
   describe "writing a styled text" $ do
-    it "keeps the styles on an output that can show them" $ withShellWhere id $ \shell readWrittenLine -> do
-      writeLine shell Stdout styledText
-      readWrittenLine `shouldReturn` Just styledText
+    it "keeps the styles when the output is a terminal" $ do
+      id `shouldMakeItWrite` styledText
 
-    it "drops the styles on an output that can't show them" $ withShellWhere outputCannotShowStyles $ \shell readWrittenLine -> do
-      writeLine shell Stdout styledText
-      readWrittenLine `shouldReturn` Just "Run wasp install"
+    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ do
+      outputIsNotATerminal `shouldMakeItWrite` plainText
+
+    it "drops the styles when the terminal is dumb" $ do
+      (\shell -> shell {isTerminalDumb = True}) `shouldMakeItWrite` plainText
+
+    it "drops the styles when colors are turned off" $ do
+      (\shell -> shell {isColorTurnedOff = True}) `shouldMakeItWrite` plainText
+
+    it "keeps the styles on CI" $ do
+      (\shell -> shell {isOnCi = True}) `shouldMakeItWrite` styledText
   where
+    change `shouldMakeItWrite` expectedText =
+      withShellWhere change $ \shell readWrittenLine -> do
+        writeLine shell Stdout styledText
+        readWrittenLine `shouldReturn` Just expectedText
+
     styledText = "Run " ++ styleCode "wasp install"
+    plainText = "Run wasp install"
 
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input is a terminal and someone is watching the output" $ do
+    it "gives one when the input and the output are terminals" $ do
       id `shouldGiveATerminal` True
 
-    it "gives none when the input isn't a terminal" $ do
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ do
       inputIsNotATerminal `shouldGiveATerminal` False
 
-    it "gives none when nobody is watching the output" $ do
-      outputIsNotWatched `shouldGiveATerminal` False
+    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ do
+      outputIsNotATerminal `shouldGiveATerminal` False
+
+    it "gives none on CI" $ do
+      (\shell -> shell {isOnCi = True}) `shouldGiveATerminal` False
   where
     change `shouldGiveATerminal` expected =
       withShellWhere change $ \shell _ -> isJust (getInteractiveTerminal shell Stdout) `shouldBe` expected
 
--- | Runs a test with a shell whose input is a terminal and whose output is
--- watched and can show styles, except for what the given function changes.
--- The test also gets a way to read the next line written to the output.
+-- | Runs a test with a shell that takes itself to be in a normal terminal,
+-- except for what the given function changes. The test also gets a way to
+-- read the next line written to the output.
 --
 -- The streams are really pipes. The shell only goes by what it is told here.
 withShellWhere :: (Shell -> Shell) -> (Shell -> IO (Maybe String) -> IO a) -> IO a
@@ -80,19 +96,24 @@ withShellWhere change test =
     withPipe $ \(writtenOutput, output) -> do
       hSetEncoding output utf8
       hSetEncoding writtenOutput utf8
-      let watchedOutput = Output {stream = Stream output (Just True), isWatched = True, canShowStyles = True}
       test
-        (change Shell {input = Stream input (Just True), output = watchedOutput, errorOutput = watchedOutput})
+        ( change
+            Shell
+              { input = Stream input (Just True),
+                output = Stream output (Just True),
+                errorOutput = Stream output (Just True),
+                isOnCi = False,
+                isTerminalDumb = False,
+                isColorTurnedOff = False
+              }
+        )
         (readLineOrGiveUp writtenOutput)
 
 inputIsNotATerminal :: Shell -> Shell
 inputIsNotATerminal shell = shell {input = (input shell) {isATerminal = Just False}}
 
-outputIsNotWatched :: Shell -> Shell
-outputIsNotWatched shell = shell {output = (output shell) {isWatched = False}}
-
-outputCannotShowStyles :: Shell -> Shell
-outputCannotShowStyles shell = shell {output = (output shell) {canShowStyles = False}}
+outputIsNotATerminal :: Shell -> Shell
+outputIsNotATerminal shell = shell {output = (output shell) {isATerminal = Just False}}
 
 -- | Runs a test with a shell and a way to read the next line that the shell
 -- wrote to its error output. Reading gives 'Nothing' if no line arrives within
