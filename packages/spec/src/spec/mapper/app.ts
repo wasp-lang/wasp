@@ -70,14 +70,10 @@ function mapMcpRateLimit(
   rateLimit: NonNullable<WaspSpec.Mcp["rateLimit"]>,
 ): AppSpec.McpRateLimit {
   if (rateLimit === false) {
-    return {
-      isEnabled: false,
-      maxRequests: undefined,
-      windowSeconds: undefined,
-    };
+    return { kind: "disabled" };
   }
   return {
-    isEnabled: true,
+    kind: "enabled",
     maxRequests: rateLimit.maxRequests,
     windowSeconds: rateLimit.windowSeconds,
   };

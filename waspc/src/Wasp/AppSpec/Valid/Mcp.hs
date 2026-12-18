@@ -199,8 +199,8 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
 validateRateLimit :: Mcp -> [ValidationError]
 validateRateLimit mcp =
   [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
-  | Just limit <- [Mcp.rateLimit mcp],
-    (field, Just value) <- [("maxRequests", Mcp.maxRequests limit), ("windowSeconds", Mcp.windowSeconds limit)],
+  | Just (Mcp.RateLimitEnabled maxReqs windowSecs) <- [Mcp.rateLimit mcp],
+    (field, Just value) <- [("maxRequests", maxReqs), ("windowSeconds", windowSecs)],
     value < 1
   ]
 

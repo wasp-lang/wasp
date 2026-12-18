@@ -30,8 +30,9 @@ export function createMcpEndpoint<User>(
   }
   const tools = [...builtins, ...runtime.tools.values()];
   // One HTTP request can carry a JSON-RPC batch of tool calls, so limit tool calls separately.
-  const toolCallLimiter =
-    runtime.rateLimit === false ? null : createRateLimiter(runtime.rateLimit);
+  const toolCallLimiter = runtime.rateLimit
+    ? createRateLimiter(runtime.rateLimit)
+    : null;
 
   function buildServer(principal: McpPrincipal): McpServer {
     const server = new McpServer(

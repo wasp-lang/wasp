@@ -1,22 +1,25 @@
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DeriveDataTypeable #-}
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
 
 -- | Where an operation is available, keyed by surface: the client (default)
 -- and MCP agents.
 module Wasp.AppSpec.Expose
   ( Expose (..),
     McpTool (..),
+    McpDestructive (..),
     isExposedToClient,
     getMcpTool,
     getMcpToolName,
     isDestructive,
+    getDescribe,
   )
 where
 
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
-import Data.Maybe (fromMaybe)
+import Data.Maybe (fromMaybe, isJust)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.App.Mcp (InsufficientScope)
 import Wasp.AppSpec.ExtImport (ExtImport)
@@ -27,6 +30,12 @@ data Expose = Expose
     mcp :: Maybe McpTool
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
+
+newtype McpDestructive = McpDestructive
+  { describe :: Maybe ExtImport
+  }
+  deriving stock (Show, Eq, Data, Generic)
+  deriving anyclass (FromJSON, ToJSON)
 
 data McpTool = McpTool
   { name :: Maybe String,
@@ -41,13 +50,15 @@ data McpTool = McpTool
     output :: Maybe ExtImport,
     idempotent :: Maybe Bool,
     openWorld :: Maybe Bool,
-    destructive :: Maybe Bool,
-    describe :: Maybe ExtImport
+    destructive :: Maybe McpDestructive
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
 isDestructive :: McpTool -> Bool
-isDestructive tool = tool.destructive == Just True
+isDestructive = isJust . (.destructive)
+
+getDescribe :: McpTool -> Maybe ExtImport
+getDescribe tool = tool.destructive >>= (.describe)
 
 isExposedToClient :: Maybe Expose -> Bool
 isExposedToClient = maybe True (fromMaybe True . client)

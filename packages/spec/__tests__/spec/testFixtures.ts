@@ -167,8 +167,7 @@ export function getMcpToolConfig(scope: ConfigScope): Config<WaspSpec.McpTool> {
       return {
         name: "list_tasks",
         title: "List tasks",
-        scope: "tasks:read",
-        insufficientScope: "hide",
+        scope: { name: "tasks:read", insufficientScope: "hide" },
         description: "Lists the user's tasks.",
         input: getRefObject("minimal", "named"),
         output: getRefObject("full", "named"),

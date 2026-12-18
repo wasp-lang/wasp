@@ -70,6 +70,10 @@ export type Expose = {
   mcp: Optional<McpTool>;
 };
 
+export type McpDestructive = {
+  describe: Optional<ExtImport>;
+};
+
 export type McpTool = {
   name: Optional<string>;
   title: Optional<string>;
@@ -80,8 +84,7 @@ export type McpTool = {
   output: Optional<ExtImport>;
   idempotent: Optional<boolean>;
   openWorld: Optional<boolean>;
-  destructive: Optional<boolean>;
-  describe: Optional<ExtImport>;
+  destructive: Optional<McpDestructive>;
 };
 
 export type Job = {
@@ -151,11 +154,13 @@ export type Mcp = {
 
 export type McpInsufficientScope = "stepUp" | "hide";
 
-export type McpRateLimit = {
-  isEnabled: boolean;
-  maxRequests: Optional<number>;
-  windowSeconds: Optional<number>;
-};
+export type McpRateLimit =
+  | { kind: "disabled" }
+  | {
+      kind: "enabled";
+      maxRequests: Optional<number>;
+      windowSeconds: Optional<number>;
+    };
 
 export type McpScope = {
   name: string;
