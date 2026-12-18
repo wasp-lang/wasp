@@ -151,18 +151,18 @@ withTerminalShell test =
                 Stderr -> writtenErrorOutput
             }
 
-  withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
-  withInteractiveTerminal test =
-    withTerminalShell $ \shell user ->
-      case getInteractiveTerminal shell Stdout of
-        Nothing -> expectationFailure "Expected to get an interactive terminal"
-        Just terminal -> test terminal user
+withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
+withInteractiveTerminal test =
+  withTerminalShell $ \shell user ->
+    case getInteractiveTerminal shell Stdout of
+      Nothing -> expectationFailure "Expected to get an interactive terminal"
+      Just terminal -> test terminal user
 
-  withNonTerminalInput :: Shell -> Shell
-  withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+withNonTerminalInput :: Shell -> Shell
+withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
 
-  withNonTerminalOutput :: Shell -> Shell
-  withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
+withNonTerminalOutput :: Shell -> Shell
+withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
 
 -- | Reading waits until a line arrives, so a line that never comes (e.g.
 -- because the shell didn't flush it) would make a test wait forever. This
