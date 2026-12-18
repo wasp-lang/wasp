@@ -1,7 +1,7 @@
 module Wasp.Cli.ShellTest where
 
 import Control.Exception (bracket)
-import Data.Maybe (isJust, isNothing)
+import Data.Maybe (isJust)
 import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
@@ -113,10 +113,10 @@ spec_getInteractiveTerminal = do
       aTerminal {isInputTerminal = Nothing} `shouldGiveNoTerminalFor` Stdout
   where
     surroundings `shouldGiveATerminalFor` outputStream =
-      withShellIn surroundings $ \shell _ -> getInteractiveTerminal shell outputStream `shouldSatisfy` isJust
+      withShellIn surroundings $ \shell _ -> isJust (getInteractiveTerminal shell outputStream) `shouldBe` True
 
     surroundings `shouldGiveNoTerminalFor` outputStream =
-      withShellIn surroundings $ \shell _ -> getInteractiveTerminal shell outputStream `shouldSatisfy` isNothing
+      withShellIn surroundings $ \shell _ -> isJust (getInteractiveTerminal shell outputStream) `shouldBe` False
 
 spec_interactiveTerminal :: Spec
 spec_interactiveTerminal = do
