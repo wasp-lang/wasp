@@ -8,8 +8,7 @@
 -- handles and from the functions that use them without naming them (e.g.
 -- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
 module Wasp.Cli.Shell
-  ( Shell (..),
-    Stream (..),
+  ( Shell,
     newStdShell,
     newShellWith,
     writeLine,

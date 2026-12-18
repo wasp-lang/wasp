@@ -42,6 +42,7 @@ module Wasp.Util
     checkExitSuccess,
     isOlderThanNHours,
     checkIfOnCi,
+    ciEnvVarNames,
     -- NOTE: Exported only for testing purposes
     checkIfEnvValueIsTruthy,
   )
@@ -328,22 +329,22 @@ isOlderThanNHours nHours time = do
 -- This function was inspired by https://github.com/watson/ci-info/blob/master/index.js .
 -- We also replicate this logic in our wasp installer script (installer.sh in get-wasp-sh repo).
 checkIfOnCi :: IO Bool
-checkIfOnCi =
-  any checkIfEnvValueIsTruthy
-    <$> mapM
-      ENV.lookupEnv
-      -- Keep in sync with the same list in:
-      -- - https://github.com/wasp-lang/get-wasp-sh/blob/master/installer.sh
-      [ "BUILD_ID", -- Jenkins, Codeship
-        "BUILD_NUMBER", -- Jenkins, TeamCity
-        "CI", -- Github actions, Travis CI, CircleCI, Cirrus CI, Gitlab CI, Appveyor, Codeship, dsari
-        "CI_APP_ID", -- Appflow
-        "CI_BUILD_ID", -- Appflow
-        "CI_BUILD_NUMBER", -- Appflow
-        "CI_NAME", -- Codeship and others
-        "CONTINUOUS_INTEGRATION", -- Travis CI, Cirrus CI
-        "RUN_ID" -- TaskCluster, dsari
-      ]
+checkIfOnCi = any checkIfEnvValueIsTruthy <$> mapM ENV.lookupEnv ciEnvVarNames
+
+-- Keep in sync with the same list in:
+-- - https://github.com/wasp-lang/get-wasp-sh/blob/master/installer.sh
+ciEnvVarNames :: [String]
+ciEnvVarNames =
+  [ "BUILD_ID", -- Jenkins, Codeship
+    "BUILD_NUMBER", -- Jenkins, TeamCity
+    "CI", -- Github actions, Travis CI, CircleCI, Cirrus CI, Gitlab CI, Appveyor, Codeship, dsari
+    "CI_APP_ID", -- Appflow
+    "CI_BUILD_ID", -- Appflow
+    "CI_BUILD_NUMBER", -- Appflow
+    "CI_NAME", -- Codeship and others
+    "CONTINUOUS_INTEGRATION", -- Travis CI, Cirrus CI
+    "RUN_ID" -- TaskCluster, dsari
+  ]
 
 checkIfEnvValueIsTruthy :: Maybe String -> Bool
 checkIfEnvValueIsTruthy Nothing = False

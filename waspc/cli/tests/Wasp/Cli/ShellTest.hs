@@ -1,12 +1,21 @@
 module Wasp.Cli.ShellTest where
 
+import Control.Concurrent.MVar (MVar, newMVar, withMVar)
 import Control.Exception (bracket)
 import Data.Maybe (isJust)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuffering, hSetEncoding, utf8)
-import System.Process (createPipe)
+import GHC.IO.BufferedIO qualified as BufferedIO
+import GHC.IO.Device qualified as Device
+import GHC.IO.FD qualified as FD
+import GHC.IO.Handle (mkFileHandle)
+import System.Environment (lookupEnv)
+import System.Environment.Blank (setEnv, unsetEnv)
+import System.IO (BufferMode (BlockBuffering), Handle, IOMode (..), hClose, hGetLine, hSetBuffering, hSetEncoding, nativeNewlineMode, utf8)
+import System.IO.Unsafe (unsafePerformIO)
+import System.Process (createPipe, createPipeFd)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell (Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell (Shell, getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Util (ciEnvVarNames)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -45,22 +54,25 @@ spec_writingStyledText :: Spec
 spec_writingStyledText = do
   describe "writing a styled text" $ do
     it "keeps the styles when the output is a terminal" $ do
-      id `shouldMakeItWrite` styledText
+      withShellOn ATerminal ATerminal [] `shouldWrite` styledText
 
     it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ do
-      withNonTerminalOutput `shouldMakeItWrite` plainText
+      withShellOn ATerminal NotATerminal [] `shouldWrite` plainText
 
-    it "drops the styles when the terminal is dumb" $ do
-      (\shell -> shell {isTerminalDumb = True}) `shouldMakeItWrite` plainText
+    it "drops the styles when TERM is dumb" $ do
+      withShellOn ATerminal ATerminal [("TERM", "dumb")] `shouldWrite` plainText
 
-    it "drops the styles when colors are turned off" $ do
-      (\shell -> shell {isColorTurnedOff = True}) `shouldMakeItWrite` plainText
+    it "drops the styles when NO_COLOR is set" $ do
+      withShellOn ATerminal ATerminal [("NO_COLOR", "1")] `shouldWrite` plainText
+
+    it "keeps the styles when NO_COLOR is empty" $ do
+      withShellOn ATerminal ATerminal [("NO_COLOR", "")] `shouldWrite` styledText
 
     it "keeps the styles on CI" $ do
-      (\shell -> shell {isOnCi = True}) `shouldMakeItWrite` styledText
+      withShellOn ATerminal ATerminal [("CI", "true")] `shouldWrite` styledText
   where
-    change `shouldMakeItWrite` expectedText =
-      withShellWhere change $ \shell readWrittenLine -> do
+    runWithShell `shouldWrite` expectedText =
+      runWithShell $ \shell readWrittenLine -> do
         writeLine shell Stdout styledText
         readWrittenLine `shouldReturn` Just expectedText
 
@@ -71,49 +83,97 @@ spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
     it "gives one when the input and the output are terminals" $ do
-      id `shouldGiveATerminal` True
+      withShellOn ATerminal ATerminal [] `shouldGiveATerminal` True
 
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ do
-      withNonTerminalInput `shouldGiveATerminal` False
+      withShellOn NotATerminal ATerminal [] `shouldGiveATerminal` False
 
     it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ do
-      withNonTerminalOutput `shouldGiveATerminal` False
+      withShellOn ATerminal NotATerminal [] `shouldGiveATerminal` False
 
     it "gives none on CI" $ do
-      (\shell -> shell {isOnCi = True}) `shouldGiveATerminal` False
+      withShellOn ATerminal ATerminal [("CI", "true")] `shouldGiveATerminal` False
   where
-    change `shouldGiveATerminal` expected =
-      withShellWhere change $ \shell _ -> isJust (getInteractiveTerminal shell Stdout) `shouldBe` expected
+    runWithShell `shouldGiveATerminal` expected =
+      runWithShell $ \shell _ -> isJust (getInteractiveTerminal shell Stdout) `shouldBe` expected
 
--- | Runs a test with a shell that takes itself to be in a normal terminal,
--- except for what the given function changes. The test also gets a way to
--- read the next line written to the output.
+data StreamKind = ATerminal | NotATerminal
+
+-- | Runs a test with a shell that is made the way Wasp makes its own, on an
+-- input and an output of the given kinds and with the given environment
+-- variables set. The test also gets a way to read the next line written to
+-- the output.
+withShellOn :: StreamKind -> StreamKind -> [(String, String)] -> (Shell -> IO (Maybe String) -> IO a) -> IO a
+withShellOn inputKind outputKind variables test =
+  withEnvironment variables $
+    withPipeOf inputKind NotATerminal $ \(input, _typedInput) ->
+      withPipeOf NotATerminal outputKind $ \(writtenOutput, output) ->
+        withPipe $ \(_writtenErrorOutput, errorOutput) -> do
+          shell <- newShellWith input output errorOutput
+          test shell (readLineOrGiveUp writtenOutput)
+
+-- | Runs the action with only the given variables set, out of those that the
+-- shell looks at. It puts back what was there before.
 --
--- The streams are really pipes. The shell only goes by what it is told here.
-withShellWhere :: (Shell -> Shell) -> (Shell -> IO (Maybe String) -> IO a) -> IO a
-withShellWhere change test =
-  withPipe $ \(input, _typedInput) ->
-    withPipe $ \(writtenOutput, output) -> do
-      hSetEncoding output utf8
-      hSetEncoding writtenOutput utf8
-      test
-        ( change
-            Shell
-              { input = Stream input (Just True),
-                output = Stream output (Just True),
-                errorOutput = Stream output (Just True),
-                isOnCi = False,
-                isTerminalDumb = False,
-                isColorTurnedOff = False
-              }
-        )
-        (readLineOrGiveUp writtenOutput)
+-- The environment belongs to the whole process, so these run one at a time.
+withEnvironment :: [(String, String)] -> IO a -> IO a
+withEnvironment variables action =
+  withMVar environmentLock $ \_ ->
+    bracket
+      (mapM (\name -> (name,) <$> lookupEnv name) namesTheShellLooksAt)
+      (mapM_ restore)
+      (const $ mapM_ unsetEnv namesTheShellLooksAt >> mapM_ (\(name, value) -> setEnv name value True) variables >> action)
+  where
+    namesTheShellLooksAt = ["TERM", "NO_COLOR"] ++ ciEnvVarNames
 
-withNonTerminalInput :: Shell -> Shell
-withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+    restore (name, Nothing) = unsetEnv name
+    restore (name, Just value) = setEnv name value True
 
-withNonTerminalOutput :: Shell -> Shell
-withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
+environmentLock :: MVar ()
+environmentLock = unsafePerformIO $ newMVar ()
+{-# NOINLINE environmentLock #-}
+
+-- | Like 'withPipe', with each end either an ordinary one or one that says it
+-- is a terminal.
+withPipeOf :: StreamKind -> StreamKind -> ((Handle, Handle) -> IO a) -> IO a
+withPipeOf readEndKind writeEndKind = bracket open closeBothEnds
+  where
+    open = do
+      (readFd, writeFd) <- createPipeFd
+      (,) <$> makeHandle readEndKind readFd ReadMode <*> makeHandle writeEndKind writeFd WriteMode
+
+    makeHandle kind fd mode = do
+      (device, _) <- FD.mkFD fd mode Nothing False False
+      case kind of
+        ATerminal -> mkFileHandle (FakeTerminal device) "<fake terminal>" mode (Just utf8) nativeNewlineMode
+        NotATerminal -> mkFileHandle device "<pipe>" mode (Just utf8) nativeNewlineMode
+
+    closeBothEnds (readEnd, writeEnd) = hClose writeEnd >> hClose readEnd
+
+-- | What is under a handle. This one is an ordinary file descriptor that
+-- answers yes when asked whether it is a terminal, which is the question that
+-- the shell asks ('hIsTerminalDevice'). Everything else goes to the file
+-- descriptor as it is.
+newtype FakeTerminal = FakeTerminal FD.FD
+
+instance Device.IODevice FakeTerminal where
+  isTerminal _ = return True
+  ready (FakeTerminal fd) = Device.ready fd
+  close (FakeTerminal fd) = Device.close fd
+  devType (FakeTerminal fd) = Device.devType fd
+
+instance Device.RawIO FakeTerminal where
+  read (FakeTerminal fd) = Device.read fd
+  readNonBlocking (FakeTerminal fd) = Device.readNonBlocking fd
+  write (FakeTerminal fd) = Device.write fd
+  writeNonBlocking (FakeTerminal fd) = Device.writeNonBlocking fd
+
+instance BufferedIO.BufferedIO FakeTerminal where
+  newBuffer (FakeTerminal fd) = BufferedIO.newBuffer fd
+  fillReadBuffer (FakeTerminal fd) = BufferedIO.fillReadBuffer fd
+  fillReadBuffer0 (FakeTerminal fd) = BufferedIO.fillReadBuffer0 fd
+  flushWriteBuffer (FakeTerminal fd) = BufferedIO.flushWriteBuffer fd
+  flushWriteBuffer0 (FakeTerminal fd) = BufferedIO.flushWriteBuffer0 fd
 
 -- | Runs a test with a shell and a way to read the next line that the shell
 -- wrote to its error output. Reading gives 'Nothing' if no line arrives within
