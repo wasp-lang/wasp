@@ -136,8 +136,8 @@ export interface TrackOptions {
 }
 
 enum DeclaredAction {
-  Copy,
-  Click,
+  Copy = "copy",
+  Click = "click",
 }
 
 // What the markup may declare for an event: the action that sends it, and the
