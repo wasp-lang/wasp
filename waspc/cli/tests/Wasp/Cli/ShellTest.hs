@@ -14,7 +14,7 @@ spec_writeLine = do
     writeLine shell Stderr "Hello"
     readWrittenLine `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the global buffering setting" $ withShell $ \shell readWrittenLine -> do
+  it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr "First"
     readWrittenLine `shouldReturn` Just "First"
     writeLine shell Stderr "Second"
@@ -49,10 +49,11 @@ withShell test =
     withPipe $ \(writtenErrorOutput, errorOutput) -> do
       hSetEncoding errorOutput utf8
       hSetEncoding writtenErrorOutput utf8
-      -- With block buffering, a short text stays in memory until someone
-      -- flushes it. So a line reaches the reader only if the shell flushed
-      -- it, which is how the tests can tell. We use the error output for
-      -- this because the shell sets its own buffering on the other one.
+      -- A pipe is block-buffered by default. We set it anyway, because the
+      -- tests rely on it: with block buffering, a short text stays in memory
+      -- until someone flushes it, so a line reaches the reader only if the
+      -- shell flushed it. We use the error output for this because the shell
+      -- sets its own buffering on the other one.
       hSetBuffering errorOutput (BlockBuffering Nothing)
       shell <- newShellWith _input _output errorOutput
       test shell (readLineWithinASecond writtenErrorOutput)
