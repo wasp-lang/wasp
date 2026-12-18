@@ -1,4 +1,5 @@
 import Link from "@docusaurus/Link";
+import type { BlogPostFrontMatter } from "@docusaurus/plugin-content-blog";
 import { useLocation } from "@docusaurus/router";
 import BlogPostItem from "@theme/BlogPostItem";
 import type { Props } from "@theme/BlogPostItems";
@@ -19,9 +20,16 @@ const LIST_PAGE_HEADINGS: Record<string, string | undefined> = {
 const getReadingTimeStatement = (readingTimeFloat: number | undefined) =>
   readingTimeFloat !== undefined && Math.ceil(readingTimeFloat) + " min read";
 
-const getFeaturedItem = (items) =>
-  items.find((item) => item.content.frontMatter.can_be_featured !== false) ??
-  items[0];
+// Our own front matter field, so the Docusaurus types don't know about it.
+type FeaturableFrontMatter = BlogPostFrontMatter & {
+  can_be_featured?: boolean;
+};
+
+const canBeFeatured = (frontMatter: FeaturableFrontMatter) =>
+  frontMatter.can_be_featured !== false;
+
+const getFeaturedItem = (items: Props["items"]) =>
+  items.find((item) => canBeFeatured(item.content.frontMatter)) ?? items[0];
 
 export default function BlogPostItems({
   items,
