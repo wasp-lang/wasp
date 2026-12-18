@@ -70,7 +70,7 @@ function assertHasOnlySupportedMeta(
   );
   if (unsupportedMetaNames.length > 0) {
     throw new Error(
-      `An \`${META_FLAG}\` code block can only have a \`${TITLE_META}\` as other meta, found: ${unsupportedMetaNames.join(", ")}`,
+      `Unsupported meta flag found: ${unsupportedMetaNames.join(", ")}`,
     );
   }
 }

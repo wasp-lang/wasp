@@ -79,9 +79,7 @@ describe("autoCliCodePlugin", () => {
   it("rejects meta other than the title next to the auto-cli flag", async () => {
     await expect(
       transform(shellCodeBlock("auto-cli showLineNumbers {1}", "wasp dev")),
-    ).rejects.toThrow(
-      "An `auto-cli` code block can only have a `title` as other meta, found: showLineNumbers, {1}",
-    );
+    ).rejects.toThrow("Unsupported meta flag found: showLineNumbers, {1}");
   });
 });
 

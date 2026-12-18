@@ -179,9 +179,7 @@ wasp dev
 ```
 ````
 
-The block can have a `title`, but no other meta attribute.
-
-Inside a sentence, use `<InlineWaspCommand command="wasp dev" />`.
+Inside a sentence, use `<InlineWaspCommand command="wasp dev" />` or `<InlinePackageManagerCommand command="npm install" />`.
 
 Use plain inline code when the command has to stay exactly as you wrote it.
 
