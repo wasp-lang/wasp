@@ -27,7 +27,7 @@ import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Util (checkIfOnCi)
@@ -94,10 +94,7 @@ getSurroundings isInputKnownAsTerminal isOutputKnownAsTerminal = do
       }
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
-writeLine shell outputStream = hPutStrLn output.handle . dropStylesThatAreNotShown
-  where
-    dropStylesThatAreNotShown = if output.capabilities.canStyleOutput then id else TextStyle.stripStyles
-    output = getOutput shell outputStream
+writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
@@ -126,7 +123,7 @@ getInteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
-displayLine (InteractiveTerminal shell outputStream) line = write shell outputStream . T.pack $ line <> "\n"
+displayLine (InteractiveTerminal shell outputStream) = writeLine shell outputStream
 
 -- | Shows the text and reads the answer that the person types after it, on the
 -- same line.
