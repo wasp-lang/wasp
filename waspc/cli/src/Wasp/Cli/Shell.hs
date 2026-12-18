@@ -1,5 +1,3 @@
-{-# LANGUAGE DuplicateRecordFields #-}
-
 -- | The only module that works with stdout, stdin and stderr. Everything Wasp
 -- writes to them or reads from them goes through here.
 --
@@ -30,21 +28,15 @@ import System.IO.Error (isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
-  { input :: Input,
-    output :: Output,
-    errorOutput :: Output
+  { input :: Stream,
+    output :: Stream,
+    errorOutput :: Stream
   }
 
-data Input = Input
+data Stream = Stream
   { handle :: Handle,
     -- | Checked once, when the shell is created. 'Nothing' means that the
     -- check failed. Whoever asks decides what that means for them.
-    isATerminal :: Maybe Bool
-  }
-
-data Output = Output
-  { handle :: Handle,
-    -- | Checked once and with the same meaning as for the 'Input'.
     isATerminal :: Maybe Bool
   }
 
@@ -59,11 +51,14 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  input <- Input inputHandle <$> checkIfTerminal inputHandle
-  output <- Output outputHandle <$> checkIfTerminal outputHandle
-  errorOutput <- Output errorOutputHandle <$> checkIfTerminal errorOutputHandle
+  input <- makeStream inputHandle
+  output <- makeStream outputHandle
+  errorOutput <- makeStream errorOutputHandle
   return Shell {input, output, errorOutput}
   where
+    makeStream :: Handle -> IO Stream
+    makeStream handle = Stream handle <$> checkIfTerminal handle
+
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
@@ -79,7 +74,7 @@ write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
 isTerminal :: Shell -> OutputStream -> Maybe Bool
 isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
 
-getOutput :: Shell -> OutputStream -> Output
+getOutput :: Shell -> OutputStream -> Stream
 getOutput shell Stdout = shell.output
 getOutput shell Stderr = shell.errorOutput
 
