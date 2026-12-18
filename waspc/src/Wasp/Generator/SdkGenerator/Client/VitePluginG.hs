@@ -1,10 +1,7 @@
 module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin) where
 
 import Data.Aeson (object, (.=))
-import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.Maybe (fromJust)
-import Data.Text.Lazy qualified as TL
-import Data.Text.Lazy.Encoding qualified as TLE
 import StrongPath (relfile, (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
@@ -26,14 +23,15 @@ import Wasp.Project.Common
   )
 import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
+import Wasp.Util.Aeson (encodePrettyToText)
 
 -- | The Vite plugin itself is static code in the \@wasp/lib-client package.
--- Here we generate what it gets from the app: its config and the virtual files.
+-- Here we generate its config and the virtual files, which depend on the app.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
   sequence
     [ genViteIndex,
-      genGeneratedViteConfig spec
+      genConfigJson spec
     ]
     <++> genVirtualFiles spec
 
@@ -42,19 +40,19 @@ genViteIndex = return $ C.mkTmplFd tmplPath
   where
     tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
 
--- | Keep in sync with the @GeneratedViteConfig@ type in \@wasp/lib-client.
-genGeneratedViteConfig :: AppSpec -> Generator FileDraft
-genGeneratedViteConfig spec =
+-- | Keep in sync with the @GeneratedPluginConfig@ type in \@wasp/lib-client.
+genConfigJson :: AppSpec -> Generator FileDraft
+genConfigJson spec =
   return $
     createTextFileDraft
       (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|config.json|])
-      (TL.toStrict $ TLE.decodeUtf8 $ AesonPretty.encodePretty generatedViteConfig)
+      (encodePrettyToText generatedPluginConfig <> "\n")
   where
-    generatedViteConfig =
+    generatedPluginConfig =
       object
         [ "baseDir" .= SP.fromAbsDirP (WebApp.getBaseDir spec),
-          "clientBuildDir" .= SP.fromRelDir viteBuildDirPath,
           "clientPortEnvVarName" .= WebApp.clientPortEnvVarName,
+          "clientBuildDir" .= SP.fromRelDir viteBuildDirPath,
           "clientEnvFileName" .= SP.fromRelFile dotEnvClient,
           "clientEnvSchemaValidationModulePath" .= clientEnvSchemaValidationModulePath,
           "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,

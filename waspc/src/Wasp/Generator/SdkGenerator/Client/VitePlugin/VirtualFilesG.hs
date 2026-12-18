@@ -4,7 +4,7 @@ module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFilesG
 where
 
 import Data.Aeson (Value, object, (.=))
-import StrongPath (relfile, (</>))
+import StrongPath ((</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
@@ -13,7 +13,7 @@ import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (extImportToRelativeSrcImportFromViteExecution, jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (routesEntryPointPath, spaFallbackFile, virtualFilesFilesDirInViteDir)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointFile, routesEntryPointPath, spaFallbackFile, ssrEntryPointFile, virtualFilesFilesDirInViteDir)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFiles.VirtualRoutesG (genVirtualRoutesTsx)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
@@ -34,7 +34,7 @@ genVirtualClientEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> [relfile|client-entry.tsx|]
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> clientEntryPointFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
@@ -48,7 +48,7 @@ genVirtualSsrEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> [relfile|ssr-entry.tsx|]
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> ssrEntryPointFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,

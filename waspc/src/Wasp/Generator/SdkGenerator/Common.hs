@@ -79,7 +79,7 @@ viteDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) (Dir ViteDir)
 viteDirInSdkTemplatesDir = [reldir|client/vite|]
 
 viteDirInSdkRootDir :: Path' (Rel SdkRootDir) (Dir ViteDir)
-viteDirInSdkRootDir = [reldir|client/vite|]
+viteDirInSdkRootDir = SP.castRel viteDirInSdkTemplatesDir
 
 sdkPackageName :: String
 sdkPackageName = "wasp"

@@ -1,4 +1,4 @@
-export type { GeneratedViteConfig } from "./generatedViteConfig.js";
+export type { GeneratedPluginConfig } from "./generatedPluginConfig.js";
 export {
   makeWaspPlugin,
   type GeneratedPluginInput,
