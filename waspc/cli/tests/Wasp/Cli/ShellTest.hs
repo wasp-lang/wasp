@@ -49,11 +49,15 @@ withShell test =
     withPipe $ \(writtenErrorOutput, errorOutput) -> do
       hSetEncoding errorOutput utf8
       hSetEncoding writtenErrorOutput utf8
-      -- A pipe is block-buffered by default. We set it anyway, because the
-      -- tests rely on it: with block buffering, a short text stays in memory
-      -- until someone flushes it, so a line reaches the reader only if the
-      -- shell flushed it. We use the error output for this because the shell
-      -- sets its own buffering on the other one.
+      -- The tests check that the shell flushes what it writes, and only block
+      -- buffering shows that: a short text then stays in memory until it's
+      -- flushed, so a line the shell didn't flush never reaches the reader.
+      -- With any other buffering the line would arrive anyway, and the tests
+      -- would pass even if the shell never flushed.
+      --
+      -- A pipe is block-buffered by default. We set it anyway so that the
+      -- tests don't hang on a default. We use the error output because the
+      -- shell sets its own buffering on the other one.
       hSetBuffering errorOutput (BlockBuffering Nothing)
       shell <- newShellWith _input _output errorOutput
       test shell (readLineWithinASecond writtenErrorOutput)
