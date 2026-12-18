@@ -45,7 +45,7 @@ spec_writeLine = do
 withShell :: (Shell -> IO (Maybe String) -> IO a) -> IO a
 withShell test =
   -- A shell needs an input and an output too. The tests don't use them.
-  withPipe $ \(unusedInput, unusedOutput) ->
+  withPipe $ \(_input, _output) ->
     withPipe $ \(writtenErrorOutput, errorOutput) -> do
       hSetEncoding errorOutput utf8
       hSetEncoding writtenErrorOutput utf8
@@ -54,7 +54,7 @@ withShell test =
       -- it, which is how the tests can tell. We use the error output for
       -- this because the shell sets its own buffering on the other one.
       hSetBuffering errorOutput (BlockBuffering Nothing)
-      shell <- newShellWith unusedInput unusedOutput errorOutput
+      shell <- newShellWith _input _output errorOutput
       test shell (readLineWithinASecond writtenErrorOutput)
 
 readLineWithinASecond :: Handle -> IO (Maybe String)
