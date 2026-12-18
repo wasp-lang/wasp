@@ -1,3 +1,5 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 -- | The only module that works with stdout, stdin and stderr. Everything Wasp
 -- writes to them or reads from them goes through here.
 --
@@ -29,26 +31,34 @@ import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
+import Wasp.Cli.Shell.Capabilities (Surroundings (..), doesOutputShowStyles, isOutputWatched)
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
 data Shell = Shell
-  { input :: Handle,
+  { input :: Input,
     output :: Output,
     errorOutput :: Output
   }
 
--- | One of the two places a shell writes to, with what the shell found out
--- about it when it was created.
+-- | The place a shell reads from.
+data Input = Input
+  { handle :: Handle,
+    -- | Checked once, when the shell is created. 'Nothing' means that the
+    -- check failed. Whoever asks decides what that means for them.
+    isATerminal :: Maybe Bool
+  }
+
+-- | One of the two places a shell writes to.
 data Output = Output
   { handle :: Handle,
-    -- | 'Nothing' means that the check failed. Whoever asks decides what that
-    -- means for them.
+    -- | Checked once and with the same meaning as for the 'Input'.
     isATerminal :: Maybe Bool,
-    -- | Decided from the check above, the input and the environment.
-    capabilities :: Capabilities
+    -- | Whether a person sees what is written to it, as it's written.
+    isWatched :: Bool,
+    -- | Whether it shows text styles (e.g. colours).
+    showsStyles :: Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -62,31 +72,36 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  isInputTerminal <- checkIfTerminal inputHandle
-  output <- makeOutput isInputTerminal outputHandle
-  errorOutput <- makeOutput isInputTerminal errorOutputHandle
-  return Shell {input = inputHandle, output, errorOutput}
+  input <- Input inputHandle <$> checkIfTerminal inputHandle
+  output <- makeOutput outputHandle
+  errorOutput <- makeOutput errorOutputHandle
+  return Shell {input, output, errorOutput}
   where
-    makeOutput :: Maybe Bool -> Handle -> IO Output
-    makeOutput isInputTerminal handle = do
+    makeOutput :: Handle -> IO Output
+    makeOutput handle = do
       isATerminal <- checkIfTerminal handle
-      capabilities <- decideCapabilities <$> getSurroundings isInputTerminal isATerminal
-      return Output {handle, isATerminal, capabilities}
+      surroundings <- getSurroundings isATerminal
+      return
+        Output
+          { handle,
+            isATerminal,
+            isWatched = isOutputWatched surroundings,
+            showsStyles = doesOutputShowStyles surroundings
+          }
 
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 -- | This is the only place that looks at where Wasp runs to decide how to talk
 -- to the user.
-getSurroundings :: Maybe Bool -> Maybe Bool -> IO Surroundings
-getSurroundings isInputKnownAsTerminal isOutputKnownAsTerminal = do
+getSurroundings :: Maybe Bool -> IO Surroundings
+getSurroundings isOutputKnownAsTerminal = do
   isOnCi <- checkIfOnCi
   terminalType <- lookupEnv "TERM"
   noColor <- lookupEnv "NO_COLOR"
   return
     Surroundings
-      { -- When a check failed, we don't count on there being a terminal.
-        isInputTerminal = isInputKnownAsTerminal == Just True,
+      { -- When the check failed, we don't count on there being a terminal.
         isOutputTerminal = isOutputKnownAsTerminal == Just True,
         isOnCi,
         terminalType,
@@ -100,7 +115,7 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr output.handle (dropStylesThatAreNotShown text) >> hFlush output.handle
   where
-    dropStylesThatAreNotShown = if output.capabilities.canStyleOutput then id else T.pack . TextStyle.stripStyles . T.unpack
+    dropStylesThatAreNotShown = if output.showsStyles then id else T.pack . TextStyle.stripStyles . T.unpack
     output = getOutput shell outputStream
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
@@ -119,7 +134,8 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  | (getOutput shell outputStream).capabilities.canPrompt = Just $ InteractiveTerminal shell outputStream
+  -- A question written into a file or a CI log is a question nobody sees.
+  | shell.input.isATerminal == Just True && (getOutput shell outputStream).isWatched = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
@@ -141,6 +157,6 @@ instance E.Exception PromptInputEnded
 
 readLine :: Shell -> IO String
 readLine shell =
-  hGetLine shell.input `E.catch` \(e :: IOError) -> do
+  hGetLine shell.input.handle `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e

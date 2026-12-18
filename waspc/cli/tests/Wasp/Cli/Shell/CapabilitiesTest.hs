@@ -1,43 +1,48 @@
 module Wasp.Cli.Shell.CapabilitiesTest where
 
 import Test.Hspec
-import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
+import Wasp.Cli.Shell.Capabilities (Surroundings (..), doesOutputShowStyles, isOutputWatched)
 
-spec_decideCapabilities :: Spec
-spec_decideCapabilities = do
-  it "styles the output and prompts in a normal terminal" $ do
-    decideCapabilities normalTerminal
-      `shouldBe` Capabilities {canStyleOutput = True, canPrompt = True}
+spec_isOutputWatched :: Spec
+spec_isOutputWatched = do
+  it "is watched in a normal terminal" $ do
+    isOutputWatched normalTerminal `shouldBe` True
 
-  it "doesn't style the output or prompt when the output goes to a file (`wasp start > log.txt`)" $ do
-    decideCapabilities normalTerminal {isOutputTerminal = False}
-      `shouldBe` Capabilities {canStyleOutput = False, canPrompt = False}
+  it "is not watched when the output goes to a file (`wasp start > log.txt`)" $ do
+    isOutputWatched normalTerminal {isOutputTerminal = False} `shouldBe` False
 
-  it "styles the output but doesn't prompt when the input is piped in (`echo y | wasp uninstall`)" $ do
-    decideCapabilities normalTerminal {isInputTerminal = False}
-      `shouldBe` Capabilities {canStyleOutput = True, canPrompt = False}
+  it "is not watched on CI, even in a terminal" $ do
+    isOutputWatched normalTerminal {isOnCi = True} `shouldBe` False
 
-  it "prompts but doesn't style the output in a dumb terminal" $ do
-    decideCapabilities normalTerminal {terminalType = Just "dumb"}
-      `shouldBe` Capabilities {canStyleOutput = False, canPrompt = True}
+  it "is watched in a dumb terminal and when NO_COLOR is set" $ do
+    isOutputWatched normalTerminal {terminalType = Just "dumb"} `shouldBe` True
+    isOutputWatched normalTerminal {noColor = Just "1"} `shouldBe` True
 
-  it "prompts but doesn't style the output when NO_COLOR is set" $ do
-    decideCapabilities normalTerminal {noColor = Just "1"}
-      `shouldBe` Capabilities {canStyleOutput = False, canPrompt = True}
+spec_doesOutputShowStyles :: Spec
+spec_doesOutputShowStyles = do
+  it "shows styles in a normal terminal" $ do
+    doesOutputShowStyles normalTerminal `shouldBe` True
+
+  it "doesn't show styles when the output goes to a file (`wasp start > log.txt`)" $ do
+    doesOutputShowStyles normalTerminal {isOutputTerminal = False} `shouldBe` False
+
+  it "doesn't show styles on CI, even in a terminal" $ do
+    doesOutputShowStyles normalTerminal {isOnCi = True} `shouldBe` False
+
+  it "doesn't show styles in a dumb terminal" $ do
+    doesOutputShowStyles normalTerminal {terminalType = Just "dumb"} `shouldBe` False
+
+  it "doesn't show styles when NO_COLOR is set" $ do
+    doesOutputShowStyles normalTerminal {noColor = Just "1"} `shouldBe` False
 
   it "ignores an empty NO_COLOR" $ do
-    decideCapabilities normalTerminal {noColor = Just ""}
-      `shouldBe` Capabilities {canStyleOutput = True, canPrompt = True}
+    doesOutputShowStyles normalTerminal {noColor = Just ""} `shouldBe` True
 
-  it "doesn't style the output or prompt on CI, even in a terminal" $ do
-    decideCapabilities normalTerminal {isOnCi = True}
-      `shouldBe` Capabilities {canStyleOutput = False, canPrompt = False}
-  where
-    normalTerminal =
-      Surroundings
-        { isInputTerminal = True,
-          isOutputTerminal = True,
-          isOnCi = False,
-          terminalType = Just "xterm-256color",
-          noColor = Nothing
-        }
+normalTerminal :: Surroundings
+normalTerminal =
+  Surroundings
+    { isOutputTerminal = True,
+      isOnCi = False,
+      terminalType = Just "xterm-256color",
+      noColor = Nothing
+    }
