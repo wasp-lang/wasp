@@ -5,16 +5,17 @@ import { assertNonEmptyCode } from "./command";
 /** Shows package manager commands as a code block. */
 export default function PackageManagerCommandBlock({
   code,
-  title,
+  metastring,
 }: {
   /** The commands as you'd run them with npm, e.g. `npm install`. */
   code: string;
-  title?: string;
+  /** The code block meta, e.g. `title="redeploy.sh" showLineNumbers`. */
+  metastring?: string;
 }): ReactNode {
   assertNonEmptyCode(code);
 
   return (
-    <CodeBlock language="shell" title={title}>
+    <CodeBlock language="shell" metastring={metastring}>
       {code.trim()}
     </CodeBlock>
   );

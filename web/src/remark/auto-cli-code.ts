@@ -14,7 +14,7 @@ Output:
 
     <WaspCommandBlock code={"npm install\nwasp dev"} />
 
-The block can have a `title`, which the component gets as its `title`.
+The component gets the rest of the meta as its `metastring`, e.g. a `title`.
 */
 
 import type * as md from "mdast";
@@ -24,11 +24,11 @@ import { visit } from "unist-util-visit";
 import { containsWaspCommand } from "../components/Commands/command";
 import {
   assertCodeBlockIsInLanguage,
+  codeBlockMetaStringFromMap,
   codeBlockMetaStringToMap,
 } from "./util/code-blocks";
 
 const META_FLAG = "auto-cli";
-const TITLE_META = "title";
 const SUPPORTED_LANGS = ["shell"] as const;
 
 const autoCliCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
@@ -38,12 +38,10 @@ const autoCliCodePlugin: Plugin<[], md.Root> = () => (tree, file) => {
     }
     try {
       assertCodeBlockIsInLanguage(node, SUPPORTED_LANGS);
-      const meta = codeBlockMetaStringToMap(node.meta ?? "");
-      assertHasOnlySupportedMeta(meta);
       parent.children.splice(
         index,
         1,
-        createCommandBlockNode(node.value, meta.get(TITLE_META)),
+        createCommandBlockNode(node.value, getMetaWithoutAutoCliFlag(node)),
       );
     } catch (error) {
       file.fail(
@@ -60,24 +58,15 @@ function hasAutoCliFlag(node: md.Code): boolean {
   return codeBlockMetaStringToMap(node.meta ?? "").has(META_FLAG);
 }
 
-// The command block components show only the code and its title, so any other
-// meta would be dropped without a trace.
-function assertHasOnlySupportedMeta(
-  meta: Map<string, string | undefined>,
-): void {
-  const unsupportedMetaNames = [...meta.keys()].filter(
-    (metaName) => metaName !== META_FLAG && metaName !== TITLE_META,
-  );
-  if (unsupportedMetaNames.length > 0) {
-    throw new Error(
-      `Unsupported meta flag found: ${unsupportedMetaNames.join(", ")}`,
-    );
-  }
+function getMetaWithoutAutoCliFlag(node: md.Code): string {
+  const meta = codeBlockMetaStringToMap(node.meta ?? "");
+  meta.delete(META_FLAG);
+  return codeBlockMetaStringFromMap(meta);
 }
 
 function createCommandBlockNode(
   code: string,
-  title: string | undefined,
+  metastring: string,
 ): MdxJsxFlowElement {
   const componentName = containsWaspCommand(code)
     ? "WaspCommandBlock"
@@ -88,9 +77,15 @@ function createCommandBlockNode(
     name: componentName,
     attributes: [
       { type: "mdxJsxAttribute", name: "code", value: code },
-      ...(title === undefined
-        ? []
-        : [{ type: "mdxJsxAttribute" as const, name: "title", value: title }]),
+      ...(metastring
+        ? [
+            {
+              type: "mdxJsxAttribute" as const,
+              name: "metastring",
+              value: metastring,
+            },
+          ]
+        : []),
     ],
     children: [],
   };
