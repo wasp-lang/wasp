@@ -26,8 +26,8 @@ spec_writeLine = do
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
-    -- decode that byte, so it keeps it as this stand-in character, and the
-    -- stand-in can't be encoded as UTF-8.
+    -- decode that byte, so it represents it as \xDCE9, a stand-in character
+    -- that can't be encoded as UTF-8.
     undecodableByteStandIn = '\xDCE9'
 
     -- The character that stands for something that couldn't be shown (�).
