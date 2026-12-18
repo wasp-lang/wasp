@@ -125,7 +125,7 @@ export default function BlogPostItems({
                   loading="lazy"
                   src={coverImgSrc}
                   alt=""
-                  className={`mb-6 h-64 rounded-xl object-cover md:-mx-6 md:-mt-6 md:max-w-none`}
+                  className={`mb-6 aspect-[auto_16/9] h-auto w-full rounded-xl object-cover md:-mx-6 md:-mt-6 md:aspect-auto md:h-64 md:w-auto md:max-w-none`}
                 />
 
                 {/* Written by + time to read */}
