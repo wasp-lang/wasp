@@ -13,6 +13,8 @@ module Wasp.Cli.Shell
   ( Shell,
     newStdShell,
     newShellWith,
+    Surroundings (..),
+    makeShell,
     writeLine,
     write,
     isTerminal,
@@ -28,9 +30,10 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
+import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Surroundings (canOutputShowStyles, getSurroundings, isOutputWatched)
+import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
@@ -69,25 +72,63 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  input <- Input inputHandle <$> checkIfTerminal inputHandle
-  output <- makeOutput outputHandle
-  errorOutput <- makeOutput errorOutputHandle
-  return Shell {input, output, errorOutput}
-  where
-    makeOutput :: Handle -> IO Output
-    makeOutput handle = do
-      isATerminal <- checkIfTerminal handle
-      surroundings <- getSurroundings isATerminal
-      return
-        Output
-          { handle,
-            isATerminal,
-            isWatched = isOutputWatched surroundings,
-            canShowStyles = canOutputShowStyles surroundings
-          }
+  surroundings <- getSurroundings inputHandle outputHandle errorOutputHandle
+  return $ makeShell surroundings inputHandle outputHandle errorOutputHandle
 
+-- | What a shell runs in. Everything that it decides depends on this.
+data Surroundings = Surroundings
+  { -- | Whether each of the three streams is a terminal. 'Nothing' means
+    -- that the check failed.
+    isInputTerminal :: Maybe Bool,
+    isOutputTerminal :: Maybe Bool,
+    isErrorOutputTerminal :: Maybe Bool,
+    isOnCi :: Bool,
+    -- | The value of the @TERM@ environment variable.
+    terminalType :: Maybe String,
+    -- | The value of the @NO_COLOR@ environment variable.
+    noColor :: Maybe String
+  }
+
+-- | This is the only place that looks at where Wasp runs to decide how to talk
+-- to the user.
+getSurroundings :: Handle -> Handle -> Handle -> IO Surroundings
+getSurroundings inputHandle outputHandle errorOutputHandle = do
+  isInputTerminal <- checkIfTerminal inputHandle
+  isOutputTerminal <- checkIfTerminal outputHandle
+  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
+  isOnCi <- checkIfOnCi
+  terminalType <- lookupEnv "TERM"
+  noColor <- lookupEnv "NO_COLOR"
+  return Surroundings {isInputTerminal, isOutputTerminal, isErrorOutputTerminal, isOnCi, terminalType, noColor}
+  where
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
+
+-- | Makes a shell that behaves as its surroundings call for. 'newShellWith'
+-- finds the surroundings out. The tests make them up.
+makeShell :: Surroundings -> Handle -> Handle -> Handle -> Shell
+makeShell surroundings inputHandle outputHandle errorOutputHandle =
+  Shell
+    { input = Input {handle = inputHandle, isATerminal = surroundings.isInputTerminal},
+      output = makeOutput outputHandle surroundings.isOutputTerminal,
+      errorOutput = makeOutput errorOutputHandle surroundings.isErrorOutputTerminal
+    }
+  where
+    makeOutput :: Handle -> Maybe Bool -> Output
+    makeOutput handle isATerminal =
+      Output
+        { handle,
+          isATerminal,
+          isWatched = isKnownAsTerminal && not surroundings.isOnCi,
+          canShowStyles = isKnownAsTerminal && not isTerminalDumb && not isColorTurnedOff
+        }
+      where
+        -- When the check failed, we don't count on there being a terminal.
+        isKnownAsTerminal = isATerminal == Just True
+
+    isTerminalDumb = surroundings.terminalType == Just "dumb"
+    -- https://no-color.org/: turned off when present and not an empty string.
+    isColorTurnedOff = maybe False (not . null) surroundings.noColor
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
