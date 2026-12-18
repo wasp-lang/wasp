@@ -200,7 +200,7 @@ validateRateLimit :: Mcp -> [ValidationError]
 validateRateLimit mcp =
   [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
   | Just limit <- [Mcp.rateLimit mcp],
-    (field, Just value) <- [("windowMs", Mcp.windowMs limit), ("max", Mcp.max limit)],
+    (field, Just value) <- [("maxRequests", Mcp.maxRequests limit), ("windowSeconds", Mcp.windowSeconds limit)],
     value < 1
   ]
 

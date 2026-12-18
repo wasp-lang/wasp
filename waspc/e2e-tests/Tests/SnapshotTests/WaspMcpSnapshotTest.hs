@@ -86,7 +86,7 @@ waspMcpSnapshotTest =
             },
             // Clients start read-only and ask for tasks:write when they need it.
             initialScopes: ["tasks:read"],
-            rateLimit: { max: 50 },
+            rateLimit: { maxRequests: 50 },
           },
           spec: [
             route("RootRoute", "/", page(MainPage)),

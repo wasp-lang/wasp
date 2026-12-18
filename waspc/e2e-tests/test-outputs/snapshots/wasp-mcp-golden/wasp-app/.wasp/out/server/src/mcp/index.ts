@@ -100,7 +100,7 @@ export const mcp = createWaspMcp<AuthUser>({
       "/confirm" + '?action=' + encodeURIComponent(actionId),
   },
   store: createMcpStore(),
-  rateLimit: {"max":50},
+  rateLimit: {"maxRequests":50},
   getUser: getUserByAuthId,
   describeUser,
   secret: env.MCP_SECRET,
