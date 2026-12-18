@@ -179,6 +179,8 @@ wasp dev
 ```
 ````
 
+The block can have a `title`, but no other meta attribute.
+
 Inside a sentence, use `<InlineWaspCommand command="wasp dev" />`.
 
 Use plain inline code when the command has to stay exactly as you wrote it.

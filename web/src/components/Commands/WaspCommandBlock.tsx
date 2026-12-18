@@ -5,12 +5,14 @@ import PackageManagerCommandBlock from "./PackageManagerCommandBlock";
 /** Shows Wasp commands as a code block. */
 export default function WaspCommandBlock({
   code,
+  title,
 }: {
   /** The commands as you'd run them with the global Wasp CLI, e.g. `wasp dev`. */
   code: string;
+  title?: string;
 }): ReactNode {
   assertContainsWaspCommand(code);
 
   // The code can have package manager lines too, e.g. `npm install`.
-  return <PackageManagerCommandBlock code={code} />;
+  return <PackageManagerCommandBlock code={code} title={title} />;
 }
