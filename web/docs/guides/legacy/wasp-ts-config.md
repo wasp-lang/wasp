@@ -329,7 +329,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
     }
     ```
 
-4.  Run `wasp install`.
+4.  Run <InlineWaspCommand command="wasp install" />.
 
 5.  Rewrite `main.wasp.ts`:
 
@@ -369,7 +369,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
     While previously we accepted any `*.wasp.ts` file name, with the Wasp Spec the entry file must be named `main.wasp.ts`. You can still split the rest of your config across other `*.wasp.ts` files.
     :::
 
-6.  Run your app with `wasp dev`. If everything is correct, your app should behave exactly as before.
+6.  Run your app with <InlineWaspCommand command="wasp dev" />. If everything is correct, your app should behave exactly as before.
 
 :::note
 At some points, when the Spec needs to be regenerated, Wasp will tell you to run `wasp install` before being able to start the app. Usually, this might happen when upgrading Wasp versions, running `wasp clean`, or removing the `node_modules` folder.

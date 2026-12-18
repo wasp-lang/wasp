@@ -70,7 +70,7 @@ Wasp provides helpers for testing your client code with Vitest. The [testing doc
 **You'd run the unit tests in the CI** in a similar way as the e2e tests:
 
 1. Install Wasp in the CI environment.
-2. Run `wasp compile` to generate the Wasp SDK your code imports.
+2. Run <InlineWaspCommand command="wasp compile" /> to generate the Wasp SDK your code imports.
 3. Run the tests with your testing framework.
 
 ## Continuous deployment
@@ -87,7 +87,7 @@ The most common way to package your app for deployment is using Docker images. T
 **To build the app as a Docker image**, you'll need to:
 
 1. Install Docker in the CD environment.
-2. Install dependencies with `wasp install` and build the app with `wasp build`.
+2. Install dependencies with <InlineWaspCommand command="wasp install" /> and build the app with <InlineWaspCommand command="wasp build" />.
 3. Build the Docker image and push it to a Docker registry:
    - for our server app
    - for our client app
@@ -113,7 +113,7 @@ Let's go through the [deploy.yml](../guides/deployment/self-hosted/coolify.md#st
 
    We are using the `docker/metadata-action` action to prepare some extra info that we'll use later in the deployment process.
 
-3. Next, we **install dependencies** with `wasp install` and **build the Wasp app** with `wasp build`.
+3. Next, we **install dependencies** with <InlineWaspCommand command="wasp install" /> and **build the Wasp app** with <InlineWaspCommand command="wasp build" />.
 
    This creates our server and the client app in the `.wasp/out` folder.
 
@@ -135,7 +135,7 @@ Wasp's client app is a single page application (SPA) which you build into static
 
 **To deploy the client app as static files**, you'll need to:
 
-1. Install dependencies with `wasp install` and build the app with `wasp build` in the CD environment.
+1. Install dependencies with <InlineWaspCommand command="wasp install" /> and build the app with <InlineWaspCommand command="wasp build" /> in the CD environment.
 2. Build the client app with `npx vite build`.
 3. Upload the static files (from `.wasp/out/web-app/build`) to your hosting provider.
 

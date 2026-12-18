@@ -12,7 +12,7 @@ We created a few starter templates to help you get started with Wasp. Check out 
 
 ## Using a Template
 
-Run `wasp new` to run the interactive mode for creating a new Wasp project.
+Run <InlineWaspCommand command="wasp new" /> to run the interactive mode for creating a new Wasp project.
 
 It will ask you for the project name, and then for the template to use:
 

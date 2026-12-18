@@ -27,7 +27,7 @@ The workflow needs to include the following steps:
 1. Check out the code from the repository
 2. Install Node.js and the Wasp CLI
 3. Install any provider-specific dependencies
-4. Deploy the application using `wasp deploy <provider> deploy`
+4. Deploy the application using <InlineWaspCommand command="wasp deploy <provider> deploy" />
 
 To be able to deploy your apps to the deployment providers, you need to set **provider-specific API keys** in the
 environment variables. How you set environment variables depends on the CI/CD platform you are using. We'll show you how to do this for [Github Actions](#github-actions-workflow) in the next section.
