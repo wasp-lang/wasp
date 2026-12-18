@@ -21,8 +21,8 @@ spec_writeLine = do
     readWrittenLine `shouldReturn` Just "Second"
 
   it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr $ "caf" ++ [unencodableCharacter] ++ ".txt"
-    readWrittenLine `shouldReturn` Just "caf\xFFFD.txt"
+    writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
+    readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
 
   it "writes nothing when building the text fails partway" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr ("Written before the failure" ++ error "Failed to build the text")
@@ -30,9 +30,14 @@ spec_writeLine = do
     writeLine shell Stderr "Written after the failure"
     readWrittenLine `shouldReturn` Just "Written after the failure"
   where
-    -- What Haskell reads the byte 0xE9 as when it isn't a part of a valid
-    -- UTF-8 sequence.
-    unencodableCharacter = '\xDCE9'
+    -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
+    -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
+    -- decode that byte, so it keeps it as this stand-in character, and the
+    -- stand-in can't be encoded as UTF-8.
+    undecodableByteStandIn = '\xDCE9'
+
+    -- The character that stands for something that couldn't be shown (�).
+    replacementCharacter = '\xFFFD'
 
 -- | Gives the action a shell and a way to read the next line that the shell
 -- wrote to its error output, which is 'Nothing' if no line arrives in time.
