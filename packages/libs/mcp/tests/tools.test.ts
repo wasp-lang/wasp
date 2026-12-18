@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineMcpTool } from "../src/node";
-import { MINUTE_MS } from "../src/node/time";
 import { createTestApp, withTestApp } from "./helpers";
 
 describe("tools", () => {
@@ -410,7 +409,7 @@ describe("rate limiting", () => {
           (await app.rawCall(other.access_token, "list_notes")).status,
         ).toBe(200);
       },
-      { rateLimit: { windowMs: MINUTE_MS, max: 2 } },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
     );
   });
 
@@ -436,11 +435,11 @@ describe("rate limiting", () => {
         });
         expect(await res.text()).toContain("rate_limited");
       },
-      { rateLimit: { windowMs: MINUTE_MS, max: 2 } },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
     );
   });
 
-  it("defaults windowMs to 60 seconds when omitted", async () => {
+  it("defaults windowSeconds to 60 seconds when omitted", async () => {
     await withTestApp(
       async (app) => {
         const { access_token } = await app.authorize("u1");
@@ -453,7 +452,7 @@ describe("rate limiting", () => {
         expect(retryAfter).toBeGreaterThan(50);
         expect(retryAfter).toBeLessThanOrEqual(60);
       },
-      { rateLimit: { max: 1 } },
+      { rateLimit: { maxRequests: 1 } },
     );
   });
 });

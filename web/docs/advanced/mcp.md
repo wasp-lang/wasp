@@ -401,7 +401,7 @@ Each connection can make 120 requests and 120 tool calls per minute by default, 
 ```ts title="main.wasp.ts"
 mcp: {
   // ...
-  rateLimit: { windowMs: 60_000, max: 60 },
+  rateLimit: { maxRequests: 60, windowSeconds: 60 },
 },
 ```
 

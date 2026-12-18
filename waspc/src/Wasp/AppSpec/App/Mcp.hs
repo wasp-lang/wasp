@@ -23,7 +23,6 @@ import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Route (Route)
-import Prelude hiding (max)
 
 data Mcp = Mcp
   { instructions :: String,
@@ -39,8 +38,8 @@ data Mcp = Mcp
 
 data McpRateLimit = McpRateLimit
   { isEnabled :: Bool,
-    windowMs :: Maybe Integer,
-    max :: Maybe Integer
+    maxRequests :: Maybe Integer,
+    windowSeconds :: Maybe Integer
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 

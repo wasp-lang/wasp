@@ -151,11 +151,10 @@ export type Mcp = {
 
 export type McpInsufficientScope = "stepUp" | "hide";
 
-// `rateLimit: false` in the spec is `{ enabled: false }` here.
 export type McpRateLimit = {
   isEnabled: boolean;
-  windowMs: Optional<number>;
-  max: Optional<number>;
+  maxRequests: Optional<number>;
+  windowSeconds: Optional<number>;
 };
 
 export type McpScope = {
