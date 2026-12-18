@@ -48,23 +48,23 @@ spec_writeLine = do
 spec_writingStyledText :: Spec
 spec_writingStyledText = do
   describe "writing a styled text" $ do
-    it "keeps the styles when the output is a terminal" $ withShell $ \shell user -> do
+    it "keeps the styles when the output is a terminal" $ withTerminalShell $ \shell user -> do
       writeLine shell Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just styledText
 
-    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withShell $ \shell user -> do
+    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withTerminalShell $ \shell user -> do
       writeLine (withNonTerminalOutput shell) Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just plainText
 
-    it "drops the styles when the terminal is dumb" $ withShell $ \shell user -> do
+    it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell user -> do
       writeLine shell {isTerminalDumb = True} Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just plainText
 
-    it "drops the styles when colors are turned off" $ withShell $ \shell user -> do
+    it "drops the styles when colors are turned off" $ withTerminalShell $ \shell user -> do
       writeLine shell {isColorTurnedOff = True} Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just plainText
 
-    it "keeps the styles on CI" $ withShell $ \shell user -> do
+    it "keeps the styles on CI" $ withTerminalShell $ \shell user -> do
       writeLine shell {isOnCi = True} Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just styledText
   where
@@ -74,16 +74,16 @@ spec_writingStyledText = do
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input and the output are terminals" $ withShell $ \shell _ -> do
+    it "gives one when the input and the output are terminals" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
 
-    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withShell $ \shell _ -> do
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
-    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withShell $ \shell _ -> do
+    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
 
-    it "gives none on CI" $ withShell $ \shell _ -> do
+    it "gives none on CI" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
@@ -116,9 +116,7 @@ data ShellUser = ShellUser
     readWrittenLine :: OutputStream -> IO (Maybe String)
   }
 
--- | Runs a test with a shell that takes itself to be in a normal terminal.
---
--- The streams are really pipes. The shell only goes by what it is told here.
+-- | Runs a test with a shell whose streams are pipes.
 withShell :: (Shell -> ShellUser -> IO a) -> IO a
 withShell test =
   withPipe $ \(input, typedInput) ->
@@ -136,9 +134,9 @@ withShell test =
         mapM_ (`hSetBuffering` BlockBuffering Nothing) [output, errorOutput]
         test
           Shell
-            { input = Stream input (Just True),
-              output = Stream output (Just True),
-              errorOutput = Stream errorOutput (Just True),
+            { input = Stream input (Just False),
+              output = Stream output (Just False),
+              errorOutput = Stream errorOutput (Just False),
               isOnCi = False,
               isTerminalDumb = False,
               isColorTurnedOff = False
@@ -151,9 +149,24 @@ withShell test =
                 Stderr -> writtenErrorOutput
             }
 
+-- | Like 'withShell', with a shell that takes all its streams to be terminals.
+-- The shell only goes by what it is told here.
+withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals shell)
+
+withAllStreamsAsTerminals :: Shell -> Shell
+withAllStreamsAsTerminals shell =
+  shell
+    { input = asTerminal (input shell),
+      output = asTerminal (output shell),
+      errorOutput = asTerminal (errorOutput shell)
+    }
+  where
+    asTerminal stream = stream {isATerminal = Just True}
+
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
-  withShell $ \shell user ->
+  withTerminalShell $ \shell user ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal user
