@@ -14,8 +14,6 @@ spec_writeLine = do
     writeLine shell Stderr "Hello"
     readWrittenLine `shouldReturn` Just "Hello"
 
-  -- The shell's error output is block-buffered in these tests, so a line that
-  -- wasn't flushed would never arrive.
   it "flushes the line right away" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr "First"
     readWrittenLine `shouldReturn` Just "First"
@@ -44,6 +42,10 @@ withShell action =
     withPipe $ \(_, outputWriteEnd) ->
       withPipe $ \(errorOutputReadEnd, errorOutputWriteEnd) -> do
         mapM_ (`hSetEncoding` utf8) [errorOutputReadEnd, errorOutputWriteEnd]
+        -- With block buffering, a short text stays in memory until someone
+        -- flushes it. So a line reaches the reader only if the shell flushed
+        -- it, which is how the tests can tell. We use the error output for
+        -- this because the shell sets its own buffering on the other one.
         hSetBuffering errorOutputWriteEnd (BlockBuffering Nothing)
         shell <- newShellWith inputReadEnd outputWriteEnd errorOutputWriteEnd
         action shell (timeout oneSecond $ hGetLine errorOutputReadEnd >>= evaluate)
