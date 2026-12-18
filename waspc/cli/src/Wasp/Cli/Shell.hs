@@ -42,7 +42,6 @@ data Shell = Shell
     errorOutput :: Output
   }
 
--- | The place a shell reads from.
 data Input = Input
   { handle :: Handle,
     -- | Checked once, when the shell is created. 'Nothing' means that the
