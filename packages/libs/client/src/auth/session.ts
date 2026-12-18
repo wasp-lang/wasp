@@ -1,12 +1,12 @@
 import {
-  isHTTPError as isKyHttpError,
-  type HTTPError as KyHttpError,
-} from "ky";
-import {
   HttpError,
   isHttpErrorBody,
   isHttpErrorStatusCode,
-} from "../../HttpError.js";
+} from "@wasp/lib-sdk-core";
+import {
+  isHTTPError as isKyHttpError,
+  type HTTPError as KyHttpError,
+} from "ky";
 import { storage } from "../storage.js";
 import { apiEventsEmitter } from "./events.js";
 

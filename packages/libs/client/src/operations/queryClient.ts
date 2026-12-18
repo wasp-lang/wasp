@@ -1,5 +1,5 @@
 import { QueryClient, type QueryClientConfig } from "@tanstack/react-query";
-import { HttpError } from "../../HttpError.js";
+import { HttpError } from "@wasp/lib-sdk-core";
 
 // Same as react-query's default.
 const MAX_QUERY_RETRIES = 3;

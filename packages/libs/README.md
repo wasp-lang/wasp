@@ -74,6 +74,12 @@ Which would expose the following import paths:
 - `@wasp/lib-auth/node` (for Node.js only code),
 - `@wasp/lib-auth/browser` (for browser-only code).
 
+A lib that holds the code of one side of the app exposes that code at the root export:
+
+- `@wasp/lib-client` is the client app's code.
+
+Other code in such a lib keeps the runtime prefix (e.g. `@wasp/lib-client/node/vite` is the Node.js-only Vite plugin).
+
 ## Testing Libs Locally
 
 Wasp Libs are npm libraries you develop in isolation and test them using unit tests.
