@@ -10,9 +10,7 @@
 module Wasp.Cli.Shell
   ( Shell (..),
     Stream (..),
-    Output,
-    Environment (..),
-    makeOutput,
+    Output (..),
     newStdShell,
     newShellWith,
     writeLine,
@@ -70,10 +68,18 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  environment <- getEnvironment
+  isOnCi <- checkIfOnCi
+  isTerminalDumb <- checkIfTerminalIsDumb
+  isColorTurnedOff <- checkIfColorIsTurnedOff
+  let makeOutput stream =
+        Output
+          { stream,
+            isWatched = isKnownAsTerminal stream && not isOnCi,
+            canShowStyles = isKnownAsTerminal stream && not isTerminalDumb && not isColorTurnedOff
+          }
   input <- makeStream inputHandle
-  output <- makeOutput environment <$> makeStream outputHandle
-  errorOutput <- makeOutput environment <$> makeStream errorOutputHandle
+  output <- makeOutput <$> makeStream outputHandle
+  errorOutput <- makeOutput <$> makeStream errorOutputHandle
   return Shell {input, output, errorOutput}
   where
     makeStream :: Handle -> IO Stream
@@ -82,34 +88,12 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
--- | What Wasp runs in, apart from its three streams.
-data Environment = Environment
-  { isOnCi :: Bool,
-    -- | The value of the @TERM@ environment variable.
-    terminalType :: Maybe String,
-    -- | The value of the @NO_COLOR@ environment variable.
-    noColor :: Maybe String
-  }
+    checkIfTerminalIsDumb :: IO Bool
+    checkIfTerminalIsDumb = (== Just "dumb") <$> lookupEnv "TERM"
 
-getEnvironment :: IO Environment
-getEnvironment = do
-  isOnCi <- checkIfOnCi
-  terminalType <- lookupEnv "TERM"
-  noColor <- lookupEnv "NO_COLOR"
-  return Environment {isOnCi, terminalType, noColor}
-
--- | Decides what we can do with a stream that we write to.
-makeOutput :: Environment -> Stream -> Output
-makeOutput environment stream =
-  Output
-    { stream,
-      isWatched = isKnownAsTerminal stream && not environment.isOnCi,
-      canShowStyles = isKnownAsTerminal stream && not isTerminalDumb && not isColorTurnedOff
-    }
-  where
-    isTerminalDumb = environment.terminalType == Just "dumb"
     -- https://no-color.org/: turned off when present and not an empty string.
-    isColorTurnedOff = maybe False (not . null) environment.noColor
+    checkIfColorIsTurnedOff :: IO Bool
+    checkIfColorIsTurnedOff = maybe False (not . null) <$> lookupEnv "NO_COLOR"
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
