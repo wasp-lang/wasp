@@ -1,7 +1,7 @@
 module Wasp.Cli.Shell.CapabilitiesTest where
 
 import Test.Hspec
-import Wasp.Cli.Shell.Capabilities (Surroundings (..), doesOutputShowStyles, isOutputWatched)
+import Wasp.Cli.Shell.Capabilities (Surroundings (..), canOutputShowStyles, isOutputWatched)
 
 spec_isOutputWatched :: Spec
 spec_isOutputWatched = do
@@ -18,25 +18,25 @@ spec_isOutputWatched = do
     isOutputWatched normalTerminal {terminalType = Just "dumb"} `shouldBe` True
     isOutputWatched normalTerminal {noColor = Just "1"} `shouldBe` True
 
-spec_doesOutputShowStyles :: Spec
-spec_doesOutputShowStyles = do
+spec_canOutputShowStyles :: Spec
+spec_canOutputShowStyles = do
   it "shows styles in a normal terminal" $ do
-    doesOutputShowStyles normalTerminal `shouldBe` True
+    canOutputShowStyles normalTerminal `shouldBe` True
 
   it "doesn't show styles when the output goes to a file (`wasp start > log.txt`)" $ do
-    doesOutputShowStyles normalTerminal {isOutputTerminal = False} `shouldBe` False
+    canOutputShowStyles normalTerminal {isOutputTerminal = False} `shouldBe` False
 
   it "shows styles on CI, when the output is a terminal" $ do
-    doesOutputShowStyles normalTerminal {isOnCi = True} `shouldBe` True
+    canOutputShowStyles normalTerminal {isOnCi = True} `shouldBe` True
 
   it "doesn't show styles in a dumb terminal" $ do
-    doesOutputShowStyles normalTerminal {terminalType = Just "dumb"} `shouldBe` False
+    canOutputShowStyles normalTerminal {terminalType = Just "dumb"} `shouldBe` False
 
   it "doesn't show styles when NO_COLOR is set" $ do
-    doesOutputShowStyles normalTerminal {noColor = Just "1"} `shouldBe` False
+    canOutputShowStyles normalTerminal {noColor = Just "1"} `shouldBe` False
 
   it "ignores an empty NO_COLOR" $ do
-    doesOutputShowStyles normalTerminal {noColor = Just ""} `shouldBe` True
+    canOutputShowStyles normalTerminal {noColor = Just ""} `shouldBe` True
 
 normalTerminal :: Surroundings
 normalTerminal =

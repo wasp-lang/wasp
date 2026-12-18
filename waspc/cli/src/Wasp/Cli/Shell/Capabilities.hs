@@ -1,7 +1,7 @@
 module Wasp.Cli.Shell.Capabilities
   ( Surroundings (..),
     isOutputWatched,
-    doesOutputShowStyles,
+    canOutputShowStyles,
   )
 where
 
@@ -21,8 +21,8 @@ isOutputWatched surroundings = surroundings.isOutputTerminal && not surroundings
 
 -- | Styling means colours (and anything else that only a terminal shows
 -- properly).
-doesOutputShowStyles :: Surroundings -> Bool
-doesOutputShowStyles surroundings = surroundings.isOutputTerminal && not isTerminalDumb && not isColorTurnedOff
+canOutputShowStyles :: Surroundings -> Bool
+canOutputShowStyles surroundings = surroundings.isOutputTerminal && not isTerminalDumb && not isColorTurnedOff
   where
     isTerminalDumb = surroundings.terminalType == Just "dumb"
     -- https://no-color.org/: turned off when present and not an empty string.

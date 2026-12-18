@@ -31,7 +31,7 @@ import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Capabilities (Surroundings (..), doesOutputShowStyles, isOutputWatched)
+import Wasp.Cli.Shell.Capabilities (Surroundings (..), canOutputShowStyles, isOutputWatched)
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
@@ -56,7 +56,7 @@ data Output = Output
     -- | Whether a person sees what is written to it, as it's written.
     isWatched :: Bool,
     -- | Whether it shows text styles (e.g. colours).
-    showsStyles :: Bool
+    canShowStyles :: Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -84,7 +84,7 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
           { handle,
             isATerminal,
             isWatched = isOutputWatched surroundings,
-            showsStyles = doesOutputShowStyles surroundings
+            canShowStyles = canOutputShowStyles surroundings
           }
 
     checkIfTerminal :: Handle -> IO (Maybe Bool)
@@ -113,7 +113,7 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr output.handle (dropStylesThatAreNotShown text) >> hFlush output.handle
   where
-    dropStylesThatAreNotShown = if output.showsStyles then id else T.pack . TextStyle.stripStyles . T.unpack
+    dropStylesThatAreNotShown = if output.canShowStyles then id else T.pack . TextStyle.stripStyles . T.unpack
     output = getOutput shell outputStream
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
@@ -132,7 +132,6 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  -- A question written into a file or a CI log is a question nobody sees.
   | shell.input.isATerminal == Just True && (getOutput shell outputStream).isWatched = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
