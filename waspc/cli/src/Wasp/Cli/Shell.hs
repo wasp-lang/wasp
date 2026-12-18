@@ -1,6 +1,9 @@
 -- | The only module that works with stdout, stdin and stderr. Everything Wasp
 -- writes to them or reads from them goes through here.
 --
+-- It also knows what each of them can do (e.g. whether an output shows text
+-- styles) and behaves accordingly, so that no other module has to check.
+--
 -- A lint rule in @.hlint.yaml@ keeps the other modules away from the three
 -- handles and from the functions that use them without naming them (e.g.
 -- 'putStrLn'). See https://github.com/wasp-lang/wasp/issues/5493 for details.
@@ -9,14 +12,12 @@ module Wasp.Cli.Shell
     newStdShell,
     newShellWith,
     writeLine,
-    showsStyles,
     write,
     isTerminal,
     InteractiveTerminal,
     getInteractiveTerminal,
     displayLine,
     ask,
-    showsTerminalStyles,
     PromptInputEnded (..),
   )
 where
@@ -31,20 +32,23 @@ import System.IO.Error (isEOFError)
 import Wasp.Cli.Shell.Capabilities (Capabilities (..), Surroundings (..), decideCapabilities)
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.TextStyle qualified as TextStyle
 
 data Shell = Shell
   { input :: Handle,
-    output :: Handle,
-    errorOutput :: Handle,
-    -- | Whether each of the two outputs is a terminal, checked once when the
-    -- shell is created. 'Nothing' means that the check failed. Whoever asks
-    -- decides what that means for them.
-    isOutputTerminal :: Maybe Bool,
-    isErrorOutputTerminal :: Maybe Bool,
-    -- | What can be done through each of the two outputs. Decided once from
-    -- the checks above, the input and the environment.
-    outputCapabilities :: Capabilities,
-    errorOutputCapabilities :: Capabilities
+    output :: Output,
+    errorOutput :: Output
+  }
+
+-- | One of the two places a shell writes to, with what the shell found out
+-- about it when it was created.
+data Output = Output
+  { handle :: Handle,
+    -- | 'Nothing' means that the check failed. Whoever asks decides what that
+    -- means for them.
+    isATerminal :: Maybe Bool,
+    -- | Decided from the check above, the input and the environment.
+    capabilities :: Capabilities
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -59,21 +63,16 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
   isInputTerminal <- checkIfTerminal inputHandle
-  isOutputTerminal <- checkIfTerminal outputHandle
-  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
-  outputCapabilities <- decideCapabilities <$> getSurroundings isInputTerminal isOutputTerminal
-  errorOutputCapabilities <- decideCapabilities <$> getSurroundings isInputTerminal isErrorOutputTerminal
-  return
-    Shell
-      { input = inputHandle,
-        output = outputHandle,
-        errorOutput = errorOutputHandle,
-        isOutputTerminal,
-        isErrorOutputTerminal,
-        outputCapabilities,
-        errorOutputCapabilities
-      }
+  output <- makeOutput isInputTerminal outputHandle
+  errorOutput <- makeOutput isInputTerminal errorOutputHandle
+  return Shell {input = inputHandle, output, errorOutput}
   where
+    makeOutput :: Maybe Bool -> Handle -> IO Output
+    makeOutput isInputTerminal handle = do
+      isATerminal <- checkIfTerminal handle
+      capabilities <- decideCapabilities <$> getSurroundings isInputTerminal isATerminal
+      return Output {handle, isATerminal, capabilities}
+
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
@@ -94,30 +93,25 @@ getSurroundings isInputKnownAsTerminal isOutputKnownAsTerminal = do
         noColor
       }
 
-getCapabilities :: Shell -> OutputStream -> Capabilities
-getCapabilities shell Stdout = shell.outputCapabilities
-getCapabilities shell Stderr = shell.errorOutputCapabilities
-
--- | Whether the styles of a text written to the stream are shown.
-showsStyles :: Shell -> OutputStream -> Bool
-showsStyles shell outputStream = (getCapabilities shell outputStream).canStyleOutput
-
 writeLine :: Shell -> OutputStream -> String -> IO ()
-writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
+writeLine shell outputStream = hPutStrLn output.handle . dropStylesThatAreNotShown
+  where
+    dropStylesThatAreNotShown = if output.capabilities.canStyleOutput then id else TextStyle.stripStyles
+    output = getOutput shell outputStream
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
-write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
+write shell outputStream text = T.IO.hPutStr output.handle (dropStylesThatAreNotShown text) >> hFlush output.handle
   where
-    handle = getOutputHandle shell outputStream
+    dropStylesThatAreNotShown = if output.capabilities.canStyleOutput then id else T.pack . TextStyle.stripStyles . T.unpack
+    output = getOutput shell outputStream
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
-isTerminal shell Stdout = shell.isOutputTerminal
-isTerminal shell Stderr = shell.isErrorOutputTerminal
+isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
 
-getOutputHandle :: Shell -> OutputStream -> Handle
-getOutputHandle shell Stdout = shell.output
-getOutputHandle shell Stderr = shell.errorOutput
+getOutput :: Shell -> OutputStream -> Output
+getOutput shell Stdout = shell.output
+getOutput shell Stderr = shell.errorOutput
 
 -- | A shell with a person at it. We can show them something and ask them for
 -- an answer, on the output it was made for.
@@ -128,7 +122,7 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  | (getCapabilities shell outputStream).canPrompt = Just $ InteractiveTerminal shell outputStream
+  | (getOutput shell outputStream).capabilities.canPrompt = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
@@ -140,10 +134,6 @@ ask :: InteractiveTerminal -> String -> IO String
 ask (InteractiveTerminal shell outputStream) text = do
   write shell outputStream $ T.pack text
   readLine shell
-
--- | Whether the styles of a text shown to the person are visible.
-showsTerminalStyles :: InteractiveTerminal -> Bool
-showsTerminalStyles (InteractiveTerminal shell outputStream) = showsStyles shell outputStream
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.

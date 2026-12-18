@@ -70,20 +70,6 @@
       within: [Wasp.Cli.Shell]
       message: "Use the console (see Wasp.Cli.Console)."
 
-# Text that is written for a person can carry styles, and only `StyledOutput`
-# drops the ones that an output can't show.
-- functions:
-    - name:
-        - Wasp.Cli.Shell.write
-        - Wasp.Cli.Shell.writeLine
-        - Wasp.Cli.Shell.displayLine
-        - Wasp.Cli.Shell.ask
-      within:
-        - Wasp.Cli.Shell
-        - Wasp.Cli.Console
-        - Wasp.Cli.Console.Internal.StyledOutput
-      message: "Use Wasp.Cli.Console.Internal.StyledOutput."
-
 # Only `runCommand` ends the program, so that every failure is reported the
 # same way. A command fails by throwing a `CommandError`.
 - functions:
@@ -104,7 +90,6 @@
       within:
         - Main
         - Wasp.Cli.Console
-        - Wasp.Cli.Console.Internal.StyledOutput
         - Wasp.Cli.Console.Internal.TerminalPrompter
         - Wasp.Cli.Console.Internal.TerminalReporter
       message: "Use the console (see Wasp.Cli.Console)."

@@ -12,10 +12,9 @@ import Data.List.NonEmpty (NonEmpty ((:|)))
 import Data.List.NonEmpty qualified as NE
 import Data.Text qualified as T
 import Text.Read (readMaybe)
-import Wasp.Cli.Console.Internal.StyledOutput (askStyled, displayStyledLine)
 import Wasp.Cli.Console.Prompter (IsOption (..), Prompter (Prompter))
 import Wasp.Cli.Console.Prompter qualified as Prompter
-import Wasp.Cli.Shell (InteractiveTerminal)
+import Wasp.Cli.Shell (InteractiveTerminal, ask, displayLine)
 import Wasp.Util.TextStyle qualified as TextStyle
 
 makeTerminalPrompter :: InteractiveTerminal -> Prompter
@@ -39,8 +38,8 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
-  displayStyledLine terminal showIndexedOptions
+  displayLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  displayLine terminal showIndexedOptions
   answer <- prompt terminal ""
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
   where
@@ -60,7 +59,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      displayLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -105,7 +104,7 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      displayStyledLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      displayLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
@@ -113,4 +112,4 @@ repeatUntil terminal predicate errorMessage action = do
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> String -> IO String
 prompt terminal leadingText =
-  T.unpack . T.strip . T.pack <$> askStyled terminal (leadingText ++ TextStyle.applyStyles [TextStyle.Yellow] " ▸ ")
+  T.unpack . T.strip . T.pack <$> ask terminal (leadingText ++ TextStyle.applyStyles [TextStyle.Yellow] " ▸ ")

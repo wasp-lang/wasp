@@ -451,7 +451,6 @@ library cli-lib
     build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
-    Wasp.Cli.Console.Internal.StyledOutput
     Wasp.Cli.Console.Internal.TerminalPrompter
 
   exposed-modules:

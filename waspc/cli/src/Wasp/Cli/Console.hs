@@ -5,7 +5,6 @@ module Wasp.Cli.Console
   )
 where
 
-import Wasp.Cli.Console.Internal.StyledOutput (writeStyled)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
 import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
@@ -30,7 +29,7 @@ newConsoleViaShell :: Shell -> OutputStream -> Console
 newConsoleViaShell shell messageStream =
   Console
     { reporter = makeTerminalReporter shell messageStream,
-      writeRawOutput = writeStyled shell,
+      writeRawOutput = Shell.write shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
       isOutputAttended = Shell.isTerminal shell messageStream
     }
