@@ -14,12 +14,11 @@ module Wasp.Cli.Shell
     writeErrorOutput,
     InteractiveTerminal,
     getInteractiveTerminal,
-    getShell,
-    putPromptLine,
+    displayLine,
+    ask,
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
-    readLine,
   )
 where
 
@@ -85,6 +84,8 @@ writeErrorOutput shell = writeAndFlush shell.errorOutput
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
+-- | A shell with a person at it. We can show them something and ask them for
+-- an answer.
 newtype InteractiveTerminal = InteractiveTerminal Shell
 
 -- This is the only way to get an interactive terminal.
@@ -95,11 +96,15 @@ getInteractiveTerminal shell
   | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell
   | otherwise = Nothing
 
-getShell :: InteractiveTerminal -> Shell
-getShell (InteractiveTerminal shell) = shell
+displayLine :: InteractiveTerminal -> String -> IO ()
+displayLine (InteractiveTerminal shell) line = writeOutput shell . T.pack $ line <> "\n"
 
-putPromptLine :: InteractiveTerminal -> String -> IO ()
-putPromptLine terminal line = writeOutput (getShell terminal) . T.pack $ line <> "\n"
+-- | Shows the text and reads the answer that the person types after it, on the
+-- same line.
+ask :: InteractiveTerminal -> String -> IO String
+ask (InteractiveTerminal shell) text = do
+  writeOutput shell $ T.pack text
+  readLine shell
 
 isOutputATerminal :: Shell -> Maybe Bool
 isOutputATerminal shell = shell.isOutputTerminal
