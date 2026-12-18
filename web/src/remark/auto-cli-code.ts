@@ -24,8 +24,8 @@ import { visit } from "unist-util-visit";
 import { containsWaspCommand } from "../components/Commands/command";
 import {
   assertCodeBlockIsInLanguage,
-  codeBlockMetaStringFromMap,
   codeBlockMetaStringToMap,
+  removeFlagFromCodeBlockMetaString,
 } from "./util/code-blocks";
 
 const META_FLAG = "auto-cli";
@@ -59,9 +59,7 @@ function hasAutoCliFlag(node: md.Code): boolean {
 }
 
 function getMetaWithoutAutoCliFlag(node: md.Code): string {
-  const meta = codeBlockMetaStringToMap(node.meta ?? "");
-  meta.delete(META_FLAG);
-  return codeBlockMetaStringFromMap(meta);
+  return removeFlagFromCodeBlockMetaString(node.meta ?? "", META_FLAG);
 }
 
 function createCommandBlockNode(

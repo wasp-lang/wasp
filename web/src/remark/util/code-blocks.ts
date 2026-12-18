@@ -16,20 +16,38 @@ export function codeBlockMetaStringToMap(
 
   if (!metaString) return result;
 
-  for (const match of metaString.matchAll(
-    // Regex to match key-value pairs in a meta string
-    // Matches `key="value"`, `key='value'` or `key`
-    // Groups:
-    // - Match 1: key
-    // - Match 2: double-quoted value (optional, if present)
-    // - Match 3: single-quoted value (optional, if present)
-    /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g,
-  )) {
+  for (const match of metaString.matchAll(META_ENTRY_REGEX)) {
     const [, key, doubleQuotedValue, singleQuotedValue] = match;
     result.set(key, doubleQuotedValue ?? singleQuotedValue);
   }
   return result;
 }
+
+/**
+ * Removes a boolean key from the meta string and leaves the rest of it as
+ * written, e.g. `showLineNumbers=3`, which the map above can't round-trip.
+ */
+export function removeFlagFromCodeBlockMetaString(
+  metaString: string,
+  flagName: string,
+): string {
+  return metaString
+    .replace(META_ENTRY_WITH_TRAILING_SPACE_REGEX, (entryWithSpace) =>
+      entryWithSpace.trim() === flagName ? "" : entryWithSpace,
+    )
+    .trim();
+}
+
+// Matches `key="value"`, `key='value'` or `key`
+// Groups:
+// - Match 1: key
+// - Match 2: double-quoted value (optional, if present)
+// - Match 3: single-quoted value (optional, if present)
+const META_ENTRY_REGEX = /([^\s=]+)(?:="([^"]*)"|='([^']*)')?/g;
+const META_ENTRY_WITH_TRAILING_SPACE_REGEX = new RegExp(
+  `(?:${META_ENTRY_REGEX.source})\\s*`,
+  "g",
+);
 
 export function codeBlockMetaStringFromMap(
   meta: Map<string, string | undefined>,
