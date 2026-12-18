@@ -1,9 +1,10 @@
-import { HttpError, type NonEmptyArray } from "@wasp/lib-sdk-core";
-import { capScopes, normalizeScopes } from "../../scopes";
-import type { ConnectionSummary, ScopeOption } from "../../types";
+import { HttpError, isNonEmpty, type NonEmptyArray } from "@wasp/lib-sdk-core";
+import type { ConnectionSummary } from "../../connections";
+import { capScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import type { ClientId, UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
-import type { ActiveConnectionRecord } from "../store";
+import type { ActiveConnectionRecord, ConnectionPatch } from "../store";
+import { extractClientHost } from "./cimd";
 
 export async function listConnections(
   runtime: McpRuntimeBase,
@@ -33,20 +34,7 @@ export async function updateConnection(
   const applyUpdate = async (
     connection: ActiveConnectionRecord,
   ): Promise<ActiveConnectionRecord> => {
-    // Only send fields that changed so concurrent updates to another field aren't overwritten.
-    const patch = {
-      ...(input.scopes && {
-        scopes: capScopes(
-          runtime.scopes,
-          input.scopes,
-          connection.requestedScopes,
-        ),
-        requestedScopes: connection.requestedScopes,
-      }),
-      ...(input.requireConfirmation !== undefined && {
-        requireConfirmation: input.requireConfirmation,
-      }),
-    };
+    const patch = createConnectionPatch(runtime, connection, input);
     await runtime.connections.updateConnection(connection.id, patch);
     return { ...connection, ...patch };
   };
@@ -82,6 +70,27 @@ export function listScopeOptions(runtime: McpRuntimeBase): ScopeOption[] {
     description: definition.description,
     implies: [...(definition.implies ?? [])],
   }));
+}
+
+// Only send fields that changed so concurrent updates to another field aren't overwritten.
+function createConnectionPatch(
+  runtime: McpRuntimeBase,
+  connection: ActiveConnectionRecord,
+  input: { scopes?: string[]; requireConfirmation?: boolean },
+): ConnectionPatch {
+  const patch: ConnectionPatch = {};
+  if (input.scopes) {
+    patch.scopes = capScopes(
+      runtime.scopes,
+      input.scopes,
+      connection.requestedScopes,
+    );
+    patch.requestedScopes = connection.requestedScopes;
+  }
+  if (input.requireConfirmation !== undefined) {
+    patch.requireConfirmation = input.requireConfirmation;
+  }
+  return patch;
 }
 
 async function findClientConnections(
@@ -144,22 +153,12 @@ function createConnectionSummary(
   };
 }
 
-function isNonEmpty<T>(items: T[]): items is NonEmptyArray<T> {
-  return items.length > 0;
-}
-
-export function extractClientHost(clientId: string): string {
-  try {
-    return new URL(clientId).hostname;
-  } catch {
-    return clientId;
-  }
-}
-
 function findLatestDate(dates: (Date | null)[]): Date | null {
-  return dates.reduce<Date | null>(
-    (latest, candidate) =>
-      !candidate || (latest && latest >= candidate) ? latest : candidate,
-    null,
-  );
+  return dates.reduce<Date | null>((latest, candidate) => {
+    if (!candidate) {
+      return latest;
+    }
+    const isLater = !latest || candidate > latest;
+    return isLater ? candidate : latest;
+  }, null);
 }

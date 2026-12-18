@@ -105,8 +105,13 @@ type ContextWithUser<Entities extends _Entity[]> = Expand<
 >
 
 {=# isMcpEnabled =}
-// `mcp` is set only when the operation runs as an MCP tool.
-export type McpContextFields = { mcp?: McpCallContext }
+export type McpContextFields = {
+  /**
+   * Context passed when an operation runs as an MCP tool.
+   * Undefined when the operation is called from the web app.
+   */
+  mcp?: McpCallContext
+}
 {=/ isMcpEnabled =}
 {=^ isMcpEnabled =}
 export type McpContextFields = {}

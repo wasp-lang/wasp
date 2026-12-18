@@ -18,7 +18,7 @@ const callEndpoint: McpAppCall = async (endpoint, body) => {
 
 const mcpHooks = createMcpHooks({ callEndpoint })
 const mcpComponents = createMcpComponents(mcpHooks, {
-  defaultAppName: {=& appTitleLiteral =},
+  defaultAppName: {=& appTitle =},
   mcpServerUrl,
   hasDestructiveTools: {=# hasDestructiveTools =}true{=/ hasDestructiveTools =}{=^ hasDestructiveTools =}false{=/ hasDestructiveTools =},
 })
@@ -50,7 +50,8 @@ export const McpConfirmAction = mcpComponents.McpConfirmAction
 // PUBLIC API
 export type {
   McpConfirmActionState,
+  McpConnectionsData,
   McpConnectionsState,
-  McpConsent,
+  McpConsentState,
   McpCustomizationOptions,
 } from '@wasp/lib-mcp/browser'

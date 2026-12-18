@@ -145,7 +145,7 @@ export type Mcp = {
   instructions: string;
   consentRoute: Ref<"Route">;
   confirmRoute: Optional<Ref<"Route">>;
-  enableWhoamiTool: Optional<boolean>;
+  whoamiTool: Optional<boolean>;
   scopes: Optional<McpScope[]>;
   initialScopes: Optional<string[]>;
   insufficientScope: Optional<McpInsufficientScope>;

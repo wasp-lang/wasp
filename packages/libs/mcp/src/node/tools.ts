@@ -1,8 +1,63 @@
-import { HttpError } from "@wasp/lib-sdk-core";
+import { HttpError, type NonEmptyArray } from "@wasp/lib-sdk-core";
 import { z } from "zod";
 import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpOperationContext, McpPrincipal } from "./config";
-import type { McpRuntimeBase, Runtime } from "./runtime";
+import { CONFIRMATION_STATUSES } from "./confirmations/state";
+import type { McpRuntime, McpRuntimeBase } from "./runtime";
+
+export async function runTool<User>(
+  runtime: McpRuntime<User>,
+  tool: AnyMcpTool<User>,
+  args: Record<string, unknown>,
+  principal: McpPrincipal,
+): Promise<unknown> {
+  const context = await createOperationContext(runtime, principal);
+  return tool.operation(args as never, context);
+}
+
+export async function createOperationContext<User>(
+  runtime: McpRuntime<User>,
+  principal: McpPrincipal,
+): Promise<McpOperationContext<User>> {
+  const user = await runtime.config.getUser(principal.userId);
+  if (user === null) {
+    throw new HttpError(401, "The connected user no longer exists.");
+  }
+  return {
+    user,
+    mcp: {
+      scopes: expandScopes(runtime.scopes, principal.scopes),
+      connection: {
+        id: principal.connectionId,
+        clientId: principal.clientId,
+        clientName: principal.clientName,
+        requireConfirmation: principal.requireConfirmation,
+      },
+    },
+  };
+}
+
+export function hasScope(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+  scope: string | undefined,
+): boolean {
+  if (!scope) {
+    return true;
+  }
+  return expandScopes(runtime.scopes, principal.scopes).includes(scope);
+}
+
+export function getStepUpScopes(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+  requiredScope: string,
+): NonEmptyArray<string> {
+  return expandScopes(runtime.scopes, [
+    ...principal.scopes,
+    requiredScope,
+  ]) as NonEmptyArray<string>;
+}
 
 export function isDestructiveTool<User>(tool: AnyMcpTool<User>): boolean {
   return Boolean(tool.destructive);
@@ -41,61 +96,7 @@ export function createDestructiveOutputSchema(
 }
 
 const confirmationStatusSchema = z
-  .enum(["completed", "confirmation_required", "denied", "expired"])
+  .enum(CONFIRMATION_STATUSES)
   .describe(
     "completed: the tool ran, its output is in `result`. confirmation_required: nothing happened yet, share `confirmUrl` with the user, the tool runs once they approve. denied: the user said no. expired: the user didn't decide in time.",
   );
-
-export async function runTool<User>(
-  runtime: Runtime<User>,
-  tool: AnyMcpTool<User>,
-  args: Record<string, unknown>,
-  principal: McpPrincipal,
-): Promise<unknown> {
-  const context = await createOperationContext(runtime, principal);
-  return tool.operation(args as never, context);
-}
-
-export function hasScope(
-  runtime: McpRuntimeBase,
-  principal: McpPrincipal,
-  scope: string | undefined,
-): boolean {
-  if (!scope) {
-    return true;
-  }
-  return expandScopes(runtime.scopes, principal.scopes).includes(scope);
-}
-
-export function getStepUpScopes(
-  runtime: McpRuntimeBase,
-  principal: McpPrincipal,
-  requiredScope: string,
-): [string, ...string[]] {
-  return expandScopes(runtime.scopes, [...principal.scopes, requiredScope]) as [
-    string,
-    ...string[],
-  ];
-}
-
-export async function createOperationContext<User>(
-  runtime: Runtime<User>,
-  principal: McpPrincipal,
-): Promise<McpOperationContext<User>> {
-  const user = await runtime.config.getUser(principal.userId);
-  if (user === null) {
-    throw new HttpError(401, "The connected user no longer exists.");
-  }
-  return {
-    user,
-    mcp: {
-      scopes: expandScopes(runtime.scopes, principal.scopes),
-      connection: {
-        id: principal.connectionId,
-        clientId: principal.clientId,
-        clientName: principal.clientName,
-        requireConfirmation: principal.requireConfirmation,
-      },
-    },
-  };
-}

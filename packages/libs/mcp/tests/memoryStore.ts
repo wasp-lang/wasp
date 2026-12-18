@@ -96,7 +96,7 @@ export function createMemoryStore(): McpStore & {
     async findOpenPendingAction(
       connectionId,
       toolName,
-      argsKey,
+      argsHash,
       now,
       approvedAfter,
     ) {
@@ -105,7 +105,7 @@ export function createMemoryStore(): McpStore & {
           (action) =>
             action.connectionId === connectionId &&
             action.toolName === toolName &&
-            action.argsKey === argsKey &&
+            action.argsHash === argsHash &&
             !action.reportedAt &&
             (action.expiresAt > now ||
               (action.approvedAt !== null &&

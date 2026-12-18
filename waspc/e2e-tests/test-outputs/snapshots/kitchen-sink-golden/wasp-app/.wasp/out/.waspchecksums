@@ -25,7 +25,7 @@
             "file",
             "db/schema.prisma"
         ],
-        "a0d578c3321ae7101479334e8250bb0808c33497ed39e4711801b170fc2fa0e0"
+        "41ddd1248c3aaa7d325acae5b1ff8b6e8892f41030e9cb199cb6f33f2536565a"
     ],
     [
         [
@@ -39,14 +39,14 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "90f8f255e7e55f488b1285a01dc1fbc5ff4a419bbed6260fb271a2797d28024c"
+        "7eef3a9ada4e924b2cb43bf0909af612e71cbd0497f74426b2453be5e0313410"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "c16e3cf4d688a70557cc1afb7b838e070486ee5ec67dc303dcea193405e24465"
+        "a5c256261c4d91bcbed46d042c7c8e0a1514aa8950345a58885c68f58d54e29a"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "3d14013aad2d52584f0a140a2c38efa145a0bad57538e0f4c0310b0c69c52879"
+        "d0dc33a9c7dbc0ac050f6dc6d52fa4ab88084adcd6f05ec4c39206e18f712900"
     ],
     [
         [
@@ -655,7 +655,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "452716004da583406f005e41b1f63a1cd2f14ee4485eb4723dcc516105e30d25"
+        "1ec1fd5c61509a03080065caf2e5eaad10fd3005fac599022ab8a55851a485c2"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "1a0d60b3f06b76b80bd2be3ce4e6605d839b0f964dea51547c786f347b73b774"
+        "e90d0a495c53602719515ac884638c3781a00be764ea821edfb53a255ce5a25c"
     ],
     [
         [
@@ -1481,7 +1481,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "d3db44e7cf82aa6c46001d51fd41a51a9a546dccaef264d14bf8f956a0048461"
+        "f697704a5ca151733e2bbd2d804397920484c53b9f0e2ff6962a1cf1c4fe8bdb"
     ],
     [
         [
@@ -1495,7 +1495,7 @@
             "file",
             "server/src/mcp/store.ts"
         ],
-        "780d4a67c3ea565006f68de5889823f586dc2d59403c66103a9e0517c779b69e"
+        "cc05391087858ce0440429ae876e1f58dca4a309e3f2c65754a2c357e965002d"
     ],
     [
         [

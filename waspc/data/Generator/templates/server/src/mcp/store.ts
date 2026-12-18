@@ -1,38 +1,42 @@
+import { Prisma } from '@prisma/client'
 import type {
   ActiveConnectionRecord,
+  ConnectionBase,
   ConnectionRecord,
   McpStore,
   PendingActionRecord,
 } from '@wasp/lib-mcp/node'
-import type { McpConnection, McpPendingAction } from 'wasp/entities'
+import type { McpConnection } from 'wasp/entities'
 import { prisma } from 'wasp/server'
 
-const withAuthId = { connection: { select: { authId: true } } } as const
+const includeConnectionAuthId = {
+  connection: { select: { authId: true } },
+} as const
 
-type PendingActionRow = McpPendingAction & {
-  connection: { authId: string }
-}
+type PendingActionRow = Prisma.McpPendingActionGetPayload<{
+  include: typeof includeConnectionAuthId
+}>
 
 export function createMcpStore(): McpStore {
   return {
     connections: {
       async getConnection(id) {
         const row = await prisma.mcpConnection.findUnique({ where: { id } })
-        return row ? toConnectionRecord(row) : null
+        return row ? mapConnectionRecord(row) : null
       },
       async findActiveConnection(userId, clientId) {
         const row = await prisma.mcpConnection.findFirst({
           where: { authId: userId, clientId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return row ? toActiveConnectionRecord(row) : null
+        return row ? mapActiveConnectionRecord(row) : null
       },
       async listActiveConnections(userId) {
         const rows = await prisma.mcpConnection.findMany({
           where: { authId: userId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return rows.map(toActiveConnectionRecord)
+        return rows.map(mapActiveConnectionRecord)
       },
       async createConnection(record) {
         try {
@@ -42,13 +46,16 @@ export function createMcpStore(): McpStore {
               authId: record.userId,
               clientId: record.clientId,
               clientName: record.clientName,
-              scopes: serializeScopeList(record.scopes),
-              requestedScopes: serializeScopeList(record.requestedScopes),
+              scopes: serializeJson(record.scopes),
+              requestedScopes: serializeJson(record.requestedScopes),
               requireConfirmation: record.requireConfirmation,
               createdAt: record.createdAt,
             },
           })
-          return { status: 'created', connection: toActiveConnectionRecord(row) }
+          return {
+            status: 'created',
+            connection: mapActiveConnectionRecord(row),
+          }
         } catch (e) {
           if (isPrismaUniqueConstraintError(e)) {
             return { status: 'already_exists' }
@@ -62,9 +69,9 @@ export function createMcpStore(): McpStore {
           where: { id },
           data: {
             ...rest,
-            ...(scopes && { scopes: serializeScopeList(scopes) }),
+            ...(scopes && { scopes: serializeJson(scopes) }),
             ...(requestedScopes && {
-              requestedScopes: serializeScopeList(requestedScopes),
+              requestedScopes: serializeJson(requestedScopes),
             }),
           },
         })
@@ -89,30 +96,30 @@ export function createMcpStore(): McpStore {
     pendingActions: {
       async createPendingAction(record) {
         const row = await prisma.mcpPendingAction.create({
-          include: withAuthId,
+          include: includeConnectionAuthId,
           data: {
             connectionId: record.connectionId,
             toolName: record.toolName,
-            args: JSON.stringify(record.args),
-            argsKey: record.argsKey,
-            summary: JSON.stringify(record.summary),
+            args: serializeJson(record.args),
+            argsHash: record.argsHash,
+            summary: serializeJson(record.summary),
             createdAt: record.createdAt,
             expiresAt: record.expiresAt,
           },
         })
-        return toPendingActionRecord(row)
+        return mapPendingActionRecord(row)
       },
       async getPendingAction(id) {
         const row = await prisma.mcpPendingAction.findUnique({
           where: { id },
-          include: withAuthId,
+          include: includeConnectionAuthId,
         })
-        return row ? toPendingActionRecord(row) : null
+        return row ? mapPendingActionRecord(row) : null
       },
       async findOpenPendingAction(
         connectionId,
         toolName,
-        argsKey,
+        argsHash,
         now,
         approvedAfter,
       ) {
@@ -120,7 +127,7 @@ export function createMcpStore(): McpStore {
           where: {
             connectionId,
             toolName,
-            argsKey,
+            argsHash,
             reportedAt: null,
             OR: [
               { expiresAt: { gt: now } },
@@ -128,9 +135,9 @@ export function createMcpStore(): McpStore {
             ],
           },
           orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-          include: withAuthId,
+          include: includeConnectionAuthId,
         })
-        return row ? toPendingActionRecord(row) : null
+        return row ? mapPendingActionRecord(row) : null
       },
       async markPendingActionReported(id, now) {
         const { count } = await prisma.mcpPendingAction.updateMany({
@@ -172,35 +179,35 @@ export function createMcpStore(): McpStore {
       async setPendingActionOutcome(id, outcome) {
         await prisma.mcpPendingAction.update({
           where: { id },
-          data: { outcome: JSON.stringify(outcome) },
+          data: { outcome: serializeJson(outcome) },
         })
       },
     },
   }
 }
 
-function toActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
+function mapActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
   return {
-    ...toConnectionBase(row),
+    ...mapConnectionBase(row),
     revokedAt: null,
   }
 }
 
-function toConnectionRecord(row: McpConnection): ConnectionRecord {
-  const base = toConnectionBase(row)
+function mapConnectionRecord(row: McpConnection): ConnectionRecord {
+  const base = mapConnectionBase(row)
   return row.revokedAt
     ? { ...base, revokedAt: row.revokedAt }
     : { ...base, revokedAt: null }
 }
 
-function toConnectionBase(row: McpConnection) {
+function mapConnectionBase(row: McpConnection): ConnectionBase {
   return {
     id: row.id,
     userId: row.authId,
     clientId: row.clientId,
     clientName: row.clientName,
-    scopes: parseScopeList(row.scopes),
-    requestedScopes: parseScopeList(row.requestedScopes),
+    scopes: parseJson(row.scopes),
+    requestedScopes: parseJson(row.requestedScopes),
     requireConfirmation: row.requireConfirmation,
     refreshGeneration: row.refreshGeneration,
     createdAt: row.createdAt,
@@ -208,16 +215,16 @@ function toConnectionBase(row: McpConnection) {
   }
 }
 
-function toPendingActionRecord(row: PendingActionRow): PendingActionRecord {
+function mapPendingActionRecord(row: PendingActionRow): PendingActionRecord {
   return {
     id: row.id,
     userId: row.connection.authId,
     connectionId: row.connectionId,
     toolName: row.toolName,
-    args: JSON.parse(row.args),
-    argsKey: row.argsKey,
-    summary: JSON.parse(row.summary),
-    outcome: row.outcome === null ? null : JSON.parse(row.outcome),
+    args: parseJson(row.args),
+    argsHash: row.argsHash,
+    summary: parseJson(row.summary),
+    outcome: row.outcome === null ? null : parseJson(row.outcome),
     expiresAt: row.expiresAt,
     approvedAt: row.approvedAt,
     deniedAt: row.deniedAt,
@@ -226,19 +233,17 @@ function toPendingActionRecord(row: PendingActionRow): PendingActionRecord {
   }
 }
 
-function parseScopeList(serialized: string): string[] {
+function parseJson<T>(serialized: string): T {
   return JSON.parse(serialized)
 }
 
-function serializeScopeList(scopes: string[]): string {
-  return JSON.stringify(scopes)
+function serializeJson(value: unknown): string {
+  return JSON.stringify(value)
 }
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
+    error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'
   )
 }

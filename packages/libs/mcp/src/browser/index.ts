@@ -8,7 +8,7 @@ export {
   type McpConfirmActionState,
   type McpConnectionsData,
   type McpConnectionsState,
-  type McpConsent,
+  type McpConsentState,
   type McpHooks,
   type McpHooksOptions,
   type SubmissionState,

@@ -1,15 +1,15 @@
 import {
   createMcpHandler,
   McpServer,
-  type AuthInfo,
   type CallToolResult,
 } from "@modelcontextprotocol/server";
 import type { z } from "zod";
+import { getPrincipalFromAuthInfo } from "./authenticate";
 import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
 import { normalizeToolError, toToolErrorResult } from "./errors";
-import type { McpRuntimeBase, Runtime } from "./runtime";
+import type { McpRuntime } from "./runtime";
 import {
   createDestructiveOutputSchema,
   getStepUpScopes,
@@ -19,129 +19,171 @@ import {
   runTool,
 } from "./tools";
 
+export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
+
 export function createMcpEndpoint<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
   confirmations: Confirmations<User>,
 ) {
-  const builtins: AnyMcpTool<User>[] = [];
-  if (runtime.config.enableWhoamiTool ?? true) {
-    builtins.push(createWhoamiTool(runtime));
-  }
-  const tools = [...builtins, ...runtime.tools.values()];
-
-  function buildServer(principal: McpPrincipal): McpServer {
-    const server = new McpServer(
-      {
-        name: runtime.config.name,
-        title: runtime.config.title,
-        version: runtime.config.version ?? "1.0.0",
-      },
-      {
-        instructions: runtime.config.instructions,
-      },
-    );
-
-    for (const tool of tools) {
-      const insufficientScopeBehavior =
-        tool.insufficientScope ?? runtime.insufficientScope;
-      if (
-        !hasScope(runtime, principal, tool.scope) &&
-        insufficientScopeBehavior === "hide"
-      ) {
-        continue;
-      }
-
-      const isDestructive = isDestructiveTool(tool);
-      const outputSchema: z.ZodType | undefined = isDestructive
-        ? createDestructiveOutputSchema(tool.output)
-        : tool.output;
-
-      server.registerTool(
-        tool.name,
-        {
-          title: tool.title,
-          description: getToolDescription(tool),
-          inputSchema: tool.input,
-          outputSchema,
-          annotations: {
-            title: tool.title,
-            readOnlyHint: tool.readOnly ?? false,
-            destructiveHint: isDestructive || (tool.destructiveHint ?? false),
-            idempotentHint: tool.idempotent ?? false,
-            openWorldHint: tool.openWorld ?? false,
-          },
-          // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
-          scopeChallenge: () =>
-            tool.scope && !hasScope(runtime, principal, tool.scope)
-              ? {
-                  scopes: getStepUpScopes(runtime, principal, tool.scope),
-                  errorDescription: `${tool.name} needs the ${tool.scope} permission`,
-                }
-              : undefined,
-        },
-        async (args: Record<string, unknown>): Promise<CallToolResult> => {
-          const startedAtMs = Date.now();
-          let outcome: McpLogEntry["outcome"] = "error";
-          try {
-            if (isDestructive && principal.requireConfirmation) {
-              const result = await confirmations.request(tool, args, principal);
-              if ("error" in result) {
-                return toToolErrorResult(result.error);
-              }
-              outcome =
-                result.status === "confirmation_required"
-                  ? "confirmation_required"
-                  : "ok";
-              return formatToolSuccess(result, outputSchema);
-            }
-            const result = await runTool(runtime, tool, args, principal);
-            outcome = "ok";
-            const payload = isDestructive
-              ? ({
-                  status: "completed",
-                  result,
-                } satisfies ConfirmationEnvelope)
-              : result;
-            return formatToolSuccess(payload, outputSchema);
-          } catch (e) {
-            return toToolErrorResult(normalizeToolError(e));
-          } finally {
-            runtime.config.log?.({
-              tool: tool.name,
-              userId: principal.userId,
-              connectionId: principal.connectionId,
-              durationMs: Date.now() - startedAtMs,
-              outcome,
-            });
-          }
-        },
-      );
-    }
-    return server;
-  }
+  const tools = collectServerTools(runtime);
 
   return createMcpHandler(({ authInfo }) => {
-    const principal = authInfo?.extra?.principal as McpPrincipal | undefined;
-    if (!principal) {
-      throw new Error(
-        "MCP requests must be authenticated before they reach the handler.",
-      );
-    }
-    return buildServer(principal);
+    const principal = getPrincipalFromAuthInfo(authInfo);
+    return buildMcpServer(runtime, confirmations, tools, principal);
   });
 }
 
-export function createAuthInfo(
-  runtime: McpRuntimeBase,
+function collectServerTools<User>(
+  runtime: McpRuntime<User>,
+): AnyMcpTool<User>[] {
+  const builtins: AnyMcpTool<User>[] = [];
+  if (runtime.config.whoamiTool ?? true) {
+    builtins.push(createWhoamiTool(runtime));
+  }
+  return [...builtins, ...runtime.tools.values()];
+}
+
+function buildMcpServer<User>(
+  runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
+  tools: AnyMcpTool<User>[],
   principal: McpPrincipal,
-): AuthInfo {
+): McpServer {
+  const server = new McpServer(
+    {
+      name: runtime.config.name,
+      title: runtime.config.title,
+      version: runtime.config.version ?? "1.0.0",
+    },
+    {
+      instructions: runtime.config.instructions,
+    },
+  );
+
+  for (const tool of tools) {
+    if (!isToolHidden(runtime, tool, principal)) {
+      registerTool(server, runtime, confirmations, tool, principal);
+    }
+  }
+  return server;
+}
+
+function isToolHidden<User>(
+  runtime: McpRuntime<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
+): boolean {
+  const insufficientScopeBehavior =
+    tool.insufficientScope ?? runtime.insufficientScope;
+  return (
+    !hasScope(runtime, principal, tool.scope) &&
+    insufficientScopeBehavior === "hide"
+  );
+}
+
+function registerTool<User>(
+  server: McpServer,
+  runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
+): void {
+  const isDestructive = isDestructiveTool(tool);
+  const outputSchema: z.ZodType | undefined = isDestructive
+    ? createDestructiveOutputSchema(tool.output)
+    : tool.output;
+
+  server.registerTool(
+    tool.name,
+    {
+      title: tool.title,
+      description: getToolDescription(tool),
+      inputSchema: tool.input,
+      outputSchema,
+      annotations: {
+        title: tool.title,
+        readOnlyHint: tool.readOnly ?? false,
+        destructiveHint: isDestructive || (tool.destructiveHint ?? false),
+        idempotentHint: tool.idempotent ?? false,
+        openWorldHint: tool.openWorld ?? false,
+      },
+      // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
+      scopeChallenge: () => createScopeChallenge(runtime, tool, principal),
+    },
+    (args: Record<string, unknown>) =>
+      executeToolCall(
+        runtime,
+        confirmations,
+        tool,
+        args,
+        principal,
+        isDestructive,
+        outputSchema,
+      ),
+  );
+}
+
+function createScopeChallenge<User>(
+  runtime: McpRuntime<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
+) {
+  if (!tool.scope || hasScope(runtime, principal, tool.scope)) {
+    return undefined;
+  }
   return {
-    token: "",
-    clientId: principal.clientId,
-    scopes: principal.scopes,
-    resourceMetadataUrl: runtime.urls.protectedResourceMetadata,
-    extra: { principal },
+    scopes: getStepUpScopes(runtime, principal, tool.scope),
+    errorDescription: `${tool.name} needs the ${tool.scope} permission`,
   };
+}
+
+async function executeToolCall<User>(
+  runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
+  tool: AnyMcpTool<User>,
+  args: Record<string, unknown>,
+  principal: McpPrincipal,
+  isDestructive: boolean,
+  outputSchema: z.ZodType | undefined,
+): Promise<CallToolResult> {
+  const startedAtMs = Date.now();
+  let outcome: McpLogEntry["outcome"] = "error";
+  try {
+    if (isDestructive && principal.requireConfirmation) {
+      const result = await confirmations.requestConfirmation(
+        tool,
+        args,
+        principal,
+      );
+      if ("error" in result) {
+        return toToolErrorResult(result.error);
+      }
+      outcome =
+        result.status === "confirmation_required"
+          ? "confirmation_required"
+          : "ok";
+      return formatToolSuccess(result, outputSchema);
+    }
+    const result = await runTool(runtime, tool, args, principal);
+    outcome = "ok";
+    const payload = isDestructive
+      ? ({
+          status: "completed",
+          result,
+        } satisfies ConfirmationEnvelope)
+      : result;
+    return formatToolSuccess(payload, outputSchema);
+  } catch (e) {
+    return toToolErrorResult(normalizeToolError(e));
+  } finally {
+    runtime.config.log?.({
+      tool: tool.name,
+      userId: principal.userId,
+      connectionId: principal.connectionId,
+      durationMs: Date.now() - startedAtMs,
+      outcome,
+    });
+  }
 }
 
 function formatToolSuccess(
@@ -153,16 +195,18 @@ function formatToolSuccess(
     const validatedValue = outputSchema
       ? parseToolOutput(jsonValue, outputSchema)
       : jsonValue;
-    return {
-      ...((outputSchema || isPlainObject(validatedValue)) && {
-        structuredContent:
-          validatedValue as CallToolResult["structuredContent"],
-      }),
+    const includeStructuredContent =
+      Boolean(outputSchema) || isPlainObject(validatedValue);
+    const response: CallToolResult = {
       content: [{ type: "text", text: JSON.stringify(validatedValue) }],
     };
+    if (includeStructuredContent) {
+      response.structuredContent =
+        validatedValue as CallToolResult["structuredContent"];
+    }
+    return response;
   } catch (e) {
-    // The operation already ran, so instruct the agent not to retry it.
-    console.error(e);
+    console.error("[wasp:mcp]", e);
     return toToolErrorResult({
       code: "internal",
       message: "The tool ran, but its result could not be serialized.",
