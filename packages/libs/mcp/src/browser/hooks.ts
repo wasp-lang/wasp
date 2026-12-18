@@ -1,4 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import * as React from "react";
 import type { McpAppCall } from "../appEndpoints";
 import type { AuthorizeRequest } from "../types";
@@ -7,17 +11,12 @@ export type McpHooksOptions = {
   callEndpoint: McpAppCall;
 };
 
-export type Loadable<Data> =
-  | { status: "loading" }
-  | { status: "ready"; data: Data }
-  | { status: "error"; message: string };
-
 export type McpConsent = {
-  request: Loadable<AuthorizeRequest>;
+  request: UseQueryResult<AuthorizeRequest, Error>;
   selectedScopes: string[];
   setSelectedScopes: (scopes: string[]) => void;
   isSubmitting: boolean;
-  submitError: string | null;
+  submitError: Error | null;
   approve: () => Promise<void>;
   deny: () => Promise<void>;
 };
@@ -26,13 +25,12 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
   function useMcpConsent(): McpConsent {
     const query = React.useMemo(() => window.location.search, []);
     const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
-    const [submitError, setSubmitError] = React.useState<string | null>(null);
 
-    const requestQuery = useQuery({
+    const request = useQuery<AuthorizeRequest, Error>({
       queryKey: ["wasp-mcp", "authorize", "describe", query],
       retry: false,
       refetchOnWindowFocus: false,
-      queryFn: async (): Promise<AuthorizeRequest> => {
+      queryFn: async () => {
         if (isInIframe()) {
           throw new Error(IFRAME_ERROR_MESSAGE);
         }
@@ -41,6 +39,9 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
           window.location.assign(described.redirectTo);
           return new Promise<never>(() => {});
         }
+        return described;
+      },
+      onSuccess: (described) => {
         const existingScopes = described.existingConnection?.scopes ?? [];
         setSelectedScopes(
           described.scopes
@@ -51,20 +52,17 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
                 existingScopes.includes(scope),
             ),
         );
-        return described;
       },
     });
 
-    const request: Loadable<AuthorizeRequest> = requestQuery.isLoading
-      ? { status: "loading" }
-      : requestQuery.isError
-        ? { status: "error", message: getErrorMessage(requestQuery.error) }
-        : { status: "ready", data: requestQuery.data };
+    const isShownLongEnough = useShownLongEnough(request.isSuccess);
 
-    const isShownLongEnough = useShownLongEnough(request.status === "ready");
-
-    const decisionMutation = useMutation({
-      mutationFn: async (decision: "approve" | "deny") => {
+    const decisionMutation = useMutation<
+      { redirectTo: string },
+      Error,
+      "approve" | "deny"
+    >({
+      mutationFn: async (decision) => {
         if (isInIframe()) {
           throw new Error(IFRAME_ERROR_MESSAGE);
         }
@@ -72,14 +70,8 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
           ? callEndpoint("authorize/approve", { query, scopes: selectedScopes })
           : callEndpoint("authorize/deny", { query });
       },
-      onMutate: () => {
-        setSubmitError(null);
-      },
       onSuccess: ({ redirectTo }) => {
         window.location.assign(redirectTo);
-      },
-      onError: (error) => {
-        setSubmitError(getErrorMessage(error));
       },
     });
 
@@ -87,7 +79,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       try {
         await decisionMutation.mutateAsync(decision);
       } catch {
-        // Error state is captured in onError.
+        // Error state is captured in decisionMutation.error.
       }
     }
 
@@ -96,7 +88,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       selectedScopes,
       setSelectedScopes,
       isSubmitting: decisionMutation.isLoading,
-      submitError,
+      submitError: decisionMutation.error ?? null,
       approve: async () => {
         if (isShownLongEnough()) {
           await decide("approve");
@@ -139,8 +131,4 @@ function useShownLongEnough(isShown: boolean): () => boolean {
   return () =>
     shownAtRef.current !== null &&
     performance.now() - shownAtRef.current >= minShownMs;
-}
-
-function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong.";
 }
