@@ -6,7 +6,7 @@ import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuf
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell (Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell.Internal (Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
