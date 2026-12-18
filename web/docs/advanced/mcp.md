@@ -79,14 +79,14 @@ import { useMcpConsent } from "wasp/client/mcp";
 export function ConnectPage() {
   const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
 
-  if (request.status === "loading") return <p>Checking the request…</p>;
-  if (request.status === "error") return <p>{request.message}</p>;
+  if (request.isLoading) return <p>Checking the request…</p>;
+  if (request.isError) return <p>{request.error.message}</p>;
 
   return (
     <div>
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
-      {submitError && <p>{submitError}</p>}
+      {submitError && <p>{submitError.message}</p>}
       <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>
