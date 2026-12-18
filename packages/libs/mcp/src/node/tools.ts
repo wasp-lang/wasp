@@ -1,10 +1,10 @@
-import { HttpError } from "@wasp/lib-sdk-core";
+import { HttpError, type NonEmptyArray } from "@wasp/lib-sdk-core";
 import { expandScopes } from "../scopes";
 import type { AnyMcpTool, McpOperationContext, McpPrincipal } from "./config";
-import type { McpRuntimeBase, Runtime } from "./runtime";
+import type { McpRuntime, McpRuntimeBase } from "./runtime";
 
 export async function runTool<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
   tool: AnyMcpTool<User>,
   args: Record<string, unknown>,
   principal: McpPrincipal,
@@ -28,15 +28,15 @@ export function getStepUpScopes(
   runtime: McpRuntimeBase,
   principal: McpPrincipal,
   requiredScope: string,
-): [string, ...string[]] {
-  return expandScopes(runtime.scopes, [...principal.scopes, requiredScope]) as [
-    string,
-    ...string[],
-  ];
+): NonEmptyArray<string> {
+  return expandScopes(runtime.scopes, [
+    ...principal.scopes,
+    requiredScope,
+  ]) as NonEmptyArray<string>;
 }
 
 async function createOperationContext<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
   principal: McpPrincipal,
 ): Promise<McpOperationContext<User>> {
   const user = await runtime.config.getUser(principal.userId);

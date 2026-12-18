@@ -16,8 +16,10 @@ import Wasp.AppSpec.Action (Action)
 import qualified Wasp.AppSpec.Action as Action
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Entity (Entity)
-import Wasp.AppSpec.Expose (Expose, McpTool)
+import Wasp.AppSpec.Expose (Expose)
 import qualified Wasp.AppSpec.Expose as Expose
+import Wasp.AppSpec.Expose.McpTool (McpTool)
+import qualified Wasp.AppSpec.Expose.McpTool as McpTool
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Query (Query)
 import qualified Wasp.AppSpec.Query as Query
@@ -59,4 +61,4 @@ isExposedToClient :: Operation -> Bool
 isExposedToClient = Expose.isExposedToClient . getExpose
 
 getMcpToolName :: Operation -> McpTool -> String
-getMcpToolName operation = Expose.getMcpToolName (getName operation)
+getMcpToolName operation = McpTool.getName (getName operation)

@@ -5,7 +5,7 @@
 module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
     McpScope (..),
-    InsufficientScope (..),
+    McpInsufficientScope (..),
     isWhoamiToolEnabled,
     getScopes,
     connectionEntityName,
@@ -25,25 +25,25 @@ import Wasp.AppSpec.Route (Route)
 data Mcp = Mcp
   { instructions :: String,
     consentRoute :: Ref Route,
-    enableWhoamiTool :: Maybe Bool,
+    whoamiTool :: Maybe Bool,
     scopes :: Maybe [McpScope],
     initialScopes :: Maybe [String],
-    insufficientScope :: Maybe InsufficientScope
+    insufficientScope :: Maybe McpInsufficientScope
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
-data InsufficientScope
+data McpInsufficientScope
   = StepUp
   | Hide
   deriving (Show, Eq, Data, Generic)
 
-instance FromJSON InsufficientScope where
-  parseJSON = withText "InsufficientScope" $ \case
+instance FromJSON McpInsufficientScope where
+  parseJSON = withText "McpInsufficientScope" $ \case
     "stepUp" -> pure StepUp
     "hide" -> pure Hide
     other -> fail $ "Unknown insufficientScope: " ++ show other
 
-instance ToJSON InsufficientScope where
+instance ToJSON McpInsufficientScope where
   toJSON StepUp = Aeson.String "stepUp"
   toJSON Hide = Aeson.String "hide"
 
@@ -56,7 +56,7 @@ data McpScope = McpScope
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
 isWhoamiToolEnabled :: Mcp -> Bool
-isWhoamiToolEnabled mcp = fromMaybe True mcp.enableWhoamiTool
+isWhoamiToolEnabled mcp = fromMaybe True mcp.whoamiTool
 
 getScopes :: Mcp -> [McpScope]
 getScopes mcp = fromMaybe [] mcp.scopes

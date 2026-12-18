@@ -1,4 +1,26 @@
-type ConnectionBase = {
+export type McpStore = {
+  connections: ConnectionStore;
+};
+
+export interface ConnectionStore {
+  getConnection(id: string): Promise<ConnectionRecord | null>;
+  findActiveConnection(
+    userId: string,
+    clientId: string,
+  ): Promise<ActiveConnectionRecord | null>;
+  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
+  createConnection(
+    record: NewConnectionRecord,
+  ): Promise<CreateConnectionResult>;
+  updateConnection(id: string, patch: ConnectionPatch): Promise<void>;
+  advanceGeneration(
+    id: string,
+    expectedGeneration: number,
+  ): Promise<AdvanceGenerationResult>;
+  revokeConnection(id: string, now: Date): Promise<void>;
+}
+
+export type ConnectionBase = {
   id: string;
   userId: string;
   clientId: string;
@@ -20,6 +42,18 @@ export type RevokedConnectionRecord = ConnectionBase & {
 
 export type ConnectionRecord = ActiveConnectionRecord | RevokedConnectionRecord;
 
+export type NewConnectionRecord = Omit<
+  ConnectionBase,
+  "lastUsedAt" | "refreshGeneration"
+>;
+
+export type ConnectionPatch = Partial<
+  Pick<
+    ConnectionBase,
+    "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
+  >
+>;
+
 export type CreateConnectionResult =
   | { status: "created"; connection: ActiveConnectionRecord }
   | { status: "already_exists" };
@@ -27,33 +61,3 @@ export type CreateConnectionResult =
 export type AdvanceGenerationResult =
   | { status: "advanced"; generation: number }
   | { status: "conflict" };
-
-export interface ConnectionStore {
-  getConnection(id: string): Promise<ConnectionRecord | null>;
-  findActiveConnection(
-    userId: string,
-    clientId: string,
-  ): Promise<ActiveConnectionRecord | null>;
-  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
-  createConnection(
-    record: Omit<ConnectionBase, "lastUsedAt" | "refreshGeneration">,
-  ): Promise<CreateConnectionResult>;
-  updateConnection(
-    id: string,
-    patch: Partial<
-      Pick<
-        ConnectionBase,
-        "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
-      >
-    >,
-  ): Promise<void>;
-  advanceGeneration(
-    id: string,
-    expectedGeneration: number,
-  ): Promise<AdvanceGenerationResult>;
-  revokeConnection(id: string, now: Date): Promise<void>;
-}
-
-export type McpStore = {
-  connections: ConnectionStore;
-};

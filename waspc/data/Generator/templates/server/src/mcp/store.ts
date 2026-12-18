@@ -1,5 +1,7 @@
+import { Prisma } from '@prisma/client'
 import type {
   ActiveConnectionRecord,
+  ConnectionBase,
   ConnectionRecord,
   McpStore,
 } from '@wasp/lib-mcp/node'
@@ -11,21 +13,21 @@ export function createMcpStore(): McpStore {
     connections: {
       async getConnection(id) {
         const row = await prisma.mcpConnection.findUnique({ where: { id } })
-        return row ? toConnectionRecord(row) : null
+        return row ? mapConnectionRecord(row) : null
       },
       async findActiveConnection(userId, clientId) {
         const row = await prisma.mcpConnection.findFirst({
           where: { authId: userId, clientId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return row ? toActiveConnectionRecord(row) : null
+        return row ? mapActiveConnectionRecord(row) : null
       },
       async listActiveConnections(userId) {
         const rows = await prisma.mcpConnection.findMany({
           where: { authId: userId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return rows.map(toActiveConnectionRecord)
+        return rows.map(mapActiveConnectionRecord)
       },
       async createConnection(record) {
         try {
@@ -40,7 +42,10 @@ export function createMcpStore(): McpStore {
               createdAt: record.createdAt,
             },
           })
-          return { status: 'created', connection: toActiveConnectionRecord(row) }
+          return {
+            status: 'created',
+            connection: mapActiveConnectionRecord(row),
+          }
         } catch (e) {
           if (isPrismaUniqueConstraintError(e)) {
             return { status: 'already_exists' }
@@ -81,21 +86,21 @@ export function createMcpStore(): McpStore {
   }
 }
 
-function toActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
+function mapActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
   return {
-    ...toConnectionBase(row),
+    ...mapConnectionBase(row),
     revokedAt: null,
   }
 }
 
-function toConnectionRecord(row: McpConnection): ConnectionRecord {
-  const base = toConnectionBase(row)
+function mapConnectionRecord(row: McpConnection): ConnectionRecord {
+  const base = mapConnectionBase(row)
   return row.revokedAt
     ? { ...base, revokedAt: row.revokedAt }
     : { ...base, revokedAt: null }
 }
 
-function toConnectionBase(row: McpConnection) {
+function mapConnectionBase(row: McpConnection): ConnectionBase {
   return {
     id: row.id,
     userId: row.authId,
@@ -119,9 +124,7 @@ function serializeScopeList(scopes: string[]): string {
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
+    error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'
   )
 }

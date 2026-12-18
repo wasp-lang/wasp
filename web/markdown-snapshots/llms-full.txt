@@ -12281,7 +12281,7 @@ export default app({
 
 - `instructions` is given to the model when an agent connects. Write it for the model: what your app is, how the tools fit together, and which tool to start with.
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`.
-- `enableWhoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
+- `whoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
 
 Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent), connected to your app's `Auth` model. Run `wasp db migrate-dev` after turning MCP on.
 
@@ -26099,7 +26099,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### Returns
 
@@ -26466,7 +26466,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### Returns
 
@@ -26624,7 +26624,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ###### fn {#fn}
 
@@ -26942,7 +26942,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ###### fn {#fn-3}
 
@@ -28678,7 +28678,27 @@ Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQ
 
 **`Experimental`**
 
-Configuration for exposing the app's operations as an MCP server.
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
+
+##### Example
+
+```ts
+import { app, page, route } from "@wasp/spec"
+import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+
+export default app({
+  // ...
+  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+  mcp: {
+    instructions:
+      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+    consentRoute: "McpConsentRoute",
+  },
+  spec: [
+    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+  ],
+})
+```
 
 ---
 
@@ -28949,45 +28969,23 @@ export const userSignupFields = defineUserSignupFields({
 
 #### McpBase
 
-**`Experimental`**
-
-Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
-
-##### Example
-
-```ts
-import { app, page, route } from "@wasp/spec"
-import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
-
-export default app({
-  // ...
-  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
-  mcp: {
-    instructions:
-      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
-    consentRoute: "McpConsentRoute",
-  },
-  spec: [
-    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
-  ],
-})
-```
-
 ##### Properties
 
 ###### consentRoute
 
 > **consentRoute**: `string`
 
-**`Experimental`**
-
 Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
-###### enableWhoamiTool?
+###### instructions
 
-> `optional` **enableWhoamiTool?**: `boolean`
+> **instructions**: `string`
 
-**`Experimental`**
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
+###### whoamiTool?
+
+> `optional` **whoamiTool?**: `boolean`
 
 Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
 
@@ -28996,14 +28994,6 @@ Adds the built-in `whoami` tool, which tells agents whose account they are actin
 ```ts
 true
 ```
-
-###### instructions
-
-> **instructions**: `string`
-
-**`Experimental`**
-
-Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ---
 
@@ -31706,7 +31696,7 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 > **changeError**: `Error` | `null`
 
-###### connections {#connections-1}
+###### connections
 
 > **connections**: `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`>
 
@@ -31746,51 +31736,7 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 #### McpConsent
 
-> **McpConsent** = `object`
-
-##### Properties
-
-###### approve
-
-> **approve**: () => `Promise`<`void`>
-
-###### Returns
-
-`Promise`<`void`>
-
-###### deny
-
-> **deny**: () => `Promise`<`void`>
-
-###### Returns
-
-`Promise`<`void`>
-
-###### request
-
-> **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
-
-###### selectedScopes
-
-> **selectedScopes**: `string`\[]
-
-###### setSelectedScopes
-
-> **setSelectedScopes**: (`scopes`) => `void`
-
-###### Parameters
-
-###### scopes
-
-`string`\[]
-
-###### Returns
-
-`void`
-
-###### submission
-
-> **submission**: [`SubmissionState`](#submissionstate)
+> **McpConsent** = `any`
 
 ---
 
@@ -31894,19 +31840,55 @@ The logic of [McpConnections](#mcpconnections), to build your own connections pa
 
 #### useMcpConsent()
 
-> **useMcpConsent**(): [`McpConsent`](#mcpconsent)
+> **useMcpConsent**(): `McpConsent`
 
 The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. It reads the authorization request from the page's query string, so call it on the page that `app.mcp.consentRoute` points to.
 
 ##### Returns
 
-[`McpConsent`](#mcpconsent)
+`McpConsent`
 
 ##### See
 
 [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
 
 ### Referenced Types
+
+#### ApproveAuthorizationBody
+
+> **ApproveAuthorizationBody** = `z.input`<*typeof* [`approveAuthorizationBodySchema`](#approveauthorizationbodyschema)>
+
+---
+
+#### AuthorizeDescribeResult
+
+> **AuthorizeDescribeResult** = [`AuthorizeRequest`](#authorizerequest) | [`RedirectableAuthorizeError`](#redirectableauthorizeerror)
+
+---
+
+#### AuthorizeErrorCode
+
+> **AuthorizeErrorCode** = `"invalid_request"` | `"unsupported_response_type"` | `"invalid_scope"` | `"invalid_target"` | `"access_denied"`
+
+---
+
+#### AuthorizeQueryBody
+
+> **AuthorizeQueryBody** = `z.input`<*typeof* [`authorizeQueryBodySchema`](#authorizequerybodyschema)>
+
+---
+
+#### AuthorizeRedirect
+
+> **AuthorizeRedirect** = `object`
+
+##### Properties
+
+###### redirectTo
+
+> **redirectTo**: `string`
+
+---
 
 #### AuthorizeRequest
 
@@ -31944,6 +31926,46 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ---
 
+#### Brand
+
+> **Brand**<`B`> = `object`
+
+##### Type Parameters
+
+###### B
+
+`B`
+
+##### Properties
+
+###### \[\_\_\_brand]
+
+> `readonly` **\[\_\_\_brand]**: `B`
+
+---
+
+#### Branded
+
+> **Branded**<`T`, `B`> = `T` & [`Brand`](#brand)<`B`>
+
+##### Type Parameters
+
+###### T
+
+`T`
+
+###### B
+
+`B`
+
+---
+
+#### ClientId {#clientid-1}
+
+> **ClientId** = [`Branded`](#branded)<`string`, `"ClientId"`>
+
+---
+
 #### ConnectionSummary
 
 > **ConnectionSummary** = `object`
@@ -31954,7 +31976,7 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 > **clientHost**: `string`
 
-###### clientId {#clientid-1}
+###### clientId {#clientid-2}
 
 > **clientId**: `string`
 
@@ -31980,19 +32002,127 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ---
 
-#### McpConnectionsData
+#### McpAppEndpoints
 
-> **McpConnectionsData** = `object`
+> **McpAppEndpoints** = `object`
 
 ##### Properties
 
-###### connections {#connections}
+###### authorize/approve
+
+> **authorize/approve**: `object`
+
+###### body
+
+> **body**: [`ApproveAuthorizationBody`](#approveauthorizationbody)
+
+###### result
+
+> **result**: [`AuthorizeRedirect`](#authorizeredirect)
+
+###### authorize/deny
+
+> **authorize/deny**: `object`
+
+###### body
+
+> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
+
+###### result
+
+> **result**: [`AuthorizeRedirect`](#authorizeredirect)
+
+###### authorize/describe
+
+> **authorize/describe**: `object`
+
+###### body
+
+> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
+
+###### result
+
+> **result**: [`AuthorizeDescribeResult`](#authorizedescriberesult)
+
+###### connections/list
+
+> **connections/list**: `object`
+
+###### body
+
+> **body**: `Record`<`string`, `never`>
+
+###### result
+
+> **result**: `object`
+
+###### result.connections
 
 > **connections**: [`ConnectionSummary`](#connectionsummary)\[]
 
-###### scopes {#scopes-2}
+###### result.scopes
 
 > **scopes**: [`ScopeOption`](#scopeoption)\[]
+
+###### connections/revoke
+
+> **connections/revoke**: `object`
+
+###### body
+
+> **body**: [`RevokeConnectionBody`](#revokeconnectionbody)
+
+###### result
+
+> **result**: `Record`<`string`, `never`>
+
+###### connections/update
+
+> **connections/update**: `object`
+
+###### body
+
+> **body**: [`UpdateConnectionBody`](#updateconnectionbody)
+
+###### result
+
+> **result**: [`ConnectionSummary`](#connectionsummary)
+
+---
+
+#### McpConnectionsData
+
+> **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
+
+---
+
+#### RedirectableAuthorizeError
+
+> **RedirectableAuthorizeError** = `object`
+
+##### Properties
+
+###### error
+
+> **error**: [`AuthorizeErrorCode`](#authorizeerrorcode)
+
+###### errorDescription
+
+> **errorDescription**: `string`
+
+###### ok
+
+> **ok**: `false`
+
+###### redirectTo
+
+> **redirectTo**: `string`
+
+---
+
+#### RevokeConnectionBody
+
+> **RevokeConnectionBody** = `z.input`<*typeof* [`revokeConnectionBodySchema`](#revokeconnectionbodyschema)>
 
 ---
 
@@ -32020,9 +32150,33 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ---
 
-#### SubmissionState
+#### UpdateConnectionBody
 
-> **SubmissionState** = { `status`: `"idle"`; } | { `status`: `"submitting"`; } | { `error`: `Error`; `status`: `"error"`; }
+> **UpdateConnectionBody** = `z.input`<*typeof* [`updateConnectionBodySchema`](#updateconnectionbodyschema)>
+
+---
+
+#### approveAuthorizationBodySchema
+
+> `const` **approveAuthorizationBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; `scopes`: `z.ZodArray`<`z.ZodString`>; }, `z.core.$strip`>
+
+---
+
+#### authorizeQueryBodySchema
+
+> `const` **authorizeQueryBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; }, `z.core.$strip`>
+
+---
+
+#### revokeConnectionBodySchema
+
+> `const` **revokeConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; }, `z.core.$strip`>
+
+---
+
+#### updateConnectionBodySchema
+
+> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
 
 
 ## wasp/client/operations

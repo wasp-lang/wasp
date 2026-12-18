@@ -1,9 +1,14 @@
-import { HttpError, type NonEmptyArray } from "@wasp/lib-sdk-core";
-import { capScopes, normalizeScopes } from "../../scopes";
-import type { ConnectionSummary, ScopeOption } from "../../types";
+import {
+  HttpError,
+  isNonEmpty,
+  type NonEmptyArray,
+} from "@wasp/lib-sdk-core";
+import type { ConnectionSummary } from "../../connections";
+import { capScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import type { ClientId, UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import type { ActiveConnectionRecord } from "../store";
+import { extractClientHost } from "./cimd";
 
 export async function listConnections(
   runtime: McpRuntimeBase,
@@ -112,7 +117,7 @@ function createConnectionSummary(
   return {
     clientId: newest.clientId,
     clientName: newest.clientName,
-    clientHost: extractHost(newest.clientId),
+    clientHost: extractClientHost(newest.clientId),
     scopes: normalizeScopes(
       runtime.scopes,
       connections.flatMap((connection) => connection.scopes),
@@ -129,22 +134,12 @@ function createConnectionSummary(
   };
 }
 
-function isNonEmpty<T>(items: T[]): items is NonEmptyArray<T> {
-  return items.length > 0;
-}
-
-function extractHost(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
-}
-
 function findLatestDate(dates: (Date | null)[]): Date | null {
-  return dates.reduce<Date | null>(
-    (latest, candidate) =>
-      !candidate || (latest && latest >= candidate) ? latest : candidate,
-    null,
-  );
+  return dates.reduce<Date | null>((latest, candidate) => {
+    if (!candidate) {
+      return latest;
+    }
+    const isLater = !latest || candidate > latest;
+    return isLater ? candidate : latest;
+  }, null);
 }

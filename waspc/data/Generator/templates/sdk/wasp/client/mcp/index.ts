@@ -18,7 +18,7 @@ const callEndpoint: McpAppCall = async (endpoint, body) => {
 
 const mcpHooks = createMcpHooks({ callEndpoint })
 const mcpComponents = createMcpComponents(mcpHooks, {
-  defaultAppName: {=& appTitleLiteral =},
+  defaultAppName: {=& appTitle =},
   mcpServerUrl,
 })
 
@@ -40,7 +40,8 @@ export const McpConnections = mcpComponents.McpConnections
 
 // PUBLIC API
 export type {
+  McpConnectionsData,
   McpConnectionsState,
-  McpConsent,
+  McpConsentState,
   McpCustomizationOptions,
 } from '@wasp/lib-mcp/browser'

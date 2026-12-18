@@ -338,7 +338,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 #### Returns
 
@@ -705,7 +705,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 #### Returns
 
@@ -863,7 +863,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### fn {#fn}
 
@@ -1181,7 +1181,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### fn {#fn-3}
 
@@ -2917,7 +2917,27 @@ Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQ
 
 **`Experimental`**
 
-Configuration for exposing the app's operations as an MCP server.
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
+
+#### Example
+
+```ts
+import { app, page, route } from "@wasp/spec"
+import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+
+export default app({
+  // ...
+  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+  mcp: {
+    instructions:
+      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+    consentRoute: "McpConsentRoute",
+  },
+  spec: [
+    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+  ],
+})
+```
 
 ---
 
@@ -3188,45 +3208,23 @@ export const userSignupFields = defineUserSignupFields({
 
 ### McpBase
 
-**`Experimental`**
-
-Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
-
-#### Example
-
-```ts
-import { app, page, route } from "@wasp/spec"
-import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
-
-export default app({
-  // ...
-  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
-  mcp: {
-    instructions:
-      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
-    consentRoute: "McpConsentRoute",
-  },
-  spec: [
-    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
-  ],
-})
-```
-
 #### Properties
 
 ##### consentRoute
 
 > **consentRoute**: `string`
 
-**`Experimental`**
-
 Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
-##### enableWhoamiTool?
+##### instructions
 
-> `optional` **enableWhoamiTool?**: `boolean`
+> **instructions**: `string`
 
-**`Experimental`**
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
+##### whoamiTool?
+
+> `optional` **whoamiTool?**: `boolean`
 
 Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
 
@@ -3235,14 +3233,6 @@ Adds the built-in `whoami` tool, which tells agents whose account they are actin
 ```ts
 true
 ```
-
-##### instructions
-
-> **instructions**: `string`
-
-**`Experimental`**
-
-Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ---
 
