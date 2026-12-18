@@ -64,7 +64,7 @@ describe("autoCliCodePlugin", () => {
     expect(
       await transform(
         shellCodeBlock(
-          'title="redeploy.sh" auto-cli showLineNumbers {1}',
+          'title="auto-cli redeploy.sh" auto-cli showLineNumbers=3 {1}',
           "wasp build",
         ),
       ),
@@ -76,7 +76,7 @@ describe("autoCliCodePlugin", () => {
         {
           type: "mdxJsxAttribute",
           name: "metastring",
-          value: 'title="redeploy.sh" showLineNumbers {1}',
+          value: 'title="auto-cli redeploy.sh" showLineNumbers=3 {1}',
         },
       ],
       children: [],
