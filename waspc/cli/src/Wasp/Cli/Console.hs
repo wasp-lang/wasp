@@ -20,20 +20,19 @@ data Console = Console
     -- | Missing when there is nobody to answer the questions. The code that
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
-    -- | Whether what Wasp writes ends up in a terminal.
-    checkIfOutputIsAttended :: IO Bool
+    -- | Whether Wasp's messages end up in a terminal. 'Nothing' means that Wasp
+    -- couldn't tell.
+    isOutputAttended :: Maybe Bool
   }
 
-newConsoleViaShell :: Shell -> OutputStream -> IO Console
-newConsoleViaShell shell messageStream = do
-  interactiveTerminal <- Shell.getInteractiveTerminal shell
-  return
-    Console
-      { reporter = makeTerminalReporter writeMessageLine,
-        writeRawOutput = writeRawOutputToShell shell,
-        prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = isMessageOutputATerminal
-      }
+newConsoleViaShell :: Shell -> OutputStream -> Console
+newConsoleViaShell shell messageStream =
+  Console
+    { reporter = makeTerminalReporter writeMessageLine,
+      writeRawOutput = writeRawOutputToShell shell,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell,
+      isOutputAttended = isMessageOutputATerminal
+    }
   where
     (writeMessageLine, isMessageOutputATerminal) = case messageStream of
       Stdout -> (Shell.writeLine shell, Shell.isOutputATerminal shell)

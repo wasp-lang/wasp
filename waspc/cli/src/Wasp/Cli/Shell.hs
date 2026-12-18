@@ -32,7 +32,13 @@ import System.IO.Error (isEOFError)
 data Shell = Shell
   { input :: Handle,
     output :: Handle,
-    errorOutput :: Handle
+    errorOutput :: Handle,
+    -- | Whether each of the three is a terminal, checked once when the shell
+    -- is created. 'Nothing' means that the check failed. Whoever asks decides
+    -- what that means for them.
+    isInputTerminal :: Maybe Bool,
+    isOutputTerminal :: Maybe Bool,
+    isErrorOutputTerminal :: Maybe Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -46,7 +52,21 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  return Shell {input = inputHandle, output = outputHandle, errorOutput = errorOutputHandle}
+  isInputTerminal <- checkIfTerminal inputHandle
+  isOutputTerminal <- checkIfTerminal outputHandle
+  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
+  return
+    Shell
+      { input = inputHandle,
+        output = outputHandle,
+        errorOutput = errorOutputHandle,
+        isInputTerminal,
+        isOutputTerminal,
+        isErrorOutputTerminal
+      }
+  where
+    checkIfTerminal :: Handle -> IO (Maybe Bool)
+    checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> String -> IO ()
 writeLine shell = hPutStrLn shell.output
@@ -69,22 +89,19 @@ newtype InteractiveTerminal = InteractiveTerminal Shell
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to
 -- pass the answers as arguments, skip the question, etc.
-getInteractiveTerminal :: Shell -> IO (Maybe InteractiveTerminal)
-getInteractiveTerminal shell = do
-  isTerminal <- hIsTerminalDevice shell.input
-  return $
-    if isTerminal
-      then Just $ InteractiveTerminal shell
-      else Nothing
+getInteractiveTerminal :: Shell -> Maybe InteractiveTerminal
+getInteractiveTerminal shell
+  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell
+  | otherwise = Nothing
 
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
 
-isOutputATerminal :: Shell -> IO Bool
-isOutputATerminal shell = hIsTerminalDevice shell.output
+isOutputATerminal :: Shell -> Maybe Bool
+isOutputATerminal shell = shell.isOutputTerminal
 
-isErrorOutputATerminal :: Shell -> IO Bool
-isErrorOutputATerminal shell = hIsTerminalDevice shell.errorOutput
+isErrorOutputATerminal :: Shell -> Maybe Bool
+isErrorOutputATerminal shell = shell.isErrorOutputTerminal
 
 -- | Thrown when the user ends an input (Ctrl+D) while a prompt is waiting for
 -- an answer.
