@@ -8842,6 +8842,19 @@ The `Session` fields:
   - It is used to connect the `Session` entity with the `Auth` entity.
 - `auth` is a relation to the `Auth` entity.
 
+:::caution[Session.userId is not the user's ID]
+Despite its name, `Session.userId` holds the ID of the `Auth` entity, not of your `User` entity. To find a user's sessions, go through `Auth`:
+
+```sql
+SELECT s."expiresAt"
+FROM "Session" s
+JOIN "Auth" a ON a."id" = s."userId"
+WHERE a."userId" = <user-id>;
+```
+
+If you compare `Session.userId` with a user's ID directly, the query matches nothing, or fails if your user IDs are numbers.
+:::
+
 ### Custom Signup Action
 
 Let's take a look at how you can use the `Auth` and `AuthIdentity` entities to create custom login and signup actions. For example, you might want to create a custom signup action that creates a user in your app and also creates a user in a third-party service.
@@ -13163,7 +13176,7 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```shell
+```bash
 wasp db migrate-dev
 ```
 
@@ -13225,27 +13238,21 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 ### Connect to the production database
 
-**In development**, you can use the `wasp db studio` command to open a web-based database management tool that allows you to inspect the database.
-
-You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the `wasp db studio` command:
+**In development**, you can use `wasp db studio` to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
 
 ```shell
-DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
+DATABASE_URL='<connection-string>' wasp db studio
 ```
 
-:::caution[Be careful with the DATABASE_URL env variable]
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run `wasp dev` in development.
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run `wasp dev` against production by accident.
 
-That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
-:::
+To find your provider's connection string, open a SQL shell, or change production data safely, follow our guide:
 
-If you are looking for how to connect to a Fly.io production database, we wrote a guide on how to do that:
+[Guide](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
-[Guide](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
+#### [Connect to your production database »](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
-#### [Database Studio with Fly.io »](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
-
-[Connect to your Fly.io production database and run wasp db studio](https://wasp.sh/docs/guides/debugging/db-studio-fly-io)
+[Find your provider's connection string, open a SQL shell, and change data safely](https://wasp.sh/docs/guides/deployment/database/connect-to-production)
 
 ### Troubleshooting
 
@@ -15758,21 +15765,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.26/features/data/crud).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory lists which apps are affected.
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected, **after** the new version is live in production:
-
-1. Delete all sessions from your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for login identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/0.26/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.24 to 0.25
@@ -15977,21 +15974,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.25/data-model/crud).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory lists which apps are affected.
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected, **after** the new version is live in production:
-
-1. Delete all sessions from your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for login identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.23 to 0.24
@@ -16258,19 +16245,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.24/data-model/crud#defining-the-overrides).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected by either vulnerability ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5); each advisory explains when an app is affected), do this **after** you deploy the update to production:
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-1. Delete all sessions from your production database. All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-2. Review the `AuthIdentity` table for identities that don't belong.
-
-Changing `JWT_SECRET` is not a substitute: it doesn't end existing sessions.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.22 to 0.23
@@ -16425,23 +16404,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.23/data-model/crud).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-**If your app wasn't affected by either vulnerability, deploy it and skip the rest of this step.** To find out, check the "affected" conditions in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production:
-
-1. Delete all sessions from your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for identities that don't belong.
-
-Changing `JWT_SECRET` is not a substitute for this, because it doesn't end existing sessions.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.21 to 0.22
@@ -16601,17 +16568,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.22/data-model/crud#defining-the-overrides).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-Updating doesn't remove sessions or login identities that an attacker already created. If your app was affected by either vulnerability (check [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)), **after** you deploy the new version:
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-1. Delete all rows from the `Session` table in your production database. All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-2. Review the `AuthIdentity` table for identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.20 to 0.21
@@ -17101,23 +17062,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.21/data-model/crud#defining-the-overrides).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-**If your app wasn't affected by either vulnerability, you only need to deploy it.** Check who is affected in both advisories: [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5).
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. **After** the new version is live in production, [connect to your production database](https://wasp.sh/docs/0.21/deployment/database#connect-to-the-production-database), and:
-
-1. Delete all rows from the `Session` table:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for identities that don't belong.
-
-Changing `JWT_SECRET` is not a substitute, because it doesn't end existing sessions.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.19 to 0.20
@@ -17253,21 +17202,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.20/data-model/crud).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-**If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), you only need to deploy it.** Each advisory explains which apps are affected.
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. **After** you deploy the updated app:
-
-1. Delete all rows from the `Session` table in your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.18 to 0.19
@@ -17903,21 +17842,11 @@ await createTask({
 
 If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](https://wasp.sh/docs/0.16/data-model/crud).
 
-#### 3. Deploy, then log everyone out
+#### 3. Deploy, then follow the advisories
 
-Deploy your app with the new version.
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
 
-Updating doesn't remove sessions or login identities that an attacker already created. Check the advisories ([GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5)) to see if your app was affected. If it was, do this after you deploy:
-
-1. Delete all rows from the `Session` table in your production database:
-
-   ```sql
-   DELETE FROM "Session";
-   ```
-
-   All your users will need to log in again. If you plan to investigate a possible compromise, save a copy of the table first.
-
-2. Review the `AuthIdentity` table for identities that don't belong.
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
 
 
 ## Migration guides / From 0.14 to 0.15
@@ -20244,119 +20173,6 @@ export const getGlobalMiddleware: MiddlewareConfigFn = (middlewareConfig) => {
 - Regularly audit your allowed domains list
 
 
-## Debugging / Database Studio with Fly.io
-
-:::note
-Last checked with Wasp 0.24 and Fly CLI 0.4.11.
-
-This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
-:::
-
-This guide shows you how to connect to your production database on Fly.io and run `wasp db studio` to inspect or modify your data.
-
-:::warning[Working with production data]
-You are about to point your local tooling at the live production database. Make sure to understand the [Security Considerations](#security-considerations) before proceeding.
-:::
-
-### Prerequisites
-
-- A Wasp app deployed to [Fly.io](https://fly.io/)
-- The [Fly CLI](https://fly.io/docs/hands-on/install-flyctl/) installed and authenticated
-
-### Overview
-
-To connect to your production database, you'll need to:
-
-1. Get the database name
-2. Get the database password
-3. Open a tunnel to the database
-4. Configure your local environment
-5. Run `wasp db studio`
-
-### Step 1: Get the Database Name
-
-Connect to your Postgres app (replace `some-test-db` with your actual database app name):
-
-```bash
-fly postgres connect -a some-test-db
-```
-
-Once connected, list all databases:
-
-```sql
-\l
-```
-
-Your database name will typically follow the pattern `server_name_with_underscores`. For example, if your server app is named `some-test-server`, the database name would be `some_test_server`.
-
-Type `\q` to exit the Postgres prompt.
-
-### Step 2: Get the Database Password
-
-SSH into your database app:
-
-```bash
-fly ssh console -a some-test-db
-```
-
-Then retrieve the password:
-
-```bash
-echo $OPERATOR_PASSWORD
-```
-
-Copy this password and type `exit` to leave the SSH session.
-
-### Step 3: Open a Database Tunnel
-
-Stop `wasp dev` first. It runs the development database on port `5432`, which the tunnel needs, and after Step 4 your local server would connect to the production database.
-
-The tunnel below needs local port `5432` to be free. Stop any other database or process using that port.
-
-Open the tunnel:
-
-```bash
-fly proxy 5432 -a some-test-db
-```
-
-Keep this terminal tab open and use a new terminal for the following steps.
-
-### Step 4: Configure the Database URL
-
-Edit your `.env.server` file to point to the production database:
-
-```bash title=".env.server"
-DATABASE_URL=postgres://postgres:<password>@localhost:5432/<db_name>
-```
-
-Replace `<password>` with the password from Step 2 and `<db_name>` with the database name from Step 1.
-
-For example:
-
-```bash title=".env.server"
-DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_server
-```
-
-### Step 5: Run Database Studio
-
-Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) to browse and edit your production data:
-
-```shell
-wasp db studio
-```
-
-This will open a web interface where you can view and modify your database records.
-
-### Security Considerations
-
-- **Any changes you make to production data are immediate** and may be hard or impossible to undo
-- **Back up your database** before making changes
-- Consider using a **read-only user** for routine inspections
-- Remember to restore your `.env.server` to point to your local database when you're done
-- Close the tunnel when finished by terminating the `fly proxy` command
-- Never commit production credentials to version control
-
-
 ## Debugging / Local Network Testing
 
 :::note
@@ -21571,6 +21387,207 @@ When you make updates and need to redeploy:
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```
+
+
+## Deployment / Database / Connect to Production
+
+:::note
+Last checked with Wasp 0.26 and hosting providers (as of Dec 16, 2026).
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+This guide shows you how to connect to your app's production database, so you can look at its data or change it by hand, for example to debug a failed migration or [respond to a security incident](https://wasp.sh/docs/guides/security/responding-to-an-incident).
+
+There are two ways in. A **SQL shell** (or your provider's SQL editor) lets you run queries directly. A **connection string** lets you use other tools, like [Database Studio](#open-database-studio) or `pg_dump`. Find your provider below to see how to get each.
+
+:::warning[Working with production data]
+Changes to production data apply immediately, and can be hard to undo. Double-check that you're connected to the right app, environment, and database. If you only need to look at data, use a read-only account. Before you change anything, read [Change data safely](#change-data-safely).
+:::
+
+Most of the commands below need your provider's CLI, installed and signed in. Except on Fly.io, where the shell runs on Fly's side, you also need [`psql`](https://www.postgresql.org/docs/current/app-psql.html) installed locally.
+
+### Providers
+
+#### Fly.io
+
+`wasp deploy fly` creates an [unmanaged Postgres app](https://docs.fly.io/unmanaged-postgres/connecting/connecting-with-flyctl) for your database, and the steps below are for that. If you use [Fly Managed Postgres](https://docs.fly.io/postgres), follow [Fly's connection guide](https://docs.fly.io/postgres/create-and-connect).
+
+The examples below use an app deployed as `my-wasp-app`, so replace that with your app's name. Wasp names the Postgres app `my-wasp-app-db`, and the database inside it is named after your server app, with underscores instead of dashes: `my_wasp_app_server`.
+
+##### SQL shell
+
+```bash
+fly postgres connect -a my-wasp-app-db -d my_wasp_app_server
+```
+
+If you're not sure about the database name, leave out `-d my_wasp_app_server`. Then, once you're connected, type `\l` to list the databases, and `\c <db-name>` to switch to yours.
+
+##### Connection string
+
+Your Fly database is only reachable from inside Fly's private network. To use it from your computer, you need the connection string your server uses, and a tunnel to the database.
+
+1. Print the connection string. Fly stored it in your server app's `DATABASE_URL` when it attached the database:
+
+   ```bash
+   fly ssh console -a my-wasp-app-server -C "printenv DATABASE_URL"
+   ```
+
+2. Open a tunnel to the database, on local port `15432` so it doesn't clash with a local development database. Keep it running in its own terminal while you work:
+
+   ```bash
+   fly proxy 15432:5432 -a my-wasp-app-db
+   ```
+
+3. The connection string points to a host inside Fly's network, so replace its host and port (between the `@` and the next `/`) with the tunnel's address, `127.0.0.1:15432`. For example:
+
+   ```diff
+   - postgres://my_wasp_app_server:<password>@my-wasp-app-db.flycast:5432/my_wasp_app_server?sslmode=disable
+   + postgres://my_wasp_app_server:<password>@127.0.0.1:15432/my_wasp_app_server?sslmode=disable
+   ```
+
+When you're done, press `Ctrl+C` in the tunnel's terminal to close it.
+
+#### Railway
+
+Run these commands from a directory [linked to your Railway project](https://docs.railway.com/cli/link?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp). `wasp deploy railway` names the database service `Postgres`, so change that, and the environment name, if yours are different.
+
+##### SQL shell
+
+```bash
+railway connect Postgres --environment production
+```
+
+##### Connection string
+
+With `--tunnel-only`, [`railway connect`](https://docs.railway.com/cli/connect?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp) opens a tunnel to your database instead of a shell, and prints a connection string you can use with other tools:
+
+```bash
+railway connect Postgres --environment production --tunnel-only
+```
+
+Keep it running in its own terminal while you work, and press `Ctrl+C` to close the tunnel when you're done.
+
+#### Heroku
+
+Replace `my-wasp-app` with your Heroku app's name.
+
+##### SQL shell
+
+Use the [command for your database plan](https://devcenter.heroku.com/articles/managing-heroku-postgres-using-cli#data-pg-psql-and-pg-psql):
+
+- Advanced plans: `heroku data:pg:psql DATABASE_URL -a my-wasp-app`
+- All other plans: `heroku pg:psql -a my-wasp-app`
+
+##### Connection string
+
+Print the connection string your Wasp server uses:
+
+```bash
+heroku config:get DATABASE_URL -a my-wasp-app
+```
+
+#### Render
+
+In the Render dashboard, open your database's *Info* page and find its [external connection details](https://render.com/docs/postgresql-creating-connecting#external-connections).
+
+##### SQL shell
+
+Run the *PSQL Command* in your terminal.
+
+##### Connection string
+
+Copy the *External Database URL*.
+
+#### Supabase
+
+##### SQL shell
+
+Use the *SQL Editor* in your production project's dashboard.
+
+##### Connection string
+
+Click *Connect* and choose *Direct connection* to get a [connection string](https://supabase.com/docs/guides/database/connecting-to-postgres). If your network doesn't support IPv6, choose *Session pooler* instead. Replace `[YOUR-DATABASE-PASSWORD]` with your database password, percent-encoding any special characters.
+
+#### Neon
+
+##### SQL shell
+
+Use the *SQL Editor* in the Neon console, with your production branch and database selected.
+
+##### Connection string
+
+Click *Connect*, select your production branch, compute, database, and role, and turn off *Connection pooling* to get a [direct connection string](https://neon.com/docs/connect/connect-from-any-app).
+
+#### Other providers
+
+##### SQL shell
+
+Use your provider's SQL editor if it has one, or [open `psql`](#run-sql-statements) with the connection string below.
+
+##### Connection string
+
+Use a direct PostgreSQL connection string from your provider. If your server's `DATABASE_URL` points to a private host that your computer can't reach, follow your provider's instructions to open a tunnel first.
+
+### Run SQL statements
+
+If you have a connection string, open a SQL shell with:
+
+```bash
+psql '<connection-string>'
+```
+
+:::tip[Keep passwords out of your shell history]
+Commands you type end up in your shell's history, connection string and password included. To avoid that in Bash or Zsh, run `read -rs db_url`, paste the connection string, and press Enter (the terminal won't show what you paste). Then use `"$db_url"` instead of `'<connection-string>'` in the commands on this page, and run `unset db_url` when you're done.
+:::
+
+Wasp creates a table for each entity, named exactly like the entity. PostgreSQL lowercases names that aren't quoted, so put table and column names in double quotes. For example, if your app uses Wasp auth:
+
+```sql
+SELECT "expiresAt" FROM "Session" LIMIT 10;
+```
+
+To exit `psql`, type `\q`.
+
+### Open Database Studio
+
+To browse and edit your data in a web interface, run [`wasp db studio`](https://wasp.sh/docs/advanced/cli) from your project directory, with `DATABASE_URL` set to your production connection string just for that command:
+
+```shell
+DATABASE_URL='<connection-string>' wasp db studio
+```
+
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run `wasp dev` or `wasp db migrate-dev` against production by accident.
+
+Database Studio only shows the models in your Prisma schema. To look at other tables, like `_prisma_migrations`, [run SQL](#run-sql-statements) instead.
+
+### Change data safely
+
+**Back up your database first.** Take a snapshot with your provider, or run [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html) from a private directory outside your project:
+
+```bash
+pg_dump '<connection-string>' --format=custom --file=backup.dump
+```
+
+:::warning[Match your database's version]
+Use a `pg_dump` with the same major version of PostgreSQL as your database. An older `pg_dump` refuses to back it up, and a newer one can create a backup that fails to restore into it. Compare `pg_dump --version` with the result of `SHOW server_version;` on your database.
+:::
+
+Check that the backup worked before you continue. It contains your users' personal data and password hashes, so keep it somewhere only you can access, and delete it when you no longer need it.
+
+**Run each `UPDATE` or `DELETE` in a [transaction](https://www.postgresql.org/docs/current/tutorial-transactions.html)**, so you can check what it did before you save it. This only works in `psql`, as the Database Studio saves edits immediately.
+
+1. Run `BEGIN;` to start the transaction. Keep the same `psql` session open until you finish.
+
+2. Preview the rows you're about to change, with a `SELECT` that uses the same `WHERE` clause. For example, to check one account's sessions (note that `Session.userId` holds the account's `Auth.id`, not its `User.id`):
+
+   ```sql
+   SELECT "expiresAt" FROM "Session" WHERE "userId" = '<auth-id>';
+   ```
+
+3. If those are the rows you meant, run your `UPDATE` or `DELETE`. `psql` prints how many rows it changed: for example, `DELETE 3` means it deleted three rows.
+
+4. If the count is right, run `COMMIT;` to save the changes. If anything looked wrong along the way, run `ROLLBACK;` to undo them instead.
 
 
 ## Deployment / Database / Connection Poolers
@@ -25785,6 +25802,245 @@ You should read Google's guide on creating good content for more tips on what to
 #### [Creating helpful, reliable, people-first content »](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
 
 [From Google](https://developers.google.com/search/docs/fundamentals/creating-helpful-content)
+
+
+## Security / Responding to an incident
+
+:::note
+Last checked with Wasp 0.26.
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+This guide walks you through what to do when your Wasp app might have been compromised: a vulnerability affected your app, whether in Wasp, a dependency, or your own code, or you've noticed activity you can't explain.
+
+:::tip[Coming from a Wasp security bulletin?]
+Follow the bulletin's instructions first. It tells you how to patch your app, which urgent measures that vulnerability needs (like logging out every user), and which accounts, routes, and tables to focus on in the steps below.
+:::
+
+Go through the steps in order:
+
+1. [Stop the attack](#stop-the-attack).
+2. [Preserve evidence](#preserve-evidence) before you change anything.
+3. [Find the breaches](#find-the-breaches): every account, record, and service the attacker reached.
+4. [Remove the breaches and leftovers](#remove-the-breaches-and-leftovers), like accounts or login methods the attacker added.
+5. [Rotate secrets](#rotate-secrets).
+6. [Tell your users](#tell-your-users).
+
+Most steps need access to your production database. If you haven't done that before, follow [Connect to your production database](https://wasp.sh/docs/guides/deployment/database/connect-to-production).
+
+### 1. Stop the attack {#stop-the-attack}
+
+Close the hole: deploy the patch or workaround, and confirm it's live in production. If you're following a Wasp security bulletin, use its instructions. If you can't patch yet, turn off the affected feature, or take the app offline, until you can.
+
+Patching stops new attacks, but might not end the access the attacker already got, like an active session or a leaked API key. Most of it you'll find and remove in the next steps, but some things can't wait.
+
+:::warning[Some things can't wait]
+Once the patch is live, do these right away:
+
+1. **Take the urgent measures from the bulletin**. They depend on the vulnerability, so the bulletin tells you which ones apply and how. For example, this might include logging out all users or disabling a compromised feature.
+2. **Replace any secrets that might have leaked.** Create a new credential with the provider, update your server's environment variables, and redeploy. Then revoke the old credential with the provider, and make sure it no longer works: some providers keep both active until you do. You'll check the rest of your secrets later.
+3. **Check your notification deadlines.** If personal data might have been exposed, changed, or lost, find out who you have to notify, and by when. Depending on where you and your users are, there may be legal deadlines, and some start counting as soon as you find out. For example, the [EU's data breach guidance](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en) explains when you have to notify a data protection authority within 72 hours. If a deadline comes up before you're done with the next steps, notify with what you know so far.
+:::
+
+### 2. Preserve evidence {#preserve-evidence}
+
+Cleaning up removes the records that tell you what happened. Before you delete or change anything:
+
+- **Back up your database.** Run `pg_dump` as shown in [Change data safely](https://wasp.sh/docs/guides/deployment/database/connect-to-production#change-data-safely), so you get a file you can [restore locally](#investigate-on-the-backup) later. A provider snapshot works too, if you can restore it to a separate database.
+- **Export your logs.** Many hosting platforms keep logs only for a few days. Export your server logs, and any request or database logs your providers keep, before they expire. Like the backup, store them where only the people investigating can access them.
+- **Start a timeline.** Write down when you found out about the incident, when the vulnerable version was deployed, when you patched it, when you took the backup, your notification deadlines, and each step you take from now on, all in the same time zone.
+
+### 3. Find the breaches {#find-the-breaches}
+
+Work out everything the attacker could have used or changed: accounts, records, files, and services. Don't change anything yet. Make a list, and clean it all up in the [next step](#remove-the-breaches-and-leftovers).
+
+#### Investigate on the backup
+
+Run your queries against the backup from [step 2](#preserve-evidence), not against production. It doesn't change as your users keep using the app or as you clean up, and nothing you run there can break production. It doesn't show what happened after you took it, so check your logs for that.
+
+Restore it into a throwaway local database, for example with Docker. If the attacker could write to your database, the backup might contain malicious SQL that runs when you restore it, so don't restore it into a database you care about:
+
+```bash
+docker run --rm --name incident-db --env POSTGRES_PASSWORD=postgres --publish 127.0.0.1:5433:5432 --detach postgres
+until docker exec incident-db pg_isready --host 127.0.0.1; do sleep 1; done
+pg_restore --no-owner --dbname 'postgresql://postgres:postgres@localhost:5433/postgres' backup.dump
+```
+
+Check that `pg_restore` finished without errors, then connect to the database with `psql 'postgresql://postgres:postgres@localhost:5433/postgres'`.
+
+Your backup holds personal data, so keep this database on your machine. When you're done, delete it with `docker stop incident-db`.
+
+#### How to investigate
+
+- **Start with the exposure window.** Look for uses of the exploit between when you deployed the vulnerable version and when you patched it. Then follow anything you find past the patch too, since the attacker might still have access.
+- **Learn what the exploit looks like.** Find out what traces it leaves in your logs and database, then search your backup and exported logs for them. Security teams call these traces *indicators of compromise*. If you're following a Wasp security bulletin, it tells you what they are. Otherwise, reproduce the exploit locally on the vulnerable version and see what it leaves behind.
+- **Look for records your app wouldn't create.** Your app's normal flows leave a predictable trail, so a record without one is suspicious. For example, a user with no signup request, or a verified email address with no verification email sent.
+- **Follow the trail.** Once you confirm one bad account, IP address, or record, look for everything related to it, and repeat.
+- **Grade what you find.** Sort each account and record into "confirmed", "suspected", and "no evidence found", and write down why.
+
+For example, say a `get-foo` route had a vulnerability that let attackers create user accounts:
+
+1. You reproduce it locally, and see that it leaves a `get-foo` request in the logs, and a new user without a signup request.
+2. You list all users created in the exposure window.
+3. You compare their creation times with the logs. Users created right after a `get-foo` request, with no matching signup request, are suspects.
+4. You look up the IP addresses behind those requests, and check what else came from them. This leads you to two more accounts.
+5. You check what all of these accounts did, including after the patch.
+6. You grade each account, and move on to cleaning up.
+
+The rest of this section lists the places to look. The SQL in this guide works with [Wasp auth's tables](https://wasp.sh/docs/features/auth/entities#entities-explained). If your app doesn't use Wasp auth, skip it.
+
+#### Server logs
+
+Wasp's server logs one line per request, with its method, URL, status code, and response time. It doesn't log which user made the request:
+
+```
+POST /auth/email/login 200 51.245 ms - 52
+```
+
+Search for requests to the routes named in the bulletin, or to your app's sensitive routes. Look for requests that succeeded (`2xx`) when they shouldn't have, bursts of requests, and activity at unusual times. If your hosting platform also records timestamps, IP addresses, or user agents, use them to group requests that came from the same client. IP addresses can be shared, so treat a match as a lead, not as proof.
+
+#### Requests and database changes
+
+Compare when requests came in with when records changed in your database, using `createdAt` and `updatedAt` fields if your entities have them. For example, a new user should come with a signup request (`/auth/email/signup`, `/auth/username/signup`) or a social login callback. If it appeared right after a request that shouldn't create users, that's a strong sign of abuse.
+
+If a change has no matching request at all, rule out gaps in your logs, background jobs, and imports before blaming an attacker.
+
+#### Database query logs
+
+Wasp doesn't log database queries by default, but your database provider might. If you have query logs, look for writes to the [`Auth`](https://wasp.sh/docs/features/auth/entities#auth-entity-), [`AuthIdentity`](https://wasp.sh/docs/features/auth/entities#authidentity-entity-), or [`Session`](https://wasp.sh/docs/features/auth/entities#session-entity-) tables outside of login and signup, and for queries missing a filter your code always adds, like a user ID.
+
+#### Login identities
+
+Each [`AuthIdentity`](https://wasp.sh/docs/features/auth/entities#authidentity-entity-) row is a way to log in to an account: an email and password, a username and password, or a social login. If the attacker added one to an account, they can log in as that user whenever they want.
+
+Wasp's built-in signup gives each user a single identity, so accounts with more than one are worth a closer look. For example, a user who signed up with Google but now also has a `username` identity:
+
+```sql
+SELECT a."userId", i."providerName", i."providerUserId"
+FROM "AuthIdentity" i
+JOIN "Auth" a ON a."id" = i."authId"
+WHERE i."authId" IN (
+  SELECT "authId" FROM "AuthIdentity" GROUP BY "authId" HAVING COUNT(*) > 1
+)
+ORDER BY a."userId";
+```
+
+Your own code might add identities too, so compare the results with your signup records or a backup from before the incident.
+
+An account with a single identity can still be compromised, if the attacker changed it. For email logins, compare the identity's `providerUserId` (the email address) with a record of the user's address from before the incident.
+
+#### Accounts the attacker created
+
+Look at the accounts created during the exposure window, starting with admins. If your `User` entity has a `createdAt` field, use it to narrow the search.
+
+If the attacker created accounts by writing to the database directly, those accounts skipped your normal signup:
+
+- **Your [auth hooks](https://wasp.sh/docs/features/auth/hooks) didn't run for them.** Anything your hooks always create on signup, like a customer in your payment provider or an onboarding row, will be missing. A missing record doesn't prove an account is malicious, but it's a good reason to look closer.
+- **They skipped email verification, but might look verified.** The attacker could set the account's verified flag themselves. Check your email provider's logs for a verification email instead.
+
+#### What the affected accounts could do
+
+The attacker could do anything an affected account can, so for each one, check what it did in your app:
+
+- **Can it manage users?** Look for new admins, invitations, role changes, and password resets. Any account the attacker could have taken over this way is affected too.
+- **Can it read or change other users' data?** Look for exports, deletions, and changes of ownership. A single compromised admin can mean everyone's data was exposed.
+- **Can it send emails, issue refunds, or spend money?** Check those services' records for activity the account's owner doesn't recognize.
+
+#### Third-party services
+
+The attacker might have done things outside your database too. Check your providers' records for the exposure window: refunds and subscription changes, emails sent from your domain, file downloads, or spikes in API usage.
+
+### 4. Remove the breaches and leftovers {#remove-the-breaches-and-leftovers}
+
+Go through what you found in the previous step, starting with what you've confirmed, and undo it in production. Before each `DELETE` or `UPDATE`, [preview the rows and use a transaction](https://wasp.sh/docs/guides/deployment/database/connect-to-production#change-data-safely).
+
+#### Extra login identities
+
+Once you've confirmed an identity doesn't belong to the user, delete it:
+
+```sql
+DELETE FROM "AuthIdentity"
+WHERE "providerName" = '<provider-name>' AND "providerUserId" = '<provider-user-id>';
+```
+
+#### Changed login details
+
+If the attacker changed an account's email address, restore the old one. Make sure the owner controls the address before you send them a password reset link.
+
+If the attacker might know the account's password, because they changed it or it leaked, their password keeps working until the owner resets it. Until then, block logins to the account, for example with an [`onBeforeLogin` hook](https://wasp.sh/docs/features/auth/hooks#executing-code-before-the-user-logs-in) that rejects it.
+
+#### Accounts the attacker created
+
+Block access to the accounts you confirm the attacker created. Before you delete one, check what else it owns: deleting a user also deletes its `Auth`, `AuthIdentity`, and `Session` rows, but your own relations decide what happens to the rest of its records.
+
+#### Your own tables
+
+Check that the affected accounts still have only the access you gave them, and undo anything the attacker changed:
+
+- Revert unauthorized role changes, and revoke API keys or access tokens the attacker created.
+- Remove webhooks they added, and restore changed contact or payout details.
+- Compare missing or reassigned records with a backup from before the incident. Restore the affected records without overwriting legitimate changes made since.
+
+#### Log out users
+
+Removing a login identity, or changing an account's details in the database, doesn't end the sessions already created with it. Wasp's email password reset does log the user out, but only once the owner completes it. Once you've removed the attacker's access, log the affected users out, even if you already did earlier.
+
+Don't wait for the attacker's sessions to expire. Wasp sessions last 30 days, and extend every time they're used again. If the attacker could write to your database, they could also set any expiration date.
+
+Wasp stores sessions in the database, so deleting a session logs it out immediately. If you know which accounts were affected, [log out only those users](#log-out-specific-users), so your other users aren't bothered. If you can't narrow it down, or the attacker could write to your database, [log out all users](#log-out-all-users).
+
+If your app uses [WebSockets](https://wasp.sh/docs/features/websockets), Wasp only checks the session when a socket connects, so open sockets stay logged in. Restart your server to close them.
+
+##### Log out specific users
+
+In Wasp's [auth tables](https://wasp.sh/docs/features/auth/entities#entities-explained), `Session.userId` holds the ID of the user's `Auth` row, not the user's own ID, so the query goes through `Auth` to match your users. Write the user IDs as numbers (`42`) or in single quotes (`'abc'`), depending on your `User` entity's ID type:
+
+```sql
+DELETE FROM "Session"
+WHERE "userId" IN (
+  SELECT "id" FROM "Auth" WHERE "userId" IN (<user-id-1>, <user-id-2>)
+);
+```
+
+##### Log out all users
+
+This ends every session in your app, so all your users will have to log in again:
+
+```sql
+DELETE FROM "Session";
+```
+
+### 5. Rotate secrets {#rotate-secrets}
+
+If the attacker could read your server's environment variables, files, or configuration, assume they have every secret in there, and replace them. That includes `DATABASE_URL`, `JWT_SECRET`, social login secrets like `GOOGLE_CLIENT_SECRET`, and API keys for the services your app uses.
+
+For each one, create a new credential with the provider (for `JWT_SECRET`, generate a new random value), update your [server's environment variables](https://wasp.sh/docs/advanced/env-vars), redeploy, and make sure the old credential no longer works.
+
+Changing `JWT_SECRET` makes the email verification and password reset links you already sent stop working, so users have to request new ones.
+
+Changing your database's password doesn't close connections that are already open with it. Once your app uses the new credentials, close the remaining connections of the old database user:
+
+```sql
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE usename = '<old-database-user>' AND pid <> pg_backend_pid();
+```
+
+### 6. Tell your users {#tell-your-users}
+
+If you have to notify anyone else, like a data protection authority, do it by the deadlines you noted at the start.
+
+Tell the affected users what happened, which of their data was involved, what you've done about it, and what they should do now, like resetting their password. Contact them at an address you know they control, not one the attacker might have changed.
+
+### 7. Prevent it from happening again {#prevent-it-from-happening-again}
+
+- **Fix the root cause everywhere.** Once you know what went wrong, look for the same pattern elsewhere in your app, and add a regression test.
+- **Keep up to date.** Update Wasp when a new version comes out, especially if it fixes a security issue, and keep your app's npm dependencies up to date too. Tools like [Dependabot](https://docs.github.com/en/code-security/dependabot) or `npm audit` tell you when one of them has a known vulnerability.
+- **Hear about security updates.** We announce Wasp's security updates in several places: the Wasp CLI will notify you of important security news while working (or ask for them explicitly with `wasp news`), and we publish [security advisories on GitHub](https://github.com/wasp-lang/wasp/security/advisories). We also announce all news on our [Discord server](https://discord.gg/rzdnErX).
+- **Keep what you'd need next time.** Automate your database backups, keep logs long enough to investigate an incident, and record who did what for sensitive actions like role changes and exports.
+
+If you found a vulnerability in Wasp itself, report it as described in our [security policy](https://github.com/wasp-lang/wasp/blob/main/SECURITY.md).
 
 
 ------

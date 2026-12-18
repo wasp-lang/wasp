@@ -5,7 +5,10 @@ import {
   trackPlacementAttributes,
 } from "../../lib/analytics";
 import Transition from "../../lib/Transition";
-import Announcement from "./Announcement";
+import WaspV1Strip from "../WaspV1Strip";
+// Uncomment to show an announcement banner above the nav (e.g. for launches,
+// releases, events).
+// import Announcement from "./Announcement";
 import Logo from "./Logo";
 
 const Nav = () => {
@@ -48,7 +51,8 @@ const Nav = () => {
 
   return (
     <>
-      <Announcement />
+      <WaspV1Strip innerClassName="mx-auto px-4 lg:container lg:px-16" />
+      {/* <Announcement /> */}
       <div className="sticky top-0 z-50">
         <nav
           className="border-b border-wasp-g3 bg-wasp-bg"

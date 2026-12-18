@@ -113,5 +113,12 @@ Keep in mind:
 
 The package will be packaged using `pnpm pack` by the `mise run build:libs` script.
 
-Make sure to add this new library to the `Wasp.Generator.WaspLibs.AvailableLibs`
-module so that the Wasp CLI knows about it.
+Then tell the Wasp CLI about it:
+
+1. Add the new lib to the `Wasp.Generator.WaspLibs.AvailableLibs` module.
+2. Add it to `waspLibsUsedBySdk` (in `Wasp.Generator.SdkGenerator`) and/or
+   `waspLibsUsedByServer` (in `Wasp.Generator.ServerGenerator`), matching the
+   generated package whose code imports it.
+
+Wasp only copies a lib into the generated app and installs it for the packages
+that list it.

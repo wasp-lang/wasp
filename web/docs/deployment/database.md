@@ -28,7 +28,7 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```shell auto-cli
+```bash
 wasp db migrate-dev
 ```
 
@@ -36,7 +36,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 ### Applying migrations
 
-**In development**, the migrations are applied as soon as you run the <InlineWaspCommand command="wasp dev" /> command.
+**In development**, the migrations are applied as soon as you run the `wasp dev` command.
 
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 
@@ -60,7 +60,7 @@ You can try resolving the error e.g. if you tried adding a `@unique` constraint 
 
 :::tip Viewing the `_prisma_migrations` table
 
-You can't use the <InlineWaspCommand command="wasp db studio" /> command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
+You can't use the `wasp db studio` command to view the `_prisma_migrations` table in the production database, but you can use a database management tool like [DBeaver](https://dbeaver.io/) or [pgAdmin](https://www.pgadmin.org/).
 :::
 
 ## Connection poolers {#connection-poolers}
@@ -93,25 +93,17 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 ## Connect to the production database
 
-**In development**, you can use the <InlineWaspCommand command="wasp db studio" /> command to open a web-based database management tool that allows you to inspect the database.
-
-You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the <InlineWaspCommand command="wasp db studio" /> command:
+**In development**, you can use <InlineWaspCommand command="wasp db studio" /> to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
 
 ```shell auto-cli
-DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
+DATABASE_URL='<connection-string>' wasp db studio
 ```
 
-:::caution Be careful with the `DATABASE_URL` env variable
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run <InlineWaspCommand command="wasp dev" /> against production by accident.
 
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run <InlineWaspCommand command="wasp dev" /> in development.
+To find your provider's connection string, open a SQL shell, or change production data safely, follow our guide:
 
-That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
-
-:::
-
-If you are looking for how to connect to a Fly.io production database, we wrote a guide on how to do that:
-
-<CardLink to="../guides/debugging/db-studio-fly-io" kind="guide" title="Database Studio with Fly.io" description="Connect to your Fly.io production database and run wasp db studio" />
+<CardLink to="../guides/deployment/database/connect-to-production" kind="guide" title="Connect to your production database" description="Find your provider's connection string, open a SQL shell, and change data safely" />
 
 ## Troubleshooting
 
