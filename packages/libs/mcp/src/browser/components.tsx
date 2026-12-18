@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import {
   clsx,
   FormMessageError,
@@ -13,7 +14,7 @@ import type {
   PendingActionSummary,
   ScopeOption,
 } from "../types";
-import type { Loadable, McpHooks } from "./hooks";
+import type { McpHooks } from "./hooks";
 import styles from "./McpComponents.module.css";
 
 export type McpCustomizationOptions = Pick<
@@ -44,7 +45,7 @@ export function createMcpComponents(
         className="wasp-mcp-consent"
         logo={logo}
         appearance={appearance}
-        state={consent.request}
+        query={consent.request}
         loadingText="Checking the request…"
         errorTitle="This agent can't connect"
       >
@@ -82,7 +83,7 @@ export function createMcpComponents(
             </p>
             {consent.submitError && (
               <FormMessageError role="alert">
-                {consent.submitError}
+                {consent.submitError.message}
               </FormMessageError>
             )}
             <DecisionButtons
@@ -104,7 +105,7 @@ export function createMcpComponents(
     appearance,
   }: Pick<McpCustomizationOptions, "appearance">) {
     const {
-      connections: state,
+      connections: connectionsQuery,
       busyClientIds,
       changeError,
       updateScopes,
@@ -116,7 +117,7 @@ export function createMcpComponents(
       <Shell
         className="wasp-mcp-connections"
         appearance={appearance}
-        state={state}
+        query={connectionsQuery}
         loadingText="Loading…"
         errorTitle=""
       >
@@ -134,7 +135,9 @@ export function createMcpComponents(
             <section className={styles.container}>
               <h2 className={styles.sectionTitle}>Connected agents</h2>
               {changeError && (
-                <FormMessageError role="alert">{changeError}</FormMessageError>
+                <FormMessageError role="alert">
+                  {changeError.message}
+                </FormMessageError>
               )}
               {connections.length === 0 ? (
                 <p className={styles.muted}>No agents are connected.</p>
@@ -176,7 +179,7 @@ export function createMcpComponents(
         className="wasp-mcp-confirm"
         logo={logo}
         appearance={appearance}
-        state={confirm.action}
+        query={confirm.action}
         loadingText="Loading the request…"
         errorTitle="Can't show this request"
       >
@@ -269,7 +272,7 @@ function ConfirmActionBody({
 }: {
   action: PendingActionSummary;
   isSubmitting: boolean;
-  submitError: string | null;
+  submitError: Error | null;
   onApprove: () => void;
   onDeny: () => void;
 }) {
@@ -302,7 +305,9 @@ function ConfirmActionBody({
           {new Date(action.expiresAt).toLocaleTimeString()}.
         </p>
         {submitError && (
-          <FormMessageError role="alert">{submitError}</FormMessageError>
+          <FormMessageError role="alert">
+            {submitError.message}
+          </FormMessageError>
         )}
         <DecisionButtons
           classPrefix="wasp-mcp-confirm"
@@ -400,13 +405,13 @@ function Shell<Data>({
   className,
   logo,
   appearance,
-  state,
+  query,
   loadingText,
   errorTitle,
   children,
 }: McpCustomizationOptions & {
   className: string;
-  state: Loadable<Data>;
+  query: UseQueryResult<Data, Error>;
   loadingText: string;
   errorTitle: string;
   children: (data: Data) => React.ReactNode;
@@ -421,16 +426,16 @@ function Shell<Data>({
   return (
     <div className={clsx(className, styles.container)} style={appearanceStyle}>
       {logo && <img className={styles.logo} src={logo} alt="" />}
-      {state.status === "loading" && (
-        <Message role="status">{loadingText}</Message>
-      )}
-      {state.status === "error" && (
+      {query.isLoading && <Message role="status">{loadingText}</Message>}
+      {query.isError && (
         <>
           {errorTitle && <h2 className={styles.title}>{errorTitle}</h2>}
-          <FormMessageError role="alert">{state.message}</FormMessageError>
+          <FormMessageError role="alert">
+            {query.error.message}
+          </FormMessageError>
         </>
       )}
-      {state.status === "ready" && children(state.data)}
+      {query.isSuccess && children(query.data)}
     </div>
   );
 }
