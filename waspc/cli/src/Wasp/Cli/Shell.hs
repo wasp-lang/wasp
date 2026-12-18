@@ -15,6 +15,7 @@ module Wasp.Cli.Shell
     InteractiveTerminal,
     getInteractiveTerminal,
     getShell,
+    putPromptLine,
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
@@ -96,6 +97,9 @@ getInteractiveTerminal shell
 
 getShell :: InteractiveTerminal -> Shell
 getShell (InteractiveTerminal shell) = shell
+
+putPromptLine :: InteractiveTerminal -> String -> IO ()
+putPromptLine terminal line = writeOutput (getShell terminal) . T.pack $ line <> "\n"
 
 isOutputATerminal :: Shell -> Maybe Bool
 isOutputATerminal shell = shell.isOutputTerminal
