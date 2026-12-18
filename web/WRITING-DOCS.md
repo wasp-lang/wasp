@@ -170,10 +170,10 @@ This Docusaurus plugin is implemented in [./src/remark/code-with-hole.ts](./src/
 
 ### Commands
 
-Write a Wasp or npm command that readers run as a `shell` code block with the `command` meta attribute:
+Write a Wasp or npm command that readers run as a `shell` code block with the `auto-cli` meta attribute:
 
 ````md
-```shell command
+```shell auto-cli
 npm install
 wasp dev
 ```
@@ -181,7 +181,7 @@ wasp dev
 
 Inside a sentence, use `<InlineWaspCommand command="wasp dev" />`.
 
-When you only name a command and don't tell the reader to run it (e.g. "`wasp dev` watches your files"), plain inline code is fine.
+Use plain inline code (e.g. `wasp dev`) only when you want the to keep that specific comamnd static.
 
 ## Links
 

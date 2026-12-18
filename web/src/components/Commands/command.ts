@@ -1,30 +1,28 @@
-export function assertHasWaspCommand(
-  componentName: string,
-  command: string | undefined,
-): asserts command is string {
-  assertHasCommand(componentName, command);
-  if (!isWaspCommand(command)) {
+export function assertContainsWaspCommand(
+  code: string | undefined,
+): asserts code is string {
+  assertNonEmptyCode(code);
+  if (!containsWaspCommand(code)) {
     throw new Error(
-      `${componentName} got a command with no line that starts with \`wasp\`, ${JSON.stringify(command)}. Use PackageManagerCommand for an npm command, or plain code to keep a command like \`cd app && wasp dev\` as it is.`,
+      `Code doesn't contain a \`wasp\` command, ${JSON.stringify(code)}`,
     );
   }
 }
 
-export function assertHasCommand(
-  componentName: string,
-  command: string | undefined,
-): asserts command is string {
-  if (!command?.trim()) {
-    throw new Error(`${componentName} is missing its command.`);
+export function assertNonEmptyCode(
+  code: string | undefined,
+): asserts code is string {
+  if (!code?.trim()) {
+    throw new Error("Code is empty");
   }
 }
 
-export function isWaspCommand(command: string): boolean {
-  return command
+export function containsWaspCommand(code: string): boolean {
+  return code
     .split("\n")
-    .some((commandLine) => WASP_COMMAND_LINE.test(commandLine.trim()));
+    .some((line) => WASP_COMMAND_LINE_REGEX.test(line.trim()));
 }
 
-// Environment variables set for the command, then the arguments of `wasp`,
+// Environment variables set for the command, then `wasp` and its arguments,
 // e.g. `DATABASE_URL=... wasp db studio`.
-const WASP_COMMAND_LINE = /^(?:\w+=\S+ )*wasp .+$/;
+const WASP_COMMAND_LINE_REGEX = /^(?:\w+=\S+ )*wasp(?: .+)?$/;
