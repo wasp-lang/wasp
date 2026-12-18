@@ -2,11 +2,11 @@ module Wasp.Cli.ShellTest where
 
 import Control.Exception (bracket)
 import Data.Maybe (isJust)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuffering, hSetEncoding, utf8)
+import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (Shell (..), Stream (..), getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal, PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -60,9 +60,9 @@ spec_writingStyledText = do
       (\shell -> shell {isOnCi = True}) `shouldMakeItWrite` styledText
   where
     change `shouldMakeItWrite` expectedText =
-      withShellWhere change $ \shell readWrittenLine -> do
+      withShellWhere change $ \shell ends -> do
         writeLine shell Stdout styledText
-        readWrittenLine `shouldReturn` Just expectedText
+        ends.readWrittenLine `shouldReturn` Just expectedText
 
     styledText = "Run " ++ styleCode "wasp install"
     plainText = "Run wasp install"
@@ -85,17 +85,46 @@ spec_getInteractiveTerminal = do
     change `shouldGiveATerminal` expected =
       withShellWhere change $ \shell _ -> isJust (getInteractiveTerminal shell Stdout) `shouldBe` expected
 
+spec_displayLine :: Spec
+spec_displayLine = do
+  describe "displayLine" $ do
+    it "shows the line" $ withInteractiveTerminal $ \terminal ends -> do
+      displayLine terminal "Choose a starter template"
+      ends.readWrittenLine `shouldReturn` Just "Choose a starter template"
+
+spec_ask :: Spec
+spec_ask = do
+  describe "ask" $ do
+    it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal ends -> do
+      ends.typeLine "my-app"
+      ask terminal "Enter the project name: " `shouldReturn` "my-app"
+      -- The text has no line end of its own, so we end the line to read it.
+      displayLine terminal ""
+      ends.readWrittenLine `shouldReturn` Just "Enter the project name: "
+
+    it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal ends -> do
+      ends.endInput
+      ask terminal "Enter the project name: " `shouldThrow` (\PromptInputEnded -> True)
+
+-- | The other ends of a test shell's input and output.
+data ShellEnds = ShellEnds
+  { -- | Types a line into the shell's input, as a person would.
+    typeLine :: String -> IO (),
+    endInput :: IO (),
+    -- | Reads the next line that the shell wrote to its output. Gives
+    -- 'Nothing' if no line arrives within a second.
+    readWrittenLine :: IO (Maybe String)
+  }
+
 -- | Runs a test with a shell that takes itself to be in a normal terminal,
--- except for what the given function changes. The test also gets a way to
--- read the next line written to the output.
+-- except for what the given function changes.
 --
 -- The streams are really pipes. The shell only goes by what it is told here.
-withShellWhere :: (Shell -> Shell) -> (Shell -> IO (Maybe String) -> IO a) -> IO a
+withShellWhere :: (Shell -> Shell) -> (Shell -> ShellEnds -> IO a) -> IO a
 withShellWhere change test =
-  withPipe $ \(input, _typedInput) ->
+  withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) -> do
-      hSetEncoding output utf8
-      hSetEncoding writtenOutput utf8
+      mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output]
       test
         ( change
             Shell
@@ -107,7 +136,18 @@ withShellWhere change test =
                 isColorTurnedOff = False
               }
         )
-        (readLineOrGiveUp writtenOutput)
+        ShellEnds
+          { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
+            endInput = hClose typedInput,
+            readWrittenLine = readLineOrGiveUp writtenOutput
+          }
+
+withInteractiveTerminal :: (InteractiveTerminal -> ShellEnds -> Expectation) -> Expectation
+withInteractiveTerminal test =
+  withShellWhere id $ \shell ends ->
+    case getInteractiveTerminal shell Stdout of
+      Nothing -> expectationFailure "Expected to get an interactive terminal"
+      Just terminal -> test terminal ends
 
 withNonTerminalInput :: Shell -> Shell
 withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
