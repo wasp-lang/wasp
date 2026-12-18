@@ -7,8 +7,7 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import type { HttpError } from "../../HttpError.js";
-import type { Action, Query } from "../../operations/rpc.js";
+import type { Action, HttpError, Query } from "@wasp/lib-sdk-core";
 import { reportClientError } from "../errors.js";
 import { makeQueryCacheKey } from "./queries.js";
 export { configureQueryClient } from "./queryClient.js";

@@ -2,7 +2,7 @@ import { isValidEmail } from "@wasp/lib-auth";
 import {
   getFirstErrorMessage,
   type PasswordValidationSchema,
-} from "../../../auth/validation.js";
+} from "@wasp/lib-sdk-core";
 
 export const emailFieldRules = {
   required: "Email is required",

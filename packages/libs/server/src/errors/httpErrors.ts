@@ -5,8 +5,8 @@
  * @see https://github.com/jshttp/http-errors#error-properties
  */
 
+import { HttpError, isHttpErrorStatusCode } from "@wasp/lib-sdk-core";
 import { STATUS_CODES } from "node:http";
-import { HttpError, isHttpErrorStatusCode } from "../../HttpError.js";
 import {
   getErrorDetails,
   toHeadersInit,

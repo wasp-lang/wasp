@@ -1,6 +1,6 @@
+import { HttpError } from "@wasp/lib-sdk-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAuthErrorMessage } from "../src/browser/auth/forms/authErrorMessage";
-import { HttpError } from "../src/HttpError";
+import { getAuthErrorMessage } from "../src/auth/forms/authErrorMessage";
 
 describe("getAuthErrorMessage", () => {
   beforeEach(() => {

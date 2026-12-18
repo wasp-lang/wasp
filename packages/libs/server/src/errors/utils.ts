@@ -1,4 +1,4 @@
-import { getErrorMessage } from "../../errors.js";
+import { getErrorMessage } from "@wasp/lib-sdk-core";
 
 export function getErrorDetails(error: unknown): {
   message: string;

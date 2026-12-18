@@ -2,14 +2,14 @@ import type { QueryClientConfig } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 describe("query retries", () => {
-  let HttpError: typeof import("../src/HttpError").HttpError;
+  let HttpError: typeof import("@wasp/lib-sdk-core").HttpError;
 
   beforeEach(async () => {
     // The query client lives in module state, so each test needs fresh
     // modules. `HttpError` must come from the same module instance for
     // `instanceof` checks to work.
     vi.resetModules();
-    ({ HttpError } = await import("../src/HttpError"));
+    ({ HttpError } = await import("@wasp/lib-sdk-core"));
   });
 
   it.each([400, 401, 403, 404, 422])(
@@ -33,7 +33,7 @@ describe("query retries", () => {
   );
 
   it("doesn't retry a query that fails with another kind of `HttpError`", async () => {
-    const { HttpError } = await import("../src/HttpError");
+    const { HttpError } = await import("@wasp/lib-sdk-core");
     class NotFoundError extends HttpError {
       constructor() {
         super(404, "Not found");
@@ -72,7 +72,7 @@ async function countQueryAttempts(
     configureQueryClient,
     initializeQueryClient,
     queryClientInitialized,
-  } = await import("../src/browser/operations/queryClient");
+  } = await import("../src/operations/queryClient");
 
   if (config) {
     configureQueryClient(config);

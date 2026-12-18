@@ -2,6 +2,7 @@ module Wasp.Generator.WaspLibs.AvailableLibs
   ( authLib,
     clientLib,
     sdkCoreLib,
+    serverLib,
     testUtilsLib,
     viteSsrLib,
   )
@@ -18,6 +19,9 @@ clientLib = makeWaspLib "@wasp/lib-client" [reldir|client|]
 
 sdkCoreLib :: WaspLib
 sdkCoreLib = makeWaspLib "@wasp/lib-sdk-core" [reldir|sdk-core|]
+
+serverLib :: WaspLib
+serverLib = makeWaspLib "@wasp/lib-server" [reldir|server|]
 
 testUtilsLib :: WaspLib
 testUtilsLib = makeWaspLib "@wasp/lib-test-utils" [reldir|test-utils|]

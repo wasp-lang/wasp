@@ -1,7 +1,7 @@
 import type {
   GenericBackendOperation,
   OperationRpcFor,
-} from "../../operations/rpc.js";
+} from "@wasp/lib-sdk-core";
 
 export type ActionFor<BackendAction extends GenericBackendOperation> =
   OperationRpcFor<BackendAction>;

@@ -67,7 +67,7 @@ export function waspConfig(generatedConfig: GeneratedViteConfig): PluginOption {
           outDir: forcedOptions["build.outDir"],
         },
         ssr: {
-          noExternal: ["@wasp/lib-sdk-core"],
+          noExternal: ["@wasp/lib-client"],
         },
         resolve: {
           // These packages rely on a single instance per page. Not deduping them

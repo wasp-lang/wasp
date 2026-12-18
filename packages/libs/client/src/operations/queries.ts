@@ -1,11 +1,11 @@
-import type { Route } from "../../http.js";
 import type {
   GenericBackendOperation,
   GenericOperationRpc,
   OperationRpcFor,
   Query,
   QueryMetadata,
-} from "../../operations/rpc.js";
+  Route,
+} from "@wasp/lib-sdk-core";
 import { addResourcesUsedByQuery } from "./internal/resources.js";
 
 // todo: find ways to remove this duplication and make the type more precise.

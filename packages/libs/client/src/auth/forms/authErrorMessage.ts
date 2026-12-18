@@ -1,6 +1,5 @@
 import type { ErrorMessage } from "@wasp/lib-auth/browser";
-import { getErrorMessage } from "../../../errors.js";
-import { HttpError } from "../../../HttpError.js";
+import { getErrorMessage, HttpError } from "@wasp/lib-sdk-core";
 import { reportClientError } from "../../errors.js";
 
 export function getAuthErrorMessage(error: unknown): ErrorMessage {

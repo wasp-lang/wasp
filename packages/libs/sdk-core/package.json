@@ -7,14 +7,6 @@
     ".": {
       "types": "./dist/index.d.mts",
       "default": "./dist/index.mjs"
-    },
-    "./node": {
-      "types": "./dist/node.d.mts",
-      "default": "./dist/node.mjs"
-    },
-    "./browser": {
-      "types": "./dist/browser.d.mts",
-      "default": "./dist/browser.mjs"
     }
   },
   "files": [
@@ -27,51 +19,20 @@
     "test:unit": "vitest run"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "~4.42.0",
-    "@types/express": "^5.0.0",
     "@wasp/lib-auth": "workspace:^",
-    "arctic": "^1.2.1",
-    "ky": "^2.0.0",
-    "react": "^19.2.1",
-    "react-hook-form": "^7.45.4",
-    "react-router": "^8.5.3",
     "superjson": "^2.2.3",
-    "vite": "^8.1.0",
     "zod": "^4.6.7"
-  },
-  "peerDependenciesMeta": {
-    "vite": {
-      "optional": true
-    }
-  },
-  "dependencies": {
-    "mitt": "3.0.1"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.2",
-    "@tanstack/react-query": "~4.42.0",
-    "@tsdown/css": "^0.21.10",
-    "@types/express": "^5.0.0",
     "@types/node": "catalog:",
-    "@types/react": "^19.2.7",
-    "@types/react-dom": "^19.2.3",
     "@wasp/lib-auth": "workspace:*",
-    "arctic": "^1.2.1",
-    "ky": "^2.0.0",
-    "react": "^19.2.1",
-    "react-dom": "^19.2.1",
-    "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
     "superjson": "^2.2.3",
     "tsdown": "^0.21.5",
     "typescript": "catalog:",
-    "vite": "^8.1.0",
     "vitest": "catalog:",
     "zod": "^4.6.7"
   },
-  "sideEffects": [
-    "**/*.css",
-    "./dist/browser.mjs",
-    "./dist/browser/auth/session.mjs"
-  ]
+  "sideEffects": false
 }
