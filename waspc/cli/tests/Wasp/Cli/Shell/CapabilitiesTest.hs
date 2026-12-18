@@ -26,8 +26,8 @@ spec_doesOutputShowStyles = do
   it "doesn't show styles when the output goes to a file (`wasp start > log.txt`)" $ do
     doesOutputShowStyles normalTerminal {isOutputTerminal = False} `shouldBe` False
 
-  it "doesn't show styles on CI, even in a terminal" $ do
-    doesOutputShowStyles normalTerminal {isOnCi = True} `shouldBe` False
+  it "shows styles on CI, when the output is a terminal" $ do
+    doesOutputShowStyles normalTerminal {isOnCi = True} `shouldBe` True
 
   it "doesn't show styles in a dumb terminal" $ do
     doesOutputShowStyles normalTerminal {terminalType = Just "dumb"} `shouldBe` False
