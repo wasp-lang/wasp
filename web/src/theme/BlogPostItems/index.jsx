@@ -31,6 +31,9 @@ export default function BlogPostItems({
   // TODO(matija): what if there are no items (blog posts)?
   const featuredItem = getFeaturedItem(items);
   const otherItems = items.filter((item) => item !== featuredItem);
+  // Below the `lg` breakpoint the hero has no room for the cover image, so the
+  // featured post is shown as the first card instead, like every other post.
+  const cardItems = [featuredItem, ...otherItems];
   const { pathname } = useLocation();
   const listHeading = LIST_PAGE_HEADINGS[pathname.replace(/\/$/, "")];
   const coverImgSrc =
@@ -38,18 +41,20 @@ export default function BlogPostItems({
 
   return (
     <>
+      {/* Below `lg` this is just a bar with the list heading. Pages without one
+          (tag and author pages) have no bar. */}
       <section
-        className={`bg-yellow-500 py-20 pb-20 md:py-36`}
+        className={`bg-yellow-500 py-6 lg:block lg:py-36 ${listHeading ? "" : "hidden"}`}
         {...trackPlacementAttributes("post_list")}
       >
         <div className={`container mx-auto lg:px-8`}>
           {listHeading && (
-            <h1 className="mb-6 text-sm font-semibold uppercase tracking-wider text-neutral-800 md:px-8 lg:px-0">
+            <h1 className="mb-0 text-sm font-semibold uppercase tracking-wider text-neutral-800 md:px-8 lg:mb-6 lg:px-0">
               {listHeading}
             </h1>
           )}
           <article
-            className={`relative grid-cols-2 items-stretch gap-5 md:px-8 lg:grid lg:px-0`}
+            className={`relative hidden grid-cols-2 items-stretch gap-5 md:px-8 lg:grid lg:px-0`}
           >
             {/* Content - left col */}
             <div className="self-center lg:pr-16">
@@ -104,8 +109,8 @@ export default function BlogPostItems({
         className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-8"
         {...trackPlacementAttributes("post_list")}
       >
-        <div className="mb-8 grid grid-cols-1 gap-5 md:-mt-12 md:grid-cols-2 xl:grid-cols-3">
-          {otherItems.map((item) => {
+        <div className="mb-8 mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:-mt-12 xl:grid-cols-3">
+          {cardItems.map((item) => {
             const BlogPostContent = item.content;
             const coverImgSrc =
               item.content.frontMatter.image || "/img/blog/default-cover.png";
@@ -113,7 +118,7 @@ export default function BlogPostItems({
             return (
               <article
                 key={item.content.metadata.permalink}
-                className={`relative flex flex-col rounded-2xl border border-neutral-200/20 bg-[--custom-blog-card-background-color] p-8 shadow-sm shadow-yellow-500/25 transition-all hover:shadow-lg hover:shadow-yellow-500/25`}
+                className={`relative flex flex-col rounded-2xl border border-neutral-200/20 bg-[--custom-blog-card-background-color] p-8 shadow-sm shadow-yellow-500/25 transition-all hover:shadow-lg hover:shadow-yellow-500/25 ${item === featuredItem ? "lg:hidden" : ""}`}
               >
                 {/* Image */}
                 <img
