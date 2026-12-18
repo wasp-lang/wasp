@@ -60,10 +60,13 @@ withShell test =
       -- shell sets its own buffering on the other one.
       hSetBuffering errorOutput (BlockBuffering Nothing)
       shell <- newShellWith _input _output errorOutput
-      test shell (readLineWithinASecond writtenErrorOutput)
+      test shell (readLineOrGiveUp writtenErrorOutput)
 
-readLineWithinASecond :: Handle -> IO (Maybe String)
-readLineWithinASecond handle = timeout oneSecondInMicroseconds $ hGetLine handle
+-- | Reading waits until a line arrives, so a line that never comes (e.g.
+-- because the shell didn't flush it) would make a test wait forever. This
+-- gives up after a second instead, so that the test can fail.
+readLineOrGiveUp :: Handle -> IO (Maybe String)
+readLineOrGiveUp handle = timeout oneSecondInMicroseconds $ hGetLine handle
   where
     oneSecondInMicroseconds = 1000000
 
