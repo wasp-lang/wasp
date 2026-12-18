@@ -39,7 +39,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "af1147ec3939ee3359a8a55ccd2e1be7cd1eb25777b7e51bbab8f87832894720"
+        "b8f8564def09d4041853f8abab2cf96e46c435228d2677f255c93feef5387755"
     ],
     [
         [
@@ -485,16 +485,16 @@
     [
         [
             "file",
-            "sdk/wasp/client/vite/config.json"
+            "sdk/wasp/client/vite/clientApp.json"
         ],
-        "fbb5c00c8d3eed75a6757c7a1fdd0ae7194d81ddcb2602f9e2f0943b321adf3b"
+        "d5d767f0a551a18d01b99d2637352f3cca6b5fbcf05b8c83c66c1febb30fd104"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "2b2c0f41a231e6d8a62358def0e5fd4bb70be67ddbcb276e3b822da74a4609e5"
+        "a6e1fcd64ae2fb3325d330c979c517f78e6de62aac343b84cda495666944f8b4"
     ],
     [
         [

@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import type { Plugin } from "vite";
-import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
+import type { ClientApp } from "../clientApp.js";
 
 /**
  * Resolves virtual modules pointing to user's modules.
@@ -8,7 +8,7 @@ import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
  * without depending on the user's project during compile time.
  */
 export function virtualUserModules(
-  virtualUserModuleMap: GeneratedPluginConfig["virtualUserModules"],
+  virtualUserModuleMap: ClientApp["virtualUserModules"],
 ): Plugin {
   let clientRootDir!: string;
 

@@ -1,6 +1,2 @@
-export type { GeneratedPluginConfig } from "./generatedPluginConfig.js";
-export {
-  makeWaspPlugin,
-  type GeneratedPluginInput,
-  type WaspPluginOptions,
-} from "./plugins/wasp.js";
+export type { ClientApp } from "./clientApp.js";
+export { makeWaspPlugin, type WaspPluginOptions } from "./plugins/wasp.js";

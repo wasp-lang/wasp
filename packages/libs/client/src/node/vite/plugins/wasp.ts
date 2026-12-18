@@ -1,7 +1,7 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
 import ssr from "@wasp/lib-vite-ssr";
 import type { PluginOption } from "vite";
-import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
+import type { ClientApp } from "../clientApp.js";
 import { detectServerImports } from "./detectServerImports.js";
 import { envFile } from "./envFile.js";
 import { typescriptCheck } from "./typescriptCheck.js";
@@ -14,16 +14,14 @@ export interface WaspPluginOptions {
   reactOptions?: ReactOptions;
 }
 
-/** What Wasp generates from the app for the Vite plugin. */
-export type GeneratedPluginInput = {
-  config: GeneratedPluginConfig;
-  /** Absolute path of the dir with the generated virtual files (e.g. `routes.tsx`). */
-  virtualFilesDir: string;
-};
-
-/** Makes the Vite plugin every Wasp app needs. */
+/**
+ * Makes the Vite plugin every Wasp app needs.
+ *
+ * @param virtualFilesDir Absolute path of the dir with the file of each entry point (e.g. `routes.tsx`).
+ */
 export function makeWaspPlugin(
-  { config: generatedPluginConfig, virtualFilesDir }: GeneratedPluginInput,
+  clientApp: ClientApp,
+  virtualFilesDir: string,
   options?: WaspPluginOptions,
 ): PluginOption {
   return [
@@ -32,29 +30,22 @@ export function makeWaspPlugin(
      */
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
-    waspConfig(generatedPluginConfig),
-    virtualUserModules(generatedPluginConfig.virtualUserModules),
-    virtualWaspModules(
-      [
-        generatedPluginConfig.clientEntryPointPath,
-        generatedPluginConfig.routesEntryPointPath,
-        generatedPluginConfig.ssrEntryPointPath,
-      ],
-      virtualFilesDir,
-    ),
-    envFile(generatedPluginConfig.clientEnvFileName),
-    detectServerImports(generatedPluginConfig.srcDir),
+    waspConfig(clientApp),
+    virtualUserModules(clientApp.virtualUserModules),
+    virtualWaspModules(Object.values(clientApp.entryPoints), virtualFilesDir),
+    envFile(clientApp.env.fileName),
+    detectServerImports(clientApp.srcDir),
     /**
      * Plugins running after core Vite plugins.
      */
-    typescriptCheck({ srcTsConfigPath: generatedPluginConfig.srcTsConfigPath }),
-    validateEnv(generatedPluginConfig.clientEnvSchemaValidationModulePath),
+    typescriptCheck({ srcTsConfigPath: clientApp.srcTsConfigPath }),
+    validateEnv(clientApp.env.schemaValidationModulePath),
     react(options?.reactOptions),
     ssr({
-      clientEntrySrc: generatedPluginConfig.clientEntryPointPath,
-      ssrEntrySrc: generatedPluginConfig.ssrEntryPointPath,
-      ssrPaths: generatedPluginConfig.ssrPaths,
-      spaFallbackFile: generatedPluginConfig.spaFallbackFile,
+      clientEntrySrc: clientApp.entryPoints.client,
+      ssrEntrySrc: clientApp.entryPoints.ssr,
+      ssrPaths: clientApp.prerender.paths,
+      spaFallbackFile: clientApp.prerender.spaFallbackFile,
     }),
   ];
 }
