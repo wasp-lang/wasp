@@ -61,12 +61,14 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
+
   input <- makeStream inputHandle
   output <- makeStream outputHandle
   errorOutput <- makeStream errorOutputHandle
   isOnCi <- checkIfOnCi
   isTerminalDumb <- checkIfTerminalIsDumb
   isColorTurnedOff <- checkIfColorIsTurnedOff
+
   return Shell {input, output, errorOutput, isOnCi, isTerminalDumb, isColorTurnedOff}
   where
     makeStream :: Handle -> IO Stream
@@ -99,15 +101,15 @@ isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
 -- styled. When it isn't, the styles come out as unreadable codes.
 canShowStyles :: Shell -> OutputStream -> Bool
 canShowStyles shell outputStream =
-  isKnownAsTerminal (getOutput shell outputStream) && not shell.isTerminalDumb && not shell.isColorTurnedOff
+  isConfirmedToBeATerminal (getOutput shell outputStream) && not shell.isTerminalDumb && not shell.isColorTurnedOff
 
 -- | Whether a person sees what is written to the output, as it's written.
 isWatched :: Shell -> OutputStream -> Bool
-isWatched shell outputStream = isKnownAsTerminal (getOutput shell outputStream) && not shell.isOnCi
+isWatched shell outputStream = isConfirmedToBeATerminal (getOutput shell outputStream) && not shell.isOnCi
 
 -- When the check failed, we don't count on there being a terminal.
-isKnownAsTerminal :: Stream -> Bool
-isKnownAsTerminal stream = stream.isATerminal == Just True
+isConfirmedToBeATerminal :: Stream -> Bool
+isConfirmedToBeATerminal stream = stream.isATerminal == Just True
 
 getOutput :: Shell -> OutputStream -> Stream
 getOutput shell Stdout = shell.output
@@ -122,7 +124,7 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  | isKnownAsTerminal shell.input && isWatched shell outputStream = Just $ InteractiveTerminal shell outputStream
+  | isConfirmedToBeATerminal shell.input && isWatched shell outputStream = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
