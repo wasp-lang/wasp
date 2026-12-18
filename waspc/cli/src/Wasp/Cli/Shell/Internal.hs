@@ -1,13 +1,14 @@
 -- | What "Wasp.Cli.Shell" is made of. Only that module and its tests use this
 -- one. Everything else imports "Wasp.Cli.Shell".
 module Wasp.Cli.Shell.Internal
-  ( Shell,
+  ( Shell (..),
+    Stream (..),
     newStdShell,
     newShellWith,
     writeLine,
     write,
     isTerminal,
-    InteractiveTerminal,
+    InteractiveTerminal (..),
     getInteractiveTerminal,
     displayLine,
     ask,
@@ -28,6 +29,7 @@ data Shell = Shell
     output :: Stream,
     errorOutput :: Stream
   }
+  deriving (Eq, Show)
 
 data Stream = Stream
   { handle :: Handle,
@@ -35,6 +37,7 @@ data Stream = Stream
     -- check failed. Whoever asks decides what that means for them.
     isATerminal :: Maybe Bool
   }
+  deriving (Eq, Show)
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
 -- be a single one, created at startup.
@@ -77,6 +80,7 @@ getOutput shell Stderr = shell.errorOutput
 -- | A shell with a person at it. We can show them something and ask them for
 -- an answer, on the output it was made for.
 data InteractiveTerminal = InteractiveTerminal Shell OutputStream
+  deriving (Eq, Show)
 
 -- This is the only way to get an interactive terminal.
 -- The caller can decide what to do if they can't get one: fail with a way to

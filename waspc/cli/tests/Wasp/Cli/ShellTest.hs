@@ -1,11 +1,11 @@
 module Wasp.Cli.ShellTest where
 
 import Control.Exception (bracket)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuffering, hSetEncoding, utf8)
+import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell (Shell, newShellWith, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
@@ -32,6 +32,75 @@ spec_writeLine = do
 
     -- The character that stands for something that couldn't be shown (�).
     replacementCharacter = '\xFFFD'
+
+spec_getInteractiveTerminal :: Spec
+spec_getInteractiveTerminal = do
+  describe "getInteractiveTerminal" $ do
+    it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
+
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
+
+spec_displayLine :: Spec
+spec_displayLine = do
+  describe "displayLine" $ do
+    it "shows the line" $ withInteractiveTerminal $ \terminal user -> do
+      displayLine terminal "Choose a starter template"
+      user.readWrittenLine `shouldReturn` Just "Choose a starter template"
+
+spec_ask :: Spec
+spec_ask = do
+  describe "ask" $ do
+    it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal user -> do
+      user.typeLine "my-app"
+      ask terminal "Enter the project name: " `shouldReturn` "my-app"
+      -- The text has no line end of its own, so we end the line to read it.
+      displayLine terminal ""
+      user.readWrittenLine `shouldReturn` Just "Enter the project name: "
+
+    it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
+      user.endInput
+      ask terminal "Enter the project name: " `shouldThrow` (\PromptInputEnded -> True)
+
+-- | Whoever is at a test shell: they type into its input and read its output.
+data ShellUser = ShellUser
+  { typeLine :: String -> IO (),
+    endInput :: IO (),
+    -- | Reads the next line that the shell wrote to its output. Gives
+    -- 'Nothing' if no line arrives within a second.
+    readWrittenLine :: IO (Maybe String)
+  }
+
+-- | Runs a test with a shell that takes all its streams to be terminals.
+--
+-- The streams are really pipes. The shell only goes by what it is told here.
+withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withTerminalShell test =
+  withPipe $ \(input, typedInput) ->
+    withPipe $ \(writtenOutput, output) -> do
+      mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output]
+      test
+        Shell
+          { input = Stream input (Just True),
+            output = Stream output (Just True),
+            errorOutput = Stream output (Just True)
+          }
+        ShellUser
+          { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
+            endInput = hClose typedInput,
+            readWrittenLine = readLineOrGiveUp writtenOutput
+          }
+
+withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
+withInteractiveTerminal test =
+  withTerminalShell $ \shell user ->
+    case getInteractiveTerminal shell Stdout of
+      Nothing -> expectationFailure "Expected to get an interactive terminal"
+      Just terminal -> test terminal user
+
+withNonTerminalInput :: Shell -> Shell
+withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
 
 -- | Runs a test with a shell and a way to read the next line that the shell
 -- wrote to its error output. Reading gives 'Nothing' if no line arrives within
