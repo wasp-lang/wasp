@@ -33,7 +33,7 @@ type Check a = ExceptT String IO a
 -- process: each check just reports its own result.
 doctor :: Command ()
 doctor = do
-  cliWriteLineC $ TextStyle.applyStyles [TextStyle.Bold] "Checking your environment...\n"
+  cliWriteLineC $ TextStyle.styleTitle "Checking your environment...\n"
 
   forM_ checks $ \(title, check) -> do
     result <- liftIO $ runExceptT check
@@ -63,8 +63,8 @@ renderCheckResult title result =
   where
     detail = either id id result
     symbol = case result of
-      Right _ -> TextStyle.applyStyles [TextStyle.Green] "[✓]"
-      Left _ -> TextStyle.applyStyles [TextStyle.Red] "[✗]"
+      Right _ -> TextStyle.styleSuccess "[✓]"
+      Left _ -> TextStyle.styleError "[✗]"
 
 checkWasp :: Check String
 checkWasp = return $ show waspVersion ++ gitInfo

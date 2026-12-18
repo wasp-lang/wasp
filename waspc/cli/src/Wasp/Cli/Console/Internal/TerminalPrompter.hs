@@ -38,7 +38,7 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  putPromptLine terminal $ TextStyle.styleStrong question
   putPromptLine terminal showIndexedOptions
   answer <- prompt terminal
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
@@ -59,7 +59,7 @@ askToChoose terminal question options = do
 
     printErrorAndAskAgain :: IO o
     printErrorAndAskAgain = do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] "Invalid selection. Type the name or the index of the option."
+      putPromptLine terminal $ TextStyle.styleError "Invalid selection. Type the name or the index of the option."
       askToChoose terminal question options
 
     showIndexedOptions :: String
@@ -73,9 +73,9 @@ askToChoose terminal question options = do
               optionDescription
             ]
           where
-            indexPrefix = TextStyle.applyStyles [TextStyle.Yellow] (showIndex idx) <> " "
-            optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
-            tags = whenDefault (TextStyle.applyStyles [TextStyle.Yellow] " (default)")
+            indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
+            optionName = TextStyle.styleStrong (showOption option)
+            tags = whenDefault (TextStyle.styleAccent " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
 
@@ -95,7 +95,7 @@ askToChoose terminal question options = do
 
 askForInput :: InteractiveTerminal -> String -> IO String
 askForInput terminal question = do
-  putStrFlush (getShell terminal) $ TextStyle.applyStyles [TextStyle.Bold] question
+  putStrFlush (getShell terminal) $ TextStyle.styleStrong question
   prompt terminal
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
@@ -106,7 +106,7 @@ repeatUntil terminal predicate errorMessage action = do
   result <- action
   if predicate result
     then do
-      putPromptLine terminal $ TextStyle.applyStyles [TextStyle.Red] errorMessage
+      putPromptLine terminal $ TextStyle.styleError errorMessage
       repeatUntil terminal predicate errorMessage action
     else return result
 
@@ -115,7 +115,7 @@ repeatUntil terminal predicate errorMessage action = do
 prompt :: InteractiveTerminal -> IO String
 prompt terminal = do
   let shell = getShell terminal
-  putStrFlush shell $ TextStyle.applyStyles [TextStyle.Yellow] " ▸ "
+  putStrFlush shell $ TextStyle.styleAccent " ▸ "
   T.unpack . T.strip . T.pack <$> readLine shell
 
 putPromptLine :: InteractiveTerminal -> String -> IO ()

@@ -58,4 +58,4 @@ orderedGroupWith fk fv xs =
 underlineFirstRow :: [String] -> [String]
 underlineFirstRow [] = []
 underlineFirstRow (firstRow : rest) =
-  TextStyle.applyStyles [TextStyle.Underline] firstRow : rest
+  TextStyle.styleTableHeader firstRow : rest
