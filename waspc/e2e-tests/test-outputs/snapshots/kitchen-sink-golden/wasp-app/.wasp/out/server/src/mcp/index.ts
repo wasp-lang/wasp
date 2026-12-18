@@ -3,12 +3,10 @@ import type { AuthUser } from 'wasp/auth'
 import { makeAuthUserIfPossible } from 'wasp/auth/user'
 import { config, env, prisma } from 'wasp/server'
 import { getAuthUserData } from 'wasp/server/auth/session'
-import {
-  getTasks as _waspMcpOperation_getTasks,
-  createTask as _waspMcpOperation_createTask,
-} from 'wasp/server/operations'
 import { createMcpStore } from './store.js'
+import { getTasks as _waspMcpOperation_getTasks } from "wasp/server/operations"
 import { GetTasksInput as _waspMcpInput_getTasks } from "../../../../../src/features/mcp/schemas"
+import { createTask as _waspMcpOperation_createTask } from "wasp/server/operations"
 import { CreateTaskInput as _waspMcpInput_createTask } from "../../../../../src/features/mcp/schemas"
 
 const defineTool = defineMcpToolFor<AuthUser>()
@@ -16,8 +14,6 @@ const defineTool = defineMcpToolFor<AuthUser>()
 const mcpScopes = {
 }
 
-// Tools call their operation through an arrow instead of a direct reference,
-// because `wasp/server/operations` and this module can import each other.
 const tools = [
   defineTool({
     name: "get_tasks",
@@ -26,6 +22,7 @@ const tools = [
     readOnly: true,
     idempotent: false,
     openWorld: false,
+    // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_getTasks(args, context),
   }),
   defineTool({
@@ -35,6 +32,7 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_createTask(args, context),
   }),
 ]
@@ -44,7 +42,7 @@ export const mcp = createWaspMcp<AuthUser>({
   title: "Wasp Kitchen Sink",
   instructions: "Kitchen Sink keeps tasks. Use get_tasks first.",
   scopes: mcpScopes,
-  enableWhoamiTool: true,
+  whoamiTool: true,
   tools,
   urls: {
     serverUrl: config.serverUrl,

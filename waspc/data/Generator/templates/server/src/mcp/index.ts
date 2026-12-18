@@ -4,13 +4,9 @@ import type { AuthUser } from 'wasp/auth'
 import { makeAuthUserIfPossible } from 'wasp/auth/user'
 import { config, env, prisma } from 'wasp/server'
 import { getAuthUserData } from 'wasp/server/auth/session'
-import {
-  {=# tools =}
-  {= operationName =} as {= operationAlias =},
-  {=/ tools =}
-} from 'wasp/server/operations'
 import { createMcpStore } from './store.js'
 {=# tools =}
+{=& operation.importStatement =}
 {=& input.importStatement =}
 {=# output.isDefined =}
 {=& output.importStatement =}
@@ -21,11 +17,11 @@ const defineTool = defineMcpToolFor<AuthUser>()
 
 const mcpScopes = {
   {=# scopes =}
-  {=& nameLiteral =}: {
-    label: {=& labelLiteral =},
-    {=# descriptionLiteral =}
-    description: {=& descriptionLiteral =},
-    {=/ descriptionLiteral =}
+  {=& name =}: {
+    label: {=& label =},
+    {=# description =}
+    description: {=& description =},
+    {=/ description =}
     {=# impliesJson =}
     implies: {=& impliesJson =},
     {=/ impliesJson =}
@@ -33,22 +29,20 @@ const mcpScopes = {
   {=/ scopes =}
 }
 
-// Tools call their operation through an arrow instead of a direct reference,
-// because `wasp/server/operations` and this module can import each other.
 const tools = [
   {=# tools =}
   defineTool({
-    name: {=& nameLiteral =},
-    {=# titleLiteral =}
-    title: {=& titleLiteral =},
-    {=/ titleLiteral =}
-    {=# scopeLiteral =}
-    scope: {=& scopeLiteral =},
-    {=/ scopeLiteral =}
+    name: {=& name =},
+    {=# title =}
+    title: {=& title =},
+    {=/ title =}
+    {=# scope =}
+    scope: {=& scope =},
+    {=/ scope =}
     {=# insufficientScopeJson =}
     insufficientScope: {=& insufficientScopeJson =},
     {=/ insufficientScopeJson =}
-    description: {=& descriptionLiteral =},
+    description: {=& description =},
     input: {= input.importIdentifier =},
     {=# output.isDefined =}
     output: {= output.importIdentifier =},
@@ -56,15 +50,16 @@ const tools = [
     readOnly: {=# readOnly =}true{=/ readOnly =}{=^ readOnly =}false{=/ readOnly =},
     idempotent: {=# idempotent =}true{=/ idempotent =}{=^ idempotent =}false{=/ idempotent =},
     openWorld: {=# openWorld =}true{=/ openWorld =}{=^ openWorld =}false{=/ openWorld =},
-    operation: (args, context) => {= operationAlias =}(args, context),
+    // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
+    operation: (args, context) => {= operation.importIdentifier =}(args, context),
   }),
   {=/ tools =}
 ]
 
 export const mcp = createWaspMcp<AuthUser>({
-  name: {=& appNameLiteral =},
-  title: {=& appTitleLiteral =},
-  instructions: {=& instructionsLiteral =},
+  name: {=& appName =},
+  title: {=& appTitle =},
+  instructions: {=& instructions =},
   scopes: mcpScopes,
   {=# initialScopesJson =}
   initialScopes: {=& initialScopesJson =},
@@ -72,12 +67,12 @@ export const mcp = createWaspMcp<AuthUser>({
   {=# insufficientScopeJson =}
   insufficientScope: {=& insufficientScopeJson =},
   {=/ insufficientScopeJson =}
-  enableWhoamiTool: {=# enableWhoamiTool =}true{=/ enableWhoamiTool =}{=^ enableWhoamiTool =}false{=/ enableWhoamiTool =},
+  whoamiTool: {=# whoamiTool =}true{=/ whoamiTool =}{=^ whoamiTool =}false{=/ whoamiTool =},
   tools,
   urls: {
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
-    consentPath: {=& consentPathLiteral =},
+    consentPath: {=& consentPath =},
   },
   store: createMcpStore(),
   getUser: getUserByAuthId,

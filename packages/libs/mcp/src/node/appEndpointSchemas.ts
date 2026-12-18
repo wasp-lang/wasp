@@ -6,8 +6,7 @@ export const authorizeQueryBodySchema = z.object({
 
 export type AuthorizeQueryBody = z.infer<typeof authorizeQueryBodySchema>;
 
-export const approveAuthorizationBodySchema = z.object({
-  query: z.string(),
+export const approveAuthorizationBodySchema = authorizeQueryBodySchema.extend({
   scopes: z.array(z.string()),
 });
 

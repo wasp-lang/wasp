@@ -39,14 +39,14 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "5d65479eeb2820a0a17dd49eaba96e8f2f0b0d3abe99942ac6e8517adfd17b39"
+        "722e7ad50308a49c16d517cc433d67a764e4a200dd867ebcd24ff5e19880a6d2"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "c16e3cf4d688a70557cc1afb7b838e070486ee5ec67dc303dcea193405e24465"
+        "a5c256261c4d91bcbed46d042c7c8e0a1514aa8950345a58885c68f58d54e29a"
     ],
     [
         [
@@ -438,7 +438,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "5c6c0f528dde1d3ce24e884df5229ec85b98681979c778d088d26704bf1908ba"
+        "72babc429465ade5060a4be48bd038552cba99f31badfd60f0df99434fb2fd4d"
     ],
     [
         [
@@ -655,7 +655,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "452716004da583406f005e41b1f63a1cd2f14ee4485eb4723dcc516105e30d25"
+        "1ec1fd5c61509a03080065caf2e5eaad10fd3005fac599022ab8a55851a485c2"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "25499ce0d640b9ed52822ee6aed33627ab481b202da83b0e34c2953b024e95cf"
+        "75b361611cc041d82a9e8d819a1b2ac1de2ffe551276bbb97c1ce887edb1165f"
     ],
     [
         [
@@ -1481,7 +1481,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "7a6314f729cc4ddf885699c44c8c0e34d483a15c6f2808dfcd3c17298ebef169"
+        "ef197a3b571e7a4841f5ea3d5dc529a81e0235545f2f18fc09658dcaea9a15d2"
     ],
     [
         [
@@ -1495,7 +1495,7 @@
             "file",
             "server/src/mcp/store.ts"
         ],
-        "8772f4376a7259173cb650f5373f905a20d352ab18d88cc5bc47c081bb312cc9"
+        "eb0df816f2ca03e7ea5e7c808f07dbe23060c55f216aa76db503c81eec6d6aaa"
     ],
     [
         [

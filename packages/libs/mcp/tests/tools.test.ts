@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineMcpTool } from "../src/node";
-import { createTestApp, withTestApp } from "./helpers";
+import { CLIENT_ID, withTestApp } from "./helpers";
 
 describe("tools", () => {
   it("advertises the server's name and instructions", async () => {
@@ -59,7 +59,9 @@ describe("tools", () => {
           expect(touched.content).toEqual([{ type: "text", text: "null" }]);
           const listed = await connection.callTool("list_ids");
           expect(listed.isError).toBeFalsy();
-          expect(JSON.stringify(listed.structuredContent)).toContain('"a"');
+          const expectedStructured =
+            era === "legacy" ? { result: ["a", "b"] } : ["a", "b"];
+          expect(listed.structuredContent).toEqual(expectedStructured);
         }
       },
       {
@@ -98,7 +100,7 @@ describe("tools", () => {
               scopes: ["notes:read", "notes:write"],
               connection: {
                 id: expect.any(String),
-                clientId: "https://client.example/oauth/metadata.json",
+                clientId: CLIENT_ID,
                 clientName: "Test Client",
               },
             },
@@ -197,8 +199,8 @@ describe("tools", () => {
   });
 
   it("refuses schemas that can't be sent as JSON, naming the tool", async () => {
-    const createWithTool = (input: z.ZodObject, output?: z.ZodType) =>
-      createTestApp({
+    const runWithTool = (input: z.ZodObject, output?: z.ZodType) =>
+      withTestApp(async () => {}, {
         tools: [
           defineMcpTool({
             name: "bad",
@@ -210,18 +212,19 @@ describe("tools", () => {
         ],
       });
 
-    await expect(createWithTool(z.object({ at: z.date() }))).rejects.toThrow(
+    await expect(runWithTool(z.object({ at: z.date() }))).rejects.toThrow(
       /MCP tool "bad": its input schema can't be sent as JSON \(Date cannot be represented/,
     );
     await expect(
-      createWithTool(
+      runWithTool(
         z.object({}),
         z.object({ count: z.string().transform(Number) }),
       ),
     ).rejects.toThrow(/its output schema can't be sent as JSON/);
 
-    const validApp = await createWithTool(z.object({ at: z.iso.datetime() }));
-    await validApp.close();
+    await expect(
+      runWithTool(z.object({ at: z.iso.datetime() })),
+    ).resolves.toBeUndefined();
   });
 
   it("whoami reports the user and scopes", async () => {
@@ -233,7 +236,7 @@ describe("tools", () => {
         user: { id: "u1", username: "alice" },
         scopes: ["notes:read"],
         client: {
-          id: "https://client.example/oauth/metadata.json",
+          id: CLIENT_ID,
           name: "Test Client",
         },
       });
@@ -246,7 +249,7 @@ describe("tools", () => {
         const { toolNames } = await app.connectAs("u1");
         expect(await toolNames()).not.toContain("whoami");
       },
-      { enableWhoamiTool: false },
+      { whoamiTool: false },
     );
   });
 

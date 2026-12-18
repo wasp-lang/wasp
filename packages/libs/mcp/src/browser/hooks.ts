@@ -4,88 +4,66 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import * as React from "react";
-import type { McpAppCall } from "../appEndpoints";
-import type { AuthorizeRequest } from "../types";
-
-export type McpHooksOptions = {
-  callEndpoint: McpAppCall;
-};
-
-export type SubmissionState =
-  | { status: "idle" }
-  | { status: "submitting" }
-  | { status: "error"; error: Error };
-
-export type McpConsent = {
-  request: UseQueryResult<AuthorizeRequest, Error>;
-  selectedScopes: string[];
-  setSelectedScopes: (scopes: string[]) => void;
-  submission: SubmissionState;
-  approve: () => Promise<void>;
-  deny: () => Promise<void>;
-};
+import type { McpAppCall, McpAppEndpoints } from "../appEndpoints";
+import type { AuthorizeRequest } from "../authorize";
 
 export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
-  function useMcpConsent(): McpConsent {
-    const query = React.useMemo(() => window.location.search, []);
-    const [selectedScopes, setSelectedScopes] = React.useState<string[]>([]);
+  const guardedCallEndpoint: McpAppCall = async (endpoint, body) => {
+    assertNotInIframe();
+    return callEndpoint(endpoint, body);
+  };
+
+  function useMcpConsent(): McpConsentState {
+    const authorizeQueryString = React.useMemo(
+      () => window.location.search,
+      [],
+    );
+    const [editedScopes, setEditedScopes] = React.useState<string[] | null>(
+      null,
+    );
 
     const request = useQuery<AuthorizeRequest, Error>({
-      queryKey: ["wasp-mcp", "authorize", "describe", query],
-      retry: false,
-      refetchOnWindowFocus: false,
+      ...MCP_QUERY_OPTIONS,
+      queryKey: ["wasp-mcp", "authorize", "describe", authorizeQueryString],
       queryFn: async () => {
-        if (isInIframe()) {
-          throw new Error(IFRAME_ERROR_MESSAGE);
-        }
-        const described = await callEndpoint("authorize/describe", { query });
+        const described = await guardedCallEndpoint("authorize/describe", {
+          query: authorizeQueryString,
+        });
         if (!described.ok) {
           window.location.assign(described.redirectTo);
           return new Promise<never>(() => {});
         }
         return described;
       },
-      onSuccess: (described) => {
-        const existingScopes = described.existingConnection?.scopes ?? [];
-        setSelectedScopes(
-          described.scopes
-            .map((option) => option.scope)
-            .filter(
-              (scope) =>
-                described.requestedScopes.includes(scope) ||
-                existingScopes.includes(scope),
-            ),
-        );
-      },
     });
 
-    const isShownLongEnough = useShownLongEnough(request.isSuccess);
+    const selectedScopes = React.useMemo(
+      () =>
+        editedScopes ??
+        (request.data ? getInitialSelectedScopes(request.data) : []),
+      [editedScopes, request.data],
+    );
+
+    const isApproveReady = useShownLongEnough(request.isSuccess);
 
     const decisionMutation = useMutation<
-      { redirectTo: string },
+      McpAppEndpoints["authorize/approve"]["result"],
       Error,
-      "approve" | "deny"
+      Decision
     >({
-      mutationFn: async (decision) => {
-        if (isInIframe()) {
-          throw new Error(IFRAME_ERROR_MESSAGE);
-        }
-        return decision === "approve"
-          ? callEndpoint("authorize/approve", { query, scopes: selectedScopes })
-          : callEndpoint("authorize/deny", { query });
-      },
+      mutationFn: (decision) =>
+        decision === "approve"
+          ? guardedCallEndpoint("authorize/approve", {
+              query: authorizeQueryString,
+              scopes: selectedScopes,
+            })
+          : guardedCallEndpoint("authorize/deny", {
+              query: authorizeQueryString,
+            }),
       onSuccess: ({ redirectTo }) => {
         window.location.assign(redirectTo);
       },
     });
-
-    async function decide(decision: "approve" | "deny") {
-      try {
-        await decisionMutation.mutateAsync(decision);
-      } catch {
-        // Error state is captured in decisionMutation.error.
-      }
-    }
 
     const submission: SubmissionState = decisionMutation.isLoading
       ? { status: "submitting" }
@@ -96,14 +74,15 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
     return {
       request,
       selectedScopes,
-      setSelectedScopes,
+      setSelectedScopes: setEditedScopes,
+      isApproveReady,
       submission,
-      approve: async () => {
-        if (isShownLongEnough()) {
-          await decide("approve");
+      approve: () => {
+        if (isApproveReady) {
+          decisionMutation.mutate("approve");
         }
       },
-      deny: () => decide("deny"),
+      deny: () => decisionMutation.mutate("deny"),
     };
   }
 
@@ -112,32 +91,82 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;
 
-// Refuse to run inside an iframe to prevent clickjacking because Wasp cannot control client host headers.
+export type McpHooksOptions = {
+  callEndpoint: McpAppCall;
+};
+
+export type McpConsentState = {
+  request: UseQueryResult<AuthorizeRequest, Error>;
+  selectedScopes: string[];
+  setSelectedScopes: (scopes: string[]) => void;
+  isApproveReady: boolean;
+  submission: SubmissionState;
+  approve: () => void;
+  deny: () => void;
+};
+
+export type SubmissionState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "error"; error: Error };
+
+type Decision = "approve" | "deny";
+
+const MCP_QUERY_OPTIONS = {
+  retry: false,
+  refetchOnWindowFocus: false,
+} as const;
+
 const IFRAME_ERROR_MESSAGE =
   "This page can't be opened inside another site. Open it in its own tab.";
 
-function isInIframe(): boolean {
-  return window.top !== window.self;
+function getInitialSelectedScopes(described: AuthorizeRequest): string[] {
+  const existingScopes = described.existingConnection?.scopes ?? [];
+  return described.scopes
+    .map((option) => option.scope)
+    .filter(
+      (scope) =>
+        described.requestedScopes.includes(scope) ||
+        existingScopes.includes(scope),
+    );
+}
+
+// Refuse to run inside an iframe to prevent clickjacking because Wasp does not control client host frame-ancestors / X-Frame-Options headers.
+function assertNotInIframe(): void {
+  if (window.top !== window.self) {
+    throw new Error(IFRAME_ERROR_MESSAGE);
+  }
 }
 
 // Require the page to stay visible briefly before approving to mitigate double-clickjacking.
-function useShownLongEnough(isShown: boolean): () => boolean {
+function useShownLongEnough(isShown: boolean): boolean {
   const minShownMs = 500;
-  const shownAtRef = React.useRef<number | null>(null);
+  const [isReady, setIsReady] = React.useState(false);
 
   React.useEffect(() => {
     if (!isShown) {
+      setIsReady(false);
       return;
     }
-    const resetTimer = () => {
-      shownAtRef.current = performance.now();
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const armGuard = () => {
+      setIsReady(false);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(() => setIsReady(true), minShownMs);
     };
-    resetTimer();
-    window.addEventListener("focus", resetTimer);
-    return () => window.removeEventListener("focus", resetTimer);
+
+    armGuard();
+    window.addEventListener("focus", armGuard);
+    return () => {
+      window.removeEventListener("focus", armGuard);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    };
   }, [isShown]);
 
-  return () =>
-    shownAtRef.current !== null &&
-    performance.now() - shownAtRef.current >= minShownMs;
+  return isReady;
 }

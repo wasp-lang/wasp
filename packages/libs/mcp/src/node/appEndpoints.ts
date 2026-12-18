@@ -1,16 +1,21 @@
 import { HttpError } from "@wasp/lib-sdk-core";
-import express, { type Request as ExpressRequest, type Router } from "express";
+import express, {
+  type Request as ExpressRequest,
+  type Response as ExpressResponse,
+  type Router,
+} from "express";
 import type { z } from "zod";
-import type { AuthorizeParams } from "../types";
+import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
 import {
   approveAuthorizationBodySchema,
   authorizeQueryBodySchema,
 } from "./appEndpointSchemas";
-import { asUserId } from "./ids";
+import { makeUserId, type UserId } from "./ids";
 import {
   approveAuthorization,
   denyAuthorization,
   describeAuthorizeRequest,
+  parseAuthorizeParams,
 } from "./oauth/authorize";
 import type { McpRuntimeBase } from "./runtime";
 
@@ -24,63 +29,62 @@ export function createAppRouter(
 ): Router {
   const router = express.Router();
 
-  router.post("/authorize/describe", async (req, res) => {
-    const userId = asUserId(await getUserId(req));
-    const body = parseBody(authorizeQueryBodySchema, req.body);
-    res.json(
-      await describeAuthorizeRequest(
-        runtime,
-        userId,
-        parseAuthorizeParams(body.query),
-      ),
-    );
-  });
+  function createEndpointHandler<
+    Endpoint extends McpAppEndpoint,
+    ParsedBody = McpAppEndpoints[Endpoint]["body"],
+  >(
+    _endpoint: Endpoint,
+    schema: z.ZodType<ParsedBody, McpAppEndpoints[Endpoint]["body"]>,
+    handle: (
+      userId: UserId,
+      body: ParsedBody,
+    ) => Promise<McpAppEndpoints[Endpoint]["result"]>,
+  ) {
+    return async (req: ExpressRequest, res: ExpressResponse) => {
+      const userId = makeUserId(await getUserId(req));
+      const body = parseBody(schema, req.body);
+      res.json(await handle(userId, body));
+    };
+  }
 
-  router.post("/authorize/approve", async (req, res) => {
-    const userId = asUserId(await getUserId(req));
-    const body = parseBody(approveAuthorizationBodySchema, req.body);
-    res.json(
-      await approveAuthorization(runtime, userId, {
-        params: parseAuthorizeParams(body.query),
-        scopes: body.scopes,
-      }),
-    );
-  });
+  const handlers: Record<
+    McpAppEndpoint,
+    (req: ExpressRequest, res: ExpressResponse) => Promise<void>
+  > = {
+    "authorize/describe": createEndpointHandler(
+      "authorize/describe",
+      authorizeQueryBodySchema,
+      (userId, body) =>
+        describeAuthorizeRequest(
+          runtime,
+          userId,
+          parseAuthorizeParams(body.query),
+        ),
+    ),
+    "authorize/approve": createEndpointHandler(
+      "authorize/approve",
+      approveAuthorizationBodySchema,
+      (userId, body) =>
+        approveAuthorization(runtime, userId, {
+          params: parseAuthorizeParams(body.query),
+          scopes: body.scopes,
+        }),
+    ),
+    "authorize/deny": createEndpointHandler(
+      "authorize/deny",
+      authorizeQueryBodySchema,
+      (_userId, body) =>
+        denyAuthorization(runtime, {
+          params: parseAuthorizeParams(body.query),
+        }),
+    ),
+  };
 
-  router.post("/authorize/deny", async (req, res) => {
-    await getUserId(req);
-    const body = parseBody(authorizeQueryBodySchema, req.body);
-    res.json(
-      await denyAuthorization(runtime, {
-        params: parseAuthorizeParams(body.query),
-      }),
-    );
-  });
+  for (const [endpoint, handler] of Object.entries(handlers)) {
+    router.post(`/${endpoint}`, handler);
+  }
 
   return router;
-}
-
-const AUTHORIZE_PARAM_KEYS = [
-  "response_type",
-  "client_id",
-  "redirect_uri",
-  "code_challenge",
-  "code_challenge_method",
-  "state",
-  "scope",
-  "resource",
-] as const satisfies readonly (keyof AuthorizeParams)[];
-
-function parseAuthorizeParams(search: string): AuthorizeParams {
-  const searchParams = new URLSearchParams(search);
-  const params: AuthorizeParams = {};
-  for (const key of AUTHORIZE_PARAM_KEYS) {
-    const value = searchParams.get(key);
-    if (value !== null) {
-      params[key] = value;
-    }
-  }
-  return params;
 }
 
 function parseBody<Schema extends z.ZodType>(

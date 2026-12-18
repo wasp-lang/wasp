@@ -1,3 +1,4 @@
+import type { AuthInfo } from "@modelcontextprotocol/server";
 import type { McpPrincipal } from "./config";
 import type { McpRuntimeBase } from "./runtime";
 import type { ConnectionRecord } from "./store";
@@ -26,6 +27,31 @@ export async function getPrincipalFromBearerToken(
     return null;
   }
   return createPrincipalFromConnection(connection);
+}
+
+export function createAuthInfo(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+): AuthInfo {
+  return {
+    token: "",
+    clientId: principal.clientId,
+    scopes: principal.scopes,
+    resourceMetadataUrl: runtime.urls.protectedResourceMetadata,
+    extra: { principal },
+  };
+}
+
+export function getPrincipalFromAuthInfo(
+  authInfo: AuthInfo | undefined,
+): McpPrincipal {
+  const principal = authInfo?.extra?.principal as McpPrincipal | undefined;
+  if (!principal) {
+    throw new Error(
+      "MCP requests must be authenticated before they reach the handler.",
+    );
+  }
+  return principal;
 }
 
 function createPrincipalFromConnection(

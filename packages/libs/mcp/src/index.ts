@@ -4,6 +4,7 @@ export {
   toggleScope,
   type ScopeDefinition,
   type ScopeDefinitions,
+  type ScopeOption,
 } from "./scopes";
 
 export type {
@@ -14,10 +15,8 @@ export type {
 export type {
   AuthorizeDescribeResult,
   AuthorizeErrorCode,
-  AuthorizeParams,
+  AuthorizeRedirect,
   AuthorizeRequest,
   RedirectableAuthorizeError,
-  ScopeOption,
-  ToolError,
-  ToolErrorCode,
-} from "./types";
+} from "./authorize";
+export type { ToolError, ToolErrorCode } from "./toolErrors";

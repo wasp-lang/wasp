@@ -55,7 +55,7 @@ export default app({
 
 - `instructions` is given to the model when an agent connects. Write it for the model: what your app is, how the tools fit together, and which tool to start with.
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`.
-- `enableWhoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
+- `whoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
 
 Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent), connected to your app's `Auth` model. Run `wasp db migrate-dev` after turning MCP on.
 

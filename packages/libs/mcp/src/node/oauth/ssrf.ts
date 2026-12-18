@@ -15,18 +15,16 @@ export class SsrfError extends Error {
 }
 
 export type GuardedFetchOptions = {
-  timeoutMs?: number;
-  maxBytes?: number;
   allowLoopback?: boolean;
 };
 
-// Check resolved IPs at connect time to prevent SSRF and DNS rebinding attacks.
+const FETCH_TIMEOUT_MS = 5 * SECOND_MS;
+const MAX_RESPONSE_BYTES = 64 * 1024;
+
 export function fetchJsonGuarded(
   url: URL,
   options: GuardedFetchOptions = {},
 ): Promise<unknown> {
-  const timeoutMs = options.timeoutMs ?? 5 * SECOND_MS;
-  const maxBytes = options.maxBytes ?? 64 * 1024;
   const allowLoopback = options.allowLoopback ?? false;
 
   if (url.protocol !== "https:" && url.protocol !== "http:") {
@@ -47,14 +45,14 @@ export function fetchJsonGuarded(
           "User-Agent": "Wasp-MCP-CIMD/1.0",
         },
         agent,
-        timeout: timeoutMs,
+        timeout: FETCH_TIMEOUT_MS,
       },
       (response) => {
-        readJsonResponse(request, response, maxBytes).then(resolve, reject);
+        readJsonResponse(request, response).then(resolve, reject);
       },
     );
 
-    attachTimeoutGuard(request, timeoutMs);
+    attachTimeoutGuard(request, FETCH_TIMEOUT_MS);
     request.on("error", reject);
     request.end();
   });
@@ -66,6 +64,7 @@ export function isLoopbackHost(hostname: string): boolean {
   return LOOPBACK_HOSTNAMES.has(hostname);
 }
 
+// Check resolved IPs at connect time to prevent SSRF and DNS rebinding attacks.
 function createFilteringAgent(
   isHttps: boolean,
   allowLoopback: boolean,
@@ -82,32 +81,41 @@ function createFilteringAgent(
     : new RequestFilteringHttpAgent(agentOptions);
 }
 
-function readJsonResponse(
+async function readJsonResponse(
+  request: ClientRequest,
+  response: IncomingMessage,
+): Promise<unknown> {
+  assertOkResponse(response);
+  const rawBody = await readBoundedBody(request, response, MAX_RESPONSE_BYTES);
+  try {
+    return JSON.parse(rawBody);
+  } catch {
+    throw new SsrfError("The client metadata document isn't valid JSON.");
+  }
+}
+
+function assertOkResponse(response: IncomingMessage): void {
+  const statusCode = response.statusCode ?? 0;
+  if (statusCode >= 300 && statusCode < 400) {
+    response.resume();
+    throw new SsrfError(
+      "The client metadata URL redirected. Redirects are not followed.",
+    );
+  }
+  if (statusCode !== 200) {
+    response.resume();
+    throw new SsrfError(
+      `The client metadata URL returned HTTP ${response.statusCode}.`,
+    );
+  }
+}
+
+function readBoundedBody(
   request: ClientRequest,
   response: IncomingMessage,
   maxBytes: number,
-): Promise<unknown> {
+): Promise<string> {
   return new Promise((resolve, reject) => {
-    const statusCode = response.statusCode ?? 0;
-    if (statusCode >= 300 && statusCode < 400) {
-      response.resume();
-      reject(
-        new SsrfError(
-          "The client metadata URL redirected. Redirects are not followed.",
-        ),
-      );
-      return;
-    }
-    if (statusCode !== 200) {
-      response.resume();
-      reject(
-        new SsrfError(
-          `The client metadata URL returned HTTP ${response.statusCode}.`,
-        ),
-      );
-      return;
-    }
-
     let totalBytes = 0;
     const chunks: Buffer[] = [];
 
@@ -126,11 +134,7 @@ function readJsonResponse(
     });
 
     response.on("end", () => {
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-      } catch {
-        reject(new SsrfError("The client metadata document isn't valid JSON."));
-      }
+      resolve(Buffer.concat(chunks).toString("utf8"));
     });
 
     response.on("error", reject);

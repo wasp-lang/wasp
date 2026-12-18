@@ -6,6 +6,13 @@ export type ScopeDefinition = {
 
 export type ScopeDefinitions = Readonly<Record<string, ScopeDefinition>>;
 
+export type ScopeOption = {
+  scope: string;
+  label: string;
+  description?: string;
+  implies: string[];
+};
+
 export function normalizeScopes(
   definitions: ScopeDefinitions,
   scopes: Iterable<string>,
