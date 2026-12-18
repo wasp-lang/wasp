@@ -50,7 +50,6 @@ data Input = Input
     isATerminal :: Maybe Bool
   }
 
--- | One of the two places a shell writes to.
 data Output = Output
   { handle :: Handle,
     -- | Checked once and with the same meaning as for the 'Input'.
