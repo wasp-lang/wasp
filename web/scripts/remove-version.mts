@@ -1,5 +1,3 @@
-// @ts-check
-
 import assert from "node:assert";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -31,8 +29,8 @@ const VERSIONS_FILE = path.join(DOCUSAURUS_ROOT, "versions.json");
 await fs.rm(VERSIONED_DOCS_DIR, { recursive: true, force: true });
 await fs.rm(VERSIONED_SIDEBARS_FILE);
 
-const oldVersions = /** @type {string[]} */ (
-  JSON.parse(await fs.readFile(VERSIONS_FILE, "utf-8"))
+const oldVersions: string[] = JSON.parse(
+  await fs.readFile(VERSIONS_FILE, "utf-8"),
 );
 const newVersions = oldVersions.filter((v) => v !== VERSION);
 await fs.writeFile(VERSIONS_FILE, JSON.stringify(newVersions, null, 2) + "\n");

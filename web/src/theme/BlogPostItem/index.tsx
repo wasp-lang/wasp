@@ -1,11 +1,16 @@
 import Link from "@docusaurus/Link";
+import type { WrapperProps } from "@docusaurus/types";
 import useBrokenLinks from "@docusaurus/useBrokenLinks";
 import BlogPostItem from "@theme-original/BlogPostItem";
+import type BlogPostItemType from "@theme/BlogPostItem";
+import { type ReactNode } from "react";
 
 import SubscribeForm from "../../components/SubscribeForm";
 import { Placement, trackPlacementAttributes } from "../../lib/analytics";
 
-export default function BlogPostItemWrapper(props) {
+type Props = WrapperProps<typeof BlogPostItemType>;
+
+export default function BlogPostItemWrapper(props: Props): ReactNode {
   return (
     <>
       <BlogPostItem {...props} />
@@ -49,9 +54,6 @@ const JoinOurCommunityCard = () => {
   );
 };
 
-// TODO(matija): unifiy this with the icons used in navbar.
-//
-//import { DiscordIcon } from '../../components/Nav/SocialIcons'
 const DiscordIcon = () => (
   <svg height="100%" fill="currentColor" viewBox="0 5 30.67 23.25">
     <title>Discord</title>

@@ -4,12 +4,22 @@
 // - Hardcoded the title so that we can color part of it differently.
 
 import Link from "@docusaurus/Link";
-import { useThemeConfig } from "@docusaurus/theme-common";
+import { useThemeConfig, type NavbarLogo } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
+import type { Props } from "@theme/Logo";
 import ThemedImage from "@theme/ThemedImage";
+import { type ReactNode } from "react";
 
-function LogoThemedImage({ logo, alt, imageClassName }) {
+function LogoThemedImage({
+  logo,
+  alt,
+  imageClassName,
+}: {
+  logo: NavbarLogo;
+  alt: string;
+  imageClassName?: string;
+}) {
   const sources = {
     light: useBaseUrl(logo.src),
     dark: useBaseUrl(logo.srcDark || logo.src),
@@ -33,7 +43,7 @@ function LogoThemedImage({ logo, alt, imageClassName }) {
   );
 }
 
-export default function Logo(props) {
+export default function Logo(props: Props): ReactNode {
   const {
     siteConfig: { title },
   } = useDocusaurusContext();

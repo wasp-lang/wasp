@@ -4,10 +4,19 @@ import {
   AgentPluginKind,
   AnalyticsEventName,
   trackEventAttributes,
+  type DeclaredEvent,
 } from "../../lib/analytics";
 import { InstallBlock, VCSection } from "./vcWrappers";
 
-const steps = [
+interface Step {
+  number: string;
+  title: string;
+  command?: string;
+  trackEvent?: DeclaredEvent;
+  description?: string;
+}
+
+const steps: Step[] = [
   {
     number: "1",
     title: "Install Wasp",

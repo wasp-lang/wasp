@@ -3,7 +3,18 @@ import { useState } from "react";
 import { ArrowRight } from "react-feather";
 import CodeHighlight from "../CodeHighlight";
 
-const tabs = [
+interface CodeSample {
+  language: string;
+  files: { name: string; source: string }[];
+}
+
+interface ComparisonTab {
+  label: string;
+  without: CodeSample;
+  with: CodeSample;
+}
+
+const tabs: ComparisonTab[] = [
   {
     label: "Auth Setup",
     without: {
@@ -300,7 +311,19 @@ export default app({
   },
 ];
 
-const CodeWindow = ({ filename, label, language, source, theme }) => {
+const CodeWindow = ({
+  filename,
+  label,
+  language,
+  source,
+  theme,
+}: {
+  filename?: string;
+  label?: string;
+  language: string;
+  source: string;
+  theme: "yellow" | "neutral";
+}) => {
   const isYellow = theme === "yellow";
   return (
     <div
@@ -343,8 +366,8 @@ const CodeWindow = ({ filename, label, language, source, theme }) => {
 };
 
 const CodeComparison = () => {
-  const [activeTab, setActiveTab] = useState(0);
-  const current = tabs[activeTab];
+  const [activeTab, setActiveTab] = useState<number | "more">(0);
+  const current = activeTab === "more" ? null : tabs[activeTab];
 
   return (
     <div className="sm:py-18 mx-auto max-w-6xl px-6 py-16 md:py-24 lg:py-24">
@@ -381,7 +404,7 @@ const CodeComparison = () => {
         </button>
       </div>
 
-      {activeTab === "more" ? (
+      {current === null ? (
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <h3 className="mb-3 text-xl font-semibold text-neutral-700">
             Email sending, background jobs, CRUD, full-stack auth, and more

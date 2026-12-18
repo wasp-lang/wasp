@@ -1,7 +1,25 @@
+import { useState, type MouseEvent, type ReactNode } from "react";
+import { Check, Copy } from "react-feather";
+import {
+  AnalyticsEventName,
+  CopyMethod,
+  trackDeclaredCopy,
+  trackEventAttributes,
+  type DeclaredEvent,
+} from "../../lib/analytics";
+
 /**
  * Drop-in section wrapper matching VCCodeComparison's max-w-6xl px-6 layout.
  */
-export const VCSection = ({ children, className = "", id }) => {
+export const VCSection = ({
+  children,
+  className = "",
+  id,
+}: {
+  children: ReactNode;
+  className?: string;
+  id?: string;
+}) => {
   return (
     <div
       className={`sm:py-18 mx-auto max-w-6xl px-6 py-16 md:py-24 lg:py-24 ${className}`}
@@ -15,23 +33,18 @@ export const VCSection = ({ children, className = "", id }) => {
 /**
  * Reusable install command code block with copy button.
  */
-import { useState } from "react";
-import { Check, Copy } from "react-feather";
-import {
-  AnalyticsEventName,
-  CopyMethod,
-  trackDeclaredCopy,
-  trackEventAttributes,
-} from "../../lib/analytics";
-
 export const InstallBlock = ({
   command = "npm i -g @wasp.sh/wasp-cli@latest",
   className = "",
   trackEvent = { event: AnalyticsEventName.InstallCommandCopy },
+}: {
+  command?: string;
+  className?: string;
+  trackEvent?: DeclaredEvent;
 }) => {
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = (clickEvent) => {
+  const handleCopy = (clickEvent: MouseEvent<HTMLButtonElement>) => {
     navigator.clipboard.writeText(command);
     trackDeclaredCopy(clickEvent.currentTarget, CopyMethod.Button);
     setCopied(true);

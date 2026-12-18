@@ -1,11 +1,14 @@
 import Link from "@docusaurus/Link";
+import type { BlogPostFrontMatter } from "@docusaurus/plugin-content-blog";
 import { useLocation } from "@docusaurus/router";
 import BlogPostItem from "@theme/BlogPostItem";
+import type { Props } from "@theme/BlogPostItems";
+import { type ReactNode } from "react";
 import { Placement, trackPlacementAttributes } from "../../lib/analytics";
 
 // The main list pages get one H1 here, and the post titles below are H2.
 // Tag and author pages render their own H1, so they get none here.
-const LIST_PAGE_HEADINGS = {
+const LIST_PAGE_HEADINGS: Record<string, string | undefined> = {
   "/blog": "Wasp Blog",
   "/resources": "Wasp Resources",
 };
@@ -14,17 +17,24 @@ const LIST_PAGE_HEADINGS = {
 // decorative (`alt=""`). The link that covers the card has no text of its own,
 // so it gets the title as its accessible name (`aria-label`).
 
-const getReadingTimeStatement = (readingTimeFloat) =>
-  Math.ceil(readingTimeFloat) + " min read";
+const getReadingTimeStatement = (readingTimeFloat: number | undefined) =>
+  readingTimeFloat !== undefined && Math.ceil(readingTimeFloat) + " min read";
 
-const getFeaturedItem = (items) =>
-  items.find((item) => item.content.frontMatter.can_be_featured !== false) ??
-  items[0];
+// Our own front matter field, so the Docusaurus types don't know about it.
+type FeaturableFrontMatter = BlogPostFrontMatter & {
+  can_be_featured?: boolean;
+};
+
+const canBeFeatured = (frontMatter: FeaturableFrontMatter) =>
+  frontMatter.can_be_featured !== false;
+
+const getFeaturedItem = (items: Props["items"]) =>
+  items.find((item) => canBeFeatured(item.content.frontMatter)) ?? items[0];
 
 export default function BlogPostItems({
   items,
   component: BlogPostItemComponent = BlogPostItem,
-}) {
+}: Props): ReactNode {
   // TODO(matija): what if there are no items (blog posts)?
   const featuredItem = getFeaturedItem(items);
   const otherItems = items.filter((item) => item !== featuredItem);

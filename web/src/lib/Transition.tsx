@@ -1,9 +1,37 @@
 // From: https://gist.github.com/adamwathan/3b9f3ad1a285a2d1b482769aeb862467
 
-import { createContext, useContext, useEffect, useRef } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { CSSTransition as ReactCSSTransition } from "react-transition-group";
 
-const TransitionContext = createContext({
+interface TransitionProps {
+  show?: boolean;
+  enter?: string;
+  enterFrom?: string;
+  enterTo?: string;
+  leave?: string;
+  leaveFrom?: string;
+  leaveTo?: string;
+  appear?: boolean;
+  children: ReactNode;
+  nodeRef: RefObject<HTMLElement | null>;
+}
+
+interface TransitionContextValue {
+  parent: {
+    show?: boolean;
+    isInitialRender?: boolean;
+    appear?: boolean;
+  };
+}
+
+const TransitionContext = createContext<TransitionContextValue>({
   parent: {},
 });
 
@@ -26,7 +54,7 @@ function CSSTransition({
   appear,
   children,
   nodeRef,
-}) {
+}: TransitionProps) {
   const enterClasses = enter.split(" ").filter((s) => s.length);
   const enterFromClasses = enterFrom.split(" ").filter((s) => s.length);
   const enterToClasses = enterTo.split(" ").filter((s) => s.length);
@@ -34,11 +62,11 @@ function CSSTransition({
   const leaveFromClasses = leaveFrom.split(" ").filter((s) => s.length);
   const leaveToClasses = leaveTo.split(" ").filter((s) => s.length);
 
-  function addClasses(classes) {
+  function addClasses(classes: string[]) {
     classes.length && nodeRef.current?.classList?.add(...classes);
   }
 
-  function removeClasses(classes) {
+  function removeClasses(classes: string[]) {
     classes.length && nodeRef.current?.classList?.remove(...classes);
   }
 
@@ -77,7 +105,7 @@ function CSSTransition({
   );
 }
 
-function Transition({ show, appear, ...rest }) {
+function Transition({ show, appear, ...rest }: TransitionProps) {
   const { parent } = useContext(TransitionContext);
   const isInitialRender = useIsInitialRender();
   const isChild = show === undefined;

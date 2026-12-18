@@ -3,7 +3,14 @@ import { useRef, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight } from "react-feather";
 import { VCSection } from "./vcWrappers";
 
-const examples = [
+interface Example {
+  name: string;
+  description: string;
+  imageSrc: string;
+  href: string;
+}
+
+const examples: Example[] = [
   {
     name: "Messync",
     description: "messync.com",
@@ -48,7 +55,7 @@ const examples = [
   },
 ];
 
-const ExampleCard = ({ example }) => (
+const ExampleCard = ({ example }: { example: Example }) => (
   <a
     href={example.href}
     target="_blank"
@@ -70,7 +77,7 @@ const ExampleCard = ({ example }) => (
 );
 
 const VCExamples = () => {
-  const scrollRef = useRef(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [isHovering, setIsHovering] = useState(false);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -82,7 +89,7 @@ const VCExamples = () => {
     setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 10);
   };
 
-  const scroll = (direction) => {
+  const scroll = (direction: "left" | "right") => {
     const el = scrollRef.current;
     if (!el) return;
     const amount = 370;

@@ -1,8 +1,13 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "react-feather";
 import { VCSection } from "./vcWrappers";
 
-const FaqItem = ({ faq }) => {
+interface FaqEntry {
+  question: string;
+  answer: ReactNode;
+}
+
+const FaqItem = ({ faq }: { faq: FaqEntry }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   return (
@@ -27,7 +32,7 @@ const FaqItem = ({ faq }) => {
   );
 };
 
-const faqs = [
+const faqs: FaqEntry[] = [
   {
     question: "Do I need to know how to code?",
     answer: (

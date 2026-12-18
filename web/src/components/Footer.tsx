@@ -5,7 +5,12 @@ import { COOKIE_SETTINGS_ATTRIBUTE } from "../lib/cookie-consent";
 import SectionContainer from "./Layouts/SectionContainer";
 import SubscribeForm from "./SubscribeForm";
 
-const docs = [
+interface FooterLink {
+  text: string;
+  url: string;
+}
+
+const docs: FooterLink[] = [
   {
     text: "Getting Started",
     url: "/docs",
@@ -20,7 +25,7 @@ const docs = [
   },
 ];
 
-const community = [
+const community: FooterLink[] = [
   {
     text: "Discord",
     url: "https://discord.gg/rzdnErX",
@@ -39,7 +44,7 @@ const community = [
   },
 ];
 
-const company = [
+const company: FooterLink[] = [
   {
     text: "Blog",
     url: "/blog",
@@ -58,7 +63,7 @@ const company = [
   },
 ];
 
-// TODO(matija): duplication, I already have Logo in Nav/index.js
+// TODO(matija): duplication, I already have Logo in Nav/Logo.tsx
 const Logo = () => (
   <div className="flex flex-shrink-0 items-center">
     <Link to="/">
@@ -68,7 +73,7 @@ const Logo = () => (
   </div>
 );
 
-const Segment = ({ title, links }) => (
+const Segment = ({ title, links }: { title: string; links: FooterLink[] }) => (
   <div>
     <h6 className="text-neutral-700">{title}</h6>
     <ul className="mt-4 space-y-2">
@@ -141,7 +146,6 @@ const Footer = () => {
             >
               Cookie settings
             </button>
-            {/* <DarkModeToggle /> */}
           </div>
         </div>
       </SectionContainer>

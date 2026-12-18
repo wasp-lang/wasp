@@ -9,10 +9,11 @@ import {
   Send,
   Settings,
   Unlock,
+  type Icon,
 } from "react-feather";
 import { VCSection } from "./vcWrappers";
 
-const TextLink = ({ url, label }) => (
+const TextLink = ({ url, label }: { url: string; label: string }) => (
   <Link to={url}>
     <span className="mt-3 block cursor-pointer text-sm text-neutral-500 hover:text-neutral-400">
       <div className="group flex items-center gap-1">
@@ -27,7 +28,14 @@ const TextLink = ({ url, label }) => (
   </Link>
 );
 
-const Feature = ({ Icon, title, description, url }) => (
+interface FeatureProps {
+  Icon: Icon;
+  title: string;
+  description: string;
+  url?: string;
+}
+
+const Feature = ({ Icon, title, description, url }: FeatureProps) => (
   <div className="mb-10 space-y-4 md:mb-0">
     <div className="flex items-center">
       <div className="inline-flex h-8 w-8 items-center justify-center rounded-none border border-neutral-600 bg-neutral-700 text-yellow-500">
@@ -40,7 +48,7 @@ const Feature = ({ Icon, title, description, url }) => (
   </div>
 );
 
-const features = [
+const features: FeatureProps[] = [
   {
     Icon: Unlock,
     title: "Full-stack Auth",

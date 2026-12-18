@@ -3,7 +3,7 @@
 This website is built using [Docusaurus 3](https://docusaurus.io/), a modern static website generator.
 
 It consists of three main parts:
-  - Landing page ([src/pages/index.js](src/pages/index.js))
+  - Landing page ([src/pages/index.tsx](src/pages/index.tsx))
   - Blog ([blog/](blog/))
   - Docs ([docs/](docs/))
 

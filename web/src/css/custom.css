@@ -458,7 +458,7 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
   /* NOTE(matija): Tailwind's preflight sets font-family on `html`, which controls body text
      via inheritance. But some Infima components (footer titles, blog author names, etc.) set
      font-family explicitly using this variable, bypassing inheritance. So we need the font
-     defined in both places: tailwind.config.js for body text, and here for Infima components.
+     defined in both places: tailwind.config.ts for body text, and here for Infima components.
      Update both when changing fonts. */
   --ifm-font-family-base: "IBM Plex Sans", sans-serif;
   --ifm-heading-font-family: "IBM Plex Mono", monospace;

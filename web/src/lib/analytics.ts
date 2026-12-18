@@ -214,7 +214,7 @@ export function track<E extends AnalyticsEventName>(
 }
 
 // Returns the attributes that declare an event on an element. It throws on an
-// unknown event or a wrong value. TypeScript does not check MDX and `.jsx`
+// unknown event or a wrong value. TypeScript does not check MDX
 // files, and `docusaurus build` renders every page, so the build fails.
 export function trackEventAttributes(
   declared: DeclaredEvent,
