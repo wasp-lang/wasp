@@ -1,4 +1,4 @@
-:::tip Keep `wasp dev` running
+:::tip Keep <InlineWaspCommand command="wasp dev" /> running
 
 <InlineWaspCommand command="wasp dev" /> automatically picks up the changes you make, regenerates the code, and restarts the app. So keep it running in the background.
 
