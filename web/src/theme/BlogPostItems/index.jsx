@@ -17,11 +17,12 @@ const LIST_PAGE_HEADINGS = {
 const getReadingTimeStatement = (readingTimeFloat) =>
   Math.ceil(readingTimeFloat) + " min read";
 
-// A post with `pinned: true` in its frontmatter takes the hero spot instead of
-// the newest post. Items come newest first, so if several posts are pinned,
-// the newest of them wins.
+// The hero shows the newest post, skipping posts with `can_be_featured: false`
+// in their frontmatter. Items come newest first. If every post is skipped, the
+// newest one is shown anyway.
 const getFeaturedItem = (items) =>
-  items.find((item) => item.content.frontMatter.pinned === true) ?? items[0];
+  items.find((item) => item.content.frontMatter.can_be_featured !== false) ??
+  items[0];
 
 export default function BlogPostItems({
   items,
