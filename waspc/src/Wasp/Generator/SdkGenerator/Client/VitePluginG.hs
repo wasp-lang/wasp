@@ -25,13 +25,13 @@ import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
 import Wasp.Util.Aeson (encodePrettyToText)
 
--- | The Vite plugin itself is static code. Its config and the virtual files
--- depend on the app.
+-- | The Vite plugin itself is static code. The description of the client app
+-- and the virtual files depend on the app.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
   sequence
     [ genViteIndex,
-      genConfigJson spec
+      genClientAppJson spec
     ]
     <++> genPluginFiles
     <++> genVirtualFiles spec
@@ -46,35 +46,44 @@ genPluginFiles =
   return $
     map
       (C.mkTmplFd . (C.viteDirInSdkTemplatesDir </>))
-      [ [relfile|generatedPluginConfig.ts|],
+      [ [relfile|clientApp.ts|],
         [relfile|plugins/wasp.ts|],
         [relfile|plugins/waspConfig.ts|],
         [relfile|plugins/virtualUserModules.ts|],
         [relfile|plugins/virtualWaspModules.ts|]
       ]
 
--- | Keep in sync with the @GeneratedPluginConfig@ type in the plugin's files.
-genConfigJson :: AppSpec -> Generator FileDraft
-genConfigJson spec =
+-- | Keep in sync with the @ClientApp@ type in the plugin's files.
+genClientAppJson :: AppSpec -> Generator FileDraft
+genClientAppJson spec =
   return $
     createTextFileDraft
-      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|config.json|])
-      (encodePrettyToText generatedPluginConfig <> "\n")
+      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|clientApp.json|])
+      (encodePrettyToText clientApp <> "\n")
   where
-    generatedPluginConfig =
+    clientApp =
       object
         [ "baseDir" .= SP.fromAbsDirP (WebApp.getBaseDir spec),
-          "clientPortEnvVarName" .= WebApp.clientPortEnvVarName,
-          "clientBuildDir" .= SP.fromRelDir viteBuildDirPath,
-          "clientEnvFileName" .= SP.fromRelFile dotEnvClient,
-          "clientEnvSchemaValidationModulePath" .= clientEnvSchemaValidationModulePath,
+          "portEnvVarName" .= WebApp.clientPortEnvVarName,
           "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,
+          "buildDir" .= SP.fromRelDir viteBuildDirPath,
           "srcTsConfigPath" .= SP.fromRelFile spec.srcTsConfigPath,
-          "clientEntryPointPath" .= clientEntryPointPath,
-          "routesEntryPointPath" .= routesEntryPointPath,
-          "ssrEntryPointPath" .= ssrEntryPointPath,
-          "ssrPaths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
-          "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile,
+          "env"
+            .= object
+              [ "fileName" .= SP.fromRelFile dotEnvClient,
+                "schemaValidationModulePath" .= envSchemaValidationModulePath
+              ],
+          "entryPoints"
+            .= object
+              [ "client" .= clientEntryPointPath,
+                "routes" .= routesEntryPointPath,
+                "ssr" .= ssrEntryPointPath
+              ],
+          "prerender"
+            .= object
+              [ "paths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
+                "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile
+              ],
           "depsExcludedFromOptimization" .= depsExcludedFromOptimization,
           "virtualUserModules"
             .= VUM.mkVirtualUserModulePathMap
@@ -82,7 +91,7 @@ genConfigJson spec =
               (VUM.getClientVirtualUserModules spec)
         ]
 
-    clientEnvSchemaValidationModulePath =
+    envSchemaValidationModulePath =
       SP.fromRelFileP . fromJust . SP.relFileToPosix $
         generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]
 
