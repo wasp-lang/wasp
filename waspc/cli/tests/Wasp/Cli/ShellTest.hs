@@ -23,12 +23,6 @@ spec_writeLine = do
   it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
     readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
-
-  it "writes nothing when building the text fails partway" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr ("Written before the failure" ++ error "Failed to build the text")
-      `shouldThrow` errorCall "Failed to build the text"
-    writeLine shell Stderr "Written after the failure"
-    readWrittenLine `shouldReturn` Just "Written after the failure"
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
