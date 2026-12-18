@@ -61,6 +61,7 @@
     "@types/marked": "^5.0.2",
     "@types/mdast": "^4.0.4",
     "@types/node": "~22.12",
+    "@types/prismjs": "^1.26.6",
     "@types/react-transition-group": "^4.4.12",
     "docusaurus-plugin-typedoc": "^1.4.2",
     "github-slugger": "^1.5.0",
