@@ -48,7 +48,7 @@ spec_writingStyledText = do
       id `shouldMakeItWrite` styledText
 
     it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ do
-      outputIsNotATerminal `shouldMakeItWrite` plainText
+      withNonTerminalOutput `shouldMakeItWrite` plainText
 
     it "drops the styles when the terminal is dumb" $ do
       (\shell -> shell {isTerminalDumb = True}) `shouldMakeItWrite` plainText
@@ -74,10 +74,10 @@ spec_getInteractiveTerminal = do
       id `shouldGiveATerminal` True
 
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ do
-      inputIsNotATerminal `shouldGiveATerminal` False
+      withNonTerminalInput `shouldGiveATerminal` False
 
     it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ do
-      outputIsNotATerminal `shouldGiveATerminal` False
+      withNonTerminalOutput `shouldGiveATerminal` False
 
     it "gives none on CI" $ do
       (\shell -> shell {isOnCi = True}) `shouldGiveATerminal` False
@@ -109,11 +109,11 @@ withShellWhere change test =
         )
         (readLineOrGiveUp writtenOutput)
 
-inputIsNotATerminal :: Shell -> Shell
-inputIsNotATerminal shell = shell {input = (input shell) {isATerminal = Just False}}
+withNonTerminalInput :: Shell -> Shell
+withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
 
-outputIsNotATerminal :: Shell -> Shell
-outputIsNotATerminal shell = shell {output = (output shell) {isATerminal = Just False}}
+withNonTerminalOutput :: Shell -> Shell
+withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
 
 -- | Runs a test with a shell and a way to read the next line that the shell
 -- wrote to its error output. Reading gives 'Nothing' if no line arrives within
