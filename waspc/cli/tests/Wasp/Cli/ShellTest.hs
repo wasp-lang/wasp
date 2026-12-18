@@ -98,7 +98,7 @@ spec_ask = do
       displayLine terminal ""
       user.readWrittenLine `shouldReturn` Just "Enter the project name: "
 
-    it "throws PromptInputEnded when the input user (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
+    it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
       ask terminal "Enter the project name: " `shouldThrow` (\PromptInputEnded -> True)
 
