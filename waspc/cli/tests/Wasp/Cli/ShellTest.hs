@@ -12,23 +12,28 @@ spec_writeLine :: Spec
 spec_writeLine = do
   it "writes the text as a line" $ withTerminalShell $ \shell user -> do
     writeLine shell Stdout "Hello"
-    user.readWrittenLine `shouldReturn` Just "Hello"
+    user.readWrittenLine Stdout `shouldReturn` Just "Hello"
 
   it "flushes the line right away, regardless of the output's buffering setting" $ withTerminalShell $ \shell user -> do
     writeLine shell Stdout "First"
-    user.readWrittenLine `shouldReturn` Just "First"
+    user.readWrittenLine Stdout `shouldReturn` Just "First"
     writeLine shell Stdout "Second"
-    user.readWrittenLine `shouldReturn` Just "Second"
+    user.readWrittenLine Stdout `shouldReturn` Just "Second"
+
+  it "writes only to the stream it was given" $ withTerminalShell $ \shell user -> do
+    writeLine shell Stderr "Hello"
+    user.readWrittenLine Stdout `shouldReturn` Nothing
+    user.readWrittenLine Stderr `shouldReturn` Just "Hello"
 
   it "writes a character that can't be encoded as a replacement character" $ withTerminalShell $ \shell user -> do
     writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
-    user.readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
+    user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
 
   it "writes nothing when building the text fails partway" $ withTerminalShell $ \shell user -> do
     writeLine shell Stdout ("Written before the failure" ++ error "Failed to build the text")
       `shouldThrow` errorCall "Failed to build the text"
     writeLine shell Stdout "Written after the failure"
-    user.readWrittenLine `shouldReturn` Just "Written after the failure"
+    user.readWrittenLine Stdout `shouldReturn` Just "Written after the failure"
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
@@ -53,7 +58,7 @@ spec_displayLine = do
   describe "displayLine" $ do
     it "shows the line" $ withInteractiveTerminal $ \terminal user -> do
       displayLine terminal "Choose a starter template"
-      user.readWrittenLine `shouldReturn` Just "Choose a starter template"
+      user.readWrittenLine Stdout `shouldReturn` Just "Choose a starter template"
 
 spec_ask :: Spec
 spec_ask = do
@@ -63,7 +68,7 @@ spec_ask = do
       ask terminal "Enter the project name: " `shouldReturn` "my-app"
       -- The text has no line end of its own, so we end the line to read it.
       displayLine terminal ""
-      user.readWrittenLine `shouldReturn` Just "Enter the project name: "
+      user.readWrittenLine Stdout `shouldReturn` Just "Enter the project name: "
 
     it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
@@ -73,9 +78,9 @@ spec_ask = do
 data ShellUser = ShellUser
   { typeLine :: String -> IO (),
     endInput :: IO (),
-    -- | Reads the next line that the shell wrote to its output. Gives
+    -- | Reads the next line that the shell wrote to the given output. Gives
     -- 'Nothing' if no line arrives within a second.
-    readWrittenLine :: IO (Maybe String)
+    readWrittenLine :: OutputStream -> IO (Maybe String)
   }
 
 -- | Runs a test with a shell that takes all its streams to be terminals.
@@ -84,38 +89,41 @@ data ShellUser = ShellUser
 withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
 withTerminalShell test =
   withPipe $ \(input, typedInput) ->
-    withPipe $ \(writtenOutput, output) -> do
-      mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output]
-      -- The tests check that the shell flushes what it writes, and only block
-      -- buffering shows that: a short text then stays in memory until it's
-      -- flushed, so a line the shell didn't flush never reaches the reader.
-      -- With any other buffering the line would arrive anyway, and the tests
-      -- would pass even if the shell never flushed.
-      --
-      -- A pipe is block-buffered by default. We set it anyway so that the
-      -- tests don't depend on a default.
-      hSetBuffering output (BlockBuffering Nothing)
-      test
-        Shell
-          { input = Stream input (Just True),
-            output = Stream output (Just True),
-            errorOutput = Stream output (Just True)
-          }
-        ShellUser
-          { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
-            endInput = hClose typedInput,
-            readWrittenLine = readLineOrGiveUp writtenOutput
-          }
+    withPipe $ \(writtenOutput, output) ->
+      withPipe $ \(writtenErrorOutput, errorOutput) -> do
+        mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output, writtenErrorOutput, errorOutput]
+        -- The tests check that the shell flushes what it writes, and only block
+        -- buffering shows that: a short text then stays in memory until it's
+        -- flushed, so a line the shell didn't flush never reaches the reader.
+        -- With any other buffering the line would arrive anyway, and the tests
+        -- would pass even if the shell never flushed.
+        --
+        -- A pipe is block-buffered by default. We set it anyway so that the
+        -- tests don't depend on a default.
+        mapM_ (`hSetBuffering` BlockBuffering Nothing) [output, errorOutput]
+        test
+          Shell
+            { input = Stream input (Just True),
+              output = Stream output (Just True),
+              errorOutput = Stream errorOutput (Just True)
+            }
+          ShellUser
+            { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
+              endInput = hClose typedInput,
+              readWrittenLine = \outputStream -> readLineOrGiveUp $ case outputStream of
+                Stdout -> writtenOutput
+                Stderr -> writtenErrorOutput
+            }
 
-withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
-withInteractiveTerminal test =
-  withTerminalShell $ \shell user ->
-    case getInteractiveTerminal shell Stdout of
-      Nothing -> expectationFailure "Expected to get an interactive terminal"
-      Just terminal -> test terminal user
+  withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
+  withInteractiveTerminal test =
+    withTerminalShell $ \shell user ->
+      case getInteractiveTerminal shell Stdout of
+        Nothing -> expectationFailure "Expected to get an interactive terminal"
+        Just terminal -> test terminal user
 
-withNonTerminalInput :: Shell -> Shell
-withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+  withNonTerminalInput :: Shell -> Shell
+  withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
 
 -- | Reading waits until a line arrives, so a line that never comes (e.g.
 -- because the shell didn't flush it) would make a test wait forever. This
