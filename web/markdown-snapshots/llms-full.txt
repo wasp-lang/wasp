@@ -12303,16 +12303,18 @@ To build your own consent screen, use the `useMcpConsent` hook that `McpConsentF
 import { useMcpConsent } from "wasp/client/mcp";
 
 export function ConnectPage() {
-  const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
+  const { request, submission, approve, deny } = useMcpConsent();
 
   if (request.isLoading) return <p>Checking the request…</p>;
   if (request.isError) return <p>{request.error.message}</p>;
+
+  const isSubmitting = submission.status === "submitting";
 
   return (
     <div>
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
-      {submitError && <p>{submitError.message}</p>}
+      {submission.status === "error" && <p>{submission.error.message}</p>}
       <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>
@@ -31505,17 +31507,13 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 `Promise`<`void`>
 
-###### isSubmitting
-
-> **isSubmitting**: `boolean`
-
 ###### request
 
 > **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
 
-###### submitError
+###### submission
 
-> **submitError**: `Error` | `null`
+> **submission**: [`SubmissionState`](#submissionstate)
 
 ---
 
@@ -31598,6 +31596,12 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 ###### ok
 
 > **ok**: `true`
+
+---
+
+#### SubmissionState
+
+> **SubmissionState** = { `status`: `"idle"`; } | { `status`: `"submitting"`; } | { `error`: `Error`; `status`: `"error"`; }
 
 
 ## wasp/client/operations

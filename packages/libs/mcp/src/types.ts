@@ -15,10 +15,16 @@ export type AuthorizeRequest = {
   clientHost: string;
 };
 
+export type AuthorizeErrorCode =
+  | "invalid_request"
+  | "unsupported_response_type"
+  | "invalid_target"
+  | "access_denied";
+
 export type RedirectableAuthorizeError = {
   ok: false;
   redirectTo: string;
-  error: string;
+  error: AuthorizeErrorCode;
   errorDescription: string;
 };
 
@@ -26,8 +32,18 @@ export type AuthorizeDescribeResult =
   | AuthorizeRequest
   | RedirectableAuthorizeError;
 
+export type ToolErrorCode =
+  | "invalid_input"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "rate_limited"
+  | "internal"
+  | "error";
+
 export type ToolError = {
-  code: string;
+  code: ToolErrorCode;
   message: string;
   nextStep?: string;
 };

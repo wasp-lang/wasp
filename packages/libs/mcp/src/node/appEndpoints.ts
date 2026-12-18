@@ -3,6 +3,7 @@ import express, { type Request as ExpressRequest, type Router } from "express";
 import type { z } from "zod";
 import type { AuthorizeParams } from "../types";
 import { authorizeQueryBodySchema } from "./appEndpointSchemas";
+import { asUserId } from "./ids";
 import {
   approveAuthorization,
   denyAuthorization,
@@ -29,7 +30,7 @@ export function createAppRouter(
   });
 
   router.post("/authorize/approve", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(authorizeQueryBodySchema, req.body);
     res.json(
       await approveAuthorization(runtime, userId, {

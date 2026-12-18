@@ -11,10 +11,14 @@ export type McpHooksOptions = {
   callEndpoint: McpAppCall;
 };
 
+export type SubmissionState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "error"; error: Error };
+
 export type McpConsent = {
   request: UseQueryResult<AuthorizeRequest, Error>;
-  isSubmitting: boolean;
-  submitError: Error | null;
+  submission: SubmissionState;
   approve: () => Promise<void>;
   deny: () => Promise<void>;
 };
@@ -68,10 +72,15 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       }
     }
 
+    const submission: SubmissionState = decisionMutation.isLoading
+      ? { status: "submitting" }
+      : decisionMutation.error
+        ? { status: "error", error: decisionMutation.error }
+        : { status: "idle" };
+
     return {
       request,
-      isSubmitting: decisionMutation.isLoading,
-      submitError: decisionMutation.error ?? null,
+      submission,
       approve: async () => {
         if (isShownLongEnough()) {
           await decide("approve");

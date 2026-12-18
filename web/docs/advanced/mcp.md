@@ -77,16 +77,18 @@ To build your own consent screen, use the `useMcpConsent` hook that `McpConsentF
 import { useMcpConsent } from "wasp/client/mcp";
 
 export function ConnectPage() {
-  const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
+  const { request, submission, approve, deny } = useMcpConsent();
 
   if (request.isLoading) return <p>Checking the request…</p>;
   if (request.isError) return <p>{request.error.message}</p>;
+
+  const isSubmitting = submission.status === "submitting";
 
   return (
     <div>
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
-      {submitError && <p>{submitError.message}</p>}
+      {submission.status === "error" && <p>{submission.error.message}</p>}
       <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>

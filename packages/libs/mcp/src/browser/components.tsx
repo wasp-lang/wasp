@@ -54,14 +54,14 @@ export function createMcpComponents(
               this app makes available to agents.
             </p>
             <p className={styles.muted}>Only allow agents you trust.</p>
-            {consent.submitError && (
+            {consent.submission.status === "error" && (
               <FormMessageError role="alert">
-                {consent.submitError.message}
+                {consent.submission.error.message}
               </FormMessageError>
             )}
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
-              disabled={consent.isSubmitting}
+              disabled={consent.submission.status === "submitting"}
               onApprove={consent.approve}
               onDeny={consent.deny}
             />

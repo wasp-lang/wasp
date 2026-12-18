@@ -24,7 +24,7 @@ export type McpRuntimeBase = {
   now: () => Date;
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
   urls: {
-    issuer: string;
+    issuer: URL;
     frontendUrl: string;
     mcpPath: string;
     mcpResource: string;
@@ -51,6 +51,7 @@ export function createRuntime<User>(
   }
 
   const serverUrl = stripTrailingSlash(config.urls.serverUrl);
+  const issuer = new URL(serverUrl);
   const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
   const now = testHooks.now ?? (() => new Date());
@@ -71,7 +72,7 @@ export function createRuntime<User>(
     now,
     fetchClientMetadata: testHooks.fetchClientMetadata,
     urls: {
-      issuer: serverUrl,
+      issuer,
       frontendUrl,
       mcpPath,
       mcpResource: `${serverUrl}${mcpPath}`,

@@ -1,12 +1,18 @@
 import { stripTrailingSlash } from "@wasp/lib-sdk-core";
 import { createPkceChallenge } from "../crypto";
+import {
+  asConnectionId,
+  type ClientId,
+  type ConnectionId,
+  type UserId,
+} from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../time";
 
 export type AuthCodePayload = {
-  connectionId: string;
-  userId: string;
-  clientId: string;
+  connectionId: ConnectionId;
+  userId: UserId;
+  clientId: ClientId;
   clientName: string;
   redirectUri: string;
   codeChallenge: string;
@@ -14,15 +20,21 @@ export type AuthCodePayload = {
 };
 
 export type AccessTokenPayload = {
-  connectionId: string;
+  connectionId: ConnectionId;
   resource: string;
 };
 
 export type RefreshTokenPayload = {
-  connectionId: string;
+  connectionId: ConnectionId;
   generation: number;
   resource: string;
 };
+
+export type OAuthTokenErrorCode =
+  | "invalid_request"
+  | "invalid_grant"
+  | "unsupported_grant_type"
+  | "invalid_target";
 
 export type TokenResult =
   | {
@@ -34,7 +46,10 @@ export type TokenResult =
         refresh_token: string;
       };
     }
-  | { status: 400 | 401; body: { error: string; error_description: string } };
+  | {
+      status: 400 | 401;
+      body: { error: OAuthTokenErrorCode; error_description: string };
+    };
 
 export type OAuthParams = Record<string, string | undefined>;
 
@@ -67,16 +82,8 @@ export async function revokeToken(
   }
   const now = runtime.now();
   const payload =
-    (await runtime.cipher.decryptToken<AccessTokenPayload>(
-      "access",
-      token,
-      now,
-    )) ??
-    (await runtime.cipher.decryptToken<RefreshTokenPayload>(
-      "refresh",
-      token,
-      now,
-    ));
+    (await runtime.cipher.decryptToken("access", token, now)) ??
+    (await runtime.cipher.decryptToken("refresh", token, now));
   if (payload) {
     await runtime.connections.revokeConnection(payload.connectionId, now);
   }
@@ -99,11 +106,7 @@ async function exchangeAuthorizationCode(
     );
   }
 
-  const code = await runtime.cipher.decryptToken<AuthCodePayload>(
-    "code",
-    params.code,
-    now,
-  );
+  const code = await runtime.cipher.decryptToken("code", params.code, now);
   if (!code) {
     return createOAuthError(
       "invalid_grant",
@@ -150,7 +153,7 @@ async function exchangeAuthorizationCode(
   }
 
   return issueTokens(runtime, {
-    connectionId: createResult.connection.id,
+    connectionId: asConnectionId(createResult.connection.id),
     generation: createResult.connection.refreshGeneration,
     resource: code.resource,
     now,
@@ -166,7 +169,7 @@ async function exchangeRefreshToken(
     return createOAuthError("invalid_request", "refresh_token is required.");
   }
 
-  const token = await runtime.cipher.decryptToken<RefreshTokenPayload>(
+  const token = await runtime.cipher.decryptToken(
     "refresh",
     params.refresh_token,
     now,
@@ -208,7 +211,7 @@ async function exchangeRefreshToken(
   }
 
   return issueTokens(runtime, {
-    connectionId: connection.id,
+    connectionId: asConnectionId(connection.id),
     generation: advanceResult.generation,
     resource: token.resource,
     now,
@@ -218,7 +221,7 @@ async function exchangeRefreshToken(
 async function issueTokens(
   runtime: McpRuntimeBase,
   grant: {
-    connectionId: string;
+    connectionId: ConnectionId;
     generation: number;
     resource: string;
     now: Date;
@@ -241,12 +244,12 @@ async function issueTokens(
     runtime.cipher.encryptToken(
       "access",
       accessPayload,
-      nowMs + accessTokenTtlMs,
+      new Date(nowMs + accessTokenTtlMs),
     ),
     runtime.cipher.encryptToken(
       "refresh",
       refreshPayload,
-      nowMs + refreshTokenTtlMs,
+      new Date(nowMs + refreshTokenTtlMs),
     ),
   ]);
 
@@ -262,7 +265,7 @@ async function issueTokens(
 }
 
 function createOAuthError(
-  error: string,
+  error: OAuthTokenErrorCode,
   errorDescription: string,
   status: 400 | 401 = 400,
 ): TokenResult {
