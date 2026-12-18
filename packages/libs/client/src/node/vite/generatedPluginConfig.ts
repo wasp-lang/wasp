@@ -4,7 +4,7 @@ export type GeneratedPluginConfig = {
   baseDir: string;
   clientPortEnvVarName: string;
 
-  /** Paths relative to the Vite root. */
+  // Paths relative to the Vite root.
   clientBuildDir: string;
   clientEnvFileName: string;
   clientEnvSchemaValidationModulePath: string;
@@ -13,7 +13,7 @@ export type GeneratedPluginConfig = {
   /** Path relative to the current working directory. */
   srcTsConfigPath: string;
 
-  /** Virtual file IDs. Each basename is a file in the virtual files dir. */
+  // Virtual file IDs. Each basename is a file in the virtual files dir.
   clientEntryPointPath: string;
   routesEntryPointPath: string;
   ssrEntryPointPath: string;

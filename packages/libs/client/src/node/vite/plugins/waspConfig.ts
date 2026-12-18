@@ -29,7 +29,7 @@ export function waspConfig(
       return {
         base: forcedOptions["base"],
         optimizeDeps: {
-          exclude: generatedPluginConfig.depsExcludedFromOptimization,
+          exclude: [...generatedPluginConfig.depsExcludedFromOptimization],
         },
         server: {
           port: forcedOptions["server.port"],

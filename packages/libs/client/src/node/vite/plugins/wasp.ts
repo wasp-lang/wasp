@@ -17,7 +17,7 @@ export interface WaspPluginOptions {
 /** What Wasp generates from the app for the Vite plugin. */
 export type GeneratedPluginInput = {
   config: GeneratedPluginConfig;
-  /** The dir with the generated virtual files (e.g. `routes.tsx`). */
+  /** Absolute path of the dir with the generated virtual files (e.g. `routes.tsx`). */
   virtualFilesDir: string;
 };
 
