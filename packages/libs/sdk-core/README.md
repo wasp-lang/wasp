@@ -5,7 +5,6 @@ App-independent code used by the generated Wasp SDK.
 Entry points:
 
 - `@wasp/lib-sdk-core`
-- `@wasp/lib-sdk-core/node`
 
 See the [Wasp libs conventions](../README.md) for development and packaging.
 

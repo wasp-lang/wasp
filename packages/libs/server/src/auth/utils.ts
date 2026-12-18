@@ -1,11 +1,11 @@
 import { hashPassword } from "@wasp/lib-auth/node";
 import {
+  HttpError,
   providerDataHasPasswordField,
+  sleep,
   type PossibleProviderData,
   type ProviderName,
-} from "../../auth/providerData.js";
-import { HttpError } from "../../HttpError.js";
-import { sleep } from "../../utils/sleep.js";
+} from "@wasp/lib-sdk-core";
 
 // If an user exists, we don't want to leak information
 // about it. Pretending that we're doing some work

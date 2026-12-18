@@ -39,7 +39,14 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "0c1a8df1a1d0b14d400a211c363430dc24976eec6212154ac3419f8f572e7ddd"
+        "160a967ad915e528148b37a968291776c7d4a3721510ce181b349a76a32baf82"
+    ],
+    [
+        [
+            "file",
+            "libs/server/wasp-lib-server-0.27.0.tgz"
+        ],
+        "1e04f8a7c8a67c2ed613a6d938803bfed7f04b1e63df2e20fb515370ff063808"
     ],
     [
         [
@@ -284,7 +291,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "0809579d9569d3b787f3093bf5af5dfc4c4c9d18d26afa43fced0f9ebdae34b1"
+        "768621e39d8dd1c12b5db8e337d763d40096343455321e8cd92e19aa1006ce3f"
     ],
     [
         [
@@ -347,21 +354,21 @@
             "file",
             "sdk/wasp/server/errors/index.ts"
         ],
-        "636dfde43fc0fd99b53d9940b10202d3307ab9792ef5466533f9dda854f9b731"
+        "ad4dc927a6e86d7242d21bd4a1eb0bd1fb3a18f17723cc44f158074acdd2777d"
     ],
     [
         [
             "file",
             "sdk/wasp/server/index.ts"
         ],
-        "68855bdd0e06a7e6582e55c87b24b9e1d3fdeec3f85c475c6811848d3dc315ad"
+        "a3e4fd69bdf5115b37295d2a4c72c150130ff27d52b209868b4da04f2ede53d9"
     ],
     [
         [
             "file",
             "sdk/wasp/server/middleware/index.ts"
         ],
-        "33bec76f6680882d06888dc071ff593f1dd25fff962cde3ce622fe60a97ce2db"
+        "19f8b802e4f0555e373f0aae45e8e0db66dd8c321e17afcfc766bf509793e0dc"
     ],
     [
         [
@@ -410,14 +417,14 @@
             "file",
             "sdk/wasp/server/types/index.ts"
         ],
-        "c1431a6c7c5aad05f31608d3d78c9cb097877baa3a966a36c7fbceb97b4b74b5"
+        "4f38ac18aeab4d271c8a5ad57a6bbe6cc54f2d6598f74fc62e2bc65501f327cb"
     ],
     [
         [
             "file",
             "sdk/wasp/server/utils.ts"
         ],
-        "8e9169b321340c2c984b25b6a619b3be53eee746ffb0c2a9504ba320bf2203e8"
+        "aa95bcd933c531f0c2d78f2b682e76c8ec25455f1701dffdc2ae206f2f4d2e7e"
     ],
     [
         [

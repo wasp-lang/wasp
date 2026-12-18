@@ -1,14 +1,14 @@
+import { HttpError } from "@wasp/lib-sdk-core";
 import type { NextFunction, Request, Response } from "express";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HttpError } from "../src/HttpError";
-import { makeErrorHandler } from "../src/node/errors/errorHandler";
+import { makeErrorHandler } from "../src/errors/errorHandler";
 import {
   registerServerOnErrorFn,
   reportFatalServerError,
   reportUnexpectedServerError,
-} from "../src/node/errors/report";
-import { listenForUncaughtServerErrors } from "../src/node/errors/uncaught";
-import { toHeadersInit } from "../src/node/errors/utils";
+} from "../src/errors/report";
+import { listenForUncaughtServerErrors } from "../src/errors/uncaught";
+import { toHeadersInit } from "../src/errors/utils";
 
 describe("makeErrorHandler", () => {
   beforeEach(() => {

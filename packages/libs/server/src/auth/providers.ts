@@ -1,5 +1,5 @@
+import type { ProviderName } from "@wasp/lib-sdk-core";
 import type { Request, Router } from "express";
-import type { ProviderName } from "../../auth/providerData.js";
 export type ProviderConfig = {
   // Unique provider identifier, used as part of URL paths
   id: ProviderName;
