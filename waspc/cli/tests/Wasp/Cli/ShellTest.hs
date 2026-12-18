@@ -43,25 +43,25 @@ spec_writeLine = do
 spec_writingStyledText :: Spec
 spec_writingStyledText = do
   describe "writing a styled text" $ do
-    it "keeps the styles when the output is a terminal" $ withTerminalShell $ \shell ends -> do
+    it "keeps the styles when the output is a terminal" $ withTerminalShell $ \shell user -> do
       writeLine shell Stdout styledText
-      ends.readWrittenLine `shouldReturn` Just styledText
+      user.readWrittenLine `shouldReturn` Just styledText
 
-    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withTerminalShell $ \shell ends -> do
+    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withTerminalShell $ \shell user -> do
       writeLine (withNonTerminalOutput shell) Stdout styledText
-      ends.readWrittenLine `shouldReturn` Just plainText
+      user.readWrittenLine `shouldReturn` Just plainText
 
-    it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell ends -> do
+    it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell user -> do
       writeLine shell {isTerminalDumb = True} Stdout styledText
-      ends.readWrittenLine `shouldReturn` Just plainText
+      user.readWrittenLine `shouldReturn` Just plainText
 
-    it "drops the styles when colors are turned off" $ withTerminalShell $ \shell ends -> do
+    it "drops the styles when colors are turned off" $ withTerminalShell $ \shell user -> do
       writeLine shell {isColorTurnedOff = True} Stdout styledText
-      ends.readWrittenLine `shouldReturn` Just plainText
+      user.readWrittenLine `shouldReturn` Just plainText
 
-    it "keeps the styles on CI" $ withTerminalShell $ \shell ends -> do
+    it "keeps the styles on CI" $ withTerminalShell $ \shell user -> do
       writeLine shell {isOnCi = True} Stdout styledText
-      ends.readWrittenLine `shouldReturn` Just styledText
+      user.readWrittenLine `shouldReturn` Just styledText
   where
     styledText = "Run " ++ styleCode "wasp install"
     plainText = "Run wasp install"
@@ -84,26 +84,26 @@ spec_getInteractiveTerminal = do
 spec_displayLine :: Spec
 spec_displayLine = do
   describe "displayLine" $ do
-    it "shows the line" $ withInteractiveTerminal $ \terminal ends -> do
+    it "shows the line" $ withInteractiveTerminal $ \terminal user -> do
       displayLine terminal "Choose a starter template"
-      ends.readWrittenLine `shouldReturn` Just "Choose a starter template"
+      user.readWrittenLine `shouldReturn` Just "Choose a starter template"
 
 spec_ask :: Spec
 spec_ask = do
   describe "ask" $ do
-    it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal ends -> do
-      ends.typeLine "my-app"
+    it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal user -> do
+      user.typeLine "my-app"
       ask terminal "Enter the project name: " `shouldReturn` "my-app"
       -- The text has no line end of its own, so we end the line to read it.
       displayLine terminal ""
-      ends.readWrittenLine `shouldReturn` Just "Enter the project name: "
+      user.readWrittenLine `shouldReturn` Just "Enter the project name: "
 
-    it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal ends -> do
-      ends.endInput
+    it "throws PromptInputEnded when the input user (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
+      user.endInput
       ask terminal "Enter the project name: " `shouldThrow` (\PromptInputEnded -> True)
 
--- | The other ends of a test shell's input and output.
-data ShellEnds = ShellEnds
+-- | Whoever is at a test shell: they type into its input and read its output.
+data ShellUser = ShellUser
   { -- | Types a line into the shell's input, as a person would.
     typeLine :: String -> IO (),
     endInput :: IO (),
@@ -115,7 +115,7 @@ data ShellEnds = ShellEnds
 -- | Runs a test with a shell that takes itself to be in a normal terminal.
 --
 -- The streams are really pipes. The shell only goes by what it is told here.
-withTerminalShell :: (Shell -> ShellEnds -> IO a) -> IO a
+withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
 withTerminalShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) -> do
@@ -129,18 +129,18 @@ withTerminalShell test =
             isTerminalDumb = False,
             isColorTurnedOff = False
           }
-        ShellEnds
+        ShellUser
           { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
             endInput = hClose typedInput,
             readWrittenLine = readLineOrGiveUp writtenOutput
           }
 
-withInteractiveTerminal :: (InteractiveTerminal -> ShellEnds -> Expectation) -> Expectation
+withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
-  withTerminalShell $ \shell ends ->
+  withTerminalShell $ \shell user ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
-      Just terminal -> test terminal ends
+      Just terminal -> test terminal user
 
 withNonTerminalInput :: Shell -> Shell
 withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
