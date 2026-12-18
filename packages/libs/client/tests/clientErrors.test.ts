@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   listenForUncaughtClientErrors,
   reportRenderError,
-} from "../src/browser/errors";
+} from "../src/errors";
 
 describe("reportClientError", () => {
-  let HttpError: typeof import("../src/HttpError").HttpError;
+  let HttpError: typeof import("@wasp/lib-sdk-core").HttpError;
   let KyHttpError: typeof import("ky").HTTPError;
-  let reportClientError: typeof import("../src/browser/errors").reportClientError;
-  let registerClientOnErrorFn: typeof import("../src/browser/errors").registerClientOnErrorFn;
+  let reportClientError: typeof import("../src/errors").reportClientError;
+  let registerClientOnErrorFn: typeof import("../src/errors").registerClientOnErrorFn;
 
   beforeEach(async () => {
     // The registered `client.onError` function lives in module state, so each
@@ -16,10 +16,10 @@ describe("reportClientError", () => {
     // module instances for `instanceof` checks to work.
     vi.resetModules();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    ({ HttpError } = await import("../src/HttpError"));
+    ({ HttpError } = await import("@wasp/lib-sdk-core"));
     ({ HTTPError: KyHttpError } = await import("ky"));
     ({ reportClientError, registerClientOnErrorFn } = await import(
-      "../src/browser/errors"
+      "../src/errors"
     ));
   });
 

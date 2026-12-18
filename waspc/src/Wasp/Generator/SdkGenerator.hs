@@ -227,6 +227,7 @@ npmDepsForSdk spec =
 waspLibsUsedBySdk :: [WaspLib]
 waspLibsUsedBySdk =
   [ WaspLibs.authLib,
+    WaspLibs.clientLib,
     WaspLibs.sdkCoreLib,
     WaspLibs.testUtilsLib,
     WaspLibs.viteSsrLib

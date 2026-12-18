@@ -1,5 +1,5 @@
+import { HttpError } from "@wasp/lib-sdk-core";
 import { isHTTPError as isKyHttpError } from "ky";
-import { HttpError } from "../HttpError.js";
 
 /**
  * The type of the function you pass to the `client.onError` field of the app

@@ -1,7 +1,7 @@
+import { HttpError } from "@wasp/lib-sdk-core";
 import { HTTPError } from "ky";
 import { describe, expect, it } from "vitest";
-import { handleApiError } from "../src/browser/auth/session";
-import { HttpError } from "../src/HttpError";
+import { handleApiError } from "../src/auth/session";
 
 describe("handleApiError", () => {
   it("returns an `HttpError` with the response's status, message, and data", async () => {

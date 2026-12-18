@@ -356,7 +356,7 @@ importers:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@2.15.0)(vite@8.3.5)
 
-  packages/libs/sdk-core:
+  packages/libs/client:
     dependencies:
       dotenv:
         specifier: ^16.6.1
@@ -376,10 +376,7 @@ importers:
         version: 4.42.2(react-dom@19.3.1)(react@19.3.1)
       '@tsdown/css':
         specifier: ^0.21.10
-        version: 0.21.10(jiti@1.21.7)(postcss@8.5.31)(tsdown@0.21.10)(yaml@2.9.1)
-      '@types/express':
-        specifier: ^5.0.0
-        version: 5.0.6
+        version: 0.21.10(jiti@2.7.0)(postcss@8.5.32)(tsdown@0.21.10)(yaml@2.9.1)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -395,9 +392,9 @@ importers:
       '@wasp/lib-auth':
         specifier: workspace:*
         version: link:../auth
-      arctic:
-        specifier: ^1.2.1
-        version: 1.9.2
+      '@wasp/lib-sdk-core':
+        specifier: workspace:*
+        version: link:../sdk-core
       ky:
         specifier: ^2.0.0
         version: 2.2.0
@@ -413,6 +410,39 @@ importers:
       react-router:
         specifier: ^8.5.3
         version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
+      tsdown:
+        specifier: ^0.21.5
+        version: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vite:
+        specifier: ^8.1.0
+        version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+      vitest:
+        specifier: 'catalog:'
+        version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@3.0.3)(vite@8.3.5)
+
+  packages/libs/sdk-core:
+    devDependencies:
+      '@arethetypeswrong/core':
+        specifier: ^0.18.2
+        version: 0.18.5
+      '@types/express':
+        specifier: ^5.0.0
+        version: 5.0.6
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.6
+      '@wasp/lib-auth':
+        specifier: workspace:*
+        version: link:../auth
+      arctic:
+        specifier: ^1.2.1
+        version: 1.9.2
+      react-router:
+        specifier: ^8.5.3
+        version: 8.5.3(@types/react-dom@19.3.0)(@types/react@19.3.0)(react-dom@19.3.1)(react@19.3.1)
       superjson:
         specifier: ^2.2.3
         version: 2.2.6
@@ -422,9 +452,6 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
-      vite:
-        specifier: ^8.1.0
-        version: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.1)
       vitest:
         specifier: 'catalog:'
         version: 5.0.5(@types/node@26.6.6)(@vitest/coverage-v8@5.0.5)(jsdom@30.1.3)(msw@2.15.0)(vite@8.3.5)
@@ -957,6 +984,9 @@ importers:
       '@wasp/lib-auth':
         specifier: workspace:*
         version: link:../../packages/libs/auth
+      '@wasp/lib-client':
+        specifier: workspace:*
+        version: link:../../packages/libs/client
       '@wasp/lib-sdk-core':
         specifier: workspace:*
         version: link:../../packages/libs/sdk-core
@@ -14610,6 +14640,18 @@ snapshots:
       strict-event-emitter: 0.5.1
     optional: true
 
+  '@mswjs/interceptors@0.45.9(supports-color@10.2.2)':
+    dependencies:
+      '@open-draft/until': 3.0.1
+      '@types/debug': 4.1.13
+      debug: 4.4.3(supports-color@10.2.2)
+      is-node-process: 1.2.0
+      outvariant: 1.4.3
+      rettime: 0.11.12
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
   '@mswjs/interceptors@0.45.9(supports-color@9.4.0)':
     dependencies:
       '@open-draft/until': 3.0.1
@@ -15752,19 +15794,6 @@ snapshots:
 
   '@tsconfig/node26@26.0.1': {}
 
-  '@tsdown/css@0.21.10(jiti@1.21.7)(postcss@8.5.31)(tsdown@0.21.10)(yaml@2.9.1)':
-    dependencies:
-      lightningcss: 1.33.0
-      postcss-load-config: 6.0.1(jiti@1.21.7)(postcss@8.5.31)(yaml@2.9.1)
-      rolldown: 1.0.0-rc.17
-      tsdown: 0.21.10(@arethetypeswrong/core@0.18.5)(@tsdown/css@0.21.10)(typescript@6.0.3)
-    optionalDependencies:
-      postcss: 8.5.31
-    transitivePeerDependencies:
-      - jiti
-      - tsx
-      - yaml
-
   '@tsdown/css@0.21.10(jiti@1.21.7)(postcss@8.5.32)(tsdown@0.21.10)(yaml@2.9.1)':
     dependencies:
       lightningcss: 1.33.0
@@ -15790,7 +15819,6 @@ snapshots:
       - jiti
       - tsx
       - yaml
-    optional: true
 
   '@tybys/wasm-util@0.10.4':
     dependencies:
@@ -16375,7 +16403,7 @@ snapshots:
   '@vitejs/plugin-react@6.1.2(vite@8.3.5)':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
-      vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@1.21.7)(terser@5.51.2)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
 
   '@vitest/coverage-v8@5.0.5(vitest@5.0.5)':
     dependencies:
@@ -16430,7 +16458,7 @@ snapshots:
       estree-walker: 3.0.3
       magic-string: 1.4.3
     optionalDependencies:
-      msw: 3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@9.4.0)(typescript@6.0.3)(vite@8.3.5)
+      msw: 3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.5)
       vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.12':
@@ -17612,6 +17640,13 @@ snapshots:
       ms: 2.0.0
     optionalDependencies:
       supports-color: 5.5.0
+
+  debug@4.4.3(supports-color@10.2.2):
+    dependencies:
+      ms: 2.1.3
+    optionalDependencies:
+      supports-color: 10.2.2
+    optional: true
 
   debug@4.4.3(supports-color@5.5.0):
     dependencies:
@@ -20386,6 +20421,29 @@ snapshots:
       - '@types/node'
     optional: true
 
+  msw@3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.3.5):
+    dependencies:
+      '@inquirer/confirm': 6.3.4(@types/node@26.6.6)
+      '@msw/url': 0.1.2
+      '@mswjs/interceptors': 0.45.9(supports-color@10.2.2)
+      cookie: 2.0.1
+      headers-polyfill: 5.0.1
+      is-node-process: 1.2.0
+      outvariant: 1.4.3
+      rettime: 0.11.12
+      tough-cookie: 6.0.2
+      type-fest: 5.10.0
+      until-async: 3.0.2
+      yargs: 18.2.0
+    optionalDependencies:
+      graphql: 16.14.2
+      typescript: 6.0.3
+      vite: 8.3.5(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)
+    transitivePeerDependencies:
+      - '@types/node'
+      - supports-color
+    optional: true
+
   msw@3.0.3(@types/node@26.6.6)(graphql@16.14.2)(supports-color@9.4.0)(typescript@6.0.3)(vite@8.3.5):
     dependencies:
       '@inquirer/confirm': 6.3.4(@types/node@26.6.6)
@@ -20943,7 +21001,6 @@ snapshots:
       jiti: 2.7.0
       postcss: 8.5.32
       yaml: 2.9.1
-    optional: true
 
   postcss-loader@7.3.4(postcss@8.5.31)(typescript@6.0.3)(webpack@5.112.0):
     dependencies:

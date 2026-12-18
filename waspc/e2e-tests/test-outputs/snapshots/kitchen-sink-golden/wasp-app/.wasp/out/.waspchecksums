@@ -37,9 +37,16 @@
     [
         [
             "file",
+            "libs/client/wasp-lib-client-0.27.0.tgz"
+        ],
+        "7e79ee5ee640be130462f75c9111e2fdfd161b631a149277b17bf44b5fa41c34"
+    ],
+    [
+        [
+            "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "6649e9ec85d263ee4f5ed30cea2602e1d603234cebe4897e4496174a64ba797f"
+        "0c1a8df1a1d0b14d400a211c363430dc24976eec6212154ac3419f8f572e7ddd"
     ],
     [
         [
@@ -60,14 +67,14 @@
             "file",
             "sdk/wasp/api/index.ts"
         ],
-        "6271bd34d6cd9780ec15d585a6c0958adfa0b100b1ee51d1d1400eb6343386fc"
+        "0debbb23e8777ab35fb3c426858bc2041d383e781e419c21102176073c6fcc64"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/email/actions/login.ts"
         ],
-        "bd416e37d5457368a262476b9e6d5c4ac991fa753b47813dbfdc496c1794f024"
+        "ef39aa5c8f3bbcee9436b05905aca6591e9dc54b651f5b5eaa01122b2ed8cecb"
     ],
     [
         [
@@ -102,42 +109,42 @@
             "file",
             "sdk/wasp/auth/forms/Auth.tsx"
         ],
-        "a52e44588cfae3e8fbc22d33daa3722896d00164796cc7860a44b94d3fabd3a8"
+        "2a0ad26baa02cac996ce4d34399113bc388ee516155a51c1cc747db44783ea9b"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/ForgotPassword.tsx"
         ],
-        "01223a74c85046f08285657921bee5b4804b8bd93fe26350d13ab66fdd9a0382"
+        "52f7e513be00d90aa02acc38fb565b9452824b8e2463ff5e7876418490af0ff8"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/Login.tsx"
         ],
-        "073675defaaba194b4d6a3372c3dfe99edd3ce22b15ef5c52307e2e19ac10d35"
+        "72fd789b3f02e17514138db229e74febe90dc297f370ce08b71aefd381302d84"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/ResetPassword.tsx"
         ],
-        "018571483179b2fc791c895a1a30035435c335e9ac022d0f5f83b13baf0c5828"
+        "9bcf8f3248aca61f1d0db586c8026aa45b63a4c865e52af84a5a52197f7d283d"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/Signup.tsx"
         ],
-        "d31450c5efbda22352b99047b8eeb3aa7760f009fbadd571ffd64e1d464dbba7"
+        "91c0e8983ded832a7579f7c7b9433c0b09e17405b6ae5b83f704c18b91f2c112"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/VerifyEmail.tsx"
         ],
-        "a178c0d01a288ff1585b2a015b4f8631ebefa6375d07fb1dc091e7c88920ff6f"
+        "29a95f3c0ea83d8648306f3fdfa0f60d41de4b6b4a07ae509c4347d38aeabcdf"
     ],
     [
         [
@@ -151,28 +158,28 @@
             "file",
             "sdk/wasp/auth/forms/internal/common/LoginSignupForm.tsx"
         ],
-        "82d31f1f796032a1c63eebe2a2ff8d6d3ec1986ec1716fa83c4859a672da4218"
+        "a5c919763c92b92129877c8c57c633b5c44de9c1b9cdfab4c8eef4373591f305"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/internal/email/ForgotPasswordForm.tsx"
         ],
-        "788d1268492f3a8872c996d15faa2488c66cf2e304dc42645fb681264fcf876d"
+        "fc2f14b1c0b689aee2077a764ec400656fb4722c4871de4e17f6914832ca6933"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/internal/email/ResetPasswordForm.tsx"
         ],
-        "8c05cdf5467ced2426d5abc46f07d959cf2b48e0ab40828bcb3949f43cb7090f"
+        "87e62c7f70bddf41a4f1a6c012d024d263d1951a5db6a00994d8d998f03ec3e1"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/forms/internal/email/VerifyEmailForm.tsx"
         ],
-        "7717ad045219f9f7fd0a96f087a80eddef80f8bfe05666c10acd850c2447fa48"
+        "970d117b3b85e5912f4776267e99ae9ce8ae6c43d0fc39cab3e3d8829d76727e"
     ],
     [
         [
@@ -193,35 +200,35 @@
             "file",
             "sdk/wasp/auth/helpers/Discord.tsx"
         ],
-        "59d24b93793da9a796e2aa8ffec4fd5ad565e42fee6164d636ffc6286c8a318a"
+        "9f1f2a33d7262664c4de5420e4684be74e538cb6073e8179143820de79cc671e"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/helpers/GitHub.tsx"
         ],
-        "362c49758e1b99dfafc68272386df122ced7ad6fee1892cc494d2ce90d7cd629"
+        "9a4988083562b911e27e732f9e97776533c0ef640f9018ee92a5257be47747d1"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/helpers/Google.tsx"
         ],
-        "2b6049d3ba1b1e86a1b2a299b95d341b25dbc4170c73c39f9db0a7472c88e1eb"
+        "e160fb4a5616abef9d40d7ea0b4d722b21da1344bd936560fa204c588d2be0aa"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/helpers/Microsoft.tsx"
         ],
-        "41e7a239f0145abc38dec9bd3c9ad924608c4dc97f0245a536b77b06ceac978f"
+        "1bac8d8a73149bcfd200855358633ac944baa1a01545caefaebc05c52be99b46"
     ],
     [
         [
             "file",
             "sdk/wasp/auth/helpers/Slack.tsx"
         ],
-        "3538fc48566c4dcf16a9dc692c08a81950ce28722c547ad1b9d01d831a2ecfcb"
+        "f4ef4a52ec5ed2b677181eb76eb32fb723503628627c4e07a8a0838e0e788edb"
     ],
     [
         [
@@ -235,7 +242,7 @@
             "file",
             "sdk/wasp/auth/logout.ts"
         ],
-        "c45e29b4442f9ede6e09d7046621529132d788ee14cdd14060e9f67efa4a36f4"
+        "3f731a3cd0da03cb634fa229bbb373a75c5ce0fa96718564b2ccd18bb0de71a6"
     ],
     [
         [
@@ -256,7 +263,7 @@
             "file",
             "sdk/wasp/auth/useAuth.ts"
         ],
-        "a74579e8e56943390b4da2cfc57f1f1efeb2008b08093d934baca757924fccb4"
+        "f4916aac77115aed3d89e21a92dea8c84c2152b9e4ddc64c8a58decd07c227b1"
     ],
     [
         [
@@ -284,7 +291,7 @@
             "file",
             "sdk/wasp/client/app/index.tsx"
         ],
-        "4e5b23da69f43a733851daa4aabd3fbede59b4f663b3609c2f918bd3944c16de"
+        "a93d9e8683062e5864d84f50856151b103f924deaa4b2ca285aa0502e7deeca1"
     ],
     [
         [
@@ -298,21 +305,21 @@
             "file",
             "sdk/wasp/client/app/pages/OAuthCallback.tsx"
         ],
-        "b65497273b4c3e2801b0a859baeee7830528d0d8988a1a5749eb8bfedc0013c6"
+        "db15d206d99c5e8feadfbbb2e1433b2e2d5952442f18029ef0797dc653b45959"
     ],
     [
         [
             "file",
             "sdk/wasp/client/app/pages/createAuthRequiredPage.jsx"
         ],
-        "6d2a33bfecc402a22f4f2c733a589b5203f25b145022b7746e04e8577d7cdd02"
+        "3b673f2aa945f51ea403993c0930cb8ffd5c5b34d062cb3e69a6b0551a7b0f40"
     ],
     [
         [
             "file",
             "sdk/wasp/client/app/router.tsx"
         ],
-        "10e1bf87009e12205b8deea43afc48db1889ae4a0a22eb157c8e241965c1c5ae"
+        "d5e92c13fc46587b6fa1988ad3c397b61778758b52b8c839967e8963f0fbd114"
     ],
     [
         [
@@ -368,7 +375,7 @@
             "file",
             "sdk/wasp/client/auth/ui.ts"
         ],
-        "8555556f1cbc7528b29f1377b1e19780689d0b633d725c739242f1d6edcf04e6"
+        "014d372321a4634d92408aeb5865ab0aabffda456523390a1daba02d1d84590f"
     ],
     [
         [
@@ -396,28 +403,28 @@
             "file",
             "sdk/wasp/client/index.ts"
         ],
-        "d82116d1549af75c31a10b92c7d6c0fac03e582f15af23ccbd9e261347137f01"
+        "d358152ec7f5a38fc5a5d5687402fc51375113d37f56df839ecbe2745981ffef"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "e0e457e08d551ddf48b50f3b20a9ecdace9995774d472e50cc73d7b893cdde6c"
+        "cfdbceca58fa1621165babf0b4bcf1247e0d751283af0eeb1bd1a8054973200e"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/actions/index.ts"
         ],
-        "89cec55fe11cad2cb2f19af04b79835cb2777df4b9773af93c3b212628be4296"
+        "6ee19bec4c967d3f1a8162dd18c711e2dda36810998dab23b91a5b7dd08a735d"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/index.ts"
         ],
-        "5f3a8475447ff24ffb2acbc74321658ce7fbad85be55689a7fb157e1673a2c01"
+        "82c9d8943dae2c886af7bdd17d1f7ef104b1a4a28ebd202705099c44b6f23875"
     ],
     [
         [
@@ -431,14 +438,14 @@
             "file",
             "sdk/wasp/client/operations/queries/core.ts"
         ],
-        "7bee826afc1eb9ce793fb26fd67e684b7d0c375efae8db24e42f4bcbaab28fa8"
+        "f592e91549723bedd680ac6e980ca24dd1a0112032a83309fe6e733e67b47769"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/index.ts"
         ],
-        "0f767b8228eee4aef8c17d5ea16b3231b43897075bd5990f7fe7683622312032"
+        "ccad1a89b8a711dd7015ef5ade6bb35773713163e4c7461016514fefd2e8b41b"
     ],
     [
         [
@@ -473,7 +480,7 @@
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "798863095032767223d0d0e9a08572c4208093fad41f7f50c189929e7d744476"
+        "88f006ed5f348b31c8ef454290a74be15b13be98899ef20eddbe6aa673b35f78"
     ],
     [
         [
@@ -487,21 +494,21 @@
             "file",
             "sdk/wasp/client/vite/plugins/virtualWaspModules.ts"
         ],
-        "a52fb1f46d571b28803ece7c40f52389bb9df48dd42e8a941dc982161cc415de"
+        "a4071aa8be1a9cca9cd3e736aafce5d494ad4e109ed659e9703d5871028f85a0"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/wasp.ts"
         ],
-        "7eacf3d5f7243d6427137debe4b87c99d2acdbfb6d291d904d2560aae0c4e031"
+        "72b59c6303129dcd34228a7994a0e48fc334e00ca2b5e162f85ae210a156fb07"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "40ed10835ed6fd3791431f28ec4a4eeaa0ecfbcad3bc4fb74683475c03fe5009"
+        "54bc02f336b4da9297680884f1f75f8226a00507e9b4fb04d6afddbdbe2a9cc8"
     ],
     [
         [
@@ -529,14 +536,14 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/index.ts"
         ],
-        "e49d87b9b6df60b1460d3b37196d76f6fca4b4a1bc124fe393b85534930189cc"
+        "cbfc89b832b9393653f082e8a5d36fe4f24b127ccabb6d254f0e334d2f28382e"
     ],
     [
         [
             "file",
             "sdk/wasp/client/webSocket/WebSocketProvider.tsx"
         ],
-        "ae528b66a5a050e3df5f9f9cf576a80665e6b1da99dd42f96f173aae6555aadd"
+        "06a4be7a061ea92b43d4dff48ea65b1c915750584ece70b7ac7c0aac65b61ec3"
     ],
     [
         [
@@ -585,7 +592,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "76415b8bd91451d3b4f2996f2ddfe307ab7138d7107dc0f8826571b7a7345b38"
+        "8b4bf8950fa35773436da48209abbaf402b3dbde2e7405980ca38bcf567dcbc6"
     ],
     [
         [
