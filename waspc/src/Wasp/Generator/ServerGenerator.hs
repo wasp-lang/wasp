@@ -6,6 +6,7 @@ module Wasp.Generator.ServerGenerator
   ( genServer,
     operationsRouteInRootRouter,
     npmDepsFromWasp,
+    npmDepsFromWaspWithLibs,
 
     -- * Exported for testing only
     genDotEnv,
@@ -53,6 +54,7 @@ import Wasp.Generator.NpmDependencies (NpmDepsForPackage (peerDependencies))
 import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.NpmWorkspaces (serverPackageName)
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
+import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (waspLibsRequiredByOAuth)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
@@ -63,7 +65,6 @@ import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
-import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
@@ -90,7 +91,7 @@ genServer spec =
     <++> genApis spec
   where
     genFileCopy = return . C.mkTmplFd
-    npmDeps = npmDepsFromWasp spec
+    npmDeps = npmDepsFromWaspWithLibs spec
 
 genDotEnv :: AppSpec -> Generator [FileDraft]
 -- Don't generate .env if we are building for production, since .env is to be used only for
@@ -153,6 +154,20 @@ genPackageJson spec waspDependencies =
     waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
       waspProjectDirFromGeneratedAppComponentDir
 
+-- | 'npmDepsFromWasp' plus the Wasp libs, which is everything the server's
+-- package.json gets from Wasp.
+npmDepsFromWaspWithLibs :: AppSpec -> N.NpmDepsFromWasp
+npmDepsFromWaspWithLibs spec =
+  N.NpmDepsFromWasp $
+    npmDeps {N.dependencies = npmDeps.dependencies ++ waspLibsNpmDeps}
+  where
+    npmDeps = (npmDepsFromWasp spec).fromWasp
+
+    waspLibsNpmDeps =
+      map
+        (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir)
+        (waspLibsRequiredByOAuth spec)
+
 npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
 npmDepsFromWasp spec =
   N.NpmDepsFromWasp $
@@ -167,8 +182,7 @@ npmDepsFromWasp spec =
               ("helmet", "^6.0.0"),
               ("superjson", show superjsonVersionRange)
             ]
-            ++ depsRequiredByWebSockets spec
-            ++ waspLibsNpmDeps,
+            ++ depsRequiredByWebSockets spec,
         N.devDependencies =
           Npm.Dependency.fromList
             [ -- TODO: Allow users to choose whether they want to use TypeScript
@@ -189,9 +203,6 @@ npmDepsFromWasp spec =
       }
   where
     majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
-
-    waspLibsNpmDeps =
-      [WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir WaspLibs.authLib]
 
 genNpmrc :: AppSpec -> Generator [FileDraft]
 genNpmrc spec
