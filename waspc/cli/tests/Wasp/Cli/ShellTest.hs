@@ -5,30 +5,30 @@ import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine,
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
-  it "writes the text as a line" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr "Hello"
-    readWrittenLine `shouldReturn` Just "Hello"
+  it "writes the text as a line" $ withTerminalShell $ \shell user -> do
+    writeLine shell Stdout "Hello"
+    user.readWrittenLine `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr "First"
-    readWrittenLine `shouldReturn` Just "First"
-    writeLine shell Stderr "Second"
-    readWrittenLine `shouldReturn` Just "Second"
+  it "flushes the line right away, regardless of the output's buffering setting" $ withTerminalShell $ \shell user -> do
+    writeLine shell Stdout "First"
+    user.readWrittenLine `shouldReturn` Just "First"
+    writeLine shell Stdout "Second"
+    user.readWrittenLine `shouldReturn` Just "Second"
 
-  it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
-    readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
+  it "writes a character that can't be encoded as a replacement character" $ withTerminalShell $ \shell user -> do
+    writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
+    user.readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
 
-  it "writes nothing when building the text fails partway" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr ("Written before the failure" ++ error "Failed to build the text")
+  it "writes nothing when building the text fails partway" $ withTerminalShell $ \shell user -> do
+    writeLine shell Stdout ("Written before the failure" ++ error "Failed to build the text")
       `shouldThrow` errorCall "Failed to build the text"
-    writeLine shell Stderr "Written after the failure"
-    readWrittenLine `shouldReturn` Just "Written after the failure"
+    writeLine shell Stdout "Written after the failure"
+    user.readWrittenLine `shouldReturn` Just "Written after the failure"
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
@@ -86,6 +86,15 @@ withTerminalShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) -> do
       mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output]
+      -- The tests check that the shell flushes what it writes, and only block
+      -- buffering shows that: a short text then stays in memory until it's
+      -- flushed, so a line the shell didn't flush never reaches the reader.
+      -- With any other buffering the line would arrive anyway, and the tests
+      -- would pass even if the shell never flushed.
+      --
+      -- A pipe is block-buffered by default. We set it anyway so that the
+      -- tests don't depend on a default.
+      hSetBuffering output (BlockBuffering Nothing)
       test
         Shell
           { input = Stream input (Just True),
@@ -107,29 +116,6 @@ withInteractiveTerminal test =
 
 withNonTerminalInput :: Shell -> Shell
 withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
-
--- | Runs a test with a shell and a way to read the next line that the shell
--- wrote to its error output. Reading gives 'Nothing' if no line arrives within
--- a second.
-withShell :: (Shell -> IO (Maybe String) -> IO a) -> IO a
-withShell test =
-  -- A shell needs an input and an output too. The tests don't use them.
-  withPipe $ \(_input, _output) ->
-    withPipe $ \(writtenErrorOutput, errorOutput) -> do
-      hSetEncoding errorOutput utf8
-      hSetEncoding writtenErrorOutput utf8
-      -- The tests check that the shell flushes what it writes, and only block
-      -- buffering shows that: a short text then stays in memory until it's
-      -- flushed, so a line the shell didn't flush never reaches the reader.
-      -- With any other buffering the line would arrive anyway, and the tests
-      -- would pass even if the shell never flushed.
-      --
-      -- A pipe is block-buffered by default. We set it anyway so that the
-      -- tests don't depend on a default. We use the shell's error output
-      -- because the shell makes its output line-buffered when it's created.
-      hSetBuffering errorOutput (BlockBuffering Nothing)
-      shell <- newShellWith _input _output errorOutput
-      test shell (readLineOrGiveUp writtenErrorOutput)
 
 -- | Reading waits until a line arrives, so a line that never comes (e.g.
 -- because the shell didn't flush it) would make a test wait forever. This
