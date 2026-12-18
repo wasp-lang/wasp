@@ -10,8 +10,6 @@ where
 import StrongPath (reldir)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 
--- | Every lib. All of them get copied into the generated app, and each
--- generated package depends on the ones it uses.
 waspLibs :: [WaspLib.WaspLib]
 waspLibs =
   [ authLib,

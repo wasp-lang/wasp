@@ -191,8 +191,7 @@ npmDepsFromWasp spec =
     majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
 
     waspLibsNpmDeps =
-      [ WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir WaspLibs.authLib
-      ]
+      [WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir WaspLibs.authLib]
 
 genNpmrc :: AppSpec -> Generator [FileDraft]
 genNpmrc spec
