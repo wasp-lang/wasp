@@ -1034,7 +1034,6 @@ describe("mapMcpTool", () => {
       idempotent: undefined,
       openWorld: undefined,
       destructive: undefined,
-      describe: undefined,
     } satisfies AppSpec.McpTool);
   });
 
@@ -1052,18 +1051,19 @@ describe("mapMcpTool", () => {
       output: mapRefObjectForMockProjectDir(tool.output),
       idempotent: true,
       openWorld: false,
-      destructive: true,
-      describe: mapRefObjectForMockProjectDir(
-        (tool.destructive as { describe: WaspSpec.McpTool["input"] }).describe,
-      ),
+      destructive: {
+        describe: mapRefObjectForMockProjectDir(
+          (tool.destructive as { describe: WaspSpec.McpTool["input"] })
+            .describe,
+        ),
+      },
     } satisfies AppSpec.McpTool);
   });
 
   test("maps destructive: true without a describe function", () => {
     const tool = { ...Fixtures.getMcpToolConfig("minimal"), destructive: true };
     const mapped = SpecElementMapper.mapMcpTool(tool, makeMapperContext());
-    expect(mapped.destructive).toBe(true);
-    expect(mapped.describe).toBeUndefined();
+    expect(mapped.destructive).toStrictEqual({ describe: undefined });
   });
 });
 
@@ -1114,9 +1114,7 @@ describe("mapMcp", () => {
     };
     const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
     expect(AppSpecMapper.mapMcp(mcp, ctx).rateLimit).toStrictEqual({
-      isEnabled: false,
-      maxRequests: undefined,
-      windowSeconds: undefined,
+      kind: "disabled",
     });
   });
 
@@ -1137,13 +1135,9 @@ describe("mapMcp", () => {
         mcp.rateLimit === undefined
           ? undefined
           : mcp.rateLimit === false
-            ? {
-                isEnabled: false,
-                maxRequests: undefined,
-                windowSeconds: undefined,
-              }
+            ? { kind: "disabled" }
             : {
-                isEnabled: true,
+                kind: "enabled",
                 maxRequests: mcp.rateLimit.maxRequests,
                 windowSeconds: mcp.rateLimit.windowSeconds,
               },

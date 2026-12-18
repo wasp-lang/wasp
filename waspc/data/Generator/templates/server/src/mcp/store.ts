@@ -1,4 +1,5 @@
 import type {
+  ActiveConnectionRecord,
   ConnectionRecord,
   McpStore,
   PendingActionRecord,
@@ -24,14 +25,14 @@ export function createMcpStore(): McpStore {
           where: { authId: userId, clientId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return row ? toConnectionRecord(row) : null
+        return row ? toActiveConnectionRecord(row) : null
       },
       async listActiveConnections(userId) {
         const rows = await prisma.mcpConnection.findMany({
           where: { authId: userId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return rows.map(toConnectionRecord)
+        return rows.map(toActiveConnectionRecord)
       },
       async createConnection(record) {
         try {
@@ -47,7 +48,7 @@ export function createMcpStore(): McpStore {
               createdAt: record.createdAt,
             },
           })
-          return { status: 'created', connection: toConnectionRecord(row) }
+          return { status: 'created', connection: toActiveConnectionRecord(row) }
         } catch (e) {
           if (isPrismaUniqueConstraintError(e)) {
             return { status: 'already_exists' }
@@ -178,7 +179,21 @@ export function createMcpStore(): McpStore {
   }
 }
 
+function toActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
+  return {
+    ...toConnectionBase(row),
+    revokedAt: null,
+  }
+}
+
 function toConnectionRecord(row: McpConnection): ConnectionRecord {
+  const base = toConnectionBase(row)
+  return row.revokedAt
+    ? { ...base, revokedAt: row.revokedAt }
+    : { ...base, revokedAt: null }
+}
+
+function toConnectionBase(row: McpConnection) {
   return {
     id: row.id,
     userId: row.authId,
@@ -190,7 +205,6 @@ function toConnectionRecord(row: McpConnection): ConnectionRecord {
     refreshGeneration: row.refreshGeneration,
     createdAt: row.createdAt,
     lastUsedAt: row.lastUsedAt,
-    revokedAt: row.revokedAt,
   }
 }
 

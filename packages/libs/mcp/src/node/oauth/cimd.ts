@@ -1,21 +1,23 @@
 import { HttpError } from "@wasp/lib-sdk-core";
 import { z } from "zod";
+import { asClientId, type ClientId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { fetchJsonGuarded, isLoopbackHost, SsrfError } from "./ssrf";
 
 export type ClientMetadata = {
-  clientId: string;
+  clientId: ClientId;
   clientName: string;
   clientHost: string;
-  redirectUris: string[];
+  redirectUris: URL[];
 };
 
 export async function resolveClient(
   runtime: McpRuntimeBase,
-  clientId: string,
+  rawClientId: string,
 ): Promise<ClientMetadata> {
   const allowLoopback = runtime.allowLoopbackClients;
-  const url = parseClientIdUrl(clientId, allowLoopback);
+  const url = parseClientIdUrl(rawClientId, allowLoopback);
+  const clientId = asClientId(rawClientId);
 
   const cached = runtime.clientMetadataCache.get(clientId);
   if (cached) {
@@ -40,7 +42,7 @@ export async function resolveClient(
     );
   }
 
-  const metadata = validateMetadataDocument(clientId, document);
+  const metadata = validateMetadataDocument(clientId, url, document);
   runtime.clientMetadataCache.set(clientId, metadata);
   return metadata;
 }
@@ -48,17 +50,21 @@ export async function resolveClient(
 // Per OAuth RFC 8252 section 7.3, loopback redirect URIs match on any port.
 export function doesRedirectUriMatch(
   requestedUri: string,
-  registeredUris: string[],
+  registeredUris: URL[],
 ): boolean {
-  if (registeredUris.includes(requestedUri)) {
-    return true;
-  }
-
   let requestedUrl: URL;
   try {
     requestedUrl = new URL(requestedUri);
   } catch {
     return false;
+  }
+
+  if (
+    registeredUris.some(
+      (registeredUrl) => registeredUrl.href === requestedUrl.href,
+    )
+  ) {
+    return true;
   }
 
   if (
@@ -68,19 +74,13 @@ export function doesRedirectUriMatch(
     return false;
   }
 
-  return registeredUris.some((registeredUri) => {
-    try {
-      const registeredUrl = new URL(registeredUri);
-      return (
-        registeredUrl.protocol === "http:" &&
-        registeredUrl.hostname === requestedUrl.hostname &&
-        registeredUrl.pathname === requestedUrl.pathname &&
-        registeredUrl.search === requestedUrl.search
-      );
-    } catch {
-      return false;
-    }
-  });
+  return registeredUris.some(
+    (registeredUrl) =>
+      registeredUrl.protocol === "http:" &&
+      registeredUrl.hostname === requestedUrl.hostname &&
+      registeredUrl.pathname === requestedUrl.pathname &&
+      registeredUrl.search === requestedUrl.search,
+  );
 }
 
 function parseClientIdUrl(clientId: string, allowLoopback: boolean): URL {
@@ -120,7 +120,8 @@ const clientMetadataDocumentSchema = z.object({
 });
 
 function validateMetadataDocument(
-  clientId: string,
+  clientId: ClientId,
+  clientUrl: URL,
   document: unknown,
 ): ClientMetadata {
   if (!document || typeof document !== "object") {
@@ -152,11 +153,9 @@ function validateMetadataDocument(
     );
   }
 
-  for (const uri of parsed.data.redirect_uris) {
-    validateRedirectUri(uri);
-  }
+  const redirectUris = parsed.data.redirect_uris.map(parseRedirectUri);
 
-  const clientHost = new URL(clientId).hostname;
+  const clientHost = clientUrl.hostname;
   const rawName = parsed.data.client_name;
   const clientName =
     typeof rawName === "string" && rawName.trim().length > 0
@@ -167,11 +166,11 @@ function validateMetadataDocument(
     clientId,
     clientName,
     clientHost,
-    redirectUris: parsed.data.redirect_uris,
+    redirectUris,
   };
 }
 
-function validateRedirectUri(uri: string): void {
+function parseRedirectUri(uri: string): URL {
   let parsedUrl: URL;
   try {
     parsedUrl = new URL(uri);
@@ -191,4 +190,5 @@ function validateRedirectUri(uri: string): void {
       `Redirect URIs must use https (or http on localhost): ${uri}`,
     );
   }
+  return parsedUrl;
 }

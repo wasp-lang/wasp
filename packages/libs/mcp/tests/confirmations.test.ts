@@ -25,9 +25,12 @@ describe("approval", () => {
         const summary = await app.callAs("u1")("actions/approve", {
           actionId: actionId!,
         });
-        expect(summary.outcome).toMatchObject({
-          ok: false,
-          error: { message: "It ran, but its result couldn't be saved." },
+        expect(summary).toMatchObject({
+          status: "approved",
+          outcome: {
+            ok: false,
+            error: { message: "It ran, but its result couldn't be saved." },
+          },
         });
         const report = await callTool("wipe");
         expect(report.isError).toBe(true);
@@ -186,9 +189,12 @@ describe("the confirm link", () => {
       const summary = await app.callAs("u1")("actions/approve", {
         actionId: actionId!,
       });
-      expect(summary.outcome).toMatchObject({
-        ok: false,
-        error: { code: "not_found" },
+      expect(summary).toMatchObject({
+        status: "approved",
+        outcome: {
+          ok: false,
+          error: { code: "not_found" },
+        },
       });
       const result = await callTool("delete_note", { id: "missing" });
       expect(result.isError).toBe(true);
@@ -235,9 +241,12 @@ describe("the confirm link", () => {
       const summary = await app.callAs("u1")("actions/approve", {
         actionId: actionId!,
       });
-      expect(summary.outcome).toMatchObject({
-        ok: false,
-        error: { code: "unauthorized" },
+      expect(summary).toMatchObject({
+        status: "approved",
+        outcome: {
+          ok: false,
+          error: { code: "unauthorized" },
+        },
       });
       expect(app.notes).toHaveLength(1);
     });
