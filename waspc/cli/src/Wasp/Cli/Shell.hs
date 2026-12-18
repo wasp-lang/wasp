@@ -61,14 +61,12 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-
   input <- makeStream inputHandle
   output <- makeStream outputHandle
   errorOutput <- makeStream errorOutputHandle
   isOnCi <- checkIfOnCi
   isTerminalDumb <- checkIfTerminalIsDumb
   isColorTurnedOff <- checkIfColorIsTurnedOff
-
   return Shell {input, output, errorOutput, isOnCi, isTerminalDumb, isColorTurnedOff}
   where
     makeStream :: Handle -> IO Stream
@@ -89,10 +87,12 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
-write shell outputStream text = T.IO.hPutStr handle (dropStylesThatAreNotShown text) >> hFlush handle
+write shell outputStream text = T.IO.hPutStr streamHandle (stripUnsupportedStyles text) >> hFlush streamHandle
   where
-    dropStylesThatAreNotShown = if canShowStyles shell outputStream then id else T.pack . TextStyle.stripStyles . T.unpack
-    handle = (getOutput shell outputStream).handle
+    streamHandle = (getOutput shell outputStream).handle
+    stripUnsupportedStyles
+      | canShowStyles shell outputStream = id
+      | otherwise = T.pack . TextStyle.stripStyles . T.unpack
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
 isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
