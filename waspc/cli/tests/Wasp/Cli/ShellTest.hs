@@ -1,6 +1,6 @@
 module Wasp.Cli.ShellTest where
 
-import Control.Exception (bracket, evaluate)
+import Control.Exception (bracket)
 import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
@@ -39,23 +39,28 @@ spec_writeLine = do
     -- The character that stands for something that couldn't be shown (�).
     replacementCharacter = '\xFFFD'
 
--- | Gives the action a shell and a way to read the next line that the shell
--- wrote to its error output, which is 'Nothing' if no line arrives in time.
+-- | Runs a test with a shell and a way to read the next line that the shell
+-- wrote to its error output. Reading gives 'Nothing' if no line arrives within
+-- a second.
 withShell :: (Shell -> IO (Maybe String) -> IO a) -> IO a
-withShell action =
-  withPipe $ \(inputReadEnd, _) ->
-    withPipe $ \(_, outputWriteEnd) ->
-      withPipe $ \(errorOutputReadEnd, errorOutputWriteEnd) -> do
-        mapM_ (`hSetEncoding` utf8) [errorOutputReadEnd, errorOutputWriteEnd]
-        -- With block buffering, a short text stays in memory until someone
-        -- flushes it. So a line reaches the reader only if the shell flushed
-        -- it, which is how the tests can tell. We use the error output for
-        -- this because the shell sets its own buffering on the other one.
-        hSetBuffering errorOutputWriteEnd (BlockBuffering Nothing)
-        shell <- newShellWith inputReadEnd outputWriteEnd errorOutputWriteEnd
-        action shell (timeout oneSecond $ hGetLine errorOutputReadEnd >>= evaluate)
+withShell test =
+  -- A shell needs an input and an output too. The tests don't use them.
+  withPipe $ \(unusedInput, unusedOutput) ->
+    withPipe $ \(writtenErrorOutput, errorOutput) -> do
+      hSetEncoding errorOutput utf8
+      hSetEncoding writtenErrorOutput utf8
+      -- With block buffering, a short text stays in memory until someone
+      -- flushes it. So a line reaches the reader only if the shell flushed
+      -- it, which is how the tests can tell. We use the error output for
+      -- this because the shell sets its own buffering on the other one.
+      hSetBuffering errorOutput (BlockBuffering Nothing)
+      shell <- newShellWith unusedInput unusedOutput errorOutput
+      test shell (readLineWithinASecond writtenErrorOutput)
+
+readLineWithinASecond :: Handle -> IO (Maybe String)
+readLineWithinASecond handle = timeout oneSecondInMicroseconds $ hGetLine handle
   where
-    oneSecond = 1000000
+    oneSecondInMicroseconds = 1000000
 
 withPipe :: ((Handle, Handle) -> IO a) -> IO a
 withPipe = bracket createPipe closeBothEnds
