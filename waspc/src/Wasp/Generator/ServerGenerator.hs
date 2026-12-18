@@ -63,7 +63,7 @@ import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
-import Wasp.Generator.WaspLibs.AvailableLibs (waspLibs)
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
@@ -190,7 +190,9 @@ npmDepsFromWasp spec =
   where
     majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
 
-    waspLibsNpmDeps = map (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir) waspLibs
+    waspLibsNpmDeps =
+      [ WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir WaspLibs.authLib
+      ]
 
 genNpmrc :: AppSpec -> Generator [FileDraft]
 genNpmrc spec
