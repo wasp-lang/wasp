@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CLIENT_ID,
+  createTestUrls,
+  createTokenRequest,
   FRONTEND_URL,
   REDIRECT_URI,
   toQueryString,
   withTestApp,
+  type TestApp,
 } from "./helpers";
 import { createMemoryStore } from "./memoryStore";
 
@@ -161,19 +164,11 @@ describe("tokens", () => {
 
   it("rejects a wrong PKCE verifier", async () => {
     await withTestApp(async (app) => {
-      const { code } = await app.authorize("u1");
-      const { code: freshCode } = await app.approve("u1");
-      expect(freshCode).not.toBe(code);
-      const response = await app.send(
-        "/mcp/oauth/token",
-        createTokenRequest({
-          grant_type: "authorization_code",
-          code: freshCode,
-          redirect_uri: REDIRECT_URI,
-          client_id: CLIENT_ID,
-          code_verifier: "wrong".repeat(10),
-        }),
-      );
+      const { code } = await app.approve("u1");
+      const response = await exchangeCode(app, {
+        code,
+        verifier: "wrong".repeat(10),
+      });
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({
         error: "invalid_grant",
@@ -184,29 +179,23 @@ describe("tokens", () => {
 
   it("refuses a code exchange that names another resource", async () => {
     await withTestApp(async (app) => {
-      const exchange = async (resource: string) => {
+      const exchangeForResource = async (resource: string) => {
         const { code, verifier } = await app.approve("u1");
-        return app.send(
-          "/mcp/oauth/token",
-          createTokenRequest({
-            grant_type: "authorization_code",
-            code,
-            redirect_uri: REDIRECT_URI,
-            client_id: CLIENT_ID,
-            code_verifier: verifier,
-            resource,
-          }),
-        );
+        return exchangeCode(app, { code, verifier, resource });
       };
 
-      const otherResponse = await exchange("https://other.example/mcp");
+      const otherResponse = await exchangeForResource(
+        "https://other.example/mcp",
+      );
       expect(otherResponse.status).toBe(400);
       expect(await otherResponse.json()).toMatchObject({
         error: "invalid_target",
       });
       expect(getActiveConnections(app.store)).toHaveLength(0);
 
-      expect((await exchange(`${app.serverUrl}/mcp/`)).status).toBe(200);
+      expect((await exchangeForResource(`${app.serverUrl}/mcp/`)).status).toBe(
+        200,
+      );
     });
   });
 
@@ -229,16 +218,10 @@ describe("tokens", () => {
   it("revokes the connection when a code is used twice", async () => {
     await withTestApp(async (app) => {
       const first = await app.authorize("u1");
-      const replay = await app.send(
-        "/mcp/oauth/token",
-        createTokenRequest({
-          grant_type: "authorization_code",
-          code: first.code,
-          redirect_uri: REDIRECT_URI,
-          client_id: CLIENT_ID,
-          code_verifier: first.verifier,
-        }),
-      );
+      const replay = await exchangeCode(app, {
+        code: first.code,
+        verifier: first.verifier,
+      });
       expect(await replay.json()).toMatchObject({ error: "invalid_grant" });
       expect(getActiveConnections(app.store)).toEqual([]);
       expect((await app.rawCall(first.access_token, "list_notes")).status).toBe(
@@ -304,25 +287,35 @@ describe("tokens", () => {
   it("stores no codes or tokens, only the connection", async () => {
     await withTestApp(async (app) => {
       await app.authorize("u1");
-      expect([...app.store.records.connections.values()]).toMatchObject([
-        { userId: "u1", refreshGeneration: 0 },
+      const connections = [...app.store.records.connections.values()];
+      expect(connections).toHaveLength(1);
+      expect(Object.keys(connections[0]!).sort()).toEqual([
+        "clientId",
+        "clientName",
+        "createdAt",
+        "id",
+        "lastUsedAt",
+        "refreshGeneration",
+        "requestedScopes",
+        "requireConfirmation",
+        "revokedAt",
+        "scopes",
+        "userId",
       ]);
+      expect(connections[0]).toMatchObject({
+        userId: "u1",
+        refreshGeneration: 0,
+      });
     });
   });
 
   it("doesn't revoke anything when a replayed code has the wrong verifier", async () => {
     await withTestApp(async (app) => {
       const first = await app.authorize("u1");
-      const replay = await app.send(
-        "/mcp/oauth/token",
-        createTokenRequest({
-          grant_type: "authorization_code",
-          code: first.code,
-          redirect_uri: REDIRECT_URI,
-          client_id: CLIENT_ID,
-          code_verifier: "wrong".repeat(10),
-        }),
-      );
+      const replay = await exchangeCode(app, {
+        code: first.code,
+        verifier: "wrong".repeat(10),
+      });
       expect(await replay.json()).toMatchObject({
         error: "invalid_grant",
         error_description: "PKCE verification failed.",
@@ -338,16 +331,7 @@ describe("tokens", () => {
       const first = await app.authorize("u1");
       const second = await app.authorize("u1");
       const reuse = () =>
-        app.send(
-          "/mcp/oauth/token",
-          createTokenRequest({
-            grant_type: "authorization_code",
-            code: second.code,
-            redirect_uri: REDIRECT_URI,
-            client_id: CLIENT_ID,
-            code_verifier: second.verifier,
-          }),
-        );
+        exchangeCode(app, { code: second.code, verifier: second.verifier });
       expect(await (await reuse()).json()).toMatchObject({
         error: "invalid_grant",
       });
@@ -410,16 +394,16 @@ describe("tokens", () => {
 
   it("gives connections made before any scopes were declared no scopes", async () => {
     const store = createMemoryStore();
-    let accessToken = "";
-    let sharedServerUrl = "";
-    await withTestApp(
+    const { accessToken, sharedServerUrl } = await withTestApp(
       async (before) => {
-        sharedServerUrl = before.serverUrl;
         const result = await before.authorize("u1", { scopes: [] });
-        accessToken = result.access_token;
         expect([...store.records.connections.values()]).toMatchObject([
           { scopes: [], requestedScopes: [] },
         ]);
+        return {
+          accessToken: result.access_token,
+          sharedServerUrl: before.serverUrl,
+        };
       },
       { store, scopes: {}, tools: [] },
     );
@@ -434,12 +418,7 @@ describe("tokens", () => {
       {
         store,
         insufficientScope: "hide",
-        urls: {
-          serverUrl: sharedServerUrl,
-          frontendUrl: FRONTEND_URL,
-          consentPath: "/mcp/connect",
-          confirmPath: (actionId) => `/mcp/confirm?action=${actionId}`,
-        },
+        urls: createTestUrls(sharedServerUrl),
       },
     );
   });
@@ -505,14 +484,15 @@ describe("connections", () => {
         requireConfirmation: false,
       });
       // Simulate a scope edit that read the connection before approvals were turned off.
-      const originalList = app.store.connections.listActiveConnections;
-      app.store.connections.listActiveConnections = async () => [connection!];
+      vi.spyOn(
+        app.store.connections,
+        "listActiveConnections",
+      ).mockResolvedValueOnce([connection!]);
 
       await app.callAs("u1")("connections/update", {
         clientId: connection!.clientId,
         scopes: ["notes:read"],
       });
-      app.store.connections.listActiveConnections = originalList;
       expect(await app.listConnections("u1")).toMatchObject([
         { scopes: ["notes:read"], requireConfirmation: false },
       ]);
@@ -525,24 +505,12 @@ describe("connections", () => {
       const listed = await app.callAs("u1")("connections/list", {});
       expect(listed.connections).toHaveLength(1);
 
-      const invalidResponse = await app.send("/mcp-app/connections/update", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-test-user-id": "u1",
-        },
-        body: JSON.stringify({ clientId: 42 }),
+      const invalidResponse = await app.rawAppCall("u1", "connections/update", {
+        clientId: 42,
       });
       expect(invalidResponse.status).toBe(400);
 
-      const unknownResponse = await app.send("/mcp-app/nope", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-test-user-id": "u1",
-        },
-        body: JSON.stringify({}),
-      });
+      const unknownResponse = await app.rawAppCall("u1", "nope", {});
       expect(unknownResponse.status).toBe(404);
     });
   });
@@ -578,12 +546,25 @@ describe("connections", () => {
   });
 });
 
-function createTokenRequest(params: Record<string, string>): RequestInit {
-  return {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(params),
-  };
+function exchangeCode(
+  app: TestApp,
+  {
+    code,
+    verifier,
+    resource,
+  }: { code: string; verifier: string; resource?: string },
+) {
+  return app.send(
+    "/mcp/oauth/token",
+    createTokenRequest({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      code_verifier: verifier,
+      ...(resource && { resource }),
+    }),
+  );
 }
 
 function getActiveConnections(store: ReturnType<typeof createMemoryStore>) {

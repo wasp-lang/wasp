@@ -32,6 +32,7 @@ injectMcp entities = do
         [Psl.Model.List]
         []
 
+-- NOTE: `scopes` and `requestedScopes` are stored as JSON arrays because SQLite lacks Prisma scalar lists.
 connectionPslBody :: String
 connectionPslBody =
   T.unpack
@@ -41,7 +42,6 @@ connectionPslBody =
       auth                ${authEntityNameText} @relation(fields: [authId], references: [id], onDelete: Cascade)
       clientId            String
       clientName          String
-      // Stored as JSON arrays because SQLite lacks Prisma scalar lists.
       scopes              String    @default("[]")
       requestedScopes     String    @default("[]")
       requireConfirmation Boolean   @default(true)
@@ -58,6 +58,7 @@ connectionPslBody =
     authEntityNameText = T.pack DbAuth.authEntityName
     pendingActionEntityNameText = T.pack pendingActionEntityName
 
+-- NOTE: `args`, `summary`, and `outcome` are stored as JSON strings because SQLite lacks Prisma JSON columns.
 pendingActionPslBody :: String
 pendingActionPslBody =
   T.unpack
@@ -66,9 +67,8 @@ pendingActionPslBody =
       connectionId String
       connection   ${connectionEntityNameText} @relation(fields: [connectionId], references: [id], onDelete: Cascade)
       toolName     String
-      // Stored as JSON strings because SQLite lacks Prisma JSON columns.
       args         String
-      argsKey      String
+      argsHash     String
       summary      String
       outcome      String?
       expiresAt    DateTime
@@ -77,7 +77,7 @@ pendingActionPslBody =
       reportedAt   DateTime?
       createdAt    DateTime      @default(now())
 
-      @@index([connectionId, toolName, argsKey])
+      @@index([connectionId, toolName, argsHash])
     |]
   where
     connectionEntityNameText = T.pack connectionEntityName

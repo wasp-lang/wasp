@@ -49,7 +49,8 @@ export const McpConfirmAction = mcpComponents.McpConfirmAction
 // PUBLIC API
 export type {
   McpConfirmActionState,
+  McpConnectionsData,
   McpConnectionsState,
-  McpConsent,
+  McpConsentState,
   McpCustomizationOptions,
 } from '@wasp/lib-mcp/browser'

@@ -7,6 +7,7 @@ module Wasp.Util
     checksumFromText,
     checksumFromByteString,
     onFirst,
+    isBlank,
     isCapitalized,
     toLowerFirst,
     toUpperFirst,
@@ -79,7 +80,6 @@ import Text.Printf (printf)
 camelToKebabCase :: String -> String
 camelToKebabCase = camelToSeparatedCase '-'
 
--- | Like 'camelToKebabCase', with underscores: @getLinks@ becomes @get_links@.
 camelToSnakeCase :: String -> String
 camelToSnakeCase = camelToSeparatedCase '_'
 
@@ -106,6 +106,9 @@ kebabToCamelCase = concat . capitalizeAllWordsExceptForTheFirstOne . wordsBy (==
 onFirst :: (a -> a) -> [a] -> [a]
 onFirst _ [] = []
 onFirst f (x : xs) = f x : xs
+
+isBlank :: String -> Bool
+isBlank = all isSpace
 
 isCapitalized :: String -> Bool
 isCapitalized [] = False

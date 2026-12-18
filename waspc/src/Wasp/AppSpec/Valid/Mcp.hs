@@ -3,7 +3,7 @@ module Wasp.AppSpec.Valid.Mcp
   )
 where
 
-import Data.Char (isAsciiLower, isDigit, isSpace)
+import Data.Char (isAsciiLower, isDigit)
 import Data.Maybe (fromMaybe, isJust, isNothing)
 import qualified Data.Set as Set
 import Wasp.AppSpec (AppSpec)
@@ -14,12 +14,12 @@ import Wasp.AppSpec.App.Mcp (Mcp)
 import qualified Wasp.AppSpec.App.Mcp as Mcp
 import Wasp.AppSpec.Core.Ref (Ref)
 import qualified Wasp.AppSpec.Entity as Entity
-import Wasp.AppSpec.Expose (McpTool)
-import qualified Wasp.AppSpec.Expose as Expose
+import Wasp.AppSpec.Expose.McpTool (McpTool)
+import qualified Wasp.AppSpec.Expose.McpTool as McpTool
 import qualified Wasp.AppSpec.Operation as AS.Operation
 import qualified Wasp.AppSpec.Page as Page
 import qualified Wasp.AppSpec.Route as Route
-import Wasp.Util (findDuplicateElems)
+import Wasp.Util (findDuplicateElems, isBlank)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
@@ -72,6 +72,11 @@ validateConsentRoute spec mcp =
 
 validateConfirmations :: AppSpec -> Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateConfirmations spec mcp tools =
+  validateConfirmRouteRequired mcp tools
+    ++ validateConfirmRoute spec mcp
+
+validateConfirmRouteRequired :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateConfirmRouteRequired mcp tools =
   [ GenericValidationError $
       "The MCP tool '"
         ++ AS.Operation.getMcpToolName operation tool
@@ -79,12 +84,15 @@ validateConfirmations spec mcp tools =
   | isNothing (Mcp.confirmRoute mcp),
     (operation, tool) <- take 1 destructiveTools
   ]
-    ++ maybe
-      []
-      (validateLoggedInStaticRoute spec "app.mcp.confirmRoute" "it shows a destructive tool call to the logged-in user who approves it")
-      (Mcp.confirmRoute mcp)
   where
-    destructiveTools = filter (Expose.isDestructive . snd) tools
+    destructiveTools = filter (McpTool.isDestructive . snd) tools
+
+validateConfirmRoute :: AppSpec -> Mcp -> [ValidationError]
+validateConfirmRoute spec mcp =
+  maybe
+    []
+    (validateLoggedInStaticRoute spec "app.mcp.confirmRoute" "it shows a destructive tool call to the logged-in user who approves it")
+    (Mcp.confirmRoute mcp)
 
 validateLoggedInStaticRoute :: AppSpec -> String -> String -> Ref Route.Route -> [ValidationError]
 validateLoggedInStaticRoute spec fieldName reason routeRef =
@@ -199,8 +207,8 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
 validateRateLimit :: Mcp -> [ValidationError]
 validateRateLimit mcp =
   [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
-  | Just (Mcp.RateLimitEnabled maxReqs windowSecs) <- [Mcp.rateLimit mcp],
-    (field, Just value) <- [("maxRequests", maxReqs), ("windowSeconds", windowSecs)],
+  | Just (Mcp.RateLimitEnabled maxRequests windowSeconds) <- [Mcp.rateLimit mcp],
+    (field, Just value) <- [("maxRequests", maxRequests), ("windowSeconds", windowSeconds)],
     value < 1
   ]
 
@@ -247,7 +255,7 @@ validateUniqueToolNames toolNames =
 validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
 validateWhoamiToolNameCollision mcp toolNames =
   [ GenericValidationError
-      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.enableWhoamiTool: false."
+      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.whoamiTool: false."
   | Mcp.isWhoamiToolEnabled mcp,
     "whoami" `elem` toolNames
   ]
@@ -255,41 +263,65 @@ validateWhoamiToolNameCollision mcp toolNames =
 validateTool :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
 validateTool mcp operation tool =
   concat
-    [ [ GenericValidationError $
-          describeOperation operation
-            ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
-      | AS.Operation.getAuth operation == Just False
-      ],
-      [ GenericValidationError $
-          "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
-      | isBlank (Expose.description tool)
-      ],
-      [ GenericValidationError $
-          "The MCP tool '"
-            ++ toolName
-            ++ "' needs the scope '"
-            ++ scopeName
-            ++ "', which isn't declared in app.mcp.scopes."
-      | Just scopeName <- [Expose.scope tool],
-        scopeName `notElem` declaredScopeNames
-      ],
-      [ GenericValidationError $
-          describeOperation operation
-            ++ " sets expose.mcp.destructive, but queries are read-only. Make it an action if it changes data."
-      | AS.Operation.isQuery operation,
-        Expose.isDestructive tool
-      ],
-      [ GenericValidationError $
-          "The MCP tool '"
-            ++ toolName
-            ++ "' sets insufficientScope, which only applies to a tool with a scope. Set expose.mcp.scope, or remove insufficientScope."
-      | isJust (Expose.insufficientScope tool),
-        isNothing (Expose.scope tool)
-      ]
+    [ validateToolAuth operation,
+      validateToolDescription operation tool,
+      validateToolScope mcp operation tool,
+      validateToolDestructive operation tool,
+      validateToolInsufficientScope operation tool
     ]
+
+validateToolAuth :: AS.Operation.Operation -> [ValidationError]
+validateToolAuth operation =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
+  | AS.Operation.getAuth operation == Just False
+  ]
+
+validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolDescription operation tool =
+  [ GenericValidationError $
+      "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
+  | isBlank (McpTool.description tool)
+  ]
+  where
+    toolName = AS.Operation.getMcpToolName operation tool
+
+validateToolScope :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolScope mcp operation tool =
+  [ GenericValidationError $
+      "The MCP tool '"
+        ++ toolName
+        ++ "' needs the scope '"
+        ++ scopeName
+        ++ "', which isn't declared in app.mcp.scopes."
+  | Just scopeName <- [McpTool.scope tool],
+    scopeName `notElem` declaredScopeNames
+  ]
   where
     toolName = AS.Operation.getMcpToolName operation tool
     declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
+
+validateToolDestructive :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolDestructive operation tool =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp.destructive, but queries are read-only. Make it an action if it changes data."
+  | AS.Operation.isQuery operation,
+    McpTool.isDestructive tool
+  ]
+
+validateToolInsufficientScope :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolInsufficientScope operation tool =
+  [ GenericValidationError $
+      "The MCP tool '"
+        ++ toolName
+        ++ "' sets insufficientScope, which only applies to a tool with a scope. Set expose.mcp.scope, or remove insufficientScope."
+  | isJust (McpTool.insufficientScope tool),
+    isNothing (McpTool.scope tool)
+  ]
+  where
+    toolName = AS.Operation.getMcpToolName operation tool
 
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =
@@ -306,6 +338,3 @@ describeOperation operation =
   (if AS.Operation.isQuery operation then "The query '" else "The action '")
     ++ AS.Operation.getName operation
     ++ "'"
-
-isBlank :: String -> Bool
-isBlank = all isSpace

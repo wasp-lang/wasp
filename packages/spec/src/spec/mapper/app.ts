@@ -45,7 +45,7 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
     instructions,
     consentRoute,
     confirmRoute,
-    enableWhoamiTool,
+    whoamiTool,
     scopes,
     initialScopes,
     insufficientScope,
@@ -58,7 +58,7 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
       confirmRoute === undefined
         ? undefined
         : ctx.resolveRouteRef(confirmRoute),
-    enableWhoamiTool,
+    whoamiTool,
     scopes: scopes && mapMcpScopes(scopes),
     initialScopes,
     insufficientScope,
