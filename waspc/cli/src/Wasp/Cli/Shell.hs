@@ -10,6 +10,9 @@
 module Wasp.Cli.Shell
   ( Shell (..),
     Stream (..),
+    Output,
+    Environment (..),
+    makeOutput,
     newStdShell,
     newShellWith,
     writeLine,
@@ -36,13 +39,8 @@ import Wasp.Util.TextStyle qualified as TextStyle
 
 data Shell = Shell
   { input :: Stream,
-    output :: Stream,
-    errorOutput :: Stream,
-    isOnCi :: Bool,
-    -- | The value of the @TERM@ environment variable.
-    terminalType :: Maybe String,
-    -- | The value of the @NO_COLOR@ environment variable.
-    noColor :: Maybe String
+    output :: Output,
+    errorOutput :: Output
   }
 
 data Stream = Stream
@@ -50,6 +48,15 @@ data Stream = Stream
     -- | Checked once, when the shell is created. 'Nothing' means that the
     -- check failed. Whoever asks decides what that means for them.
     isATerminal :: Maybe Bool
+  }
+
+data Output = Output
+  { stream :: Stream,
+    -- | Whether a person sees what is written to it, as it's written.
+    isWatched :: Bool,
+    -- | Whether styled text (e.g. colored) written to it is shown as styled.
+    -- When it isn't, the styles come out as unreadable codes.
+    canShowStyles :: Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -63,19 +70,46 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
+  environment <- getEnvironment
   input <- makeStream inputHandle
-  output <- makeStream outputHandle
-  errorOutput <- makeStream errorOutputHandle
-  isOnCi <- checkIfOnCi
-  terminalType <- lookupEnv "TERM"
-  noColor <- lookupEnv "NO_COLOR"
-  return Shell {input, output, errorOutput, isOnCi, terminalType, noColor}
+  output <- makeOutput environment <$> makeStream outputHandle
+  errorOutput <- makeOutput environment <$> makeStream errorOutputHandle
+  return Shell {input, output, errorOutput}
   where
     makeStream :: Handle -> IO Stream
     makeStream handle = Stream handle <$> checkIfTerminal handle
 
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
+
+-- | What Wasp runs in, apart from its three streams.
+data Environment = Environment
+  { isOnCi :: Bool,
+    -- | The value of the @TERM@ environment variable.
+    terminalType :: Maybe String,
+    -- | The value of the @NO_COLOR@ environment variable.
+    noColor :: Maybe String
+  }
+
+getEnvironment :: IO Environment
+getEnvironment = do
+  isOnCi <- checkIfOnCi
+  terminalType <- lookupEnv "TERM"
+  noColor <- lookupEnv "NO_COLOR"
+  return Environment {isOnCi, terminalType, noColor}
+
+-- | Decides what we can do with a stream that we write to.
+makeOutput :: Environment -> Stream -> Output
+makeOutput environment stream =
+  Output
+    { stream,
+      isWatched = isKnownAsTerminal stream && not environment.isOnCi,
+      canShowStyles = isKnownAsTerminal stream && not isTerminalDumb && not isColorTurnedOff
+    }
+  where
+    isTerminalDumb = environment.terminalType == Just "dumb"
+    -- https://no-color.org/: turned off when present and not an empty string.
+    isColorTurnedOff = maybe False (not . null) environment.noColor
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
@@ -84,30 +118,18 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr handle (dropStylesThatAreNotShown text) >> hFlush handle
   where
-    dropStylesThatAreNotShown = if canShowStyles shell outputStream then id else T.pack . TextStyle.stripStyles . T.unpack
-    handle = (getOutput shell outputStream).handle
+    dropStylesThatAreNotShown = if output.canShowStyles then id else T.pack . TextStyle.stripStyles . T.unpack
+    handle = output.stream.handle
+    output = getOutput shell outputStream
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
-isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
-
--- | Whether styled text (e.g. colored) written to the output is shown as
--- styled. When it isn't, the styles come out as unreadable codes.
-canShowStyles :: Shell -> OutputStream -> Bool
-canShowStyles shell outputStream = isKnownAsTerminal (getOutput shell outputStream) && not isTerminalDumb && not isColorTurnedOff
-  where
-    isTerminalDumb = shell.terminalType == Just "dumb"
-    -- https://no-color.org/: turned off when present and not an empty string.
-    isColorTurnedOff = maybe False (not . null) shell.noColor
-
--- | Whether a person sees what is written to the output, as it's written.
-isWatched :: Shell -> OutputStream -> Bool
-isWatched shell outputStream = isKnownAsTerminal (getOutput shell outputStream) && not shell.isOnCi
+isTerminal shell outputStream = (getOutput shell outputStream).stream.isATerminal
 
 -- When the check failed, we don't count on there being a terminal.
 isKnownAsTerminal :: Stream -> Bool
 isKnownAsTerminal stream = stream.isATerminal == Just True
 
-getOutput :: Shell -> OutputStream -> Stream
+getOutput :: Shell -> OutputStream -> Output
 getOutput shell Stdout = shell.output
 getOutput shell Stderr = shell.errorOutput
 
@@ -120,7 +142,7 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  | isKnownAsTerminal shell.input && isWatched shell outputStream = Just $ InteractiveTerminal shell outputStream
+  | isKnownAsTerminal shell.input && (getOutput shell outputStream).isWatched = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()

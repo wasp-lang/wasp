@@ -6,7 +6,7 @@ import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine,
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell (InteractiveTerminal, PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell (Environment (..), InteractiveTerminal, PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, makeOutput, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -158,25 +158,28 @@ data ShellEnds = ShellEnds
     readWrittenLine :: OutputStream -> IO (Maybe String)
   }
 
+-- | What a test wants its shell to take as true about where it runs.
+data Situation = Situation
+  { isInputATerminal :: Maybe Bool,
+    isOutputATerminal :: Maybe Bool,
+    isErrorOutputATerminal :: Maybe Bool,
+    environment :: Environment
+  }
+
 -- | Runs a test with a shell that takes itself to be in a normal terminal,
 -- except for what the given function changes. Its streams are really pipes.
-withShellWhere :: (Shell -> Shell) -> (Shell -> ShellEnds -> IO a) -> IO a
+withShellWhere :: (Situation -> Situation) -> (Shell -> ShellEnds -> IO a) -> IO a
 withShellWhere change test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) ->
       withPipe $ \(writtenErrorOutput, errorOutput) -> do
         mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output, writtenErrorOutput, errorOutput]
         test
-          ( change
-              Shell
-                { input = Stream input (Just True),
-                  output = Stream output (Just True),
-                  errorOutput = Stream errorOutput (Just True),
-                  isOnCi = False,
-                  terminalType = Just "xterm-256color",
-                  noColor = Nothing
-                }
-          )
+          Shell
+            { input = Stream input situation.isInputATerminal,
+              output = makeOutput situation.environment $ Stream output situation.isOutputATerminal,
+              errorOutput = makeOutput situation.environment $ Stream errorOutput situation.isErrorOutputATerminal
+            }
           ShellEnds
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
               endInput = hClose typedInput,
@@ -184,34 +187,46 @@ withShellWhere change test =
                 Stdout -> readLineOrGiveUp writtenOutput
                 Stderr -> readLineOrGiveUp writtenErrorOutput
             }
+  where
+    situation =
+      change
+        Situation
+          { isInputATerminal = Just True,
+            isOutputATerminal = Just True,
+            isErrorOutputATerminal = Just True,
+            environment = Environment {isOnCi = False, terminalType = Just "xterm-256color", noColor = Nothing}
+          }
 
-withInteractiveTerminalWhere :: (Shell -> Shell) -> (InteractiveTerminal -> ShellEnds -> Expectation) -> Expectation
+withInteractiveTerminalWhere :: (Situation -> Situation) -> (InteractiveTerminal -> ShellEnds -> Expectation) -> Expectation
 withInteractiveTerminalWhere change test =
   withShellWhere change $ \shell ends ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal ends
 
-everythingIsATerminal :: Shell -> Shell
+everythingIsATerminal :: Situation -> Situation
 everythingIsATerminal = id
 
-inputIsATerminal :: Maybe Bool -> Shell -> Shell
-inputIsATerminal answer shell = shell {input = (input shell) {isATerminal = answer}}
+inputIsATerminal :: Maybe Bool -> Situation -> Situation
+inputIsATerminal answer situation = situation {isInputATerminal = answer}
 
-outputIsATerminal :: Maybe Bool -> Shell -> Shell
-outputIsATerminal answer shell = shell {output = (output shell) {isATerminal = answer}}
+outputIsATerminal :: Maybe Bool -> Situation -> Situation
+outputIsATerminal answer situation = situation {isOutputATerminal = answer}
 
-errorOutputIsATerminal :: Maybe Bool -> Shell -> Shell
-errorOutputIsATerminal answer shell = shell {errorOutput = (errorOutput shell) {isATerminal = answer}}
+errorOutputIsATerminal :: Maybe Bool -> Situation -> Situation
+errorOutputIsATerminal answer situation = situation {isErrorOutputATerminal = answer}
 
-onCi :: Shell -> Shell
-onCi shell = shell {isOnCi = True}
+onCi :: Situation -> Situation
+onCi = changeEnvironment $ \environment -> environment {isOnCi = True}
 
-withTerminalType :: Maybe String -> Shell -> Shell
-withTerminalType value shell = shell {terminalType = value}
+withTerminalType :: Maybe String -> Situation -> Situation
+withTerminalType value = changeEnvironment $ \environment -> environment {terminalType = value}
 
-withNoColor :: Maybe String -> Shell -> Shell
-withNoColor value shell = shell {noColor = value}
+withNoColor :: Maybe String -> Situation -> Situation
+withNoColor value = changeEnvironment $ \environment -> environment {noColor = value}
+
+changeEnvironment :: (Environment -> Environment) -> Situation -> Situation
+changeEnvironment change situation = situation {environment = change situation.environment}
 
 -- | Runs a test with a shell and a way to read the next line that the shell
 -- wrote to its error output. Reading gives 'Nothing' if no line arrives within
