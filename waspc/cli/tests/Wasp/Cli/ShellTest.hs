@@ -7,6 +7,7 @@ import System.Timeout (timeout)
 import Test.Hspec
 import Wasp.Cli.Shell (Shell, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.TextStyle (styleCode)
 
 spec_writeLine :: Spec
 spec_writeLine = do
@@ -19,6 +20,11 @@ spec_writeLine = do
     readWrittenLine `shouldReturn` Just "First"
     writeLine shell Stderr "Second"
     readWrittenLine `shouldReturn` Just "Second"
+
+  -- The shell's outputs are pipes in these tests, and a pipe isn't a terminal.
+  it "drops the styles when the output can't show them" $ withShell $ \shell readWrittenLine -> do
+    writeLine shell Stderr $ "Run " ++ styleCode "wasp install"
+    readWrittenLine `shouldReturn` Just "Run wasp install"
 
   it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
