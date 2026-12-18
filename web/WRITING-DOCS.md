@@ -181,7 +181,7 @@ wasp dev
 
 Inside a sentence, use `<InlineWaspCommand command="wasp dev" />`.
 
-Use plain inline code when you need to show a specific invocation verbatim.
+Use plain inline code when the command has to stay exactly as you wrote it.
 
 ## Links
 
