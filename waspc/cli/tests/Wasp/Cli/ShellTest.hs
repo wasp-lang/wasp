@@ -51,4 +51,8 @@ withShell action =
     oneSecond = 1000000
 
 withPipe :: ((Handle, Handle) -> IO a) -> IO a
-withPipe = bracket createPipe (\(readEnd, writeEnd) -> hClose readEnd >> hClose writeEnd)
+withPipe = bracket createPipe closeBothEnds
+  where
+    -- The write end goes first: closing it flushes what is still buffered,
+    -- which fails once nobody can read it.
+    closeBothEnds (readEnd, writeEnd) = hClose writeEnd >> hClose readEnd
