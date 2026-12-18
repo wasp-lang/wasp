@@ -17,9 +17,6 @@ const LIST_PAGE_HEADINGS = {
 const getReadingTimeStatement = (readingTimeFloat) =>
   Math.ceil(readingTimeFloat) + " min read";
 
-// The hero shows the newest post, skipping posts with `can_be_featured: false`
-// in their frontmatter. Items come newest first. If every post is skipped, the
-// newest one is shown anyway.
 const getFeaturedItem = (items) =>
   items.find((item) => item.content.frontMatter.can_be_featured !== false) ??
   items[0];
@@ -31,8 +28,6 @@ export default function BlogPostItems({
   // TODO(matija): what if there are no items (blog posts)?
   const featuredItem = getFeaturedItem(items);
   const otherItems = items.filter((item) => item !== featuredItem);
-  // Below the `lg` breakpoint the hero has no room for the cover image, so the
-  // featured post is shown as the first card instead, like every other post.
   const cardItems = [featuredItem, ...otherItems];
   const { pathname } = useLocation();
   const listHeading = LIST_PAGE_HEADINGS[pathname.replace(/\/$/, "")];
@@ -41,8 +36,6 @@ export default function BlogPostItems({
 
   return (
     <>
-      {/* Below `lg` this is just a bar with the list heading. Pages without one
-          (tag and author pages) have no bar. */}
       <section
         className={`bg-yellow-500 py-6 lg:block lg:py-36 ${listHeading ? "" : "hidden"}`}
         {...trackPlacementAttributes("post_list")}
