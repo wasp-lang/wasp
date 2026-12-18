@@ -123,7 +123,7 @@ export function mapActionSpec(
 }
 
 export function mapExpose(
-  expose: WaspSpec.Expose,
+  expose: WaspSpec.Expose<WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool>,
   ctx: AppMapperContext,
 ): AppSpec.Expose {
   const { client, mcp } = expose;
@@ -134,37 +134,38 @@ export function mapExpose(
 }
 
 export function mapMcpTool(
-  tool: WaspSpec.McpTool,
+  tool: WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool,
   ctx: AppMapperContext,
 ): AppSpec.McpTool {
   const {
     name,
     title,
     scope,
-    insufficientScope,
     description,
     input,
     output,
     idempotent,
     openWorld,
-    destructive,
   } = tool;
+  const destructive = "destructive" in tool ? tool.destructive : undefined;
+  const resolvedScope = typeof scope === "string" ? { name: scope } : scope;
+  const resolvedDestructive =
+    typeof destructive === "object"
+      ? { describe: ctx.parseRefObject(destructive.describe) }
+      : destructive
+        ? { describe: undefined }
+        : undefined;
   return {
     name,
     title,
-    scope,
-    insufficientScope,
+    scope: resolvedScope?.name,
+    insufficientScope: resolvedScope?.insufficientScope,
     description,
     input: ctx.parseRefObject(input),
     output: output && ctx.parseRefObject(output),
     idempotent,
     openWorld,
-    // `{ describe }` means destructive, with a summary for the approval page.
-    destructive: typeof destructive === "object" ? true : destructive,
-    describe:
-      typeof destructive === "object"
-        ? ctx.parseRefObject(destructive.describe)
-        : undefined,
+    destructive: resolvedDestructive,
   };
 }
 

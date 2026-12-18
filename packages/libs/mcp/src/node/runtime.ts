@@ -32,7 +32,7 @@ export type McpRuntimeBase = {
   scopes: ScopeDefinitions;
   initialScopes: string[];
   insufficientScope: InsufficientScopeBehavior;
-  rateLimit: McpRateLimit | false | undefined;
+  rateLimit: McpRateLimit | null;
   connections: ConnectionStore;
   pendingActions: PendingActionStore;
   cipher: TokenCipher;
@@ -42,7 +42,7 @@ export type McpRuntimeBase = {
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
   confirmationPolling?: McpServerTestHooks["confirmation"];
   urls: {
-    issuer: string;
+    issuer: URL;
     frontendUrl: string;
     mcpPath: string;
     mcpResource: string;
@@ -69,9 +69,20 @@ export function createRuntime<User>(
     tools.set(tool.name, tool);
   }
 
+  const hasDestructiveTools = config.tools.some((tool) =>
+    Boolean(tool.destructive),
+  );
+  if (hasDestructiveTools && !config.urls.confirmPath) {
+    throw new Error(
+      "MCP urls.confirmPath is required when any tool is destructive.",
+    );
+  }
+
   const serverUrl = stripTrailingSlash(config.urls.serverUrl);
+  const issuer = new URL(serverUrl);
   const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
+  const confirmPath = config.urls.confirmPath;
   const now = testHooks.now ?? (() => new Date());
 
   return {
@@ -84,7 +95,7 @@ export function createRuntime<User>(
       config.initialScopes ?? Object.keys(config.scopes),
     ),
     insufficientScope: config.insufficientScope ?? "stepUp",
-    rateLimit: config.rateLimit,
+    rateLimit: config.rateLimit === false ? null : (config.rateLimit ?? {}),
     config,
     connections: config.store.connections,
     pendingActions: config.store.pendingActions,
@@ -100,7 +111,7 @@ export function createRuntime<User>(
     fetchClientMetadata: testHooks.fetchClientMetadata,
     confirmationPolling: testHooks.confirmation,
     urls: {
-      issuer: serverUrl,
+      issuer,
       frontendUrl,
       mcpPath,
       mcpResource: `${serverUrl}${mcpPath}`,
@@ -108,8 +119,12 @@ export function createRuntime<User>(
       authorizationEndpoint: `${frontendUrl}${config.urls.consentPath}`,
       tokenEndpoint: `${serverUrl}${OAUTH_PATHS.token}`,
       revocationEndpoint: `${serverUrl}${OAUTH_PATHS.revoke}`,
-      confirmUrl: (actionId: string) =>
-        `${frontendUrl}${config.urls.confirmPath!(actionId)}`,
+      confirmUrl: (actionId: string) => {
+        if (!confirmPath) {
+          throw new Error("MCP urls.confirmPath is not configured.");
+        }
+        return `${frontendUrl}${confirmPath(actionId)}`;
+      },
     },
   };
 }

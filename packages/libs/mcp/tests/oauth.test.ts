@@ -438,6 +438,7 @@ describe("tokens", () => {
           serverUrl: sharedServerUrl,
           frontendUrl: FRONTEND_URL,
           consentPath: "/mcp/connect",
+          confirmPath: (actionId) => `/mcp/confirm?action=${actionId}`,
         },
       },
     );

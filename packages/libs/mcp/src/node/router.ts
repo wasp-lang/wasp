@@ -31,8 +31,9 @@ export function createMcpRouter(
   mcpEndpoint: McpFetchHandler,
 ): Router {
   const router = express.Router();
-  const requestLimiter =
-    runtime.rateLimit === false ? null : createRateLimiter(runtime.rateLimit);
+  const requestLimiter = runtime.rateLimit
+    ? createRateLimiter(runtime.rateLimit)
+    : null;
   const mcpCors = createMcpCorsMiddleware();
   const oauthBodyParsers = [
     express.json({ limit: "64kb" }),
@@ -45,7 +46,7 @@ export function createMcpRouter(
     `${OAUTH_PATHS.protectedResource}${mcpPath}`,
   ];
   // Per OAuth RFC 8414, serve authorization server metadata at both root and issuer-path locations.
-  const issuerPath = new URL(runtime.urls.issuer).pathname.replace(/\/$/, "");
+  const issuerPath = runtime.urls.issuer.pathname.replace(/\/$/, "");
   const authorizationServerPaths = issuerPath
     ? [
         OAUTH_PATHS.authorizationServer,

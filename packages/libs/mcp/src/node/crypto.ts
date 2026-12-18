@@ -1,20 +1,31 @@
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
 import { createHash, hkdfSync } from "node:crypto";
+import type {
+  AccessTokenPayload,
+  AuthCodePayload,
+  RefreshTokenPayload,
+} from "./oauth/token";
 import { SECOND_MS } from "./time";
 
-export type TokenKind = "access" | "refresh" | "code";
+export type TokenPayloadByKind = {
+  access: AccessTokenPayload;
+  refresh: RefreshTokenPayload;
+  code: AuthCodePayload;
+};
+
+export type TokenKind = keyof TokenPayloadByKind;
 
 export type TokenCipher = {
-  encryptToken: (
-    kind: TokenKind,
-    payload: JWTPayload,
-    expiresAtMs: number,
+  encryptToken: <Kind extends TokenKind>(
+    kind: Kind,
+    payload: TokenPayloadByKind[Kind],
+    expiresAt: Date,
   ) => Promise<string>;
-  decryptToken: <Payload extends JWTPayload>(
-    kind: TokenKind,
+  decryptToken: <Kind extends TokenKind>(
+    kind: Kind,
     token: string,
     now: Date,
-  ) => Promise<Payload | null>;
+  ) => Promise<TokenPayloadByKind[Kind] | null>;
 };
 
 export function createTokenCipher(secret: string): TokenCipher {
@@ -32,30 +43,30 @@ export function createTokenCipher(secret: string): TokenCipher {
   };
 
   return {
-    async encryptToken(kind, payload, expiresAtMs) {
-      const jwe = await new EncryptJWT(payload)
+    async encryptToken(kind, payload, expiresAt) {
+      const jwe = await new EncryptJWT(payload as JWTPayload)
         .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
-        .setExpirationTime(Math.floor(expiresAtMs / SECOND_MS))
+        .setExpirationTime(Math.floor(expiresAt.getTime() / SECOND_MS))
         .encrypt(keys[kind]);
       return tokenPrefixes[kind] + jwe;
     },
 
-    async decryptToken<Payload extends JWTPayload>(
-      kind: TokenKind,
+    async decryptToken<Kind extends TokenKind>(
+      kind: Kind,
       token: string,
       now: Date,
-    ): Promise<Payload | null> {
+    ): Promise<TokenPayloadByKind[Kind] | null> {
       const prefix = tokenPrefixes[kind];
       if (!token.startsWith(prefix)) {
         return null;
       }
       try {
-        const { payload } = await jwtDecrypt<Payload>(
+        const { payload } = await jwtDecrypt(
           token.slice(prefix.length),
           keys[kind],
           { currentDate: now },
         );
-        return payload;
+        return payload as TokenPayloadByKind[Kind];
       } catch {
         return null;
       }

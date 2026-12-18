@@ -1,10 +1,10 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { HttpError } from "@wasp/lib-sdk-core";
-import type { ToolError } from "../types";
+import type { ToolError, ToolErrorCode } from "../types";
 
 export class McpToolError extends Error {
   constructor(
-    public readonly code: string,
+    public readonly code: ToolErrorCode,
     message: string,
     public readonly nextStep?: string,
   ) {
@@ -46,9 +46,7 @@ export function normalizeToolError(error: unknown): ToolError {
   }
   if (isClientHttpError(error)) {
     return {
-      code:
-        readStringField(error.data, "code") ??
-        getHttpErrorCode(error.statusCode),
+      code: getHttpErrorCode(error.statusCode),
       message: error.message,
       nextStep: readStringField(error.data, "nextStep"),
     };
@@ -79,8 +77,8 @@ function isClientHttpError(error: unknown): error is HttpErrorLike {
   );
 }
 
-function getHttpErrorCode(statusCode: number): string {
-  const codeByStatus: Record<number, string> = {
+function getHttpErrorCode(statusCode: number): ToolErrorCode {
+  const codeByStatus: Record<number, ToolErrorCode> = {
     400: "invalid_input",
     401: "unauthorized",
     403: "forbidden",

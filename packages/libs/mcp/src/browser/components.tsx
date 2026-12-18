@@ -14,7 +14,7 @@ import type {
   PendingActionSummary,
   ScopeOption,
 } from "../types";
-import type { McpHooks } from "./hooks";
+import type { McpHooks, SubmissionState } from "./hooks";
 import styles from "./McpComponents.module.css";
 
 export type McpCustomizationOptions = Pick<
@@ -66,7 +66,7 @@ export function createMcpComponents(
                 scopes={request.scopes}
                 selected={consent.selectedScopes}
                 onChange={consent.setSelectedScopes}
-                disabled={consent.isSubmitting}
+                disabled={consent.submission.status === "submitting"}
                 legend="Allow it to:"
               />
             )}
@@ -74,21 +74,21 @@ export function createMcpComponents(
               <ConfirmationToggle
                 checked={consent.requireConfirmation}
                 onChange={consent.setRequireConfirmation}
-                disabled={consent.isSubmitting}
+                disabled={consent.submission.status === "submitting"}
               />
             )}
             <p className={styles.muted}>
               Only allow agents you trust. You can change this or disconnect it
               at any time.
             </p>
-            {consent.submitError && (
+            {consent.submission.status === "error" && (
               <FormMessageError role="alert">
-                {consent.submitError.message}
+                {consent.submission.error.message}
               </FormMessageError>
             )}
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
-              disabled={consent.isSubmitting}
+              disabled={consent.submission.status === "submitting"}
               isApproveDisabled={
                 request.scopes.length > 0 && consent.selectedScopes.length === 0
               }
@@ -186,8 +186,7 @@ export function createMcpComponents(
         {(action) => (
           <ConfirmActionBody
             action={action}
-            isSubmitting={confirm.isSubmitting}
-            submitError={confirm.submitError}
+            submission={confirm.submission}
             onApprove={confirm.approve}
             onDeny={confirm.deny}
           />
@@ -265,14 +264,12 @@ function ConnectionItem({
 
 function ConfirmActionBody({
   action,
-  isSubmitting,
-  submitError,
+  submission,
   onApprove,
   onDeny,
 }: {
   action: PendingActionSummary;
-  isSubmitting: boolean;
-  submitError: Error | null;
+  submission: SubmissionState;
   onApprove: () => void;
   onDeny: () => void;
 }) {
@@ -304,15 +301,15 @@ function ConfirmActionBody({
           Nothing happens unless you approve. This request expires at{" "}
           {new Date(action.expiresAt).toLocaleTimeString()}.
         </p>
-        {submitError && (
+        {submission.status === "error" && (
           <FormMessageError role="alert">
-            {submitError.message}
+            {submission.error.message}
           </FormMessageError>
         )}
         <DecisionButtons
           classPrefix="wasp-mcp-confirm"
           approveLabel="Approve"
-          disabled={isSubmitting}
+          disabled={submission.status === "submitting"}
           onApprove={onApprove}
           onDeny={onDeny}
         />
@@ -334,23 +331,32 @@ function ConfirmActionBody({
   );
 }
 
-function formatOutcomeMessage(action: PendingActionSummary): {
+function formatOutcomeMessage(
+  action: Exclude<PendingActionSummary, { status: "pending" }>,
+): {
   title: string;
   text: string;
   isError: boolean;
 } {
   switch (action.status) {
     case "approved":
-      return action.outcome && !action.outcome.ok
+      if (action.outcome === null) {
+        return {
+          title: "Approved",
+          text: "Running or outcome unavailable. Check your app to confirm what happened.",
+          isError: false,
+        };
+      }
+      return action.outcome.ok
         ? {
-            title: "Approved, but it failed",
-            text: action.outcome.error.message,
-            isError: true,
-          }
-        : {
             title: "Approved",
             text: "Done. The agent will see the result.",
             isError: false,
+          }
+        : {
+            title: "Approved, but it failed",
+            text: action.outcome.error.message,
+            isError: true,
           };
     case "denied":
       return {
@@ -358,7 +364,7 @@ function formatOutcomeMessage(action: PendingActionSummary): {
         text: "Nothing was done. The agent will be told.",
         isError: false,
       };
-    default:
+    case "expired":
       return {
         title: "Expired",
         text: "This request expired, so nothing was done.",

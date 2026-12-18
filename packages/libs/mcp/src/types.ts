@@ -37,10 +37,17 @@ export type AuthorizeRequest = {
   } | null;
 };
 
+export type AuthorizeErrorCode =
+  | "invalid_request"
+  | "unsupported_response_type"
+  | "invalid_scope"
+  | "invalid_target"
+  | "access_denied";
+
 export type RedirectableAuthorizeError = {
   ok: false;
   redirectTo: string;
-  error: string;
+  error: AuthorizeErrorCode;
   errorDescription: string;
 };
 
@@ -61,15 +68,29 @@ export type ConnectionSummary = {
 
 export type PendingActionStatus = "pending" | "approved" | "denied" | "expired";
 
+export type ToolErrorCode =
+  | "invalid_input"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "rate_limited"
+  | "unknown_outcome"
+  | "internal"
+  | "error";
+
 export type ToolError = {
-  code: string;
+  code: ToolErrorCode;
   message: string;
   nextStep?: string;
 };
 
-export type PendingActionSummary = {
+export type PendingActionOutcome =
+  | { ok: true; result: JsonValue }
+  | { ok: false; error: ToolError };
+
+type PendingActionSummaryBase = {
   id: string;
-  status: PendingActionStatus;
   toolName: string;
   toolTitle: string;
   summary: { title: string; details?: string };
@@ -77,8 +98,12 @@ export type PendingActionSummary = {
   clientName: string;
   clientHost: string;
   expiresAt: string;
-  outcome:
-    | { ok: true; result: JsonValue }
-    | { ok: false; error: ToolError }
-    | null;
 };
+
+export type PendingActionSummary = PendingActionSummaryBase &
+  (
+    | { status: "pending" }
+    | { status: "approved"; outcome: PendingActionOutcome | null }
+    | { status: "denied" }
+    | { status: "expired" }
+  );

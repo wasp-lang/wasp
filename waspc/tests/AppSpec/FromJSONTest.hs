@@ -278,8 +278,7 @@ spec_AppSpecFromJSON = do
                                 Expose.output = Nothing,
                                 Expose.idempotent = Just True,
                                 Expose.openWorld = Nothing,
-                                Expose.destructive = Nothing,
-                                Expose.describe = Nothing
+                                Expose.destructive = Nothing
                               }
                       }
               }

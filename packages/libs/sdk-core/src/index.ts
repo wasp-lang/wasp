@@ -86,9 +86,11 @@ export { colorize } from "./utils/ansiColors.js";
 export { isNotNull } from "./utils/predicates.js";
 export { sleep } from "./utils/sleep.js";
 export {
+  type Branded,
   type Exact,
   type Expand,
   type IfAny,
+  type NonEmptyArray,
   type Tail,
   type _Awaited,
   type _Parameters,

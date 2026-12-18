@@ -92,7 +92,7 @@ toolData (operation, tool) =
       "idempotent" .= fromMaybe False (AS.Expose.idempotent tool),
       "openWorld" .= fromMaybe False (AS.Expose.openWorld tool),
       "destructive" .= AS.Expose.isDestructive tool,
-      "describe" .= schemaImport "Describe" (AS.Expose.describe tool)
+      "describe" .= schemaImport "Describe" (AS.Expose.getDescribe tool)
     ]
   where
     operationName = AS.Operation.getName operation
@@ -103,12 +103,11 @@ encodeJson :: (Aeson.ToJSON a) => a -> String
 encodeJson = TL.unpack . Aeson.Text.encodeToLazyText
 
 rateLimitToJson :: AS.Mcp.McpRateLimit -> Aeson.Value
-rateLimitToJson limit
-  | not (AS.Mcp.isEnabled limit) = Aeson.Bool False
-  | otherwise =
-      object $
-        ["maxRequests" .= maxRequestsValue | Just maxRequestsValue <- [AS.Mcp.maxRequests limit]]
-          ++ ["windowSeconds" .= windowSecondsValue | Just windowSecondsValue <- [AS.Mcp.windowSeconds limit]]
+rateLimitToJson AS.Mcp.RateLimitDisabled = Aeson.Bool False
+rateLimitToJson (AS.Mcp.RateLimitEnabled maxReqs windowSecs) =
+  object $
+    ["maxRequests" .= maxRequestsValue | Just maxRequestsValue <- [maxReqs]]
+      ++ ["windowSeconds" .= windowSecondsValue | Just windowSecondsValue <- [windowSecs]]
 
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]

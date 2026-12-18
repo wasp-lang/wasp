@@ -10,6 +10,7 @@ import {
   updateConnectionBodySchema,
 } from "./appEndpointSchemas";
 import type { ConfirmationAppActions } from "./confirmations";
+import { asActionId, asClientId, asUserId } from "./ids";
 import {
   approveAuthorization,
   denyAuthorization,
@@ -35,7 +36,7 @@ export function createAppRouter(
   const router = express.Router();
 
   router.post("/authorize/describe", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(authorizeQueryBodySchema, req.body);
     res.json(
       await describeAuthorizeRequest(
@@ -47,7 +48,7 @@ export function createAppRouter(
   });
 
   router.post("/authorize/approve", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(approveAuthorizationBodySchema, req.body);
     res.json(
       await approveAuthorization(runtime, userId, {
@@ -69,7 +70,7 @@ export function createAppRouter(
   });
 
   router.post("/connections/list", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     res.json({
       connections: await listConnections(runtime, userId),
       scopes: listScopeOptions(runtime),
@@ -77,34 +78,50 @@ export function createAppRouter(
   });
 
   router.post("/connections/update", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(updateConnectionBodySchema, req.body);
-    res.json(await updateConnection(runtime, userId, body));
+    res.json(
+      await updateConnection(runtime, userId, {
+        ...body,
+        clientId: asClientId(body.clientId),
+      }),
+    );
   });
 
   router.post("/connections/revoke", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(revokeConnectionBodySchema, req.body);
-    await revokeConnection(runtime, userId, body);
+    await revokeConnection(runtime, userId, {
+      clientId: asClientId(body.clientId),
+    });
     res.json({});
   });
 
   router.post("/actions/get", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(actionIdBodySchema, req.body);
-    res.json(await confirmations.getPendingAction(userId, body.actionId));
+    res.json(
+      await confirmations.getPendingAction(userId, asActionId(body.actionId)),
+    );
   });
 
   router.post("/actions/approve", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(actionIdBodySchema, req.body);
-    res.json(await confirmations.approvePendingAction(userId, body.actionId));
+    res.json(
+      await confirmations.approvePendingAction(
+        userId,
+        asActionId(body.actionId),
+      ),
+    );
   });
 
   router.post("/actions/deny", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(actionIdBodySchema, req.body);
-    res.json(await confirmations.denyPendingAction(userId, body.actionId));
+    res.json(
+      await confirmations.denyPendingAction(userId, asActionId(body.actionId)),
+    );
   });
 
   return router;
