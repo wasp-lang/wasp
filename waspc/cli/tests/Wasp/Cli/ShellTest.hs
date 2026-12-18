@@ -44,46 +44,45 @@ spec_writeLine = do
 spec_writingStyledText :: Spec
 spec_writingStyledText = do
   describe "writing a styled text" $ do
-    it "keeps the styles when the output is a terminal" $ do
-      id `shouldMakeItWrite` styledText
+    it "keeps the styles when the output is a terminal" $ withTerminalShell $ \shell ends -> do
+      writeLine shell Stdout styledText
+      ends.readWrittenLine `shouldReturn` Just styledText
 
-    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ do
-      withNonTerminalOutput `shouldMakeItWrite` plainText
+    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withTerminalShell $ \shell ends -> do
+      writeLine (withNonTerminalOutput shell) Stdout styledText
+      ends.readWrittenLine `shouldReturn` Just plainText
 
-    it "drops the styles when the terminal is dumb" $ do
-      (\shell -> shell {isTerminalDumb = True}) `shouldMakeItWrite` plainText
+    it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell ends -> do
+      writeLine shell {isTerminalDumb = True} Stdout styledText
+      ends.readWrittenLine `shouldReturn` Just plainText
 
-    it "drops the styles when colors are turned off" $ do
-      (\shell -> shell {isColorTurnedOff = True}) `shouldMakeItWrite` plainText
+    it "drops the styles when colors are turned off" $ withTerminalShell $ \shell ends -> do
+      writeLine shell {isColorTurnedOff = True} Stdout styledText
+      ends.readWrittenLine `shouldReturn` Just plainText
 
-    it "keeps the styles on CI" $ do
-      (\shell -> shell {isOnCi = True}) `shouldMakeItWrite` styledText
+    it "keeps the styles on CI" $ withTerminalShell $ \shell ends -> do
+      writeLine shell {isOnCi = True} Stdout styledText
+      ends.readWrittenLine `shouldReturn` Just styledText
   where
-    change `shouldMakeItWrite` expectedText =
-      withShellWhere change $ \shell ends -> do
-        writeLine shell Stdout styledText
-        ends.readWrittenLine `shouldReturn` Just expectedText
-
     styledText = "Run " ++ styleCode "wasp install"
     plainText = "Run wasp install"
 
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input and the output are terminals" $ do
-      id `shouldGiveATerminal` True
+    it "gives one when the input and the output are terminals" $ withTerminalShell $ \shell _ -> do
+      canGetInteractiveTerminal shell `shouldBe` True
 
-    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ do
-      withNonTerminalInput `shouldGiveATerminal` False
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
+      canGetInteractiveTerminal (withNonTerminalInput shell) `shouldBe` False
 
-    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ do
-      withNonTerminalOutput `shouldGiveATerminal` False
+    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
+      canGetInteractiveTerminal (withNonTerminalOutput shell) `shouldBe` False
 
-    it "gives none on CI" $ do
-      (\shell -> shell {isOnCi = True}) `shouldGiveATerminal` False
+    it "gives none on CI" $ withTerminalShell $ \shell _ -> do
+      canGetInteractiveTerminal shell {isOnCi = True} `shouldBe` False
   where
-    change `shouldGiveATerminal` expected =
-      withShellWhere change $ \shell _ -> isJust (getInteractiveTerminal shell Stdout) `shouldBe` expected
+    canGetInteractiveTerminal shell = isJust $ getInteractiveTerminal shell Stdout
 
 spec_displayLine :: Spec
 spec_displayLine = do
@@ -116,26 +115,23 @@ data ShellEnds = ShellEnds
     readWrittenLine :: IO (Maybe String)
   }
 
--- | Runs a test with a shell that takes itself to be in a normal terminal,
--- except for what the given function changes.
+-- | Runs a test with a shell that takes itself to be in a normal terminal.
 --
 -- The streams are really pipes. The shell only goes by what it is told here.
-withShellWhere :: (Shell -> Shell) -> (Shell -> ShellEnds -> IO a) -> IO a
-withShellWhere change test =
+withTerminalShell :: (Shell -> ShellEnds -> IO a) -> IO a
+withTerminalShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) -> do
       mapM_ (`hSetEncoding` utf8) [input, typedInput, writtenOutput, output]
       test
-        ( change
-            Shell
-              { input = Stream input (Just True),
-                output = Stream output (Just True),
-                errorOutput = Stream output (Just True),
-                isOnCi = False,
-                isTerminalDumb = False,
-                isColorTurnedOff = False
-              }
-        )
+        Shell
+          { input = Stream input (Just True),
+            output = Stream output (Just True),
+            errorOutput = Stream output (Just True),
+            isOnCi = False,
+            isTerminalDumb = False,
+            isColorTurnedOff = False
+          }
         ShellEnds
           { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
             endInput = hClose typedInput,
@@ -144,7 +140,7 @@ withShellWhere change test =
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellEnds -> Expectation) -> Expectation
 withInteractiveTerminal test =
-  withShellWhere id $ \shell ends ->
+  withTerminalShell $ \shell ends ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal ends
