@@ -153,16 +153,21 @@ withShell test =
 -- The shell only goes by what it is told here.
 withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
 withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals shell)
-
-withAllStreamsAsTerminals :: Shell -> Shell
-withAllStreamsAsTerminals shell =
-  shell
-    { input = asTerminal (input shell),
-      output = asTerminal (output shell),
-      errorOutput = asTerminal (errorOutput shell)
-    }
   where
+    withAllStreamsAsTerminals shell =
+      shell
+        { input = asTerminal (input shell),
+          output = asTerminal (output shell),
+          errorOutput = asTerminal (errorOutput shell)
+        }
+
     asTerminal stream = stream {isATerminal = Just True}
+
+withNonTerminalInput :: Shell -> Shell
+withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+
+withNonTerminalOutput :: Shell -> Shell
+withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
@@ -170,12 +175,6 @@ withInteractiveTerminal test =
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal user
-
-withNonTerminalInput :: Shell -> Shell
-withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
-
-withNonTerminalOutput :: Shell -> Shell
-withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
 
 -- | Reading waits until a line arrives, so a line that never comes (e.g.
 -- because the shell didn't flush it) would make a test wait forever. This
