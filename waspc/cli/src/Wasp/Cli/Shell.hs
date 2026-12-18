@@ -29,12 +29,12 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
+    output :: Output,
+    errorOutput :: Output,
     -- | Whether the input is a terminal, checked once when the shell is
     -- created. 'Nothing' means that the check failed. Whoever asks decides
     -- what that means for them.
-    isInputTerminal :: Maybe Bool,
-    output :: Output,
-    errorOutput :: Output
+    isInputTerminal :: Maybe Bool
   }
 
 -- | One of the two places a shell writes to.
@@ -58,7 +58,7 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   isInputTerminal <- checkIfTerminal inputHandle
   output <- makeOutput outputHandle
   errorOutput <- makeOutput errorOutputHandle
-  return Shell {input = inputHandle, isInputTerminal, output, errorOutput}
+  return Shell {input = inputHandle, output, errorOutput, isInputTerminal}
   where
     makeOutput :: Handle -> IO Output
     makeOutput handle = do
