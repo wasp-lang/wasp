@@ -29,14 +29,19 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
   { input :: Handle,
-    output :: Handle,
-    errorOutput :: Handle,
-    -- | Whether each of the three is a terminal, checked once when the shell
-    -- is created. 'Nothing' means that the check failed. Whoever asks decides
+    -- | Whether the input is a terminal, checked once when the shell is
+    -- created. 'Nothing' means that the check failed. Whoever asks decides
     -- what that means for them.
     isInputTerminal :: Maybe Bool,
-    isOutputTerminal :: Maybe Bool,
-    isErrorOutputTerminal :: Maybe Bool
+    output :: Output,
+    errorOutput :: Output
+  }
+
+-- | One of the two places a shell writes to.
+data Output = Output
+  { handle :: Handle,
+    -- | Checked once and with the same meaning as 'isInputTerminal'.
+    isATerminal :: Maybe Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -51,37 +56,33 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
   isInputTerminal <- checkIfTerminal inputHandle
-  isOutputTerminal <- checkIfTerminal outputHandle
-  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
-  return
-    Shell
-      { input = inputHandle,
-        output = outputHandle,
-        errorOutput = errorOutputHandle,
-        isInputTerminal,
-        isOutputTerminal,
-        isErrorOutputTerminal
-      }
+  output <- makeOutput outputHandle
+  errorOutput <- makeOutput errorOutputHandle
+  return Shell {input = inputHandle, isInputTerminal, output, errorOutput}
   where
+    makeOutput :: Handle -> IO Output
+    makeOutput handle = do
+      isATerminal <- checkIfTerminal handle
+      return Output {handle, isATerminal}
+
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
-writeLine shell outputStream = hPutStrLn $ getOutputHandle shell outputStream
+writeLine shell outputStream = hPutStrLn (getOutput shell outputStream).handle
 
 -- Explicit flush ensures prompt messages are printed immediately on all systems.
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
-    handle = getOutputHandle shell outputStream
+    handle = (getOutput shell outputStream).handle
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
-isTerminal shell Stdout = shell.isOutputTerminal
-isTerminal shell Stderr = shell.isErrorOutputTerminal
+isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
 
-getOutputHandle :: Shell -> OutputStream -> Handle
-getOutputHandle shell Stdout = shell.output
-getOutputHandle shell Stderr = shell.errorOutput
+getOutput :: Shell -> OutputStream -> Output
+getOutput shell Stdout = shell.output
+getOutput shell Stderr = shell.errorOutput
 
 -- | A shell with a person at it. We can show them something and ask them for
 -- an answer, on the output it was made for.
