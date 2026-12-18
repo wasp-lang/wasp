@@ -1,11 +1,12 @@
-module Wasp.Cli.Shell.Capabilities
+module Wasp.Cli.Shell.Surroundings
   ( Surroundings (..),
     isOutputWatched,
     canOutputShowStyles,
   )
 where
 
--- | What an output of Wasp ends up in. Everything its capabilities depend on.
+-- | What an output of Wasp ends up in. Everything that we decide about the
+-- output depends on this.
 data Surroundings = Surroundings
   { isOutputTerminal :: Bool,
     isOnCi :: Bool,

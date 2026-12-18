@@ -1,7 +1,7 @@
-module Wasp.Cli.Shell.CapabilitiesTest where
+module Wasp.Cli.Shell.SurroundingsTest where
 
 import Test.Hspec
-import Wasp.Cli.Shell.Capabilities (Surroundings (..), canOutputShowStyles, isOutputWatched)
+import Wasp.Cli.Shell.Surroundings (Surroundings (..), canOutputShowStyles, isOutputWatched)
 
 spec_isOutputWatched :: Spec
 spec_isOutputWatched = do

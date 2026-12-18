@@ -31,7 +31,7 @@ import Data.Text.IO qualified as T.IO
 import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Capabilities (Surroundings (..), canOutputShowStyles, isOutputWatched)
+import Wasp.Cli.Shell.Surroundings (Surroundings (..), canOutputShowStyles, isOutputWatched)
 import Wasp.Util (checkIfOnCi)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
