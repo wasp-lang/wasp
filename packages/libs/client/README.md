@@ -7,6 +7,8 @@ Entry points:
 - `@wasp/lib-client`
 - `@wasp/lib-client/node/vite`
 
+The main entry runs in the browser, and in Node.js while Wasp prerenders the client app, so guard any use of browser APIs (e.g. `window`).
+
 See the [Wasp libs conventions](../README.md) for development and packaging.
 
 Builds preserve individual modules and use `.mjs` / `.d.mts` extensions to identify ESM explicitly.
