@@ -19,7 +19,6 @@
     "declaration": true,
     "emitDeclarationOnly": true,
     "isolatedModules": true,
-    "allowJs": true,
     "jsx": "react-jsx"
   },
   "include": ["src", "tests"]
