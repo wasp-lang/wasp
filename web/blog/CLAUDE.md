@@ -86,6 +86,7 @@ Optional fields:
 ```yaml
 last_update:
   date: "YYYY-MM-DD"  # use when significantly updating an existing post
+can_be_featured: false # keeps the post out of the hero at the top of the list (e.g. incident reports); the hero shows the newest post without this flag
 ```
 
 ### Truncate Marker (Required)

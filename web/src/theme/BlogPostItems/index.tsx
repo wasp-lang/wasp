@@ -19,12 +19,18 @@ const LIST_PAGE_HEADINGS: Record<string, string | undefined> = {
 const getReadingTimeStatement = (readingTimeFloat: number | undefined) =>
   readingTimeFloat !== undefined && Math.ceil(readingTimeFloat) + " min read";
 
+const getFeaturedItem = (items) =>
+  items.find((item) => item.content.frontMatter.can_be_featured !== false) ??
+  items[0];
+
 export default function BlogPostItems({
   items,
   component: BlogPostItemComponent = BlogPostItem,
 }: Props): ReactNode {
   // TODO(matija): what if there are no items (blog posts)?
-  const featuredItem = items[0];
+  const featuredItem = getFeaturedItem(items);
+  const otherItems = items.filter((item) => item !== featuredItem);
+  const cardItems = [featuredItem, ...otherItems];
   const { pathname } = useLocation();
   const listHeading = LIST_PAGE_HEADINGS[pathname.replace(/\/$/, "")];
   const coverImgSrc =
@@ -33,17 +39,17 @@ export default function BlogPostItems({
   return (
     <>
       <section
-        className={`bg-yellow-500 py-20 pb-20 md:py-36`}
+        className={`bg-yellow-500 py-6 lg:block lg:py-36 ${listHeading ? "" : "hidden"}`}
         {...trackPlacementAttributes(Placement.PostList)}
       >
         <div className={`container mx-auto lg:px-8`}>
           {listHeading && (
-            <h1 className="mb-6 text-sm font-semibold uppercase tracking-wider text-neutral-800 md:px-8 lg:px-0">
+            <h1 className="mx-auto mb-0 max-w-2xl text-sm font-semibold uppercase tracking-wider text-neutral-800 lg:mb-6 lg:max-w-none">
               {listHeading}
             </h1>
           )}
           <article
-            className={`relative grid-cols-2 items-stretch gap-5 md:px-8 lg:grid lg:px-0`}
+            className={`relative hidden grid-cols-2 items-stretch gap-5 md:px-8 lg:grid lg:px-0`}
           >
             {/* Content - left col */}
             <div className="self-center lg:pr-16">
@@ -98,8 +104,8 @@ export default function BlogPostItems({
         className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-8"
         {...trackPlacementAttributes(Placement.PostList)}
       >
-        <div className="mb-8 grid grid-cols-1 gap-5 md:-mt-12 md:grid-cols-2 xl:grid-cols-3">
-          {items.slice(1).map((item) => {
+        <div className="mx-auto mb-8 mt-8 grid max-w-2xl grid-cols-1 gap-5 lg:-mt-12 lg:max-w-none lg:grid-cols-2 xl:grid-cols-3">
+          {cardItems.map((item) => {
             const BlogPostContent = item.content;
             const coverImgSrc =
               item.content.frontMatter.image || "/img/blog/default-cover.png";
@@ -107,14 +113,14 @@ export default function BlogPostItems({
             return (
               <article
                 key={item.content.metadata.permalink}
-                className={`relative flex flex-col rounded-2xl border border-neutral-200/20 bg-[--custom-blog-card-background-color] p-8 shadow-sm shadow-yellow-500/25 transition-all hover:shadow-lg hover:shadow-yellow-500/25`}
+                className={`relative flex flex-col rounded-2xl border border-neutral-200/20 bg-[--custom-blog-card-background-color] p-8 shadow-sm shadow-yellow-500/25 transition-all hover:shadow-lg hover:shadow-yellow-500/25 ${item === featuredItem ? "lg:hidden" : ""}`}
               >
                 {/* Image */}
                 <img
                   loading="lazy"
                   src={coverImgSrc}
                   alt=""
-                  className={`mb-6 h-64 rounded-xl object-cover md:-mx-6 md:-mt-6 md:max-w-none`}
+                  className={`mb-6 aspect-[auto_16/9] h-auto w-full rounded-xl object-cover lg:-mx-6 lg:-mt-6 lg:aspect-auto lg:h-64 lg:w-auto lg:max-w-none`}
                 />
 
                 {/* Written by + time to read */}
