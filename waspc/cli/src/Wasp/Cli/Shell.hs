@@ -28,11 +28,9 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import System.Environment (lookupEnv)
 import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
-import Wasp.Cli.Shell.Surroundings (Surroundings (..), canOutputShowStyles, isOutputWatched)
-import Wasp.Util (checkIfOnCi)
+import Wasp.Cli.Shell.Surroundings (canOutputShowStyles, getSurroundings, isOutputWatched)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle qualified as TextStyle
 
@@ -90,22 +88,6 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
 
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
-
--- | This is the only place that looks at where Wasp runs to decide how to talk
--- to the user.
-getSurroundings :: Maybe Bool -> IO Surroundings
-getSurroundings isOutputKnownAsTerminal = do
-  isOnCi <- checkIfOnCi
-  terminalType <- lookupEnv "TERM"
-  noColor <- lookupEnv "NO_COLOR"
-  return
-    Surroundings
-      { -- When the check failed, we don't count on there being a terminal.
-        isOutputTerminal = isOutputKnownAsTerminal == Just True,
-        isOnCi,
-        terminalType,
-        noColor
-      }
 
 writeLine :: Shell -> OutputStream -> String -> IO ()
 writeLine shell outputStream line = write shell outputStream . T.pack $ line <> "\n"
