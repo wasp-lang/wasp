@@ -485,37 +485,51 @@
     [
         [
             "file",
+            "sdk/wasp/client/vite/config.json"
+        ],
+        "fbb5c00c8d3eed75a6757c7a1fdd0ae7194d81ddcb2602f9e2f0943b321adf3b"
+    ],
+    [
+        [
+            "file",
+            "sdk/wasp/client/vite/generatedPluginConfig.ts"
+        ],
+        "99975b79713b99c9a814fd6cefef7a84887c32879706a2227ff4a72c221a0998"
+    ],
+    [
+        [
+            "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "88f006ed5f348b31c8ef454290a74be15b13be98899ef20eddbe6aa673b35f78"
+        "48887ee6043e9b645ee6a20c7562c88962b3e2bc47c6920709e3061ab0945afe"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/virtualUserModules.ts"
         ],
-        "004edfbc13d8a60497c2632392ff892a50805aab968b9ae061fe0026147fb738"
+        "3f8776bd0e1154024e7c437ed40ef97fd5f547623fe043f0a6a8373db7f68fcd"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/virtualWaspModules.ts"
         ],
-        "a4071aa8be1a9cca9cd3e736aafce5d494ad4e109ed659e9703d5871028f85a0"
+        "24455cb5df0aad4523a9526d1c322a02818df8943bee0d87909407b63aac3d54"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/wasp.ts"
         ],
-        "72b59c6303129dcd34228a7994a0e48fc334e00ca2b5e162f85ae210a156fb07"
+        "f4b52dc9211fd077c063fa87611b2ecba2c722eb5a4ded4a3ecc4073377908ef"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "54bc02f336b4da9297680884f1f75f8226a00507e9b4fb04d6afddbdbe2a9cc8"
+        "17b92dd9e6e003d5ff62b0b7a70a4d9c771dce858b4f454cc422b061e0d10c9e"
     ],
     [
         [
@@ -537,13 +551,6 @@
             "sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx"
         ],
         "5cb79570c9f97207991df3dcc9c73b49b308552dc0ed7dade2a8a95e058219d3"
-    ],
-    [
-        [
-            "file",
-            "sdk/wasp/client/vite/virtual-files/index.ts"
-        ],
-        "cbfc89b832b9393653f082e8a5d36fe4f24b127ccabb6d254f0e334d2f28382e"
     ],
     [
         [
