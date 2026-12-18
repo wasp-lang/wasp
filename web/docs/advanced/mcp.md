@@ -77,16 +77,18 @@ To build your own consent screen, use the `useMcpConsent` hook that `McpConsentF
 import { useMcpConsent } from "wasp/client/mcp";
 
 export function ConnectPage() {
-  const { request, isSubmitting, submitError, approve, deny } = useMcpConsent();
+  const { request, submission, approve, deny } = useMcpConsent();
 
   if (request.isLoading) return <p>Checking the request…</p>;
   if (request.isError) return <p>{request.error.message}</p>;
+
+  const isSubmitting = submission.status === "submitting";
 
   return (
     <div>
       <h2>Connect {request.data.clientName}?</h2>
       <p>{request.data.clientHost}</p>
-      {submitError && <p>{submitError.message}</p>}
+      {submission.status === "error" && <p>{submission.error.message}</p>}
       <button disabled={isSubmitting} onClick={deny}>
         Deny
       </button>
@@ -164,8 +166,7 @@ The `expose.mcp` options:
 | `output`            | no       | A zod schema that describes the result to the model.                                                                                                                                                                |
 | `name`              | no       | The tool's name. Defaults to the operation's name in snake_case: `getTasks` becomes `get_tasks`. Tool names are part of your contract with models, so renaming an operation renames its tool unless you set `name`. |
 | `title`             | no       | A human-readable name agents may show.                                                                                                                                                                              |
-| `scope`             | no       | The [scope](#scopes-what-users-allow) an agent needs to call the tool. Without it, every connection can.                                                                                                             |
-| `insufficientScope` | no       | Overrides `app.mcp.insufficientScope` for this tool: `"stepUp"` or `"hide"`. Only with `scope`.                                                                                                                     |
+| `scope`             | no       | The [scope](#scopes-what-users-allow) an agent needs to call the tool, or `{ name, insufficientScope }` to override `app.mcp.insufficientScope` (`"stepUp"` or `"hide"`). Without it, every connection can.          |
 | `idempotent`        | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
 | `openWorld`         | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
 

@@ -1,10 +1,11 @@
+import { stripTrailingSlash } from "@wasp/lib-sdk-core";
 import type { McpRuntimeBase } from "../runtime";
 
 // Per OAuth RFC 9728, expose protected resource metadata for bearer-token discovery.
 export function getProtectedResourceMetadata(runtime: McpRuntimeBase) {
   return {
     resource: runtime.urls.mcpResource,
-    authorization_servers: [runtime.urls.issuer],
+    authorization_servers: [stripTrailingSlash(runtime.urls.issuer.href)],
     scopes_supported: runtime.initialScopes,
     bearer_methods_supported: ["header"],
     resource_name: `${runtime.title ?? runtime.name} MCP server`,
@@ -14,7 +15,7 @@ export function getProtectedResourceMetadata(runtime: McpRuntimeBase) {
 // Per OAuth RFC 8414, expose authorization server metadata for MCP clients.
 export function getAuthorizationServerMetadata(runtime: McpRuntimeBase) {
   return {
-    issuer: runtime.urls.issuer,
+    issuer: stripTrailingSlash(runtime.urls.issuer.href),
     authorization_endpoint: runtime.urls.authorizationEndpoint,
     token_endpoint: runtime.urls.tokenEndpoint,
     revocation_endpoint: runtime.urls.revocationEndpoint,

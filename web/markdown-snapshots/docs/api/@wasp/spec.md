@@ -2342,118 +2342,6 @@ Enables username and password auth.
 
 ---
 
-### Mcp {#mcp-2}
-
-**`Experimental`**
-
-Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
-
-#### Example
-
-```ts
-import { app, page, route } from "@wasp/spec"
-import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
-
-export default app({
-  // ...
-  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
-  mcp: {
-    instructions:
-      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
-    consentRoute: "McpConsentRoute",
-  },
-  spec: [
-    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
-  ],
-})
-```
-
-#### Properties
-
-##### consentRoute
-
-> **consentRoute**: `string`
-
-**`Experimental`**
-
-Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
-
-##### enableWhoamiTool?
-
-> `optional` **enableWhoamiTool?**: `boolean`
-
-**`Experimental`**
-
-Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
-
-###### Default
-
-```ts
-true
-```
-
-##### initialScopes?
-
-> `optional` **initialScopes?**: `string`\[]
-
-**`Experimental`**
-
-The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it.
-
-###### Default
-
-```ts
-all declared scopes
-```
-
-##### instructions
-
-> **instructions**: `string`
-
-**`Experimental`**
-
-Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
-
-##### insufficientScope?
-
-> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
-
-**`Experimental`**
-
-What agents see of tools whose scope they were not granted.
-
-- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
-- `"hide"`: the tool is not listed for that agent at all.
-
-A tool can override it with [McpTool.insufficientScope](#insufficientscope-1).
-
-###### Default
-
-```ts
-"stepUp"
-```
-
-##### scopes?
-
-> `optional` **scopes?**: `Record`<`string`, [`McpScope`](#mcpscope)>
-
-**`Experimental`**
-
-Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by agents that were granted it (see [Mcp.insufficientScope](#insufficientscope)). Tools without a scope are available to every connection.
-
-Scopes only apply to MCP agents: your web app's calls keep the user's full access.
-
-###### Example
-
-```ts
-scopes: {
-  "tasks:read": { label: "View your tasks" },
-  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
-}
-```
-
----
-
 ### McpScope
 
 **`Experimental`**
@@ -2526,14 +2414,6 @@ false
 
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
-##### insufficientScope?
-
-> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope-1)
-
-**`Experimental`**
-
-Overrides [Mcp.insufficientScope](#insufficientscope) for this tool.
-
 ##### name? {#name-3}
 
 > `optional` **name?**: `string`
@@ -2570,11 +2450,11 @@ A Zod schema describing the tool's result. Used in `tools/list` and to validate 
 
 ##### scope?
 
-> `optional` **scope?**: `string`
+> `optional` **scope?**: `string` | { `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `name`: `string`; }
 
 **`Experimental`**
 
-The scope (declared in [Mcp.scopes](#scopes)) an agent needs to call this tool. What agents without it see depends on [Mcp.insufficientScope](#insufficientscope). Omit it for tools every connection can call.
+The scope (declared in `app.mcp.scopes`) an agent needs to call this tool. Pass a string for the default `app.mcp.insufficientScope` behavior, or `{ name, insufficientScope }` to override it for this tool. Omit it for tools every connection can call.
 
 ##### title? {#title-1}
 
@@ -3031,13 +2911,89 @@ Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQ
 
 ---
 
-### McpInsufficientScope {#mcpinsufficientscope-1}
+### Mcp {#mcp-2}
+
+> **Mcp** = [`McpBase`](#mcpbase) & [`McpScopesConfig`](#mcpscopesconfig)
+
+**`Experimental`**
+
+Configuration for exposing the app's operations as an MCP server.
+
+---
+
+### McpInsufficientScope
 
 > **McpInsufficientScope** = `"stepUp"` | `"hide"`
 
 **`Experimental`**
 
-What agents see of a tool whose scope they were not granted. See [Mcp.insufficientScope](#insufficientscope).
+What agents see of a tool whose scope they were not granted. See Mcp.insufficientScope.
+
+---
+
+### McpScopesConfig
+
+> **McpScopesConfig** = { `initialScopes?`: `never`; `insufficientScope?`: `never`; `scopes?`: `undefined`; } | { `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
+
+Scope configuration on [Mcp](#mcp-2). `initialScopes` and `insufficientScope` can only be set when `scopes` is declared.
+
+#### Union Members
+
+##### Type Literal
+
+{ `initialScopes?`: `never`; `insufficientScope?`: `never`; `scopes?`: `undefined`; }
+
+---
+
+##### Type Literal
+
+{ `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
+
+###### initialScopes?
+
+> `optional` **initialScopes?**: `string`\[]
+
+The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it.
+
+###### Default
+
+```ts
+all declared scopes
+```
+
+###### insufficientScope?
+
+> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope)
+
+What agents see of tools whose scope they were not granted.
+
+- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
+- `"hide"`: the tool is not listed for that agent at all.
+
+A tool can override it with `scope: { name, insufficientScope }`.
+
+###### Default
+
+```ts
+"stepUp"
+```
+
+###### scopes
+
+> **scopes**: `Record`<`string`, [`McpScope`](#mcpscope)>
+
+Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by agents that were granted it. Tools without a scope are available to every connection.
+
+Scopes only apply to MCP agents: your web app's calls keep the user's full access.
+
+###### Example
+
+```ts
+scopes: {
+  "tasks:read": { label: "View your tasks" },
+  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+}
+```
 
 ---
 
@@ -3227,6 +3183,66 @@ export const userSignupFields = defineUserSignupFields({
 ###### Inherited from
 
 [`BaseAuthMethodConfig`](#baseauthmethodconfig).[`userSignupFields`](#usersignupfields)
+
+---
+
+### McpBase
+
+**`Experimental`**
+
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
+
+#### Example
+
+```ts
+import { app, page, route } from "@wasp/spec"
+import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+
+export default app({
+  // ...
+  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+  mcp: {
+    instructions:
+      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+    consentRoute: "McpConsentRoute",
+  },
+  spec: [
+    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+  ],
+})
+```
+
+#### Properties
+
+##### consentRoute
+
+> **consentRoute**: `string`
+
+**`Experimental`**
+
+Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
+
+##### enableWhoamiTool?
+
+> `optional` **enableWhoamiTool?**: `boolean`
+
+**`Experimental`**
+
+Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
+
+###### Default
+
+```ts
+true
+```
+
+##### instructions
+
+> **instructions**: `string`
+
+**`Experimental`**
+
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ---
 

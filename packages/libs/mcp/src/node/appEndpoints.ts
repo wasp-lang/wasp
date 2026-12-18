@@ -6,6 +6,7 @@ import {
   approveAuthorizationBodySchema,
   authorizeQueryBodySchema,
 } from "./appEndpointSchemas";
+import { asUserId } from "./ids";
 import {
   approveAuthorization,
   denyAuthorization,
@@ -24,7 +25,7 @@ export function createAppRouter(
   const router = express.Router();
 
   router.post("/authorize/describe", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(authorizeQueryBodySchema, req.body);
     res.json(
       await describeAuthorizeRequest(
@@ -36,7 +37,7 @@ export function createAppRouter(
   });
 
   router.post("/authorize/approve", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(approveAuthorizationBodySchema, req.body);
     res.json(
       await approveAuthorization(runtime, userId, {

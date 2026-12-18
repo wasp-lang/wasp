@@ -141,18 +141,18 @@ export function mapMcpTool(
     name,
     title,
     scope,
-    insufficientScope,
     description,
     input,
     output,
     idempotent,
     openWorld,
   } = tool;
+  const resolvedScope = typeof scope === "string" ? { name: scope } : scope;
   return {
     name,
     title,
-    scope,
-    insufficientScope,
+    scope: resolvedScope?.name,
+    insufficientScope: resolvedScope?.insufficientScope,
     description,
     input: ctx.parseRefObject(input),
     output: output && ctx.parseRefObject(output),

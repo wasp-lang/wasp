@@ -1,5 +1,4 @@
 import type { McpPrincipal } from "./config";
-import type { AccessTokenPayload } from "./oauth/token";
 import type { McpRuntimeBase } from "./runtime";
 import type { ConnectionRecord } from "./store";
 
@@ -11,7 +10,7 @@ export async function getPrincipalFromBearerToken(
   if (!rawToken) {
     return null;
   }
-  const token = await runtime.cipher.decryptToken<AccessTokenPayload>(
+  const token = await runtime.cipher.decryptToken(
     "access",
     rawToken,
     runtime.now(),

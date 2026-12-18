@@ -60,19 +60,19 @@ export function createMcpComponents(
                 scopes={request.scopes}
                 selected={consent.selectedScopes}
                 onChange={consent.setSelectedScopes}
-                disabled={consent.isSubmitting}
+                disabled={consent.submission.status === "submitting"}
                 legend="Allow it to:"
               />
             )}
             <p className={styles.muted}>Only allow agents you trust.</p>
-            {consent.submitError && (
+            {consent.submission.status === "error" && (
               <FormMessageError role="alert">
-                {consent.submitError.message}
+                {consent.submission.error.message}
               </FormMessageError>
             )}
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
-              disabled={consent.isSubmitting}
+              disabled={consent.submission.status === "submitting"}
               isApproveDisabled={
                 request.scopes.length > 0 && consent.selectedScopes.length === 0
               }
