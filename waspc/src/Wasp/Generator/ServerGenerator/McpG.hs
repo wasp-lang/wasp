@@ -107,8 +107,8 @@ rateLimitToJson limit
   | not (AS.Mcp.isEnabled limit) = Aeson.Bool False
   | otherwise =
       object $
-        ["windowMs" .= windowMs | Just windowMs <- [AS.Mcp.windowMs limit]]
-          ++ ["max" .= maxRequests | Just maxRequests <- [AS.Mcp.max limit]]
+        ["maxRequests" .= maxRequestsValue | Just maxRequestsValue <- [AS.Mcp.maxRequests limit]]
+          ++ ["windowSeconds" .= windowSecondsValue | Just windowSecondsValue <- [AS.Mcp.windowSeconds limit]]
 
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]

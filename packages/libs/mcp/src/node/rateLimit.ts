@@ -1,9 +1,9 @@
 import { RateLimiterMemory, RateLimiterRes } from "rate-limiter-flexible";
-import { MINUTE_MS, SECOND_MS } from "./time";
+import { SECOND_MS } from "./time";
 
 export type McpRateLimit = {
-  windowMs?: number;
-  max?: number;
+  maxRequests?: number;
+  windowSeconds?: number;
 };
 
 export type RateLimitConsumeResult =
@@ -15,12 +15,12 @@ export type RateLimiter = {
 };
 
 export function createRateLimiter({
-  windowMs = MINUTE_MS,
-  max = 120,
+  maxRequests = 120,
+  windowSeconds = 60,
 }: McpRateLimit = {}): RateLimiter {
   const limiter = new RateLimiterMemory({
-    points: max,
-    duration: windowMs / SECOND_MS,
+    points: maxRequests,
+    duration: windowSeconds,
   });
 
   return {

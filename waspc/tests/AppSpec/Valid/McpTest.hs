@@ -123,8 +123,8 @@ spec_McpValidation = do
       `shouldBe` []
 
   it "checks the rate limit" $ do
-    validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.McpRateLimit True (Just 60000) (Just 0))}}
-      `shouldHaveErrorContaining` "app.mcp.rateLimit.max must be a positive whole number."
+    validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.McpRateLimit True (Just 0) (Just 60))}}
+      `shouldHaveErrorContaining` "app.mcp.rateLimit.maxRequests must be a positive whole number."
 
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
