@@ -76,12 +76,22 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
 
+    // The swag survey. Shows on the docs only (see `src/theme/AnnouncementBar`),
+    // and its classes are styled in `custom.css`.
     announcementBar: {
-      id: "wasp-100-typescript",
-      content:
-        '<a href="/blog/2026/06/15/wasp-typescript-spec" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 12px;"><span style="font-weight: 400; text-transform: uppercase; letter-spacing: 0.1em;">Wasp is now 100% TypeScript</span><span style="display: inline-flex; align-items: center; border: 2px solid #111; background: #F5C842; color: #111; padding: 2px 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; font-size: 10px;">Meet TS Spec →</span></a>',
-      backgroundColor: "#3178C6",
-      textColor: "#FAFAFA",
+      id: "swag-survey",
+      content: [
+        '<a class="swag-bar-link" href="https://e44cy1h4s0q.typeform.com/to/EPJCwsMi" target="_blank" rel="noopener noreferrer">',
+        "<span>",
+        "<b>Have a Wasp app in production?</b>",
+        '<span class="announcement-bar-hide-mobile"> We\'ll send you some swag.</span>',
+        "</span>",
+        '<span class="swag-bar-cta">Claim it →</span>',
+        "</a>",
+      ].join(""),
+      // Set in `custom.css`, so that they can change in dark mode.
+      backgroundColor: "var(--wasp-swag-bar-bg)",
+      textColor: "var(--wasp-swag-bar-fg)",
       isCloseable: false,
     },
 
