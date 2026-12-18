@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
 import { fetchJsonGuarded } from "../src/node/oauth/ssrf";
+import { closeHttpServer } from "./helpers";
 
 describe("fetchJsonGuarded", () => {
   it("refuses loopback addresses", async () => {
@@ -43,14 +44,6 @@ async function withLocalJsonServer<Result>(
   try {
     return await run(localUrl);
   } finally {
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve();
-        }
-      });
-    });
+    await closeHttpServer(server);
   }
 }

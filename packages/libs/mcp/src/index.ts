@@ -5,6 +5,7 @@ export {
   toggleScope,
   type ScopeDefinition,
   type ScopeDefinitions,
+  type ScopeOption,
 } from "./scopes";
 
 export type {
@@ -15,15 +16,17 @@ export type {
 export type {
   AuthorizeDescribeResult,
   AuthorizeErrorCode,
-  AuthorizeParams,
+  AuthorizeRedirect,
   AuthorizeRequest,
-  ConnectionSummary,
+  RedirectableAuthorizeError,
+} from "./authorize";
+export type { ConnectionSummary } from "./connections";
+export type {
+  ActionDescription,
   JsonValue,
   PendingActionOutcome,
   PendingActionStatus,
   PendingActionSummary,
-  RedirectableAuthorizeError,
-  ScopeOption,
-  ToolError,
-  ToolErrorCode,
-} from "./types";
+  PendingActionSummaryBase,
+} from "./pendingActions";
+export type { ToolError, ToolErrorCode } from "./toolErrors";

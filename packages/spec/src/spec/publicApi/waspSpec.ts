@@ -89,31 +89,6 @@ export interface App {
   spec: Spec;
 }
 
-/**
- * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
- * server agents use to connect to a user's account.
- *
- * @experimental
- *
- * @example
- * ```ts
- * import { app, page, route } from "@wasp/spec"
- * import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
- *
- * export default app({
- *   // ...
- *   auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
- *   mcp: {
- *     instructions:
- *       "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
- *     consentRoute: "McpConsentRoute",
- *   },
- *   spec: [
- *     route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
- *   ],
- * })
- * ```
- */
 interface McpBase {
   /**
    * Given to agents when they connect. Describe what the app is, how its tools
@@ -139,7 +114,7 @@ interface McpBase {
    *
    * @default true
    */
-  enableWhoamiTool?: boolean;
+  whoamiTool?: boolean;
   /**
    * Limits each connection's requests so one runaway agent can't overload the
    * app. Each server instance counts in its own memory. Set to `false` to turn
@@ -201,9 +176,29 @@ export type McpScopesConfig =
     };
 
 /**
- * Configuration for exposing the app's operations as an MCP server.
+ * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
+ * server agents use to connect to a user's account.
  *
  * @experimental
+ *
+ * @example
+ * ```ts
+ * import { app, page, route } from "@wasp/spec"
+ * import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+ *
+ * export default app({
+ *   // ...
+ *   auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+ *   mcp: {
+ *     instructions:
+ *       "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+ *     consentRoute: "McpConsentRoute",
+ *   },
+ *   spec: [
+ *     route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+ *   ],
+ * })
+ * ```
  */
 export type Mcp = McpBase & McpScopesConfig;
 
@@ -1316,7 +1311,7 @@ export interface Query extends BaseSpecElement<"query"> {
   auth?: boolean;
   /**
    * Where the Query is available: the client (default) and, with
-   * {@link Expose.mcp}, MCP clients.
+   * {@link Expose.mcp}, MCP agents.
    */
   expose?: Expose<QueryMcpTool>;
 }
@@ -1354,7 +1349,7 @@ export interface Action extends BaseSpecElement<"action"> {
   auth?: boolean;
   /**
    * Where the Action is available: the client (default) and, with
-   * {@link Expose.mcp}, MCP clients.
+   * {@link Expose.mcp}, MCP agents.
    */
   expose?: Expose<ActionMcpTool>;
 }

@@ -2,21 +2,22 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineMcpTool } from "../src/node";
 import type { ConfirmationEnvelope } from "../src/node/confirmations";
-import { FRONTEND_URL, withTestApp } from "./helpers";
+import {
+  createTestClock,
+  createTokenRequest,
+  FRONTEND_URL,
+  withTestApp,
+} from "./helpers";
 import { createMemoryStore } from "./memoryStore";
-
-function readStructuredContent(result: { structuredContent?: unknown }) {
-  return result.structuredContent as ConfirmationEnvelope;
-}
 
 describe("approval", () => {
   it("stores an error outcome when the result can't be saved, so the client hears back", async () => {
     await withTestApp(
       async (app) => {
         const { callTool } = await app.connectAs("u1");
-        const { actionId } = readStructuredContent(await callTool("wipe"));
+        const { actionId } = await requestConfirmation(callTool, "wipe");
         const summary = await app.callAs("u1")("actions/approve", {
-          actionId: actionId!,
+          actionId,
         });
         expect(summary).toMatchObject({
           status: "approved",
@@ -68,16 +69,9 @@ describe("the confirm link", () => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
 
-      const first = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
-      expect(first).toMatchObject({
-        status: "confirmation_required",
-        actionId: expect.any(String),
+      const first = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
       });
-      if (first.status !== "confirmation_required") {
-        throw new Error("Expected confirmation_required");
-      }
       expect(first.confirmUrl).toBe(
         `${FRONTEND_URL}/mcp/confirm?action=${first.actionId}`,
       );
@@ -112,10 +106,9 @@ describe("the confirm link", () => {
         result: { id: "n1" },
         actionId: first.actionId,
       });
-      const third = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
-      expect(third.status).toBe("confirmation_required");
+      const third = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
       expect(third.actionId).not.toBe(first.actionId);
     });
   });
@@ -124,12 +117,12 @@ describe("the confirm link", () => {
     await withTestApp(async (app) => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
-      const first = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
-      const second = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
+      const first = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
+      const second = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
       expect(second.actionId).toBe(first.actionId);
     });
   });
@@ -159,10 +152,10 @@ describe("the confirm link", () => {
     await withTestApp(async (app) => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
-      const { actionId } = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
-      await app.callAs("u1")("actions/deny", { actionId: actionId! });
+      const { actionId } = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
+      await app.callAs("u1")("actions/deny", { actionId });
       expect(
         readStructuredContent(await callTool("delete_note", { id: "n1" })),
       ).toMatchObject({
@@ -176,11 +169,11 @@ describe("the confirm link", () => {
   it("reports the tool's error if it fails after approval", async () => {
     await withTestApp(async (app) => {
       const { callTool } = await app.connectAs("u1");
-      const { actionId } = readStructuredContent(
-        await callTool("delete_note", { id: "missing" }),
-      );
+      const { actionId } = await requestConfirmation(callTool, "delete_note", {
+        id: "missing",
+      });
       const summary = await app.callAs("u1")("actions/approve", {
-        actionId: actionId!,
+        actionId,
       });
       expect(summary).toMatchObject({
         status: "approved",
@@ -204,18 +197,18 @@ describe("the confirm link", () => {
     await withTestApp(async (app) => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
-      const { actionId } = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
+      const { actionId } = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
       await expect(
-        app.callAs("u2")("actions/get", { actionId: actionId! }),
+        app.callAs("u2")("actions/get", { actionId }),
       ).rejects.toThrow(/isn't valid for your account/);
       await expect(
-        app.callAs("u2")("actions/approve", { actionId: actionId! }),
+        app.callAs("u2")("actions/approve", { actionId }),
       ).rejects.toThrow(/isn't valid for your account/);
-      await app.callAs("u1")("actions/approve", { actionId: actionId! });
+      await app.callAs("u1")("actions/approve", { actionId });
       await expect(
-        app.callAs("u1")("actions/approve", { actionId: actionId! }),
+        app.callAs("u1")("actions/approve", { actionId }),
       ).rejects.toThrow(/approved and can't be approved/);
     });
   });
@@ -224,15 +217,15 @@ describe("the confirm link", () => {
     await withTestApp(async (app) => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
-      const { actionId } = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
+      const { actionId } = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
       const [connection] = await app.listConnections("u1");
       await app.callAs("u1")("connections/revoke", {
         clientId: connection!.clientId,
       });
       const summary = await app.callAs("u1")("actions/approve", {
-        actionId: actionId!,
+        actionId,
       });
       expect(summary).toMatchObject({
         status: "approved",
@@ -251,10 +244,10 @@ describe("races and failures", () => {
     await withTestApp(async (app) => {
       app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
       const { callTool } = await app.connectAs("u1");
-      const { actionId } = readStructuredContent(
-        await callTool("delete_note", { id: "n1" }),
-      );
-      await app.callAs("u1")("actions/approve", { actionId: actionId! });
+      const { actionId } = await requestConfirmation(callTool, "delete_note", {
+        id: "n1",
+      });
+      await app.callAs("u1")("actions/approve", { actionId });
       const statuses = (
         await Promise.all([
           callTool("delete_note", { id: "n1" }),
@@ -266,44 +259,43 @@ describe("races and failures", () => {
   });
 
   it("can't approve an action that expired, even one already loaded", async () => {
-    let now = new Date("2026-11-12T10:00:00Z");
-    const store = createMemoryStore();
+    const clock = createTestClock("2026-11-12T10:00:00Z");
     await withTestApp(
       async (app) => {
         app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
         const { callTool } = await app.connectAs("u1");
-        const { actionId } = readStructuredContent(
-          await callTool("delete_note", { id: "n1" }),
+        const { actionId } = await requestConfirmation(
+          callTool,
+          "delete_note",
+          { id: "n1" },
         );
-        now = new Date("2026-11-12T10:16:00Z");
-        expect(
-          await store.pendingActions.decidePendingAction(
-            actionId!,
-            "approved",
-            now,
-          ),
-        ).toEqual({ status: "conflict" });
+        clock.advanceTo("2026-11-12T10:16:00Z");
+        await expect(
+          app.callAs("u1")("actions/approve", { actionId }),
+        ).rejects.toThrow(/expired/);
         expect(app.notes).toHaveLength(1);
       },
-      { store },
-      { now: () => now },
+      {},
+      { now: clock.now },
     );
   });
 
   it("tells the agent the outcome is unknown when the server stopped mid-run", async () => {
-    let now = new Date("2026-11-12T10:00:00Z");
+    const clock = createTestClock("2026-11-12T10:00:00Z");
     const store = createMemoryStore();
     await withTestApp(
       async (app) => {
         app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
         const { callTool } = await app.connectAs("u1");
-        const { actionId } = readStructuredContent(
-          await callTool("delete_note", { id: "n1" }),
+        const { actionId } = await requestConfirmation(
+          callTool,
+          "delete_note",
+          { id: "n1" },
         );
         await store.pendingActions.decidePendingAction(
-          actionId!,
+          actionId,
           "approved",
-          now,
+          clock.now(),
         );
 
         expect(
@@ -312,42 +304,43 @@ describe("races and failures", () => {
           status: "confirmation_required",
           actionId,
         });
-        now = new Date("2026-11-12T10:06:00Z");
+        clock.advanceTo("2026-11-12T10:06:00Z");
         const stuck = await callTool("delete_note", { id: "n1" });
         expect(stuck.isError).toBe(true);
         expect(JSON.stringify(stuck.content)).toContain("unknown_outcome");
-        const next = readStructuredContent(
-          await callTool("delete_note", { id: "n1" }),
-        );
+        const next = await requestConfirmation(callTool, "delete_note", {
+          id: "n1",
+        });
         expect(next.actionId).not.toBe(actionId);
       },
       { store },
-      { now: () => now },
+      { now: clock.now },
     );
   });
 
   it("makes a new request for the same call long after an uncollected approval", async () => {
-    let now = new Date("2026-11-12T10:00:00Z");
+    const clock = createTestClock("2026-11-12T10:00:00Z");
     await withTestApp(
       async (app) => {
         app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
         const { access_token, refresh_token } = await app.authorize("u1");
         const connection = await app.connect(access_token);
-        const { actionId } = readStructuredContent(
-          await connection.callTool("delete_note", { id: "n1" }),
+        const { actionId } = await requestConfirmation(
+          connection.callTool,
+          "delete_note",
+          { id: "n1" },
         );
-        await app.callAs("u1")("actions/approve", { actionId: actionId! });
+        await app.callAs("u1")("actions/approve", { actionId });
 
-        now = new Date("2026-11-12T11:01:00Z");
+        clock.advanceTo("2026-11-12T11:01:00Z");
         const refreshed = (await (
-          await app.send("/mcp/oauth/token", {
-            method: "POST",
-            headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({
+          await app.send(
+            "/mcp/oauth/token",
+            createTokenRequest({
               grant_type: "refresh_token",
               refresh_token,
             }),
-          })
+          )
         ).json()) as { access_token: string };
         const later = await app.connect(refreshed.access_token);
         expect(
@@ -357,7 +350,7 @@ describe("races and failures", () => {
         ).toMatchObject({ status: "confirmation_required" });
       },
       {},
-      { now: () => now },
+      { now: clock.now },
     );
   });
 
@@ -366,10 +359,10 @@ describe("races and failures", () => {
     await withTestApp(
       async (app) => {
         const { callTool } = await app.connectAs("u1");
-        const { actionId } = readStructuredContent(
-          await callTool("shout", { text: "hi" }),
-        );
-        await app.callAs("u1")("actions/approve", { actionId: actionId! });
+        const { actionId } = await requestConfirmation(callTool, "shout", {
+          text: "hi",
+        });
+        await app.callAs("u1")("actions/approve", { actionId });
         expect(operation).toHaveBeenCalledTimes(1);
         expect(operation).toHaveBeenCalledWith(
           { text: "hi!" },
@@ -395,7 +388,7 @@ describe("races and failures", () => {
 
 describe("cleanup", () => {
   it("drops actions a day after they expire, when any connection makes a new one", async () => {
-    let now = new Date("2026-11-12T10:00:00Z");
+    const clock = createTestClock("2026-11-12T10:00:00Z");
     const store = createMemoryStore();
     await withTestApp(
       async (app) => {
@@ -407,18 +400,38 @@ describe("cleanup", () => {
         await callTool("delete_note", { id: "n1" });
         expect(store.records.pendingActions.size).toBe(1);
 
-        now = new Date("2026-11-13T12:00:00Z");
+        clock.advanceTo("2026-11-13T12:00:00Z");
         const later = await app.connectAs("u1");
         await later.callTool("delete_note", { id: "n2" });
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        expect(
-          [...store.records.pendingActions.values()].map(
-            (action) => action.args,
-          ),
-        ).toEqual([{ id: "n2" }]);
+        await vi.waitFor(() => {
+          expect(
+            [...store.records.pendingActions.values()].map(
+              (action) => action.args,
+            ),
+          ).toEqual([{ id: "n2" }]);
+        });
       },
       { store },
-      { now: () => now },
+      { now: clock.now },
     );
   });
 });
+
+function readStructuredContent(result: { structuredContent?: unknown }) {
+  return result.structuredContent as ConfirmationEnvelope;
+}
+
+async function requestConfirmation(
+  callTool: (
+    name: string,
+    args?: Record<string, unknown>,
+  ) => Promise<{ structuredContent?: unknown }>,
+  name: string,
+  args?: Record<string, unknown>,
+) {
+  const result = readStructuredContent(await callTool(name, args));
+  if (result.status !== "confirmation_required") {
+    throw new Error(`Expected confirmation_required, got ${result.status}`);
+  }
+  return result;
+}

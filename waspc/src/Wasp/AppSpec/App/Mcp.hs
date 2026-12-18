@@ -6,7 +6,7 @@ module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
     McpScope (..),
     McpRateLimit (..),
-    InsufficientScope (..),
+    McpInsufficientScope (..),
     isWhoamiToolEnabled,
     getScopes,
     connectionEntityName,
@@ -29,10 +29,10 @@ data Mcp = Mcp
   { instructions :: String,
     consentRoute :: Ref Route,
     confirmRoute :: Maybe (Ref Route),
-    enableWhoamiTool :: Maybe Bool,
+    whoamiTool :: Maybe Bool,
     scopes :: Maybe [McpScope],
     initialScopes :: Maybe [String],
-    insufficientScope :: Maybe InsufficientScope,
+    insufficientScope :: Maybe McpInsufficientScope,
     rateLimit :: Maybe McpRateLimit
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
@@ -55,25 +55,25 @@ instance FromJSON McpRateLimit where
 
 instance ToJSON McpRateLimit where
   toJSON RateLimitDisabled = object ["kind" .= ("disabled" :: T.Text)]
-  toJSON (RateLimitEnabled maxReqs windowSecs) =
+  toJSON (RateLimitEnabled maxRequests windowSeconds) =
     object
       [ "kind" .= ("enabled" :: T.Text),
-        "maxRequests" .= maxReqs,
-        "windowSeconds" .= windowSecs
+        "maxRequests" .= maxRequests,
+        "windowSeconds" .= windowSeconds
       ]
 
-data InsufficientScope
+data McpInsufficientScope
   = StepUp
   | Hide
   deriving (Show, Eq, Data, Generic)
 
-instance FromJSON InsufficientScope where
-  parseJSON = withText "InsufficientScope" $ \case
+instance FromJSON McpInsufficientScope where
+  parseJSON = withText "McpInsufficientScope" $ \case
     "stepUp" -> pure StepUp
     "hide" -> pure Hide
     other -> fail $ "Unknown insufficientScope: " ++ show other
 
-instance ToJSON InsufficientScope where
+instance ToJSON McpInsufficientScope where
   toJSON StepUp = Aeson.String "stepUp"
   toJSON Hide = Aeson.String "hide"
 
@@ -86,7 +86,7 @@ data McpScope = McpScope
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
 isWhoamiToolEnabled :: Mcp -> Bool
-isWhoamiToolEnabled mcp = fromMaybe True mcp.enableWhoamiTool
+isWhoamiToolEnabled mcp = fromMaybe True mcp.whoamiTool
 
 getScopes :: Mcp -> [McpScope]
 getScopes mcp = fromMaybe [] mcp.scopes

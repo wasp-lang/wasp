@@ -1,6 +1,64 @@
-import type { ToolError } from "../types";
+import type {
+  ActionDescription,
+  PendingActionOutcome,
+} from "../pendingActions";
 
-type ConnectionBase = {
+export type McpStore = {
+  connections: ConnectionStore;
+  pendingActions: PendingActionStore;
+};
+
+export interface ConnectionStore {
+  getConnection(id: string): Promise<ConnectionRecord | null>;
+  findActiveConnection(
+    userId: string,
+    clientId: string,
+  ): Promise<ActiveConnectionRecord | null>;
+  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
+  createConnection(
+    record: NewConnectionRecord,
+  ): Promise<CreateConnectionResult>;
+  updateConnection(id: string, patch: ConnectionPatch): Promise<void>;
+  advanceGeneration(
+    id: string,
+    expectedGeneration: number,
+  ): Promise<AdvanceGenerationResult>;
+  revokeConnection(id: string, now: Date): Promise<void>;
+}
+
+export interface PendingActionStore {
+  createPendingAction(
+    record: NewPendingActionRecord,
+  ): Promise<PendingActionRecord>;
+  getPendingAction(id: string): Promise<PendingActionRecord | null>;
+  findOpenPendingAction(
+    connectionId: string,
+    toolName: string,
+    argsHash: string,
+    now: Date,
+    approvedAfter: Date,
+  ): Promise<PendingActionRecord | null>;
+  markPendingActionReported(
+    id: string,
+    now: Date,
+  ): Promise<MarkPendingActionReportedResult>;
+  countUndecidedPendingActions(
+    connectionId: string,
+    now: Date,
+  ): Promise<number>;
+  decidePendingAction(
+    id: string,
+    decision: "approved" | "denied",
+    now: Date,
+  ): Promise<DecidePendingActionResult>;
+  setPendingActionOutcome(
+    id: string,
+    outcome: PendingActionOutcome,
+  ): Promise<void>;
+  deleteExpiredPendingActions(before: Date): Promise<void>;
+}
+
+export type ConnectionBase = {
   id: string;
   userId: string;
   clientId: string;
@@ -23,9 +81,21 @@ export type RevokedConnectionRecord = ConnectionBase & {
 
 export type ConnectionRecord = ActiveConnectionRecord | RevokedConnectionRecord;
 
-export type ActionOutcome =
-  | { ok: true; result: unknown }
-  | { ok: false; error: ToolError };
+export type NewConnectionRecord = Omit<
+  ConnectionBase,
+  "lastUsedAt" | "refreshGeneration"
+>;
+
+export type ConnectionPatch = Partial<
+  Pick<
+    ConnectionBase,
+    | "clientName"
+    | "scopes"
+    | "requestedScopes"
+    | "requireConfirmation"
+    | "lastUsedAt"
+  >
+>;
 
 export type PendingActionRecord = {
   id: string;
@@ -33,15 +103,21 @@ export type PendingActionRecord = {
   connectionId: string;
   toolName: string;
   args: unknown;
-  argsKey: string;
-  summary: { title: string; details?: string };
-  outcome: ActionOutcome | null;
+  argsHash: string;
+  summary: ActionDescription;
+  outcome: PendingActionOutcome | null;
   expiresAt: Date;
   approvedAt: Date | null;
   deniedAt: Date | null;
   reportedAt: Date | null;
   createdAt: Date;
 };
+
+export type NewPendingActionRecord = Omit<
+  PendingActionRecord,
+  "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt"
+>;
+
 export type CreateConnectionResult =
   | { status: "created"; connection: ActiveConnectionRecord }
   | { status: "already_exists" };
@@ -57,70 +133,3 @@ export type MarkPendingActionReportedResult =
 export type DecidePendingActionResult =
   | { status: "decided" }
   | { status: "conflict" };
-
-export interface ConnectionStore {
-  getConnection(id: string): Promise<ConnectionRecord | null>;
-  findActiveConnection(
-    userId: string,
-    clientId: string,
-  ): Promise<ActiveConnectionRecord | null>;
-  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
-  createConnection(
-    record: Omit<ConnectionBase, "lastUsedAt" | "refreshGeneration">,
-  ): Promise<CreateConnectionResult>;
-  updateConnection(
-    id: string,
-    patch: Partial<
-      Pick<
-        ConnectionBase,
-        | "clientName"
-        | "scopes"
-        | "requestedScopes"
-        | "requireConfirmation"
-        | "lastUsedAt"
-      >
-    >,
-  ): Promise<void>;
-  advanceGeneration(
-    id: string,
-    expectedGeneration: number,
-  ): Promise<AdvanceGenerationResult>;
-  revokeConnection(id: string, now: Date): Promise<void>;
-}
-
-export interface PendingActionStore {
-  createPendingAction(
-    record: Omit<
-      PendingActionRecord,
-      "id" | "outcome" | "approvedAt" | "deniedAt" | "reportedAt"
-    >,
-  ): Promise<PendingActionRecord>;
-  getPendingAction(id: string): Promise<PendingActionRecord | null>;
-  findOpenPendingAction(
-    connectionId: string,
-    toolName: string,
-    argsKey: string,
-    now: Date,
-    approvedAfter: Date,
-  ): Promise<PendingActionRecord | null>;
-  markPendingActionReported(
-    id: string,
-    now: Date,
-  ): Promise<MarkPendingActionReportedResult>;
-  countUndecidedPendingActions(
-    connectionId: string,
-    now: Date,
-  ): Promise<number>;
-  decidePendingAction(
-    id: string,
-    decision: "approved" | "denied",
-    now: Date,
-  ): Promise<DecidePendingActionResult>;
-  setPendingActionOutcome(id: string, outcome: ActionOutcome): Promise<void>;
-  deleteExpiredPendingActions(before: Date): Promise<void>;
-}
-
-export type McpStore = {
-  connections: ConnectionStore;
-  pendingActions: PendingActionStore;
-};

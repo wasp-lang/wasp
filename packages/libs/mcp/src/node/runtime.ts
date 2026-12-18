@@ -7,23 +7,16 @@ import type {
   McpServerConfig,
   McpServerTestHooks,
 } from "./config";
-import { createTokenCipher, type TokenCipher } from "./crypto";
 import type { ClientMetadata } from "./oauth/cimd";
+import { OAUTH_PATHS } from "./oauth/routes";
+import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
 import type { McpRateLimit } from "./rateLimit";
 import type { ConnectionStore, PendingActionStore } from "./store";
 import { DAY_MS } from "./time";
 import { createTtlCache, type TtlCache } from "./ttlCache";
 
-export const OAUTH_PATHS = {
-  token: "/mcp/oauth/token",
-  revoke: "/mcp/oauth/revoke",
-  protectedResource: "/.well-known/oauth-protected-resource",
-  authorizationServer: "/.well-known/oauth-authorization-server",
-} as const;
-
 export type McpRuntimeBase = {
-  name: string;
-  title?: string;
+  appLabel: string;
   allowLoopbackClients: boolean;
   scopes: ScopeDefinitions;
   initialScopes: string[];
@@ -34,9 +27,10 @@ export type McpRuntimeBase = {
   cipher: TokenCipher;
   clientMetadataCache: TtlCache<string, ClientMetadata>;
   now: () => Date;
-  fetchClientMetadata?: (url: URL) => Promise<unknown>;
+  fetchClientMetadata?: McpServerTestHooks["fetchClientMetadata"];
   urls: {
     issuer: URL;
+    issuerUrl: string;
     frontendUrl: string;
     mcpPath: string;
     mcpResource: string;
@@ -48,15 +42,15 @@ export type McpRuntimeBase = {
   };
 };
 
-export type Runtime<User = unknown> = McpRuntimeBase & {
+export type McpRuntime<User = unknown> = McpRuntimeBase & {
   config: McpServerConfig<User>;
   tools: Map<string, AnyMcpTool<User>>;
 };
 
-export function createRuntime<User>(
+export function createMcpRuntime<User>(
   config: McpServerConfig<User>,
   testHooks: McpServerTestHooks = {},
-): Runtime<User> {
+): McpRuntime<User> {
   const tools = new Map<string, AnyMcpTool<User>>();
   for (const tool of config.tools) {
     assertJsonSchemas(tool);
@@ -80,8 +74,7 @@ export function createRuntime<User>(
   const now = testHooks.now ?? (() => new Date());
 
   return {
-    name: config.name,
-    title: config.title,
+    appLabel: config.title ?? config.name,
     allowLoopbackClients: config.allowLoopbackClients ?? false,
     scopes: config.scopes,
     initialScopes: expandScopes(
@@ -89,7 +82,7 @@ export function createRuntime<User>(
       config.initialScopes ?? Object.keys(config.scopes),
     ),
     insufficientScope: config.insufficientScope ?? "stepUp",
-    rateLimit: config.rateLimit === false ? null : (config.rateLimit ?? {}),
+    rateLimit: normalizeRateLimit(config.rateLimit),
     config,
     connections: config.store.connections,
     pendingActions: config.store.pendingActions,
@@ -104,6 +97,7 @@ export function createRuntime<User>(
     fetchClientMetadata: testHooks.fetchClientMetadata,
     urls: {
       issuer,
+      issuerUrl: serverUrl,
       frontendUrl,
       mcpPath,
       mcpResource: `${serverUrl}${mcpPath}`,
@@ -119,6 +113,12 @@ export function createRuntime<User>(
       },
     },
   };
+}
+
+function normalizeRateLimit(
+  rateLimit: McpRateLimit | false | undefined,
+): McpRateLimit | null {
+  return rateLimit === false ? null : (rateLimit ?? {});
 }
 
 function assertJsonSchemas<User>(tool: AnyMcpTool<User>): void {
