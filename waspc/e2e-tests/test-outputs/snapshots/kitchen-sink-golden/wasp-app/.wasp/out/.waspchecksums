@@ -485,30 +485,30 @@
     [
         [
             "file",
-            "sdk/wasp/client/vite/config.json"
+            "sdk/wasp/client/vite/clientApp.json"
         ],
-        "fbb5c00c8d3eed75a6757c7a1fdd0ae7194d81ddcb2602f9e2f0943b321adf3b"
+        "d5d767f0a551a18d01b99d2637352f3cca6b5fbcf05b8c83c66c1febb30fd104"
     ],
     [
         [
             "file",
-            "sdk/wasp/client/vite/generatedPluginConfig.ts"
+            "sdk/wasp/client/vite/clientApp.ts"
         ],
-        "99975b79713b99c9a814fd6cefef7a84887c32879706a2227ff4a72c221a0998"
+        "cd604d39fd85dee8871242a9a3399ad5d5af9c51dddadfcc274005e3910ddc9f"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "48887ee6043e9b645ee6a20c7562c88962b3e2bc47c6920709e3061ab0945afe"
+        "103c7f1a2f59affbad0bb80d41b8bfeb4ca76d18802d5dab971b870962297709"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/virtualUserModules.ts"
         ],
-        "3f8776bd0e1154024e7c437ed40ef97fd5f547623fe043f0a6a8373db7f68fcd"
+        "0e2f1bbdfc5e8a674c311ce62eaa5245b0948707929f6e39836971d97c7f535b"
     ],
     [
         [
@@ -522,14 +522,14 @@
             "file",
             "sdk/wasp/client/vite/plugins/wasp.ts"
         ],
-        "f4b52dc9211fd077c063fa87611b2ecba2c722eb5a4ded4a3ecc4073377908ef"
+        "63e15d51d20df8ef83025de0c9450b7aa192709afd3de628b8b6277cc1c354b6"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/plugins/waspConfig.ts"
         ],
-        "17b92dd9e6e003d5ff62b0b7a70a4d9c771dce858b4f454cc422b061e0d10c9e"
+        "d6521c7cca9e16a7bb2a48c873595f7c76797be85cd9d724919a0b32a3d88ffd"
     ],
     [
         [

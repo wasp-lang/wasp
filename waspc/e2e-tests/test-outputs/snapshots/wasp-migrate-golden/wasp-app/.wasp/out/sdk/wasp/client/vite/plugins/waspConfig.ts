@@ -1,5 +1,5 @@
 import type { PluginOption } from "vite";
-import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
+import type { ClientApp } from "../clientApp.js";
 
 // Vite merges `userConfig` and our `waspConfig` returned from the plugin.
 // In that merge, primitive values from waspConfig take precedence, and
@@ -14,10 +14,8 @@ import type { GeneratedPluginConfig } from "../generatedPluginConfig.js";
 //  - Additive (arrays): we only return Wasp's entries; Vite's merge
 //    appends them to whatever the user already has.
 
-export function waspConfig(
-  generatedPluginConfig: GeneratedPluginConfig,
-): PluginOption {
-  const forcedOptions = getForcedOptions(generatedPluginConfig);
+export function waspConfig(clientApp: ClientApp): PluginOption {
+  const forcedOptions = getForcedOptions(clientApp);
 
   return {
     name: "wasp:config",
@@ -29,7 +27,7 @@ export function waspConfig(
       return {
         base: forcedOptions["base"],
         optimizeDeps: {
-          exclude: [...generatedPluginConfig.depsExcludedFromOptimization],
+          exclude: [...clientApp.depsExcludedFromOptimization],
         },
         server: {
           port: forcedOptions["server.port"],
@@ -62,18 +60,18 @@ export function waspConfig(
   };
 }
 
-function getForcedOptions(generatedPluginConfig: GeneratedPluginConfig) {
+function getForcedOptions(clientApp: ClientApp) {
   return {
-    base: generatedPluginConfig.baseDir,
+    base: clientApp.baseDir,
     envPrefix: "REACT_APP_",
-    "build.outDir": generatedPluginConfig.clientBuildDir,
-    // Heads up! The env referred to by `clientPortEnvVarName` is empty during
+    "build.outDir": clientApp.buildDir,
+    // Heads up! The env referred to by `portEnvVarName` is empty during
     // `build`, so it's not persisted in the final output.
-    "server.port": envVarAsNumber(generatedPluginConfig.clientPortEnvVarName),
+    "server.port": envVarAsNumber(clientApp.portEnvVarName),
     "server.strictPort": true,
     // `vite preview` falls back to `server` for most options, but not for `port`
     // (it has its own default), so we have to set it separately.
-    "preview.port": envVarAsNumber(generatedPluginConfig.clientPortEnvVarName),
+    "preview.port": envVarAsNumber(clientApp.portEnvVarName),
   } as const;
 }
 
