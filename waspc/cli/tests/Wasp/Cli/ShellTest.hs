@@ -10,26 +10,26 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
-  it "writes the text as a line" $ withTerminalShell $ \shell user -> do
+  it "writes the text as a line" $ withShell $ \shell user -> do
     writeLine shell Stdout "Hello"
     user.readWrittenLine Stdout `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the output's buffering setting" $ withTerminalShell $ \shell user -> do
+  it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell user -> do
     writeLine shell Stdout "First"
     user.readWrittenLine Stdout `shouldReturn` Just "First"
     writeLine shell Stdout "Second"
     user.readWrittenLine Stdout `shouldReturn` Just "Second"
 
-  it "writes only to the stream it was given" $ withTerminalShell $ \shell user -> do
+  it "writes only to the stream it was given" $ withShell $ \shell user -> do
     writeLine shell Stderr "Hello"
     user.readWrittenLine Stdout `shouldReturn` Nothing
     user.readWrittenLine Stderr `shouldReturn` Just "Hello"
 
-  it "writes a character that can't be encoded as a replacement character" $ withTerminalShell $ \shell user -> do
+  it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell user -> do
     writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
     user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
 
-  it "writes nothing when building the text fails partway" $ withTerminalShell $ \shell user -> do
+  it "writes nothing when building the text fails partway" $ withShell $ \shell user -> do
     writeLine shell Stdout ("Written before the failure" ++ error "Failed to build the text")
       `shouldThrow` errorCall "Failed to build the text"
     writeLine shell Stdout "Written after the failure"
@@ -47,10 +47,10 @@ spec_writeLine = do
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
+    it "gives one when the input is a terminal" $ withShell $ \shell _ -> do
       getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
 
-    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
@@ -86,8 +86,8 @@ data ShellUser = ShellUser
 -- | Runs a test with a shell that takes all its streams to be terminals.
 --
 -- The streams are really pipes. The shell only goes by what it is told here.
-withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
-withTerminalShell test =
+withShell :: (Shell -> ShellUser -> IO a) -> IO a
+withShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) ->
       withPipe $ \(writtenErrorOutput, errorOutput) -> do
@@ -117,7 +117,7 @@ withTerminalShell test =
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
-  withTerminalShell $ \shell user ->
+  withShell $ \shell user ->
     case getInteractiveTerminal shell Stdout of
       Nothing -> expectationFailure "Expected to get an interactive terminal"
       Just terminal -> test terminal user
