@@ -60,10 +60,28 @@ describe("autoCliCodePlugin", () => {
     ).rejects.toThrow("Found unexpected language: bash.");
   });
 
-  it("rejects other meta next to the auto-cli flag", async () => {
+  it("passes the title on to the component", async () => {
+    expect(
+      await transform(
+        shellCodeBlock('title="redeploy.sh" auto-cli', "wasp build"),
+      ),
+    ).toEqual({
+      type: "mdxJsxFlowElement",
+      name: "WaspCommandBlock",
+      attributes: [
+        { type: "mdxJsxAttribute", name: "code", value: "wasp build" },
+        { type: "mdxJsxAttribute", name: "title", value: "redeploy.sh" },
+      ],
+      children: [],
+    });
+  });
+
+  it("rejects meta other than the title next to the auto-cli flag", async () => {
     await expect(
-      transform(shellCodeBlock('auto-cli title="Terminal"', "wasp dev")),
-    ).rejects.toThrow("An `auto-cli` code block can't have other meta");
+      transform(shellCodeBlock("auto-cli showLineNumbers {1}", "wasp dev")),
+    ).rejects.toThrow(
+      "An `auto-cli` code block can only have a `title` as other meta, found: showLineNumbers, {1}",
+    );
   });
 });
 
