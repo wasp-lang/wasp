@@ -91,7 +91,7 @@ toolData (operation, tool) =
       "idempotent" .= fromMaybe False (AS.Expose.idempotent tool),
       "openWorld" .= fromMaybe False (AS.Expose.openWorld tool),
       "destructive" .= AS.Expose.isDestructive tool,
-      "describe" .= schemaImport "Describe" (AS.Expose.describe tool)
+      "describe" .= schemaImport "Describe" (AS.Expose.getDescribe tool)
     ]
   where
     operationName = AS.Operation.getName operation

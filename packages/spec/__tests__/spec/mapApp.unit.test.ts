@@ -1034,7 +1034,6 @@ describe("mapMcpTool", () => {
       idempotent: undefined,
       openWorld: undefined,
       destructive: undefined,
-      describe: undefined,
     } satisfies AppSpec.McpTool);
   });
 
@@ -1052,18 +1051,19 @@ describe("mapMcpTool", () => {
       output: mapRefObjectForMockProjectDir(tool.output),
       idempotent: true,
       openWorld: false,
-      destructive: true,
-      describe: mapRefObjectForMockProjectDir(
-        (tool.destructive as { describe: WaspSpec.McpTool["input"] }).describe,
-      ),
+      destructive: {
+        describe: mapRefObjectForMockProjectDir(
+          (tool.destructive as { describe: WaspSpec.McpTool["input"] })
+            .describe,
+        ),
+      },
     } satisfies AppSpec.McpTool);
   });
 
   test("maps destructive: true without a describe function", () => {
     const tool = { ...Fixtures.getMcpToolConfig("minimal"), destructive: true };
     const mapped = SpecElementMapper.mapMcpTool(tool, makeMapperContext());
-    expect(mapped.destructive).toBe(true);
-    expect(mapped.describe).toBeUndefined();
+    expect(mapped.destructive).toStrictEqual({ describe: undefined });
   });
 });
 

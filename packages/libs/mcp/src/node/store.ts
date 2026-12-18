@@ -1,4 +1,6 @@
-export type ConnectionRecord = {
+import type { ToolError } from "../types";
+
+type ConnectionBase = {
   id: string;
   userId: string;
   clientId: string;
@@ -9,8 +11,21 @@ export type ConnectionRecord = {
   refreshGeneration: number;
   createdAt: Date;
   lastUsedAt: Date | null;
-  revokedAt: Date | null;
 };
+
+export type ActiveConnectionRecord = ConnectionBase & {
+  revokedAt: null;
+};
+
+export type RevokedConnectionRecord = ConnectionBase & {
+  revokedAt: Date;
+};
+
+export type ConnectionRecord = ActiveConnectionRecord | RevokedConnectionRecord;
+
+export type ActionOutcome =
+  | { ok: true; result: unknown }
+  | { ok: false; error: ToolError };
 
 export type PendingActionRecord = {
   id: string;
@@ -20,16 +35,15 @@ export type PendingActionRecord = {
   args: unknown;
   argsKey: string;
   summary: { title: string; details?: string };
-  outcome: unknown;
+  outcome: ActionOutcome | null;
   expiresAt: Date;
   approvedAt: Date | null;
   deniedAt: Date | null;
   reportedAt: Date | null;
   createdAt: Date;
 };
-
 export type CreateConnectionResult =
-  | { status: "created"; connection: ConnectionRecord }
+  | { status: "created"; connection: ActiveConnectionRecord }
   | { status: "already_exists" };
 
 export type AdvanceGenerationResult =
@@ -49,19 +63,16 @@ export interface ConnectionStore {
   findActiveConnection(
     userId: string,
     clientId: string,
-  ): Promise<ConnectionRecord | null>;
-  listActiveConnections(userId: string): Promise<ConnectionRecord[]>;
+  ): Promise<ActiveConnectionRecord | null>;
+  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
   createConnection(
-    record: Omit<
-      ConnectionRecord,
-      "lastUsedAt" | "revokedAt" | "refreshGeneration"
-    >,
+    record: Omit<ConnectionBase, "lastUsedAt" | "refreshGeneration">,
   ): Promise<CreateConnectionResult>;
   updateConnection(
     id: string,
     patch: Partial<
       Pick<
-        ConnectionRecord,
+        ConnectionBase,
         | "clientName"
         | "scopes"
         | "requestedScopes"
@@ -105,7 +116,7 @@ export interface PendingActionStore {
     decision: "approved" | "denied",
     now: Date,
   ): Promise<DecidePendingActionResult>;
-  setPendingActionOutcome(id: string, outcome: unknown): Promise<void>;
+  setPendingActionOutcome(id: string, outcome: ActionOutcome): Promise<void>;
   deleteExpiredPendingActions(before: Date): Promise<void>;
 }
 

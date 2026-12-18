@@ -17,14 +17,18 @@ export type McpHooksOptions = {
   callEndpoint: McpAppCall;
 };
 
+export type SubmissionState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "error"; error: Error };
+
 export type McpConsent = {
   request: UseQueryResult<AuthorizeRequest, Error>;
   selectedScopes: string[];
   setSelectedScopes: (scopes: string[]) => void;
   requireConfirmation: boolean;
   setRequireConfirmation: (requireConfirmation: boolean) => void;
-  isSubmitting: boolean;
-  submitError: Error | null;
+  submission: SubmissionState;
   approve: () => Promise<void>;
   deny: () => Promise<void>;
 };
@@ -48,8 +52,7 @@ export type McpConnectionsState = {
 
 export type McpConfirmActionState = {
   action: UseQueryResult<PendingActionSummary, Error>;
-  isSubmitting: boolean;
-  submitError: Error | null;
+  submission: SubmissionState;
   approve: () => Promise<void>;
   deny: () => Promise<void>;
 };
@@ -124,14 +127,19 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       }
     }
 
+    const submission: SubmissionState = decisionMutation.isLoading
+      ? { status: "submitting" }
+      : decisionMutation.error
+        ? { status: "error", error: decisionMutation.error }
+        : { status: "idle" };
+
     return {
       request,
       selectedScopes,
       setSelectedScopes,
       requireConfirmation,
       setRequireConfirmation,
-      isSubmitting: decisionMutation.isLoading,
-      submitError: decisionMutation.error ?? null,
+      submission,
       approve: async () => {
         if (isShownLongEnough()) {
           await decide("approve");
@@ -239,7 +247,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
   function useMcpConfirmAction(): McpConfirmActionState {
     const queryClient = useQueryClient();
     const actionId = React.useMemo(
-      () => new URLSearchParams(window.location.search).get("action") ?? "",
+      () => new URLSearchParams(window.location.search).get("action"),
       [],
     );
     const queryKey = ["wasp-mcp", "actions", "get", actionId] as const;
@@ -251,6 +259,9 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       queryFn: async () => {
         if (isInIframe()) {
           throw new Error(IFRAME_ERROR_MESSAGE);
+        }
+        if (!actionId) {
+          throw new Error("This approval link is missing an action ID.");
         }
         return callEndpoint("actions/get", { actionId });
       },
@@ -266,6 +277,9 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       mutationFn: async (decision) => {
         if (isInIframe()) {
           throw new Error(IFRAME_ERROR_MESSAGE);
+        }
+        if (!actionId) {
+          throw new Error("This approval link is missing an action ID.");
         }
         return callEndpoint(
           decision === "approve" ? "actions/approve" : "actions/deny",
@@ -285,10 +299,15 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       }
     }
 
+    const submission: SubmissionState = decisionMutation.isLoading
+      ? { status: "submitting" }
+      : decisionMutation.error
+        ? { status: "error", error: decisionMutation.error }
+        : { status: "idle" };
+
     return {
       action,
-      isSubmitting: decisionMutation.isLoading,
-      submitError: decisionMutation.error ?? null,
+      submission,
       approve: async () => {
         if (isShownLongEnough()) {
           await decide("approve");

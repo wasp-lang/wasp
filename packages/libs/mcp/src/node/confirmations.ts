@@ -1,23 +1,33 @@
 import { HttpError } from "@wasp/lib-sdk-core";
 import type {
   JsonValue,
-  PendingActionStatus,
+  PendingActionOutcome,
   PendingActionSummary,
   ToolError,
 } from "../types";
 import { createPrincipalFromConnection } from "./authenticate";
 import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "./config";
-import { hashSha256Hex, serializeCanonicalJson } from "./crypto";
+import { serializeCanonicalJson } from "./crypto";
 import { normalizeToolError } from "./errors";
+import {
+  asConnectionId,
+  hashArgs,
+  type ActionId,
+  type ArgsHash,
+  type ConnectionId,
+  type UserId,
+} from "./ids";
 import { extractClientHost } from "./oauth/connections";
 import type { Runtime } from "./runtime";
-import type { PendingActionRecord } from "./store";
+import type { ActionOutcome, PendingActionRecord } from "./store";
 import { DAY_MS, HOUR_MS, MINUTE_MS } from "./time";
 import { createOperationContext, hasScope, runTool } from "./tools";
 
-type ActionOutcome =
-  | { ok: true; result: unknown }
-  | { ok: false; error: ToolError };
+type PendingActionState =
+  | { status: "pending" }
+  | { status: "approved"; approvedAt: Date; outcome: ActionOutcome | null }
+  | { status: "denied"; deniedAt: Date }
+  | { status: "expired" };
 
 export type ConfirmationEnvelope =
   | {
@@ -82,26 +92,29 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
       };
     }
 
-    const argsKey = hashSha256Hex(argsJson);
+    const argsKey = hashArgs(argsJson);
     const now = runtime.now();
     let existing = await findOpenAction(
-      principal.connectionId,
+      asConnectionId(principal.connectionId),
       tool.name,
       argsKey,
       now,
     );
 
-    if (existing && isSettledAction(existing, now)) {
-      const reportResult =
-        await runtime.pendingActions.markPendingActionReported(
-          existing.id,
-          now,
-        );
-      if (reportResult.status === "reported") {
-        return createSettledEnvelope(existing, now);
+    if (existing) {
+      const state = toPendingActionState(existing, now);
+      if (isSettledState(state, now)) {
+        const reportResult =
+          await runtime.pendingActions.markPendingActionReported(
+            existing.id,
+            now,
+          );
+        if (reportResult.status === "reported") {
+          return createSettledEnvelope(existing.id, state);
+        }
+        // Another concurrent check-back reported it first, so treat this call as a new request.
+        existing = null;
       }
-      // Another concurrent check-back reported it first, so treat this call as a new request.
-      existing = null;
     }
 
     if (!existing) {
@@ -135,23 +148,23 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
   }
 
   async function getPendingAction(
-    userId: string,
-    actionId: string,
+    userId: UserId,
+    actionId: ActionId,
   ): Promise<PendingActionSummary> {
     return toPendingActionSummary(await findActionForUser(userId, actionId));
   }
 
   async function approvePendingAction(
-    userId: string,
-    actionId: string,
+    userId: UserId,
+    actionId: ActionId,
   ): Promise<PendingActionSummary> {
     const action = await findActionForUser(userId, actionId);
     const now = runtime.now();
-    const status = getPendingActionStatus(action, now);
-    if (status !== "pending") {
+    const state = toPendingActionState(action, now);
+    if (state.status !== "pending") {
       throw new HttpError(
         409,
-        `This request is ${status} and can't be approved.`,
+        `This request is ${state.status} and can't be approved.`,
       );
     }
 
@@ -178,16 +191,16 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
   }
 
   async function denyPendingAction(
-    userId: string,
-    actionId: string,
+    userId: UserId,
+    actionId: ActionId,
   ): Promise<PendingActionSummary> {
     const action = await findActionForUser(userId, actionId);
     const now = runtime.now();
-    const status = getPendingActionStatus(action, now);
-    if (status !== "pending") {
+    const state = toPendingActionState(action, now);
+    if (state.status !== "pending") {
       throw new HttpError(
         409,
-        `This request is ${status} and can't be denied.`,
+        `This request is ${state.status} and can't be denied.`,
       );
     }
 
@@ -206,7 +219,7 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
   async function createActionRecord(
     tool: AnyMcpTool<User>,
     args: Record<string, unknown>,
-    argsKey: string,
+    argsKey: ArgsHash,
     principal: McpPrincipal,
   ): Promise<PendingActionRecord> {
     const pendingActionTtlMs = 15 * MINUTE_MS;
@@ -257,9 +270,9 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
   }
 
   function findOpenAction(
-    connectionId: string,
+    connectionId: ConnectionId,
     toolName: string,
-    argsKey: string,
+    argsKey: ArgsHash,
     now: Date,
   ): Promise<PendingActionRecord | null> {
     // How long an approved action's outcome waits for the agent to check back before a repeat call starts a new request.
@@ -275,8 +288,8 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
   }
 
   async function findActionForUser(
-    userId: string,
-    actionId: string,
+    userId: UserId,
+    actionId: ActionId,
   ): Promise<PendingActionRecord> {
     const action = await runtime.pendingActions.getPendingAction(actionId);
     if (!action || action.userId !== userId) {
@@ -347,10 +360,9 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
       action.connectionId,
     );
     const tool = runtime.tools.get(action.toolName);
-
-    return {
+    const state = toPendingActionState(action, runtime.now());
+    const base = {
       id: action.id,
-      status: getPendingActionStatus(action, runtime.now()),
       toolName: action.toolName,
       toolTitle: tool?.title ?? action.toolName,
       summary: action.summary,
@@ -358,54 +370,71 @@ export function createConfirmations<User>(runtime: Runtime<User>) {
       clientName: connection?.clientName ?? "An agent",
       clientHost: connection ? extractClientHost(connection.clientId) : "",
       expiresAt: action.expiresAt.toISOString(),
-      outcome: (action.outcome as PendingActionSummary["outcome"]) ?? null,
+    };
+
+    if (state.status === "approved") {
+      return {
+        ...base,
+        status: "approved",
+        outcome: state.outcome as PendingActionOutcome | null,
+      };
+    }
+    return {
+      ...base,
+      status: state.status,
     };
   }
 }
 
-function getPendingActionStatus(
+function toPendingActionState(
   action: PendingActionRecord,
   now: Date,
-): PendingActionStatus {
+): PendingActionState {
   if (action.approvedAt) {
-    return "approved";
+    return {
+      status: "approved",
+      approvedAt: action.approvedAt,
+      outcome: action.outcome,
+    };
   }
   if (action.deniedAt) {
-    return "denied";
+    return { status: "denied", deniedAt: action.deniedAt };
   }
   if (action.expiresAt <= now) {
-    return "expired";
+    return { status: "expired" };
   }
-  return "pending";
+  return { status: "pending" };
 }
 
-function isStuckAction(action: PendingActionRecord, now: Date): boolean {
+type SettledActionState = Exclude<PendingActionState, { status: "pending" }>;
+
+function isSettledState(
+  state: PendingActionState,
+  now: Date,
+): state is SettledActionState {
   // An approved action still without an outcome after this timeout means the server stopped mid-run.
   const approvedRunTimeoutMs = 5 * MINUTE_MS;
-  return (
-    action.approvedAt !== null &&
-    action.outcome === null &&
-    now.getTime() - action.approvedAt.getTime() >= approvedRunTimeoutMs
-  );
-}
-
-function isSettledAction(action: PendingActionRecord, now: Date): boolean {
-  const status = getPendingActionStatus(action, now);
-  return (
-    status === "denied" ||
-    status === "expired" ||
-    (status === "approved" &&
-      (action.outcome !== null || isStuckAction(action, now)))
-  );
+  switch (state.status) {
+    case "pending":
+      return false;
+    case "denied":
+    case "expired":
+      return true;
+    case "approved":
+      return (
+        state.outcome !== null ||
+        now.getTime() - state.approvedAt.getTime() >= approvedRunTimeoutMs
+      );
+  }
 }
 
 function createSettledEnvelope(
-  action: PendingActionRecord,
-  now: Date,
+  actionId: string,
+  state: SettledActionState,
 ): ConfirmationEnvelope | ConfirmationError {
-  switch (getPendingActionStatus(action, now)) {
+  switch (state.status) {
     case "approved": {
-      if (action.outcome === null) {
+      if (state.outcome === null) {
         return {
           error: {
             code: "unknown_outcome",
@@ -416,28 +445,26 @@ function createSettledEnvelope(
           },
         };
       }
-      const outcome = action.outcome as ActionOutcome;
-      if (!outcome.ok) {
-        return { error: outcome.error };
+      if (!state.outcome.ok) {
+        return { error: state.outcome.error };
       }
       return {
         status: "completed",
-        result: outcome.result,
-        actionId: action.id,
+        result: state.outcome.result,
+        actionId,
         message: "The user approved this in the app, and it's done.",
       };
     }
     case "denied":
       return {
         status: "denied",
-        actionId: action.id,
+        actionId,
         message: "The user denied this. Nothing changed.",
       };
     case "expired":
-    default:
       return {
         status: "expired",
-        actionId: action.id,
+        actionId,
         message:
           "The approval expired before the user decided. Nothing changed, call the tool again if it's still wanted.",
       };

@@ -114,7 +114,7 @@ export interface App {
  * })
  * ```
  */
-export interface Mcp {
+interface McpBase {
   /**
    * Given to agents when they connect. Describe what the app is, how its tools
    * fit together, and which tool to start with.
@@ -140,44 +140,64 @@ export interface Mcp {
    * @default true
    */
   enableWhoamiTool?: boolean;
-  /**
-   * Permissions users can grant an agent, one checkbox each on the consent
-   * screen. A tool that names one with {@link McpTool.scope} can only be called
-   * by agents that were granted it (see {@link Mcp.insufficientScope}). Tools
-   * without a scope are available to every connection.
-   *
-   * Scopes only apply to MCP agents: your web app's calls keep the user's full
-   * access.
-   *
-   * @example
-   * ```ts
-   * scopes: {
-   *   "tasks:read": { label: "View your tasks" },
-   *   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
-   * }
-   * ```
-   */
-  scopes?: Record<string, McpScope>;
-  /**
-   * The scopes agents request when they first connect. Start with read scopes,
-   * and with `insufficientScope: "stepUp"` agents ask for more when they first
-   * need it.
-   *
-   * @default all declared scopes
-   */
-  initialScopes?: string[];
-  /**
-   * What agents see of tools whose scope they were not granted.
-   * - `"stepUp"`: the tool is listed, and calling it sends the user back to
-   *   the consent screen to allow its scope (MCP step-up authorization).
-   * - `"hide"`: the tool is not listed for that agent at all.
-   *
-   * A tool can override it with {@link McpTool.insufficientScope}.
-   *
-   * @default "stepUp"
-   */
-  insufficientScope?: McpInsufficientScope;
 }
+
+/**
+ * Scope configuration on {@link Mcp}. `initialScopes` and `insufficientScope`
+ * can only be set when `scopes` is declared.
+ */
+export type McpScopesConfig =
+  | {
+      scopes?: undefined;
+      initialScopes?: never;
+      insufficientScope?: never;
+    }
+  | {
+      /**
+       * Permissions users can grant an agent, one checkbox each on the consent
+       * screen. A tool that names one with {@link McpTool.scope} can only be called
+       * by agents that were granted it. Tools without a scope are available to
+       * every connection.
+       *
+       * Scopes only apply to MCP agents: your web app's calls keep the user's full
+       * access.
+       *
+       * @example
+       * ```ts
+       * scopes: {
+       *   "tasks:read": { label: "View your tasks" },
+       *   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+       * }
+       * ```
+       */
+      scopes: Record<string, McpScope>;
+      /**
+       * The scopes agents request when they first connect. Start with read scopes,
+       * and with `insufficientScope: "stepUp"` agents ask for more when they first
+       * need it.
+       *
+       * @default all declared scopes
+       */
+      initialScopes?: string[];
+      /**
+       * What agents see of tools whose scope they were not granted.
+       * - `"stepUp"`: the tool is listed, and calling it sends the user back to
+       *   the consent screen to allow its scope (MCP step-up authorization).
+       * - `"hide"`: the tool is not listed for that agent at all.
+       *
+       * A tool can override it with `scope: { name, insufficientScope }`.
+       *
+       * @default "stepUp"
+       */
+      insufficientScope?: McpInsufficientScope;
+    };
+
+/**
+ * Configuration for exposing the app's operations as an MCP server.
+ *
+ * @experimental
+ */
+export type Mcp = McpBase & McpScopesConfig;
 
 /**
  * What agents see of a tool whose scope they were not granted. See
@@ -208,7 +228,7 @@ export interface McpScope {
 /**
  * Where an operation is available, keyed by surface.
  */
-export interface Expose {
+export interface Expose<McpToolConfig = McpTool> {
   /**
    * Whether the operation gets an HTTP route and a `wasp/client/operations`
    * export. Set it to `false` for operations only MCP or server code calls.
@@ -221,17 +241,16 @@ export interface Expose {
    *
    * @experimental
    */
-  mcp?: McpTool;
+  mcp?: McpToolConfig;
 }
 
 /**
- * How an operation appears as an MCP tool. The tool runs the operation's
- * handler as the connected user, with `context.mcp` set. Query tools are marked
- * read-only, while action tools are not.
+ * How a query appears as an MCP tool. Query tools are marked read-only and
+ * cannot set `destructive`.
  *
  * @experimental
  */
-export interface McpTool {
+export interface QueryMcpTool {
   /**
    * The tool's name, unique across the app.
    *
@@ -242,13 +261,12 @@ export interface McpTool {
   /** A human-readable name agents may display. */
   title?: string;
   /**
-   * The scope (declared in {@link Mcp.scopes}) an agent needs to call this
-   * tool. What agents without it see depends on {@link Mcp.insufficientScope}.
-   * Omit it for tools every connection can call.
+   * The scope (declared in `app.mcp.scopes`) an agent needs to call this tool.
+   * Pass a string for the default `app.mcp.insufficientScope` behavior, or
+   * `{ name, insufficientScope }` to override it for this tool. Omit it for
+   * tools every connection can call.
    */
-  scope?: string;
-  /** Overrides {@link Mcp.insufficientScope} for this tool. */
-  insufficientScope?: McpInsufficientScope;
+  scope?: string | { name: string; insufficientScope?: McpInsufficientScope };
   /**
    * Written for agents: what the tool does, what it returns, and which tool to
    * use next.
@@ -277,11 +295,19 @@ export interface McpTool {
    * @default false
    */
   openWorld?: boolean;
+}
+
+/**
+ * How an action appears as an MCP tool. Supports `destructive` for operations
+ * that require user confirmation before running.
+ *
+ * @experimental
+ */
+export interface ActionMcpTool extends QueryMcpTool {
   /**
    * Marks the tool as irreversible, so calls wait for the user to approve them
    * in your app (on {@link Mcp.confirmRoute}) unless confirmations are disabled
-   * for that connection. Only for actions, since queries are read-only. Web app
-   * calls to the operation never wait.
+   * for that connection. Web app calls to the operation never wait.
    *
    * `{ describe }` writes what the approval page shows: a function
    * `(args, context) => ({ title, details? })` (`McpDescribeFn` from
@@ -291,6 +317,13 @@ export interface McpTool {
    */
   destructive?: boolean | { describe: Reference<AnyFunction> };
 }
+
+/**
+ * How an operation appears as an MCP tool.
+ *
+ * @experimental
+ */
+export type McpTool = ActionMcpTool;
 
 /**
  * Deployment configuration for the app.
@@ -1277,7 +1310,7 @@ export interface Query extends BaseSpecElement<"query"> {
    * Where the Query is available: the client (default) and, with
    * {@link Expose.mcp}, MCP clients.
    */
-  expose?: Expose;
+  expose?: Expose<QueryMcpTool>;
 }
 
 /**
@@ -1315,7 +1348,7 @@ export interface Action extends BaseSpecElement<"action"> {
    * Where the Action is available: the client (default) and, with
    * {@link Expose.mcp}, MCP clients.
    */
-  expose?: Expose;
+  expose?: Expose<ActionMcpTool>;
 }
 
 /**

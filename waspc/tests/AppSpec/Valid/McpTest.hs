@@ -71,7 +71,7 @@ spec_McpValidation = do
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
   it "refuses destructive on a query, since queries are read-only" $ do
-    validate defaultSetup {setupTools = [tool {AS.Expose.destructive = Just True}]}
+    validate defaultSetup {setupTools = [tool {AS.Expose.destructive = Just (AS.Expose.McpDestructive Nothing)}]}
       `shouldHaveErrorContaining` "The query 'getTasks' sets expose.mcp.destructive, but queries are read-only."
 
   it "accepts declared scopes and tools that use them" $ do
@@ -99,15 +99,15 @@ spec_McpValidation = do
       `shouldHaveErrorContaining` "The MCP scope 'a' implies itself"
 
   it "requires confirmRoute for destructive tools, once however many there are" $ do
-    let errors = validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just True}, tool {AS.Expose.destructive = Just True}]}
+    let errors = validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just (AS.Expose.McpDestructive Nothing)}, tool {AS.Expose.destructive = Just (AS.Expose.McpDestructive Nothing)}]}
     filter (("set app.mcp.confirmRoute" `isInfixOf`) . show) errors `shouldSatisfy` ((== 1) . length)
 
   it "accepts a destructive tool with a confirm route" $ do
-    validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just True}], setupConfirm = True}
+    validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just (AS.Expose.McpDestructive Nothing)}], setupConfirm = True}
       `shouldBe` []
 
   it "requires the confirm page to need auth" $ do
-    validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just True}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
+    validate defaultSetup {setupActionTools = [tool {AS.Expose.destructive = Just (AS.Expose.McpDestructive Nothing)}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
       `shouldHaveErrorContaining` "(app.mcp.confirmRoute) must point to a page with authRequired: true"
 
   it "checks initialScopes against the declared scopes" $ do
@@ -141,8 +141,7 @@ spec_McpValidation = do
           AS.Expose.output = Nothing,
           AS.Expose.idempotent = Nothing,
           AS.Expose.openWorld = Nothing,
-          AS.Expose.destructive = Nothing,
-          AS.Expose.describe = Nothing
+          AS.Expose.destructive = Nothing
         }
     defaultSetup =
       Setup
