@@ -10,10 +10,9 @@ import {
 } from "./src/lib/old-docs-versions";
 import cloudflareRedirects from "./src/plugins/cloudflare-redirects";
 import { docusaurusPluginLlmFiles } from "./src/plugins/llm-files/docusaurus-plugin";
-import autoImportTabs from "./src/remark/auto-import-tabs";
+import autoCLICode from "./src/remark/auto-cli-code";
 import autoJSCode from "./src/remark/auto-js-code";
 import codeWithHole from "./src/remark/code-with-hole";
-import commandCode from "./src/remark/command-code";
 import fileExtSwitcher from "./src/remark/file-ext-switcher";
 import fixAPILinks from "./src/remark/fix-api-links";
 import partnerLinkParams, {
@@ -218,11 +217,10 @@ const config: Config = {
           editUrl: "https://github.com/wasp-lang/wasp/edit/release/web",
           remarkPlugins: [
             autoJSCode,
-            autoImportTabs,
             fileExtSwitcher,
             searchAndReplace,
             codeWithHole,
-            commandCode,
+            autoCLICode,
             fixAPILinks,
             [partnerLinkParams, getPartnerLinks("docs")],
           ],
