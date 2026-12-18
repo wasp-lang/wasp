@@ -682,6 +682,7 @@ test-suite wasp-cli-tests
     hspec,
     network,
     network-uri,
+    process,
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
@@ -695,6 +696,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.PortTest
     Wasp.Cli.Shell.CapabilitiesTest
+    Wasp.Cli.ShellTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
