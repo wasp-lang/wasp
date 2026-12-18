@@ -55,7 +55,8 @@ data Output = Output
     isATerminal :: Maybe Bool,
     -- | Whether a person sees what is written to it, as it's written.
     isWatched :: Bool,
-    -- | Whether it shows text styles (e.g. colours).
+    -- | Whether styled text (e.g. colored) written to it is shown as styled.
+    -- When it isn't, the styles come out as unreadable codes.
     canShowStyles :: Bool
   }
 

@@ -20,7 +20,7 @@ data Surroundings = Surroundings
 isOutputWatched :: Surroundings -> Bool
 isOutputWatched surroundings = surroundings.isOutputTerminal && not surroundings.isOnCi
 
--- | Styling means colours (and anything else that only a terminal shows
+-- | Styling means colors (and anything else that only a terminal shows
 -- properly).
 canOutputShowStyles :: Surroundings -> Bool
 canOutputShowStyles surroundings = surroundings.isOutputTerminal && not isTerminalDumb && not isColorTurnedOff
