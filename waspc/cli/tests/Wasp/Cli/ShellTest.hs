@@ -71,8 +71,7 @@ spec_ask = do
 
 -- | Whoever is at a test shell: they type into its input and read its output.
 data ShellUser = ShellUser
-  { -- | Types a line into the shell's input, as a person would.
-    typeLine :: String -> IO (),
+  { typeLine :: String -> IO (),
     endInput :: IO (),
     -- | Reads the next line that the shell wrote to its output. Gives
     -- 'Nothing' if no line arrives within a second.
