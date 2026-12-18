@@ -82,6 +82,8 @@ wasp-app/.wasp/out/sdk/wasp/client/router/Link.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/NavLink.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/test/index.ts
+wasp-app/.wasp/out/sdk/wasp/client/vite/config.json
+wasp-app/.wasp/out/sdk/wasp/client/vite/generatedPluginConfig.ts
 wasp-app/.wasp/out/sdk/wasp/client/vite/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/vite/plugins/virtualUserModules.ts
 wasp-app/.wasp/out/sdk/wasp/client/vite/plugins/virtualWaspModules.ts
@@ -90,7 +92,6 @@ wasp-app/.wasp/out/sdk/wasp/client/vite/plugins/waspConfig.ts
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/client-entry.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/routes.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx
-wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/webSocket/WebSocketProvider.tsx
 wasp-app/.wasp/out/sdk/wasp/client/webSocket/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
@@ -325,6 +326,11 @@ wasp-app/.wasp/out/sdk/wasp/dist/client/test/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/test/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/test/index.js
 wasp-app/.wasp/out/sdk/wasp/dist/client/test/index.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/vite/config.json
+wasp-app/.wasp/out/sdk/wasp/dist/client/vite/generatedPluginConfig.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/client/vite/generatedPluginConfig.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/vite/generatedPluginConfig.js
+wasp-app/.wasp/out/sdk/wasp/dist/client/vite/generatedPluginConfig.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.js
@@ -348,10 +354,6 @@ wasp-app/.wasp/out/sdk/wasp/dist/client/vite/plugins/waspConfig.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/files/client-entry.tsx
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/files/routes.tsx
 wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/files/ssr-entry.tsx
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/index.d.ts
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/index.d.ts.map
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/index.js
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.jsx
