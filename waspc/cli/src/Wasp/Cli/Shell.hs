@@ -36,12 +36,13 @@ data Shell = Shell
   { input :: Handle,
     output :: Handle,
     errorOutput :: Handle,
-    -- | Whether each of the three is a terminal, checked once when the shell
-    -- is created. 'Nothing' means that the check failed. Whoever asks decides
-    -- what that means for them.
-    isInputTerminal :: Maybe Bool,
+    -- | Whether each of the two outputs is a terminal, checked once when the
+    -- shell is created. 'Nothing' means that the check failed. Whoever asks
+    -- decides what that means for them.
     isOutputTerminal :: Maybe Bool,
     isErrorOutputTerminal :: Maybe Bool,
+    -- | What can be done through each of the two outputs. Decided once from
+    -- the checks above, the input and the environment.
     outputCapabilities :: Capabilities,
     errorOutputCapabilities :: Capabilities
   }
@@ -67,7 +68,6 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
       { input = inputHandle,
         output = outputHandle,
         errorOutput = errorOutputHandle,
-        isInputTerminal,
         isOutputTerminal,
         isErrorOutputTerminal,
         outputCapabilities,
