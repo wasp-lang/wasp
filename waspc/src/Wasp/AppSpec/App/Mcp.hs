@@ -21,12 +21,12 @@ import Wasp.AppSpec.Route (Route)
 data Mcp = Mcp
   { instructions :: String,
     consentRoute :: Ref Route,
-    enableWhoamiTool :: Maybe Bool
+    whoamiTool :: Maybe Bool
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
 isWhoamiToolEnabled :: Mcp -> Bool
-isWhoamiToolEnabled mcp = fromMaybe True mcp.enableWhoamiTool
+isWhoamiToolEnabled mcp = fromMaybe True mcp.whoamiTool
 
 connectionEntityName :: String
 connectionEntityName = "McpConnection"

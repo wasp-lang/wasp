@@ -3,7 +3,7 @@ module Wasp.AppSpec.Valid.Mcp
   )
 where
 
-import Data.Char (isAsciiLower, isDigit, isSpace)
+import Data.Char (isAsciiLower, isDigit)
 import Data.Maybe (isNothing)
 import Wasp.AppSpec (AppSpec)
 import qualified Wasp.AppSpec as AS
@@ -13,12 +13,12 @@ import Wasp.AppSpec.App.Mcp (Mcp)
 import qualified Wasp.AppSpec.App.Mcp as Mcp
 import Wasp.AppSpec.Core.Ref (Ref)
 import qualified Wasp.AppSpec.Entity as Entity
-import Wasp.AppSpec.Expose (McpTool)
-import qualified Wasp.AppSpec.Expose as Expose
+import Wasp.AppSpec.Expose.McpTool (McpTool)
+import qualified Wasp.AppSpec.Expose.McpTool as McpTool
 import qualified Wasp.AppSpec.Operation as AS.Operation
 import qualified Wasp.AppSpec.Page as Page
 import qualified Wasp.AppSpec.Route as Route
-import Wasp.Util (findDuplicateElems)
+import Wasp.Util (findDuplicateElems, isBlank)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
@@ -134,7 +134,7 @@ validateUniqueToolNames toolNames =
 validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
 validateWhoamiToolNameCollision mcp toolNames =
   [ GenericValidationError
-      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.enableWhoamiTool: false."
+      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.whoamiTool: false."
   | Mcp.isWhoamiToolEnabled mcp,
     "whoami" `elem` toolNames
   ]
@@ -142,16 +142,24 @@ validateWhoamiToolNameCollision mcp toolNames =
 validateTool :: AS.Operation.Operation -> McpTool -> [ValidationError]
 validateTool operation tool =
   concat
-    [ [ GenericValidationError $
-          describeOperation operation
-            ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
-      | AS.Operation.getAuth operation == Just False
-      ],
-      [ GenericValidationError $
-          "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
-      | isBlank (Expose.description tool)
-      ]
+    [ validateToolAuth operation,
+      validateToolDescription operation tool
     ]
+
+validateToolAuth :: AS.Operation.Operation -> [ValidationError]
+validateToolAuth operation =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
+  | AS.Operation.getAuth operation == Just False
+  ]
+
+validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolDescription operation tool =
+  [ GenericValidationError $
+      "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
+  | isBlank (McpTool.description tool)
+  ]
   where
     toolName = AS.Operation.getMcpToolName operation tool
 
@@ -170,6 +178,3 @@ describeOperation operation =
   (if AS.Operation.isQuery operation then "The query '" else "The action '")
     ++ AS.Operation.getName operation
     ++ "'"
-
-isBlank :: String -> Bool
-isBlank = all isSpace

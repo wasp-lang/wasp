@@ -137,7 +137,7 @@ export type App = {
 export type Mcp = {
   instructions: string;
   consentRoute: Ref<"Route">;
-  enableWhoamiTool: Optional<boolean>;
+  whoamiTool: Optional<boolean>;
 };
 
 export type Deployment = {

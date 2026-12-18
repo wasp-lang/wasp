@@ -24,4 +24,4 @@ export const useMcpConsent = mcpHooks.useMcpConsent
 export const McpConsentForm = mcpComponents.McpConsentForm
 
 // PUBLIC API
-export type { McpConsent, McpCustomizationOptions } from '@wasp/lib-mcp/browser'
+export type { McpConsentState, McpCustomizationOptions } from '@wasp/lib-mcp/browser'

@@ -1,9 +1,9 @@
 import { HttpError } from "@wasp/lib-sdk-core";
 import type { AnyMcpTool, McpOperationContext, McpPrincipal } from "./config";
-import type { Runtime } from "./runtime";
+import type { McpRuntime } from "./runtime";
 
 export async function runTool<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
   tool: AnyMcpTool<User>,
   args: Record<string, unknown>,
   principal: McpPrincipal,
@@ -13,7 +13,7 @@ export async function runTool<User>(
 }
 
 async function createOperationContext<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
   principal: McpPrincipal,
 ): Promise<McpOperationContext<User>> {
   const user = await runtime.config.getUser(principal.userId);

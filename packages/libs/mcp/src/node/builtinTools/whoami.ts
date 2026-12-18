@@ -1,17 +1,16 @@
 import { z } from "zod";
 import type { AnyMcpTool } from "../config";
-import type { Runtime } from "../runtime";
+import type { McpRuntime } from "../runtime";
 
 export function createWhoamiTool<User>(
-  runtime: Runtime<User>,
+  runtime: McpRuntime<User>,
 ): AnyMcpTool<User> {
   const describeUser = runtime.config.describeUser;
-  const appLabel = runtime.config.title ?? runtime.config.name;
 
   return {
     name: "whoami",
     title: "Who am I",
-    description: `Returns the ${appLabel} account this connection acts for. Call it first if you're unsure who you're acting as.`,
+    description: `Returns the ${runtime.appLabel} account this connection acts for. Call it first if you're unsure who you're acting as.`,
     input: z.object({}),
     output: z.object({
       user: z.record(z.string(), z.unknown()),

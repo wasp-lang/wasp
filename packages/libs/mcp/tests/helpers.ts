@@ -5,6 +5,7 @@ import {
 import { HttpError } from "@wasp/lib-sdk-core";
 import express, {
   type ErrorRequestHandler,
+  type Express,
   type Request as ExpressRequest,
   type Response as ExpressResponse,
   type NextFunction,
@@ -19,8 +20,8 @@ import {
   defineMcpTool,
   McpToolError,
   type McpServerConfig,
-  type McpServerTestHooks,
 } from "../src/node";
+import type { McpServerTestHooks } from "../src/node/config";
 import { createPkceChallenge } from "../src/node/crypto";
 import { createMemoryStore } from "./memoryStore";
 
@@ -30,6 +31,7 @@ export const REDIRECT_URI = "http://127.0.0.1:9999/callback";
 
 type TestUser = { id: string; username: string };
 type TestNote = { id: string; userId: string; text: string };
+type ConnectOptions = { era?: "modern" | "legacy" };
 
 export async function createTestApp(
   overrides: Partial<McpServerConfig<TestUser>> = {},
@@ -41,9 +43,243 @@ export async function createTestApp(
     ["u2", { id: "u2", username: "bob" }],
   ]);
   const notes: TestNote[] = [];
+  const defaultTools = createDefaultTools(notes);
+
+  const { expressApp, server, serverUrl } = await startExpressServer();
+
+  const config: McpServerConfig<TestUser> = {
+    name: "notes",
+    title: "Notes",
+    instructions: "Notes keeps short notes. Use list_notes first.",
+    tools: defaultTools,
+    urls: createTestUrls(serverUrl),
+    store,
+    getUser: async (id) => users.get(id) ?? null,
+    describeUser: (user) => ({ id: user.id, username: user.username }),
+    secret: "test-secret-that-is-at-least-32-bytes-long",
+    ...overrides,
+  };
+
+  const resolvedTestHooks: McpServerTestHooks = {
+    fetchClientMetadata: async (url) => ({
+      client_id: url.toString(),
+      client_name: "Test Client",
+      redirect_uris: [REDIRECT_URI],
+    }),
+    ...testHooks,
+  };
+
+  const mcp = await createMcpOrCloseServer(server, config, resolvedTestHooks);
+  mountTestRoutes(expressApp, mcp);
+
+  const openClients: { close: () => Promise<void> }[] = [];
+
+  const send = (path: string, init?: RequestInit) =>
+    fetch(`${serverUrl}${path}`, init);
+
+  const callAs = (userId: string): McpAppCall =>
+    (async (endpoint, body) => {
+      const response = await send(`/mcp-app/${endpoint}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-test-user-id": userId,
+        },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new HttpError(
+          response.status,
+          (data as { message?: string }).message ?? "Request failed",
+        );
+      }
+      return data;
+    }) as McpAppCall;
+
+  async function approve(userId: string) {
+    const verifier = randomBytes(32).toString("base64url");
+    const params = {
+      response_type: "code",
+      client_id: CLIENT_ID,
+      redirect_uri: REDIRECT_URI,
+      code_challenge: createPkceChallenge(verifier),
+      code_challenge_method: "S256",
+      state: "xyz",
+      resource: `${serverUrl}/mcp`,
+    };
+    const { redirectTo } = await callAs(userId)("authorize/approve", {
+      query: toQueryString(params),
+    });
+    const code = new URL(redirectTo).searchParams.get("code")!;
+    return { code, verifier, redirectTo };
+  }
+
+  async function authorize(userId: string) {
+    const { code, verifier, redirectTo } = await approve(userId);
+    const response = await send(
+      "/mcp/oauth/token",
+      createTokenRequest({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT_URI,
+        client_id: CLIENT_ID,
+        code_verifier: verifier,
+      }),
+    );
+    const tokens = (await response.json()) as {
+      access_token: string;
+      refresh_token: string;
+    };
+    return { ...tokens, code, verifier, redirectTo };
+  }
+
+  async function connect(accessToken: string, options: ConnectOptions = {}) {
+    const transport = new StreamableHTTPClientTransport(
+      new URL(`${serverUrl}/mcp`),
+      {
+        requestInit: {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      },
+    );
+    const client = new Client(
+      { name: "test", version: "1.0.0" },
+      {
+        capabilities: {},
+        versionNegotiation: {
+          mode: options.era === "legacy" ? "legacy" : "auto",
+        },
+      },
+    );
+    await client.connect(transport);
+    const handle = {
+      client,
+      callTool: (name: string, args: Record<string, unknown> = {}) =>
+        client.callTool({ name, arguments: args }),
+      toolNames: async () =>
+        (await client.listTools()).tools.map((tool) => tool.name).sort(),
+      close: () => client.close(),
+    };
+    openClients.push(handle);
+    return handle;
+  }
+
+  async function connectAs(userId: string, options: ConnectOptions = {}) {
+    const { access_token } = await authorize(userId);
+    const connection = await connect(access_token, options);
+    return { ...connection, accessToken: access_token };
+  }
+
+  const rawCall = (
+    accessToken: string | null,
+    name: string,
+    args: Record<string, unknown> = {},
+  ) =>
+    send("/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "Mcp-Protocol-Version": "2025-11-25",
+        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      }),
+    });
+
+  async function close() {
+    for (const handle of openClients) {
+      await handle.close();
+    }
+    openClients.length = 0;
+    await closeHttpServer(server);
+  }
+
+  return {
+    mcp,
+    serverUrl,
+    store,
+    notes,
+    users,
+    send,
+    callAs,
+    approve,
+    authorize,
+    connect,
+    connectAs,
+    rawCall,
+    close,
+  };
+}
+
+export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
+
+export async function withTestApp<Result>(
+  run: (app: TestApp) => Promise<Result>,
+  overrides: Partial<McpServerConfig<TestUser>> = {},
+  testHooks: McpServerTestHooks = {},
+): Promise<Result> {
+  const app = await createTestApp(overrides, testHooks);
+  try {
+    return await run(app);
+  } finally {
+    await app.close();
+  }
+}
+
+export function createTestUrls(serverUrl: string) {
+  return {
+    serverUrl,
+    frontendUrl: FRONTEND_URL,
+    consentPath: "/mcp/connect",
+  };
+}
+
+export function createTokenRequest(
+  params: Record<string, string>,
+): RequestInit {
+  return {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params),
+  };
+}
+
+export function createTestClock(initialTime: string | Date) {
+  let currentTime = new Date(initialTime);
+  return {
+    now: () => currentTime,
+    advanceTo: (nextTime: string | Date) => {
+      currentTime = new Date(nextTime);
+    },
+  };
+}
+
+export function toQueryString(params: Record<string, string>): string {
+  return `?${new URLSearchParams(params)}`;
+}
+
+export function closeHttpServer(server: Server): Promise<void> {
+  return new Promise((resolve, reject) => {
+    server.close((error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
+  });
+}
+
+function createDefaultTools(notes: TestNote[]) {
   let nextNoteId = 1;
 
-  const defaultTools = [
+  return [
     defineMcpTool({
       name: "list_notes",
       title: "List notes",
@@ -120,7 +356,9 @@ export async function createTestApp(
       },
     }),
   ];
+}
 
+async function startExpressServer() {
   const expressApp = express();
   const server = await new Promise<Server>((resolve) => {
     const httpServer = expressApp.listen(0, "127.0.0.1", () =>
@@ -128,41 +366,26 @@ export async function createTestApp(
     );
   });
   const serverUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { expressApp, server, serverUrl };
+}
 
-  const config: McpServerConfig<TestUser> = {
-    name: "notes",
-    title: "Notes",
-    instructions: "Notes keeps short notes. Use list_notes first.",
-    tools: defaultTools,
-    urls: {
-      serverUrl,
-      frontendUrl: FRONTEND_URL,
-      consentPath: "/mcp/connect",
-    },
-    store,
-    getUser: async (id) => users.get(id) ?? null,
-    describeUser: (user) => ({ id: user.id, username: user.username }),
-    secret: "test-secret-that-is-at-least-32-bytes-long",
-    ...overrides,
-  };
-
-  const resolvedTestHooks: McpServerTestHooks = {
-    fetchClientMetadata: async (url) => ({
-      client_id: url.toString(),
-      client_name: "Test Client",
-      redirect_uris: [REDIRECT_URI],
-    }),
-    ...testHooks,
-  };
-
-  let mcp: ReturnType<typeof createWaspMcp<TestUser>>;
+async function createMcpOrCloseServer(
+  server: Server,
+  config: McpServerConfig<TestUser>,
+  testHooks: McpServerTestHooks,
+) {
   try {
-    mcp = createWaspMcp(config, resolvedTestHooks);
+    return createWaspMcp(config, testHooks);
   } catch (e) {
     await closeHttpServer(server);
     throw e;
   }
+}
 
+function mountTestRoutes(
+  expressApp: Express,
+  mcp: ReturnType<typeof createWaspMcp<TestUser>>,
+): void {
   expressApp.use(mcp.router);
   expressApp.use(
     "/mcp-app",
@@ -193,186 +416,4 @@ export async function createTestApp(
     res.status(500).json({ message: "Internal error" });
   };
   expressApp.use(errorHandler);
-
-  const openClients: { close: () => Promise<void> }[] = [];
-
-  const send = (path: string, init?: RequestInit) =>
-    fetch(`${serverUrl}${path}`, init);
-
-  const callAs = (userId: string): McpAppCall =>
-    (async (endpoint, body) => {
-      const response = await send(`/mcp-app/${endpoint}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-test-user-id": userId,
-        },
-        body: JSON.stringify(body),
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        throw new HttpError(
-          response.status,
-          (data as { message?: string }).message ?? "Request failed",
-        );
-      }
-      return data;
-    }) as McpAppCall;
-
-  async function approve(userId: string) {
-    const verifier = randomBytes(32).toString("base64url");
-    const params = {
-      response_type: "code",
-      client_id: CLIENT_ID,
-      redirect_uri: REDIRECT_URI,
-      code_challenge: createPkceChallenge(verifier),
-      code_challenge_method: "S256",
-      state: "xyz",
-      resource: `${serverUrl}/mcp`,
-    };
-    const { redirectTo } = await callAs(userId)("authorize/approve", {
-      query: toQueryString(params),
-    });
-    const code = new URL(redirectTo).searchParams.get("code")!;
-    return { code, verifier, redirectTo };
-  }
-
-  async function authorize(userId: string) {
-    const { code, verifier, redirectTo } = await approve(userId);
-    const response = await send("/mcp/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: REDIRECT_URI,
-        client_id: CLIENT_ID,
-        code_verifier: verifier,
-      }),
-    });
-    const tokens = (await response.json()) as {
-      access_token: string;
-      refresh_token: string;
-    };
-    return { ...tokens, code, verifier, redirectTo };
-  }
-
-  async function connect(
-    accessToken: string,
-    options: { era?: "modern" | "legacy" } = {},
-  ) {
-    const transport = new StreamableHTTPClientTransport(
-      new URL(`${serverUrl}/mcp`),
-      {
-        requestInit: {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        },
-      },
-    );
-    const client = new Client(
-      { name: "test", version: "1.0.0" },
-      {
-        capabilities: {},
-        versionNegotiation: {
-          mode: options.era === "legacy" ? "legacy" : "auto",
-        },
-      },
-    );
-    await client.connect(transport);
-    const handle = {
-      client,
-      callTool: (name: string, args: Record<string, unknown> = {}) =>
-        client.callTool({ name, arguments: args }),
-      toolNames: async () =>
-        (await client.listTools()).tools.map((tool) => tool.name).sort(),
-      close: () => client.close(),
-    };
-    openClients.push(handle);
-    return handle;
-  }
-
-  async function connectAs(
-    userId: string,
-    options: { era?: "modern" | "legacy" } = {},
-  ) {
-    const { access_token } = await authorize(userId);
-    const connection = await connect(access_token, options);
-    return { ...connection, accessToken: access_token };
-  }
-
-  const rawCall = (
-    accessToken: string | null,
-    name: string,
-    args: Record<string, unknown> = {},
-  ) =>
-    send("/mcp", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-        "Mcp-Protocol-Version": "2025-11-25",
-        ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name, arguments: args },
-      }),
-    });
-
-  async function close() {
-    for (const handle of openClients) {
-      await handle.close();
-    }
-    openClients.length = 0;
-    await closeHttpServer(server);
-  }
-
-  return {
-    mcp,
-    serverUrl,
-    store,
-    notes,
-    users,
-    send,
-    callAs,
-    approve,
-    authorize,
-    connect,
-    connectAs,
-    rawCall,
-    close,
-  };
-}
-
-export type TestApp = Awaited<ReturnType<typeof createTestApp>>;
-
-export async function withTestApp<Result>(
-  run: (app: TestApp) => Promise<Result>,
-  overrides: Partial<McpServerConfig<TestUser>> = {},
-  testHooks: McpServerTestHooks = {},
-): Promise<Result> {
-  const app = await createTestApp(overrides, testHooks);
-  try {
-    return await run(app);
-  } finally {
-    await app.close();
-  }
-}
-
-export function toQueryString(params: Record<string, string>): string {
-  return `?${new URLSearchParams(params)}`;
-}
-
-function closeHttpServer(server: Server): Promise<void> {
-  return new Promise((resolve, reject) => {
-    server.close((error) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    });
-  });
 }

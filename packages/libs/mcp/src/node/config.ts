@@ -1,32 +1,43 @@
 import type { z } from "zod";
 import type { McpStore } from "./store";
 
-export type McpPrincipal = {
-  userId: string;
-  connectionId: string;
-  clientId: string;
-  clientName: string;
-};
-
-export type McpCallContext = {
-  connection: {
-    id: string;
-    clientId: string;
-    clientName: string;
+export type McpServerConfig<User = unknown> = {
+  name: string;
+  title?: string;
+  version?: string;
+  instructions: string;
+  whoamiTool?: boolean;
+  tools: AnyMcpTool<User>[];
+  urls: {
+    serverUrl: string;
+    frontendUrl: string;
+    consentPath: string;
+    mcpPath?: string;
   };
+  store: McpStore;
+  getUser: (userId: string) => Promise<User | null>;
+  describeUser?: (user: User) => Record<string, unknown>;
+  secret: string;
+  allowLoopbackClients?: boolean;
+  log?: (entry: McpLogEntry) => void;
 };
 
-export type McpOperationContext<User = unknown> = {
-  user: User;
-  mcp: McpCallContext;
-};
+export function defineMcpTool<
+  Input extends AnyZodObject,
+  Output extends z.ZodType | undefined = undefined,
+  User = unknown,
+>(tool: McpToolDefinition<Input, Output, User>): AnyMcpTool<User> {
+  return tool;
+}
 
-export type McpOperation<Args = never, Result = unknown, User = unknown> = (
-  args: Args,
-  context: McpOperationContext<User>,
-) => Promise<Result>;
-
-export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
+export function defineMcpToolFor<User>() {
+  return <
+    Input extends AnyZodObject,
+    Output extends z.ZodType | undefined = undefined,
+  >(
+    tool: McpToolDefinition<Input, Output, User>,
+  ): AnyMcpTool<User> => defineMcpTool(tool);
+}
 
 export type McpToolDefinition<
   Input extends AnyZodObject = AnyZodObject,
@@ -54,47 +65,31 @@ export type AnyMcpTool<User = unknown> = McpToolDefinition<
   User
 >;
 
-export function defineMcpTool<
-  Input extends AnyZodObject,
-  Output extends z.ZodType | undefined = undefined,
-  User = unknown,
->(tool: McpToolDefinition<Input, Output, User>): AnyMcpTool<User> {
-  return tool;
-}
+export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
 
-export function defineMcpToolFor<User>() {
-  return <
-    Input extends AnyZodObject,
-    Output extends z.ZodType | undefined = undefined,
-  >(
-    tool: McpToolDefinition<Input, Output, User>,
-  ): AnyMcpTool<User> => defineMcpTool(tool);
-}
+export type McpOperation<Args = never, Result = unknown, User = unknown> = (
+  args: Args,
+  context: McpOperationContext<User>,
+) => Promise<Result>;
 
-export type McpServerConfig<User = unknown> = {
-  name: string;
-  title?: string;
-  version?: string;
-  instructions: string;
-  enableWhoamiTool?: boolean;
-  tools: AnyMcpTool<User>[];
-  urls: {
-    serverUrl: string;
-    frontendUrl: string;
-    consentPath: string;
-    mcpPath?: string;
-  };
-  store: McpStore;
-  getUser: (userId: string) => Promise<User | null>;
-  describeUser?: (user: User) => Record<string, unknown>;
-  secret: string;
-  allowLoopbackClients?: boolean;
-  log?: (entry: McpLogEntry) => void;
+export type McpOperationContext<User = unknown> = {
+  user: User;
+  mcp: McpCallContext;
 };
 
-export type McpServerTestHooks = {
-  now?: () => Date;
-  fetchClientMetadata?: (url: URL) => Promise<unknown>;
+export type McpCallContext = {
+  connection: {
+    id: string;
+    clientId: string;
+    clientName: string;
+  };
+};
+
+export type McpPrincipal = {
+  userId: string;
+  connectionId: string;
+  clientId: string;
+  clientName: string;
 };
 
 export type McpLogEntry = {
@@ -103,4 +98,9 @@ export type McpLogEntry = {
   connectionId: string;
   durationMs: number;
   outcome: "ok" | "error";
+};
+
+export type McpServerTestHooks = {
+  now?: () => Date;
+  fetchClientMetadata?: (url: URL) => Promise<unknown>;
 };

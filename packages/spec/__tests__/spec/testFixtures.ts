@@ -193,7 +193,7 @@ export function getMcpConfig(scope: ConfigScope): Config<WaspSpec.Mcp> {
       return {
         instructions: "Tasks keeps a to-do list. Start with list_tasks.",
         consentRoute: getRoute("full").name,
-        enableWhoamiTool: false,
+        whoamiTool: false,
       } satisfies FullConfig<WaspSpec.Mcp>;
     default:
       assertUnreachable(scope);

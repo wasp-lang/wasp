@@ -1,6 +1,6 @@
 import { HttpError } from "@wasp/lib-sdk-core";
 import { z } from "zod";
-import { asClientId, type ClientId } from "../ids";
+import { makeClientId, type ClientId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { fetchJsonGuarded, isLoopbackHost, SsrfError } from "./ssrf";
 
@@ -17,7 +17,7 @@ export async function resolveClient(
 ): Promise<ClientMetadata> {
   const allowLoopback = runtime.allowLoopbackClients;
   const url = parseClientIdUrl(rawClientId, allowLoopback);
-  const clientId = asClientId(rawClientId);
+  const clientId = makeClientId(rawClientId);
 
   const cached = runtime.clientMetadataCache.get(clientId);
   if (cached) {
@@ -47,7 +47,6 @@ export async function resolveClient(
   return metadata;
 }
 
-// Per OAuth RFC 8252 section 7.3, loopback redirect URIs match on any port.
 export function doesRedirectUriMatch(
   requestedUri: string,
   registeredUris: URL[],
@@ -67,6 +66,7 @@ export function doesRedirectUriMatch(
     return true;
   }
 
+  // Per OAuth RFC 8252 section 7.3, loopback redirect URIs match on any port.
   if (
     requestedUrl.protocol !== "http:" ||
     !isLoopbackHost(requestedUrl.hostname)
@@ -98,7 +98,9 @@ function parseClientIdUrl(clientId: string, allowLoopback: boolean): URL {
   if (isLoopback && !allowLoopback) {
     throw new HttpError(400, "client_id can't point at localhost.");
   }
-  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLoopback)) {
+  const isAllowedProtocol =
+    url.protocol === "https:" || (url.protocol === "http:" && isLoopback);
+  if (!isAllowedProtocol) {
     throw new HttpError(400, "client_id must be an https:// URL.");
   }
   if (url.pathname === "/" || url.pathname === "") {
@@ -113,28 +115,37 @@ function parseClientIdUrl(clientId: string, allowLoopback: boolean): URL {
   return url;
 }
 
-const clientMetadataDocumentSchema = z.object({
-  client_id: z.string(),
-  redirect_uris: z.array(z.string()).min(1),
-  client_name: z.unknown().optional(),
-});
+function createClientMetadataDocumentSchema(clientId: ClientId) {
+  return z.object({
+    client_id: z.literal(clientId),
+    redirect_uris: z.array(z.string()).min(1),
+    client_name: z
+      .string()
+      .trim()
+      .min(1)
+      .transform((name) => name.slice(0, 100))
+      .optional()
+      .catch(undefined),
+  });
+}
 
 function validateMetadataDocument(
   clientId: ClientId,
   clientUrl: URL,
   document: unknown,
 ): ClientMetadata {
-  if (!document || typeof document !== "object") {
+  if (!document || typeof document !== "object" || Array.isArray(document)) {
     throw new HttpError(
       400,
       "The client metadata document must be a JSON object.",
     );
   }
 
-  const parsed = clientMetadataDocumentSchema.safeParse(document);
+  const parsed =
+    createClientMetadataDocumentSchema(clientId).safeParse(document);
   if (!parsed.success) {
-    const rawDocument = document as Record<string, unknown>;
-    if (rawDocument.client_id !== clientId) {
+    const failedField = parsed.error.issues[0]?.path[0];
+    if (failedField === "client_id") {
       throw new HttpError(
         400,
         "The client metadata document's client_id doesn't match the URL it was fetched from.",
@@ -146,25 +157,12 @@ function validateMetadataDocument(
     );
   }
 
-  if (parsed.data.client_id !== clientId) {
-    throw new HttpError(
-      400,
-      "The client metadata document's client_id doesn't match the URL it was fetched from.",
-    );
-  }
-
   const redirectUris = parsed.data.redirect_uris.map(parseRedirectUri);
-
   const clientHost = clientUrl.hostname;
-  const rawName = parsed.data.client_name;
-  const clientName =
-    typeof rawName === "string" && rawName.trim().length > 0
-      ? rawName.trim().slice(0, 100)
-      : clientHost;
 
   return {
     clientId,
-    clientName,
+    clientName: parsed.data.client_name ?? clientHost,
     clientHost,
     redirectUris,
   };

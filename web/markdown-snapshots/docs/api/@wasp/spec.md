@@ -338,7 +338,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 #### Returns
 
@@ -705,7 +705,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 #### Returns
 
@@ -863,7 +863,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### fn {#fn}
 
@@ -1181,7 +1181,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 > `optional` **expose?**: [`Expose`](#expose-1)
 
-Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP clients.
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### fn {#fn-3}
 
@@ -2378,9 +2378,17 @@ export default app({
 
 Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
-##### enableWhoamiTool?
+##### instructions
 
-> `optional` **enableWhoamiTool?**: `boolean`
+> **instructions**: `string`
+
+**`Experimental`**
+
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
+##### whoamiTool?
+
+> `optional` **whoamiTool?**: `boolean`
 
 **`Experimental`**
 
@@ -2391,14 +2399,6 @@ Adds the built-in `whoami` tool, which tells agents whose account they are actin
 ```ts
 true
 ```
-
-##### instructions
-
-> **instructions**: `string`
-
-**`Experimental`**
-
-Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ---
 

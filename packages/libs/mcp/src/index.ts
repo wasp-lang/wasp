@@ -6,9 +6,8 @@ export type {
 export type {
   AuthorizeDescribeResult,
   AuthorizeErrorCode,
-  AuthorizeParams,
+  AuthorizeRedirect,
   AuthorizeRequest,
   RedirectableAuthorizeError,
-  ToolError,
-  ToolErrorCode,
-} from "./types";
+} from "./authorize";
+export type { ToolError, ToolErrorCode } from "./toolErrors";

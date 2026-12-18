@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import type { ConnectionRecord, McpStore } from '@wasp/lib-mcp/node'
 import type { McpConnection } from 'wasp/entities'
 import { prisma } from 'wasp/server'
@@ -7,7 +8,7 @@ export function createMcpStore(): McpStore {
     connections: {
       async getConnection(id) {
         const row = await prisma.mcpConnection.findUnique({ where: { id } })
-        return row ? toConnectionRecord(row) : null
+        return row ? mapConnectionRecord(row) : null
       },
       async createConnection(record) {
         try {
@@ -20,7 +21,7 @@ export function createMcpStore(): McpStore {
               createdAt: record.createdAt,
             },
           })
-          return { status: 'created', connection: toConnectionRecord(row) }
+          return { status: 'created', connection: mapConnectionRecord(row) }
         } catch (e) {
           if (isPrismaUniqueConstraintError(e)) {
             return { status: 'already_exists' }
@@ -48,7 +49,7 @@ export function createMcpStore(): McpStore {
   }
 }
 
-function toConnectionRecord(row: McpConnection): ConnectionRecord {
+function mapConnectionRecord(row: McpConnection): ConnectionRecord {
   return {
     id: row.id,
     userId: row.authId,
@@ -62,9 +63,7 @@ function toConnectionRecord(row: McpConnection): ConnectionRecord {
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
+    error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === 'P2002'
   )
 }

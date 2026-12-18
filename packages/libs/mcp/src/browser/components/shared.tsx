@@ -8,73 +8,14 @@ import {
   type CustomizationOptions,
 } from "@wasp/lib-sdk-core/browser";
 import * as React from "react";
-import type { McpHooks } from "./hooks";
-import styles from "./McpComponents.module.css";
+import styles from "../McpComponents.module.css";
 
 export type McpCustomizationOptions = Pick<
   CustomizationOptions,
   "logo" | "appearance"
 >;
 
-export type CreateMcpComponentsOptions = {
-  defaultAppName?: string;
-};
-
-export function createMcpComponents(
-  { useMcpConsent }: McpHooks,
-  options: CreateMcpComponentsOptions = {},
-) {
-  function McpConsentForm({
-    appName,
-    logo,
-    appearance,
-  }: { appName?: string } & McpCustomizationOptions) {
-    const consent = useMcpConsent();
-    const resolvedAppName = appName ?? options.defaultAppName ?? "your account";
-
-    return (
-      <Shell
-        className="wasp-mcp-consent"
-        logo={logo}
-        appearance={appearance}
-        query={consent.request}
-        loadingText="Checking the request…"
-        errorTitle="This agent can't connect"
-      >
-        {(request) => (
-          <>
-            <h2 className={styles.title}>Connect {request.clientName}?</h2>
-            <ClientPanel
-              className="wasp-mcp-consent-client"
-              name={request.clientName}
-              host={request.clientHost}
-            />
-            <p className={styles.text}>
-              It will be able to use {resolvedAppName} as you, through the tools
-              this app makes available to agents.
-            </p>
-            <p className={styles.muted}>Only allow agents you trust.</p>
-            {consent.submission.status === "error" && (
-              <FormMessageError role="alert">
-                {consent.submission.error.message}
-              </FormMessageError>
-            )}
-            <DecisionButtons
-              classPrefix="wasp-mcp-consent"
-              disabled={consent.submission.status === "submitting"}
-              onApprove={consent.approve}
-              onDeny={consent.deny}
-            />
-          </>
-        )}
-      </Shell>
-    );
-  }
-
-  return { McpConsentForm };
-}
-
-function Shell<Data>({
+export function Shell<Data>({
   className,
   logo,
   appearance,
@@ -86,7 +27,7 @@ function Shell<Data>({
   className: string;
   query: UseQueryResult<Data, Error>;
   loadingText: string;
-  errorTitle: string;
+  errorTitle?: string;
   children: (data: Data) => React.ReactNode;
 }) {
   const appearanceStyle = React.useMemo(
@@ -113,7 +54,7 @@ function Shell<Data>({
   );
 }
 
-function ClientPanel({
+export function ClientPanel({
   className,
   name,
   host,
@@ -130,14 +71,16 @@ function ClientPanel({
   );
 }
 
-function DecisionButtons({
+export function DecisionButtons({
   classPrefix,
   disabled,
+  isApproveDisabled = false,
   onApprove,
   onDeny,
 }: {
   classPrefix: string;
   disabled: boolean;
+  isApproveDisabled?: boolean;
   onApprove: () => void;
   onDeny: () => void;
 }) {
@@ -154,7 +97,7 @@ function DecisionButtons({
       <SubmitButton
         type="button"
         className={`${classPrefix}-approve`}
-        disabled={disabled}
+        disabled={disabled || isApproveDisabled}
         onClick={onApprove}
       >
         Allow

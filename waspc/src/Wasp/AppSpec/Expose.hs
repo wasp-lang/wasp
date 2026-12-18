@@ -6,10 +6,8 @@
 -- and MCP agents.
 module Wasp.AppSpec.Expose
   ( Expose (..),
-    McpTool (..),
     isExposedToClient,
     getMcpTool,
-    getMcpToolName,
   )
 where
 
@@ -17,24 +15,11 @@ import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
-import Wasp.AppSpec.ExtImport (ExtImport)
-import Wasp.Util (camelToSnakeCase)
+import Wasp.AppSpec.Expose.McpTool (McpTool)
 
 data Expose = Expose
   { client :: Maybe Bool,
     mcp :: Maybe McpTool
-  }
-  deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
-
-data McpTool = McpTool
-  { name :: Maybe String,
-    title :: Maybe String,
-    description :: String,
-    input :: ExtImport,
-    -- | A zod schema used to validate and filter the tool's result.
-    output :: Maybe ExtImport,
-    idempotent :: Maybe Bool,
-    openWorld :: Maybe Bool
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
@@ -43,6 +28,3 @@ isExposedToClient = maybe True (fromMaybe True . client)
 
 getMcpTool :: Maybe Expose -> Maybe McpTool
 getMcpTool expose = expose >>= mcp
-
-getMcpToolName :: String -> McpTool -> String
-getMcpToolName operationName tool = fromMaybe (camelToSnakeCase operationName) tool.name

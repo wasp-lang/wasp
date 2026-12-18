@@ -1,34 +1,15 @@
 import { stripTrailingSlash } from "@wasp/lib-sdk-core";
+import { z } from "zod";
 import { createPkceChallenge } from "../crypto";
-import {
-  asConnectionId,
-  type ClientId,
-  type ConnectionId,
-  type UserId,
-} from "../ids";
+import { makeConnectionId, type ConnectionId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { DAY_MS, HOUR_MS, SECOND_MS } from "../time";
+import type { AccessTokenPayload, RefreshTokenPayload } from "./tokenCipher";
 
-export type AuthCodePayload = {
-  connectionId: ConnectionId;
-  userId: UserId;
-  clientId: ClientId;
-  clientName: string;
-  redirectUri: string;
-  codeChallenge: string;
-  resource: string;
-};
-
-export type AccessTokenPayload = {
-  connectionId: ConnectionId;
-  resource: string;
-};
-
-export type RefreshTokenPayload = {
-  connectionId: ConnectionId;
-  generation: number;
-  resource: string;
-};
+export const SUPPORTED_GRANT_TYPES = [
+  "authorization_code",
+  "refresh_token",
+] as const;
 
 export type OAuthTokenErrorCode =
   | "invalid_request"
@@ -47,36 +28,59 @@ export type TokenResult =
       };
     }
   | {
-      status: 400 | 401;
+      status: 400;
       body: { error: OAuthTokenErrorCode; error_description: string };
     };
 
-export type OAuthParams = Record<string, string | undefined>;
+const optionalNonEmptyString = z.string().min(1).optional();
+
+const oauthGrantTypeSchema = z.object({
+  grant_type: optionalNonEmptyString,
+});
+
+const authorizationCodeGrantSchema = z.object({
+  code: z.string().min(1),
+  redirect_uri: z.string().min(1),
+  client_id: z.string().min(1),
+  code_verifier: z.string().min(1),
+  resource: optionalNonEmptyString,
+});
+
+const refreshTokenGrantSchema = z.object({
+  refresh_token: z.string().min(1),
+  client_id: optionalNonEmptyString,
+  resource: optionalNonEmptyString,
+});
+
+const revokeTokenBodySchema = z.object({
+  token: optionalNonEmptyString,
+});
 
 export async function exchangeToken(
   runtime: McpRuntimeBase,
-  params: OAuthParams,
+  body: unknown,
 ): Promise<TokenResult> {
-  switch (params.grant_type) {
+  const grantType = oauthGrantTypeSchema.safeParse(body).data?.grant_type;
+  switch (grantType) {
     case "authorization_code":
-      return exchangeAuthorizationCode(runtime, params);
+      return exchangeAuthorizationCode(runtime, body);
     case "refresh_token":
-      return exchangeRefreshToken(runtime, params);
+      return exchangeRefreshToken(runtime, body);
     case undefined:
       return createOAuthError("invalid_request", "grant_type is required.");
     default:
       return createOAuthError(
         "unsupported_grant_type",
-        "Supported grant types: authorization_code, refresh_token.",
+        `Supported grant types: ${SUPPORTED_GRANT_TYPES.join(", ")}.`,
       );
   }
 }
 
-// Per OAuth RFC 7009, revocation always succeeds so callers cannot probe whether a token is valid.
 export async function revokeToken(
   runtime: McpRuntimeBase,
-  token: string | undefined,
+  body: unknown,
 ): Promise<void> {
+  const token = revokeTokenBodySchema.safeParse(body).data?.token;
   if (!token) {
     return;
   }
@@ -91,20 +95,17 @@ export async function revokeToken(
 
 async function exchangeAuthorizationCode(
   runtime: McpRuntimeBase,
-  params: OAuthParams,
+  body: unknown,
 ): Promise<TokenResult> {
   const now = runtime.now();
-  if (
-    !params.code ||
-    !params.redirect_uri ||
-    !params.client_id ||
-    !params.code_verifier
-  ) {
+  const parsed = authorizationCodeGrantSchema.safeParse(body);
+  if (!parsed.success) {
     return createOAuthError(
       "invalid_request",
       "code, redirect_uri, client_id, and code_verifier are required.",
     );
   }
+  const params = parsed.data;
 
   const code = await runtime.cipher.decryptToken("code", params.code, now);
   if (!code) {
@@ -153,7 +154,7 @@ async function exchangeAuthorizationCode(
   }
 
   return issueTokens(runtime, {
-    connectionId: asConnectionId(createResult.connection.id),
+    connectionId: makeConnectionId(createResult.connection.id),
     generation: createResult.connection.refreshGeneration,
     resource: code.resource,
     now,
@@ -162,12 +163,14 @@ async function exchangeAuthorizationCode(
 
 async function exchangeRefreshToken(
   runtime: McpRuntimeBase,
-  params: OAuthParams,
+  body: unknown,
 ): Promise<TokenResult> {
   const now = runtime.now();
-  if (!params.refresh_token) {
+  const parsed = refreshTokenGrantSchema.safeParse(body);
+  if (!parsed.success) {
     return createOAuthError("invalid_request", "refresh_token is required.");
   }
+  const params = parsed.data;
 
   const token = await runtime.cipher.decryptToken(
     "refresh",
@@ -211,7 +214,7 @@ async function exchangeRefreshToken(
   }
 
   return issueTokens(runtime, {
-    connectionId: asConnectionId(connection.id),
+    connectionId: makeConnectionId(connection.id),
     generation: advanceResult.generation,
     resource: token.resource,
     now,
@@ -267,10 +270,9 @@ async function issueTokens(
 function createOAuthError(
   error: OAuthTokenErrorCode,
   errorDescription: string,
-  status: 400 | 401 = 400,
 ): TokenResult {
   return {
-    status,
+    status: 400,
     body: { error, error_description: errorDescription },
   };
 }
@@ -280,5 +282,8 @@ function doesResourceDiffer(
   requested: string | undefined,
   granted: string,
 ): boolean {
-  return Boolean(requested) && stripTrailingSlash(requested!) !== granted;
+  if (!requested) {
+    return false;
+  }
+  return stripTrailingSlash(requested) !== granted;
 }

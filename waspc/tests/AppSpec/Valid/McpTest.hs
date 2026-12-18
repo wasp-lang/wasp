@@ -15,6 +15,7 @@ import qualified Wasp.AppSpec.Core.Decl as AS.Decl
 import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
 import qualified Wasp.AppSpec.Entity as AS.Entity
 import qualified Wasp.AppSpec.Expose as AS.Expose
+import qualified Wasp.AppSpec.Expose.McpTool as AS.McpTool
 import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
 import qualified Wasp.AppSpec.Page as AS.Page
 import qualified Wasp.AppSpec.Query as AS.Query
@@ -49,24 +50,24 @@ spec_McpValidation = do
   it "requires non-empty instructions and descriptions" $ do
     validate defaultSetup {setupInstructions = "  "}
       `shouldHaveErrorContaining` "app.mcp.instructions can't be empty"
-    validate defaultSetup {setupTools = [tool {AS.Expose.description = ""}]}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.description = ""}]}
       `shouldHaveErrorContaining` "needs a description"
 
   it "checks tool names" $ do
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "ListTasks"}]}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "ListTasks"}]}
       `shouldHaveErrorContaining` "must start with a lowercase letter"
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just (replicate 65 'a')}]}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just (replicate 65 'a')}]}
       `shouldHaveErrorContaining` "at most 64 characters long"
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "list_tasks"}, tool {AS.Expose.name = Just "list_tasks"}]}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "list_tasks"}, tool {AS.McpTool.name = Just "list_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'list_tasks'"
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "whoami"}]}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "whoami"}]}
       `shouldHaveErrorContaining` "taken by the built-in tool"
-    validate defaultSetup {setupTools = [tool {AS.Expose.name = Just "whoami"}], setupEnableWhoamiTool = Just False}
+    validate defaultSetup {setupTools = [tool {AS.McpTool.name = Just "whoami"}], setupWhoamiTool = Just False}
       `shouldBe` []
 
   it "names tools after their operation by default" $ do
     validate defaultSetup {setupTools = [tool, tool]} `shouldBe` []
-    validate defaultSetup {setupTools = [tool, tool {AS.Expose.name = Just "get_tasks"}]}
+    validate defaultSetup {setupTools = [tool, tool {AS.McpTool.name = Just "get_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
   it "reserves the names of the entities Wasp adds" $ do
@@ -78,21 +79,21 @@ spec_McpValidation = do
       `shouldHaveErrorContaining` "(app.mcp.consentRoute) can't have parameters in its path"
   where
     tool =
-      AS.Expose.McpTool
-        { AS.Expose.name = Nothing,
-          AS.Expose.title = Nothing,
-          AS.Expose.description = "Lists the user's tasks.",
-          AS.Expose.input = dummyExtImport,
-          AS.Expose.output = Nothing,
-          AS.Expose.idempotent = Nothing,
-          AS.Expose.openWorld = Nothing
+      AS.McpTool.McpTool
+        { AS.McpTool.name = Nothing,
+          AS.McpTool.title = Nothing,
+          AS.McpTool.description = "Lists the user's tasks.",
+          AS.McpTool.input = dummyExtImport,
+          AS.McpTool.output = Nothing,
+          AS.McpTool.idempotent = Nothing,
+          AS.McpTool.openWorld = Nothing
         }
     defaultSetup =
       Setup
         { setupMcp = Just (),
           setupAuth = True,
           setupInstructions = "Tasks keeps a to-do list. Start with list_tasks.",
-          setupEnableWhoamiTool = Nothing,
+          setupWhoamiTool = Nothing,
           setupConsentAuthRequired = Just True,
           setupConsentPath = "/connect",
           setupTools = [tool],
@@ -104,10 +105,10 @@ data Setup = Setup
   { setupMcp :: Maybe (),
     setupAuth :: Bool,
     setupInstructions :: String,
-    setupEnableWhoamiTool :: Maybe Bool,
+    setupWhoamiTool :: Maybe Bool,
     setupConsentAuthRequired :: Maybe Bool,
     setupConsentPath :: String,
-    setupTools :: [AS.Expose.McpTool],
+    setupTools :: [AS.McpTool.McpTool],
     setupQueryAuth :: Maybe Bool,
     setupExtraModels :: String
   }
@@ -157,7 +158,7 @@ makeSpec setup =
             AS.Mcp.Mcp
               { AS.Mcp.instructions = setupInstructions setup,
                 AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
-                AS.Mcp.enableWhoamiTool = setupEnableWhoamiTool setup
+                AS.Mcp.whoamiTool = setupWhoamiTool setup
               }
               <$ setupMcp setup
         }

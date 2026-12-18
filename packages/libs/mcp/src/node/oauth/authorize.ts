@@ -3,28 +3,54 @@ import { randomUUID } from "node:crypto";
 import type {
   AuthorizeDescribeResult,
   AuthorizeErrorCode,
-  AuthorizeParams,
+  AuthorizeRedirect,
   RedirectableAuthorizeError,
-} from "../../types";
-import { asConnectionId, type ClientId, type UserId } from "../ids";
+} from "../../authorize";
+import { makeConnectionId, type ClientId, type UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { MINUTE_MS } from "../time";
 import { doesRedirectUriMatch, resolveClient } from "./cimd";
-import type { AuthCodePayload } from "./token";
+import type { AuthCodePayload } from "./tokenCipher";
+
+const AUTHORIZE_PARAM_KEYS = [
+  "response_type",
+  "client_id",
+  "redirect_uri",
+  "code_challenge",
+  "code_challenge_method",
+  "state",
+  "resource",
+] as const;
+
+export type AuthorizeParams = Partial<
+  Record<(typeof AUTHORIZE_PARAM_KEYS)[number], string>
+>;
+
+export function parseAuthorizeParams(search: string): AuthorizeParams {
+  const searchParams = new URLSearchParams(search);
+  const params: AuthorizeParams = {};
+  for (const key of AUTHORIZE_PARAM_KEYS) {
+    const value = searchParams.get(key);
+    if (value !== null) {
+      params[key] = value;
+    }
+  }
+  return params;
+}
 
 export async function describeAuthorizeRequest(
   runtime: McpRuntimeBase,
   params: AuthorizeParams,
 ): Promise<AuthorizeDescribeResult> {
-  const validated = await validateAuthorizeRequest(runtime, params);
-  if (!validated.ok) {
-    return validated;
+  const validationResult = await validateAuthorizeRequest(runtime, params);
+  if (!validationResult.ok) {
+    return validationResult;
   }
   return {
     ok: true,
-    clientId: validated.clientId,
-    clientName: validated.clientName,
-    clientHost: validated.clientHost,
+    clientId: validationResult.clientId,
+    clientName: validationResult.clientName,
+    clientHost: validationResult.clientHost,
   };
 }
 
@@ -32,20 +58,23 @@ export async function approveAuthorization(
   runtime: McpRuntimeBase,
   userId: UserId,
   input: { params: AuthorizeParams },
-): Promise<{ redirectTo: string }> {
-  const validated = await validateAuthorizeRequest(runtime, input.params);
-  if (!validated.ok) {
-    return { redirectTo: validated.redirectTo };
+): Promise<AuthorizeRedirect> {
+  const validationResult = await validateAuthorizeRequest(
+    runtime,
+    input.params,
+  );
+  if (!validationResult.ok) {
+    return { redirectTo: validationResult.redirectTo };
   }
 
   const payload: AuthCodePayload = {
-    connectionId: asConnectionId(randomUUID()),
+    connectionId: makeConnectionId(randomUUID()),
     userId,
-    clientId: validated.clientId,
-    clientName: validated.clientName,
-    redirectUri: validated.redirectUri,
-    codeChallenge: validated.codeChallenge,
-    resource: validated.resource,
+    clientId: validationResult.clientId,
+    clientName: validationResult.clientName,
+    redirectUri: validationResult.redirectUri,
+    codeChallenge: validationResult.codeChallenge,
+    resource: validationResult.resource,
   };
   const codeTtlMs = MINUTE_MS;
   const code = await runtime.cipher.encryptToken(
@@ -54,27 +83,38 @@ export async function approveAuthorization(
     new Date(runtime.now().getTime() + codeTtlMs),
   );
   return {
-    redirectTo: buildAuthorizeRedirectUrl(runtime, validated.redirectUri, {
-      code,
-      state: validated.state,
-    }),
+    redirectTo: buildAuthorizeRedirectUrl(
+      runtime,
+      validationResult.redirectUri,
+      {
+        code,
+        state: validationResult.state,
+      },
+    ),
   };
 }
 
 export async function denyAuthorization(
   runtime: McpRuntimeBase,
   input: { params: AuthorizeParams },
-): Promise<{ redirectTo: string }> {
-  const validated = await validateAuthorizeRequest(runtime, input.params);
-  if (!validated.ok) {
-    return { redirectTo: validated.redirectTo };
+): Promise<AuthorizeRedirect> {
+  const validationResult = await validateAuthorizeRequest(
+    runtime,
+    input.params,
+  );
+  if (!validationResult.ok) {
+    return { redirectTo: validationResult.redirectTo };
   }
   return {
-    redirectTo: buildAuthorizeRedirectUrl(runtime, validated.redirectUri, {
-      error: "access_denied",
-      error_description: "The user denied the request.",
-      state: validated.state,
-    }),
+    redirectTo: buildAuthorizeRedirectUrl(
+      runtime,
+      validationResult.redirectUri,
+      {
+        error: "access_denied",
+        error_description: "The user denied the request.",
+        state: validationResult.state,
+      },
+    ),
   };
 }
 
@@ -87,7 +127,7 @@ function buildAuthorizeRedirectUrl(
   // Per OAuth RFC 9207, include the issuer identifier to prevent mix-up attacks.
   for (const [key, value] of Object.entries({
     ...params,
-    iss: stripTrailingSlash(runtime.urls.issuer.href),
+    iss: runtime.urls.issuerUrl,
   })) {
     if (value !== undefined) {
       url.searchParams.set(key, value);
@@ -110,8 +150,6 @@ type ValidAuthorizeRequest = {
 type ValidateAuthorizeResult =
   | ValidAuthorizeRequest
   | RedirectableAuthorizeError;
-
-const PKCE_CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43,128}$/;
 
 async function validateAuthorizeRequest(
   runtime: McpRuntimeBase,
@@ -153,9 +191,11 @@ async function validateAuthorizeRequest(
       "Only response_type=code is supported.",
     );
   }
+
+  const pkceChallengePattern = /^[A-Za-z0-9_-]{43,128}$/;
   if (
     !params.code_challenge ||
-    !PKCE_CHALLENGE_PATTERN.test(params.code_challenge)
+    !pkceChallengePattern.test(params.code_challenge)
   ) {
     return createRedirectError(
       "invalid_request",

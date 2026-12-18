@@ -132,7 +132,7 @@ export interface Mcp {
    *
    * @default true
    */
-  enableWhoamiTool?: boolean;
+  whoamiTool?: boolean;
 }
 
 /**
@@ -1184,7 +1184,7 @@ export interface Query extends BaseSpecElement<"query"> {
   auth?: boolean;
   /**
    * Where the Query is available: the client (default) and, with
-   * {@link Expose.mcp}, MCP clients.
+   * {@link Expose.mcp}, MCP agents.
    */
   expose?: Expose;
 }
@@ -1222,7 +1222,7 @@ export interface Action extends BaseSpecElement<"action"> {
   auth?: boolean;
   /**
    * Where the Action is available: the client (default) and, with
-   * {@link Expose.mcp}, MCP clients.
+   * {@link Expose.mcp}, MCP agents.
    */
   expose?: Expose;
 }
