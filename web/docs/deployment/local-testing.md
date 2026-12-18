@@ -22,7 +22,7 @@ While it's not identical to a real production environment, it's the closest you 
 
 <InlineWaspCommand command="wasp build start" /> doesn't start a database. Run <InlineWaspCommand command="wasp db start" /> in a separate terminal before previewing the production build.
 
-```shell command
+```shell auto-cli
 # Start a local database, copy the connection URL
 wasp db start
 
@@ -87,7 +87,7 @@ The only exception is the environment variables that configure your app's ports 
 
 Example:
 
-```shell command
+```shell auto-cli
 wasp build start --server-env-file .env.staging --client-env-file .env.client.staging
 ```
 
@@ -95,19 +95,19 @@ wasp build start --server-env-file .env.staging --client-env-file .env.client.st
 
 Use `--server-env` to specify environment variables for the server:
 
-```shell command
+```shell auto-cli
 wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp
 ```
 
 You can specify multiple server environment variables:
 
-```shell command
+```shell auto-cli
 wasp build start --server-env DATABASE_URL=postgresql://localhost:5432/myapp --server-env JWT_SECRET=my-secret-key
 ```
 
 You can also point to an `.env` file to load environment variables:
 
-```shell command
+```shell auto-cli
 wasp build start --server-env-file .env.production
 ```
 
@@ -119,19 +119,19 @@ Do not commit your `.env` files with sensitive information to your version contr
 
 Use `--client-env` to specify environment variables for the client:
 
-```shell command
+```shell auto-cli
 wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456
 ```
 
 Multiple client environment variables:
 
-```shell command
+```shell auto-cli
 wasp build start --client-env REACT_APP_GOOGLE_ANALYTICS_ID=GA-123456 --client-env REACT_APP_PLAUSIBLE_ID=PLAUSIBLE-123456
 ```
 
 You can also point to an `.env` file for client variables:
 
-```shell command
+```shell auto-cli
 wasp build start --client-env-file .env.client.production
 ```
 

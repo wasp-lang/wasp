@@ -28,7 +28,7 @@ The benefit of migrations is that you can apply the same change to multiple data
 
 After you made a change in the Prisma schema, you can create a migration by running the following command:
 
-```shell command
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -97,7 +97,7 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the <InlineWaspCommand command="wasp db studio" /> command:
 
-```shell command
+```shell auto-cli
 DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
 ```
 

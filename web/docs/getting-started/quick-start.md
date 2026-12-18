@@ -34,7 +34,7 @@ Let's create and run our first Wasp app in 3 short steps:
 
    <Trackable event="CLI Command: Copy" command="wasp_new">
 
-   ```shell command
+   ```shell auto-cli
    wasp new
    ```
 
@@ -44,7 +44,7 @@ Let's create and run our first Wasp app in 3 short steps:
 
    <Trackable event="CLI Command: Copy" command="wasp_start">
 
-   ```shell command
+   ```shell auto-cli
    cd <my-project-name>
    wasp dev
    ```
@@ -72,7 +72,7 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
     <Trackable event="Agent Plugin: Copy" kind="skills_cli">
 
-    ```shell command
+    ```shell auto-cli
     npx skills add wasp-lang/wasp-agent-plugins
     ```
 

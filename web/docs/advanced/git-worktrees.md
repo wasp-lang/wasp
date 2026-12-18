@@ -28,7 +28,7 @@ Creating the worktree is only the first step. Each worktree is a fresh copy of t
 
 After you create a new worktree for your Wasp app, you must first run:
 
-```shell command
+```shell auto-cli
 wasp install
 ```
 
@@ -61,7 +61,7 @@ See [Environment variables](./env-vars.md) for Wasp's environment file rules.
 
 If you are using SQLite, it doesn't need a separate database process. It's enough to apply the migrations:
 
-```shell command
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -69,7 +69,7 @@ wasp db migrate-dev
 
 Apply the migrations. Wasp starts the development database automatically:
 
-```shell command
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -83,7 +83,7 @@ If your app needs to seed scaffold data, you can apply it with the <InlineWaspCo
 
 After the setup, the app should start successfully:
 
-```shell command
+```shell auto-cli
 wasp dev
 ```
 

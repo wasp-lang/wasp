@@ -19,7 +19,7 @@ This guide shows you how to implement file uploads in your Wasp application usin
 
 Install the Multer package and its types:
 
-```shell command
+```shell auto-cli
 npm install multer
 npm install --save-dev @types/multer
 ```

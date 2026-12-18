@@ -99,7 +99,7 @@ DATABASE_URL=postgres://postgres:myDatabasePassword@localhost:5432/some_test_ser
 
 Now you can run [Prisma Studio](https://www.prisma.io/docs/orm/v6/tools/prisma-studio) to browse and edit your production data:
 
-```shell command
+```shell auto-cli
 wasp db studio
 ```
 

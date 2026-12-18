@@ -35,7 +35,7 @@ Read more about how Wasp Entities work in the [Entities](../features/data/entiti
 To update the database schema to include this entity, run:
 
 <TutorialAction id="migration-add-task" action="MIGRATE_DB" />
-```shell command
+```shell auto-cli
 wasp db migrate-dev
 ```
 
@@ -43,7 +43,7 @@ You'll need to do this any time you change an entity's definition. It instructs 
 
 To take a look at the database and the new `Task` entity, run:
 
-```shell command
+```shell auto-cli
 wasp db studio
 ```
 

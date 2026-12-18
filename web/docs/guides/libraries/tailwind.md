@@ -16,7 +16,7 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 
 1. Install Tailwind and its Vite plugin.
 
-    ```shell command
+    ```shell auto-cli
     npm install tailwindcss
     npm install -D @tailwindcss/vite
     ```
@@ -64,7 +64,7 @@ Wasp doesn't require any special configuration to use Tailwind plugins. You can 
 
 For example, to add the [Tailwind Forms](https://github.com/tailwindlabs/tailwindcss-forms) and [Tailwind Typography](https://github.com/tailwindlabs/tailwindcss-typography) plugins, we can check the installation instructions on their respective documentation pages and follow them as usual:
 
-```shell command
+```shell auto-cli
 npm install -D @tailwindcss/forms
 npm install -D @tailwindcss/typography
 ```

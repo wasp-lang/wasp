@@ -257,7 +257,7 @@ If your `package.json` lists any of these packages, update them too:
 
 And run the following command to update the Wasp libraries in your project:
 
-```shell command
+```shell auto-cli
 wasp install
 ```
 
@@ -306,7 +306,7 @@ Update the Prisma packages in your `package.json`:
 
 Then run:
 
-```shell command
+```shell auto-cli
 wasp install
 wasp db migrate-dev
 ```
@@ -614,7 +614,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
-   ```shell command
+   ```shell auto-cli
    npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
    ```
 
@@ -766,7 +766,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    Your tests import the Wasp SDK, so generate it first with <InlineWaspCommand command="wasp compile" />, or keep <InlineWaspCommand command="wasp dev" /> running in another terminal:
 
-   ```shell command
+   ```shell auto-cli
    wasp compile
    npm test
    ```

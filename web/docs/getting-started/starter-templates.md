@@ -57,7 +57,7 @@ Use this template:
 
 <Trackable event="CLI Command: Copy" command="wasp_new">
 
-```shell command
+```shell auto-cli
 wasp new <project-name> -t saas
 ```
 
@@ -73,7 +73,7 @@ When you run it for the first time, it opens on a welcome page that walks you th
 
 Use this template:
 
-```shell command
+```shell auto-cli
 wasp new <project-name> -t basic
 ```
 
@@ -87,7 +87,7 @@ Use this template:
 
 <Trackable event="CLI Command: Copy" command="wasp_new">
 
-```shell command
+```shell auto-cli
 wasp new <project-name> -t minimal
 ```
 

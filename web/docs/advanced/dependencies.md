@@ -12,7 +12,7 @@ In a Wasp project, dependencies are defined in a standard way for JavaScript pro
 
 To add a new package, like `date-fns` (a great date handling library), you use `npm`:
 
-```shell command
+```shell auto-cli
 npm install date-fns
 ```
 

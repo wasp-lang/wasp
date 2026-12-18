@@ -81,7 +81,7 @@ If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
 Run migrations, then start the app. Wasp starts the development database automatically:
 
-```shell command
+```shell auto-cli
 wasp db migrate-dev
 wasp dev
 ```
@@ -94,7 +94,7 @@ To keep the database running across commands, run <InlineWaspCommand command="wa
 
 When starting a new database, Wasp uses port `5432` by default, or the next free port if `5432` is taken. With `--db-port <port>`, it fails if the requested port is unavailable:
 
-```shell command
+```shell auto-cli
 wasp dev --db-port 8080
 ```
 
@@ -120,7 +120,7 @@ Pass these options each time you start the database. Wasp ignores them for SQLit
 
 Here are some examples of customising the development database:
 
-```shell command
+```shell auto-cli
 # Use default PostgreSQL image:
 wasp db start
 # Same as:
@@ -161,7 +161,7 @@ DATABASE_URL=<my-db-url> wasp ...
 This trick is useful for running a certain `wasp` command on a specific database.
 For example, you could do:
 
-```shell command
+```shell auto-cli
 DATABASE_URL=<production-db-url> wasp db seed myProductionSeed
 ```
 
@@ -185,7 +185,7 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
 
 2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [<InlineWaspCommand command="wasp clean" />](../../advanced/cli#project-commands):
 
-   ```shell command
+   ```shell auto-cli
    rm -r migrations/
    wasp clean
    ```
@@ -338,7 +338,7 @@ Run the command <InlineWaspCommand command="wasp db seed" /> and Wasp will ask y
 
 Alternatively, run the command <InlineWaspCommand command="wasp db seed <seed-name>" /> to choose a specific seed function right away, for example:
 
-```shell command
+```shell auto-cli
 wasp db seed devSeedSimple
 ```
 
@@ -477,6 +477,6 @@ Use one of the following commands to run the seed functions:
 
   Use the following command:
 
-  ```shell command
+  ```shell auto-cli
   wasp db seed devSeedSimple
   ```

@@ -64,7 +64,7 @@ To get started, follow these steps:
 
 We'll use [Supabase](https://supabase.com/) from the Vercel Marketplace. From your project root (which should now be linked to the server project), run:
 
-```shell command
+```shell auto-cli
 npx vercel integration add supabase
 ```
 
@@ -72,7 +72,7 @@ The first time, the CLI will ask you to accept the Marketplace terms in your bro
 
 Wasp expects the connection string in the `DATABASE_URL` environment variable, so we need to copy it over. Use the value of `POSTGRES_PRISMA_URL`: this is Supabase's transaction-mode pooler, which is the one [recommended for serverless](https://supabase.com/docs/guides/database/connecting-to-postgres#pooler-transaction-mode). You can use the CLI to copy the value from one environment variable to the other:
 
-```shell command
+```shell auto-cli
 npx vercel env run -- printenv POSTGRES_PRISMA_URL
 # Copy the line that starts with "postgres://"
 
@@ -131,7 +131,7 @@ The Supabase database is linked to your Vercel account. If you remove the integr
 
 1. Deploy the server from your project root:
 
-   ```shell command
+   ```shell auto-cli
    npx vercel deploy --prod
    ```
 
@@ -156,13 +156,13 @@ The client is deployed as a static site from the `.wasp/out/web-app/build` direc
 
 1. Next, create the Vercel project for the client:
 
-   ```shell command
+   ```shell auto-cli
    npx vercel project add my-wasp-app-client
    ```
 
 1. Finally, deploy the build directory to the client project:
 
-   ```shell command
+   ```shell auto-cli
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```
@@ -176,7 +176,7 @@ When you make updates and need to redeploy:
 1. Run <InlineWaspCommand command="wasp build" /> to rebuild your app.
 1. Deploy the server from the project root:
 
-   ```shell command
+   ```shell auto-cli
    npx vercel deploy --prod
    ```
 
@@ -188,7 +188,7 @@ When you make updates and need to redeploy:
 
    And then deploy the client with:
 
-   ```shell command
+   ```shell auto-cli
    cd .wasp/out/web-app/build
    npx vercel deploy --prod --yes --project my-wasp-app-client
    ```

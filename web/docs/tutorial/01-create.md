@@ -32,7 +32,7 @@ To set up a new Wasp project, run the following command in your terminal:
 
 <TutorialAction id="create-wasp-app" action="INIT_APP" starterTemplateName="minimal">
 
-```shell command
+```shell auto-cli
 wasp new TodoApp -t minimal
 ```
 </TutorialAction>
@@ -44,7 +44,7 @@ We are using the `minimal` template because we're going to implement the app fro
 
 Enter the newly created directory and start the development server:
 
-```shell command
+```shell auto-cli
 cd TodoApp
 wasp dev
 ```

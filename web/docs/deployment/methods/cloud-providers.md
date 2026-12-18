@@ -47,7 +47,7 @@ Let's go through each of these steps.
 
 Running the command <InlineWaspCommand command="wasp build" /> generates deployable code for the whole app in the `.wasp/out/` directory.
 
-```shell command
+```shell auto-cli
 wasp build
 ```
 
