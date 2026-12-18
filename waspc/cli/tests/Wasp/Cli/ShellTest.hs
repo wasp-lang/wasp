@@ -20,7 +20,7 @@ spec_writeLine = do
     writeLine shell Stderr "Second"
     readWrittenLine `shouldReturn` Just "Second"
 
-  it "writes a character that can't be encoded (e.g. from a file name with invalid UTF-8) as a replacement character" $ withShell $ \shell readWrittenLine -> do
+  it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr $ "caf" ++ [unencodableCharacter] ++ ".txt"
     readWrittenLine `shouldReturn` Just "caf\xFFFD.txt"
 
