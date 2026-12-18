@@ -149,12 +149,6 @@ export function mapMcpTool(
   } = tool;
   const destructive = "destructive" in tool ? tool.destructive : undefined;
   const resolvedScope = typeof scope === "string" ? { name: scope } : scope;
-  const resolvedDestructive =
-    typeof destructive === "object"
-      ? { describe: ctx.parseRefObject(destructive.describe) }
-      : destructive
-        ? { describe: undefined }
-        : undefined;
   return {
     name,
     title,
@@ -165,8 +159,20 @@ export function mapMcpTool(
     output: output && ctx.parseRefObject(output),
     idempotent,
     openWorld,
-    destructive: resolvedDestructive,
+    destructive: mapMcpDestructive(destructive, ctx),
   };
+}
+
+function mapMcpDestructive(
+  destructive: WaspSpec.ActionMcpTool["destructive"],
+  ctx: AppMapperContext,
+): AppSpec.McpDestructive | undefined {
+  if (!destructive) {
+    return undefined;
+  }
+  return typeof destructive === "object"
+    ? { describe: ctx.parseRefObject(destructive.describe) }
+    : { describe: undefined };
 }
 
 export function mapApiSpec(

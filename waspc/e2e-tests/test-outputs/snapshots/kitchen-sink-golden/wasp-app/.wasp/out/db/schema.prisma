@@ -100,7 +100,7 @@ model McpPendingAction {
   connection   McpConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
   toolName     String
   args         String
-  argsKey      String
+  argsHash     String
   summary      String
   outcome      String?
   expiresAt    DateTime
@@ -109,7 +109,7 @@ model McpPendingAction {
   reportedAt   DateTime?
   createdAt    DateTime      @default(now())
 
-  @@index([connectionId, toolName, argsKey])
+  @@index([connectionId, toolName, argsHash])
 }
 
 enum TaskVisibility {

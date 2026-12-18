@@ -101,7 +101,6 @@ genOperationsRouter spec
   where
     tmplFile = C.asTmplFile [relfile|src/routes/operations/index.js|]
     dstFile = operationsRoutesDirInServerRootDir </> [relfile|index.js|]
-    -- `expose.client: false` operations get no route: only server code calls them.
     operations =
       map AS.Operation.ActionOp (AS.getActionsExposedToClient spec)
         ++ map AS.Operation.QueryOp (AS.getQueriesExposedToClient spec)

@@ -1,6 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { HttpError } from "@wasp/lib-sdk-core";
-import type { ToolError, ToolErrorCode } from "../types";
+import { z } from "zod";
+import type { ToolError, ToolErrorCode } from "../toolErrors";
 
 export class McpToolError extends Error {
   constructor(
@@ -32,12 +33,7 @@ export function normalizeToolError(error: unknown): ToolError {
     };
   }
   if (isZodErrorLike(error)) {
-    const summary = error.issues
-      .map(
-        (issue) =>
-          `${issue.path.length > 0 ? issue.path.join(".") : "input"}: ${issue.message}`,
-      )
-      .join(", ");
+    const summary = error.issues.map(formatZodIssue).join(", ");
     return {
       code: "invalid_input",
       message: `Invalid input. ${summary}`,
@@ -46,18 +42,32 @@ export function normalizeToolError(error: unknown): ToolError {
   }
   if (isClientHttpError(error)) {
     return {
-      code: getHttpErrorCode(error.statusCode),
+      code: HTTP_ERROR_CODE_BY_STATUS[error.statusCode] ?? "error",
       message: error.message,
-      nextStep: readStringField(error.data, "nextStep"),
+      nextStep: nextStepDataSchema.safeParse(error.data).data?.nextStep,
     };
   }
-  console.error(error);
+  console.error("[wasp:mcp]", error);
   return {
     code: "internal",
     message: "Something went wrong on the server.",
     nextStep: "Try again. If it keeps failing, tell the user.",
   };
 }
+
+const HTTP_ERROR_CODE_BY_STATUS: Record<number, ToolErrorCode> = {
+  400: "invalid_input",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  409: "conflict",
+  422: "invalid_input",
+  429: "rate_limited",
+};
+
+const nextStepDataSchema = z.object({
+  nextStep: z.string(),
+});
 
 type HttpErrorLike = {
   statusCode: number;
@@ -77,19 +87,6 @@ function isClientHttpError(error: unknown): error is HttpErrorLike {
   );
 }
 
-function getHttpErrorCode(statusCode: number): ToolErrorCode {
-  const codeByStatus: Record<number, ToolErrorCode> = {
-    400: "invalid_input",
-    401: "unauthorized",
-    403: "forbidden",
-    404: "not_found",
-    409: "conflict",
-    422: "invalid_input",
-    429: "rate_limited",
-  };
-  return codeByStatus[statusCode] ?? "error";
-}
-
 type ZodErrorLike = {
   name: string;
   issues: { path: PropertyKey[]; message: string }[];
@@ -106,10 +103,7 @@ function isZodErrorLike(error: unknown): error is ZodErrorLike {
   );
 }
 
-function readStringField(data: unknown, key: string): string | undefined {
-  if (typeof data !== "object" || data === null || !(key in data)) {
-    return undefined;
-  }
-  const value = (data as Record<string, unknown>)[key];
-  return typeof value === "string" ? value : undefined;
+function formatZodIssue(issue: ZodErrorLike["issues"][number]): string {
+  const path = issue.path.length > 0 ? issue.path.join(".") : "input";
+  return `${path}: ${issue.message}`;
 }

@@ -14,6 +14,12 @@ export type RateLimiter = {
   consume(key: string): Promise<RateLimitConsumeResult>;
 };
 
+export function createOptionalRateLimiter(
+  rateLimit: McpRateLimit | null,
+): RateLimiter | null {
+  return rateLimit ? createRateLimiter(rateLimit) : null;
+}
+
 export function createRateLimiter({
   maxRequests = 120,
   windowSeconds = 60,
