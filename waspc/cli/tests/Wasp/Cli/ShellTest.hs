@@ -1,12 +1,11 @@
 module Wasp.Cli.ShellTest where
 
 import Control.Exception (bracket)
-import Data.Maybe (isJust)
 import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (InteractiveTerminal, PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, newShellWith, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.TextStyle (styleCode)
 
@@ -71,16 +70,16 @@ spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
     it "gives one when the input and the output are terminals" $ withTerminalShell $ \shell _ -> do
-      isJust (getInteractiveTerminal shell Stdout) `shouldBe` True
+      getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
 
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
-      isJust (getInteractiveTerminal (withNonTerminalInput shell) Stdout) `shouldBe` False
+      getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
     it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
-      isJust (getInteractiveTerminal (withNonTerminalOutput shell) Stdout) `shouldBe` False
+      getInteractiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
 
     it "gives none on CI" $ withTerminalShell $ \shell _ -> do
-      isJust (getInteractiveTerminal shell {isOnCi = True} Stdout) `shouldBe` False
+      getInteractiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
 spec_displayLine = do
