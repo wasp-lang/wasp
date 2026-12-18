@@ -2,6 +2,7 @@ module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
     npmDepsForSdk,
+    waspLibsUsedBySdk,
   )
 where
 
@@ -69,6 +70,7 @@ import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
 import Wasp.Generator.ServerGenerator.AuthG qualified as ServerAuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
 import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Job qualified as Job
@@ -220,15 +222,16 @@ npmDepsForSdk spec =
           ]
     }
   where
-    waspLibsNpmDeps =
-      map
-        (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromSdkDir)
-        [ WaspLibs.authLib,
-          WaspLibs.clientLib,
-          WaspLibs.sdkCoreLib,
-          WaspLibs.testUtilsLib,
-          WaspLibs.viteSsrLib
-        ]
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir waspLibsUsedBySdk
+
+waspLibsUsedBySdk :: [WaspLib]
+waspLibsUsedBySdk =
+  [ WaspLibs.authLib,
+    WaspLibs.clientLib,
+    WaspLibs.sdkCoreLib,
+    WaspLibs.testUtilsLib,
+    WaspLibs.viteSsrLib
+  ]
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =

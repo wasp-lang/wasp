@@ -1,6 +1,5 @@
 module Wasp.Generator.WaspLibs.AvailableLibs
-  ( waspLibs,
-    authLib,
+  ( authLib,
     clientLib,
     sdkCoreLib,
     testUtilsLib,
@@ -9,31 +8,19 @@ module Wasp.Generator.WaspLibs.AvailableLibs
 where
 
 import StrongPath (reldir)
-import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib, makeWaspLib)
 
-waspLibs :: [WaspLib.WaspLib]
-waspLibs =
-  [ authLib,
-    clientLib,
-    sdkCoreLib,
-    testUtilsLib,
-    viteSsrLib
-  ]
+authLib :: WaspLib
+authLib = makeWaspLib "@wasp/lib-auth" [reldir|auth|]
 
--- NOTE: The package names of the libs should match the names in the
--- `package.json` files of the libs in the <repo>/packages/libs directory.
+clientLib :: WaspLib
+clientLib = makeWaspLib "@wasp/lib-client" [reldir|client|]
 
-authLib :: WaspLib.WaspLib
-authLib = WaspLib.makeWaspLib "@wasp/lib-auth" [reldir|auth|]
+sdkCoreLib :: WaspLib
+sdkCoreLib = makeWaspLib "@wasp/lib-sdk-core" [reldir|sdk-core|]
 
-clientLib :: WaspLib.WaspLib
-clientLib = WaspLib.makeWaspLib "@wasp/lib-client" [reldir|client|]
+testUtilsLib :: WaspLib
+testUtilsLib = makeWaspLib "@wasp/lib-test-utils" [reldir|test-utils|]
 
-sdkCoreLib :: WaspLib.WaspLib
-sdkCoreLib = WaspLib.makeWaspLib "@wasp/lib-sdk-core" [reldir|sdk-core|]
-
-testUtilsLib :: WaspLib.WaspLib
-testUtilsLib = WaspLib.makeWaspLib "@wasp/lib-test-utils" [reldir|test-utils|]
-
-viteSsrLib :: WaspLib.WaspLib
-viteSsrLib = WaspLib.makeWaspLib "@wasp/lib-vite-ssr" [reldir|vite-ssr|]
+viteSsrLib :: WaspLib
+viteSsrLib = makeWaspLib "@wasp/lib-vite-ssr" [reldir|vite-ssr|]

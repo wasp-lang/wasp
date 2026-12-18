@@ -1,7 +1,7 @@
 module Wasp.Generator.WaspLibs.WaspLib
   ( WaspLib (..),
     makeWaspLib,
-    makeLocalNpmDepFromWaspLib,
+    makeLocalNpmDepsFromWaspLibs,
     getTarballPathInLibsSourceDir,
     getTarballPathInGeneratedAppDir,
   )
@@ -27,7 +27,10 @@ data WaspLib = WaspLib
     libDirName :: Path' Rel' Dir',
     tarballFilename :: TarballFilename
   }
+  deriving (Eq)
 
+-- | The package name must match the `name` in the `package.json` of the lib in
+-- the <repo>/packages/libs directory.
 makeWaspLib :: String -> Path' Rel' Dir' -> WaspLib
 makeWaspLib waspLibPackageName libDirName =
   WaspLib
@@ -38,10 +41,11 @@ makeWaspLib waspLibPackageName libDirName =
   where
     waspVersionStr = show waspVersion
 
-makeLocalNpmDepFromWaspLib :: Path' (Rel packageJsonDir) (Dir LibsRootDir) -> WaspLib -> Npm.Dependency.Dependency
-makeLocalNpmDepFromWaspLib tarballSrcDir waspLib = Npm.Dependency.make (waspLib.packageName, npmDepFilePath)
+makeLocalNpmDepsFromWaspLibs :: Path' (Rel packageJsonDir) (Dir LibsRootDir) -> [WaspLib] -> [Npm.Dependency.Dependency]
+makeLocalNpmDepsFromWaspLibs tarballSrcDir = map makeLocalNpmDepFromWaspLib
   where
-    npmDepFilePath = "file:" <> fromRelFile (tarballSrcDir </> getTarballPathInLibsRootDir waspLib)
+    makeLocalNpmDepFromWaspLib waspLib = Npm.Dependency.make (waspLib.packageName, npmDepFilePath waspLib)
+    npmDepFilePath waspLib = "file:" <> fromRelFile (tarballSrcDir </> getTarballPathInLibsRootDir waspLib)
 
 -- | Tarballs are shipped with the CLI in subdirectories in the LibsSourceDir.
 getTarballPathInLibsSourceDir :: WaspLib -> Path' (Rel LibsSourceDir) File'

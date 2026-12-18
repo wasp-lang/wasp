@@ -59,7 +59,7 @@ genOAuthAuth auth
 
 waspLibsRequiredByOAuth :: AS.AppSpec -> [WaspLib]
 waspLibsRequiredByOAuth spec =
-  [WaspLibs.authLib | (AS.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
+  [WaspLibs.authLib | any AS.Auth.isExternalAuthEnabled maybeAuth]
   where
     maybeAuth = (AS.Valid.getApp spec).auth
 
