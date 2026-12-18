@@ -5,8 +5,8 @@
 module Wasp.Generator.ServerGenerator
   ( genServer,
     operationsRouteInRootRouter,
+    npmDepsForServer,
     npmDepsFromWasp,
-    npmDepsFromWaspWithLibs,
 
     -- * Exported for testing only
     genDotEnv,
@@ -81,7 +81,7 @@ genServer spec =
       genPrepareProduction spec,
       genVirtualUserModulesPlugin spec,
       genTsConfigJson spec,
-      genPackageJson spec npmDeps,
+      genPackageJson spec,
       genGitignore
     ]
     <++> genNpmrc spec
@@ -91,7 +91,6 @@ genServer spec =
     <++> genApis spec
   where
     genFileCopy = return . C.mkTmplFd
-    npmDeps = npmDepsFromWaspWithLibs spec
 
 genDotEnv :: AppSpec -> Generator [FileDraft]
 -- Don't generate .env if we are building for production, since .env is to be used only for
@@ -123,8 +122,8 @@ genTsConfigJson spec = do
     srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
       waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
-genPackageJson :: AppSpec -> N.NpmDepsFromWasp -> Generator FileDraft
-genPackageJson spec waspDependencies =
+genPackageJson :: AppSpec -> Generator FileDraft
+genPackageJson spec =
   return $
     C.mkTmplFdWithDstAndData
       (C.asTmplFile [relfile|package.json|])
@@ -144,7 +143,7 @@ genPackageJson spec waspDependencies =
             ]
       )
   where
-    serverDeps = N.mergeWaspAndUserDeps waspDependencies $ N.getUserNpmDepsForPackage spec
+    serverDeps = npmDepsForServer spec
 
     -- npm scripts run from the server dir.
     serverBundleCommand =
@@ -154,14 +153,11 @@ genPackageJson spec waspDependencies =
     waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
       waspProjectDirFromGeneratedAppComponentDir
 
--- | 'npmDepsFromWasp' plus the Wasp libs, which is everything the server's
--- package.json gets from Wasp.
-npmDepsFromWaspWithLibs :: AppSpec -> N.NpmDepsFromWasp
-npmDepsFromWaspWithLibs spec =
-  N.NpmDepsFromWasp $
-    npmDeps {N.dependencies = npmDeps.dependencies ++ waspLibsNpmDeps}
+npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
+npmDepsForServer spec =
+  npmDeps {N.dependencies = npmDeps.dependencies ++ waspLibsNpmDeps}
   where
-    npmDeps = (npmDepsFromWasp spec).fromWasp
+    npmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
 
     waspLibsNpmDeps =
       map
