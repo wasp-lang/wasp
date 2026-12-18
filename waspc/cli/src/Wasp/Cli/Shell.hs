@@ -18,7 +18,6 @@ module Wasp.Cli.Shell
     isOutputATerminal,
     isErrorOutputATerminal,
     PromptInputEnded (..),
-    putStrFlush,
     readLine,
   )
 where
@@ -27,7 +26,7 @@ import Control.Exception qualified as E
 import Control.Monad (when)
 import Data.Text qualified as T
 import Data.Text.IO qualified as T.IO
-import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStr, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
+import System.IO (BufferMode (LineBuffering), Handle, hFlush, hGetLine, hIsTerminalDevice, hPutStrLn, hSetBuffering, stderr, stdin, stdout)
 import System.IO.Error (isEOFError)
 
 data Shell = Shell
@@ -61,6 +60,7 @@ writeOutput shell = writeAndFlush shell.output
 writeErrorOutput :: Shell -> T.Text -> IO ()
 writeErrorOutput shell = writeAndFlush shell.errorOutput
 
+-- Explicit flush ensures prompt messages are printed immediately on all systems.
 writeAndFlush :: Handle -> T.Text -> IO ()
 writeAndFlush handle text = T.IO.hPutStr handle text >> hFlush handle
 
@@ -92,12 +92,6 @@ data PromptInputEnded = PromptInputEnded
   deriving (Show)
 
 instance E.Exception PromptInputEnded
-
--- Explicit flush ensures prompt messages are printed immediately on all systems.
-putStrFlush :: Shell -> String -> IO ()
-putStrFlush shell msg = do
-  hPutStr shell.output msg
-  hFlush shell.output
 
 readLine :: Shell -> IO String
 readLine shell =
