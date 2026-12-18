@@ -72,7 +72,7 @@ Newsletter: https://wasp.sh/#signup
 
 ### Creating a New Project
 
-- Use `wasp new` to start the interactive mode for setting up a new Wasp project.
+- Use <InlineWaspCommand command="wasp new" /> to start the interactive mode for setting up a new Wasp project.
 
 This will prompt you to input the project name and to select a template. The chosen template will then be used to generate the project directory with the specified name.
 
@@ -185,7 +185,7 @@ Wasp adds some additional functionality on top of Prisma, and using `prisma` com
 
 ### Bash Completion
 
-To set up Bash completion, run the `wasp completion` command and follow the instructions.
+To set up Bash completion, run the <InlineWaspCommand command="wasp completion" /> command and follow the instructions.
 
 
 ### Miscellaneous commands
