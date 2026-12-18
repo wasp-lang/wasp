@@ -8,8 +8,8 @@
  * @see https://expressjs.com/en/guide/error-handling.html#the-default-error-handler
  */
 
+import { HttpError, isHttpErrorStatusCode } from "@wasp/lib-sdk-core";
 import { STATUS_CODES } from "node:http";
-import { HttpError, isHttpErrorStatusCode } from "../../HttpError.js";
 import {
   getErrorDetails,
   toHeadersInit,

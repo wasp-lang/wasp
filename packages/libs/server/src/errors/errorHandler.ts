@@ -1,5 +1,5 @@
+import { HttpError, toHttpErrorBody } from "@wasp/lib-sdk-core";
 import type { ErrorRequestHandler, Response } from "express";
-import { HttpError, toHttpErrorBody } from "../../HttpError.js";
 import * as httpErrors from "./httpErrors.js";
 import { reportUnexpectedServerError } from "./report.js";
 import * as unknownErrors from "./unknownErrors.js";

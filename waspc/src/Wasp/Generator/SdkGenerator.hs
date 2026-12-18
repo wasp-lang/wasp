@@ -229,6 +229,7 @@ waspLibsUsedBySdk =
   [ WaspLibs.authLib,
     WaspLibs.clientLib,
     WaspLibs.sdkCoreLib,
+    WaspLibs.serverLib,
     WaspLibs.testUtilsLib,
     WaspLibs.viteSsrLib
   ]
