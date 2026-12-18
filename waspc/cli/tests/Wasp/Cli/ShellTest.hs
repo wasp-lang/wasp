@@ -62,7 +62,7 @@ withShell test =
 readLineOrGiveUp :: Handle -> IO (Maybe String)
 readLineOrGiveUp handle = timeout oneSecondInMicroseconds $ hGetLine handle
   where
-    oneSecondInMicroseconds = 1000000
+    oneSecondInMicroseconds = 1_000_000
 
 withPipe :: ((Handle, Handle) -> IO a) -> IO a
 withPipe = bracket createPipe closeBothEnds
