@@ -14,7 +14,7 @@ spec_writeLine = do
     writeLine shell Stderr "Hello"
     readWrittenLine `shouldReturn` Just "Hello"
 
-  it "flushes the line right away" $ withShell $ \shell readWrittenLine -> do
+  it "flushes the line right away, regardless of the global buffering setting" $ withShell $ \shell readWrittenLine -> do
     writeLine shell Stderr "First"
     readWrittenLine `shouldReturn` Just "First"
     writeLine shell Stderr "Second"
