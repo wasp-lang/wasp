@@ -7,7 +7,6 @@ Entry points:
 - `@wasp/lib-sdk-core`
 - `@wasp/lib-sdk-core/node`
 - `@wasp/lib-sdk-core/browser`
-- `@wasp/lib-sdk-core/node/vite`
 
 See the [Wasp libs conventions](../README.md) for development and packaging.
 

@@ -22,7 +22,7 @@ export type VirtualFiles = {
   files: ReadonlyMap<ResolvedId, VirtualFileDefinition>;
 };
 
-export type VirtualFileDefinition = {
+type VirtualFileDefinition = {
   id: Id;
   path: SourcePath;
   getContent: () => Promise<string>;

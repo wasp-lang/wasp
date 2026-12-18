@@ -1,6 +1,7 @@
 module Wasp.Generator.WaspLibs.AvailableLibs
   ( waspLibs,
     authLib,
+    clientLib,
     sdkCoreLib,
     testUtilsLib,
     viteSsrLib,
@@ -15,6 +16,7 @@ import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 waspLibs :: [WaspLib.WaspLib]
 waspLibs =
   [ authLib,
+    clientLib,
     sdkCoreLib,
     testUtilsLib,
     viteSsrLib
@@ -25,6 +27,9 @@ waspLibs =
 
 authLib :: WaspLib.WaspLib
 authLib = WaspLib.makeWaspLib "@wasp/lib-auth" [reldir|auth|]
+
+clientLib :: WaspLib.WaspLib
+clientLib = WaspLib.makeWaspLib "@wasp/lib-client" [reldir|client|]
 
 sdkCoreLib :: WaspLib.WaspLib
 sdkCoreLib = WaspLib.makeWaspLib "@wasp/lib-sdk-core" [reldir|sdk-core|]

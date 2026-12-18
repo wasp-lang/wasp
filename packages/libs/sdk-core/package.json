@@ -15,10 +15,6 @@
     "./browser": {
       "types": "./dist/browser.d.mts",
       "default": "./dist/browser.mjs"
-    },
-    "./node/vite": {
-      "types": "./dist/vite.d.mts",
-      "default": "./dist/vite.mjs"
     }
   },
   "files": [
@@ -33,7 +29,6 @@
   "peerDependencies": {
     "@tanstack/react-query": "~4.42.0",
     "@types/express": "^5.0.0",
-    "@vitejs/plugin-react": "^6.0.3",
     "@wasp/lib-auth": "workspace:^",
     "arctic": "^1.2.1",
     "ky": "^2.0.0",
@@ -45,16 +40,11 @@
     "zod": "^4.6.7"
   },
   "peerDependenciesMeta": {
-    "@vitejs/plugin-react": {
-      "optional": true
-    },
     "vite": {
       "optional": true
     }
   },
   "dependencies": {
-    "dotenv": "^16.6.1",
-    "dotenv-expand": "^12.0.3",
     "mitt": "3.0.1"
   },
   "devDependencies": {
@@ -65,7 +55,6 @@
     "@types/node": "catalog:",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.3",
     "@wasp/lib-auth": "workspace:*",
     "arctic": "^1.2.1",
     "ky": "^2.0.0",

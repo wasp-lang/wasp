@@ -6,8 +6,6 @@ export default defineConfig({
     index: "./src/index.ts",
     browser: "./src/browser/index.ts",
     node: "./src/node/index.ts",
-    // Keep Vite's runtime dependency out of the general Node.js entry.
-    vite: "./src/node/vite/index.ts",
   },
   platform: "neutral",
   deps: {

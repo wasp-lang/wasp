@@ -1,0 +1,39 @@
+{
+  "name": "@wasp/lib-client",
+  "version": "0.27.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./node/vite": {
+      "types": "./dist/vite.d.mts",
+      "default": "./dist/vite.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "pnpm run test:types",
+    "test:types": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@vitejs/plugin-react": "^6.0.3",
+    "@wasp/lib-vite-ssr": "workspace:^",
+    "vite": "^8.1.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "dotenv-expand": "^12.0.3"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.2",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-react": "^6.0.3",
+    "@wasp/lib-vite-ssr": "workspace:*",
+    "tsdown": "^0.21.5",
+    "typescript": "catalog:",
+    "vite": "^8.1.0"
+  },
+  "sideEffects": false
+}

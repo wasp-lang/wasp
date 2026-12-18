@@ -114,4 +114,5 @@ Keep in mind:
 The package will be packaged using `pnpm pack` by the `mise run build:libs` script.
 
 Make sure to add this new library to the `Wasp.Generator.WaspLibs.AvailableLibs`
-module so that the Wasp CLI knows about it.
+module so that the Wasp CLI knows about it, and to the dependencies of every
+generated package that imports it (e.g. `npmDepsForSdk` for the SDK).
