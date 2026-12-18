@@ -1,12 +1,13 @@
-import { HttpError } from "@wasp/lib-sdk-core";
+import { HttpError, type NonEmptyArray } from "@wasp/lib-sdk-core";
 import { capScopes, normalizeScopes } from "../../scopes";
 import type { ConnectionSummary, ScopeOption } from "../../types";
+import type { ClientId, UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
-import type { ConnectionRecord } from "../store";
+import type { ActiveConnectionRecord } from "../store";
 
 export async function listConnections(
   runtime: McpRuntimeBase,
-  userId: string,
+  userId: UserId,
 ): Promise<ConnectionSummary[]> {
   const activeConnections =
     await runtime.connections.listActiveConnections(userId);
@@ -17,33 +18,37 @@ export async function listConnections(
 
 export async function updateConnection(
   runtime: McpRuntimeBase,
-  userId: string,
-  input: { clientId: string; scopes?: string[] },
+  userId: UserId,
+  input: { clientId: ClientId; scopes?: string[] },
 ): Promise<ConnectionSummary> {
-  const connections = await findClientConnections(
+  const [firstConnection, ...restConnections] = await findClientConnections(
     runtime,
     userId,
     input.clientId,
   );
-  const updatedConnections = await Promise.all(
-    connections.map(async (connection) => {
-      const scopes = input.scopes
-        ? capScopes(runtime.scopes, input.scopes, connection.requestedScopes)
-        : connection.scopes;
-      await runtime.connections.updateConnection(connection.id, {
-        scopes,
-        requestedScopes: connection.requestedScopes,
-      });
-      return { ...connection, scopes };
-    }),
-  );
+  const applyUpdate = async (
+    connection: ActiveConnectionRecord,
+  ): Promise<ActiveConnectionRecord> => {
+    const scopes = input.scopes
+      ? capScopes(runtime.scopes, input.scopes, connection.requestedScopes)
+      : connection.scopes;
+    await runtime.connections.updateConnection(connection.id, {
+      scopes,
+      requestedScopes: connection.requestedScopes,
+    });
+    return { ...connection, scopes };
+  };
+  const updatedConnections: NonEmptyArray<ActiveConnectionRecord> = [
+    await applyUpdate(firstConnection),
+    ...(await Promise.all(restConnections.map(applyUpdate))),
+  ];
   return createConnectionSummary(runtime, updatedConnections);
 }
 
 export async function revokeConnection(
   runtime: McpRuntimeBase,
-  userId: string,
-  input: { clientId: string },
+  userId: UserId,
+  input: { clientId: ClientId },
 ): Promise<void> {
   const connections = await findClientConnections(
     runtime,
@@ -69,36 +74,41 @@ export function listScopeOptions(runtime: McpRuntimeBase): ScopeOption[] {
 
 async function findClientConnections(
   runtime: McpRuntimeBase,
-  userId: string,
-  clientId: string,
-): Promise<ConnectionRecord[]> {
+  userId: UserId,
+  clientId: ClientId,
+): Promise<NonEmptyArray<ActiveConnectionRecord>> {
   const activeConnections =
     await runtime.connections.listActiveConnections(userId);
   const matching = activeConnections.filter(
     (connection) => connection.clientId === clientId,
   );
-  if (matching.length === 0) {
+  if (!isNonEmpty(matching)) {
     throw new HttpError(404, "Connected agent not found.");
   }
   return matching;
 }
 
 function groupConnectionsByClient(
-  connections: ConnectionRecord[],
-): ConnectionRecord[][] {
-  const groups = new Map<string, ConnectionRecord[]>();
+  connections: ActiveConnectionRecord[],
+): NonEmptyArray<ActiveConnectionRecord>[] {
+  const groups = new Map<string, NonEmptyArray<ActiveConnectionRecord>>();
   for (const connection of connections) {
-    const existing = groups.get(connection.clientId) ?? [];
-    groups.set(connection.clientId, [...existing, connection]);
+    const existing = groups.get(connection.clientId);
+    if (existing) {
+      existing.push(connection);
+    } else {
+      groups.set(connection.clientId, [connection]);
+    }
   }
   return [...groups.values()];
 }
 
 function createConnectionSummary(
   runtime: McpRuntimeBase,
-  connections: ConnectionRecord[],
+  connections: NonEmptyArray<ActiveConnectionRecord>,
 ): ConnectionSummary {
-  const newest = connections[0]!;
+  const newest = connections[0];
+  const oldest = connections[connections.length - 1] ?? newest;
   return {
     clientId: newest.clientId,
     clientName: newest.clientName,
@@ -111,12 +121,16 @@ function createConnectionSummary(
       runtime.scopes,
       connections.flatMap((connection) => connection.requestedScopes),
     ),
-    createdAt: connections.at(-1)!.createdAt.toISOString(),
+    createdAt: oldest.createdAt.toISOString(),
     lastUsedAt:
       findLatestDate(
         connections.map((connection) => connection.lastUsedAt),
       )?.toISOString() ?? null,
   };
+}
+
+function isNonEmpty<T>(items: T[]): items is NonEmptyArray<T> {
+  return items.length > 0;
 }
 
 function extractHost(url: string): string {

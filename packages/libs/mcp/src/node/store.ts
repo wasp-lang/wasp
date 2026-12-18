@@ -1,4 +1,4 @@
-export type ConnectionRecord = {
+type ConnectionBase = {
   id: string;
   userId: string;
   clientId: string;
@@ -8,11 +8,20 @@ export type ConnectionRecord = {
   refreshGeneration: number;
   createdAt: Date;
   lastUsedAt: Date | null;
-  revokedAt: Date | null;
 };
 
+export type ActiveConnectionRecord = ConnectionBase & {
+  revokedAt: null;
+};
+
+export type RevokedConnectionRecord = ConnectionBase & {
+  revokedAt: Date;
+};
+
+export type ConnectionRecord = ActiveConnectionRecord | RevokedConnectionRecord;
+
 export type CreateConnectionResult =
-  | { status: "created"; connection: ConnectionRecord }
+  | { status: "created"; connection: ActiveConnectionRecord }
   | { status: "already_exists" };
 
 export type AdvanceGenerationResult =
@@ -24,19 +33,16 @@ export interface ConnectionStore {
   findActiveConnection(
     userId: string,
     clientId: string,
-  ): Promise<ConnectionRecord | null>;
-  listActiveConnections(userId: string): Promise<ConnectionRecord[]>;
+  ): Promise<ActiveConnectionRecord | null>;
+  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
   createConnection(
-    record: Omit<
-      ConnectionRecord,
-      "lastUsedAt" | "revokedAt" | "refreshGeneration"
-    >,
+    record: Omit<ConnectionBase, "lastUsedAt" | "refreshGeneration">,
   ): Promise<CreateConnectionResult>;
   updateConnection(
     id: string,
     patch: Partial<
       Pick<
-        ConnectionRecord,
+        ConnectionBase,
         "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
       >
     >,

@@ -8,6 +8,7 @@ import {
   revokeConnectionBodySchema,
   updateConnectionBodySchema,
 } from "./appEndpointSchemas";
+import { asClientId, asUserId } from "./ids";
 import {
   approveAuthorization,
   denyAuthorization,
@@ -32,7 +33,7 @@ export function createAppRouter(
   const router = express.Router();
 
   router.post("/authorize/describe", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(authorizeQueryBodySchema, req.body);
     res.json(
       await describeAuthorizeRequest(
@@ -44,7 +45,7 @@ export function createAppRouter(
   });
 
   router.post("/authorize/approve", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(approveAuthorizationBodySchema, req.body);
     res.json(
       await approveAuthorization(runtime, userId, {
@@ -65,7 +66,7 @@ export function createAppRouter(
   });
 
   router.post("/connections/list", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     res.json({
       connections: await listConnections(runtime, userId),
       scopes: listScopeOptions(runtime),
@@ -73,15 +74,22 @@ export function createAppRouter(
   });
 
   router.post("/connections/update", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(updateConnectionBodySchema, req.body);
-    res.json(await updateConnection(runtime, userId, body));
+    res.json(
+      await updateConnection(runtime, userId, {
+        ...body,
+        clientId: asClientId(body.clientId),
+      }),
+    );
   });
 
   router.post("/connections/revoke", async (req, res) => {
-    const userId = await getUserId(req);
+    const userId = asUserId(await getUserId(req));
     const body = parseBody(revokeConnectionBodySchema, req.body);
-    await revokeConnection(runtime, userId, body);
+    await revokeConnection(runtime, userId, {
+      clientId: asClientId(body.clientId),
+    });
     res.json({});
   });
 

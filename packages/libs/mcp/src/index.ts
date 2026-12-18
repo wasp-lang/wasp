@@ -14,10 +14,12 @@ export type {
 } from "./appEndpoints";
 export type {
   AuthorizeDescribeResult,
+  AuthorizeErrorCode,
   AuthorizeParams,
   AuthorizeRequest,
   ConnectionSummary,
   RedirectableAuthorizeError,
   ScopeOption,
   ToolError,
+  ToolErrorCode,
 } from "./types";

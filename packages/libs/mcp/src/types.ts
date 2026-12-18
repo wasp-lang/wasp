@@ -28,10 +28,17 @@ export type AuthorizeRequest = {
   } | null;
 };
 
+export type AuthorizeErrorCode =
+  | "invalid_request"
+  | "unsupported_response_type"
+  | "invalid_scope"
+  | "invalid_target"
+  | "access_denied";
+
 export type RedirectableAuthorizeError = {
   ok: false;
   redirectTo: string;
-  error: string;
+  error: AuthorizeErrorCode;
   errorDescription: string;
 };
 
@@ -49,8 +56,18 @@ export type ConnectionSummary = {
   lastUsedAt: string | null;
 };
 
+export type ToolErrorCode =
+  | "invalid_input"
+  | "unauthorized"
+  | "forbidden"
+  | "not_found"
+  | "conflict"
+  | "rate_limited"
+  | "internal"
+  | "error";
+
 export type ToolError = {
-  code: string;
+  code: ToolErrorCode;
   message: string;
   nextStep?: string;
 };

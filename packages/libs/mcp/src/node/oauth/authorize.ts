@@ -3,9 +3,11 @@ import { randomUUID } from "node:crypto";
 import { expandScopes, normalizeScopes } from "../../scopes";
 import type {
   AuthorizeDescribeResult,
+  AuthorizeErrorCode,
   AuthorizeParams,
   RedirectableAuthorizeError,
 } from "../../types";
+import { asConnectionId, type ClientId, type UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { MINUTE_MS } from "../time";
 import { doesRedirectUriMatch, resolveClient } from "./cimd";
@@ -14,7 +16,7 @@ import type { AuthCodePayload } from "./token";
 
 export async function describeAuthorizeRequest(
   runtime: McpRuntimeBase,
-  userId: string,
+  userId: UserId,
   params: AuthorizeParams,
 ): Promise<AuthorizeDescribeResult> {
   const validated = await validateAuthorizeRequest(runtime, params);
@@ -38,7 +40,7 @@ export async function describeAuthorizeRequest(
 
 export async function approveAuthorization(
   runtime: McpRuntimeBase,
-  userId: string,
+  userId: UserId,
   input: { params: AuthorizeParams; scopes: string[] },
 ): Promise<{ redirectTo: string }> {
   const validated = await validateAuthorizeRequest(runtime, input.params);
@@ -48,7 +50,7 @@ export async function approveAuthorization(
 
   const scopes = expandScopes(runtime.scopes, input.scopes);
   const payload: AuthCodePayload = {
-    connectionId: randomUUID(),
+    connectionId: asConnectionId(randomUUID()),
     userId,
     clientId: validated.clientId,
     clientName: validated.clientName,
@@ -65,7 +67,7 @@ export async function approveAuthorization(
   const code = await runtime.cipher.encryptToken(
     "code",
     payload,
-    runtime.now().getTime() + codeTtlMs,
+    new Date(runtime.now().getTime() + codeTtlMs),
   );
   return {
     redirectTo: buildAuthorizeRedirectUrl(runtime, validated.redirectUri, {
@@ -94,7 +96,7 @@ export async function denyAuthorization(
 
 type ValidAuthorizeRequest = {
   ok: true;
-  clientId: string;
+  clientId: ClientId;
   clientName: string;
   clientHost: string;
   redirectUri: string;
@@ -119,7 +121,7 @@ async function validateAuthorizeRequest(
     params,
   );
   const createRedirectError = (
-    error: string,
+    error: AuthorizeErrorCode,
     errorDescription: string,
   ): RedirectableAuthorizeError => ({
     ok: false,
@@ -198,7 +200,7 @@ function validatePkceParams(
   params: AuthorizeParams,
 ):
   | { ok: true; codeChallenge: string }
-  | { ok: false; error: string; errorDescription: string } {
+  | { ok: false; error: AuthorizeErrorCode; errorDescription: string } {
   if (
     !params.code_challenge ||
     !PKCE_CHALLENGE_PATTERN.test(params.code_challenge)
@@ -224,7 +226,7 @@ function validateTargetResource(
   rawResource: string | undefined,
 ):
   | { ok: true; resource: string }
-  | { ok: false; error: string; errorDescription: string } {
+  | { ok: false; error: AuthorizeErrorCode; errorDescription: string } {
   const resource = rawResource
     ? stripTrailingSlash(rawResource)
     : runtime.urls.mcpResource;
@@ -263,7 +265,7 @@ function buildAuthorizeRedirectUrl(
   // Per OAuth RFC 9207, include the issuer identifier to prevent mix-up attacks.
   for (const [key, value] of Object.entries({
     ...params,
-    iss: runtime.urls.issuer,
+    iss: stripTrailingSlash(runtime.urls.issuer.href),
   })) {
     if (value !== undefined) {
       url.searchParams.set(key, value);

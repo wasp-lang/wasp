@@ -21,11 +21,13 @@ export {
 } from "./config";
 export { McpToolError } from "./errors";
 export type {
+  ActiveConnectionRecord,
   AdvanceGenerationResult,
   ConnectionRecord,
   ConnectionStore,
   CreateConnectionResult,
   McpStore,
+  RevokedConnectionRecord,
 } from "./store";
 
 export function createWaspMcp<User>(

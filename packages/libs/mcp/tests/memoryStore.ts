@@ -1,4 +1,9 @@
-import type { ConnectionRecord, ConnectionStore, McpStore } from "../src/node";
+import type {
+  ActiveConnectionRecord,
+  ConnectionRecord,
+  ConnectionStore,
+  McpStore,
+} from "../src/node";
 
 export function createMemoryStore(): McpStore & {
   records: { connections: Map<string, ConnectionRecord> };
@@ -18,7 +23,8 @@ export function createMemoryStore(): McpStore & {
     async listActiveConnections(userId) {
       return [...connectionMap.values()]
         .filter(
-          (connection) => connection.userId === userId && !connection.revokedAt,
+          (connection): connection is ActiveConnectionRecord =>
+            connection.userId === userId && connection.revokedAt === null,
         )
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
         .map((connection) => ({ ...connection }));
@@ -27,7 +33,7 @@ export function createMemoryStore(): McpStore & {
       if (connectionMap.has(record.id)) {
         return { status: "already_exists" };
       }
-      const created: ConnectionRecord = {
+      const created: ActiveConnectionRecord = {
         ...record,
         refreshGeneration: 0,
         lastUsedAt: null,
@@ -58,7 +64,7 @@ export function createMemoryStore(): McpStore & {
     async revokeConnection(id, now) {
       const existing = connectionMap.get(id);
       if (existing && !existing.revokedAt) {
-        existing.revokedAt = now;
+        connectionMap.set(id, { ...existing, revokedAt: now });
       }
     },
   };
