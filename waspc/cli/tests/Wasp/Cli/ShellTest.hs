@@ -44,12 +44,10 @@ spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
     it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
-      canGetInteractiveTerminal shell `shouldBe` True
+      isJust (getInteractiveTerminal shell Stdout) `shouldBe` True
 
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
-      canGetInteractiveTerminal (withNonTerminalInput shell) `shouldBe` False
-  where
-    canGetInteractiveTerminal shell = isJust $ getInteractiveTerminal shell Stdout
+      isJust (getInteractiveTerminal (withNonTerminalInput shell) Stdout) `shouldBe` False
 
 spec_displayLine :: Spec
 spec_displayLine = do
