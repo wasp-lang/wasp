@@ -14,7 +14,7 @@ export class McpToolError extends Error {
   }
 }
 
-export function toToolErrorResult(error: ToolError): CallToolResult {
+export function formatToolError(error: ToolError): CallToolResult {
   const suffix = error.nextStep ? ` ${error.nextStep}` : "";
   return {
     isError: true,

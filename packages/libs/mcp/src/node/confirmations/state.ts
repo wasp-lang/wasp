@@ -59,7 +59,7 @@ export type SettledActionState = Exclude<
   { status: "pending" }
 >;
 
-export function toPendingActionState(
+export function getPendingActionState(
   action: PendingActionRecord,
   now: Date,
 ): PendingActionState {
@@ -156,7 +156,7 @@ export function createSettledEnvelope(
   }
 }
 
-export async function toPendingActionSummary<User>(
+export async function summarizePendingAction<User>(
   runtime: McpRuntime<User>,
   action: PendingActionRecord,
 ): Promise<PendingActionSummary> {
@@ -164,7 +164,7 @@ export async function toPendingActionSummary<User>(
     action.connectionId,
   );
   const tool = runtime.tools.get(action.toolName);
-  const state = toPendingActionState(action, runtime.now());
+  const state = getPendingActionState(action, runtime.now());
   const base: PendingActionSummaryBase = {
     id: action.id,
     toolName: action.toolName,
