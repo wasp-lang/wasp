@@ -1,4 +1,5 @@
-import { readdir } from "fs/promises";
+import { readdir, readFile } from "fs/promises";
+import path from "path";
 import {
   parseArgs,
   type DockerImageName,
@@ -13,7 +14,7 @@ import { checkDependencies } from "./dependencies.js";
 import { startAppInDevMode } from "./dev/index.js";
 import { createLogger } from "./logging.js";
 import { installDependencies } from "./packageManager.js";
-import { waspInfo } from "./waspCli.js";
+import { waspInfo, waspInstall } from "./waspCli.js";
 
 const logger = createLogger("main");
 
@@ -50,8 +51,11 @@ async function runWaspApp({
 }): Promise<void> {
   await checkDependencies();
 
-  if (await isWaspTypescriptConfigProject(pathToApp)) {
+  if (await dependsOnWaspPackage(pathToApp)) {
     await installDependencies({ pathToApp });
+  } else if (await isWaspTypescriptConfigProject(pathToApp)) {
+    // Wasp before 0.27 installs the dependencies of TS config projects itself.
+    await waspInstall({ waspCliCmd, pathToApp });
   }
 
   const { appName, dbType } = await waspInfo({
@@ -94,6 +98,23 @@ async function runWaspApp({
 
     default:
       mode satisfies never;
+  }
+}
+
+async function dependsOnWaspPackage(pathToApp: PathToApp): Promise<boolean> {
+  const packageJsonPath = path.join(pathToApp, "package.json");
+  try {
+    const packageJson: {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    } = JSON.parse(await readFile(packageJsonPath, "utf8"));
+    return (
+      "@wasp/wasp" in (packageJson.dependencies ?? {}) ||
+      "@wasp/wasp" in (packageJson.devDependencies ?? {})
+    );
+  } catch (error) {
+    logger.error(`Failed to read ${packageJsonPath}: ${error}`);
+    process.exit(1);
   }
 }
 
