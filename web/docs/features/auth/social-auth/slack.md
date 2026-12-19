@@ -31,13 +31,13 @@ Enabling Slack Authentication comes down to a series of steps:
 
 1. Enabling Slack authentication in the Wasp file.
 2. Adding the `User` entity.
-3. Creating Slack App.
-4. Adding the necessary Routes and Pages
+3. Creating a Slack App.
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
 
-### 1. Enabling Slack authentication in the Wasp file.
+### 1. Enabling Slack authentication in the Wasp file
 
 Now let's properly configure the Auth object:
 
@@ -85,8 +85,8 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 
 1. Log into your Slack account and navigate to: https://api.slack.com/apps.
 2. Select **Create New App**.
-3. Click "From scratch"
-3. Enter App Name and select workspace that should host your app.
+3. Click "From scratch".
+3. Enter App Name and select the workspace that should host your app.
 
 <img alt="Slack Applications Screenshot" src={useBaseUrl('img/docs/features/auth/social-auth/slack/integrations-slack-1.png')} width="400px" />
 
@@ -95,8 +95,8 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
     - Slack requires us to use HTTPS even when developing, [read below](#slack-https) how to set it up.
 
 4. Hit **Save URLs**.
-5. Go to **Basic Information** tab
-6. Hit **Show** next to **Client Secret**
+5. Go to **Basic Information** tab.
+6. Hit **Show** next to **Client Secret**.
 6. Copy your Client ID and Client Secret as you'll need them in the next step.
 
 :::tip
@@ -149,13 +149,13 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 
 ## Developing with Slack auth and HTTPS {#slack-https}
 
-Unlike most OAuth providers, Slack **requires HTTPS and publicly accessible URL for the OAuth redirect URL**.
-This means that we can't simply use `localhost:3001` as a base host for redirect urls. Instead, we need to configure
-Wasp server to be publicly available under HTTPS, even in the local development environment.
+Unlike most OAuth providers, Slack **requires HTTPS and a publicly accessible URL for the OAuth redirect URL**.
+This means that we can't simply use `localhost:3001` as a base host for redirect URLs. Instead, we need to configure
+the Wasp server to be publicly available under HTTPS, even in the local development environment.
 
 Fortunately, there are quite a few free and convenient tools available to simplify the process, such as
 [localtunnel.me](https://localtunnel.me/) (free) and [ngrok.com](https://ngrok.com) (lots of features,
-but free tier is limited).
+but the free tier is limited).
 
 <Collapse title="Using localtunnel">
 
@@ -252,7 +252,7 @@ The data we receive from Slack on the `/openid.connect.userInfo` endpoint looks 
 The fields you receive depend on the scopes you request. In the example above, the scope includes `email`, `profile` and `openid`. By default, only `openid` is requested. See below for instructions on how to request additional scopes.
 
 <small>
-  For an up to date info about the data received from Slack, please refer to the [Slack API documentation](https://api.slack.com/methods/openid.connect.userInfo).
+  For up-to-date info about the data received from Slack, please refer to the [Slack API documentation](https://api.slack.com/methods/openid.connect.userInfo).
 </small>
 
 ### Using the Data Received From Slack

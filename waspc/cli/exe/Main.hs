@@ -51,7 +51,7 @@ import Wasp.Version (getWaspCliNpmPackageVersion)
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- newConsoleViaShell shell Stdout
+  let console = newConsoleViaShell shell Stdout
   runCommand console $ runWaspCli shell
 
 runWaspCli :: Shell -> Command ()
@@ -118,7 +118,7 @@ runWaspCli shell = do
       -- FIXME: No other command does this. `newConsoleViaShell` takes a
       -- stream only because of it. Once we decide where the messages of
       -- every command go (stdout or stderr), remove the argument.
-      stderrConsole <- newConsoleViaShell shell Stderr
+      let stderrConsole = newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> news
     Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction
@@ -191,12 +191,14 @@ printUsage =
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
               "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
+              "                          `wasp start` is a deprecated alias for this command.",
         cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
         cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
               "                          Wasp equivalent of 'have you tried closing and opening it again?'.",
         cmd   "    compile               Compiles your Wasp project and reports any errors, without running it.",
         cmd   "    build                 Generates the full web app, ready for deployment.",
         cmd   "    build start [args]    Previews the built production app locally.",
+              "                          Accepts the same port and URL options as 'dev'.",
         cmd   "    deploy                Deploys your Wasp app to cloud hosting providers.",
         cmd   "    telemetry             Prints telemetry status.",
         cmd   "    dockerfile            Prints the contents of the Wasp generated Dockerfile.",

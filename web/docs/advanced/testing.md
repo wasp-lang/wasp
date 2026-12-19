@@ -20,7 +20,7 @@ Wasp doesn't provide helpers for testing server code yet. You can follow the pro
 
 Install Vitest and the libraries for testing React components:
 
-<PackageManagerCommand npm="npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw" />
+<PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom" />
 
 - [`vitest`](https://vitest.dev/): the test runner.
 - [`jsdom`](https://github.com/jsdom/jsdom): a browser environment for your component tests.

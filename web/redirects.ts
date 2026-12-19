@@ -37,6 +37,7 @@ export function getRedirects({
 // prettier-ignore
 const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/advanced/deployment/overview",       "/docs/deployment/overview"),
+  permanent("/docs/context7.json",                      "/docs/context7/wasp_sh/context7.json"),
   permanent("/docs/data-model/backends",                "/docs/features/data/databases"),
   permanent("/docs/data-model/crud",                    "/docs/guides/legacy/crud"),
   permanent("/docs/deploying",                          "/docs/deployment/overview"),
@@ -51,6 +52,7 @@ const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),
   permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
   permanent("/docs/guides/crud",                        "/docs/guides/legacy/crud"),
+  permanent("/docs/guides/debugging/db-studio-fly-io",  "/docs/guides/deployment/database/connect-to-production#flyio"),
   permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
   permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
   permanent("/docs/guides/testing",                     "/docs/advanced/testing"),

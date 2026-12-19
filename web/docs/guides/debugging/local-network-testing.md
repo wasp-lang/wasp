@@ -117,7 +117,7 @@ http://192.168.1.39.nip.io:3001/auth/google/callback
 
 1. Verify the server URL you passed to <InlineWaspCommand command="wasp dev" /> is correct
 2. Make sure the server is accessible on port 3001
-3. Check browser console for CORS errors
+3. Check the browser console for CORS errors
 
 ### OAuth not working
 

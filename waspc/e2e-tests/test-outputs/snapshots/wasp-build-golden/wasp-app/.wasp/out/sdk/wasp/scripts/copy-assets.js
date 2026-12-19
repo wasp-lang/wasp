@@ -6,7 +6,7 @@ const base = path.resolve(import.meta.dirname, "..")
 await copyAssets([
   "./auth/forms/**/*.css",
   "./client/app/components/**/*.css",
-  "./client/vite/virtual-files/files/**/*.*",
+  "./client/vite/virtual-files/**/*.*",
 ])
 
 async function copyAssets(globs) {

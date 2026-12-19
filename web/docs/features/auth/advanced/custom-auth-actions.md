@@ -15,11 +15,11 @@ If you need to deeply hook into the sign-up process, you can create your own sig
 Custom sign-up actions are complex, and we don't recommend creating a custom sign-up action unless you have a good reason to do so.
 They also require you to be careful, as any small mistake will compromise the security of your app.
 
-Before using custom actions, check if our support for [custom auth UI](../overview.md#custom-auth-ui) and for [auth hooks](../hooks.md) could fit well with you requirements.
+Before using custom actions, check if our support for [custom auth UI](../overview.md#custom-auth-ui) and for [auth hooks](../hooks.md) could fit well with your requirements.
 
 :::
 
-You are not able to use Wasp UI with custom sign-up actions, so you're expected to implemented your own UI and call the custom actions you create from it.
+You are not able to use Wasp UI with custom sign-up actions, so you're expected to implement your own UI and call the custom actions you create from it.
 
 ## Example code
 

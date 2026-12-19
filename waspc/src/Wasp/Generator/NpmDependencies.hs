@@ -7,7 +7,6 @@ module Wasp.Generator.NpmDependencies
     NpmDepsForPackage (..),
     NpmDepsFromWasp (..),
     NpmDepsFromUser (..),
-    buildWaspServerNpmDeps,
     getDependencyOverridesPackageJsonEntry,
     mergeWaspAndUserDeps,
   )
@@ -36,11 +35,6 @@ newtype NpmDepsFromWasp = NpmDepsFromWasp {fromWasp :: NpmDepsForPackage}
 newtype NpmDepsFromUser = NpmDepsFromUser {fromUser :: NpmDepsForPackage}
   deriving stock (Show, Eq, Generic)
   deriving anyclass (ToJSON, FromJSON)
-
-buildWaspServerNpmDeps :: AppSpec -> NpmDepsFromWasp -> NpmDepsForPackage
-buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDeps
-  where
-    userDeps = getUserNpmDepsForPackage spec
 
 -- | Merges Wasp dependencies with user dependencies. When a package appears in
 -- both, the user's version takes precedence. User-only dependencies don't need

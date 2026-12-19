@@ -32,7 +32,7 @@ Enabling Google Authentication comes down to a series of steps:
 1. Enabling Google authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Google OAuth app.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -96,7 +96,7 @@ To use Google as an authentication method, you'll first need to create a Google 
 
     ![Google Console Screenshot 4](/img/docs/features/auth/social-auth/google/integrations-google-v2-4.png)
 
-4. Fill out you app information. For the **Audience** field, we will go with **External**. When you're done, click **Create**.
+4. Fill out your app information. For the **Audience** field, we will go with **External**. When you're done, click **Create**.
 
     ![Google Console Screenshot 5](/img/docs/features/auth/social-auth/google/integrations-google-v2-5.png)
 
@@ -250,7 +250,7 @@ The data received from Google is an object which can contain the following field
 The fields you receive depend on the scopes you request. The default scope is set to `profile` only. If you want to get the user's email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For an up to date info about the data received from Google, please refer to the [Google API documentation](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload).
+  For up-to-date info about the data received from Google, please refer to the [Google API documentation](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload).
 </small>
 
 ### Using the Data Received From Google

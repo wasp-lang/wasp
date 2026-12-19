@@ -46,7 +46,7 @@ Enabling Microsoft Authentication comes down to a series of steps:
 1. Enabling Microsoft authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Microsoft Entra ID app registration.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -97,7 +97,7 @@ model User {
 
 To use Microsoft as an authentication method, you'll first need to register an application in the Microsoft Entra ID portal and provide Wasp with your client ID, client secret, and tenant ID.
 
-1. Go to the [Microsoft Entra ID portal](https://entra.microsoft.com/). Login or sign up if necessary.
+1. Go to the [Microsoft Entra ID portal](https://entra.microsoft.com/). Log in or sign up if necessary.
 
 2. In the left sidebar, click on "App registrations" **(1)** and then "New registration" **(2)**.
 

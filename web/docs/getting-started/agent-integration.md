@@ -1,25 +1,23 @@
 ---
 title: "Agent integration: Wasp plugin for coding agents"
 sidebar_label: Agent integration
-description: Install the official Wasp plugin or skills in Claude Code, Cursor, Codex and other coding agents, so they use the Wasp docs for your Wasp version.
+description: Install the official Wasp plugin or skills in Claude Code, Cursor, Codex, and other coding agents, so they use the Wasp docs for your Wasp version.
 ---
 
 import Trackable from "@site/src/components/Trackable";
 
 # Agent integration
 
-Wasp provides an official plugin for coding agents that transforms them into Wasp framework experts.
+Wasp has an official plugin for coding agents. It gives your agent the Wasp docs, workflows, and best practices it needs to build full-stack apps with React, Node.js, and Prisma.
 
-The plugin gives your agent curated access to Wasp docs, workflows, and best practices so it can develop full-stack web apps (React, Node.js, Prisma) more effectively.
-
-The plugin / skills work with just about all the popular coding agents, such as [Claude Code](https://claude.com/product/claude-code), [Cursor](https://www.cursor.com/), [Codex](https://openai.com/codex/), [Gemini CLI](https://geminicli.com/), [GitHub Copilot](https://github.com/features/copilot/cli), [OpenCode](https://opencode.ai/), and more.
+It installs as a plugin in [Claude Code](https://claude.com/product/claude-code) and as skills in [Cursor](https://www.cursor.com/), [Codex](https://openai.com/codex/), [Gemini CLI](https://geminicli.com/), [GitHub Copilot](https://github.com/features/copilot/cli), [OpenCode](https://opencode.ai/), and most other coding agents.
 
 ## Features
 
-- **Wasp Documentation** — Ensures your agent always accesses LLM-friendly Wasp docs in sync with your current project's Wasp version.
-- **Wasp Knowledge** — Imports Wasp best practices and conventions into your project's memory file (e.g. `CLAUDE.md`, `AGENTS.md`).
-- **Feature Configuration** — Easily add Wasp features like authentication, database, email, styling (Tailwind, shadcn/ui), and other integrations through your agent.
-- **Deployment Guidance** — Your agent will guide you through deploying your Wasp app to Railway or Fly.io via the Wasp CLI, or manually to your favorite cloud provider.
+- **Docs for your Wasp version.** Your agent reads the LLM-friendly Wasp docs for the version your project uses.
+- **Wasp conventions.** The plugin adds Wasp best practices to your project's memory file, such as `CLAUDE.md` or `AGENTS.md`.
+- **Feature setup.** Ask your agent to add auth, a database, email, Tailwind, shadcn/ui, or other integrations.
+- **Deployment.** Your agent walks you through deploying to Railway or Fly.io with the Wasp CLI, or by hand to another cloud provider.
 
 ## Installation
 

@@ -164,7 +164,7 @@ We'll define the React components for these pages in the `src/pages/auth.{jsx,ts
 
 <TailwindNote />
 
-Let's create a `auth.{jsx,tsx}` file in the `src/pages` folder and add the following to it:
+Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the following to it:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
@@ -384,7 +384,7 @@ We are limiting the rate of sign-up requests to **1 request per minute** per ema
 
 2. Preventing user email leaks
 
-If somebody tries to signup with an email that already exists and it's verified, we _pretend_ that the account was created instead of saying it's an existing account. This is done to prevent leaking the user's email address.
+If somebody tries to sign up with an email that already exists and it's verified, we _pretend_ that the account was created instead of saying it's an existing account. This is done to prevent leaking the user's email address.
 
 3. Allowing registration for unverified emails
 
@@ -392,7 +392,7 @@ If a user tries to register with an existing but **unverified** email, we'll all
 
 4. Password validation
 
-Read more about the default password validation rules and how to override them in [auth overview docs](../overview).
+Read more about the default password validation rules and how to override them in the [auth overview docs](../overview).
 
 ## Email Verification Flow
 
@@ -431,7 +431,7 @@ We defined our email verification page in the `auth.{jsx,tsx}` file.
 
 ## Password Reset Flow
 
-Users can request a password and then they'll receive an e-mail with a link to reset their password.
+Users can request a password reset and then they'll receive an e-mail with a link to reset their password.
 
 Some of the behavior you get out of the box:
 

@@ -2,6 +2,7 @@ module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
     npmDepsForSdk,
+    waspLibsUsedBySdk,
   )
 where
 
@@ -34,7 +35,7 @@ import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
 import Wasp.Generator.SdkGenerator.Client.OperationsGenerator qualified as ClientOpsGen
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
-import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins)
+import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (depsRequiredByEnvValidation, genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
@@ -53,7 +54,8 @@ import Wasp.Generator.SdkGenerator.WebSocketGenerator (depsRequiredByWebSockets,
 import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
 import Wasp.Generator.ServerGenerator.AuthG qualified as ServerAuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
-import Wasp.Generator.WaspLibs.AvailableLibs (waspLibs)
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Job qualified as Job
@@ -115,7 +117,7 @@ genSdk spec =
     <++> genClientRouterApi spec
     <++> genEnvValidation spec
     <++> genClientApp spec
-    <++> genVitePlugins spec
+    <++> genVitePlugin spec
 
 genEntitiesAndServerTypesDirs :: AppSpec -> Generator [FileDraft]
 genEntitiesAndServerTypesDirs spec =
@@ -186,7 +188,17 @@ npmDepsForSdk spec =
           ]
     }
   where
-    waspLibsNpmDeps = map (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromSdkDir) waspLibs
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir waspLibsUsedBySdk
+
+waspLibsUsedBySdk :: [WaspLib]
+waspLibsUsedBySdk =
+  [ WaspLibs.authLib,
+    WaspLibs.clientLib,
+    WaspLibs.sdkCoreLib,
+    WaspLibs.serverLib,
+    WaspLibs.testUtilsLib,
+    WaspLibs.viteSsrLib
+  ]
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =

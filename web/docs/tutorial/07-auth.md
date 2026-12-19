@@ -204,7 +204,7 @@ export default app({
 
 Now that auth is required for this page, unauthenticated users will be redirected to `/login`, as we specified with `auth.onAuthFailedRedirectTo`.
 
-Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as prop.
+Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as a prop.
 
 <TutorialAction id="main-page-add-auth" action="APPLY_PATCH">
 
@@ -241,7 +241,7 @@ However, you will notice that if you try logging in as different users and creat
 
 ## Defining a User-Task Relation
 
-First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/prisma-schema/data-model/relations)):
+First, let's define a one-to-many relation between users and tasks (check the [Prisma docs on relations](https://www.prisma.io/docs/orm/v6/prisma-schema/data-model/relations)):
 
 <TutorialAction id="prisma-connect-task-user" action="APPLY_PATCH">
 
@@ -397,7 +397,7 @@ export const MainPage = ({ user }: { user: AuthUser }) => {
 ```
 </TutorialAction>
 
-This is it, we have a working authentication system, and our Todo app is multi-user!
+This is it! We have a working authentication system, and our Todo app is multi-user!
 
 ## What's Next?
 

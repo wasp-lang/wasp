@@ -40,7 +40,7 @@ Your Wasp server runs as a [Vercel Function](https://vercel.com/docs/functions),
 - If your app defines a [server `setupFn`](../../../advanced/server-customization/server-config.md#setup-function), it must finish quickly (well under a second). Vercel waits a limited time for the server to start listening before it gives up on a request.
 
 :::caution
-As Wasp does not yet have a way to detect where you're deploying your server to, we can't warn you if your app relies on any of the above features, so please double check before deploying to Vercel.
+As Wasp does not yet have a way to detect where you're deploying your server to, we can't warn you if your app relies on any of the above features, so please double-check before deploying to Vercel.
 :::
 
 If your app relies on any of these, deploy the server to a different provider (see the [other guides](../../../deployment/methods/cloud-providers.md)). You may still use Vercel to deploy your Wasp app's client.
@@ -49,7 +49,7 @@ If your app relies on any of these, deploy the server to a different provider (s
 
 We estimate that Vercel's free plan is sufficient as a testing ground for most apps, or as production deployment for small-scale, non-commercial apps. For a large-scale app or a commercial one, you may need to consider a paid plan to handle increased traffic.
 
-Please check Vercel's [pricing page](https://vercel.com/pricing#:~:text=Vercel%20Functions) for the most up-to-date information on their plans and their allowances; as well as their [Fair Usage guidelines](https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage) on what constitutes commercial use.
+Please check Vercel's [pricing page](https://vercel.com/pricing#:~:text=Vercel%20Functions) for the most up-to-date information on their plans and their allowances, as well as their [Fair Usage guidelines](https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage) on what constitutes commercial use.
 
 ### Prerequisites
 
@@ -121,8 +121,8 @@ The Supabase database is linked to your Vercel account. If you remove the integr
 
 1. Add the remaining [required server env variables](../../../advanced/env-vars.md#server-general-configuration) to the production environment, one at a time, with `npx vercel env add <NAME> production`:
    - `PORT` set to `3000`.
-   - `WASP_WEB_CLIENT_URL` set to the client's domain (e.g. `https://my-wasp-app-client.vercel.app`). `https://` prefix is required!
-   - `WASP_SERVER_URL` set to the server's domain (e.g. `https://my-wasp-app-server.vercel.app`). `https://` prefix is required!
+   - `WASP_WEB_CLIENT_URL` set to the client's domain (e.g. `https://my-wasp-app-client.vercel.app`). The `https://` prefix is required!
+   - `WASP_SERVER_URL` set to the server's domain (e.g. `https://my-wasp-app-server.vercel.app`). The `https://` prefix is required!
    - `JWT_SECRET` set to a random string at least 32 characters long<br /><SecretGeneratorBlock />
 
    <AddExternalAuthEnvVarsReminder />

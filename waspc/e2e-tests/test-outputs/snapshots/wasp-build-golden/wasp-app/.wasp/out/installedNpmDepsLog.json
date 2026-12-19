@@ -58,8 +58,16 @@
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
             },
             {
+                "name": "@wasp/lib-client",
+                "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
+            },
+            {
                 "name": "@wasp/lib-sdk-core",
                 "version": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-server",
+                "version": "file:../../libs/server/wasp-lib-server-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-test-utils",
@@ -78,24 +86,7 @@
         ]
     },
     "_waspServerNpmDeps": {
-        "dependencies": [
-            {
-                "name": "@wasp/lib-auth",
-                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-sdk-core",
-                "version": "file:../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-test-utils",
-                "version": "file:../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-            }
-        ],
+        "dependencies": [],
         "devDependencies": [
             {
                 "name": "@tsconfig/node26",
