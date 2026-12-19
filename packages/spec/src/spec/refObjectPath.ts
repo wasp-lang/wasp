@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import * as path from "node:path/posix"; // Module paths are always `/`-delimited
+import * as path from "node:path"; // Filesystem paths use the platform's separator.
 import type * as AppSpec from "../appSpec.js";
 import { WaspSpecUserError } from "./waspSpecUserError.js";
 
@@ -109,7 +109,8 @@ function getPathInsideRoot(
 function toAppSpecExtImportPath(
   srcRelativePath: string,
 ): AppSpec.ExtImport["path"] {
-  return path.join("@src", srcRelativePath) as AppSpec.ExtImport["path"];
+  const posixSrcPath = srcRelativePath.split(path.sep).join(path.posix.sep);
+  return path.posix.join("@src", posixSrcPath) as AppSpec.ExtImport["path"];
 }
 
 function isValidSrcRelativeFilePath(srcRelativePath: string): boolean {

@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
-import * as path from "node:path/posix"; // Module paths are always `/`-delimited
+import * as path from "node:path"; // The CLI passes filesystem paths.
 import { describe, expect, test } from "vitest";
 import { normalizeRefObjectPath } from "../../src/spec/refObjectPath.js";
 import { WaspSpecUserError } from "../../src/spec/waspSpecUserError.js";
