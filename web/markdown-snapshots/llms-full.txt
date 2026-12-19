@@ -1987,6 +1987,8 @@ export default app({
 });
 ```
 
+The SMTP provider needs [its package](https://wasp.sh/docs/features/email#smtp) installed, also when only production uses it.
+
 ### Reference
 
 [API reference](https://wasp.sh/docs/api/@wasp/spec)
@@ -15564,7 +15566,7 @@ Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com
 
 Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
 
-The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp will warn you if any of the packages are missing, with a command you can run to install them.
+The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp stops with an error if any of the packages are missing, and names the command you can run to install them.
 
 #### New npm organization
 
@@ -21643,15 +21645,15 @@ The `build.publish` path should point from the directory containing `netlify.tom
 We can now deploy the client with:
 
 ```shell
-npx netlify-cli deploy --filter wasp --no-build
+npx netlify-cli deploy --no-build
 ```
 
-Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed, etc. Netlify CLI detects Wasp's generated server and SDK packages as workspaces, so `--filter wasp` makes that selection explicit. The `build.publish` setting still determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
+Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed, etc. The `build.publish` setting determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
 
 The final step is to run:
 
 ```shell
-npx netlify-cli deploy --prod --filter wasp --no-build
+npx netlify-cli deploy --prod --no-build
 ```
 
 That is it! Your client should be live at `https://<app-name>.netlify.app`.
@@ -21701,7 +21703,7 @@ jobs:
 
       - name: Deploy to Netlify
         run: |
-          npx netlify-cli deploy --prod --auth=$NETLIFY_AUTH_TOKEN --site=$NETLIFY_SITE_ID --filter wasp --no-build
+          npx netlify-cli deploy --prod --auth=$NETLIFY_AUTH_TOKEN --site=$NETLIFY_SITE_ID --no-build
 
     env:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -24397,6 +24399,12 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 ### Setting up WebSocket with Namespaces
 
 #### 1. Configure WebSocket in main.wasp.ts
+
+WebSockets need the Socket.IO packages in your project:
+
+```shell
+npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
 
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
