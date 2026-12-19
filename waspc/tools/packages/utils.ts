@@ -28,7 +28,7 @@ const OPTIONAL_WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = Object.keys(
       waspMainPackageJson.peerDependenciesMeta?.[packageName]?.optional,
   );
 
-const WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = [
+export const WASP_NPM_SUBPACKAGE_NAMES: WaspPackageName[] = [
   ...REQUIRED_WASP_NPM_SUBPACKAGE_NAMES,
   ...OPTIONAL_WASP_NPM_SUBPACKAGE_NAMES,
 ];
