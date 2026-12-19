@@ -1,5 +1,5 @@
-module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFilesG
-  ( genVirtualFiles,
+module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG
+  ( genVirtualWaspModules,
   )
 where
 
@@ -13,16 +13,15 @@ import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (extImportToRelativeSrcImportFromViteExecution, jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointFile, routesEntryPointPath, spaFallbackFile, ssrEntryPointFile, virtualFilesFilesDirInViteDir)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFiles.VirtualRoutesG (genVirtualRoutesTsx)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryFile, routesModuleId, spaFallbackFile, ssrEntryFile, virtualFilesDirInViteDir)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG (genVirtualRoutesTsx)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.JsImport (JsImportName (JsImportField), JsImportPath (RawImportName), makeValueJsImport)
 import Wasp.Util.Js (makeJsStringLiteral)
 
--- | The entry points that the Vite plugin serves as virtual files.
-genVirtualFiles :: AppSpec -> Generator [FileDraft]
-genVirtualFiles spec =
+genVirtualWaspModules :: AppSpec -> Generator [FileDraft]
+genVirtualWaspModules spec =
   sequence
     [ genVirtualClientEntryTsx spec,
       genVirtualSsrEntryTsx spec,
@@ -34,7 +33,7 @@ genVirtualClientEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> clientEntryPointFile
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> clientEntryFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
@@ -48,7 +47,7 @@ genVirtualSsrEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> ssrEntryPointFile
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> ssrEntryFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
@@ -60,4 +59,4 @@ routeObjectsImportJson :: Value
 routeObjectsImportJson =
   jsImportToImportJson
     $ Just
-    $ makeValueJsImport (RawImportName routesEntryPointPath) (JsImportField "routeObjects")
+    $ makeValueJsImport (RawImportName routesModuleId) (JsImportField "routeObjects")

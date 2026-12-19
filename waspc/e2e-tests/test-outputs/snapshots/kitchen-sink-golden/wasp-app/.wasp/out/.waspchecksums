@@ -39,7 +39,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "b8f8564def09d4041853f8abab2cf96e46c435228d2677f255c93feef5387755"
+        "6d81620e76dd187dfa52b94c0e41fa8a7ccbd0ec0e20856133e727ceac826242"
     ],
     [
         [
@@ -485,37 +485,37 @@
     [
         [
             "file",
-            "sdk/wasp/client/vite/clientApp.json"
-        ],
-        "d5d767f0a551a18d01b99d2637352f3cca6b5fbcf05b8c83c66c1febb30fd104"
-    ],
-    [
-        [
-            "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "a6e1fcd64ae2fb3325d330c979c517f78e6de62aac343b84cda495666944f8b4"
+        "6cc9d30bbff7fba27f1fca31471707002676932eaf4699b824f98bd7eaa67a12"
     ],
     [
         [
             "file",
-            "sdk/wasp/client/vite/virtual-files/files/client-entry.tsx"
+            "sdk/wasp/client/vite/virtual-files/client-entry.tsx"
         ],
         "72905ac28428f9102f0845f5309058195525e610f2c15ba9b761de1e713903ef"
     ],
     [
         [
             "file",
-            "sdk/wasp/client/vite/virtual-files/files/routes.tsx"
+            "sdk/wasp/client/vite/virtual-files/routes.tsx"
         ],
         "4897231f1165b8105860cac7bc17141d4ddc5982a86a103b1a92379403a5135e"
     ],
     [
         [
             "file",
-            "sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx"
+            "sdk/wasp/client/vite/virtual-files/ssr-entry.tsx"
         ],
         "5cb79570c9f97207991df3dcc9c73b49b308552dc0ed7dade2a8a95e058219d3"
+    ],
+    [
+        [
+            "file",
+            "sdk/wasp/client/vite/waspVitePluginConfig.json"
+        ],
+        "8a7d0eb9db1b89c30c906a0b062d96f01eb97f11e8bd8b6b43e384c9dcdeb9ca"
     ],
     [
         [
@@ -585,7 +585,7 @@
             "file",
             "sdk/wasp/scripts/copy-assets.js"
         ],
-        "2adba4b8fee21018494b854b81303df0e7ecbdc3cc1d75678732b25781c91837"
+        "8f537d7b4536f3c7526ad35dbca7384f7f13aeb90b6ee8eb289b7c15f16b6827"
     ],
     [
         [
@@ -949,7 +949,7 @@
             "file",
             "sdk/wasp/tsconfig.json"
         ],
-        "4cf39f23bb48838289a32b42e6bccd7f441ac83e7c9c9287263782e446cafe7b"
+        "70f6feb654a74d87d044db95dd20383397285b5b12159d3ea0979074bd6187c3"
     ],
     [
         [

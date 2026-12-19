@@ -4,7 +4,7 @@ import {
 } from "@wasp/lib-client/node/vite";
 import * as path from "node:path";
 import type { PluginOption } from "vite";
-import clientApp from "./clientApp.json" with { type: "json" };
+import config from "./waspVitePluginConfig.json" with { type: "json" };
 
 // PUBLIC API
 export type { WaspPluginOptions };
@@ -12,8 +12,8 @@ export type { WaspPluginOptions };
 // PUBLIC API
 export function wasp(options?: WaspPluginOptions): PluginOption {
   return makeWaspPlugin(
-    clientApp,
-    path.join(import.meta.dirname, "virtual-files/files"),
+    config,
+    path.join(import.meta.dirname, "virtual-files"),
     options,
   );
 }

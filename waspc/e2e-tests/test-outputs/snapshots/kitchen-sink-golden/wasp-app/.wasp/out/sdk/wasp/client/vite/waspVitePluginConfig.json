@@ -4,11 +4,6 @@
     "depsExcludedFromOptimization": [
         "wasp"
     ],
-    "entryPoints": {
-        "client": "/@wasp/client-entry.tsx",
-        "routes": "/@wasp/routes.tsx",
-        "ssr": "/@wasp/ssr-entry.tsx"
-    },
     "env": {
         "fileName": ".env.client",
         "schemaValidationModulePath": ".wasp/out/sdk/wasp/client/env.ts"
@@ -26,8 +21,13 @@
     },
     "srcDir": "src/",
     "srcTsConfigPath": "tsconfig.src.json",
-    "virtualUserModules": {
+    "virtualUserModuleMap": {
         "virtual:wasp/user/env": "./src/env",
         "virtual:wasp/user/features/auth/password": "./src/features/auth/password"
+    },
+    "virtualWaspModuleIds": {
+        "clientEntry": "/@wasp/client-entry.tsx",
+        "routes": "/@wasp/routes.tsx",
+        "ssrEntry": "/@wasp/ssr-entry.tsx"
     }
 }

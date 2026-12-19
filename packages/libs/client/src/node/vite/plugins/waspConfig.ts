@@ -1,5 +1,5 @@
 import type { PluginOption } from "vite";
-import type { ClientApp } from "../clientApp.js";
+import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
 
 // Vite merges `userConfig` and our `waspConfig` returned from the plugin.
 // In that merge, primitive values from waspConfig take precedence, and
@@ -14,25 +14,25 @@ import type { ClientApp } from "../clientApp.js";
 //  - Additive (arrays): we only return Wasp's entries; Vite's merge
 //    appends them to whatever the user already has.
 
-export function waspConfig(clientApp: ClientApp): PluginOption {
-  const forcedOptions = getForcedOptions(clientApp);
+export function waspConfig(config: WaspVitePluginConfig): PluginOption {
+  const forcedOptions = getForcedOptions(config);
 
   return {
     name: "wasp:config",
     enforce: "pre",
-    config(config) {
-      throwIfOverridingForcedOptions(config, forcedOptions);
+    config(userConfig) {
+      throwIfOverridingForcedOptions(userConfig, forcedOptions);
 
       // Returned config is merged with the user's config by Vite (mergeConfig).
       return {
         base: forcedOptions["base"],
         optimizeDeps: {
-          exclude: [...clientApp.depsExcludedFromOptimization],
+          exclude: [...config.depsExcludedFromOptimization],
         },
         server: {
           port: forcedOptions["server.port"],
           strictPort: forcedOptions["server.strictPort"],
-          host: useUserValue(config.server?.host, "0.0.0.0"),
+          host: useUserValue(userConfig.server?.host, "0.0.0.0"),
         },
         preview: {
           port: forcedOptions["preview.port"],
@@ -60,18 +60,18 @@ export function waspConfig(clientApp: ClientApp): PluginOption {
   };
 }
 
-function getForcedOptions(clientApp: ClientApp) {
+function getForcedOptions(config: WaspVitePluginConfig) {
   return {
-    base: clientApp.baseDir,
+    base: config.baseDir,
     envPrefix: "REACT_APP_",
-    "build.outDir": clientApp.buildDir,
+    "build.outDir": config.buildDir,
     // Heads up! The env referred to by `portEnvVarName` is empty during
     // `build`, so it's not persisted in the final output.
-    "server.port": envVarAsNumber(clientApp.portEnvVarName),
+    "server.port": envVarAsNumber(config.portEnvVarName),
     "server.strictPort": true,
     // `vite preview` falls back to `server` for most options, but not for `port`
     // (it has its own default), so we have to set it separately.
-    "preview.port": envVarAsNumber(clientApp.portEnvVarName),
+    "preview.port": envVarAsNumber(config.portEnvVarName),
   } as const;
 }
 
@@ -90,12 +90,12 @@ function useUserValue<T>(userValue: T | undefined, defaultValue: T): T {
 }
 
 function throwIfOverridingForcedOptions(
-  config: Record<string, any>,
+  userConfig: Record<string, any>,
   forcedOptions: ForcedOptions,
 ): void {
   const conflicts: string[] = [];
   for (const [path, forcedValue] of Object.entries(forcedOptions)) {
-    const userValue = getByPath(config, path);
+    const userValue = getByPath(userConfig, path);
     if (userValue !== undefined && userValue !== forcedValue) {
       const hint = forcedOptionHints[path as keyof ForcedOptions];
       conflicts.push(

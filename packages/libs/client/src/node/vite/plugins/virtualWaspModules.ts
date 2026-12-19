@@ -7,16 +7,17 @@ import {
 } from "../virtualFilesResolver.js";
 
 /**
- * Serves the entry points that Wasp generates from the app. The file of each
- * one is in `virtualFilesDir`, named after the basename of its ID.
+ * Resolves virtual modules pointing to the files Wasp generates for the app.
+ * Virtual Wasp modules let the user's project be the Vite project, without
+ * it holding aforementioned generated files.
  */
 export function virtualWaspModules(
-  virtualFileIds: string[],
-  virtualFilesDir: string,
+  virtualModuleIds: string[],
+  virtualFilesAbsDir: string,
 ): Plugin {
   const resolveVirtualFiles = makeVirtualFilesResolver(
-    virtualFileIds.map((id) => {
-      const filePath = path.join(virtualFilesDir, path.basename(id));
+    virtualModuleIds.map((id) => {
+      const filePath = path.join(virtualFilesAbsDir, path.basename(id));
       return {
         id,
         path: filePath,

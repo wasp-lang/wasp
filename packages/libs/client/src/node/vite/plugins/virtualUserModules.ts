@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import type { Plugin } from "vite";
-import type { ClientApp } from "../clientApp.js";
+import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
 
 /**
  * Resolves virtual modules pointing to user's modules.
@@ -8,7 +8,7 @@ import type { ClientApp } from "../clientApp.js";
  * without depending on the user's project during compile time.
  */
 export function virtualUserModules(
-  virtualUserModuleMap: ClientApp["virtualUserModules"],
+  virtualUserModuleMap: WaspVitePluginConfig["virtualUserModuleMap"],
 ): Plugin {
   let clientRootDir!: string;
 
