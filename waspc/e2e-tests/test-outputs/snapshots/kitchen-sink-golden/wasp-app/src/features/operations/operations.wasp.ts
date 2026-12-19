@@ -2,6 +2,7 @@ import { action, page, query, route, type Spec } from "@wasp/spec";
 
 import {
   CreateTaskInput,
+  CreateTaskOutput,
   GetTasksInput,
 } from "../mcp/schemas" with { type: "ref" };
 import {
@@ -46,6 +47,7 @@ export const operationsSpec: Spec = [
       mcp: {
         description: "Creates a task with the given description.",
         input: CreateTaskInput,
+        output: CreateTaskOutput,
       },
     },
   }),

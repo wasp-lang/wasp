@@ -52,11 +52,7 @@ export type McpToolDefinition<
   readOnly?: boolean;
   idempotent?: boolean;
   openWorld?: boolean;
-  operation: McpOperation<
-    never,
-    Output extends z.ZodType ? z.infer<Output> : unknown,
-    User
-  >;
+  operation: McpOperation<never, unknown, User>;
 };
 
 export type AnyMcpTool<User = unknown> = McpToolDefinition<

@@ -8,6 +8,7 @@ import { getTasks as _waspMcpOperation_getTasks } from "wasp/server/operations"
 import { GetTasksInput as _waspMcpInput_getTasks } from "../../../../../src/features/mcp/schemas"
 import { createTask as _waspMcpOperation_createTask } from "wasp/server/operations"
 import { CreateTaskInput as _waspMcpInput_createTask } from "../../../../../src/features/mcp/schemas"
+import { CreateTaskOutput as _waspMcpOutput_createTask } from "../../../../../src/features/mcp/schemas"
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
@@ -26,6 +27,7 @@ const tools = [
     name: "create_task",
     description: "Creates a task with the given description.",
     input: _waspMcpInput_createTask,
+    output: _waspMcpOutput_createTask,
     readOnly: false,
     idempotent: false,
     openWorld: false,
