@@ -28,15 +28,16 @@ import System.IO.Error (isEOFError)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 data Shell = Shell
-  { input :: Handle,
-    output :: Handle,
-    errorOutput :: Handle,
-    -- | Whether each of the three is a terminal, checked once when the shell
-    -- is created. 'Nothing' means that the check failed. Whoever asks decides
-    -- what that means for them.
-    isInputTerminal :: Maybe Bool,
-    isOutputTerminal :: Maybe Bool,
-    isErrorOutputTerminal :: Maybe Bool
+  { input :: Stream,
+    output :: Stream,
+    errorOutput :: Stream
+  }
+
+data Stream = Stream
+  { handle :: Handle,
+    -- | Checked once, when the shell is created. 'Nothing' means that the
+    -- check failed. Whoever asks decides what that means for them.
+    isATerminal :: Maybe Bool
   }
 
 -- | Access to the Wasp process's stdin, stdout and stderr. There should only
@@ -50,19 +51,14 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
   -- when stdout is not a terminal (e.g. redirected to a file or another program),
   -- so messages from long-running commands don't show up until the command exits.
   hSetBuffering outputHandle LineBuffering
-  isInputTerminal <- checkIfTerminal inputHandle
-  isOutputTerminal <- checkIfTerminal outputHandle
-  isErrorOutputTerminal <- checkIfTerminal errorOutputHandle
-  return
-    Shell
-      { input = inputHandle,
-        output = outputHandle,
-        errorOutput = errorOutputHandle,
-        isInputTerminal,
-        isOutputTerminal,
-        isErrorOutputTerminal
-      }
+  input <- makeStream inputHandle
+  output <- makeStream outputHandle
+  errorOutput <- makeStream errorOutputHandle
+  return Shell {input, output, errorOutput}
   where
+    makeStream :: Handle -> IO Stream
+    makeStream handle = Stream handle <$> checkIfTerminal handle
+
     checkIfTerminal :: Handle -> IO (Maybe Bool)
     checkIfTerminal handle = (Just <$> hIsTerminalDevice handle) `E.catch` \(_ :: IOError) -> return Nothing
 
@@ -73,15 +69,14 @@ writeLine shell outputStream line = write shell outputStream . T.pack $ line <> 
 write :: Shell -> OutputStream -> T.Text -> IO ()
 write shell outputStream text = T.IO.hPutStr handle text >> hFlush handle
   where
-    handle = getOutputHandle shell outputStream
+    handle = (getOutput shell outputStream).handle
 
 isTerminal :: Shell -> OutputStream -> Maybe Bool
-isTerminal shell Stdout = shell.isOutputTerminal
-isTerminal shell Stderr = shell.isErrorOutputTerminal
+isTerminal shell outputStream = (getOutput shell outputStream).isATerminal
 
-getOutputHandle :: Shell -> OutputStream -> Handle
-getOutputHandle shell Stdout = shell.output
-getOutputHandle shell Stderr = shell.errorOutput
+getOutput :: Shell -> OutputStream -> Stream
+getOutput shell Stdout = shell.output
+getOutput shell Stderr = shell.errorOutput
 
 -- | A shell with a person at it. We can show them something and ask them for
 -- an answer, on the output it was made for.
@@ -92,7 +87,7 @@ data InteractiveTerminal = InteractiveTerminal Shell OutputStream
 -- pass the answers as arguments, skip the question, etc.
 getInteractiveTerminal :: Shell -> OutputStream -> Maybe InteractiveTerminal
 getInteractiveTerminal shell outputStream
-  | shell.isInputTerminal == Just True = Just $ InteractiveTerminal shell outputStream
+  | shell.input.isATerminal == Just True = Just $ InteractiveTerminal shell outputStream
   | otherwise = Nothing
 
 displayLine :: InteractiveTerminal -> String -> IO ()
@@ -114,6 +109,6 @@ instance E.Exception PromptInputEnded
 
 readLine :: Shell -> IO String
 readLine shell =
-  hGetLine shell.input `E.catch` \(e :: IOError) -> do
+  hGetLine shell.input.handle `E.catch` \(e :: IOError) -> do
     when (isEOFError e) $ E.throwIO PromptInputEnded
     E.throwIO e
