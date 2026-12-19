@@ -395,6 +395,9 @@ importers:
       '@wasp/lib-sdk-core':
         specifier: workspace:*
         version: link:../sdk-core
+      '@wasp/lib-vite-ssr':
+        specifier: workspace:*
+        version: link:../vite-ssr
       ky:
         specifier: ^2.0.0
         version: 2.2.0

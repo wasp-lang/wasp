@@ -1,10 +1,10 @@
-module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG
-  ( genVirtualWaspModulesPlugin,
+module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG
+  ( genVirtualWaspModules,
   )
 where
 
 import Data.Aeson (Value, object, (.=))
-import StrongPath (relfile, (</>))
+import StrongPath ((</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
@@ -13,49 +13,27 @@ import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (extImportToRelativeSrcImportFromViteExecution, jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPath, routesEntryPointPath, spaFallbackFile, ssrEntryPointPath, virtualFilesDirInViteDir, virtualFilesFilesDirInViteDir)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG (genVirtualRoutesTsx)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryFile, routesModuleId, spaFallbackFile, ssrEntryFile, virtualFilesDirInViteDir)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG (genVirtualRoutesTsx)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.JsImport (JsImportName (JsImportField), JsImportPath (RawImportName), makeValueJsImport)
 import Wasp.Util.Js (makeJsStringLiteral)
 
-genVirtualWaspModulesPlugin :: AppSpec -> Generator [FileDraft]
-genVirtualWaspModulesPlugin spec =
+genVirtualWaspModules :: AppSpec -> Generator [FileDraft]
+genVirtualWaspModules spec =
   sequence
-    [ genVirtualWaspModulesTs,
-      genVirtualFilesIndexTs,
-      genVirtualClientEntryTsx spec,
+    [ genVirtualClientEntryTsx spec,
       genVirtualSsrEntryTsx spec,
       genVirtualRoutesTsx spec
     ]
-
-genVirtualFilesIndexTs :: Generator FileDraft
-genVirtualFilesIndexTs =
-  return $
-    C.mkTmplFd tmplPath
-  where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> [relfile|index.ts|]
-
-genVirtualWaspModulesTs :: Generator FileDraft
-genVirtualWaspModulesTs =
-  return $
-    C.mkTmplFdWithData tmplPath tmplData
-  where
-    tmplPath = C.vitePluginsDirInSdkTemplatesDir </> [relfile|virtualWaspModules.ts|]
-    tmplData =
-      object
-        [ "clientEntryPointPath" .= clientEntryPointPath,
-          "routesEntryPointPath" .= routesEntryPointPath,
-          "ssrEntryPointPath" .= ssrEntryPointPath
-        ]
 
 genVirtualClientEntryTsx :: AppSpec -> Generator FileDraft
 genVirtualClientEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> [relfile|client-entry.tsx|]
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> clientEntryFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
@@ -69,7 +47,7 @@ genVirtualSsrEntryTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> [relfile|ssr-entry.tsx|]
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> ssrEntryFile
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
@@ -81,4 +59,4 @@ routeObjectsImportJson :: Value
 routeObjectsImportJson =
   jsImportToImportJson
     $ Just
-    $ makeValueJsImport (RawImportName routesEntryPointPath) (JsImportField "routeObjects")
+    $ makeValueJsImport (RawImportName routesModuleId) (JsImportField "routeObjects")

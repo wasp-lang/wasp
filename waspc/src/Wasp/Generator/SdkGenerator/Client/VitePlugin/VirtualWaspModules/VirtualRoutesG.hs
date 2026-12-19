@@ -1,4 +1,4 @@
-module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG
+module Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG
   ( genVirtualRoutesTsx,
   )
 where
@@ -6,7 +6,7 @@ where
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Maybe (fromMaybe)
-import StrongPath (relfile, (</>))
+import StrongPath ((</>))
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
@@ -17,7 +17,7 @@ import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (virtualFilesFilesDirInViteDir)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (routesFile, virtualFilesDirInViteDir)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.JsImport (applyJsImportAlias)
 
@@ -26,7 +26,7 @@ genVirtualRoutesTsx spec =
   return $
     C.mkTmplFdWithData tmplPath tmplData
   where
-    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesFilesDirInViteDir </> [relfile|routes.tsx|]
+    tmplPath = C.viteDirInSdkTemplatesDir </> virtualFilesDirInViteDir </> routesFile
     tmplData =
       object
         [ "routes" .= map (createRouteTemplateData spec) (AS.getRoutes spec),

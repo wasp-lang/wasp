@@ -27,19 +27,12 @@
     "@vitejs/plugin-react": "^6.0.3",
     "@wasp/lib-auth": "workspace:^",
     "@wasp/lib-sdk-core": "workspace:^",
+    "@wasp/lib-vite-ssr": "workspace:^",
     "ky": "^2.0.0",
     "react": "^19.2.1",
     "react-hook-form": "^7.45.4",
     "react-router": "^8.5.3",
     "vite": "^8.1.0"
-  },
-  "peerDependenciesMeta": {
-    "@vitejs/plugin-react": {
-      "optional": true
-    },
-    "vite": {
-      "optional": true
-    }
   },
   "dependencies": {
     "dotenv": "^16.6.1",
@@ -56,6 +49,7 @@
     "@vitejs/plugin-react": "^6.0.3",
     "@wasp/lib-auth": "workspace:*",
     "@wasp/lib-sdk-core": "workspace:*",
+    "@wasp/lib-vite-ssr": "workspace:*",
     "ky": "^2.0.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
