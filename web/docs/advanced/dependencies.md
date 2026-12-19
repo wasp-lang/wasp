@@ -88,11 +88,11 @@ To override a dependency that the generated server lists, add the `wasp` field t
 ```json title="package.json"
 {
   "dependencies": {
-    "socket.io": "^4.8.0"
+    "socket.io": "4.7.5"
   },
   "wasp": {
     "overriddenDeps": {
-      "socket.io": "^4.6.1"
+      "socket.io": "^4.8.4"
     }
   }
 }

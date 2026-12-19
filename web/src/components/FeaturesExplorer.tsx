@@ -239,33 +239,33 @@ const features: Feature[] = [
         language: "typescript",
         source: `import { app, job, page, query, route } from "@wasp/spec";
 
-        import { AdminDashboard } from "./src/admin/Dashboard" with { type: "ref" };
-        import { dailyDigest, getMetrics } from "./src/admin/ops" with { type: "ref" };
-        import { HomePage } from "./src/pages/Home" with { type: "ref" };
+import { AdminDashboard } from "./src/admin/Dashboard" with { type: "ref" };
+import { dailyDigest, getMetrics } from "./src/admin/ops" with { type: "ref" };
+import { HomePage } from "./src/pages/Home" with { type: "ref" };
 
-        export default app({
-          name: "todoApp",
-          title: "ToDo App",
-          head: ["<link rel='icon' href='/favicon.ico' />"],
-          auth: {
-            userEntity: "User",
-            methods: { email: {}, google: {} },
-            onAuthFailedRedirectTo: "/login"
-          },
-          spec: [
-            route("HomeRoute", "/", page(HomePage)),
-            route(
-              "AdminRoute",
-              "/admin",
-              page(AdminDashboard, { authRequired: true })
-            ),
-            query(getMetrics, { entities: ["Task", "User"] }),
-            job(dailyDigest, {
-              executor: "PgBoss",
-              schedule: { cron: "0 7 * * *" }
-            })
-          ]
-        });`,
+export default app({
+  name: "todoApp",
+  title: "ToDo App",
+  head: ["<link rel='icon' href='/favicon.ico' />"],
+  auth: {
+    userEntity: "User",
+    methods: { email: {}, google: {} },
+    onAuthFailedRedirectTo: "/login"
+  },
+  spec: [
+    route("HomeRoute", "/", page(HomePage)),
+    route(
+      "AdminRoute",
+      "/admin",
+      page(AdminDashboard, { authRequired: true })
+    ),
+    query(getMetrics, { entities: ["Task", "User"] }),
+    job(dailyDigest, {
+      executor: "PgBoss",
+      schedule: { cron: "0 7 * * *" }
+    })
+  ]
+});`,
       },
     ],
   },
