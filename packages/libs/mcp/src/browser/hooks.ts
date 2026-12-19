@@ -34,7 +34,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
           query: authorizeQueryString,
         });
         if (!described.ok) {
-          window.location.assign(described.redirectTo);
+          redirectToExternalUrl(described.redirectTo);
           return new Promise<never>(() => {});
         }
         return described;
@@ -65,7 +65,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
               query: authorizeQueryString,
             }),
       onSuccess: ({ redirectTo }) => {
-        window.location.assign(redirectTo);
+        redirectToExternalUrl(redirectTo);
       },
     });
 
@@ -292,6 +292,10 @@ function getInitialSelectedScopes(described: AuthorizeRequest): string[] {
         described.requestedScopes.includes(scope) ||
         existingScopes.includes(scope),
     );
+}
+
+function redirectToExternalUrl(url: string): void {
+  window.location.assign(url);
 }
 
 // Refuse to run inside an iframe to prevent clickjacking because Wasp does not control client host frame-ancestors / X-Frame-Options headers.
