@@ -5,7 +5,7 @@ export { HttpMethod, type ClientConfig, type Route } from '@wasp/sdk-core'
 export type {
   ClientErrorContext,
   ClientOnErrorFn,
-} from "@wasp/sdk-core/browser";
+} from "@wasp/client";
 
 // PUBLIC API
 export { config } from './config';

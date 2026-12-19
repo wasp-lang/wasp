@@ -1,6 +1,11 @@
 import type { PostHog } from "posthog-js";
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
-import { track, trackPlacementAttributes } from "../lib/analytics";
+import {
+  AnalyticsEventName,
+  Placement,
+  track,
+  trackPlacementAttributes,
+} from "../lib/analytics";
 import {
   COOKIE_SETTINGS_ATTRIBUTE,
   isAnalyticsConsentRequired,
@@ -63,14 +68,14 @@ export default function CookieConsentBanner() {
 
   const handleAccept = (event: ReactMouseEvent<HTMLButtonElement>) => {
     optInToPostHog(posthog);
-    track(event.currentTarget, "Cookie Consent: Accept", {});
+    track(event.currentTarget, AnalyticsEventName.CookieConsentAccept, {});
     setBannerState(BannerState.Closed);
   };
 
   const handleReject = (event: ReactMouseEvent<HTMLButtonElement>) => {
     // The opt-out comes first, so PostHog drops the "Reject" event.
     optOutOfPostHog(posthog);
-    track(event.currentTarget, "Cookie Consent: Reject", {});
+    track(event.currentTarget, AnalyticsEventName.CookieConsentReject, {});
     setBannerState(BannerState.Closed);
   };
 
@@ -79,8 +84,8 @@ export default function CookieConsentBanner() {
       aria-label="Cookie consent"
       {...trackPlacementAttributes(
         bannerState === BannerState.Settings
-          ? "cookie_settings"
-          : "cookie_banner",
+          ? Placement.CookieSettings
+          : Placement.CookieBanner,
       )}
       // `ph-no-capture` turns off PostHog autocapture in the banner. PostHog
       // records a click before our handlers run, so without it PostHog sends

@@ -33,7 +33,7 @@ export default app({
 You build your app by:
 
 1. Importing the building blocks (`app`, `page`, `route`, `query`, ...) from `@wasp/spec`.
-2. Importing your own components and functions adding the import attribute `with { type: "ref" }`.
+2. Importing your own components and functions, adding the import attribute `with { type: "ref" }`.
 3. Calling `app({ ... })` with your app's configuration, listing all the pages, routes, queries, actions, etc. in the `spec` property.
 4. Exporting the result as the **default export** of the file.
 
@@ -58,7 +58,7 @@ export default app({
 });
 ```
 
-The import paths are relative to the  `*.wasp.ts` file they're written in (see [multiple spec files](#splitting-your-spec-into-multiple-files)):
+The import paths are relative to the `*.wasp.ts` file they're written in (see [multiple spec files](#splitting-your-spec-into-multiple-files)):
 
 
 ```ts title="src/auth/auth.wasp.ts"
@@ -112,7 +112,7 @@ You can't re-export `ref` from `@wasp/spec` (`export { ref } from "@wasp/spec"`)
 
 For larger apps you don't have to keep everything in `main.wasp.ts`. You can move related specifications into their own `*.wasp.ts` files and combine them in `main.wasp.ts`. This works well for vertical slices, like keeping a feature's page, route, query, and action specifications in that feature's folder.
 
-Each feature file exports it's own `Spec`:
+Each feature file exports its own `Spec`:
 
 ```ts title="src/auth/auth.wasp.ts"
 import { page, route, type Spec } from "@wasp/spec";
@@ -128,7 +128,7 @@ export const authSpec: Spec = [
 
 The `Spec` annotation gives TypeScript enough information to validate the specification in its own file before it's added to the `main.wasp.ts`.
 
-Then `main.wasp.ts` imports it and joins in into the `spec`:
+Then `main.wasp.ts` imports it and joins it into the `spec`:
 
 ```ts title="main.wasp.ts"
 import { app, page, route } from "@wasp/spec";

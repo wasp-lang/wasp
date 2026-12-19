@@ -5,6 +5,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import Control.Monad (forever)
+import Control.Monad.Except (ExceptT (ExceptT), runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor ((<&>))
 import Data.Text qualified as T
@@ -14,20 +15,28 @@ import System.Exit (ExitCode (..))
 import Wasp.Job qualified as Job
 import Wasp.Node.PackageManager (PackageManager, PackageManagerCommand (..), makeInstallCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
 -- | Installs the project's dependencies with the package manager, and reports
 -- progress while it runs.
-installProjectDependencies :: WriteOutput -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
-installProjectDependencies writeOutput packageManager projectDir =
-  Job.run writeOutput (Job.prefixWith Job.Wasp $ installDependenciesAndReport packageManager projectDir)
-    <&> checkExitSuccess "Project setup"
+installProjectDependencies :: Reporter -> WriteOutput -> PackageManager -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
+installProjectDependencies reporter writeOutput packageManager projectDir =
+  runExceptT
+    $ runTaskWithStatusReport
+      reporter
+      ("Running `" ++ shownInstallCommand ++ "`...")
+      ("Successfully completed `" ++ shownInstallCommand ++ "`.")
+    $ ExceptT
+    $ Job.run writeOutput (Job.prefixWith Job.Wasp $ installDependenciesAndReport installCommand projectDir)
+      <&> checkExitSuccess "Project setup"
+  where
+    shownInstallCommand = showPackageManagerCommand installCommand
+    installCommand = makeInstallCommand packageManager
 
-installDependenciesAndReport :: PackageManager -> Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
-installDependenciesAndReport packageManager projectDir = do
-  Job.emitOutput Stdout $ T.pack $ "Starting " ++ showPackageManagerCommand installCommand ++ "\n"
-
+installDependenciesAndReport :: PackageManagerCommand -> Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
+installDependenciesAndReport installCommand projectDir =
   either absurd id
     <$> Job.race
       reportInstallationProgress
@@ -35,8 +44,6 @@ installDependenciesAndReport packageManager projectDir = do
           $ Job.setCwd projectDir
           $ Job.proc installCommand.executable installCommand.arguments
       )
-  where
-    installCommand = makeInstallCommand packageManager
 
 reportInstallationProgress :: Job.Job Void
 reportInstallationProgress =

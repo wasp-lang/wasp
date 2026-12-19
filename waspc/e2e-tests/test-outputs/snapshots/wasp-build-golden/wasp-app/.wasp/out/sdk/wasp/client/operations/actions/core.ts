@@ -3,7 +3,7 @@ import {
   type SpecificOptimisticUpdateDefinition,
   registerActionInProgress,
   registerActionDone,
-} from '@wasp/sdk-core/browser'
+} from '@wasp/client'
 import {
   makeOperationRoute,
   type OperationRpcFor,

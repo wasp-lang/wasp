@@ -13,9 +13,6 @@ This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, 
 Entry points:
 
 - `@wasp/sdk-core`
-- `@wasp/sdk-core/node`
-- `@wasp/sdk-core/browser`
-- `@wasp/sdk-core/node/vite`
 
 Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
 
@@ -24,8 +21,6 @@ Read more about the naming convention for exports in the parent [README](../READ
 ## Development
 
 See the parent [README](../README.md#packages-the-generated-code-imports) for development and packaging.
-
-The browser entry and session module remain side-effectful to preserve cross-tab session synchronization when unused exports are removed. Component CSS is kept only for used components.
 
 > [!NOTE]
 > The process of moving SDK related logic to this package is still ongoing.

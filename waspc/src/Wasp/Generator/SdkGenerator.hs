@@ -31,7 +31,7 @@ import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
 import Wasp.Generator.SdkGenerator.Client.OperationsGenerator qualified as ClientOpsGen
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
-import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins)
+import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
@@ -101,7 +101,7 @@ genSdk spec =
     <++> genClientRouterApi spec
     <++> genEnvValidation spec
     <++> genClientApp spec
-    <++> genVitePlugins spec
+    <++> genVitePlugin spec
 
 genEntitiesAndServerTypesDirs :: AppSpec -> Generator [FileDraft]
 genEntitiesAndServerTypesDirs spec =

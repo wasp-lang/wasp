@@ -93,7 +93,7 @@ To clone from a private repository, generate an SSH key on your server:
 ssh-keygen
 ```
 
-Get the public key (the filename might very depending on the key type):
+Get the public key (the filename might vary depending on the key type):
 
 ```bash
 cat ~/.ssh/id_ed25519.pub

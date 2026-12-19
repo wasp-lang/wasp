@@ -5,9 +5,9 @@ import {
   type ProviderName,
   type PossibleProviderData,
 } from '@wasp/sdk-core'
-export { doFakeWork, createInvalidCredentialsError, sanitizeAndSerializeProviderData } from '@wasp/sdk-core/node'
+export { doFakeWork, createInvalidCredentialsError, sanitizeAndSerializeProviderData } from '@wasp/server'
 
-import { ensurePasswordIsHashed } from '@wasp/sdk-core/node'
+import { ensurePasswordIsHashed } from '@wasp/server'
 import { HttpError } from '@wasp/sdk-core'
 import { prisma } from '../index.js'
 import type {
@@ -152,47 +152,45 @@ export async function deleteUserByAuthId(authId: string): Promise<{ count: numbe
 }
 
 // PRIVATE API
-export function rethrowPossibleAuthError(e: unknown): void {
+export function rethrowPossibleAuthError(error: unknown): void {
   // Prisma code P2002 is for unique constraint violations.
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
     throw new HttpError(422, 'Save failed', {
       data: { message: `user with the same identity already exists` },
     })
   }
 
-  if (e instanceof Prisma.PrismaClientValidationError) {
+  if (error instanceof Prisma.PrismaClientValidationError) {
     // NOTE: Logging the error since this usually means that there are
     // required fields missing in the request, we want the developer
     // to know about it.
-    console.error(e)
+    console.error(error)
     throw new HttpError(422, 'Save failed', {
       data: { message: 'there was a database error' },
     })
   }
 
   // Prisma code P2021 is for missing table errors.
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2021') {
-    // NOTE: Logging the error since this usually means that the database
-    // migrations weren't run, we want the developer to know about it.
-    console.error(e)
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021') {
     console.info('🐝 This error can happen if you did\'t run the database migrations.')
     throw new HttpError(500, 'Save failed', {
       data: { message: `there was a database error` },
+      cause: error,
     })
   }
 
   // Prisma code P2003 is for foreign key constraint failure
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') {
-    console.error(e)
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
     console.info(`🐝 This error can happen if you have some relation on your User entity
    but you didn't specify the "onDelete" behaviour to either "Cascade" or "SetNull".
    Read more at: https://www.prisma.io/docs/orm/prisma-schema/data-model/relations/referential-actions`)
     throw new HttpError(500, 'Save failed', {
       data: { message: `there was a database error` },
+      cause: error,
     })
   }
 
-  throw e
+  throw error
 }
 
 function serializeProviderData<PN extends ProviderName>(providerData: PossibleProviderData[PN]): string {

@@ -79,11 +79,11 @@ You can create custom signup setups, such as allowing users to define a custom u
 
 If you want to modify the signup flow (e.g., let users choose their own usernames), you will need to go through three steps:
 
-1. The first step is adding a `isSignupComplete` property to your `User` Entity. This field will signal whether the user has completed the signup process.
+1. The first step is adding an `isSignupComplete` property to your `User` Entity. This field will signal whether the user has completed the signup process.
 2. The second step is overriding the default signup behavior.
 3. The third step is implementing the rest of your signup flow and redirecting users where appropriate.
 
-Let's go through both steps in more detail.
+Let's go through all steps in more detail.
 
 #### 1. Adding the `isSignupComplete` Field to the `User` Entity
 
@@ -137,7 +137,7 @@ export const userSignupFields = defineUserSignupFields({
 #### 3. Showing the Correct State on the Client
 
 You can check the `isSignupComplete` flag on the `user` object.
-Authenticated pages come with the [`user` prop](../overview#getting-the-user-in-authenticated-routes) which gives you access to the current user. If the `user` prop is out of reach, fetch the current user with the  [`useAuth()` hook](../overview#getting-the-user-in-non-authenticated-routes).
+Authenticated pages come with the [`user` prop](../overview#getting-the-user-in-authenticated-routes) which gives you access to the current user. If the `user` prop is out of reach, fetch the current user with the [`useAuth()` hook](../overview#getting-the-user-in-non-authenticated-routes).
 
 Depending on the flag's value, you can redirect users to the appropriate signup step.
 

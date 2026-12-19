@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { QueryFor } from '@wasp/sdk-core/browser'
+import type { QueryFor } from '@wasp/client'
 import { createQuery } from "./core";
 import type {
 {=# queries =}

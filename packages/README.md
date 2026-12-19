@@ -76,7 +76,7 @@ If `waspc` runs the package:
 
 `@wasp/server`, `@wasp/client` and `@wasp/sdk-core` each list the packages that their part of a Wasp app imports in every app, as `peerDependencies`. `@wasp/wasp` has all three as `peerDependencies` too. That way the package manager installs them next to `@wasp/wasp` and checks their peers against the versions the project lists.
 
-TODO: `@wasp/server` and `@wasp/client` only list dependencies for now, and `@wasp/sdk-core` still lists the packages that only the generated SDK imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: The three packages still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -111,6 +111,13 @@ The generated server, web app and Wasp SDK all use these packages, so each piece
 | `.`         | ✅      | ✅      | Code used in both runtimes   |
 | `./node`    | ✅      | ❌      | Code used in Node.js runtime |
 | `./browser` | ❌      | ✅      | Code used in browser runtime |
+
+A package that holds the code of one side of the app exposes that code at the root export:
+
+- `@wasp/client` is the client app's code.
+- `@wasp/server` is the server's code.
+
+Other code in such a package keeps the runtime prefix (e.g. `@wasp/client/node/vite` is the Node.js-only Vite plugin).
 
 ## CI builds and release
 
