@@ -1,15 +1,24 @@
 import { z } from "zod";
+import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
 
-export const authorizeQueryBodySchema = z.object({
+const authorizeQueryBodySchema = z.object({
   query: z.string(),
 });
 
-export type AuthorizeQueryBody = z.infer<typeof authorizeQueryBodySchema>;
-
-export const approveAuthorizationBodySchema = authorizeQueryBodySchema.extend({
+const approveAuthorizationBodySchema = authorizeQueryBodySchema.extend({
   scopes: z.array(z.string()),
 });
 
-export type ApproveAuthorizationBody = z.infer<
+export type AuthorizeQueryBody = z.input<typeof authorizeQueryBodySchema>;
+
+export type ApproveAuthorizationBody = z.input<
   typeof approveAuthorizationBodySchema
 >;
+
+export const appEndpointSchemas = {
+  "authorize/describe": authorizeQueryBodySchema,
+  "authorize/approve": approveAuthorizationBodySchema,
+  "authorize/deny": authorizeQueryBodySchema,
+} satisfies {
+  [E in McpAppEndpoint]: z.ZodType<unknown, McpAppEndpoints[E]["body"]>;
+};
