@@ -13,12 +13,6 @@ type OperationContext = {
   mcp?: McpCallContext;
 };
 
-/** For operations only the dashboard calls: the session user gets every scope. */
-export function sessionPrincipal(context: OperationContext): Principal {
-  if (!context.user) throw new HttpError(401, "Log in to continue.");
-  return principalFromSession(context.user);
-}
-
 /**
  * For operations that are also MCP tools: an agent gets the scopes its
  * connection was granted, and the dashboard keeps every scope. Wasp already

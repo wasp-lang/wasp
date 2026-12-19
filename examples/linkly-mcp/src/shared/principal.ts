@@ -28,25 +28,12 @@ export function principalFromMcp(ctx: {
   };
 }
 
-export function hasScope(p: Principal, scope: Scope): boolean {
-  return p.scopes.has(scope);
-}
-
 export function requireScope(p: Principal, scope: Scope): void {
   if (!p.scopes.has(scope)) {
     throw new DomainError(
       "forbidden",
       `This action needs the "${scope}" permission, which this ${describeSource(p)} doesn't have.`,
       { requiredScope: scope },
-    );
-  }
-}
-
-export function requireSession(p: Principal, what: string): void {
-  if (p.source !== "session") {
-    throw new DomainError(
-      "forbidden",
-      `${what} can only be done from the Linkly dashboard.`,
     );
   }
 }

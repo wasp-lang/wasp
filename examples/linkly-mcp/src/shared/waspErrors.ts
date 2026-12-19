@@ -3,7 +3,7 @@
 import { HttpError } from "wasp/errors";
 import { toErrorResponse } from "./errors";
 
-export function toWaspHttpError(e: unknown): never {
+function toWaspHttpError(e: unknown): never {
   if (e instanceof HttpError) throw e;
   const { status, body } = toErrorResponse(e);
   if (status === 500) {

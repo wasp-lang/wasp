@@ -13,7 +13,5 @@ node_modules/
 # Test output
 test-results/
 playwright-report/
-cli/dist/
 
 .DS_Store
-.claude/skills/

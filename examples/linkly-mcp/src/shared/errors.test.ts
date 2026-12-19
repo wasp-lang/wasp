@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { DomainError, toErrorResponse, toHttpResponse } from "./errors";
+import { DomainError, toErrorResponse } from "./errors";
 
 describe("toErrorResponse", () => {
   it.each([
@@ -32,22 +32,9 @@ describe("toErrorResponse", () => {
   });
 });
 
-describe("toHttpResponse", () => {
-  it("writes status and JSON body", () => {
-    const res = { status: vi.fn(), json: vi.fn() };
-    res.status.mockReturnValue(res);
-    toHttpResponse(new DomainError("not_found", 'Link "abc" not found.'), res);
-    expect(res.status).toHaveBeenCalledWith(404);
-    expect(res.json).toHaveBeenCalledWith({
-      error: { code: "not_found", message: 'Link "abc" not found.' },
-    });
-  });
-});
-
 describe("DomainError", () => {
   it("exposes an HTTP status, so @wasp/lib-mcp maps it to a tool error", () => {
     const e = new DomainError("conflict", "Taken.");
     expect(e.statusCode).toBe(409);
-    expect(e.data).toEqual({ code: "conflict" });
   });
 });

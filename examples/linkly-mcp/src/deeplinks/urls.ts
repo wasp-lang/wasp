@@ -40,7 +40,7 @@ export const dashboardPaths = {
   doc: (slug: string) => `/docs/${encodeURIComponent(slug)}`,
 };
 
-/** Absolute URLs: what APIs, MCP tools, and the CLI return. */
+/** Absolute URLs returned by operations and MCP tools. */
 export const dashboardUrls: {
   [K in keyof typeof dashboardPaths]: (
     ...args: Parameters<(typeof dashboardPaths)[K]>

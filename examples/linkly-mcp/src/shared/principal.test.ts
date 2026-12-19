@@ -4,7 +4,6 @@ import {
   principalFromMcp,
   principalFromSession,
   requireScope,
-  requireSession,
 } from "./principal";
 import { ALL_SCOPES } from "./scopes";
 
@@ -44,13 +43,5 @@ describe("requireScope", () => {
       expect((e as DomainError).code).toBe("forbidden");
       expect((e as DomainError).message).toContain("links:write");
     }
-  });
-});
-
-describe("requireSession", () => {
-  it("rejects MCP connections", () => {
-    expect(() =>
-      requireSession(principalFromMcp(mcpCtx([])), "Approving an app"),
-    ).toThrow(DomainError);
   });
 });

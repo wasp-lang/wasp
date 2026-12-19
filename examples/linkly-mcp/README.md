@@ -10,7 +10,7 @@ Linkly's hand-written MCP server, OAuth server (CIMD), and tool wrappers are gon
 | Tools: `expose.mcp` on operations (name, description, zod input/output, hints) | each slice's `*.wasp.ts` ([links](src/links/links.wasp.ts), [analytics](src/analytics/analytics.wasp.ts), [docs](src/docs/docs.wasp.ts), [deep links](src/deeplinks/deeplinks.wasp.ts)) |
 | Tool schemas | each slice's `schemas.ts` |
 | Operations: dashboard operations plus MCP-only ones (`expose.client: false`) reading `context.mcp` | each slice's `operations.ts`, [`src/deeplinks/dashboardUrl.ts`](src/deeplinks/dashboardUrl.ts), [`callerPrincipal`](src/shared/waspSession.ts) |
-| Consent, connections, and confirm pages wrapping `<McpConsentForm />`, `<McpConnections />`, and `<McpConfirmAction />` | [`src/oauth/ui/`](src/oauth/ui/) |
+| Consent, connections, and confirm pages wrapping `<McpConsentForm />`, `<McpConnections />`, and `<McpConfirmAction />` | [`src/oauth/ui/`](src/oauth/ui/), [`ConfirmActionPage.tsx`](src/deeplinks/ui/ConfirmActionPage.tsx) |
 
 Wasp adds `McpConnection` and `McpPendingAction` to the Prisma schema automatically. Linkly's three scopes (`links:read`, `links:write`, `analytics:read`) live in `app.mcp.scopes`, and `delete_link` is marked `destructive: { describe: describeDeleteLink }` so it waits for user approval unless disabled for the connection.
 
@@ -33,7 +33,7 @@ claude mcp add --transport http linkly http://localhost:3001/mcp
 
 Your browser opens Linkly's consent screen. Log in, pick permissions, and click Allow. Manage connections at `/settings/connections`.
 
-Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), with `WASP_SERVER_URL` and `WASP_WEB_CLIENT_URL` set to the public URLs.
+Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), started with `wasp dev --server-url` and `--client-url`.
 
 ## Tests
 

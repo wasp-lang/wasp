@@ -23,11 +23,6 @@ export class DomainError extends Error {
   get statusCode(): number {
     return HTTP_STATUS[this.code];
   }
-
-  /** Keeps Linkly's own codes in MCP tool errors (e.g. `invalid`, not `invalid_input`). */
-  get data(): { code: DomainErrorCode } {
-    return { code: this.code };
-  }
 }
 
 export const HTTP_STATUS: Record<DomainErrorCode, number> = {
@@ -59,17 +54,6 @@ export function toErrorResponse(e: unknown): {
     status: 500,
     body: { error: { code: "internal", message: "Internal server error." } },
   };
-}
-
-type ResponseLike = {
-  status(code: number): ResponseLike;
-  json(body: unknown): unknown;
-};
-
-export function toHttpResponse(e: unknown, res: ResponseLike): void {
-  const { status, body } = toErrorResponse(e);
-  if (status === 500) console.error(e);
-  res.status(status).json(body);
 }
 
 /** Zod validation errors are reported as `invalid` with a readable summary. */

@@ -25,7 +25,6 @@ export function configureUrls(next: {
 
 export const serverUrl = (): string => bases.serverUrl;
 export const frontendUrl = (): string => bases.frontendUrl;
-export const mcpUrl = (): string => `${bases.serverUrl}/mcp`;
 export const shortUrl = (slug: string): string =>
   `${bases.serverUrl}/r/${slug}`;
 
