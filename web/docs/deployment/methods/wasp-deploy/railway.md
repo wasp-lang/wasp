@@ -231,4 +231,4 @@ Please note that you should do this for **every deployment**, not just the first
 }
 ```
 
-Then you can run `npm run deploy` to deploy your app.
+Then you can run the `deploy` script (e.g. `npm run deploy`) to deploy your app.

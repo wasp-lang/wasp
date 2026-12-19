@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//MISE description="Run tests on Wasp packages (spec, deploy, sdk, etc.)."
+//MISE description="Run tests on Wasp packages (spec, deploy, sdk-core, etc.)."
 /// <reference types="node" />
 
 import {

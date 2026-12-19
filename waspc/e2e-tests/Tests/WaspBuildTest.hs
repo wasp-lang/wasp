@@ -33,8 +33,7 @@ waspBuildTest =
               inTestWaspProjectDir
                 [ setWaspDbToPSQL,
                   waspCliBuild,
-                  return $ assertDirectoryExists ".wasp",
-                  return $ assertDirectoryExists "node_modules"
+                  return $ assertDirectoryExists ".wasp"
                 ]
             ]
         ),

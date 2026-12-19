@@ -25,7 +25,7 @@ Let's create and run our first Wasp app in 2 short steps:
    </Trackable>
 
    :::info
-   Wasp requires Node.js and npm, which are usually installed together: [check below](#requirements) for more details.
+   Wasp requires Node.js and a package manager (npm, which comes with Node.js, pnpm, or Bun): [check below](#requirements) for more details.
    :::
 
 2. **Then, run the app:**
@@ -104,7 +104,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 ### Requirements
 
-You must have Node.js (and NPM) installed on your machine and available in `PATH`.
+You must have Node.js and a package manager (npm, pnpm, or Bun) installed on your machine and available in `PATH`.
 <!--
   NOTE: Don't change Wasp's lowest supported Node version without updating it in
   all required places. Check /.node-version for the full list.
