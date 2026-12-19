@@ -52,7 +52,8 @@ data TemplateMetadata = TemplateMetadata
     -- database migration. Only meant for templates whose database doesn't need any
     -- setup (i.e. SQLite) and that define entities.
     migratesDbOnCreation :: !Bool,
-    -- | Given the name of the project directory, makes the starting instructions.
+    -- | Given the project's package manager and the name of the project
+    -- directory, makes the starting instructions.
     buildStartingInstructions :: !(PackageManager -> String -> String)
   }
 
