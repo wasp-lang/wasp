@@ -10,7 +10,6 @@
     "@types/express-serve-static-core": "^5.0.0",
     "@types/node": "^26.0.0",
     "@types/react": "^19.2.7",
-    "@wasp/auth": "workspace:*",
     "@wasp/client": "workspace:*",
     "@wasp/sdk-core": "workspace:*",
     "@wasp/server": "workspace:*",

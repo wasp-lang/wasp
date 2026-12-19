@@ -29,7 +29,7 @@ A project depends on copies of the tarballs in its own root dir, which git ignor
 }
 ```
 
-The tarballs name each other by relative paths, so the project only lists the `@wasp/wasp` one. `mise run reinstall-dev-wasp-app-deps` copies the tarballs into the project, and so does the dev `wasp-cli`, when it creates a project and at the start of every command.
+The tarballs name each other by relative paths, so the project only lists the ones it depends on directly: `@wasp/wasp`, and `@wasp/test-utils` if it has tests. `mise run reinstall-dev-wasp-app-deps` copies the tarballs into the project, and so does the dev `wasp-cli`, when it creates a project and at the start of every command.
 
 > [!WARNING]
 > After you change a package, a Wasp app in this repo has to install it again. Run `mise run build:dev-packages`, then `mise run reinstall-dev-wasp-app-deps` from the root of the app. It copies the new tarballs into the app and forces `npm` to reinstall them. Plain `npm install` keeps the old ones.
