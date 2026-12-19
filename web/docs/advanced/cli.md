@@ -38,7 +38,7 @@ pnpm and Bun run the same scripts with `pnpm run` and `bun run`, and pass the ar
 
 :::caution Don't run `npx wasp`
 
-The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use `npm run wasp --` instead.
+The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use the project's `wasp` script instead (`npm run wasp --`, `pnpm run wasp` or `bun run wasp`).
 
 :::
 
