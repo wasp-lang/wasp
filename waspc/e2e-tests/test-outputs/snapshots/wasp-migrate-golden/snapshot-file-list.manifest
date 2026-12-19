@@ -26,10 +26,10 @@ wasp-app/.wasp/out/sdk/wasp/client/operations/queries/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/router/Link.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/NavLink.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/index.ts
-wasp-app/.wasp/out/sdk/wasp/client/vite/config.json
-wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/client-entry.tsx
-wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/routes.tsx
-wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/files/ssr-entry.tsx
+wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/client-entry.tsx
+wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/routes.tsx
+wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/ssr-entry.tsx
+wasp-app/.wasp/out/sdk/wasp/client/vite/waspVitePluginConfig.json
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/prisma.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.d.ts

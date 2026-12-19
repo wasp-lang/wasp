@@ -1,6 +1,7 @@
 {
   "name": "@wasp/server",
   "version": "0.27.0",
+  "type": "module",
   "description": "Contains the logic that the server of every Wasp app needs.",
   "repository": {
     "type": "git",
@@ -17,7 +18,21 @@
   },
   "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
   "license": "MIT",
-  "files": [],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "pnpm run test:types && pnpm run test:unit",
+    "test:types": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
   "peerDependencies": {
     "@prisma/client": "6.19.3",
     "@rollup/plugin-node-resolve": "^16.0.0",
@@ -25,6 +40,8 @@
     "@types/express": "^5.0.0",
     "@types/express-serve-static-core": "^5.0.0",
     "@types/node": "^26.0.0",
+    "@wasp/sdk-core": "workspace:*",
+    "arctic": "^1.2.1",
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",
@@ -37,10 +54,29 @@
     "rollup-plugin-esbuild": "^6.1.1",
     "typescript": "6.0.3"
   },
+  "peerDependenciesMeta": {
+    "arctic": {
+      "optional": true
+    }
+  },
+  "dependencies": {
+    "@wasp/auth": "workspace:*"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.2",
+    "@types/express": "^5.0.0",
+    "@types/node": "catalog:",
+    "@wasp/sdk-core": "workspace:*",
+    "arctic": "^1.2.1",
+    "tsdown": "^0.21.5",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
   "publishConfig": {
     "access": "public"
   },
+  "sideEffects": false,
   "//": [
-    "TODO: This package only lists the peer dependencies for now. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
+    "TODO: The `peerDependencies` also list the packages that only the generated server imports. Move the code that imports them here, and make the ones only Wasp imports regular dependencies."
   ]
 }

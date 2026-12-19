@@ -1,10 +1,7 @@
 module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin) where
 
 import Data.Aeson (object, (.=))
-import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.Maybe (fromJust)
-import Data.Text.Lazy qualified as TL
-import Data.Text.Lazy.Encoding qualified as TLE
 import StrongPath (relfile, (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
@@ -13,8 +10,8 @@ import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPath, routesEntryPointPath, spaFallbackFile, ssrEntryPointPath)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualFilesG (genVirtualFiles)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryModuleId, routesModuleId, spaFallbackFile, ssrEntryModuleId)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG (genVirtualWaspModules)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
@@ -25,40 +22,52 @@ import Wasp.Project.Common
   )
 import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
+import Wasp.Util.Aeson (encodePrettyToText)
 
--- | The Vite plugin itself is static code in the \@wasp/client package. Here
--- we generate what it reads from the app: its config and the virtual files.
+-- | The Vite plugin itself is static code in the \@wasp/client package.
+-- Here we just generate its configuration and virtual files.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
-genVitePlugin spec = sequence [genGeneratedViteConfig spec] <++> genVirtualFiles spec
+genVitePlugin spec =
+  sequence [genWaspVitePluginConfigJson spec]
+    <++> genVirtualWaspModules spec
 
--- | Keep in sync with the @GeneratedViteConfig@ type in \@wasp/client.
-genGeneratedViteConfig :: AppSpec -> Generator FileDraft
-genGeneratedViteConfig spec =
+-- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/client.
+genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
+genWaspVitePluginConfigJson spec =
   return $
     createTextFileDraft
-      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|config.json|])
-      (TL.toStrict $ TLE.decodeUtf8 $ AesonPretty.encodePretty generatedViteConfig)
+      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|waspVitePluginConfig.json|])
+      (encodePrettyToText config <> "\n")
   where
-    generatedViteConfig =
+    config =
       object
         [ "baseDir" .= SP.fromAbsDirP (WebApp.getBaseDir spec),
-          "clientBuildDir" .= SP.fromRelDir viteBuildDirPath,
-          "clientPortEnvVarName" .= WebApp.clientPortEnvVarName,
-          "clientEnvFileName" .= SP.fromRelFile dotEnvClient,
-          "clientEnvSchemaValidationModulePath" .= clientEnvSchemaValidationModulePath,
+          "portEnvVarName" .= WebApp.clientPortEnvVarName,
           "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,
+          "buildDir" .= SP.fromRelDir viteBuildDirPath,
           "srcTsConfigPath" .= SP.fromRelFile spec.srcTsConfigPath,
-          "clientEntryPointPath" .= clientEntryPointPath,
-          "routesEntryPointPath" .= routesEntryPointPath,
-          "ssrEntryPointPath" .= ssrEntryPointPath,
-          "ssrPaths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
-          "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile,
-          "virtualUserModules"
+          "env"
+            .= object
+              [ "fileName" .= SP.fromRelFile dotEnvClient,
+                "schemaValidationModulePath" .= envSchemaValidationModulePath
+              ],
+          "virtualWaspModuleIds"
+            .= object
+              [ "clientEntry" .= clientEntryModuleId,
+                "routes" .= routesModuleId,
+                "ssrEntry" .= ssrEntryModuleId
+              ],
+          "prerender"
+            .= object
+              [ "paths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
+                "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile
+              ],
+          "virtualUserModuleMap"
             .= VUM.mkVirtualUserModulePathMap
               GJI.extImportToRelativeSrcImportFromViteExecution
               (VUM.getClientVirtualUserModules spec)
         ]
 
-    clientEnvSchemaValidationModulePath =
+    envSchemaValidationModulePath =
       SP.fromRelFileP . fromJust . SP.relFileToPosix $
         generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]

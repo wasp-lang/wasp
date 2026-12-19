@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink';
 
 # Middleware
 
-Wasp comes with a minimal set of useful Express middleware in every application. While this is good for most users, we realize some may wish to add, modify, or remove some of these choices both globally, or on a per-`api`/path basis.
+Wasp comes with a minimal set of useful Express middleware in every application. While this is good for most users, we realize some may wish to add, modify, or remove some of these choices both globally and on a per-`api`/path basis.
 
 ## Default Global Middleware 🌍
 
@@ -27,13 +27,13 @@ Wasp's Express server has the following middleware by default:
   JSON middleware is required for [Operations](../../features/data/operations/overview) to function properly.
   :::
 - [express.urlencoded](https://expressjs.com/en/api.html#express.urlencoded) (which uses [body-parser](https://expressjs.com/en/resources/middleware/body-parser.html#bodyparserurlencodedoptions)): returns middleware that only parses urlencoded bodies and only looks at requests where the `Content-Type` header matches the type option.
-- [cookieParser](https://github.com/expressjs/cookie-parser#readme): parses Cookie header and populates `req.cookies` with an object keyed by the cookie names.
+- [cookieParser](https://github.com/expressjs/cookie-parser#readme): parses the Cookie header and populates `req.cookies` with an object keyed by the cookie names.
 
 ## Customization
 
 You have three places where you can customize middleware:
 
-1. [global](#1-customize-global-middleware): here, any changes will apply by default _to all operations (`query` and `action`) and `api`._ This is helpful if you wanted to add support for multiple domains to CORS, for example.
+1. [global](#1-customize-global-middleware): here, any changes will apply by default _to all operations (`query` and `action`) and `api`._ This is helpful if you want to add support for multiple domains to CORS, for example.
 
     :::caution Modifying global middleware
     Please treat modifications to global middleware with extreme care as they will affect all operations and APIs. If you are unsure, use one of the other two options.
@@ -47,7 +47,7 @@ You have three places where you can customize middleware:
 
 ### Default Middleware Definitions
 
-Below is the actual definitions of default middleware which you can override.
+Below are the actual definitions of default middleware which you can override.
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">

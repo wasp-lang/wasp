@@ -1,0 +1,21 @@
+{
+    "baseDir": "/",
+    "buildDir": ".wasp/out/web-app/build/",
+    "env": {
+        "fileName": ".env.client",
+        "schemaValidationModulePath": ".wasp/out/sdk/wasp/client/env.ts"
+    },
+    "portEnvVarName": "PORT",
+    "prerender": {
+        "paths": [],
+        "spaFallbackFile": "200.html"
+    },
+    "srcDir": "src/",
+    "srcTsConfigPath": "tsconfig.src.json",
+    "virtualUserModuleMap": {},
+    "virtualWaspModuleIds": {
+        "clientEntry": "/@wasp/client-entry.tsx",
+        "routes": "/@wasp/routes.tsx",
+        "ssrEntry": "/@wasp/ssr-entry.tsx"
+    }
+}

@@ -57,7 +57,7 @@ The Shadcn CLI only reads `tsconfig.json`, so add the alias there too:
  }
 ```
 
-### 3. Setup Shadcn
+### 3. Set up Shadcn
 
 Go into your project directory and run:
 

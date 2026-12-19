@@ -1,11 +1,13 @@
-import { PG_BOSS_EXECUTOR_NAME } from '@wasp/sdk-core/node'
-export { PG_BOSS_EXECUTOR_NAME } from '@wasp/sdk-core/node'
+import {
+  PG_BOSS_EXECUTOR_NAME,
+  reportUnexpectedServerError,
+} from "@wasp/server";
+export { PG_BOSS_EXECUTOR_NAME } from '@wasp/server'
 import PgBoss from 'pg-boss';
 import type { JSONObject, JSONValue } from '../../../../core/serialization/index.js';
 import type { PrismaDelegate } from '../../../_types/index.js';
-import { reportUnexpectedServerError } from "@wasp/sdk-core/node";
 import { Job, SubmittedJob } from '@wasp/sdk-core';
-import { pgBossStarted } from './pgBoss.js';
+import { pgBossStarted, queueJobSetup } from './pgBoss.js';
 import type { JobFn } from './types.js';
 
 type JobSchedule = {
@@ -60,15 +62,9 @@ export function registerJob<
   job: PgBossJob<Input, Output, Entities>,
   jobFn: JobFn<Input, Output, Entities>,
 }) {
-  // NOTE(shayne): We are not awaiting `pgBossStarted` here since we need to return an instance to the job
-  // template, or else the NodeJS module bootstrapping process will block and fail as it would then depend
-  // on a runtime resolution of the promise in `startServer()`.
-  // Since `pgBossStarted` will resolve in the future, it may appear possible to send pg-boss
-  // a job before we actually have registered the handler via `boss.work()`. However, even if NodeJS does
-  // not execute this callback before any job `submit()` calls, this is not a problem since pg-boss allows you
-  // to submit jobs even if there are no workers registered.
-  // Once they are registered, they will just start on the first job in their queue.
-  pgBossStarted.then(async (boss) => {
+  // Jobs are registered while their modules load, before pg-boss starts, so
+  // we queue the setup to run when it starts.
+  queueJobSetup(job.jobName, async (boss) => {
     // As a safety precaution against undefined behavior of registering different
     // functions for the same job name, remove all registered functions first.
     await boss.offWork(job.jobName)

@@ -1,6 +1,6 @@
 {{={= =}=}}
 import { api, handleApiError } from '../../../client/api/index.js'
-import { initSession } from '@wasp/sdk-core/browser'
+import { initSession } from '@wasp/client'
 import { SessionResponseSchema } from '@wasp/sdk-core'
 
 export async function login(data: { username: string, password: string }): Promise<void> {

@@ -107,7 +107,6 @@
 ### Configuration
 - [Multiple Domains CORS](https://wasp.sh/docs/guides/configuration/cors-multiple-domains.md)
 ### Debugging
-- [Database Studio with Fly.io](https://wasp.sh/docs/guides/debugging/db-studio-fly-io.md)
 - [Local Network Testing](https://wasp.sh/docs/guides/debugging/local-network-testing.md)
 ### Deployment
 #### Cloud Providers
@@ -119,6 +118,7 @@
 - [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render.md)
 - [Vercel](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel.md)
 #### Database
+- [Connect to Production](https://wasp.sh/docs/guides/deployment/database/connect-to-production.md)
 - [Connection Poolers](https://wasp.sh/docs/guides/deployment/database/connection-poolers.md)
 #### Self-Hosted
 - [CapRover](https://wasp.sh/docs/guides/deployment/self-hosted/caprover.md)
@@ -142,6 +142,8 @@
 ### Optimization
 - [Meta tags](https://wasp.sh/docs/guides/optimization/meta-tags.md)
 - [SEO & GEO](https://wasp.sh/docs/guides/optimization/seo.md)
+### Security
+- [Responding to an incident](https://wasp.sh/docs/guides/security/responding-to-an-incident.md)
 
 ## API
 - [@wasp/spec](https://wasp.sh/docs/api/@wasp/spec.md)
