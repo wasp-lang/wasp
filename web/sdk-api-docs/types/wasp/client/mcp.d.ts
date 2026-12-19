@@ -9,7 +9,7 @@
  */
 
 import type {
-  McpConsent,
+  McpConsentState,
   McpCustomizationOptions,
 } from "@wasp/lib-mcp/browser";
 import type { JSX } from "react";
@@ -46,6 +46,6 @@ export declare function McpConsentForm(
  *
  * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
  */
-export declare function useMcpConsent(): McpConsent;
+export declare function useMcpConsent(): McpConsentState;
 
-export type { McpConsent, McpCustomizationOptions };
+export type { McpConsentState, McpCustomizationOptions };

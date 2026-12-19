@@ -33,7 +33,7 @@ type TestUser = { id: string; username: string };
 type TestNote = { id: string; userId: string; text: string };
 type ConnectOptions = { era?: "modern" | "legacy" };
 
-export async function createTestApp(
+async function createTestApp(
   overrides: Partial<McpServerConfig<TestUser>> = {},
   testHooks: McpServerTestHooks = {},
 ) {
@@ -201,11 +201,9 @@ export async function createTestApp(
   }
 
   return {
-    mcp,
     serverUrl,
     store,
     notes,
-    users,
     send,
     callAs,
     approve,
