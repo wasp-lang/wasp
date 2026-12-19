@@ -60,7 +60,6 @@ import { app } from "@wasp/spec"
 export default app({
   // highlight-next-line
   name: "RecipeApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "My Recipes",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   // highlight-start

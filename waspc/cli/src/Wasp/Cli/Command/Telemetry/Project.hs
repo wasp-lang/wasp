@@ -16,10 +16,8 @@ import Data.Functor ((<&>))
 import Data.List (intercalate, intersect)
 import Data.Maybe (fromJust, fromMaybe)
 import Data.Time qualified as T
-import Data.Version (showVersion)
 import GHC.Generics
 import Network.HTTP.Simple qualified as HTTP
-import Paths_waspc (version)
 import StrongPath (Abs, Dir, File', Path')
 import StrongPath qualified as SP
 import System.Environment qualified as ENV
@@ -30,8 +28,10 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Telemetry.Common (TelemetryCacheDir)
 import Wasp.Cli.Command.Telemetry.User (UserSignature (..))
 import Wasp.Cli.Console (Console (..))
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (checkIfOnCi, ifM, isOlderThanNHours)
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Version (getWaspCliNpmPackageVersion)
 
 considerSendingData :: Console -> Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
 considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall = do
@@ -54,7 +54,8 @@ considerSendingData console telemetryCacheDirPath userSignature projectHash cmdC
     projectCache' <- newProjectCache projectCache
     writeProjectTelemetryFile telemetryCacheDirPath projectHash projectCache'
     telemetryContext <- getTelemetryContext console
-    sendTelemetryData $ getProjectTelemetryData userSignature projectHash cmdCall telemetryContext
+    waspVersion <- getWaspCliNpmPackageVersion
+    sendTelemetryData $ getProjectTelemetryData userSignature projectHash waspVersion cmdCall telemetryContext
   where
     newProjectCache :: ProjectTelemetryCache -> IO ProjectTelemetryCache
     newProjectCache currentProjectCache = do
@@ -160,12 +161,12 @@ data ProjectTelemetryData = ProjectTelemetryData
   }
   deriving (Show)
 
-getProjectTelemetryData :: UserSignature -> ProjectHash -> Command.Call.Call -> String -> ProjectTelemetryData
-getProjectTelemetryData userSignature projectHash cmdCall context =
+getProjectTelemetryData :: UserSignature -> ProjectHash -> SV.Version -> Command.Call.Call -> String -> ProjectTelemetryData
+getProjectTelemetryData userSignature projectHash waspVersion cmdCall context =
   ProjectTelemetryData
     { userSignature,
       projectHash,
-      waspVersion = showVersion version,
+      waspVersion = show waspVersion,
       os = System.Info.os,
       arch = System.Info.arch,
       isBuild = case cmdCall of

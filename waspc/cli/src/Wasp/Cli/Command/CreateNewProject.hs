@@ -30,13 +30,14 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProjectOnDiskFromBundledTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
-import Wasp.Cli.Command.Install (installIO)
 import Wasp.Cli.Command.Message (cliWriteLineC, runTaskC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
+import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
+import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -48,6 +49,8 @@ import Wasp.Util.TextStyle qualified as TextStyle
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
   ValidNodeAndInvokingPackageManager packageManager <- require
+  liftIO checkDirectlyRunWaspCanCreateProjects
+    >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
   newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
@@ -56,7 +59,8 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template...")
     ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
     $ createProjectOnDisk newProjectDescription
-  -- TODO consider removing if we start doing `wasp install` automatically
+  isDev <- liftIO isDevWaspCli
+  when isDev $ liftIO $ pointProjectAtDevWaspNpmPackages absWaspProjectDir
   console <- getConsole
   areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
 
@@ -69,8 +73,8 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
 
   liftIO
     $ printExtraInstructionsForProject console.writeRawOutput
-    $ ["wasp install" | not areDepsInstalled]
-      ++ ["wasp db migrate-dev" | needsMigration && not isDbMigrated]
+    $ ["npm install" | not areDepsInstalled]
+      ++ ["npm run wasp -- db migrate-dev" | needsMigration && not isDbMigrated]
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk
@@ -84,7 +88,7 @@ createProjectOnDisk
 -- | Returns whether the dependencies got installed.
 installDepsForNewProject :: Console -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO Bool
 installDepsForNewProject console absWaspProjectDir =
-  installIO console absWaspProjectDir >>= \case
+  installProjectNpmDependencies console.reporter console.writeRawOutput absWaspProjectDir >>= \case
     Right () -> return True
     Left _err -> do
       console.writeRawOutput Stdout . T.pack . (++ "\n") $

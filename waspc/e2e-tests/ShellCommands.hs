@@ -37,9 +37,8 @@ module ShellCommands
     waspCliShowSpecJson,
     waspCliShowBuild,
     waspCliShowBuildJson,
-    waspCliDeps,
     waspCliDeploy,
-    waspCliInstall,
+    npmInstall,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
     assertCommandFails,
@@ -61,6 +60,7 @@ module ShellCommands
     createSnapshotWaspProjectFromMinimalStarter,
     inSnapshotWaspProjectDir,
     copyContentsOfGitTrackedDirToSnapshotWaspProjectDir,
+    reinstallDevWaspAppDepsInSnapshotWaspProjectDir,
   )
 where
 
@@ -70,7 +70,7 @@ import Data.ByteString.Char8 qualified as C8
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
-import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, (</>))
+import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, relfile, (</>))
 import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
@@ -281,9 +281,6 @@ waspCliShowBuildJson :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliShowBuildJson =
   return $ "$WASP_CLI_CMD show build --json" ~| "jq ."
 
-waspCliDeps :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliDeps = return "$WASP_CLI_CMD deps"
-
 waspCliDeploy :: [String] -> ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliDeploy deployArgs = return $ unwords ("$WASP_CLI_CMD deploy" : deployArgs)
 
@@ -293,8 +290,8 @@ waspCliDockerfile = return "$WASP_CLI_CMD dockerfile"
 waspCliStudio :: ShellCommandBuilder WaspProjectContext ShellCommand
 waspCliStudio = return "$WASP_CLI_CMD studio"
 
-waspCliInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
-waspCliInstall = return "$WASP_CLI_CMD install"
+npmInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
+npmInstall = return "npm install"
 
 -- NOTE: Fragile, assumes line numbers do not change.
 setWaspDbToPSQL :: ShellCommandBuilder WaspProjectContext ShellCommand
@@ -504,3 +501,22 @@ copyContentsOfGitTrackedDirToSnapshotWaspProjectDir srcDirFromGitRootDir = do
           ~&& listRelPathsOfGitTrackedFilesInSrcDir
           ~| stripSrcDirRelPrefixFromPaths
           ~| copyFromSrcDirToSnapshotWaspProjectDir
+
+-- | TODO(#2262): Once the examples join the pnpm workspace, they depend on
+-- \@wasp/wasp through `workspace:*`, which doesn't hold in the test dir.
+-- Point the project at the dev tarballs then, like `wasp new` does.
+--
+-- Installs the dependencies of a Wasp app copied from the repo, e.g. an
+-- example, like `mise run reinstall-dev-wasp-app-deps` does. The copy comes
+-- without the dev tarballs of the Wasp npm packages, since git ignores them,
+-- and its lockfile can have entries of tarballs packed on another machine.
+reinstallDevWaspAppDepsInSnapshotWaspProjectDir :: ShellCommandBuilder SnapshotTestContext ShellCommand
+reinstallDevWaspAppDepsInSnapshotWaspProjectDir = do
+  context <- ask
+  let reinstallDevWaspAppDepsTask = context.snapshotDir </> gitRootFromSnapshotDir </> [relfile|mise-tasks/reinstall-dev-wasp-app-deps.ts|]
+  return $
+    "(cd "
+      ++ fromAbsDir context.waspProjectContext.waspProjectDir
+      ++ " && node "
+      ++ fromAbsFile reinstallDevWaspAppDepsTask
+      ++ ")"

@@ -2,11 +2,12 @@
   "compilerOptions": {
     "strict": true,
     "target": "esnext",
-    "module": "node20",
+    "module": "nodenext",
     "erasableSyntaxOnly": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "types": ["node"]
+    "types": ["node"],
+    "resolveJsonModule": true
   },
   "include": ["./src/**/*"]
 }

@@ -21,7 +21,7 @@ import Wasp.Util (trim)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.GitRev (gitRevDescription)
 import Wasp.Util.TextStyle qualified as TextStyle
-import Wasp.Version (waspVersion)
+import Wasp.Version (getWaspCliNpmPackageVersion)
 
 type Check a = ExceptT String IO a
 
@@ -67,7 +67,7 @@ renderCheckResult title result =
       Left _ -> TextStyle.applyStyles [TextStyle.Red] "[✗]"
 
 checkWasp :: Check String
-checkWasp = return $ show waspVersion ++ gitInfo
+checkWasp = liftIO $ (++ gitInfo) . show <$> getWaspCliNpmPackageVersion
   where
     gitInfo = maybe "" (\description -> " (git " ++ description ++ ")") gitRevDescription
 

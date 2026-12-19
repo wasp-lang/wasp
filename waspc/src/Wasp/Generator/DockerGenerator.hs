@@ -27,6 +27,7 @@ import Wasp.Generator.FileDraft (FileDraft (..), createTemplateFileDraft)
 import Wasp.Generator.FileDraft.TemplateFileDraft qualified as TmplFD
 import Wasp.Generator.Monad (Generator, GeneratorError, runGenerator)
 import Wasp.Generator.Templates (TemplatesDir, compileAndRenderTemplate)
+import Wasp.Project.WaspNpmPackage (dependsOnDevWaspNpmPackages, devTarballFilePattern)
 
 genDockerFiles :: AppSpec -> Generator [FileDraft]
 genDockerFiles spec = sequence [genDockerfile spec, genDockerignore spec]
@@ -44,9 +45,16 @@ genDockerfile spec = do
             [ "usingPrisma" .= hasEntities spec,
               "dbSchemaFileFromServerDir" .= SP.fromRelFile dbSchemaFileFromServerDir,
               "nodeVersion" .= show (getLowestNodeVersionUserAllows spec),
+              "installInputFiles" .= unwords installInputFileNames,
               "userDockerfile" .= fromMaybe "" spec.userDockerfileContents
             ]
       )
+  where
+    -- A project that develops Wasp itself has the dev tarballs of the Wasp
+    -- npm packages next to its package.json.
+    installInputFileNames =
+      ["package.json", "package-lock.json"]
+        ++ [devTarballFilePattern | dependsOnDevWaspNpmPackages spec.packageJson]
 
 genDockerignore :: AppSpec -> Generator FileDraft
 genDockerignore _ =

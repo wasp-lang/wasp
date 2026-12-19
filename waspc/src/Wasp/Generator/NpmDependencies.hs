@@ -3,7 +3,6 @@
 module Wasp.Generator.NpmDependencies
   ( getDependenciesPackageJsonEntry,
     getDevDependenciesPackageJsonEntry,
-    getPeerDependenciesPackageJsonEntry,
     getUserNpmDepsForPackage,
     NpmDepsForPackage (..),
     NpmDepsFromWasp (..),
@@ -26,8 +25,7 @@ import Wasp.Util (zipMaps)
 
 data NpmDepsForPackage = NpmDepsForPackage
   { dependencies :: [D.Dependency],
-    devDependencies :: [D.Dependency],
-    peerDependencies :: [D.Dependency]
+    devDependencies :: [D.Dependency]
   }
   deriving (Show, Generic, ToJSON, FromJSON)
 
@@ -46,8 +44,7 @@ mergeWaspAndUserDeps :: NpmDepsFromWasp -> NpmDepsFromUser -> NpmDepsForPackage
 mergeWaspAndUserDeps (NpmDepsFromWasp waspPkg) (NpmDepsFromUser userPkg) =
   NpmDepsForPackage
     { dependencies = mergeDeps waspPkg.dependencies allUserDependencies,
-      devDependencies = mergeDeps waspPkg.devDependencies allUserDependencies,
-      peerDependencies = []
+      devDependencies = mergeDeps waspPkg.devDependencies allUserDependencies
     }
   where
     allUserDependencies = userPkg.dependencies ++ userPkg.devDependencies
@@ -72,8 +69,7 @@ getUserNpmDepsForPackage spec =
     NpmDepsForPackage
       { dependencies = PJ.getDependencies spec.packageJson,
         -- Should we allow user devDependencies? https://github.com/wasp-lang/wasp/issues/456
-        devDependencies = PJ.getDevDependencies spec.packageJson,
-        peerDependencies = []
+        devDependencies = PJ.getDevDependencies spec.packageJson
       }
 
 -- NpmDepsForPackage are equal if their sorted dependencies
@@ -89,9 +85,6 @@ getDependenciesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "depende
 
 getDevDependenciesPackageJsonEntry :: NpmDepsForPackage -> String
 getDevDependenciesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "devDependencies" . devDependencies
-
-getPeerDependenciesPackageJsonEntry :: NpmDepsForPackage -> String
-getPeerDependenciesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "peerDependencies" . peerDependencies
 
 getDependencyOverridesPackageJsonEntry :: [D.Dependency] -> String
 getDependencyOverridesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "overrides"

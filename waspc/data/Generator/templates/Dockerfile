@@ -32,7 +32,7 @@ FROM base AS server-builder
 # `python3` fixes the issue.
 RUN apk add --no-cache python3 build-base libtool autoconf automake
 WORKDIR /app
-COPY --link package.json package-lock.json ./
+COPY --link {=& installInputFiles =} ./
 COPY --link server/package.json .wasp/out/server/
 COPY --link sdk/wasp/package.json .wasp/out/sdk/wasp/
 COPY --link libs .wasp/out/libs

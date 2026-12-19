@@ -33,7 +33,7 @@ import Wasp.Util.IO
     doesFileExist,
   )
 import Wasp.Util.IO.Process (OutputStream (..))
-import Wasp.Util.InstallMethod (uninstallationCommand)
+import Wasp.Util.InstallMethod (globalUninstallationCommand)
 
 -- | Removes Wasp from the system.
 uninstall :: Arguments -> Command ()
@@ -59,7 +59,7 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
-  cliSendMessageC $ Msg.Info $ indent 2 uninstallationCommand
+  cliSendMessageC $ Msg.Info $ indent 2 globalUninstallationCommand
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC dockerVolumeMsg
 

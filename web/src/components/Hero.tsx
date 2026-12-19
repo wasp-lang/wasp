@@ -72,26 +72,25 @@ const codeTabs = [
     name: "main.wasp.ts",
     language: "typescript",
     source: `import { app, page, query, route } from "@wasp/spec";
-import { MainPage } from "./src/MainPage" with { type: "ref" };
-import { getTasks } from "./src/tasks" with { type: "ref" };
+    import { MainPage } from "./src/MainPage" with { type: "ref" };
+    import { getTasks } from "./src/tasks" with { type: "ref" };
 
-export default app({
-  wasp: { version: "^0.27.0" },
-  title: "ToDo App",
-  auth: {  // Full-stack auth out-of-the-box.
+    export default app({
+      title: "ToDo App",
+      auth: {  // Full-stack auth out-of-the-box.
     userEntity: "User",
     methods: { google: {}, gitHub: {}, email: {} },
     onAuthFailedRedirectTo: "/login"
-  },
-  spec: [
+      },
+      spec: [
     route("RootRoute", "/", page(MainPage, {
       authRequired: true
     })),
     query(getTasks, {
       entities: ["Task"]  // Automatic cache invalidation.
     })
-  ]
-});`,
+      ]
+    });`,
   },
   {
     name: "MainPage.tsx",

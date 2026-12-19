@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-//MISE description="Bumps the Wasp version across waspc.cabal, libs, and example projects, then rebuilds libs and busts each project's libs cache."
+//MISE description="Bumps the Wasp version across waspc.cabal, libs, and example projects, then rebuilds the libs and the dev Wasp npm packages and busts each project's libs cache."
 //USAGE arg "<level>" { choices "major" "minor" "patch" }
 /// <reference types="node" />
 
 import assert from "node:assert";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import semver from "semver";
 import {
@@ -14,7 +14,7 @@ import {
 import { getLibsDirPath } from "../waspc/tools/libs/utils.ts";
 import {
   getPackageDirPath,
-  WASPC_PACKAGES,
+  WASP_PACKAGE_DIR_NAMES,
 } from "../waspc/tools/packages/utils.ts";
 import {
   discoverSubDirs,
@@ -44,9 +44,8 @@ function bumpWaspVersion(bumpType: BumpType): void {
   rebuildLibs();
 
   bumpPackagesVersion(nextVersion);
-  rebuildPackages();
+  rebuildDevPackages();
 
-  bumpWaspProjectsVersion(nextVersion);
   bustWaspProjectsLibsCache();
 }
 
@@ -72,16 +71,8 @@ function bumpLibsVersion(nextVersion: string): void {
 }
 
 function bumpPackagesVersion(nextVersion: string): void {
-  for (const { name } of WASPC_PACKAGES) {
-    bumpPackageJsonVersion(getPackageDirPath(name), nextVersion);
-  }
-  // The `wasp` executable wrapper, which `packages/cli/scripts/make-cli-npm-packages` publishes.
-  bumpPackageJsonVersion(getPackageDirPath("cli"), nextVersion);
-}
-
-function bumpWaspProjectsVersion(nextVersion: string): void {
-  for (const waspProjectDirAbsPath of waspProjectDirsPaths) {
-    bumpWaspProjectVersion(waspProjectDirAbsPath, nextVersion);
+  for (const packageDirPath of WASP_PACKAGE_DIR_NAMES.map(getPackageDirPath)) {
+    bumpPackageJsonVersion(packageDirPath, nextVersion);
   }
 }
 
@@ -121,30 +112,6 @@ function bumpPackageJsonVersion(dir: string, nextVersion: string): void {
   );
 }
 
-function bumpWaspProjectVersion(projectDir: string, nextVersion: string): void {
-  const waspFilePath = findWaspFilePath(projectDir);
-  const waspFileContent = readFileSync(waspFilePath, "utf-8");
-
-  // A bit unstable, but it should be good enough for our "controlled environment".
-  const updatedWaspFileContent = waspFileContent.replace(
-    /(wasp:\s*\{[^}]*version:\s*)["'`][^"'`]+["'`]/,
-    `$1"${nextVersion}"`,
-  );
-  if (waspFileContent === updatedWaspFileContent) {
-    throw new Error(`Failed to update the ${waspFilePath} Wasp version`);
-  }
-
-  writeFileSync(waspFilePath, updatedWaspFileContent);
-}
-
-function findWaspFilePath(projectDir: string): string {
-  const path = join(projectDir, "main.wasp.ts");
-  if (existsSync(path)) {
-    return path;
-  }
-  throw new Error(`No main.wasp.ts file in ${projectDir}`);
-}
-
 function rebuildLibs(): void {
   runCmd("mise", ["run", "build:libs"], {
     cwd: waspcDirPath,
@@ -152,8 +119,14 @@ function rebuildLibs(): void {
   });
 }
 
-function rebuildPackages(): void {
-  runCmd("mise", ["run", "build:packages"], {
+// TODO(#2262): Once the Wasp projects in this repo join the pnpm workspace,
+// they depend on `@wasp/wasp` through `workspace:*`, so this goes away.
+//
+// The Wasp projects in this repo install the dev tarballs, so the tarballs
+// must be at the new version before `bustWaspProjectsLibsCache` reinstalls the
+// projects.
+function rebuildDevPackages(): void {
+  runCmd("mise", ["run", "build:dev-packages"], {
     cwd: waspcDirPath,
     stdio: "inherit",
   });

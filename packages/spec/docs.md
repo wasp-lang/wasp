@@ -9,7 +9,6 @@ import { app } from "@wasp/spec";
 
 export default app({
   name: "todoApp",
-  wasp: { version: "{latestWaspVersion}" },
   title: "ToDo App",
   spec: [],
 });
@@ -19,7 +18,7 @@ export default app({
 
 ### In a Wasp app
 
-You don't need to install anything. Wasp apps come with `@wasp/spec` already listed in their `package.json`, and the Wasp CLI manages it for you.
+You don't need to install anything. `@wasp/spec` comes with `@wasp/wasp`, which your Wasp app depends on.
 
 ### In a library
 

@@ -51,8 +51,8 @@ Express answers `HEAD` requests with the `GET` api on the same path, so a `HEAD`
 
 <ShowForTs>
   :::note
-  To make sure the Wasp compiler generates the types for APIs for use in the NodeJS implementation, you should add your `api`s to your Wasp file first _and_ keep the `wasp dev` command running.
-  :::
+  To make sure the Wasp compiler generates the types for APIs for use in the NodeJS implementation, you should add your `api`s to your Wasp file first _and_ keep the <InlineWaspCommand command="wasp dev" /> command running.
+    :::
 </ShowForTs>
 
 After you defined the API, it should be implemented as a NodeJS function that takes three arguments:

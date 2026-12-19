@@ -5,7 +5,7 @@
 
 [build]
 description = "Builds the Haskell project + all sub-projects (i.e. TS packages). Run with the `BUILD_STATIC=1` env to build statically."
-run = [{ task = "build:packages" }, { task = "build:libs" }, { task = "build:hs" }]
+run = [{ task = "build:libs" }, { task = "build:dev-packages" }, { task = "build:hs" }]
 
 ["build:hs"]
 description = "Builds the Haskell project only. Run with the `BUILD_STATIC=1` env to build statically."
@@ -16,7 +16,16 @@ run = "cabal build all ${BUILD_STATIC:+--enable-executable-static}"
 [install]
 description = "Installs the wasp executable as 'wasp-cli' globally on the machine."
 dir = "waspc"
-run = [{ task = "build:packages" }, { task = "build:libs" }, "cabal install --overwrite-policy=always"]
+run = [
+  { task = "build:libs" },
+  { task = "build:dev-packages" },
+  "cabal install --overwrite-policy=always",
+  # `wasp-cli new` creates projects that depend on the dev Wasp npm packages,
+  # and `wasp-cli build` copies them into the Docker build. Both find them
+  # through this env var. `mise run wasp-cli` sets it for you.
+  "echo 'To create or build projects with the installed `wasp-cli`, point it at the dev Wasp npm packages:'",
+  "echo 'export WASP_DEV_PACKAGES_DIR=\"{{vars.wasp_dev_packages_dir}}\"'",
+]
 
 # Wasp CLI
 

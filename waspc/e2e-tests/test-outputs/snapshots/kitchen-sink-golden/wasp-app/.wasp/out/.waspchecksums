@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "e5e025ba7cb87c986778827edcb92f93d2f796fc35016aeb0af90ebb5293df2a"
+        "855561d6d3c8f7effe903787168e43a8f66cfe6a0a29422db974c293f8e6feab"
     ],
     [
         [
@@ -571,7 +571,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "ea68813326d564445ef851c3ac39544980fc4cd83f0e59584e32ff856568b49b"
+        "98d45c72434b5e52ed62088d414d904c64a469f605cdf63cfad7f49589a9f768"
     ],
     [
         [
@@ -1019,7 +1019,7 @@
             "file",
             "server/package.json"
         ],
-        "cd118dbe10234f0bd183901570695aae0198a7b6b28e13a21b355745f4c3488c"
+        "cdc8ac6bc87a9b9bc870b499726323738213623dc001ae2dad32908dd2921935"
     ],
     [
         [
