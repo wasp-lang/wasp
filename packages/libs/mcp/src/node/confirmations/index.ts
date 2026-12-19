@@ -16,8 +16,8 @@ import { describeAction, executeApprovedAction } from "./execution";
 import {
   createSettledEnvelope,
   isSettledState,
-  toPendingActionState,
-  toPendingActionSummary,
+  getPendingActionState,
+  summarizePendingAction,
   type ConfirmationEnvelope,
   type ConfirmationError,
 } from "./state";
@@ -87,7 +87,7 @@ async function requestConfirmation<User>(
     if (settled) {
       return settled;
     }
-    if (isSettledState(toPendingActionState(existing, now), now)) {
+    if (isSettledState(getPendingActionState(existing, now), now)) {
       // Another concurrent check-back reported it first, so treat this call as a new request.
       existing = null;
     }
@@ -124,7 +124,7 @@ async function getPendingAction<User>(
   actionId: ActionId,
 ): Promise<PendingActionSummary> {
   const action = await findActionForUser(runtime, userId, actionId);
-  return toPendingActionSummary(runtime, action);
+  return summarizePendingAction(runtime, action);
 }
 
 async function approvePendingAction<User>(
@@ -140,7 +140,7 @@ async function approvePendingAction<User>(
   );
   const outcome = await executeApprovedAction(runtime, action);
   await runtime.pendingActions.setPendingActionOutcome(action.id, outcome);
-  return toPendingActionSummary(runtime, {
+  return summarizePendingAction(runtime, {
     ...action,
     approvedAt: runtime.now(),
     outcome,
@@ -158,7 +158,7 @@ async function denyPendingAction<User>(
     actionId,
     "denied",
   );
-  return toPendingActionSummary(runtime, { ...action, deniedAt: decidedAt });
+  return summarizePendingAction(runtime, { ...action, deniedAt: decidedAt });
 }
 
 async function claimPendingActionDecision<User>(
@@ -169,7 +169,7 @@ async function claimPendingActionDecision<User>(
 ): Promise<{ action: PendingActionRecord; decidedAt: Date }> {
   const action = await findActionForUser(runtime, userId, actionId);
   const now = runtime.now();
-  const state = toPendingActionState(action, now);
+  const state = getPendingActionState(action, now);
   if (state.status !== "pending") {
     throw new HttpError(
       409,
@@ -194,7 +194,7 @@ async function tryReportSettledAction<User>(
   action: PendingActionRecord,
   now: Date,
 ): Promise<ConfirmationEnvelope | ConfirmationError | null> {
-  const state = toPendingActionState(action, now);
+  const state = getPendingActionState(action, now);
   if (!isSettledState(state, now)) {
     return null;
   }

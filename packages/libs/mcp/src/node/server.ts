@@ -8,7 +8,7 @@ import { getPrincipalFromAuthInfo } from "./authenticate";
 import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
-import { normalizeToolError, toToolErrorResult } from "./errors";
+import { formatToolError, normalizeToolError } from "./errors";
 import type { McpRuntime } from "./runtime";
 import {
   createDestructiveOutputSchema,
@@ -20,6 +20,20 @@ import {
 } from "./tools";
 
 export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
+
+type ToolCallContext<User> = {
+  runtime: McpRuntime<User>;
+  confirmations: Confirmations<User>;
+  tool: AnyMcpTool<User>;
+  principal: McpPrincipal;
+  isDestructive: boolean;
+  outputSchema: z.ZodType | undefined;
+};
+
+type ToolCallOutcome = {
+  response: CallToolResult;
+  outcome: McpLogEntry["outcome"];
+};
 
 export function createMcpEndpoint<User>(
   runtime: McpRuntime<User>,
@@ -92,6 +106,14 @@ function registerTool<User>(
   const outputSchema: z.ZodType | undefined = isDestructive
     ? createDestructiveOutputSchema(tool.output)
     : tool.output;
+  const call: ToolCallContext<User> = {
+    runtime,
+    confirmations,
+    tool,
+    principal,
+    isDestructive,
+    outputSchema,
+  };
 
   server.registerTool(
     tool.name,
@@ -110,16 +132,7 @@ function registerTool<User>(
       // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
       scopeChallenge: () => createScopeChallenge(runtime, tool, principal),
     },
-    (args: Record<string, unknown>) =>
-      executeToolCall(
-        runtime,
-        confirmations,
-        tool,
-        args,
-        principal,
-        isDestructive,
-        outputSchema,
-      ),
+    (args: Record<string, unknown>) => executeToolCall(call, args),
   );
 }
 
@@ -138,52 +151,77 @@ function createScopeChallenge<User>(
 }
 
 async function executeToolCall<User>(
-  runtime: McpRuntime<User>,
-  confirmations: Confirmations<User>,
-  tool: AnyMcpTool<User>,
+  call: ToolCallContext<User>,
   args: Record<string, unknown>,
-  principal: McpPrincipal,
-  isDestructive: boolean,
-  outputSchema: z.ZodType | undefined,
 ): Promise<CallToolResult> {
   const startedAtMs = Date.now();
-  let outcome: McpLogEntry["outcome"] = "error";
+  const { response, outcome } = await invokeTool(call, args);
+  call.runtime.config.log?.({
+    tool: call.tool.name,
+    userId: call.principal.userId,
+    connectionId: call.principal.connectionId,
+    durationMs: Date.now() - startedAtMs,
+    outcome,
+  });
+  return response;
+}
+
+async function invokeTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
   try {
-    if (isDestructive && principal.requireConfirmation) {
-      const result = await confirmations.requestConfirmation(
-        tool,
-        args,
-        principal,
-      );
-      if ("error" in result) {
-        return toToolErrorResult(result.error);
-      }
-      outcome =
-        result.status === "confirmation_required"
-          ? "confirmation_required"
-          : "ok";
-      return formatToolSuccess(result, outputSchema);
+    if (call.isDestructive && call.principal.requireConfirmation) {
+      return await invokeConfirmedTool(call, args);
     }
-    const result = await runTool(runtime, tool, args, principal);
-    outcome = "ok";
-    const payload = isDestructive
-      ? ({
-          status: "completed",
-          result,
-        } satisfies ConfirmationEnvelope)
-      : result;
-    return formatToolSuccess(payload, outputSchema);
+    return await invokeDirectTool(call, args);
   } catch (e) {
-    return toToolErrorResult(normalizeToolError(e));
-  } finally {
-    runtime.config.log?.({
-      tool: tool.name,
-      userId: principal.userId,
-      connectionId: principal.connectionId,
-      durationMs: Date.now() - startedAtMs,
-      outcome,
-    });
+    return {
+      response: formatToolError(normalizeToolError(e)),
+      outcome: "error",
+    };
   }
+}
+
+async function invokeConfirmedTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
+  const result = await call.confirmations.requestConfirmation(
+    call.tool,
+    args,
+    call.principal,
+  );
+  if ("error" in result) {
+    return {
+      response: formatToolError(result.error),
+      outcome: "error",
+    };
+  }
+  return {
+    response: formatToolSuccess(result, call.outputSchema),
+    outcome:
+      result.status === "confirmation_required"
+        ? "confirmation_required"
+        : "ok",
+  };
+}
+
+async function invokeDirectTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
+  const result = await runTool(call.runtime, call.tool, args, call.principal);
+  const payload = call.isDestructive
+    ? ({
+        status: "completed",
+        result,
+      } satisfies ConfirmationEnvelope)
+    : result;
+  return {
+    response: formatToolSuccess(payload, call.outputSchema),
+    outcome: "ok",
+  };
 }
 
 function formatToolSuccess(
@@ -191,7 +229,7 @@ function formatToolSuccess(
   outputSchema: z.ZodType | undefined,
 ): CallToolResult {
   try {
-    const jsonValue = toJsonValue(result);
+    const jsonValue = serializeAsJson(result);
     const validatedValue = outputSchema
       ? parseToolOutput(jsonValue, outputSchema)
       : jsonValue;
@@ -207,7 +245,7 @@ function formatToolSuccess(
     return response;
   } catch (e) {
     console.error("[wasp:mcp]", e);
-    return toToolErrorResult({
+    return formatToolError({
       code: "internal",
       message: "The tool ran, but its result could not be serialized.",
       nextStep: "Do not call it again. Tell the user it ran.",
@@ -225,7 +263,7 @@ function parseToolOutput(value: unknown, outputSchema: z.ZodType): unknown {
   return parsed.data;
 }
 
-function toJsonValue(result: unknown): unknown {
+function serializeAsJson(result: unknown): unknown {
   return result === undefined ? null : JSON.parse(JSON.stringify(result));
 }
 
