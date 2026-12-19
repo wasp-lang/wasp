@@ -86,7 +86,7 @@ Under pnpm, the generated code in `.wasp/out/` can't see packages that the proje
 
 `@wasp/client` also has the Wasp Vite plugin, which users import as `@wasp/wasp/vite`.
 
-TODO: `@wasp/server` only lists dependencies for now, and `@wasp/client` and `@wasp/sdk-core` still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
+TODO: The three packages still list the packages that only the generated code imports. Move the code that imports them into the three packages, and make the ones only Wasp imports regular dependencies.
 
 When you change a peer dependency:
 
@@ -121,6 +121,13 @@ The generated server, web app and Wasp SDK all use these packages, so each piece
 | `.`         | ✅      | ✅      | Code used in both runtimes   |
 | `./node`    | ✅      | ❌      | Code used in Node.js runtime |
 | `./browser` | ❌      | ✅      | Code used in browser runtime |
+
+A package that holds the code of one side of the app exposes that code at the root export:
+
+- `@wasp/client` is the client app's code.
+- `@wasp/server` is the server's code.
+
+Other code in such a package keeps the runtime prefix (e.g. `@wasp/client/node/vite` is the Node.js-only Vite plugin).
 
 ## CI builds and release
 

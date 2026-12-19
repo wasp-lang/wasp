@@ -21,7 +21,7 @@ import MicrosoftData from './entities/_microsoft-data.md';
 
 First, we'll check out the most practical info: **how to access the user's data in your app**.
 
-Then, we'll dive into the details of the **auth entities** that Wasp creates behind the scenes to store the user's data. For auth each method, Wasp needs to store different information about the user. For example, username for [Username & password](./username-and-pass/overview.md) auth, email verification status for [Email](./email/overview.md) auth, and so on.
+Then, we'll dive into the details of the **auth entities** that Wasp creates behind the scenes to store the user's data. For each auth method, Wasp needs to store different information about the user. For example, username for [Username & password](./username-and-pass/overview.md) auth, email verification status for [Email](./email/overview.md) auth, and so on.
 
 We'll also show you how you can use these entities to create a custom signup action.
 
@@ -360,7 +360,7 @@ Wasp offers a few helper functions to access the user's auth data when you retri
 
 ## Entities Explained
 
-To store user's auth information, Wasp does a few things behind the scenes. Wasp takes your `schema.prisma` file and combines it with additional entities to create the final `schema.prisma` file that is used in your app.
+To store the user's auth information, Wasp does a few things behind the scenes. Wasp takes your `schema.prisma` file and combines it with additional entities to create the final `schema.prisma` file that is used in your app.
 
 In this section, we will explain which entities are created and how they are connected.
 
@@ -405,7 +405,7 @@ You **own** the user entity and you can modify it as you wish. You can add new f
 
 <ImgWithCaption alt="Auth Entities in a Wasp App" source="img/docs/features/auth/entities/model.png" caption="Auth Entities in a Wasp App" />
 
-On the other hand, the `Auth`, `AuthIdentity` and `Session` entities are created behind the scenes and are used to store the user's login credentials. You as the developer don't need to care about this entity most of the time. Wasp **owns** these entities.
+On the other hand, the `Auth`, `AuthIdentity` and `Session` entities are created behind the scenes and are used to store the user's login credentials. You as the developer don't need to care about these entities most of the time. Wasp **owns** these entities.
 
 In the case you want to create a custom signup action, you will need to use the `Auth` and `AuthIdentity` entities directly.
 
@@ -416,13 +416,13 @@ Let's imagine we created a simple tasks management app:
 - The app has email and Google-based auth.
 - Users can create tasks and see the tasks that they have created.
 
-Let's look at how would that look in the database:
+Let's look at how that would look in the database:
 
 <ImgWithCaption alt="Example of Auth Entities" source="img/docs/features/auth/entities/model-example.png" caption="Example of Auth Entities" />
 
 If we take a look at an example user in the database, we can see:
 
-- The business logic user, `User` is connected to multiple `Task` entities.
+- The business logic user, `User`, is connected to multiple `Task` entities.
   - In this example, "Example User" has two tasks.
 - The `User` is connected to exactly one `Auth` entity.
 - Each `Auth` entity can have multiple `AuthIdentity` entities.
@@ -434,7 +434,7 @@ If we take a look at an example user in the database, we can see:
 
 ### `Auth` Entity <Internal />
 
-Wasp's internal `Auth` entity is used to connect the business logic user, `User` with the user's login credentials.
+Wasp's internal `Auth` entity is used to connect the business logic user, `User`, with the user's login credentials.
 
 ```prisma
 model Auth {
@@ -480,7 +480,7 @@ The `AuthIdentity` fields:
 - `providerUserId` is the user's ID in the authentication provider.
   - For example, the user's email or Google ID.
 - `providerData` is a JSON string that contains additional data about the user from the authentication provider.
-  - For example, for password based auth, this field contains the user's hashed password.
+  - For example, for password-based auth, this field contains the user's hashed password.
   - This field is a `String` and not a `Json` type because [Prisma doesn't support the `Json` type for SQLite](https://github.com/prisma/orm/issues/3786).
 - `authId` is a foreign key to the `Auth` entity.
   - It is used to connect the `AuthIdentity` entity with the `Auth` entity.
@@ -508,6 +508,19 @@ The `Session` fields:
 - `userId` is a foreign key to the `Auth` entity.
   - It is used to connect the `Session` entity with the `Auth` entity.
 - `auth` is a relation to the `Auth` entity.
+
+:::caution `Session.userId` is not the user's ID
+Despite its name, `Session.userId` holds the ID of the `Auth` entity, not of your `User` entity. To find a user's sessions, go through `Auth`:
+
+```sql
+SELECT s."expiresAt"
+FROM "Session" s
+JOIN "Auth" a ON a."id" = s."userId"
+WHERE a."userId" = <user-id>;
+```
+
+If you compare `Session.userId` with a user's ID directly, the query matches nothing, or fails if your user IDs are numbers.
+:::
 
 ## Custom Signup Action
 

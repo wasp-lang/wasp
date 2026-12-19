@@ -6,14 +6,14 @@
     "strict": true,
     "noEmit": true,
     "skipLibCheck": true,
-    // pnpm installs `@wasp/sdk-core` as a copy inside `node_modules` (see
-    // `injectWorkspacePackages` in `pnpm-workspace.yaml`), and TypeDoc leaves
-    // out the types of everything in `node_modules`. These paths point at the
-    // package itself, so its types get documented.
+    // pnpm installs the `@wasp/*` packages as copies inside `node_modules`
+    // (see `injectWorkspacePackages` in `pnpm-workspace.yaml`), and TypeDoc
+    // leaves out the types of everything in `node_modules`. These paths point
+    // at the packages themselves, so their types get documented.
     "paths": {
       "@wasp/sdk-core": ["../../packages/sdk-core/dist/index.d.mts"],
-      "@wasp/sdk-core/browser": ["../../packages/sdk-core/dist/browser.d.mts"],
-      "@wasp/sdk-core/node": ["../../packages/sdk-core/dist/node.d.mts"]
+      "@wasp/client": ["../../packages/client/dist/index.d.mts"],
+      "@wasp/server": ["../../packages/server/dist/index.d.mts"]
     }
   },
   "include": ["types/**/*.d.ts"],

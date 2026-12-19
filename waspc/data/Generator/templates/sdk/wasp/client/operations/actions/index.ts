@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { ActionFor } from '@wasp/sdk-core/browser'
+import type { ActionFor } from '@wasp/client'
 import { createAction } from "./core";
 import type {
 {=# actions =}

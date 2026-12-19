@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express'
 import { getSessionAndUserFromBearerToken } from '../auth/session.js'
-import { createInvalidCredentialsError } from '@wasp/sdk-core/node'
+import { createInvalidCredentialsError } from '@wasp/server'
 import { defineHandler } from '../utils.js'
 
 /**

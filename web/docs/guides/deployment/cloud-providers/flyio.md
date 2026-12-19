@@ -40,7 +40,7 @@ You need to do this only once per Wasp app.
 
 Unless you already have a Fly.io app that you want to deploy to, let's create a new Fly.io app.
 
-After you have [built the app](../../../deployment/methods/cloud-providers.md#1-generating-deployable-code), position yourself in `.wasp/out/` directory:
+After you have [built the app](../../../deployment/methods/cloud-providers.md#1-generating-deployable-code), position yourself in the `.wasp/out/` directory:
 
 ```shell
 cd .wasp/out
@@ -133,8 +133,8 @@ While we will improve this process in the future, in the meantime, you have a fe
 
 From there, you can reference it in `fly deploy --config <path>` commands, like above.
 
-1. Backup the `fly.toml` file somewhere before running <InlineWaspCommand command="wasp build" />, and copy it into .wasp/out/ after.
+1. Back up the `fly.toml` file somewhere before running <InlineWaspCommand command="wasp build" />, and copy it into .wasp/out/ after.
 
-When the `fly.toml` file exists in .wasp/out/ dir, you do not need to specify the `--config <path>`.
+When the `fly.toml` file exists in the .wasp/out/ dir, you do not need to specify the `--config <path>`.
 
 1. Run `fly config save -a <app-name>` to regenerate the `fly.toml` file from the remote state stored in Fly.io.

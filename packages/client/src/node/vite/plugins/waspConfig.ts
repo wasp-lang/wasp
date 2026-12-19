@@ -1,5 +1,5 @@
 import type { PluginOption } from "vite";
-import type { GeneratedViteConfig } from "../generatedViteConfig.js";
+import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
 
 // Vite merges `userConfig` and our `waspConfig` returned from the plugin.
 // In that merge, primitive values from waspConfig take precedence, and
@@ -14,39 +14,14 @@ import type { GeneratedViteConfig } from "../generatedViteConfig.js";
 //  - Additive (arrays): we only return Wasp's entries; Vite's merge
 //    appends them to whatever the user already has.
 
-type ForcedOptions = ReturnType<typeof getForcedOptions>;
-
-function getForcedOptions(generatedConfig: GeneratedViteConfig) {
-  return {
-    base: generatedConfig.baseDir,
-    envPrefix: "REACT_APP_",
-    "build.outDir": generatedConfig.clientBuildDir,
-    // Heads up! The env referred to by `clientPortEnvVarName` is empty during
-    // `build`, so it's not persisted in the final output.
-    "server.port": envVarAsNumber(generatedConfig.clientPortEnvVarName),
-    "server.strictPort": true,
-    // `vite preview` falls back to `server` for most options, but not for `port`
-    // (it has its own default), so we have to set it separately.
-    "preview.port": envVarAsNumber(generatedConfig.clientPortEnvVarName),
-  } as const;
-}
-
-const forcedOptionHints: Partial<Record<keyof ForcedOptions, string>> = {
-  base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
-  "server.port":
-    "To run the client on a different port, use `wasp dev --client-port <port>`.",
-  "preview.port":
-    "To run the client on a different port, use `wasp build start --client-port <port>`.",
-};
-
-export function waspConfig(generatedConfig: GeneratedViteConfig): PluginOption {
-  const forcedOptions = getForcedOptions(generatedConfig);
+export function waspConfig(config: WaspVitePluginConfig): PluginOption {
+  const forcedOptions = getForcedOptions(config);
 
   return {
     name: "wasp:config",
     enforce: "pre",
-    config(config) {
-      throwIfOverridingForcedOptions(config, forcedOptions);
+    config(userConfig) {
+      throwIfOverridingForcedOptions(userConfig, forcedOptions);
 
       // Returned config is merged with the user's config by Vite (mergeConfig).
       return {
@@ -62,7 +37,7 @@ export function waspConfig(generatedConfig: GeneratedViteConfig): PluginOption {
         server: {
           port: forcedOptions["server.port"],
           strictPort: forcedOptions["server.strictPort"],
-          host: useUserValue(config.server?.host, "0.0.0.0"),
+          host: useUserValue(userConfig.server?.host, "0.0.0.0"),
         },
         preview: {
           port: forcedOptions["preview.port"],
@@ -72,7 +47,7 @@ export function waspConfig(generatedConfig: GeneratedViteConfig): PluginOption {
           outDir: forcedOptions["build.outDir"],
         },
         ssr: {
-          noExternal: ["@wasp/sdk-core"],
+          noExternal: ["@wasp/client"],
         },
         resolve: {
           // These packages rely on a single instance per page. Not deduping them
@@ -90,17 +65,42 @@ export function waspConfig(generatedConfig: GeneratedViteConfig): PluginOption {
   };
 }
 
+function getForcedOptions(config: WaspVitePluginConfig) {
+  return {
+    base: config.baseDir,
+    envPrefix: "REACT_APP_",
+    "build.outDir": config.buildDir,
+    // Heads up! The env referred to by `portEnvVarName` is empty during
+    // `build`, so it's not persisted in the final output.
+    "server.port": envVarAsNumber(config.portEnvVarName),
+    "server.strictPort": true,
+    // `vite preview` falls back to `server` for most options, but not for `port`
+    // (it has its own default), so we have to set it separately.
+    "preview.port": envVarAsNumber(config.portEnvVarName),
+  } as const;
+}
+
+type ForcedOptions = ReturnType<typeof getForcedOptions>;
+
+const forcedOptionHints: Partial<Record<keyof ForcedOptions, string>> = {
+  base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
+  "server.port":
+    "To run the client on a different port, use `wasp dev --client-port <port>`.",
+  "preview.port":
+    "To run the client on a different port, use `wasp build start --client-port <port>`.",
+};
+
 function useUserValue<T>(userValue: T | undefined, defaultValue: T): T {
   return userValue ?? defaultValue;
 }
 
 function throwIfOverridingForcedOptions(
-  config: Record<string, any>,
+  userConfig: Record<string, any>,
   forcedOptions: ForcedOptions,
 ): void {
   const conflicts: string[] = [];
   for (const [path, forcedValue] of Object.entries(forcedOptions)) {
-    const userValue = getByPath(config, path);
+    const userValue = getByPath(userConfig, path);
     if (userValue !== undefined && userValue !== forcedValue) {
       const hint = forcedOptionHints[path as keyof ForcedOptions];
       conflicts.push(

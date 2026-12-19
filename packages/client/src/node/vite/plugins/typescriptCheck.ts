@@ -6,18 +6,24 @@ interface TypeScriptCheckOptions {
 }
 
 export function typescriptCheck(options: TypeScriptCheckOptions): Plugin {
+  let rootDir!: string;
+
   return {
     name: "wasp:typescript-check",
     apply: "build",
+    configResolved(config) {
+      rootDir = config.root;
+    },
     async buildStart() {
-      await runTsc(options.srcTsConfigPath);
+      await runTsc(rootDir, options.srcTsConfigPath);
     },
   };
 }
 
-function runTsc(srcTsConfigPath: string): Promise<void> {
+function runTsc(rootDir: string, srcTsConfigPath: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn("tsc", ["--project", srcTsConfigPath, "--noEmit"], {
+      cwd: rootDir,
       stdio: "inherit",
       shell: process.platform === "win32",
     });

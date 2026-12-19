@@ -13,8 +13,8 @@ import StrongPath qualified as SP
 import System.Directory qualified as SD
 import System.FilePath qualified as FP
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
-import Wasp.Cli.Command.Compile (compileIOWithOptions, reportCompilationResult)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
+import Wasp.Cli.Command.Message (runTaskC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspNpmPackageAvailable (WaspNpmPackageAvailable (WaspNpmPackageAvailable))
@@ -26,7 +26,6 @@ import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.CompileOptions (CompileOptions (..))
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.Setup (allSetupGoals)
-import Wasp.Message qualified as Msg
 import Wasp.Node.PackageManager (PackageManager (..), pnpmPackageManager)
 import Wasp.Project (compileResultWarningsAndErrors)
 import Wasp.Project.BuildType qualified as BuildType
@@ -58,32 +57,28 @@ build = ProjectLock.acquireExclusive $ do
   let buildDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   doesBuildDirExist <- liftIO $ doesDirectoryExist buildDir
-  when doesBuildDirExist $ do
-    cliSendMessageC
-      $ Msg.Start
-      $ "Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory..."
-    liftIO $ removeDirectory buildDir
-    cliSendMessageC
-      $ Msg.Success
-      $ "Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
+  when doesBuildDirExist
+    $ runTaskC
+      ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
+      ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    $ liftIO
+    $ removeDirectory buildDir
 
-  cliSendMessageC $ Msg.Start "Building wasp project..."
+  runTaskC
+    "Building wasp project..."
+    ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
+    $ do
+      console <- getConsole
+      (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
+      liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
+      unless (null errors)
+        $ throwError
+        $ CommandError "Building of wasp project failed"
+        $ show (length errors) ++ " errors found."
 
-  console <- getConsole
-  (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir
-  liftIO $ reportCompilationResult console.reporter (warnings, errors)
-  unless (null errors)
-    $ throwError
-    $ CommandError "Building of wasp project failed"
-    $ show (length errors) ++ " errors found."
-
-  liftIO (prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir) >>= \case
-    Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
-    Right () -> return ()
-
-  cliSendMessageC
-    $ Msg.Success
-    $ "Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
+      liftIO (prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir) >>= \case
+        Left err -> throwError $ CommandError "Failed to prepare files necessary for docker build" err
+        Right () -> return ()
   where
     prepareFilesNecessaryForDockerBuild packageManager waspProjectDir buildDir = runExceptT $ do
       let srcTsConfigPath = tsConfigPaths.srcTsConfig

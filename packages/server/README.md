@@ -8,9 +8,19 @@ This package is a part of [Wasp](https://wasp.sh/) and comes with `@wasp/wasp`, 
 - Read the docs: https://wasp.sh/docs
 - Join our community: https://discord.gg/rzdnErX
 
+## What's inside
+
+Entry points:
+
+- `@wasp/server`
+
+Read more about the naming convention for exports in the parent [README](../README.md#exports-naming-convention).
+
+`@wasp/server` carries peer dependencies for the server of a Wasp app. Also read more about it in the parent [README](../README.md#the-peer-dependencies-of-wasp).
+
 ## Development
 
-See the parent [README](../README.md#the-peer-dependencies-of-wasp) for details.
+See the parent [README](../README.md#packages-the-generated-code-imports) for development and packaging.
 
 > [!NOTE]
 > The process of moving server related logic to this package is still ongoing.

@@ -1,5 +1,5 @@
 import { api, handleApiError, removeLocalUserData } from '../client/api/index.js'
-import { invalidateAndRemoveQueries } from '@wasp/sdk-core/browser'
+import { invalidateAndRemoveQueries } from '@wasp/client'
 
 // PUBLIC API
 export default async function logout(): Promise<void> {

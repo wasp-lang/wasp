@@ -7,7 +7,7 @@ export {
   registerClientOnErrorFn,
   reportClientError,
   reportRenderError,
-} from "@wasp/sdk-core/browser";
+} from "@wasp/client";
 
 // PRIVATE API (web-app)
 export { createAuthRequiredPage } from './pages/createAuthRequiredPage'

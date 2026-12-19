@@ -9,8 +9,9 @@ import * as path from "node:path";
 import type { PluginOption } from "vite";
 import {
   getGeneratedViteDir,
-  readGeneratedViteConfig,
-} from "../generatedViteConfig.js";
+  getVirtualFilesDir,
+  readWaspVitePluginConfig,
+} from "../waspVitePluginConfig.js";
 import { detectServerImports } from "./detectServerImports.js";
 import { envFile } from "./envFile.js";
 import { externalWaspDependencies } from "./externalWaspDependencies.js";
@@ -32,7 +33,7 @@ export function wasp(options?: WaspPluginOptions): PluginOption {
   const generatedAppDir = getGeneratedAppDir(process.cwd());
   const sdkDir = getSdkDir(generatedAppDir);
   const generatedViteDir = getGeneratedViteDir(sdkDir);
-  const generatedConfig = readGeneratedViteConfig(generatedViteDir);
+  const config = readWaspVitePluginConfig(generatedViteDir);
 
   return [
     /**
@@ -40,26 +41,29 @@ export function wasp(options?: WaspPluginOptions): PluginOption {
      */
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
-    waspConfig(generatedConfig),
+    waspConfig(config),
     // Must come before the plugins that resolve imports. Vite stops at the
     // first plugin that resolves one, so this one wouldn't see it.
-    detectServerImports(generatedConfig.srcDir),
-    importAliases(path.resolve(generatedConfig.srcTsConfigPath)),
+    detectServerImports(config.srcDir),
+    importAliases(path.resolve(config.srcTsConfigPath)),
     externalWaspDependencies(generatedAppDir),
-    virtualUserModules(generatedConfig.virtualUserModules),
-    virtualWaspModules(generatedConfig, generatedViteDir),
-    envFile(generatedConfig.clientEnvFileName),
+    virtualUserModules(config.virtualUserModuleMap),
+    virtualWaspModules(
+      Object.values(config.virtualWaspModuleIds),
+      getVirtualFilesDir(generatedViteDir),
+    ),
+    envFile(config.env.fileName),
     /**
      * Plugins running after core Vite plugins.
      */
-    typescriptCheck({ srcTsConfigPath: generatedConfig.srcTsConfigPath }),
-    validateEnv(generatedConfig.clientEnvSchemaValidationModulePath),
+    typescriptCheck({ srcTsConfigPath: config.srcTsConfigPath }),
+    validateEnv(config.env.schemaValidationModulePath),
     react(options?.reactOptions),
     ssr({
-      clientEntrySrc: generatedConfig.clientEntryPointPath,
-      ssrEntrySrc: generatedConfig.ssrEntryPointPath,
-      ssrPaths: generatedConfig.ssrPaths,
-      spaFallbackFile: generatedConfig.spaFallbackFile,
+      clientEntrySrc: config.virtualWaspModuleIds.clientEntry,
+      ssrEntrySrc: config.virtualWaspModuleIds.ssrEntry,
+      ssrPaths: config.prerender.paths,
+      spaFallbackFile: config.prerender.spaFallbackFile,
     }),
   ];
 }

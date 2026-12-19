@@ -32,7 +32,7 @@ Enabling Discord Authentication comes down to a series of steps:
 1. Enabling Discord authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Discord App.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -91,7 +91,7 @@ To use Discord as an authentication method, you'll first need to create a Discor
 
 <img alt="Discord Applications Screenshot" src={useBaseUrl('img/docs/features/auth/social-auth/discord/integrations-discord-1.png')} width="400px" />
 
-4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**
+4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**.
 
 - For development, put: `http://localhost:3001/auth/discord/callback`.
 - Once you know on which URL your API server will be deployed, you can create a new app with that URL instead e.g. `https://your-server-url.com/auth/discord/callback`.
@@ -199,7 +199,7 @@ The data we receive from Discord on the `/users/@me` endpoint looks something li
 The fields you receive will depend on the scopes you requested. The default scope is set to `identify` only. If you want to get the email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For an up to date info about the data received from Discord, please refer to the [Discord API documentation](https://discord.com/developers/docs/resources/user#user-object-user-structure).
+  For up-to-date info about the data received from Discord, please refer to the [Discord API documentation](https://discord.com/developers/docs/resources/user#user-object-user-structure).
 </small>
 
 ### Using the Data Received From Discord

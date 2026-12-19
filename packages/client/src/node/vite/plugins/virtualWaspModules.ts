@@ -1,27 +1,28 @@
 import fs from "node:fs/promises";
+import * as path from "node:path";
 import type { Plugin } from "vite";
-import {
-  getGeneratedVirtualFilePath,
-  type GeneratedViteConfig,
-} from "../generatedViteConfig.js";
 import {
   makeVirtualFilesResolver,
   type VirtualFiles,
 } from "../virtualFilesResolver.js";
 
-/** Serves the entry points that Wasp generates from the app. */
+/**
+ * Resolves virtual modules pointing to the files Wasp generates for the app.
+ * Virtual Wasp modules let the user's project be the Vite project, without
+ * it holding aforementioned generated files.
+ */
 export function virtualWaspModules(
-  generatedConfig: GeneratedViteConfig,
-  generatedViteDir: string,
+  virtualModuleIds: string[],
+  virtualFilesAbsDir: string,
 ): Plugin {
   const resolveVirtualFiles = makeVirtualFilesResolver(
-    [
-      generatedConfig.clientEntryPointPath,
-      generatedConfig.routesEntryPointPath,
-      generatedConfig.ssrEntryPointPath,
-    ].map((id) => {
-      const path = getGeneratedVirtualFilePath(generatedViteDir, id);
-      return { id, path, getContent: () => fs.readFile(path, "utf-8") };
+    virtualModuleIds.map((id) => {
+      const filePath = path.join(virtualFilesAbsDir, path.basename(id));
+      return {
+        id,
+        path: filePath,
+        getContent: () => fs.readFile(filePath, "utf-8"),
+      };
     }),
   );
   let virtualFiles!: VirtualFiles;
