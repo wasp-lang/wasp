@@ -1,11 +1,10 @@
-import { Prisma } from '@prisma/client'
+import { Prisma, type McpConnection } from '@prisma/client'
 import type {
   ActiveConnectionRecord,
   ConnectionBase,
   ConnectionRecord,
   McpStore,
 } from '@wasp/lib-mcp/node'
-import type { McpConnection } from 'wasp/entities'
 import { prisma } from 'wasp/server'
 
 export function createMcpStore(): McpStore {
