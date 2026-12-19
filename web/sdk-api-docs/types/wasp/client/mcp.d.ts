@@ -9,8 +9,9 @@
  */
 
 import type {
+  McpConnectionsData,
   McpConnectionsState,
-  McpConsent,
+  McpConsentState,
   McpCustomizationOptions,
 } from "@wasp/lib-mcp/browser";
 import type { JSX } from "react";
@@ -47,7 +48,7 @@ export declare function McpConsentForm(
  *
  * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
  */
-export declare function useMcpConsent(): McpConsent;
+export declare function useMcpConsent(): McpConsentState;
 
 /**
  * The user's connected agents, each with a Disconnect button and, if the app
@@ -81,4 +82,9 @@ export declare function useMcpConnections(): McpConnectionsState;
 /** The URL users add to their agent to connect it to your app. */
 export declare const mcpServerUrl: string;
 
-export type { McpConnectionsState, McpConsent, McpCustomizationOptions };
+export type {
+  McpConnectionsData,
+  McpConnectionsState,
+  McpConsentState,
+  McpCustomizationOptions,
+};
