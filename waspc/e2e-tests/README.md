@@ -13,6 +13,25 @@ The main **outputs** of `waspc` are Wasp applications.
 We want to validate that CLI commands correctly generate or modify Wasp applications.
 In addition to applications, we also cover secondary outputs, such as the installation and uninstallation of the CLI itself, `bash` completions, and more.
 
+## Package managers
+
+The tests create and run the test apps with a package manager.
+
+The snapshot tests always run with the same ones, see ["Snapshots and package managers"](#snapshots-and-package-managers).
+
+The other tests run with pnpm by default.
+`WASP_E2E_TEST_PACKAGE_MANAGERS` chooses others: a comma-separated list of the package managers Wasp supports (`npm`, `pnpm`, `bun`), or `all`.
+
+```sh
+WASP_E2E_TEST_PACKAGE_MANAGERS=pnpm,npm mise run test:waspc:e2e
+WASP_E2E_TEST_PACKAGE_MANAGERS=all mise run test:waspc:e2e
+```
+
+Those tests run once with each chosen package manager, one package manager after another.
+The CI runs them with pnpm on pull requests, and with all of them on `main` and on releases.
+
+The package manager is part of the context the shell commands are built in (`WaspProjectContext` in `waspc/e2e-tests/ShellCommands.hs`), so a command that goes through a package manager reads it from there.
+
 ## Test variants
 
 `waspc e2e-tests` consist of two different tests variants:
@@ -36,7 +55,7 @@ While the exact files within a `TestCaseDir` aren't strictly defined, they usual
 
 e2e-tests/
 └── test-outputs/
-    └── <test-name>/<test-case-name>/  # test case directory
+    └── <package-manager>/<test-name>/<test-case-name>/  # test case directory
         ├── wasp-app/ # contains the Wasp app for that test
         └── ...
 ```
@@ -70,3 +89,15 @@ e2e-tests/
             ├── ...
             └── snapshot-file-list.manifest # lists the files that should exist in the snapshot directory
 ```
+
+#### Snapshots and package managers
+
+The snapshot tests are the same in every run, whatever `WASP_E2E_TEST_PACKAGE_MANAGERS` says.
+They need every package manager Wasp supports to be installed.
+
+The snapshot tests create and build their apps with pnpm, so the `golden` snapshots hold what pnpm produces.
+
+What a package manager decides is a handful of files: `package.json`, its lockfile and config files, the commands in `AGENTS.md`, and the install steps of the `Dockerfile`.
+The `wasp-compile` snapshot test also runs with each other package manager, and compares those files against a small snapshot of its own, e.g. `wasp-compile-npm-golden` and `wasp-compile-npm-current`.
+
+`mise run test:waspc:e2e:accept-all` updates all of them.

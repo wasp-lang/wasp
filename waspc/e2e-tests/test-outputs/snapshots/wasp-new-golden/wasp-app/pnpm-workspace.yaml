@@ -1,0 +1,16 @@
+# Helps prevent supply chain attacks. In minutes.
+minimumReleaseAge: 10080
+# Wasp publishes its own packages with each release. Exempt them, so projects
+# can install a new Wasp release on the day it comes out.
+minimumReleaseAgeExclude:
+  - "@wasp/*"
+# The packages that may run scripts when pnpm installs them.
+allowBuilds:
+  "@prisma/client": true
+  "@prisma/engines": true
+  "esbuild": true
+  "fsevents": true
+  "prisma": true
+# pnpm installs the other packages without running their scripts, instead of
+# failing.
+strictDepBuilds: false

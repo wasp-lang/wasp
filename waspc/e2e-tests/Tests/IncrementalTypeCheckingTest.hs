@@ -11,6 +11,7 @@ import ShellCommands
     assertCommandFails,
     assertCommandFailsWith,
     createTestWaspProject,
+    executePackageBinary,
     inTestWaspProjectDir,
     replaceMainWaspTsFile,
     waspCliCompile,
@@ -52,7 +53,7 @@ incrementalTypeCheckingTest =
     ]
   where
     typeCheckApp :: ShellCommandBuilder WaspProjectContext ShellCommand
-    typeCheckApp = return "npx tsc --build tsconfig.src.json"
+    typeCheckApp = executePackageBinary "tsc" ["--build", "tsconfig.src.json"]
 
     writeQuery :: T.Text -> ShellCommandBuilder WaspProjectContext ShellCommand
     writeQuery result = do

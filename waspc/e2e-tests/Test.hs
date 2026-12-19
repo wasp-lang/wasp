@@ -20,6 +20,7 @@ import Test.Hspec (Spec, expectationFailure, it)
 import Test.Tasty (TestTree)
 import Test.Tasty.Hspec (testSpec)
 import TestLogging (formatCommandFailure, openLogForCommand)
+import Wasp.Node.PackageManager (PackageManager)
 
 data Test = Test
   { name :: String,
@@ -32,15 +33,15 @@ data TestCase = TestCase
     shellCommandBuilder :: ShellCommandBuilder TestContext [ShellCommand]
   }
 
-testTreeFromTest :: Test -> IO TestTree
-testTreeFromTest test = do
+testTreeFromTest :: PackageManager -> Test -> IO TestTree
+testTreeFromTest packageManager test = do
   testSpec test.name (mapM_ createTestCaseSpec test.testCases)
   where
     createTestCaseSpec :: TestCase -> Spec
     createTestCaseSpec testCase =
       it testCase.name $ do
-        testCaseDir <- getTestCaseDir test.name testCase.name
-        let testCaseCommand = createTestCaseCommand testCaseDir testCase
+        testCaseDir <- getTestCaseDir packageManager test.name testCase.name
+        let testCaseCommand = createTestCaseCommand packageManager testCaseDir testCase
             testName = test.name ++ " / " ++ testCase.name
 
         setupTestCase testCaseDir
@@ -50,15 +51,16 @@ testTreeFromTest test = do
           ExitFailure code -> expectationFailure =<< formatCommandFailure code logFile
           ExitSuccess -> cleanUpTestCase testCaseDir
 
-createTestCaseCommand :: Path' Abs (Dir TestCaseDir) -> TestCase -> ShellCommand
-createTestCaseCommand testCaseDir testCase =
+createTestCaseCommand :: PackageManager -> Path' Abs (Dir TestCaseDir) -> TestCase -> ShellCommand
+createTestCaseCommand packageManager testCaseDir testCase =
   foldr1 (~&&) $ buildShellCommand testContext testCase.shellCommandBuilder
   where
     testContext = TestContext {testCaseDir, waspProjectContext}
     waspProjectContext =
       WaspProjectContext
         { waspProjectDir = testCaseDir </> (fromJust . parseRelDir $ "wasp-app"),
-          waspProjectName = "wasp-app"
+          waspProjectName = "wasp-app",
+          packageManager
         }
 
 setupTestCase :: Path' Abs (Dir TestCaseDir) -> IO ()

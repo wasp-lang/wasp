@@ -9,6 +9,7 @@ import ShellCommands
     WaspProjectContext (),
     buildAndRemoveWaspProjectDockerImage,
     createSnapshotWaspProjectFromMinimalStarter,
+    executePackageBinary,
     inSnapshotWaspProjectDir,
     setWaspDbToPSQL,
     waspCliBuild,
@@ -49,7 +50,7 @@ wrapViteConfigForDeterministicBuild = do
       import originalConfig from "${importOriginalFromMain}";
 
       export default mergeConfig(originalConfig, {
-        plugins: [externalizeNodeModules()],
+        plugins: [externalizeNodeModules(), omitPackageManagerStoreDirs()],
         build: {
           // Keep output readable for easier snapshot diffing.
           minify: false,
@@ -88,24 +89,33 @@ wrapViteConfigForDeterministicBuild = do
           },
         };
       }
+
+      // pnpm keeps a package in a dir named after the versions of the package
+      // and its peers. The bundler names the bundled modules by their paths.
+      function omitPackageManagerStoreDirs(): Plugin {
+        return {
+          name: "omit-package-manager-store-dirs",
+          apply: "build",
+          renderChunk(code) {
+            return {
+              code: code.replaceAll(
+                /node_modules\/\.pnpm\/[^/\s]+\/node_modules\//g,
+                "node_modules/",
+              ),
+              map: null,
+            };
+          },
+        };
+      }
     |]
   where
     importOriginalFromMain :: T.Text
     importOriginalFromMain = T.pack $ "./" ++ FP.fromRelFile originalViteFile
 
-{- HLINT ignore viteBuild "Avoid npm and npx" -}
-
 viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 viteBuild =
-  return $
-    unwords
-      [ "REACT_APP_API_URL=http://localhost:3001",
-        "npx",
-        "vite",
-        "build",
-        "--config",
-        FP.fromRelFile wrapperViteFile
-      ]
+  ("REACT_APP_API_URL=http://localhost:3001 " ++)
+    <$> executePackageBinary "vite" ["build", "--config", FP.fromRelFile wrapperViteFile]
 
 originalViteFile :: SP.Path' (SP.Rel WaspProjectDir) SP.File'
 originalViteFile = [relfile|vite.config.ts|]
