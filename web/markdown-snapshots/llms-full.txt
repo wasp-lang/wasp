@@ -12265,7 +12265,7 @@ export default app({
   },
   mcp: {
     instructions:
-      "Tasks keeps the user's to-do list. Start with list_tasks to see what's open.",
+      "Tasks keeps the user's to-do list. Start with get_tasks to see what's open.",
     consentRoute: "McpConsentRoute",
   },
   spec: [
@@ -12353,7 +12353,7 @@ action(createTask, {
   entities: ["Task"],
   expose: {
     mcp: {
-      description: "Adds a task to the user's list and returns it. Use list_tasks to see existing tasks first.",
+      description: "Adds a task to the user's list and returns it. Use get_tasks to see existing tasks first.",
       input: createTaskInput,
       output: taskOut,
     },
@@ -12454,7 +12454,7 @@ Throw `HttpError` as usual. The model gets a tool error with a code it can act o
 
 ```ts
 throw new HttpError(404, `Task ${args.id} not found.`, {
-  data: { nextStep: "Use list_tasks to find valid IDs." },
+  data: { nextStep: "Use get_tasks to find valid IDs." },
 });
 ```
 
@@ -31665,9 +31665,39 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ### Type Aliases
 
-#### McpConsent
+#### McpConsentState
 
-> **McpConsent** = `any`
+> **McpConsentState** = `object`
+
+##### Properties
+
+###### approve
+
+> **approve**: () => `void`
+
+###### Returns
+
+`void`
+
+###### deny
+
+> **deny**: () => `void`
+
+###### Returns
+
+`void`
+
+###### isApproveReady
+
+> **isApproveReady**: `boolean`
+
+###### request
+
+> **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
+
+###### submission
+
+> **submission**: [`SubmissionState`](#submissionstate)
 
 ---
 
@@ -31715,17 +31745,47 @@ export function ConsentPage() {
 
 #### useMcpConsent()
 
-> **useMcpConsent**(): `McpConsent`
+> **useMcpConsent**(): [`McpConsentState`](#mcpconsentstate)
 
 The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. It reads the authorization request from the page's query string, so call it on the page that `app.mcp.consentRoute` points to.
 
 ##### Returns
 
-`McpConsent`
+[`McpConsentState`](#mcpconsentstate)
 
 ##### See
 
 [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
+
+### Referenced Types
+
+#### AuthorizeRequest
+
+> **AuthorizeRequest** = `object`
+
+##### Properties
+
+###### clientHost
+
+> **clientHost**: `string`
+
+###### clientId
+
+> **clientId**: `string`
+
+###### clientName
+
+> **clientName**: `string`
+
+###### ok
+
+> **ok**: `true`
+
+---
+
+#### SubmissionState
+
+> **SubmissionState** = { `status`: `"idle"`; } | { `status`: `"submitting"`; } | { `error`: `Error`; `status`: `"error"`; }
 
 
 ## wasp/client/operations
