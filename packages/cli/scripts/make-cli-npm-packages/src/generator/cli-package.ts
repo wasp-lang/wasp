@@ -14,7 +14,7 @@ import {
 } from "../schema/output-data.ts";
 
 /** A platform package and the platform it holds the Wasp binary for. */
-export interface CliSubPackage {
+interface CliSubPackage {
   packageName: string;
   target: PlatformTarget;
 }

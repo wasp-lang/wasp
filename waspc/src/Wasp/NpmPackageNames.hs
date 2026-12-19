@@ -1,5 +1,6 @@
--- | The names of the npm packages Wasp publishes. A Wasp project depends on
--- \@wasp/wasp, which brings the others at its own version.
+-- | The names of the npm packages Wasp publishes, and how a project imports
+-- them. A Wasp project depends on \@wasp/wasp, which brings the others at its
+-- own version.
 module Wasp.NpmPackageNames
   ( waspNpmPackageName,
     waspCliNpmPackageName,
