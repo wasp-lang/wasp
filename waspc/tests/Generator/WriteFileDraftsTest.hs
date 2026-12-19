@@ -6,6 +6,8 @@ import Data.Bifunctor (Bifunctor (first))
 import Data.Maybe (fromJust)
 import Data.Text (pack)
 import StrongPath qualified as SP
+import System.Directory (removeFile)
+import System.IO.Temp (withSystemTempDirectory)
 import Test.Hspec (Spec, anyErrorCall, describe, it, shouldBe, shouldMatchList, shouldReturn, shouldThrow)
 import Wasp.Generator.FileDraft (FileDraft (FileDraftTextFd), Writable (getDstPath))
 import Wasp.Generator.FileDraft.TextFileDraft (TextFileDraft)
@@ -13,6 +15,7 @@ import Wasp.Generator.FileDraft.TextFileDraft qualified as TextFD
 import Wasp.Generator.WriteFileDrafts
   ( assertDstPathsAreUnique,
     fileDraftsToWriteAndFilesToDelete,
+    synchronizeFileDraftsWithDisk,
   )
 import Wasp.Util (Checksum, checksumFromString, checksumFromText)
 
@@ -80,6 +83,17 @@ spec_WriteFileDrafts =
       let (fileDraftsToWrite, filesToDelete) = fileDraftsToWriteAndFilesToDelete (Just relPathsToChecksums) fdsWithChecksums
       fileDraftsToWrite `shouldMatchList` map fst (newFdsWithChecksums ++ updatedFdsWithChecksums)
       filesToDelete `shouldMatchList` map fst deletedRelPathsToChecksums
+    it "should not fail when a file from the checksum file is already gone from disk" $ do
+      withSystemTempDirectory "wasp-write-file-drafts" $ \tempDir -> do
+        let generatedAppDir = fromJust $ SP.parseAbsDir tempDir
+        let fileDraft = FileDraftTextFd $ genMockTextFileDraft 1
+        let fileDstPath = either id (error "Expected a file path") $ getDstPath fileDraft
+
+        _ <- synchronizeFileDraftsWithDisk generatedAppDir [fileDraft]
+        removeFile $ SP.fromAbsFile $ generatedAppDir SP.</> fileDstPath
+        _ <- synchronizeFileDraftsWithDisk generatedAppDir []
+
+        return ()
   where
     fromEither :: (a -> c) -> (b -> c) -> Either a b -> c
     fromEither f _ (Left a) = f a
