@@ -172,8 +172,9 @@ npmDepsForSdk spec =
       -- WebSockets) move to the user's project, and the rest to the packages
       -- that @wasp/wasp brings.
       --
-      -- Only the dependencies that depend on the app. The core ones are peer
-      -- dependencies of the packages that @wasp/wasp brings.
+      -- The dependencies that depend on the app, plus zod and the Wasp libs.
+      -- The other core ones are peer dependencies of the packages that
+      -- @wasp/wasp brings.
       N.dependencies =
         depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
