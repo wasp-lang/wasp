@@ -176,6 +176,12 @@ dirFsEntityLabel = "dir"
 deleteFilesAndDirs :: Path' Abs (Dir GeneratedAppDir) -> [FileOrDirPathRelativeTo GeneratedAppDir] -> IO ()
 deleteFilesAndDirs dstDir filesAndDirs = do
   let absFileFPs = map (\relSP -> SP.fromAbsFile $ dstDir </> relSP) (lefts filesAndDirs)
-  mapM_ removeFile absFileFPs
+  mapM_ (ignoreIfDoesNotExist . removeFile) absFileFPs
   let absDirFPs = map (\relSP -> SP.fromAbsDir $ dstDir </> relSP) (rights filesAndDirs)
-  mapM_ removeDirectoryRecursive absDirFPs
+  mapM_ (ignoreIfDoesNotExist . removeDirectoryRecursive) absDirFPs
+  where
+    -- The checksum file can list paths that are already gone from the disk,
+    -- e.g. after switching branches. There is nothing left to delete for them.
+    ignoreIfDoesNotExist :: IO () -> IO ()
+    ignoreIfDoesNotExist action =
+      action `catch` \e -> if isDoesNotExistError e then return () else throwIO e
