@@ -7,6 +7,7 @@ import {
   DOCUSAURUS_CODE_BLOCK_CLASS,
   docusaurusCodeBlockToMdast,
 } from "./handlers/docusaurus-code-block";
+import { docusaurusTableCellToMdast } from "./handlers/docusaurus-table-cell";
 import {
   DOCUSAURUS_TABS_CLASS,
   docusaurusTabsToMdast,
@@ -33,6 +34,9 @@ export const docusaurusHtmlToMdHandlers: RehypeRemarkOptions = {
     },
     img(_state, element) {
       return imageToMdast(element);
+    },
+    td(state, element) {
+      return docusaurusTableCellToMdast(state, element);
     },
   },
 };

@@ -1,6 +1,5 @@
 module Wasp.Generator.ServerGenerator.WebSocketG
-  ( depsRequiredByWebSockets,
-    genWebSockets,
+  ( genWebSockets,
     mkWebSocketFnImport,
   )
 where
@@ -22,7 +21,6 @@ import Wasp.AppSpec.App.WebSocket (WebSocket)
 import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
 import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common
   ( makeJsonWithEntityData,
   )
@@ -31,11 +29,6 @@ import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.Generator.WebSocket qualified as AS.WS
-
-depsRequiredByWebSockets :: AppSpec -> [Npm.Dependency.Dependency]
-depsRequiredByWebSockets spec
-  | AS.WS.areWebSocketsUsed spec = AS.WS.serverDepsRequiredForWebSockets
-  | otherwise = []
 
 genWebSockets :: AppSpec -> Generator [FileDraft]
 genWebSockets spec

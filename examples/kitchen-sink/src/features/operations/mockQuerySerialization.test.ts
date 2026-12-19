@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
+import { mockServer } from "@wasp/test-utils";
 import { expect, test } from "vitest";
 import { getSerializedObjects } from "wasp/client/operations";
-import { mockServer } from "wasp/client/test";
 import { SERIALIZABLE_OBJECTS_FIXTURE } from "../../rpcTests/operations/fixtures";
 
 const { mockQuery } = mockServer();

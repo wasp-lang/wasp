@@ -1,6 +1,5 @@
 module Wasp.Generator.SdkGenerator.WebSocketGenerator
   ( genWebSockets,
-    depsRequiredByWebSockets,
   )
 where
 
@@ -13,7 +12,6 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
 import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -50,9 +48,3 @@ genClientWebSocketProvider spec =
     tmplData = object ["autoConnect" .= map toLower (show shouldAutoConnect)]
     shouldAutoConnect = (AS.App.WS.autoConnect <$> maybeWebSocket) /= Just (Just False)
     maybeWebSocket = (getApp spec).webSocket
-
-depsRequiredByWebSockets :: AppSpec -> [Npm.Dependency.Dependency]
-depsRequiredByWebSockets spec =
-  if AS.WS.areWebSocketsUsed spec
-    then AS.WS.sdkDepsRequiredForWebSockets
-    else []

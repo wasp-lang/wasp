@@ -1,7 +1,7 @@
 module Node.PackageManager.CommandTest where
 
 import Test.Hspec
-import Wasp.Node.PackageManager.Command (DependencyType (..), PackageManagerCommand (..), makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand)
+import Wasp.Node.PackageManager.Command (DependencyType (..), PackageManagerCommand (..), makeAddPackagesCommand, makeInstallCommand, makeLockedInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Node.PackageManager.PackageManager (bunPackageManager, npmPackageManager, pnpmPackageManager, yarnBerryPackageManager)
 
 {- HLINT ignore spec_Node_PackageManager_Command "Avoid npm and npx" -}
@@ -49,5 +49,10 @@ spec_Node_PackageManager_Command = do
       makeRunScriptCommand pnpmPackageManager "dev" [] `shouldBe` command "pnpm" ["run", "dev"]
       makeRunScriptCommand yarnBerryPackageManager "dev" [] `shouldBe` command "yarn" ["run", "dev"]
       makeRunScriptCommand bunPackageManager "dev" [] `shouldBe` command "bun" ["run", "dev"]
+
+  describe "showPackageManagerCommand" $ do
+    it "shows the command as the user would type it" $ do
+      showPackageManagerCommand (command "npm" ["run", "wasp", "--", "db", "migrate-dev"]) `shouldBe` "npm run wasp -- db migrate-dev"
+      showPackageManagerCommand (command "pnpm" ["install"]) `shouldBe` "pnpm install"
   where
     command = PackageManagerCommand

@@ -1,8 +1,6 @@
 module Wasp.Generator.SdkGenerator
   ( genSdk,
     buildSdk,
-    npmDepsForSdk,
-    waspLibsUsedBySdk,
   )
 where
 
@@ -17,9 +15,8 @@ import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
 import Wasp.AppSpec.App.Db qualified as AS.Db
 import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Util (hasEntities)
-import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled)
+import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.AppSpec.Valid qualified as AS.Valid
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common
   ( GeneratedAppDir,
     makeJsonWithEntityData,
@@ -29,7 +26,6 @@ import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.NodeCommand qualified as NodeCommand
-import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.SdkGenerator.AuthG (genAuth)
 import Wasp.Generator.SdkGenerator.Client.AppG (genClientApp)
 import Wasp.Generator.SdkGenerator.Client.AuthG (genClientAuth)
@@ -37,31 +33,21 @@ import Wasp.Generator.SdkGenerator.Client.OperationsGenerator qualified as Clien
 import Wasp.Generator.SdkGenerator.Client.RouterGenerator (genClientRouterApi)
 import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
-import Wasp.Generator.SdkGenerator.EnvValidation (depsRequiredByEnvValidation, genEnvValidation)
+import Wasp.Generator.SdkGenerator.EnvValidation (genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
 import Wasp.Generator.SdkGenerator.NodeCommands qualified as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
-import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, genEmailSenderApi)
-import Wasp.Generator.SdkGenerator.Server.JobGenerator
-  ( depsRequiredByJobs,
-    genJobsApi,
-  )
-import Wasp.Generator.SdkGenerator.Server.OAuthG (depsRequiredByOAuth)
+import Wasp.Generator.SdkGenerator.Server.EmailSenderG (genEmailSenderApi)
+import Wasp.Generator.SdkGenerator.Server.JobGenerator (genJobsApi)
 import Wasp.Generator.SdkGenerator.Server.OperationsGenerator qualified as ServerOpsGen
 import Wasp.Generator.SdkGenerator.ServerApiG (genServerApi)
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
-import Wasp.Generator.SdkGenerator.WebSocketGenerator (depsRequiredByWebSockets, genWebSockets)
+import Wasp.Generator.SdkGenerator.WebSocketGenerator (genWebSockets)
 import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
-import Wasp.Generator.ServerGenerator.AuthG qualified as ServerAuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
-import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
-import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
-import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Job qualified as Job
-import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Db qualified as Db
-import Wasp.SemanticVersion.Version qualified as SV
 import Wasp.Util (checkExitSuccess, (<++>))
 import Wasp.Util.IO.Process (WriteOutput)
 
@@ -91,14 +77,12 @@ genSdk spec =
       C.genFileCopy [relfile|server/index.ts|],
       C.genFileCopy [relfile|server/errors/index.ts|],
       C.genFileCopy [relfile|client/index.ts|],
-      C.genFileCopy [relfile|client/test/index.ts|],
-      C.genFileCopy [relfile|test/index.ts|],
       genClientConfigFile,
       genServerConfigFile spec,
       genTsConfigJson,
       genServerUtils spec,
       genServerExportedTypesDir,
-      genPackageJson spec,
+      genPackageJson,
       genServerDbClient spec,
       genVirtualUserModulesDeclaration spec
     ]
@@ -152,53 +136,12 @@ genEntitiesAndServerTypesDirs spec =
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
     maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> (AS.Valid.getApp spec).auth
 
-genPackageJson :: AppSpec -> Generator FileDraft
-genPackageJson spec = do
+genPackageJson :: Generator FileDraft
+genPackageJson =
   return $
     C.mkTmplFdWithData
       [relfile|package.json|]
-      ( object
-          [ "sdkPackageName" .= C.sdkPackageName,
-            "depsChunk" .= N.getDependenciesPackageJsonEntry (npmDepsForSdk spec),
-            "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry (npmDepsForSdk spec)
-          ]
-      )
-
-npmDepsForSdk :: AppSpec -> N.NpmDepsForPackage
-npmDepsForSdk spec =
-  N.NpmDepsForPackage
-    { -- TODO(#4824): The generated SDK stops being an npm workspace once it
-      -- lists no dependencies. For that, the optional ones (e.g. for email or
-      -- WebSockets) move to the user's project, and the rest to the packages
-      -- that @wasp/wasp brings.
-      --
-      -- Only the dependencies that depend on the app. The core ones are peer
-      -- dependencies of the packages that @wasp/wasp brings.
-      N.dependencies =
-        depsRequiredByOAuth spec
-          ++ ServerAuthG.depsRequiredByAuth spec
-          ++ depsRequiredByEmail spec
-          ++ depsRequiredByWebSockets spec
-          ++ depsRequiredByJobs spec
-          ++ depsRequiredByEnvValidation
-          ++ waspLibsNpmDeps,
-      N.devDependencies =
-        Npm.Dependency.fromList
-          [ ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec)
-          ]
-    }
-  where
-    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir waspLibsUsedBySdk
-
-waspLibsUsedBySdk :: [WaspLib]
-waspLibsUsedBySdk =
-  [ WaspLibs.authLib,
-    WaspLibs.clientLib,
-    WaspLibs.sdkCoreLib,
-    WaspLibs.serverLib,
-    WaspLibs.testUtilsLib,
-    WaspLibs.viteSsrLib
-  ]
+      (object ["sdkPackageName" .= C.sdkPackageName])
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =
@@ -241,14 +184,7 @@ genServerConfigFile spec = return $ C.mkTmplFdWithData [relfile|server/config.ts
 -- todo(filip): remove this duplication, we have almost the same thing in the
 -- ServerGenerator.
 genTsConfigJson :: Generator FileDraft
-genTsConfigJson = do
-  return $
-    C.mkTmplFdWithData
-      [relfile|tsconfig.json|]
-      ( object
-          [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major
-          ]
-      )
+genTsConfigJson = C.genFileCopy [relfile|tsconfig.json|]
 
 -- todo(filip): consider reorganizing/splitting the file.
 

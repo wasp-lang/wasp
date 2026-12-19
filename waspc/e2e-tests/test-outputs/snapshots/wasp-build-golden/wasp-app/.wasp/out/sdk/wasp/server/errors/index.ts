@@ -9,4 +9,4 @@ export {
   registerServerOnErrorFn,
   reportFatalServerError,
   reportUnexpectedServerError,
-} from "@wasp/lib-server";
+} from "@wasp/server";

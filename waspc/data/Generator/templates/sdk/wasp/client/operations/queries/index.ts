@@ -1,5 +1,5 @@
 {{={= =}=}}
-import type { QueryFor } from '@wasp/lib-client'
+import type { QueryFor } from '@wasp/client'
 import { createQuery } from "./core";
 import type {
 {=# queries =}

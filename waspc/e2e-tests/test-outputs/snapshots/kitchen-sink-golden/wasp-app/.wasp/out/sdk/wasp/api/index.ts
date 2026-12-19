@@ -1,7 +1,7 @@
 import ky from 'ky'
 import { config } from '../client/config.js'
-import { getSessionId, clearSessionId } from '@wasp/lib-client'
-export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handleApiError } from '@wasp/lib-client'
+import { getSessionId, clearSessionId } from '@wasp/client'
+export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handleApiError } from '@wasp/client'
 
 // PUBLIC API
 /**

@@ -1,7 +1,7 @@
 import {
   makeWaspPlugin,
   type WaspPluginOptions,
-} from "@wasp/lib-client/node/vite";
+} from "@wasp/client/node/vite";
 import * as path from "node:path";
 import type { PluginOption } from "vite";
 import config from "./waspVitePluginConfig.json" with { type: "json" };

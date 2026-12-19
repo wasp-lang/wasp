@@ -76,8 +76,8 @@ wrapViteConfigForDeterministicBuild = do
               ...options,
               skipSelf: true,
             });
-            // Let Vite process @wasp/lib-client so its component CSS is included in the snapshot.
-            if (resolved?.id.includes("/node_modules/@wasp/lib-client/")) return null;
+            // Let Vite process @wasp/client so its component CSS is included in the snapshot.
+            if (resolved?.id.includes("/node_modules/@wasp/client/")) return null;
             if (resolved && resolved.id.includes("/node_modules/")) {
               // We externalize the module
               return { id: source, external: true };

@@ -39,6 +39,7 @@ module ShellCommands
     waspCliShowBuildJson,
     waspCliDeploy,
     npmInstall,
+    installOptionalFeaturePackagesCommand,
     assertCommandOutputContains,
     assertCommandOutputContainsAll,
     assertCommandFails,
@@ -67,6 +68,8 @@ where
 import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
 import Data.ByteString.Base64 qualified as B64
 import Data.ByteString.Char8 qualified as C8
+import Data.List (intercalate)
+import Data.Map qualified as M
 import Data.Text qualified as T
 import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
@@ -75,6 +78,9 @@ import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature, getAllNpmDepsOfOptionalFeature, makeAddOptionalFeatureNpmDepsCommands)
+import Wasp.Node.PackageManager (npmPackageManager, showPackageManagerCommand)
+import Wasp.NpmPackageNames (waspNpmPackageName)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
 import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
@@ -292,6 +298,17 @@ waspCliStudio = return "$WASP_CLI_CMD studio"
 
 npmInstall :: ShellCommandBuilder WaspProjectContext ShellCommand
 npmInstall = return "npm install"
+
+-- | Installs the packages of the features, at the versions that the project's
+-- \@wasp/wasp asks for.
+installOptionalFeaturePackagesCommand :: [OptionalFeature] -> ShellCommand
+installOptionalFeaturePackagesCommand optionalFeatures =
+  intercalate " && " $ map showPackageManagerCommand $ concatMap (makeAddOptionalFeatureNpmDepsCommands npmPackageManager versionLookups) optionalFeatures
+  where
+    versionLookups = M.fromList [(packageName, lookUpVersionInShell packageName) | packageName <- concatMap getAllNpmDepsOfOptionalFeature optionalFeatures]
+
+    lookUpVersionInShell packageName =
+      "$(node --print \"require('" ++ waspNpmPackageName ++ "/package.json').peerDependencies['" ++ packageName ++ "']\")"
 
 -- NOTE: Fragile, assumes line numbers do not change.
 setWaspDbToPSQL :: ShellCommandBuilder WaspProjectContext ShellCommand

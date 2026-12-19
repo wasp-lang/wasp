@@ -25,7 +25,7 @@ import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
 import Wasp.Util.Aeson (encodePrettyToText)
 
--- | The Vite plugin itself is static code in the \@wasp/lib-client package.
+-- | The Vite plugin itself is static code in the \@wasp/client package.
 -- Here we just generate its configuration and virtual files.
 genVitePlugin :: AppSpec -> Generator [FileDraft]
 genVitePlugin spec =
@@ -40,7 +40,7 @@ genViteIndex = return $ C.mkTmplFd tmplPath
   where
     tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
 
--- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/lib-client.
+-- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/client.
 genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
 genWaspVitePluginConfigJson spec =
   return $

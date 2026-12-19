@@ -17,7 +17,6 @@ import StrongPath.Operations (castFile)
 import StrongPath.Types (File)
 import Wasp.Generator.FileDraft.WritableMonad
 import Wasp.Generator.Templates (TemplatesDir)
-import Wasp.Generator.WaspLibs.Common qualified as WaspLibs
 
 -- TODO: Instead of manually defining mock like this, consider using monad-mock package,
 --   it should do most of this automatically, now there is a lot of boilerplate.
@@ -31,14 +30,13 @@ defaultMockConfig =
       compileAndRenderTemplate_impl = \_ _ -> pack "Mock template content",
       doesFileExist_impl = const True,
       doesDirectoryExist_impl = const True,
-      readFileAsText_impl = \_ -> pack "Mock text file content",
-      getLibsSourceDirAbsPath_impl = systemSPRoot </> [reldir|mock/libs/dir|]
+      readFileAsText_impl = \_ -> pack "Mock text file content"
     }
 
 getMockLogs :: MockWritableMonad a -> MockWritableMonadConfig -> MockWritableMonadLogs
 getMockLogs mock config = fst $ execState (runMockWritableMonad mock) (emptyLogs, config)
   where
-    emptyLogs = MockWritableMonadLogs [] [] [] [] [] [] [] [] [] []
+    emptyLogs = MockWritableMonadLogs [] [] [] [] [] [] [] [] []
 
 instance WritableMonad MockWritableMonad where
   writeFileFromText dstPath text = MockWritableMonad $ do
@@ -84,11 +82,6 @@ instance WritableMonad MockWritableMonad where
   removeDirectoryRecursive dir = MockWritableMonad $ do
     modifyLogs (removeDirectoryRecursive_addCall (castDir dir))
 
-  getLibsSourceDirAbsPath = MockWritableMonad $ do
-    modifyLogs getLibsSourceDirAbsPath_addCall
-    (_, config) <- get
-    return config.getLibsSourceDirAbsPath_impl
-
   throwIO = throwIO
 
 instance MonadIO MockWritableMonad where
@@ -111,8 +104,7 @@ data MockWritableMonadLogs = MockWritableMonadLogs
     getTemplateFileAbsPath_calls :: [Path' (Rel TemplatesDir) File'],
     compileAndRenderTemplate_calls :: [(Path' (Rel TemplatesDir) File', Aeson.Value)],
     copyDirectoryRecursive_calls :: [(Path' Abs Dir', Path' Abs Dir')],
-    removeDirectoryRecursive_calls :: [Path' Abs Dir'],
-    getLibsSourceDirAbsPath_calls :: [()]
+    removeDirectoryRecursive_calls :: [Path' Abs Dir']
   }
 
 data MockWritableMonadConfig = MockWritableMonadConfig
@@ -121,8 +113,7 @@ data MockWritableMonadConfig = MockWritableMonadConfig
     compileAndRenderTemplate_impl :: forall a. Path' (Rel TemplatesDir) (File a) -> Aeson.Value -> Text,
     doesFileExist_impl :: FilePath -> Bool,
     doesDirectoryExist_impl :: FilePath -> Bool,
-    readFileAsText_impl :: FilePath -> Text,
-    getLibsSourceDirAbsPath_impl :: Path' Abs (Dir WaspLibs.LibsSourceDir)
+    readFileAsText_impl :: FilePath -> Text
   }
 
 writeFileFromText_addCall :: FilePath -> Text -> MockWritableMonadLogs -> MockWritableMonadLogs
@@ -170,7 +161,3 @@ compileAndRenderTemplate_addCall path json logs =
     { compileAndRenderTemplate_calls =
         (path, json) : logs.compileAndRenderTemplate_calls
     }
-
-getLibsSourceDirAbsPath_addCall :: MockWritableMonadLogs -> MockWritableMonadLogs
-getLibsSourceDirAbsPath_addCall logs =
-  logs {getLibsSourceDirAbsPath_calls = () : logs.getLibsSourceDirAbsPath_calls}

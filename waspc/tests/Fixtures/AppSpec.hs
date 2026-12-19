@@ -1,7 +1,6 @@
 module Fixtures.AppSpec where
 
 import Data.Map qualified as M
-import Data.Set qualified as S
 import Fixtures.Paths (systemSPRoot)
 import NeatInterpolation (trimming)
 import StrongPath (relfile)
@@ -9,7 +8,6 @@ import StrongPath qualified as SP
 import Util.Prisma qualified as Util
 import Wasp.AppSpec qualified as AS
 import Wasp.ExternalConfig.Npm.PackageJson qualified as Npm.PackageJson
-import Wasp.Generator.NpmWorkspaces qualified as NW
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 
@@ -19,23 +17,27 @@ basicAppSpec =
     { AS.decls = [],
       AS.prismaSchema = basicPrismaSchema,
       AS.waspProjectDir = systemSPRoot SP.</> [SP.reldir|test/|],
-      AS.packageJson =
-        Npm.PackageJson.PackageJson
-          { Npm.PackageJson.name = Just "testApp",
-            Npm.PackageJson.version = Nothing,
-            Npm.PackageJson.dependencies = M.empty,
-            Npm.PackageJson.devDependencies = M.empty,
-            Npm.PackageJson.workspaces = Just $ Npm.PackageJson.WorkspacesArray $ S.toList NW.requiredWorkspaceGlobs,
-            Npm.PackageJson.packageManager = Nothing,
-            Npm.PackageJson.devEngines = Nothing,
-            Npm.PackageJson.wasp = Nothing
-          },
+      AS.userPackageJson = makeEmptyPackageJson "testApp",
+      AS.waspPackageJson = makeEmptyPackageJson "@wasp/wasp",
       AS.buildType = BuildType.Development,
       AS.migrationsDir = Nothing,
       AS.devEnvVarsClient = [],
       AS.devEnvVarsServer = [],
       AS.userDockerfileContents = Nothing,
       AS.srcTsConfigPath = [relfile|tsconfig.json|]
+    }
+
+makeEmptyPackageJson :: String -> Npm.PackageJson.PackageJson
+makeEmptyPackageJson packageName =
+  Npm.PackageJson.PackageJson
+    { Npm.PackageJson.name = Just packageName,
+      Npm.PackageJson.dependencies = M.empty,
+      Npm.PackageJson.devDependencies = M.empty,
+      Npm.PackageJson.peerDependencies = M.empty,
+      Npm.PackageJson.workspaces = Nothing,
+      Npm.PackageJson.packageManager = Nothing,
+      Npm.PackageJson.devEngines = Nothing,
+      Npm.PackageJson.version = Nothing
     }
 
 basicPrismaSchema :: Psl.Schema.Schema

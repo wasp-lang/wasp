@@ -1,7 +1,7 @@
 
 import { config } from '../../client/index.js'
-import { SocialButton } from '@wasp/lib-client'
-import * as SocialIcons from '@wasp/lib-client'
+import { SocialButton } from '@wasp/client'
+import * as SocialIcons from '@wasp/client'
 
 // PUBLIC API
 export const signInUrl: string = `${config.apiUrl}/auth/slack/login`

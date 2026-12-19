@@ -1,10 +1,7 @@
 import { execa } from "execa";
 import { copyFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  getPackageName,
-  WASP_MAIN_PACKAGE_DIR_NAME,
-} from "./packages/utils.ts";
+import { WASP_MAIN_PACKAGE_NAME } from "./packages/utils.ts";
 import { getPackageJson, getWaspcDirPath } from "./utils.ts";
 import { removeStaleWaspLockEntries } from "./waspAppPackageLock.ts";
 
@@ -32,11 +29,10 @@ export async function reinstallDevWaspAppDeps(
 }
 
 function dependsOnDevWaspNpmPackages(waspAppDir: string): boolean {
-  const waspMainPackageName = getPackageName(WASP_MAIN_PACKAGE_DIR_NAME);
   return Boolean(
-    getPackageJson(waspAppDir).dependencies?.[waspMainPackageName]?.startsWith(
-      "file:",
-    ),
+    getPackageJson(waspAppDir).dependencies?.[
+      WASP_MAIN_PACKAGE_NAME
+    ]?.startsWith("file:"),
   );
 }
 

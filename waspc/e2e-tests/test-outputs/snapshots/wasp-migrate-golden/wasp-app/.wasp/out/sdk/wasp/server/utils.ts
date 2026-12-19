@@ -1,7 +1,7 @@
 
-export { defineHandler, redirect } from '@wasp/lib-server'
+export { defineHandler, redirect } from '@wasp/server'
 
-export { sleep } from '@wasp/lib-sdk-core'
+export { sleep } from '@wasp/sdk-core'
 
 
 // This is explicitly how Express expects extensions to their

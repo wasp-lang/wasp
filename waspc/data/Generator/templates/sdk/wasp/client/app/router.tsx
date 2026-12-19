@@ -6,7 +6,7 @@ import type { RouteObject } from 'react-router'
 import { OAuthCallbackPage } from "./pages/OAuthCallback"
 {=/ isExternalAuthEnabled =}
 
-import { DefaultRootErrorBoundary } from '@wasp/lib-client'
+import { DefaultRootErrorBoundary } from '@wasp/client'
 
 import { routes } from '../router/index'
 

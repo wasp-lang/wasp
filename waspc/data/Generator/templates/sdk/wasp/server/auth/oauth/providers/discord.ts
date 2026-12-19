@@ -1,7 +1,7 @@
 {{={= =}=}}
 import { Discord  } from 'arctic';
 
-import { defineProvider } from '@wasp/lib-server';
+import { defineProvider } from '@wasp/server';
 import { getRedirectUriForCallback } from '../redirect.js';
 import { env } from '../../../env.js';
 

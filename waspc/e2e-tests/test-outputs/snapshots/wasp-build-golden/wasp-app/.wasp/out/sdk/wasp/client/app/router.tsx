@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { RouteObject } from 'react-router'
 
 
-import { DefaultRootErrorBoundary } from '@wasp/lib-client'
+import { DefaultRootErrorBoundary } from '@wasp/client'
 
 import { routes } from '../router/index'
 

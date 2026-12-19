@@ -5,9 +5,6 @@
 module Wasp.Generator.ServerGenerator
   ( genServer,
     operationsRouteInRootRouter,
-    npmDepsForServer,
-    npmDepsFromWasp,
-    waspLibsUsedByServer,
 
     -- * Exported for testing only
     genDotEnv,
@@ -37,17 +34,13 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Util qualified as AS.Util
-import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled)
+import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Env (envVarsToDotEnvContent)
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (ServerRootDir)
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.NodeCommand qualified as NodeCommand
-import Wasp.Generator.NpmDependencies qualified as N
-import Wasp.Generator.NpmWorkspaces (serverPackageName)
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
-import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (waspLibsRequiredByOAuth)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
@@ -57,12 +50,8 @@ import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeComman
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
-import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
-import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
-import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
-import Wasp.Node.Version qualified as NodeVersion
+import Wasp.Generator.ServerGenerator.WebSocketG (genWebSockets, mkWebSocketFnImport)
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
-import Wasp.SemanticVersion qualified as SV
 import Wasp.Util ((<++>))
 
 genServer :: AppSpec -> Generator [FileDraft]
@@ -78,7 +67,6 @@ genServer spec =
       genPackageJson spec,
       genGitignore
     ]
-    <++> genNpmrc spec
     <++> genSrcDir spec
     <++> genDotEnv spec
     <++> genJobs spec
@@ -108,8 +96,7 @@ genTsConfigJson spec = do
       (C.asServerFile [relfile|tsconfig.json|])
       ( Just $
           object
-            [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major,
-              "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
+            [ "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
             ]
       )
   where
@@ -124,12 +111,9 @@ genPackageJson spec =
       (C.asServerFile [relfile|package.json|])
       ( Just $
           object
-            [ "packageName" .= serverPackageName,
-              "depsChunk" .= N.getDependenciesPackageJsonEntry serverDeps,
-              "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry serverDeps,
+            [ "packageName" .= C.serverPackageName,
               "serverBundleCommand" .= serverBundleCommand,
               "devServerStartCommand" .= devServerStartCommand,
-              "nodeVersionRange" .= (">=" <> show NodeVersion.oldestWaspSupportedNodeVersion),
               "startProductionScript"
                 .= ( (if runsMigrationsOnStart spec then "npm run db-migrate-prod && " else "")
                        ++ "NODE_ENV=production npm run start"
@@ -137,8 +121,6 @@ genPackageJson spec =
             ]
       )
   where
-    serverDeps = npmDepsForServer spec
-
     -- npm scripts run from the server dir.
     serverBundleCommand =
       NodeCommand.toShellCommand ServerNodeCommands.typeCheckServer <> " && " <> NodeCommand.toShellCommand ServerNodeCommands.bundleServer
@@ -146,53 +128,6 @@ genPackageJson spec =
       NodeCommand.toShellCommandFrom waspProjectDirFromServerDir ServerNodeCommands.runServer
     waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
       waspProjectDirFromGeneratedAppComponentDir
-
-npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
-npmDepsForServer spec =
-  registryNpmDeps {N.dependencies = registryNpmDeps.dependencies ++ waspLibsNpmDeps}
-  where
-    registryNpmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
-    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromServerDir (waspLibsUsedByServer spec)
-
-waspLibsUsedByServer :: AppSpec -> [WaspLib]
-waspLibsUsedByServer = waspLibsRequiredByOAuth
-
-npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
-npmDepsFromWasp spec =
-  N.NpmDepsFromWasp $
-    N.NpmDepsForPackage
-      { -- TODO(#4824): The generated server stops being an npm workspace once
-        -- it lists no dependencies. For that, the optional ones (WebSockets)
-        -- move to the user's project, and the Wasp libs become packages that
-        -- @wasp/wasp brings.
-        N.dependencies = depsRequiredByWebSockets spec,
-        N.devDependencies =
-          Npm.Dependency.fromList
-            [ ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
-              ("@tsconfig/node" <> majorNodeVersionStr, "latest")
-            ]
-      }
-  where
-    majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
-
-genNpmrc :: AppSpec -> Generator [FileDraft]
-genNpmrc spec
-  -- We only use `.npmrc` to force `npm` to error out if the Node.js version is incompatible.
-  --
-  -- In dev mode, we already check the Node.js version ourselves before running any `npm` commands,
-  -- so we don't need this there.
-  --
-  -- We do expect users to manually go into the generated directories when bundling the built output.
-  -- So we do add the `.npmrc` there to help them avoid using an incompatible Node.js version.
-  | AS.isProduction spec =
-      return
-        [ C.mkTmplFdWithDstAndData
-            (C.asTmplFile [relfile|npmrc|])
-            (C.asServerFile [relfile|.npmrc|])
-            Nothing
-        ]
-  | otherwise =
-      return []
 
 genGitignore :: Generator FileDraft
 genGitignore =

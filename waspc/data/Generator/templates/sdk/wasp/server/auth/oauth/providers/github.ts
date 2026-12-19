@@ -1,7 +1,7 @@
 {{={= =}=}}
 import { GitHub  } from 'arctic';
 
-import { defineProvider } from '@wasp/lib-server';
+import { defineProvider } from '@wasp/server';
 import { env } from '../../../env.js';
 
 const id = '{= providerId =}';

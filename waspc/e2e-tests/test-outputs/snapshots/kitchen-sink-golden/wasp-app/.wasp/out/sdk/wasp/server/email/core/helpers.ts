@@ -1,4 +1,4 @@
-import type { EmailFromField } from '@wasp/lib-server'
+import type { EmailFromField } from '@wasp/server'
 
 // PRIVATE API
 export function getDefaultFromField(): EmailFromField {

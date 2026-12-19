@@ -7,5 +7,5 @@ export {
   registerClientOnErrorFn,
   reportClientError,
   reportRenderError,
-} from "@wasp/lib-client";
+} from "@wasp/client";
 

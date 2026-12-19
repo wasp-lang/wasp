@@ -31,8 +31,8 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type {
   AdditionalSignupFields,
   CustomizationOptions,
-} from "@wasp/lib-client";
-import type { PasswordValidationSchema, Query } from "@wasp/lib-sdk-core";
+} from "@wasp/client";
+import type { PasswordValidationSchema, Query } from "@wasp/sdk-core";
 import type { JSX } from "react";
 import type { AuthUser } from "../auth";
 import type {
@@ -408,7 +408,7 @@ export declare function VerifyEmailForm(
  *
  * @see [Customizing the Auth UI](https://wasp.sh/docs/features/auth/ui)
  */
-export type { CustomizationOptions } from "@wasp/lib-client";
+export type { CustomizationOptions } from "@wasp/client";
 
 /**
  * A wrapper for a form field, which groups its label, input, and error.
@@ -419,7 +419,7 @@ export type { CustomizationOptions } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormItemGroup } from "@wasp/lib-client";
+export { FormItemGroup } from "@wasp/client";
 
 /**
  * A form field label, styled like the rest of the Auth UI. Use it to build
@@ -429,7 +429,7 @@ export { FormItemGroup } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormLabel } from "@wasp/lib-client";
+export { FormLabel } from "@wasp/client";
 
 /**
  * A text input, styled like the rest of the Auth UI. Use it to build the extra
@@ -439,7 +439,7 @@ export { FormLabel } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormInput } from "@wasp/lib-client";
+export { FormInput } from "@wasp/client";
 
 /**
  * A password input with a button that shows or hides the password, styled like
@@ -450,7 +450,7 @@ export { FormInput } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormPasswordInput } from "@wasp/lib-client";
+export { FormPasswordInput } from "@wasp/client";
 
 /**
  * A textarea, styled like the rest of the Auth UI. Use it to build the extra
@@ -460,7 +460,7 @@ export { FormPasswordInput } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormTextarea } from "@wasp/lib-client";
+export { FormTextarea } from "@wasp/client";
 
 /**
  * A form field error message, styled like the rest of the Auth UI. Use it to
@@ -470,7 +470,7 @@ export { FormTextarea } from "@wasp/lib-client";
  *
  * @component
  */
-export { FormError } from "@wasp/lib-client";
+export { FormError } from "@wasp/client";
 
 // Email and username auth
 

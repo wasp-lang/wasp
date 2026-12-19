@@ -2,6 +2,8 @@
 sidebar_label: From 0.26 to 0.27
 ---
 
+import OptionalFeaturesPackages from './_optional-features-packages.md';
+
 # Migration from 0.26 to 0.27
 
 ## What's new in 0.27?
@@ -17,6 +19,12 @@ The global `wasp` command keeps working. Inside a project, it hands each command
 ### Node.js 26
 
 Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com/nodejs/release#release-schedule). It enables the [Temporal API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) by default and removes some long-deprecated APIs. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) for the full list of changes.
+
+### No npm workspaces and no automatic installs
+
+Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
+
+The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp will warn you if any of the packages are missing, with a command you can run to install them.
 
 ### New npm organization
 
@@ -36,7 +44,7 @@ Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io
 
 Wasp no longer installs and runs [Vitest](https://vitest.dev/) for you. You set it up like in any other Vite app, so you choose the versions of Vitest and the testing libraries.
 
-The `wasp/client/test` helpers for rendering components and mocking queries and APIs still work. Read more in the [testing docs](./advanced/testing.md).
+The helpers for rendering components and mocking queries and APIs moved from `wasp/client/test` to the `@wasp/test-utils` package, and work the same. Read more in the [testing docs](./advanced/testing.md).
 
 ### Smaller Docker images
 
@@ -80,31 +88,6 @@ nvm install 26
 
 If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
 
-Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "devDependencies": {
-        // highlight-next-line
-        "@types/node": "^24.0.0"
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "devDependencies": {
-        // highlight-next-line
-        "@types/node": "^26.0.0"
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
 Node.js 26 is a new major version with breaking changes. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) to see if any of them affect your app.
 
 ### 2. Switch to the new global Wasp CLI package
@@ -125,17 +108,43 @@ Run your app with `wasp dev` from now on. If you have scripts, READMEs, or AI ag
 
 `wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
 
-### 4. Depend on `@wasp/wasp` instead of `@wasp.sh/spec` {#depend-on-wasp}
+### 4. Update your `package.json` {#depend-on-wasp}
 
-Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency. Also add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands):
+Make these changes:
+
+- Remove Wasp's two entries from `workspaces`. If it has no other entries, remove the field.
+- Replace the `@wasp.sh/spec` devDependency with the `@wasp/wasp` dependency.
+- Add the `"wasp": "file:.wasp/out/sdk/wasp"` dependency.
+- Update:
+  - Prisma packages to 6.19.3
+  - React Router to 8.5.3
+  - Vite to 8.4
+  - `@types/node` to 26
+- Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```json title="package.json"
     {
+      // highlight-start
+      "workspaces": [
+        ".wasp/out/*",
+        ".wasp/out/sdk/wasp"
+      ],
+      // highlight-end
+      "dependencies": {
+        // highlight-start
+        "@prisma/client": "5.19.1", // if already present
+        "react-router": "^8.0.1"
+        // highlight-end
+      },
       "devDependencies": {
-        // highlight-next-line
-        "@wasp.sh/spec": "file:.wasp/spec"
+        // highlight-start
+        "@types/node": "^24.0.0",
+        "@wasp.sh/spec": "file:.wasp/spec",
+        "prisma": "5.19.1",
+        "vite": "^8.1.0"
+        // highlight-end
       }
     }
     ```
@@ -150,22 +159,72 @@ Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency.
         "build": "wasp build",
         "preview": "wasp build start"
       },
-      "dependencies": {
-        "@wasp/wasp": "0.27.0"
-      }
       // highlight-end
+      "dependencies": {
+        // highlight-start
+        "@prisma/client": "6.19.3", // if already present
+        "@wasp/wasp": "0.27.0",
+        "react-router": "^8.5.3",
+        "wasp": "file:.wasp/out/sdk/wasp"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-start
+        "@types/node": "^26.0.0",
+        "prisma": "6.19.3",
+        "vite": "^8.4.0"
+        // highlight-end
+      }
     }
     ```
   </TabItem>
 </Tabs>
 
-Don't run `npm install` yet. `@wasp/wasp` requires Prisma 6, so npm fails with a dependency conflict while `package.json` still lists Prisma 5. You'll install the dependencies in [step 11](#reinstall-dependencies).
+Prisma 6 has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
 
-### 5. Move your overrides of Wasp's dependencies to npm `overrides`
+If your `package.json` lists any of these packages, update them too:
 
-**If your `package.json` has no `wasp.overriddenDeps` field, you can skip this step.**
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.6",
+        "socket.io": "^4.6.1",
+        "zod": "^4.3.6"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.9.6"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.7",
+        "socket.io": "^4.8.4",
+        "zod": "^4.6.7"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.69.3"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
 
-If `wasp.overriddenDeps` lists React, Vite, Express, or another package that comes with `@wasp/wasp`, override it with npm's `overrides` field instead. Wasp reports such `overriddenDeps` entries as errors.
+#### If you have `wasp.overriddenDeps`
+
+Wasp no longer needs the `wasp.overriddenDeps` field.
+Override a package with npm's `overrides` field instead, and remove `wasp.overriddenDeps`.
 
 The two fields take different versions. `wasp.overriddenDeps` lists the version Wasp requires, while `overrides` lists the version you want. So don't copy the value over. Set the override to the version from your `dependencies`, since npm fails with `EOVERRIDE` when the two don't match exactly:
 
@@ -208,7 +267,7 @@ The two fields take different versions. `wasp.overriddenDeps` lists the version 
 
 Read more in [Overriding Wasp's dependencies](./advanced/dependencies.md#overriding-wasps-dependencies-advanced).
 
-### 6. Check your `.npmrc`
+### 5. Check your `.npmrc`
 
 **If your project has no `.npmrc` file, you can skip this step.**
 
@@ -222,34 +281,16 @@ min-release-age=7
 min-release-age-exclude[]=@wasp/*
 ```
 
-### 7. Rename `@wasp.sh/spec` imports to `@wasp/spec`
+### 6. Update your `main.wasp.ts`
 
-Wasp now publishes the Wasp Spec as `@wasp/spec`, so update the imports in your `main.wasp.ts` and any other `*.wasp.ts` files:
+Wasp now publishes the Wasp Spec as `@wasp/spec`, so update the imports in your `main.wasp.ts` and any other `*.wasp.ts` files. `@wasp/wasp` in `package.json` now sets the Wasp version, so remove the `wasp` field too:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="main.wasp.ts"
     // highlight-next-line
     import { app, page, route } from "@wasp.sh/spec";
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="main.wasp.ts"
-    // highlight-next-line
-    import { app, page, route } from "@wasp/spec";
-    ```
-  </TabItem>
-</Tabs>
 
-If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
-
-### 8. Remove the Wasp version from `main.wasp.ts`
-
-`package.json` now sets the Wasp version, so remove the `wasp` field:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="main.wasp.ts"
     export default app({
       name: "myApp",
       // highlight-next-line
@@ -260,6 +301,9 @@ If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace i
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="main.wasp.ts"
+    // highlight-next-line
+    import { app, page, route } from "@wasp/spec";
+
     export default app({
       name: "myApp",
       // ...
@@ -268,7 +312,7 @@ If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace i
   </TabItem>
 </Tabs>
 
-### 9. Replace automatic CRUD with Operations {#replace-automatic-crud}
+### 7. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
 **If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
 
@@ -276,116 +320,11 @@ Wasp no longer supports automatic CRUD, so declare each CRUD operation you used 
 
 Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
 
-### 10. Upgrade to Prisma 6 and Vite 8.4
+### 8. Update your `AGENTS.md`
 
-Update the Prisma packages in your `package.json`:
+If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
 
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "@prisma/client": "5.19.1" // if already present
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "prisma": "5.19.1"
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "@prisma/client": "6.19.3" // if already present
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "prisma": "6.19.3"
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
-
-Wasp now also requires newer versions of some packages. Update these in your `package.json`:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "react-router": "^8.0.1"
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "vite": "^8.1.0"
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "react-router": "^8.5.3"
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "vite": "^8.4.0"
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-If your `package.json` lists any of these packages, update them too:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-start
-        "cookie-parser": "~1.4.6",
-        "socket.io": "^4.6.1",
-        "zod": "^4.3.6"
-        // highlight-end
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "rollup": "^4.9.6"
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-start
-        "cookie-parser": "~1.4.7",
-        "socket.io": "^4.8.4",
-        "zod": "^4.6.7"
-        // highlight-end
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "rollup": "^4.69.3"
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-### 11. Reinstall your dependencies {#reinstall-dependencies}
+### 9. Reinstall your dependencies {#reinstall-dependencies}
 
 :::caution Back up your SQLite development database
 If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
@@ -398,9 +337,28 @@ rm -rf .wasp node_modules
 npm install
 ```
 
-Then run the migrations. Prisma 6 changed how it stores some things in the database, so <InlineWaspCommand command="wasp db migrate-dev" /> creates a new migration if your app needs one:
+### 10. Install the packages of the optional features you use {#optional-features-packages}
+
+Wasp used to install the packages that only some optional features need for you.
+Now you install them yourself. Run the command of each optional feature your app uses:
+
+<OptionalFeaturesPackages />
+
+You don't have to get the list right. If a package is missing, Wasp stops with an error that names the package and the command that installs it.
+
+### 11. Migrate your database
+
+Prisma 6 changed how it stores some things in the database, so <InlineWaspCommand command="wasp db migrate-dev" /> creates a new migration if your app needs one:
 
 <WaspCommand command="wasp db migrate-dev" />
+
+Then run `npm install` once more. Wasp has generated its code by now, so npm removes the old workspace entries from your `package-lock.json`:
+
+```sh
+npm install
+```
+
+Commit the `package-lock.json`.
 
 ### 12. Check relative paths in your server code
 
@@ -613,7 +571,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 ### 21. Update your Vitest setup
 
-The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
+The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The testing helpers (`renderInContext` and `mockServer`) moved from `wasp/client/test` to the `@wasp/test-utils` package, which you now install yourself.
 
 This step comes last because `wasp compile` type-checks your tests together with the rest of your code, so it only passes once the earlier steps are done.
 
@@ -701,9 +659,9 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 #### If you use `wasp test client`
 
-1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
+1. Install Vitest, the testing libraries your tests use, and Wasp's testing helpers. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
-   <PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom" />
+   <PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom @wasp/test-utils" />
 
    Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
@@ -723,10 +681,10 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      <TabItem value="after" label="After">
        ```ts title="vite.config.ts"
        // highlight-next-line
+       import { waspTestConfig } from "@wasp/test-utils/config";
+       // highlight-next-line
        import { defineConfig } from "vitest/config";
        import { wasp } from "wasp/client/vite";
-       // highlight-next-line
-       import { waspTestConfig } from "wasp/test";
 
        export default defineConfig({
          plugins: [wasp()],
@@ -826,7 +784,24 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-4. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`, or change it if it runs `wasp test client`:
+4. Import the testing helpers from `@wasp/test-utils` instead of `wasp/client/test`:
+
+   <Tabs sideBySide>
+     <TabItem value="before" label="Before">
+       ```ts title="src/TaskList.test.tsx"
+       // highlight-next-line
+       import { mockServer, renderInContext } from "wasp/client/test";
+       ```
+     </TabItem>
+     <TabItem value="after" label="After">
+       ```ts title="src/TaskList.test.tsx"
+       // highlight-next-line
+       import { mockServer, renderInContext } from "@wasp/test-utils";
+       ```
+     </TabItem>
+   </Tabs>
+
+5. Run your tests with Vitest instead of `wasp test client`. Add a `test` script to your `package.json`, or change it if it runs `wasp test client`:
 
    <Tabs sideBySide>
      <TabItem value="before" label="Before">

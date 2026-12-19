@@ -1,6 +1,6 @@
 module Wasp.Generator.SdkGenerator.Server.OAuthG
   ( genOAuth,
-    depsRequiredByOAuth,
+    socialAuthFeature,
   )
 where
 
@@ -9,10 +9,8 @@ import Data.Maybe (fromJust, isJust)
 import StrongPath (Dir', File', Path', Rel, Rel', parseRelFile, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
-import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
-import Wasp.AppSpec.Valid qualified as AS.Valid
-import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth
@@ -25,6 +23,7 @@ import Wasp.Generator.AuthProviders.OAuth
 import Wasp.Generator.AuthProviders.OAuth qualified as OAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
     genFileCopy,
@@ -100,14 +99,20 @@ genOAuthConfig provider =
 
     providerTsFile = fromJust $ parseRelFile $ fromProviderId provider.providerId ++ ".ts"
 
-depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
-depsRequiredByOAuth spec =
-  [Npm.Dependency.make ("arctic", "^1.2.1") | any AS.App.Auth.isExternalAuthEnabled maybeAuth]
-  where
-    maybeAuth = (AS.Valid.getApp spec).auth
-
 serverOAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverOAuthDirInSdkTemplatesDir = [reldir|server/auth/oauth|]
 
 genFileCopyInServerOAuth :: Path' Rel' File' -> Generator FileDraft
 genFileCopyInServerOAuth = genFileCopy . (serverOAuthDirInSdkTemplatesDir </>)
+
+socialAuthFeature :: OptionalFeature
+socialAuthFeature =
+  OptionalFeature
+    { description = "social auth",
+      isFeatureUsed = isSocialAuthUsed,
+      dependencies = ["arctic"],
+      devDependencies = []
+    }
+
+isSocialAuthUsed :: AppSpec -> Bool
+isSocialAuthUsed = maybe False AS.Auth.isExternalAuthEnabled . AS.App.auth . getApp

@@ -1,5 +1,6 @@
 module Wasp.Generator.SdkGenerator.Server.AuthG
   ( genServerAuth,
+    authFeature,
   )
 where
 
@@ -9,11 +10,12 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
-import Wasp.AppSpec.Valid (getApp)
+import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
 import Wasp.Generator.AuthProviders qualified as AuthProviders
 import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
+import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..))
 import Wasp.Generator.SdkGenerator.Auth.Common (getOnAuthSucceededRedirectToOrDefault)
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
@@ -156,3 +158,12 @@ serverAuthDirInSdkTemplatesDir = [reldir|server/auth|]
 genFileCopyInServerAuth :: Path' Rel' File' -> Generator FileDraft
 genFileCopyInServerAuth =
   genFileCopy . (serverAuthDirInSdkTemplatesDir </>)
+
+authFeature :: OptionalFeature
+authFeature =
+  OptionalFeature
+    { description = "auth",
+      isFeatureUsed = isAuthEnabled,
+      dependencies = ["lucia"],
+      devDependencies = []
+    }
