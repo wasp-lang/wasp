@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//MISE description="Bumps the Wasp version across waspc.cabal, libs, and example projects, then rebuilds the libs and the dev Wasp npm packages and busts each project's libs cache."
+//MISE description="Bumps the Wasp version across waspc.cabal, the libs and the Wasp npm packages, then rebuilds the libs and the dev Wasp npm packages and busts each example project's libs cache."
 //USAGE arg "<level>" { choices "major" "minor" "patch" }
 /// <reference types="node" />
 

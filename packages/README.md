@@ -15,7 +15,7 @@ The most important ones are:
 - `libs/`
   - The Wasp libs, internal npm packages installed into generated apps. See [`libs/README.md`](libs/README.md).
 
-Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
+All the packages here are part of the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
