@@ -1,5 +1,5 @@
 import * as fs from "fs";
-import { fileURLToPath } from "url";
+import { fileURLToPath, pathToFileURL } from "url";
 
 import { Command } from "commander";
 import cors from "cors";
@@ -9,7 +9,7 @@ import morgan from "morgan";
 import { Server } from "socket.io";
 
 function getUrlFromRelativePathToCwd(path: string) {
-  return new URL(path, `file://${process.cwd()}/`);
+  return pathToFileURL(path);
 }
 
 const program = new Command();
