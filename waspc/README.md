@@ -216,7 +216,7 @@ flowchart TB
         server["Server"]
         sdk["Client + server SDK"]
         db["Database"]
-        other["Deployment files,<br/>types + libraries"]
+        other["Deployment files<br/>+ types"]
         serverDrafts["FileDrafts"]
         sdkDrafts["FileDrafts"]
         dbDrafts["FileDrafts"]
@@ -230,7 +230,7 @@ flowchart TB
     end
 
     spec ==> generate
-    templates["Templates + bundled libraries"] -.-> generate
+    templates["Templates"] -.-> generate
     drafts(["Combined FileDrafts"])
     serverDrafts --> drafts
     sdkDrafts --> drafts

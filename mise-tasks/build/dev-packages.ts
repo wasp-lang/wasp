@@ -8,7 +8,7 @@
 //
 // The dev CLI copies the tarballs into the project's root dir, and they depend
 // on each other by their paths there, so a project only has to depend on the
-// `@wasp/wasp` tarball.
+// ones it uses directly (`@wasp/wasp`, and `@wasp/test-utils` if it has tests).
 //
 // The dev `@wasp/cli` runs the `wasp-cli` binary built in this repo. The one
 // in a tarball has its path written into it, and the one in the workspace

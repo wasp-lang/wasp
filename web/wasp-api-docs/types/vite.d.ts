@@ -4,7 +4,7 @@
  * @module
  */
 
-import type { WaspPluginOptions as LibWaspPluginOptions } from "@wasp/client/node/vite";
+import type { WaspPluginOptions as ClientWaspPluginOptions } from "@wasp/client/node/vite";
 
 /**
  * A Vite plugin, or a (possibly nested, possibly async) array of them.
@@ -37,7 +37,7 @@ export interface WaspPluginOptions {
    * plugin processes, the JSX runtime and import source, and the Fast Refresh
    * host.
    */
-  reactOptions?: LibWaspPluginOptions["reactOptions"];
+  reactOptions?: ClientWaspPluginOptions["reactOptions"];
 }
 
 /**
