@@ -37,8 +37,9 @@ waspBuildSnapshotTest =
     ]
 
 -- | Renames the generated vite.config.ts and wraps it with a config that adds
--- deterministic build options (no minification, no hashes, externalized deps),
--- so the snapshot output is stable and easy to diff.
+-- deterministic build options (no minification, no hashes, externalized deps,
+-- no pnpm store dirs in module paths), so the snapshot output is stable and
+-- easy to diff.
 wrapViteConfigForDeterministicBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 wrapViteConfigForDeterministicBuild = do
   waspProjectDir <- asks (.waspProjectDir)
