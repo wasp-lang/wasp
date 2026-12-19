@@ -75,22 +75,22 @@ const codeTabs = [
 import { MainPage } from "./src/MainPage" with { type: "ref" };
 import { getTasks } from "./src/tasks" with { type: "ref" };
 
-    export default app({
-      title: "ToDo App",
-      auth: {  // Full-stack auth out-of-the-box.
+export default app({
+  title: "ToDo App",
+  auth: {  // Full-stack auth out-of-the-box.
     userEntity: "User",
     methods: { google: {}, gitHub: {}, email: {} },
     onAuthFailedRedirectTo: "/login"
-      },
-      spec: [
+  },
+  spec: [
     route("RootRoute", "/", page(MainPage, {
       authRequired: true
     })),
     query(getTasks, {
       entities: ["Task"]  // Automatic cache invalidation.
     })
-      ]
-    });`,
+  ]
+});`,
   },
   {
     name: "MainPage.tsx",

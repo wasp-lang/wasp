@@ -25,7 +25,7 @@ Whoever submits the PR must understand the change well enough to explain it and 
   - `wasp/` — the package Wasp apps depend on, which brings all the other Wasp packages
   - `cli/` — the `wasp` executable wrapper
   - `spec/` — Wasp Spec
-  - `server/`, `client/` and `sdk/` — the packages each part of a Wasp app needs
+  - `server/`, `client/` and `sdk-core/` — the packages each part of a Wasp app needs
 - `web/` — Documentation website (Docusaurus), deployed to wasp.sh
 - `examples/` — Tutorial and example apps (kitchen-sink, waspello, etc.)
 - `scripts/` — Monorepo-level build/packaging scripts
