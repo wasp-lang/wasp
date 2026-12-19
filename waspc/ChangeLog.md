@@ -35,10 +35,10 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp dev` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
 - Wasp now explicitly rejects `compilerOptions.noCheck: true` in `tsconfig.src.json`, since it would let type errors in your code through. This was already our supported setup. ([#5609](https://github.com/wasp-lang/wasp/pull/5609))
+- Wasp now fails loudly when it detects Yarn, which it doesn't support. ([#5623](https://github.com/wasp-lang/wasp/pull/5623), [#5408](https://github.com/wasp-lang/wasp/pull/5408))
 - Wasp now requires React Router `^8.5.3` (previously `^8.0.1`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
-- Wasp now fails loudly when it detects Yarn, which it doesn't support. ([#5623](https://github.com/wasp-lang/wasp/pull/5623), [#5408](https://github.com/wasp-lang/wasp/pull/5408))
 
 ### 🎉 New Features
 

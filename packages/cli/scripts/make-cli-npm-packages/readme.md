@@ -15,7 +15,7 @@ The CLI package uses npm's `optionalDependencies` to install the correct platfor
 
 ### CLI package
 
-- Contains a CLI wrapper (`packages/cli/src/bin.ts`) that detects the current platform, and through a `data.json` file (injected at package generation time), finds and imports it.
+- Contains a CLI wrapper (`packages/cli/src/load-sub-package.ts`) that detects the current platform, and through a `data.json` file (injected at package generation time), finds and imports it.
 - Executes the native binary with proper environment variables for the data directory
 - Declares all sub-packages as optional dependencies (so all the other non-matching platforms doesn't cause installation failure)
 

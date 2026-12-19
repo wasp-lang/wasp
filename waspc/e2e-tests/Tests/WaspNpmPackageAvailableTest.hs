@@ -113,8 +113,9 @@ waspNpmPackageAvailableTest =
         ),
       TestCase
         "build-start-fails-with-install-hint-when-wasp-npm-package-missing"
-        -- `wasp build start` checks that `.wasp/build` exists before it requires
-        -- `@wasp/wasp`, so we build first and remove node_modules afterwards.
+        -- `wasp build start` checks that `.wasp/out` holds a production build
+        -- before it requires `@wasp/wasp`, so we build first and remove
+        -- node_modules afterwards.
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir

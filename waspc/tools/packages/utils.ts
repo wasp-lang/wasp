@@ -6,7 +6,7 @@ const WASP_NPM_SCOPE = "@wasp/";
 type WaspPackageName = `${typeof WASP_NPM_SCOPE}${string}`;
 
 // `@wasp/wasp`, the package Wasp projects depend on.
-export const WASP_MAIN_PACKAGE_NAME: WaspPackageName = `${WASP_NPM_SCOPE}wasp`;
+const WASP_MAIN_PACKAGE_NAME: WaspPackageName = `${WASP_NPM_SCOPE}wasp`;
 
 const waspMainPackageJson = getPackageJson(
   getPackageDirPath(WASP_MAIN_PACKAGE_NAME),

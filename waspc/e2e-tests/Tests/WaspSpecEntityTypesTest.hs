@@ -85,7 +85,7 @@ waspSpecEntityTypesTest =
       |]
 
     -- NOTE: We use `ref(...)` so that `tsc` does not have to resolve any
-    -- external imports besides the `@wasp/spec` package.
+    -- external imports besides `wasp/spec`.
     mainWaspTs :: T.Text -> T.Text
     mainWaspTs entityName =
       [trimming|

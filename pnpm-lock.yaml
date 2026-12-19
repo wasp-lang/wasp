@@ -1663,9 +1663,6 @@ importers:
       '@types/react':
         specifier: ^19.2.7
         version: 19.3.0
-      '@wasp/auth':
-        specifier: workspace:*
-        version: link:../../packages/auth
       '@wasp/client':
         specifier: workspace:*
         version: link:../../packages/client
