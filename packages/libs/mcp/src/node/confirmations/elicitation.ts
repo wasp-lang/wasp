@@ -15,8 +15,8 @@ import { MINUTE_MS, SECOND_MS } from "../time";
 import {
   createPendingEnvelope,
   createSettledEnvelope,
-  isSettledState,
   getPendingActionState,
+  isSettledState,
   type ConfirmationEnvelope,
   type ConfirmationError,
 } from "./state";

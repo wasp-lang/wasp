@@ -26,8 +26,8 @@ import { describeAction, executeApprovedAction } from "./execution";
 import {
   createPendingEnvelope,
   createSettledEnvelope,
-  isSettledState,
   getPendingActionState,
+  isSettledState,
   summarizePendingAction,
   type ConfirmationEnvelope,
   type ConfirmationError,
