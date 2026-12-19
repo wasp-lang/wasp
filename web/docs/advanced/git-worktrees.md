@@ -1,6 +1,6 @@
 ---
 title: "Git worktree setup: parallel coding agents in Wasp"
-description: "Set up Git worktrees of a Wasp app for parallel coding agents: run npm install, copy env files and migrate. Each gets free ports and its own dev database."
+description: "Set up Git worktrees of a Wasp app for parallel coding agents: install dependencies, copy env files and migrate. Each gets free ports and its own dev database."
 sidebar_label: Worktrees
 ---
 
