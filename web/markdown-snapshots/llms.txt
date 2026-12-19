@@ -5,7 +5,7 @@
 > letting you build production-ready apps faster with less boilerplate.
 
 ## Documentation Maps by Version
-*IMPORTANT:* You should run `wasp version` to get the installed Wasp CLI version before choosing the correct link.
+*IMPORTANT:* Check the version of the `@wasp/wasp` dependency in the project's `package.json` before choosing the correct link. Projects older than Wasp 0.27 don't have it, so check the `wasp.version` field in their Wasp file.
 - [Next (latest)](https://wasp.sh/llms-current.txt)
 - [0.26](https://wasp.sh/llms-0.26.txt)
 - [0.25](https://wasp.sh/llms-0.25.txt)
