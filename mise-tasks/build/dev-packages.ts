@@ -9,7 +9,8 @@
 // The unreleased Wasp isn't on npm, so the repo's Wasp apps depend on tarballs
 // of it instead (see `Wasp.Cli.DevWaspNpmPackages`). The tarballs get copied
 // into a project's root dir, and they depend on each other by their paths
-// there, so a project only has to depend on the `@wasp/wasp` tarball.
+// there, so a project only has to depend on the ones it uses directly
+// (`@wasp/wasp`, and `@wasp/test-utils` if it has tests).
 //
 // The dev `@wasp/cli` runs the `wasp-cli` binary built in this repo, whose
 // path is written into its tarball.

@@ -24,7 +24,7 @@ Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com
 
 Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
 
-The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp will warn you if any of the packages are missing, with a command you can run to install them.
+The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp stops with an error if any of the packages are missing, and names the command you can run to install them.
 
 ### New npm organization
 
