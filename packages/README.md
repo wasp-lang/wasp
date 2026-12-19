@@ -13,7 +13,7 @@ The most important ones are:
 - `@wasp/spec`
   - The package that exports the Wasp Spec, which users import in `*.wasp.ts` files.
 
-Together with `waspc/tools`, these form the repo's pnpm workspace (`pnpm-workspace.yaml`).
+All the packages here are part of the repo's pnpm workspace (`pnpm-workspace.yaml`).
 
 ## Build outputs
 
