@@ -262,7 +262,7 @@ Let's create and run our first Wasp app in 2 short steps:
    ```
 
    :::info
-   Wasp requires Node.js and npm, which are usually installed together: [check below](#requirements) for more details.
+   Wasp requires Node.js and a package manager (npm, which comes with Node.js, pnpm, or Bun): [check below](#requirements) for more details.
    :::
 
 2. **Then, run the app:**
@@ -364,7 +364,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 #### Requirements
 
-You must have Node.js (and NPM) installed on your machine and available in `PATH`.
+You must have Node.js and a package manager (npm, pnpm, or Bun) installed on your machine and available in `PATH`.
 
 A version of Node.js must be >= 26.13.1.
 
@@ -701,7 +701,7 @@ Check out the [Wasp Agent Plugins repository](https://github.com/wasp-lang/wasp-
 ## Tutorial / 1. Creating a new project
 
 :::info
-You'll need Node.js and npm to follow this tutorial. Check the [Quick start](https://wasp.sh/docs/quick-start) guide for the requirements.
+You'll need Node.js and a package manager (npm, pnpm, or Bun) to follow this tutorial. Check the [Quick start](https://wasp.sh/docs/quick-start) guide for the requirements.
 :::
 
 In this section, we'll guide you through the process of creating a simple Todo app with Wasp. In the process, we'll take you through the most important and useful features of Wasp.
@@ -2228,6 +2228,8 @@ export default app({
   },
 });
 ```
+
+The SMTP provider needs [its package](https://wasp.sh/docs/features/email#smtp) installed, also when only production uses it.
 
 ### Reference
 
@@ -11723,7 +11725,7 @@ If none of them say anything, Wasp uses npm. If they name a package manager that
 
 Wasp uses your package manager in the commands it tells you to run and in the Dockerfile it generates. Wasp only installs packages when it creates a new project, so you run the install command after you change `package.json` or pull your teammates' changes.
 
-When you build your app, `npm run build` copies the lockfile and the settings files of your package manager into the build. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
+When you build your app, `npm run build` copies your lockfile into the build, and with pnpm also the settings from your `pnpm-workspace.yaml`. The Dockerfile that Wasp generates installs pnpm or Bun with npm, in the version from the `packageManager` field of your `package.json` if you set one.
 
 To move an existing project to another package manager:
 
@@ -14001,7 +14003,7 @@ pnpm and Bun run the same scripts with `pnpm run` and `bun run`, and pass the ar
 :::
 
 :::caution[Don't run npx wasp]
-The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use `npm run wasp --` instead.
+The `wasp` package on npm is not Wasp. In a project with installed dependencies, `npx wasp` happens to run the project's Wasp, but in a fresh clone npx downloads that unrelated package instead. Use the project's `wasp` script instead (`npm run wasp --`, `pnpm run wasp` or `bun run wasp`).
 :::
 
 #### Global CLI
@@ -14157,7 +14159,7 @@ Check the README.md for additional guidance!
 #### Project Commands
 
 - `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](https://wasp.sh/docs/features/data/databases#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
-- `wasp clean` removes all generated code and other cached artifacts, including the `node_modules` directory, so run `npm install` afterwards. If using SQLite, it also deletes the SQLite database. Think of this as the Wasp version of the classic "turn it off and on again" solution.
+- `wasp clean` removes all generated code and other cached artifacts, including the `node_modules` directory, so install the dependencies again afterwards. If using SQLite, it also deletes the SQLite database. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
@@ -15357,7 +15359,7 @@ Please note that you should do this for **every deployment**, not just the first
 }
 ```
 
-Then you can run `npm run deploy` to deploy your app.
+Then you can run the `deploy` script (e.g. `npm run deploy`) to deploy your app.
 
 ### Fly.io Regions
 
@@ -16648,7 +16650,7 @@ Please note that you should do this for **every deployment**, not just the first
 }
 ```
 
-Then you can run `npm run deploy` to deploy your app.
+Then you can run the `deploy` script (e.g. `npm run deploy`) to deploy your app.
 
 
 ## Deployment / Methods / Wasp Deploy / Continuous deployment
@@ -16960,7 +16962,7 @@ One possible self-hosting setup
 2. Get your **app's source code**.
    - We recommend using Git to clone your app's repository and then pulling the latest changes when you want to deploy a new version. You can use any other method to get your app's code on the server.
 
-3. Install dependencies with **`npm ci`** and build your app with **`npm run build`**.
+3. Install dependencies with **`npm ci`** and build your app with **`npm run build`**. With pnpm or Bun, use their commands instead, e.g. `pnpm install --frozen-lockfile` and `pnpm run build`.
 
 4. Build and run the **server app**.
 
@@ -17218,7 +17220,7 @@ Each of these pieces is production-ready on its own, and Wasp just makes it easy
 
 Your project now depends on Wasp through the `@wasp/wasp` npm package, which brings the Wasp CLI and the Wasp Spec.
 
-The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
+The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. Your package manager installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use your package manager's commands instead (e.g. `npm install` and `npm ls`).
 
 The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
 
@@ -17230,7 +17232,7 @@ Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com
 
 Wasp projects no longer depend on npm workspaces, which also means that Wasp no longer needs to run `npm install` when it compiles your project.
 
-The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp will warn you if any of the packages are missing, with a command you can run to install them.
+The side effect is that now you need to list the dependencies of the optional Wasp features you are using in your own `package.json` (e.g. `pg-boss` if you are using Wasp jobs). Wasp stops with an error if any of the packages are missing, and names the command you can run to install them.
 
 #### `wasp/*` imports without a dependency
 
@@ -17511,7 +17513,7 @@ export default app({
 
 Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](https://wasp.sh/docs/features/data/operations/queries) or [Action](https://wasp.sh/docs/features/data/operations/actions). Follow the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud) to migrate away from it.
 
-Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
+Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"wasp/spec"' has no exported member 'crud'`.
 
 #### 8. Update your `AGENTS.md`
 
@@ -17938,7 +17940,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    bun add --dev vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom @wasp/test-utils
    ```
 
-   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
+   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make your package manager upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
 2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
 
@@ -23499,41 +23501,41 @@ We can now deploy the client with:
 **npm**
 
 ```shell
-npx netlify-cli deploy --filter wasp --no-build
+npx netlify-cli deploy --no-build
 ```
 
 **pnpm**
 
 ```shell
-pnpm dlx netlify-cli deploy --filter wasp --no-build
+pnpm dlx netlify-cli deploy --no-build
 ```
 
 **Bun**
 
 ```shell
-bunx netlify-cli deploy --filter wasp --no-build
+bunx netlify-cli deploy --no-build
 ```
 
-Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed, etc. Netlify CLI detects Wasp's generated server and SDK packages as workspaces, so `--filter wasp` makes that selection explicit. The `build.publish` setting still determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
+Carefully follow the instructions: decide if you want to create a new app or use an existing one, pick the team under which your app will be deployed, etc. The `build.publish` setting determines which files Netlify uploads. The `--no-build` flag is used because you already built the client with the right environment variables.
 
 The final step is to run:
 
 **npm**
 
 ```shell
-npx netlify-cli deploy --prod --filter wasp --no-build
+npx netlify-cli deploy --prod --no-build
 ```
 
 **pnpm**
 
 ```shell
-pnpm dlx netlify-cli deploy --prod --filter wasp --no-build
+pnpm dlx netlify-cli deploy --prod --no-build
 ```
 
 **Bun**
 
 ```shell
-bunx netlify-cli deploy --prod --filter wasp --no-build
+bunx netlify-cli deploy --prod --no-build
 ```
 
 That is it! Your client should be live at `https://<app-name>.netlify.app`.
@@ -23583,7 +23585,7 @@ jobs:
 
       - name: Deploy to Netlify
         run: |
-          npx netlify-cli deploy --prod --auth=$NETLIFY_AUTH_TOKEN --site=$NETLIFY_SITE_ID --filter wasp --no-build
+          npx netlify-cli deploy --prod --auth=$NETLIFY_AUTH_TOKEN --site=$NETLIFY_SITE_ID --no-build
 
     env:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -26498,6 +26500,26 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 
 #### 1. Configure WebSocket in main.wasp.ts
 
+WebSockets need the Socket.IO packages in your project:
+
+**npm**
+
+```shell
+npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
+
+**pnpm**
+
+```shell
+pnpm add socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
+
+**Bun**
+
+```shell
+bun add socket.io@4 socket.io-client@4 @socket.io/component-emitter@4
+```
+
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
 ```ts title="main.wasp.ts"
@@ -27053,7 +27075,7 @@ Since Wasp 0.27, the npm Wasp CLI (`@wasp/cli`) and the installer don't check fo
 type -a wasp
 ```
 
-A `wasp` in `~/.local/bin` is the installer's. [Migrate off the legacy installer](#migrate) to remove it. Inside a project, `npm run wasp` always runs the project's own Wasp.
+A `wasp` in `~/.local/bin` is the installer's. [Migrate off the legacy installer](#migrate) to remove it. Inside a project, the project's `wasp` script (e.g. `npm run wasp`) always runs the project's own Wasp.
 
 ### Troubleshooting
 
