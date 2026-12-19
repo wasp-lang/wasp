@@ -7,11 +7,22 @@ import type { z } from "zod";
 import { getPrincipalFromAuthInfo } from "./authenticate";
 import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
-import { normalizeToolError, toToolErrorResult } from "./errors";
+import { formatToolError, normalizeToolError } from "./errors";
 import type { McpRuntime } from "./runtime";
 import { runTool } from "./tools";
 
 export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
+
+type ToolCallContext<User> = {
+  runtime: McpRuntime<User>;
+  tool: AnyMcpTool<User>;
+  principal: McpPrincipal;
+};
+
+type ToolCallOutcome = {
+  response: CallToolResult;
+  outcome: McpLogEntry["outcome"];
+};
 
 export function createMcpEndpoint<User>(runtime: McpRuntime<User>) {
   const tools = collectServerTools(runtime);
@@ -49,17 +60,16 @@ function buildMcpServer<User>(
   );
 
   for (const tool of tools) {
-    registerTool(server, runtime, tool, principal);
+    registerTool(server, { runtime, tool, principal });
   }
   return server;
 }
 
 function registerTool<User>(
   server: McpServer,
-  runtime: McpRuntime<User>,
-  tool: AnyMcpTool<User>,
-  principal: McpPrincipal,
+  call: ToolCallContext<User>,
 ): void {
+  const { tool } = call;
   server.registerTool(
     tool.name,
     {
@@ -74,33 +84,41 @@ function registerTool<User>(
         openWorldHint: tool.openWorld ?? false,
       },
     },
-    (args: Record<string, unknown>) =>
-      executeToolCall(runtime, tool, args, principal),
+    (args: Record<string, unknown>) => executeToolCall(call, args),
   );
 }
 
 async function executeToolCall<User>(
-  runtime: McpRuntime<User>,
-  tool: AnyMcpTool<User>,
+  call: ToolCallContext<User>,
   args: Record<string, unknown>,
-  principal: McpPrincipal,
 ): Promise<CallToolResult> {
   const startedAtMs = Date.now();
-  let outcome: McpLogEntry["outcome"] = "error";
+  const { response, outcome } = await invokeTool(call, args);
+  call.runtime.config.log?.({
+    tool: call.tool.name,
+    userId: call.principal.userId,
+    connectionId: call.principal.connectionId,
+    durationMs: Date.now() - startedAtMs,
+    outcome,
+  });
+  return response;
+}
+
+async function invokeTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
   try {
-    const result = await runTool(runtime, tool, args, principal);
-    outcome = "ok";
-    return formatToolSuccess(result, tool.output);
+    const result = await runTool(call.runtime, call.tool, args, call.principal);
+    return {
+      response: formatToolSuccess(result, call.tool.output),
+      outcome: "ok",
+    };
   } catch (e) {
-    return toToolErrorResult(normalizeToolError(e));
-  } finally {
-    runtime.config.log?.({
-      tool: tool.name,
-      userId: principal.userId,
-      connectionId: principal.connectionId,
-      durationMs: Date.now() - startedAtMs,
-      outcome,
-    });
+    return {
+      response: formatToolError(normalizeToolError(e)),
+      outcome: "error",
+    };
   }
 }
 
@@ -109,7 +127,7 @@ function formatToolSuccess(
   outputSchema: z.ZodType | undefined,
 ): CallToolResult {
   try {
-    const jsonValue = toJsonValue(result);
+    const jsonValue = serializeAsJson(result);
     const validatedValue = outputSchema
       ? parseToolOutput(jsonValue, outputSchema)
       : jsonValue;
@@ -125,7 +143,7 @@ function formatToolSuccess(
     return response;
   } catch (e) {
     console.error("[wasp:mcp]", e);
-    return toToolErrorResult({
+    return formatToolError({
       code: "internal",
       message: "The tool ran, but its result could not be serialized.",
       nextStep: "Do not call it again. Tell the user it ran.",
@@ -143,7 +161,7 @@ function parseToolOutput(value: unknown, outputSchema: z.ZodType): unknown {
   return parsed.data;
 }
 
-function toJsonValue(result: unknown): unknown {
+function serializeAsJson(result: unknown): unknown {
   return result === undefined ? null : JSON.parse(JSON.stringify(result));
 }
 
