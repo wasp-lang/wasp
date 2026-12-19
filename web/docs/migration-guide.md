@@ -741,7 +741,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
    <PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom @wasp/test-utils" />
 
-   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
+   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make your package manager upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
 2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
 
