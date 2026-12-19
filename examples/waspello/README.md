@@ -49,7 +49,7 @@ After that, skip the install above and run the other commands with `pnpm run`, w
 Waspello uses Playwright for e2e tests. Run them with:
 
 ```sh
-npm run test:e2e
+pnpm run test:e2e
 ```
 
 The e2e suite lives in `e2e-tests/` and is also what CI runs on every PR.

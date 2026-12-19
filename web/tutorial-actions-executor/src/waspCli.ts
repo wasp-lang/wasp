@@ -33,7 +33,8 @@ export async function waspNew({
   appName: AppName;
   outputDir: OutputDir;
 }): Promise<void> {
+  // The tutorial app is an npm project, whatever package manager runs this.
   await $({
     cwd: outputDir,
-  })`${waspCliCommand} new ${appName} -t minimal`;
+  })`${waspCliCommand} new ${appName} -t minimal --package-manager npm`;
 }

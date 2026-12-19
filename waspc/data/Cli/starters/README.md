@@ -9,7 +9,7 @@ When you create a new project using `wasp new`, Wasp creates the project in 4 st
 1. **Copy skeleton files**: Wasp copies the [`skeleton`](./skeleton) files into the project directory
 2. **Copy starter template files**: Wasp copies the chosen starter template files (e.g., `basic`) into the project directory
 3. **Replace placeholders**: Wasp replaces template placeholders in the project files (e.g., app name)
-4. **Set up the package manager**: The starters are written for npm. For pnpm and Bun, Wasp turns the npm settings (`.npmrc`, `allowScripts`) and the npm commands in `README.md` and `AGENTS.md` into the ones of the project's package manager
+4. **Set up the package manager**: The starters are written for npm. For pnpm, Wasp moves the npm settings (`.npmrc`, `allowScripts`) into `pnpm-workspace.yaml`. For Bun, it removes them. For both, it turns the npm commands in `README.md` and `AGENTS.md` into the ones of the project's package manager
 
 Due to this behavior, all files shared by all starters are placed in the [`skeleton`](./skeleton) directory.
 
