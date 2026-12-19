@@ -1,7 +1,7 @@
 ---
 title: "Quick start: install Wasp and create your first app"
 sidebar_label: Quick start
-description: Create a Wasp app with `npx @wasp/cli new` and run it with `npm run dev`. Then add the Wasp agent plugin to Claude Code or another coding agent.
+description: Create a Wasp app with `npx @wasp/cli@latest new` and run it with `npm run dev`. Then add the Wasp agent plugin to Claude Code or another coding agent.
 slug: /quick-start
 ---
 
