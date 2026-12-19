@@ -7,7 +7,7 @@ CREATE TABLE "McpPendingAction" (
     "connectionId" TEXT NOT NULL,
     "toolName" TEXT NOT NULL,
     "args" TEXT NOT NULL,
-    "argsKey" TEXT NOT NULL,
+    "argsHash" TEXT NOT NULL,
     "summary" TEXT NOT NULL,
     "outcome" TEXT,
     "expiresAt" TIMESTAMP(3) NOT NULL,
@@ -20,7 +20,7 @@ CREATE TABLE "McpPendingAction" (
 );
 
 -- CreateIndex
-CREATE INDEX "McpPendingAction_connectionId_toolName_argsKey_idx" ON "McpPendingAction"("connectionId", "toolName", "argsKey");
+CREATE INDEX "McpPendingAction_connectionId_toolName_argsHash_idx" ON "McpPendingAction"("connectionId", "toolName", "argsHash");
 
 -- AddForeignKey
 ALTER TABLE "McpPendingAction" ADD CONSTRAINT "McpPendingAction_connectionId_fkey" FOREIGN KEY ("connectionId") REFERENCES "McpConnection"("id") ON DELETE CASCADE ON UPDATE CASCADE;

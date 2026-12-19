@@ -18,7 +18,7 @@
             "dir",
             "db/migrations/"
         ],
-        "ada2fa1328832f5c6dce2d42b1fe97180b82135e74cd9467fb3a2199eb861ae2"
+        "bf7f0ade2443007321d3f5385fcb54e110789f4a5c5faffcefcdc8aa2fc130c1"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "7633986bf2f393147dc4f5b41a54907f34b5eee098168da6919e8e3475841f12"
+        "8a06d060c5c5dbb41094037ff495106f8dfbe438b6e131489d3d0caa90479955"
     ],
     [
         [
@@ -1481,7 +1481,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "f697704a5ca151733e2bbd2d804397920484c53b9f0e2ff6962a1cf1c4fe8bdb"
+        "ba2f1ea4a96db3716d0e47328a45afed94a96fe4762cf8c300347d8b24b6e57b"
     ],
     [
         [
@@ -1495,7 +1495,7 @@
             "file",
             "server/src/mcp/store.ts"
         ],
-        "cc05391087858ce0440429ae876e1f58dca4a309e3f2c65754a2c357e965002d"
+        "e9529f4d56f552a34d9a077baed4d0d0737d3e4a8ec00eff423cf8937099f063"
     ],
     [
         [
