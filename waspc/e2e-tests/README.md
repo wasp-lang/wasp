@@ -78,7 +78,7 @@ While the exact files within a snapshot aren't strictly defined, they usually ha
 
 ```
 # Where:
-#   `<name>`          = the snapshot test's name.
+#   `<name>`          = the snapshot's name: the snapshot test's name, plus `-<package-manager>` for the small snapshots of the other package managers.
 #   `<snapshot-type>` = `current` or `golden`.
 
 e2e-tests/

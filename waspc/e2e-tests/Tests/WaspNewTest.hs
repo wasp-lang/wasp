@@ -80,7 +80,7 @@ waspNewTest =
         -- We can't really test the `saas` template in `waspc` e2e tests.
         --   TestCase
         --   "create-saas"
-        --   (sequence [waspCliNew "wasp-app" SaaS]),
+        --   (sequence [createTestWaspProject SaaS]),
         -- TestCase
         --   "create-saas-interactive"
         --   (sequence [waspCliNewWithPipedAnswersFails "wasp-app" SaaS])

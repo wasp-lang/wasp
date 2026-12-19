@@ -34,8 +34,7 @@ ghcup = "0.2.6.2"
 jq = "latest"
 railway = "5.64.2"
 
-# Wasp works with Bun as a package manager, and we test that it does. Wasp
-# needs at least this version.
+# Wasp works with Bun as a package manager, and we test that it does.
 bun = "1.4.5"
 
 "github:tfausak/cabal-gild" = "latest"
