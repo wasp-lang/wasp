@@ -23,6 +23,10 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 
 ### 1. Configure WebSocket in main.wasp.ts
 
+WebSockets need the Socket.IO packages in your project:
+
+<PackageManagerCommand npm="npm install socket.io@4 socket.io-client@4 @socket.io/component-emitter@4" />
+
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
 ```ts title="main.wasp.ts"
