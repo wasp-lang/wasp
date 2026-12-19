@@ -4,6 +4,7 @@ module Wasp.Node.PackageManager.Command
     makeInstallCommand,
     makeLockedInstallCommand,
     makeAddPackagesCommand,
+    makeAddExactPackagesCommand,
     makeRunScriptCommand,
     showPackageManagerCommand,
   )
@@ -11,6 +12,7 @@ where
 
 import Wasp.Node.PackageManager.PackageManager
   ( PackageManager (..),
+    bunPackageManager,
     npmPackageManager,
     pnpmPackageManager,
     yarnBerryPackageManager,
@@ -44,17 +46,28 @@ data DependencyType = RuntimeDependency | DevelopmentDependency
 -- | E.g.: @npm install --save-dev name\@version@, @bun add --dev name\@version@...
 makeAddPackagesCommand :: PackageManager -> DependencyType -> [String] -> PackageManagerCommand
 makeAddPackagesCommand packageManager dependencyType packageSpecifiers =
-  makeCommand packageManager $ [subcommand] ++ developmentFlag ++ packageSpecifiers
+  makeCommand packageManager $ [getAddSubcommand packageManager] ++ developmentFlag ++ packageSpecifiers
   where
-    subcommand
-      | packageManager == npmPackageManager = "install"
-      | otherwise = "add"
-
     developmentFlag = case dependencyType of
       RuntimeDependency -> []
       DevelopmentDependency
         | packageManager `elem` [npmPackageManager, pnpmPackageManager] -> ["--save-dev"]
         | otherwise -> ["--dev"]
+
+-- | Like 'makeAddPackagesCommand' for runtime dependencies, but the
+-- package.json gets the exact versions instead of ranges.
+makeAddExactPackagesCommand :: PackageManager -> [String] -> PackageManagerCommand
+makeAddExactPackagesCommand packageManager packageSpecifiers =
+  makeCommand packageManager $ [getAddSubcommand packageManager, exactFlag] ++ packageSpecifiers
+  where
+    exactFlag
+      | packageManager == bunPackageManager = "--exact"
+      | otherwise = "--save-exact"
+
+getAddSubcommand :: PackageManager -> String
+getAddSubcommand packageManager
+  | packageManager == npmPackageManager = "install"
+  | otherwise = "add"
 
 -- | The command that runs a @package.json@ script.
 --

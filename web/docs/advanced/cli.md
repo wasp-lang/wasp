@@ -9,15 +9,15 @@ This guide provides an overview of the Wasp CLI commands, arguments, and options
 
 ## Running Wasp commands
 
-Once you've [set up Wasp](../getting-started/quick-start.md), you can run Wasp commands through your project's [npm scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
+Once you've [set up Wasp](../getting-started/quick-start.md), you can run Wasp commands through your project's [`package.json` scripts](#npm-scripts), or through the [global Wasp CLI](#global-cli). The docs show each Wasp command both ways. Pick a tab once, and the docs remember your choice:
 
 <WaspCommand command="wasp db migrate-dev --name init" />
 
-### npm scripts {#npm-scripts}
+### Package manager scripts {#npm-scripts}
 
 Each Wasp project has `@wasp/wasp` as a dependency, which brings the Wasp CLI.
 
-Each project also comes with npm scripts to run its Wasp CLI:
+Each project also comes with `package.json` scripts to run its Wasp CLI. With npm:
 
 | Script | Runs |
 | --- | --- |
@@ -30,6 +30,10 @@ Each project also comes with npm scripts to run its Wasp CLI:
 npm reads the arguments after the script name as its own. Use `--` to pass the rest to Wasp:
 
 `npm run wasp -- db migrate-dev --name init`
+
+pnpm and Bun run the same scripts with `pnpm run` and `bun run`, and pass the arguments on without the `--`:
+
+`pnpm run wasp db migrate-dev --name init`
 :::
 
 :::caution Don't run `npx wasp`
@@ -42,13 +46,15 @@ The `wasp` package on npm is not Wasp. In a project with installed dependencies,
 
 The global Wasp CLI is optional. Install it if you prefer typing `wasp <command>` directly, from any directory:
 
-<PackageManagerCommand npm="npm i -g @wasp/cli@latest" />
+```sh
+npm i -g @wasp/cli@latest
+```
 
 Inside a project, the global CLI hands each command over to the project's own Wasp, so it always runs the `@wasp/wasp` version from your `package.json`.
 
 Outside of a project, there's no project Wasp to hand the command over to, so the global CLI runs it with its own version. For example, `wasp new` creates projects on the global CLI's version. Update the global CLI at any time to run these commands with the latest Wasp.
 
-To run a command outside of a project without installing the global CLI, run it through npx with the latest version, e.g. creating a new project:
+To run a command outside of a project without installing the global CLI, run the latest version with your package manager, e.g. creating a new project:
 
 <PackageManagerCommand npm="npx @wasp/cli@latest new" />
 
@@ -74,6 +80,8 @@ COMMANDS
            Available starter templates are: basic, minimal, saas.
         --no-install
            Skips installing the project's dependencies.
+        --package-manager <name>
+           Package manager of the new project: npm, pnpm, bun. Defaults to the one that ran Wasp.
 
     help                  Prints this help message.
     version               Prints current version of CLI.
@@ -166,7 +174,9 @@ To run your new app, do:
 Check the README.md for additional guidance!
 ```
 
-`wasp new` automatically runs `npm install` for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
+- `wasp new` sets the project up for the package manager that ran it, e.g. pnpm for `pnpm dlx @wasp/cli@latest new MyFirstProject`, and for npm otherwise. To choose another one, pass `--package-manager` with `npm`, `pnpm`, or `bun`, e.g. `wasp new MyFirstProject --package-manager pnpm`. Read more in [Package managers](./dependencies.md#package-managers).
+
+- `wasp new` automatically installs the project's dependencies for you, which also installs Wasp itself through the `@wasp/wasp` package. Pass `--no-install` to skip it.
 
 ### Project Commands
 

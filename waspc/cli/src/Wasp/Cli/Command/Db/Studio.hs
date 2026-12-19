@@ -39,7 +39,7 @@ studioArgsParser =
 studio :: (StudioArgs, DevDbOptions) -> Command ()
 studio (args, devDbOptions) = makeDbCommand devDbOptions [PrismaCliReady] $ \_appSpec projectRunConfig -> do
   InWaspProject waspProjectDir <- require
-  ValidNodeAndProjectPackageManager <- require
+  ValidNodeAndProjectPackageManager _ <- require
   let genProjectDir = waspProjectDir </> generatedAppDirInWaspProjectDir
 
   studioPort <-

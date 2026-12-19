@@ -4,13 +4,11 @@ import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath
 import StrongPath qualified as SP
-import System.FilePath.Posix qualified as FP.Posix
 import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.Templates (TemplatesDir)
-import Wasp.Project.Common (dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir)
 import Wasp.Util (toUpperFirst)
 
 data SdkRootDir
@@ -54,6 +52,7 @@ mkTmplFd relSrcPath =
 genFileCopy :: Path' (Rel SdkTemplatesDir) File' -> Generator FileDraft
 genFileCopy = return . mkTmplFd
 
+-- | Keep in sync with @packages/sdk-core/src/node/sdk/generatedAppDirs.ts@.
 sdkRootDirInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (Dir SdkRootDir)
 sdkRootDirInGeneratedAppDir = [reldir|sdk/wasp|]
 
@@ -83,13 +82,3 @@ viteDirInSdkRootDir = SP.castRel viteDirInSdkTemplatesDir
 
 sdkPackageName :: String
 sdkPackageName = "wasp"
-
-sdkPackageSpecifier :: String
-sdkPackageSpecifier = "file:" ++ sdkRootDirInWaspProjectDirPosix
-  where
-    sdkRootDirInWaspProjectDirPosix =
-      FP.Posix.dropTrailingPathSeparator
-        $ SP.fromRelDirP
-        $ fromJust
-        $ SP.relDirToPosix
-        $ dotWaspDirInWaspProjectDir </> generatedAppDirInDotWaspDir </> sdkRootDirInGeneratedAppDir

@@ -1,8 +1,5 @@
 name: Set up dev Wasp npm packages
 description: |
-  TODO(#2262): Once the repo's Wasp apps join the pnpm workspace, only the jobs
-  that create projects with `wasp new` need this.
-
   Sets up the job to use the unreleased Wasp npm packages from this repo. Packs
   @wasp/wasp and the packages it depends on into waspc/.dev-packages (see
   mise-tasks/build/dev-packages.ts), points the dev @wasp/cli at the wasp-cli that

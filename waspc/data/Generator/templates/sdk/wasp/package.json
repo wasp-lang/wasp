@@ -1,11 +1,6 @@
 {{={= =}=}}
 {
   "name": "{= sdkPackageName =}",
-  {=!
-    No `version` or `license` on purpose. npm copies them into the project's
-    lockfile, which would then differ between an install on a fresh clone,
-    before the SDK exists, and an install after.
-  =}
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,44 +12,13 @@
     https://docs.google.com/spreadsheets/d/1QW-_16KRGTOaKXx9NYUtjk6m2TQ0nUMOA74hBthTH3g/edit
   =}
   {=!
-    TYPE PORTABILITY CONSTRAINT:
-    Any type that can appear in a user's inferred exported types must be
-    declared in a module reachable through this exports map. Some exports
-    below exist only to satisfy this, so don't remove an export just
-    because nothing imports it directly.
-
-    Why?
-    Server's and client's TypeScript project files reference the user's
-    TypeScript project through project references. This forces the user's
-    tsconfig to set `composite: true` flag which automatically implies
-    `declaration: true`.
-    
-    When declaration emit is enabled, every exported binding without an
-    explicit type annotation gets its inferred type serialized into a
-    `.d.ts` file. A common example is users defining operations while
-    typing them with the `satisfies` keyword:
-
-    ```ts
-    import type { GetNumberOfTasks } from "wasp/server/operations";
-
-    export const getNumberOfTasks = (async (_args, context) => {
-      return context.entities.Task.count();
-    }) satisfies GetNumberOfTasks<void>;
-    ```
-
-    If that inferred type structurally contains a type symbol from this
-    package, `tsc` must synthesize a portable reference to that symbol.
-    E.g., an authenticated operation's context contains a type symbol
-    for `AuthUser`. So we must be able to create a portable reference
-    to `AuthUser`.
-
-    Because `AuthUser` is declared in an exports-reachable module
-    ("./auth/user"), `tsc` can always create a portable reference to it,
-    no matter what the user's code imports. If it were declared in a
-    non-exported module (e.g. `wasp/server/auth/user`), `tsc` could name
-    it only when the user's program happened to load some module
-    re-exporting it, which is not guaranteed, and declaration emit
-    would fail.
+    The import paths that Wasp supports. The SDK isn't installed as a
+    package, so nothing reads this map to find a file. TypeScript and the
+    bundlers find a `wasp/*` import through the `paths` of the project's
+    tsconfig, which map `wasp/*` to `dist/*`. So the file of each export has
+    to be where that mapping looks for it, e.g. `dist/client/app.js` or
+    `dist/client/app/index.js` for "./client/app". `SdkPackageExportsTest`
+    in the e2e tests checks that.
   =}
   "exports": {
     {=!
@@ -73,13 +37,12 @@
     "./auth/validation": "./dist/auth/validation.js",
     {=! Users: config, env, HttpMethod, type ClientConfig, type Route, type ClientOnErrorFn, type ClientErrorContext. =}
     "./client": "./dist/client/index.js",
-    "./client/api": "./dist/api/index.js",
+    "./client/api": "./dist/client/api/index.js",
     "./client/auth": "./dist/client/auth/index.js",
     {=! Users: operation functions and hooks.  =}
     {=! Client: initializeQueryClient in the app entry. =}
     "./client/operations": "./dist/client/operations/index.js",
     "./client/router": "./dist/client/router/index.js",
-    "./client/vite": "./dist/client/vite/index.js",
     "./client/webSocket": "./dist/client/webSocket/index.js",
     {=! Users: entity types. =}
     {=! Server: the auth entity type. =}
@@ -144,17 +107,5 @@
     "./client/app": "./dist/client/app/index.jsx",
     "./client/app/layout": "./dist/client/app/layout.jsx",
     "./client/app/router": "./dist/client/app/router.jsx"
-  },
-  {=!
-    TypeScript doesn't care about the redirects we define above in "exports" field; those
-    are used only in runtime. TypeScript instead follows exact path as stated in an import when
-    trying to find the type declarations. Therefore, when "exports" redirect doesn't match the path
-    it redirects to, we need to also let TypeScript know about it, and that can be done with
-    `typesVersions` field below.
-  =}
-  "typesVersions": {
-    "*": {
-      "client/api": ["api/index.ts"]
-    }
   }
 }

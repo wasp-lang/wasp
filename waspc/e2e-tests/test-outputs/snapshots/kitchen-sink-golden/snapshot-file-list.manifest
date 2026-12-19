@@ -2,7 +2,6 @@ wasp-app/.env.server
 wasp-app/.env.server.example
 wasp-app/.env.vault
 wasp-app/.gitignore
-wasp-app/.npmrc
 wasp-app/.wasp/out/.dockerignore
 wasp-app/.wasp/out/.waspchecksums
 wasp-app/.wasp/out/.waspinfo
@@ -22,7 +21,6 @@ wasp-app/.wasp/out/db/migrations/20251127110727_add_on_after_email_verified_hook
 wasp-app/.wasp/out/db/migrations/migration_lock.toml
 wasp-app/.wasp/out/db/schema.prisma
 wasp-app/.wasp/out/db/schema.prisma.wasp-generate-checksum
-wasp-app/.wasp/out/sdk/wasp/api/index.ts
 wasp-app/.wasp/out/sdk/wasp/auth/email/actions/login.ts
 wasp-app/.wasp/out/sdk/wasp/auth/email/actions/passwordReset.ts
 wasp-app/.wasp/out/sdk/wasp/auth/email/actions/signup.ts
@@ -53,6 +51,7 @@ wasp-app/.wasp/out/sdk/wasp/auth/providers/types.ts
 wasp-app/.wasp/out/sdk/wasp/auth/useAuth.ts
 wasp-app/.wasp/out/sdk/wasp/auth/user.ts
 wasp-app/.wasp/out/sdk/wasp/auth/validation.ts
+wasp-app/.wasp/out/sdk/wasp/client/api/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/app/components/WaspApp.tsx
 wasp-app/.wasp/out/sdk/wasp/client/app/index.tsx
 wasp-app/.wasp/out/sdk/wasp/client/app/layout.tsx
@@ -80,7 +79,6 @@ wasp-app/.wasp/out/sdk/wasp/client/operations/queries/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/router/Link.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/NavLink.tsx
 wasp-app/.wasp/out/sdk/wasp/client/router/index.ts
-wasp-app/.wasp/out/sdk/wasp/client/vite/index.ts
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/client-entry.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/routes.tsx
 wasp-app/.wasp/out/sdk/wasp/client/vite/virtual-files/ssr-entry.tsx
@@ -89,10 +87,6 @@ wasp-app/.wasp/out/sdk/wasp/client/webSocket/WebSocketProvider.tsx
 wasp-app/.wasp/out/sdk/wasp/client/webSocket/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/index.ts
 wasp-app/.wasp/out/sdk/wasp/core/serialization/prisma.ts
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.d.ts.map
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.js
-wasp-app/.wasp/out/sdk/wasp/dist/api/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/auth/email/actions/login.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/auth/email/actions/login.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/auth/email/actions/login.js
@@ -207,6 +201,10 @@ wasp-app/.wasp/out/sdk/wasp/dist/auth/validation.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/auth/validation.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/auth/validation.js
 wasp-app/.wasp/out/sdk/wasp/dist/auth/validation.js.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.d.ts
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.d.ts.map
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.js
+wasp-app/.wasp/out/sdk/wasp/dist/client/api/index.js.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/app/components/WaspApp.jsx
@@ -315,14 +313,6 @@ wasp-app/.wasp/out/sdk/wasp/dist/client/router/index.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/router/index.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/router/index.js
 wasp-app/.wasp/out/sdk/wasp/dist/client/router/index.js.map
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.d.ts
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.d.ts.map
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.js
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/index.js.map
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/client-entry.tsx
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/routes.tsx
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/virtual-files/ssr-entry.tsx
-wasp-app/.wasp/out/sdk/wasp/dist/client/vite/waspVitePluginConfig.json
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.d.ts
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.d.ts.map
 wasp-app/.wasp/out/sdk/wasp/dist/client/webSocket/WebSocketProvider.jsx

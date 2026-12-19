@@ -1,9 +1,6 @@
 {
     "baseDir": "/",
     "buildDir": ".wasp/out/web-app/build/",
-    "depsExcludedFromOptimization": [
-        "wasp"
-    ],
     "env": {
         "fileName": ".env.client",
         "schemaValidationModulePath": ".wasp/out/sdk/wasp/client/env.ts"

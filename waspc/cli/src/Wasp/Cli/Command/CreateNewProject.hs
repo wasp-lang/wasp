@@ -15,6 +15,7 @@ import System.Directory (getCurrentDirectory, setCurrentDirectory)
 import System.Environment (lookupEnv)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
+import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
 import Wasp.Cli.Command.CreateNewProject.ArgumentsParser (NewProjectArgs (..), newProjectArgsParser)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
 import Wasp.Cli.Command.CreateNewProject.InstallDependencies (installProjectDependencies)
@@ -32,13 +33,13 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Message (cliWriteLineC, runTaskC)
-import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
+import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager), checkNodeAndPackageManagerVersions)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
-import Wasp.Node.PackageManager (PackageManager, makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
+import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Util (indent)
@@ -49,7 +50,7 @@ import Wasp.Util.TextStyle qualified as TextStyle
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
 createNewProject = withArguments newProjectArgsParser $ \args -> do
-  ValidNodeAndInvokingPackageManager packageManager <- require
+  packageManager <- maybe requireInvokingPackageManager requireChosenPackageManager args.packageManager
   liftIO checkDirectlyRunWaspCanCreateProjects
     >>= either (throwError . CommandError "Can't create a project with this Wasp binary") return
   newProjectDescription <- obtainNewProjectDescription args availableStarterTemplates packageManager
@@ -80,6 +81,18 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
     $ map showPackageManagerCommand
     $ [makeInstallCommand packageManager | not areDepsInstalled]
       ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
+  where
+    requireInvokingPackageManager = do
+      ValidNodeAndInvokingPackageManager invokingPackageManager <- require
+      return invokingPackageManager
+
+    requireChosenPackageManager chosenPackageManager = do
+      -- Every next step of a new project needs its package manager, so Wasp
+      -- looks for it before it creates anything.
+      throwIfExeIsNotAvailable chosenPackageManager.executableName $
+        "Install it, or choose another package manager with " ++ styleCode "--package-manager" ++ "."
+      checkNodeAndPackageManagerVersions chosenPackageManager
+      return chosenPackageManager
 
 createProjectOnDisk :: NewProjectDescription -> Command ()
 createProjectOnDisk

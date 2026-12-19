@@ -38,7 +38,7 @@ Vitest reads its configuration from your `vite.config.ts`, so your tests use the
 import { waspTestConfig } from "@wasp/test-utils/config";
 // highlight-next-line
 import { defineConfig } from "vitest/config";
-import { wasp } from "wasp/client/vite";
+import { wasp } from "@wasp/wasp/vite";
 
 export default defineConfig({
   plugins: [wasp()],

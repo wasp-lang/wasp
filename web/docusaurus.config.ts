@@ -395,6 +395,7 @@ const config: Config = {
         entryPoints: [
           "../packages/spec",
           "./sdk-api-docs",
+          "./wasp-api-docs",
           "../packages/test-utils",
         ],
 

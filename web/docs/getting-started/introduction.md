@@ -55,7 +55,7 @@ Let's start with the `main.wasp.ts` file: it is the central spec file of your ap
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "wasp/spec"
 
 export default app({
   // highlight-next-line
@@ -101,7 +101,7 @@ which are in essence Node.js functions that execute on the server and can, thank
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "@wasp/spec"
+import { action, app, query } from "wasp/spec"
 import { getRecipes, addRecipe } from "./src/recipe/operations" with { type: "ref" }
 
 export default app({
@@ -139,7 +139,7 @@ Now we can very easily use these in our React components!
 Finally, let's create the home page of our app. First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "wasp/spec"
 import { HomePage } from "./src/pages/HomePage" with { type: "ref" }
 
 export default app({

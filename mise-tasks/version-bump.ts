@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-//MISE description="Bumps the Wasp version across waspc.cabal, the Wasp npm packages, and example projects, then rebuilds the dev Wasp npm packages and reinstalls each project's dependencies."
+//MISE description="Bumps the Wasp version across waspc.cabal and the Wasp npm packages, then rebuilds the dev Wasp npm packages."
 //USAGE arg "<level>" { choices "major" "minor" "patch" }
 /// <reference types="node" />
 
@@ -15,14 +15,9 @@ import {
   getPackageDirPath,
   WASP_PACKAGE_NAMES,
 } from "../waspc/tools/packages/utils.ts";
-import {
-  findWaspProjectDirsAbsPathInRepo as findWaspProjectDirsPathsInRepo,
-  getWaspcDirPath,
-  runCmd,
-} from "../waspc/tools/utils.ts";
+import { getWaspcDirPath, runCmd } from "../waspc/tools/utils.ts";
 
 const waspcDirPath = getWaspcDirPath();
-const waspProjectDirsPaths = findWaspProjectDirsPathsInRepo();
 
 type BumpType = "major" | "minor" | "patch";
 
@@ -39,9 +34,9 @@ function bumpWaspVersion(bumpType: BumpType): void {
   bumpWaspcCabalVersion(nextVersion);
 
   bumpPackagesVersion(nextVersion);
+  // The repo's Wasp apps depend on the packages through `workspace:*`, and
+  // the dev tarballs for projects outside the repo carry the version.
   rebuildDevPackages();
-
-  reinstallWaspProjectsDeps();
 }
 
 function bumpWaspcCabalVersion(nextVersion: string): void {
@@ -101,26 +96,11 @@ function bumpPackageJsonVersion(dir: string, nextVersion: string): void {
   );
 }
 
-// TODO(#2262): Once the Wasp projects in this repo join the pnpm workspace,
-// they depend on `@wasp/wasp` through `workspace:*`, so this goes away.
-//
-// The Wasp projects in this repo install the dev tarballs, so the tarballs
-// must be at the new version before `reinstallWaspProjectsDeps` reinstalls the
-// projects.
 function rebuildDevPackages(): void {
   runCmd("mise", ["run", "build:dev-packages"], {
     cwd: waspcDirPath,
     stdio: "inherit",
   });
-}
-
-function reinstallWaspProjectsDeps(): void {
-  for (const waspProjectDirPath of waspProjectDirsPaths) {
-    runCmd("mise", ["run", "reinstall-dev-wasp-app-deps"], {
-      cwd: waspProjectDirPath,
-      stdio: "inherit",
-    });
-  }
 }
 
 function bumpVersion(version: string, bumpType: BumpType): string {

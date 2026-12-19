@@ -1,4 +1,4 @@
-import { action, page, route, type Spec } from "@wasp/spec";
+import { action, page, route, type Spec } from "wasp/spec";
 
 import { slowCall } from "./actions" with { type: "ref" };
 import { SlowCallsPage } from "./pages/SlowCallsPage" with { type: "ref" };

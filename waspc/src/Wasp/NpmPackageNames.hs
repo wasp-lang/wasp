@@ -4,7 +4,7 @@ module Wasp.NpmPackageNames
   ( waspNpmScope,
     waspNpmPackageName,
     waspCliNpmPackageName,
-    waspSpecNpmPackageName,
+    waspSpecImportSpecifier,
   )
 where
 
@@ -17,5 +17,7 @@ waspNpmPackageName = waspNpmScope ++ "wasp"
 waspCliNpmPackageName :: String
 waspCliNpmPackageName = waspNpmScope ++ "cli"
 
-waspSpecNpmPackageName :: String
-waspSpecNpmPackageName = waspNpmScope ++ "spec"
+-- | What a project imports the Wasp Spec through. It is a TypeScript alias for
+-- the \@wasp/spec package, which comes with \@wasp/wasp.
+waspSpecImportSpecifier :: String
+waspSpecImportSpecifier = "wasp/spec"

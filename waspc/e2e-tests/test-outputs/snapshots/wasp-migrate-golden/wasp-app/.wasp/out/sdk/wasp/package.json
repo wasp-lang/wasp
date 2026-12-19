@@ -6,14 +6,13 @@
     "./auth/user": "./dist/auth/user.js",
     "./auth/validation": "./dist/auth/validation.js",
     "./client": "./dist/client/index.js",
-    "./client/api": "./dist/api/index.js",
+    "./client/api": "./dist/client/api/index.js",
     "./client/app": "./dist/client/app/index.jsx",
     "./client/app/layout": "./dist/client/app/layout.jsx",
     "./client/app/router": "./dist/client/app/router.jsx",
     "./client/auth": "./dist/client/auth/index.js",
     "./client/operations": "./dist/client/operations/index.js",
     "./client/router": "./dist/client/router/index.js",
-    "./client/vite": "./dist/client/vite/index.js",
     "./client/webSocket": "./dist/client/webSocket/index.js",
     "./core/serialization": "./dist/core/serialization/index.js",
     "./entities": "./dist/entities/index.js",
@@ -46,12 +45,5 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "types": "tsc --declaration --emitDeclarationOnly --stripInternal --declarationDir dist"
   },
-  "type": "module",
-  "typesVersions": {
-    "*": {
-      "client/api": [
-        "api/index.ts"
-      ]
-    }
-  }
+  "type": "module"
 }

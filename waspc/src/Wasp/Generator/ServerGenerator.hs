@@ -14,7 +14,7 @@ where
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Text qualified as Aeson.Text
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromJust, fromMaybe, isJust)
 import StrongPath
   ( Dir,
     File,
@@ -60,7 +60,7 @@ genServer spec =
     [ genFileCopy [relfile|README.md|],
       genFileCopy [relfile|rollup.config.js|],
       genFileCopy $ C.asTmplFile $ SP.castFile ServerNodeCommands.loadDotEnvFileInServerRootDir,
-      genFileCopy [relfile|src/createRollupBundle.js|],
+      genCreateRollupBundle spec,
       genPrepareProduction spec,
       genVirtualUserModulesPlugin spec,
       genTsConfigJson spec,
@@ -94,14 +94,20 @@ genTsConfigJson spec = do
     C.mkTmplFdWithDstAndData
       (C.asTmplFile [relfile|tsconfig.json|])
       (C.asServerFile [relfile|tsconfig.json|])
-      ( Just $
-          object
-            [ "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
-            ]
-      )
+      (Just $ object ["srcTsConfigPath" .= SP.fromRelFile (srcTsConfigFileFromServerDir spec)])
+
+genCreateRollupBundle :: AppSpec -> Generator FileDraft
+genCreateRollupBundle spec =
+  return $
+    C.mkTmplFdWithData
+      [relfile|src/createRollupBundle.js|]
+      (Just $ object ["srcTsConfigPath" .= srcTsConfigPosixPath])
   where
-    srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
-      waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
+    -- A Windows path's backslashes would be escapes in the JS string.
+    srcTsConfigPosixPath = SP.fromRelFileP $ fromJust $ SP.relFileToPosix $ srcTsConfigFileFromServerDir spec
+
+srcTsConfigFileFromServerDir :: AppSpec -> Path' (Rel C.ServerRootDir) (File SrcTsConfigFile)
+srcTsConfigFileFromServerDir spec = waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
 genPackageJson :: AppSpec -> Generator FileDraft
 genPackageJson spec =

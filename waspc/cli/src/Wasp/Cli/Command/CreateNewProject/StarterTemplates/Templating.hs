@@ -6,6 +6,7 @@ where
 import Data.Text (Text)
 import Data.Text qualified as T
 import StrongPath (Abs, Dir, File, Path')
+import Wasp.Cli.Command.CreateNewProject.PackageManagerSetup (setUpProjectForPackageManager)
 import Wasp.Cli.Command.CreateNewProject.ProjectDescription (NewProjectAppName (..), NewProjectName)
 import Wasp.Node.PackageManager (PackageManager (..))
 import Wasp.Project.Common (WaspProjectDir)
@@ -20,6 +21,7 @@ replaceTemplatePlaceholdersInTemplateFiles appName projectName packageManager pr
   waspNpmPackageVersion <- show <$> getWaspCliNpmPackageVersion
   replaceTemplatePlaceholdersInWaspSpec appName projectName projectDir
   replaceTemplatePlaceholdersInPackageJson waspNpmPackageVersion appName projectName packageManager projectDir
+  setUpProjectForPackageManager packageManager projectDir
 
 replaceTemplatePlaceholdersInWaspSpec ::
   NewProjectAppName -> NewProjectName -> Path' Abs (Dir WaspProjectDir) -> IO ()

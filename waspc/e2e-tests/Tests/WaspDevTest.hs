@@ -201,7 +201,7 @@ waspDevTest =
     mainWaspTsWithSecondRoute :: T.Text
     mainWaspTsWithSecondRoute =
       [trimming|
-        import { app, page, route } from "@wasp/spec";
+        import { app, page, route } from "wasp/spec";
         import { MainPage } from "./src/MainPage" with { type: "ref" };
 
         export default app({
@@ -277,7 +277,7 @@ waspDevTest =
     mainWaspTsWithDbCheckApi :: T.Text
     mainWaspTsWithDbCheckApi =
       [trimming|
-        import { api, app, page, route } from "@wasp/spec";
+        import { api, app, page, route } from "wasp/spec";
         import { dbCheck } from "./src/dbCheck" with { type: "ref" };
         import { MainPage } from "./src/MainPage" with { type: "ref" };
 

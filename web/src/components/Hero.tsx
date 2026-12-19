@@ -71,9 +71,9 @@ const codeTabs = [
   {
     name: "main.wasp.ts",
     language: "typescript",
-    source: `import { app, page, query, route } from "@wasp/spec";
-    import { MainPage } from "./src/MainPage" with { type: "ref" };
-    import { getTasks } from "./src/tasks" with { type: "ref" };
+    source: `import { app, page, query, route } from "wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/tasks" with { type: "ref" };
 
     export default app({
       title: "ToDo App",

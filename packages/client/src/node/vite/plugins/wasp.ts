@@ -1,9 +1,20 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
+import {
+  getGeneratedAppDir,
+  getSdkDir,
+  importAliases,
+} from "@wasp/sdk-core/node/sdk";
 import ssr from "@wasp/vite-ssr";
+import * as path from "node:path";
 import type { PluginOption } from "vite";
-import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
+import {
+  getGeneratedViteDir,
+  getVirtualFilesDir,
+  readWaspVitePluginConfig,
+} from "../waspVitePluginConfig.js";
 import { detectServerImports } from "./detectServerImports.js";
 import { envFile } from "./envFile.js";
+import { externalWaspDependencies } from "./externalWaspDependencies.js";
 import { typescriptCheck } from "./typescriptCheck.js";
 import { validateEnv } from "./validateEnv.js";
 import { virtualUserModules } from "./virtualUserModules.js";
@@ -14,11 +25,16 @@ export interface WaspPluginOptions {
   reactOptions?: ReactOptions;
 }
 
-export function makeWaspPlugin(
-  config: WaspVitePluginConfig,
-  virtualFilesAbsDir: string,
-  options?: WaspPluginOptions,
-): PluginOption {
+/**
+ * The Vite plugin every Wasp app needs. It reads what Wasp generated from the
+ * app, so Vite has to run from the project dir.
+ */
+export function wasp(options?: WaspPluginOptions): PluginOption {
+  const generatedAppDir = getGeneratedAppDir(process.cwd());
+  const sdkDir = getSdkDir(generatedAppDir);
+  const generatedViteDir = getGeneratedViteDir(sdkDir);
+  const config = readWaspVitePluginConfig(generatedViteDir);
+
   return [
     /**
      * Plugins running before core plugins (enforce: 'pre').
@@ -26,13 +42,17 @@ export function makeWaspPlugin(
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
     waspConfig(config),
+    // Must come before the plugins that resolve imports. Vite stops at the
+    // first plugin that resolves one, so this one wouldn't see it.
+    detectServerImports(config.srcDir),
+    importAliases(path.resolve(config.srcTsConfigPath)),
+    externalWaspDependencies(generatedAppDir),
     virtualUserModules(config.virtualUserModuleMap),
     virtualWaspModules(
       Object.values(config.virtualWaspModuleIds),
-      virtualFilesAbsDir,
+      getVirtualFilesDir(generatedViteDir),
     ),
     envFile(config.env.fileName),
-    detectServerImports(config.srcDir),
     /**
      * Plugins running after core Vite plugins.
      */
