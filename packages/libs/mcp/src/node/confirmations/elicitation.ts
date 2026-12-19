@@ -16,7 +16,7 @@ import {
   createPendingEnvelope,
   createSettledEnvelope,
   isSettledState,
-  toPendingActionState,
+  getPendingActionState,
   type ConfirmationEnvelope,
   type ConfirmationError,
 } from "./state";
@@ -94,7 +94,7 @@ export async function resumeConfirmation<User>(
   let action = await findActionForPrincipal(runtime, principal, state.actionId);
   const answer = inputResponse(context.mcpReq.inputResponses, "confirm");
   const isPending =
-    toPendingActionState(action, runtime.now()).status === "pending";
+    getPendingActionState(action, runtime.now()).status === "pending";
 
   if (isPending && hasDeclined(answer)) {
     // Withdraw the request when the user declines to open the page so the link cannot be used later.
@@ -115,7 +115,7 @@ export async function resumeConfirmation<User>(
 
   action = await waitForDecision(runtime, action, context.mcpReq.signal);
   const now = runtime.now();
-  const actionState = toPendingActionState(action, now);
+  const actionState = getPendingActionState(action, now);
   if (isSettledState(actionState, now)) {
     await runtime.pendingActions.markPendingActionReported(action.id, now);
     return createSettledEnvelope(action.id, actionState);
@@ -185,7 +185,7 @@ function shouldKeepWaiting<User>(
 ): boolean {
   const now = runtime.now();
   return (
-    !isSettledState(toPendingActionState(action, now), now) &&
+    !isSettledState(getPendingActionState(action, now), now) &&
     Date.now() < deadlineMs &&
     !signal.aborted
   );
