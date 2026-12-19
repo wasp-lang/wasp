@@ -6,7 +6,7 @@ import express, {
 } from "express";
 import type { z } from "zod";
 import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
-import { authorizeQueryBodySchema } from "./appEndpointSchemas";
+import { appEndpointSchemas } from "./appEndpointSchemas";
 import { makeUserId, type UserId } from "./ids";
 import {
   approveAuthorization,
@@ -20,63 +20,60 @@ export type CreateAppRouterOptions = {
   getUserId: (req: ExpressRequest) => Promise<string> | string;
 };
 
+type EndpointHandlers = {
+  [E in McpAppEndpoint]: (
+    userId: UserId,
+    body: z.output<(typeof appEndpointSchemas)[E]>,
+  ) => Promise<McpAppEndpoints[E]["result"]>;
+};
+
 export function createAppRouter(
   runtime: McpRuntimeBase,
   { getUserId }: CreateAppRouterOptions,
 ): Router {
   const router = express.Router();
 
-  function createEndpointHandler<
-    Endpoint extends McpAppEndpoint,
-    ParsedBody = McpAppEndpoints[Endpoint]["body"],
-  >(
-    _endpoint: Endpoint,
-    schema: z.ZodType<ParsedBody, McpAppEndpoints[Endpoint]["body"]>,
-    handle: (
-      userId: UserId,
-      body: ParsedBody,
-    ) => Promise<McpAppEndpoints[Endpoint]["result"]>,
-  ) {
-    return async (req: ExpressRequest, res: ExpressResponse) => {
-      const userId = makeUserId(await getUserId(req));
-      const body = parseBody(schema, req.body);
-      res.json(await handle(userId, body));
-    };
-  }
-
-  const handlers: Record<
-    McpAppEndpoint,
-    (req: ExpressRequest, res: ExpressResponse) => Promise<void>
-  > = {
-    "authorize/describe": createEndpointHandler(
-      "authorize/describe",
-      authorizeQueryBodySchema,
-      (_userId, body) =>
-        describeAuthorizeRequest(runtime, parseAuthorizeParams(body.query)),
-    ),
-    "authorize/approve": createEndpointHandler(
-      "authorize/approve",
-      authorizeQueryBodySchema,
-      (userId, body) =>
-        approveAuthorization(runtime, userId, {
-          params: parseAuthorizeParams(body.query),
-        }),
-    ),
-    "authorize/deny": createEndpointHandler(
-      "authorize/deny",
-      authorizeQueryBodySchema,
-      (_userId, body) =>
-        denyAuthorization(runtime, {
-          params: parseAuthorizeParams(body.query),
-        }),
-    ),
+  const handlers: EndpointHandlers = {
+    "authorize/describe": (_userId, body) =>
+      describeAuthorizeRequest(runtime, parseAuthorizeParams(body.query)),
+    "authorize/approve": (userId, body) =>
+      approveAuthorization(runtime, userId, {
+        params: parseAuthorizeParams(body.query),
+      }),
+    "authorize/deny": (_userId, body) =>
+      denyAuthorization(runtime, {
+        params: parseAuthorizeParams(body.query),
+      }),
   };
 
-  for (const [endpoint, handler] of Object.entries(handlers)) {
-    router.post(`/${endpoint}`, handler);
+  for (const endpoint of Object.keys(handlers) as McpAppEndpoint[]) {
+    registerEndpoint(
+      router,
+      endpoint,
+      appEndpointSchemas[endpoint],
+      handlers[endpoint],
+      getUserId,
+    );
   }
 
   return router;
+}
+
+function registerEndpoint<E extends McpAppEndpoint>(
+  router: Router,
+  endpoint: E,
+  schema: (typeof appEndpointSchemas)[E],
+  handle: EndpointHandlers[E],
+  getUserId: CreateAppRouterOptions["getUserId"],
+): void {
+  router.post(
+    `/${endpoint}`,
+    async (req: ExpressRequest, res: ExpressResponse) => {
+      const userId = makeUserId(await getUserId(req));
+      const body = parseBody(schema, req.body);
+      res.json(await handle(userId, body));
+    },
+  );
 }
 
 function parseBody<Schema extends z.ZodType>(
