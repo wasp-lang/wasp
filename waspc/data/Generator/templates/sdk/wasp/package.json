@@ -73,7 +73,7 @@
     "./client/auth": "./dist/client/auth/index.js",
     "./client/crud": "./dist/client/crud/index.js",
     {=# isMcpEnabled =}
-    {=! Users: McpConsentForm, McpConnections, mcpServerUrl. Experimental. =}
+    {=! Users: McpConsentForm, useMcpConsent, McpConnections, useMcpConnections, McpConfirmAction, useMcpConfirmAction, mcpServerUrl. Experimental. =}
     "./client/mcp": "./dist/client/mcp/index.js",
     {=/ isMcpEnabled =}
     {=! Users: operation functions and hooks.  =}
@@ -104,7 +104,7 @@
     "./server/email": "./dist/server/email/index.js",
     "./server/jobs": "./dist/server/jobs/index.js",
     {=# isMcpEnabled =}
-    {=! Users: type McpCallContext. Experimental. =}
+    {=! Users: type McpCallContext, type McpDescribeFn. Experimental. =}
     "./server/mcp": "./dist/server/mcp/index.js",
     {=/ isMcpEnabled =}
     "./server/operations": "./dist/server/operations/index.js",

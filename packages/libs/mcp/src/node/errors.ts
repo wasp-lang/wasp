@@ -1,5 +1,4 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { HttpError } from "@wasp/lib-sdk-core";
 import { z } from "zod";
 import type { ToolError, ToolErrorCode } from "../toolErrors";
 
@@ -76,9 +75,6 @@ type HttpErrorLike = {
 };
 
 function isClientHttpError(error: unknown): error is HttpErrorLike {
-  if (error instanceof HttpError) {
-    return error.statusCode < 500;
-  }
   return (
     error instanceof Error &&
     "statusCode" in error &&
