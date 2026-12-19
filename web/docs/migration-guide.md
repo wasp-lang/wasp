@@ -331,7 +331,7 @@ You now import the Wasp Spec from `wasp/spec`, so update the imports in your `ma
 
 Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
 
-Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
+Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"wasp/spec"' has no exported member 'crud'`.
 
 ### 8. Update your `AGENTS.md`
 
