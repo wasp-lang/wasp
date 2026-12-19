@@ -326,6 +326,38 @@ describe("tools", () => {
       expect(app.notes).toEqual([]);
     });
   });
+
+  it("accepts operations with a wider return type when output validates at runtime", async () => {
+    type WaspPayload =
+      | string
+      | number
+      | boolean
+      | null
+      | Record<string, unknown>;
+    const waspOperation = async (
+      _args: unknown,
+      _context: unknown,
+    ): Promise<WaspPayload> => ({ id: "1", extra: "stripped" });
+
+    await withTestApp(
+      async (app) => {
+        const { callTool } = await app.connectAs("u1");
+        const result = await callTool("payload_tool");
+        expect(result.structuredContent).toEqual({ id: "1" });
+      },
+      {
+        tools: [
+          defineMcpTool({
+            name: "payload_tool",
+            description: "Returns a generic Wasp payload.",
+            input: z.object({}),
+            output: z.object({ id: z.string() }),
+            operation: waspOperation,
+          }),
+        ],
+      },
+    );
+  });
 });
 
 describe("insufficient scope", () => {
