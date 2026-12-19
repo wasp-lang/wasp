@@ -13,6 +13,7 @@ if (!version) {
 }
 
 const $ = execa({ stdio: "inherit", verbose: "short" });
+
 const packageJson = getPackageJson(process.cwd());
 const directWaspDeps = (["dependencies", "devDependencies"] as const).flatMap(
   (section) =>
