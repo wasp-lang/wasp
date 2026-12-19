@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client'
+import { Prisma, type McpConnection } from '@prisma/client'
 import type {
   ActiveConnectionRecord,
   ConnectionBase,
@@ -6,7 +6,6 @@ import type {
   McpStore,
   PendingActionRecord,
 } from '@wasp/lib-mcp/node'
-import type { McpConnection } from 'wasp/entities'
 import { prisma } from 'wasp/server'
 
 const includeConnectionAuthId = {
