@@ -12265,7 +12265,7 @@ export default app({
   },
   mcp: {
     instructions:
-      "Tasks keeps the user's to-do list. Start with list_tasks to see what's open.",
+      "Tasks keeps the user's to-do list. Start with get_tasks to see what's open.",
     consentRoute: "McpConsentRoute",
   },
   spec: [
@@ -12353,7 +12353,7 @@ action(createTask, {
   entities: ["Task"],
   expose: {
     mcp: {
-      description: "Adds a task to the user's list and returns it. Use list_tasks to see existing tasks first.",
+      description: "Adds a task to the user's list and returns it. Use get_tasks to see existing tasks first.",
       input: createTaskInput,
       output: taskOut,
     },
@@ -12447,7 +12447,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL), `clientName`, and `requireConfirmation`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 #### Errors
 
@@ -12455,7 +12455,7 @@ Throw `HttpError` as usual. The model gets a tool error with a code it can act o
 
 ```ts
 throw new HttpError(404, `Task ${args.id} not found.`, {
-  data: { nextStep: "Use list_tasks to find valid IDs." },
+  data: { nextStep: "Use get_tasks to find valid IDs." },
 });
 ```
 
@@ -31997,6 +31997,12 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ---
 
+#### McpConnectionsData
+
+> **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
+
+---
+
 #### McpConnectionsState
 
 > **McpConnectionsState** = `object`
@@ -32067,9 +32073,75 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ---
 
-#### McpConsent
+#### McpConsentState
 
-> **McpConsent** = `any`
+> **McpConsentState** = `object`
+
+##### Properties
+
+###### approve
+
+> **approve**: () => `void`
+
+###### Returns
+
+`void`
+
+###### deny
+
+> **deny**: () => `void`
+
+###### Returns
+
+`void`
+
+###### isApproveReady
+
+> **isApproveReady**: `boolean`
+
+###### request
+
+> **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
+
+###### requireConfirmation
+
+> **requireConfirmation**: `boolean`
+
+###### selectedScopes
+
+> **selectedScopes**: `string`\[]
+
+###### setRequireConfirmation
+
+> **setRequireConfirmation**: (`requireConfirmation`) => `void`
+
+###### Parameters
+
+###### requireConfirmation {#requireconfirmation-1}
+
+`boolean`
+
+###### Returns
+
+`void`
+
+###### setSelectedScopes
+
+> **setSelectedScopes**: (`scopes`) => `void`
+
+###### Parameters
+
+###### scopes
+
+`string`\[]
+
+###### Returns
+
+`void`
+
+###### submission
+
+> **submission**: [`SubmissionState`](#submissionstate)
 
 ---
 
@@ -32223,13 +32295,13 @@ The logic of [McpConnections](#mcpconnections), to build your own connections pa
 
 #### useMcpConsent()
 
-> **useMcpConsent**(): `McpConsent`
+> **useMcpConsent**(): [`McpConsentState`](#mcpconsentstate)
 
 The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. It reads the authorization request from the page's query string, so call it on the page that `app.mcp.consentRoute` points to.
 
 ##### Returns
 
-`McpConsent`
+[`McpConsentState`](#mcpconsentstate)
 
 ##### See
 
@@ -32544,12 +32616,6 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 ###### result
 
 > **result**: [`ConnectionSummary`](#connectionsummary)
-
----
-
-#### McpConnectionsData
-
-> **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
 
 ---
 

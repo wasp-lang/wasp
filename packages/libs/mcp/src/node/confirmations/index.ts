@@ -22,11 +22,7 @@ import {
   type ConfirmationError,
 } from "./state";
 
-export {
-  CONFIRMATION_STATUSES,
-  type ConfirmationEnvelope,
-  type ConfirmationError,
-} from "./state";
+export type { ConfirmationEnvelope } from "./state";
 
 export type Confirmations<User = unknown> = ReturnType<
   typeof createConfirmations<User>
