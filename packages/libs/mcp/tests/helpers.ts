@@ -47,7 +47,7 @@ type ConnectOptions = {
   era?: "modern" | "legacy";
 };
 
-export async function createTestApp(
+async function createTestApp(
   overrides: Partial<McpServerConfig<TestUser>> = {},
   testHooks: McpServerTestHooks = {},
 ) {
@@ -242,11 +242,9 @@ export async function createTestApp(
   }
 
   return {
-    mcp,
     serverUrl,
     store,
     notes,
-    users,
     send,
     rawAppCall,
     callAs,

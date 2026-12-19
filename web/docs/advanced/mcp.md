@@ -38,7 +38,7 @@ export default app({
   // highlight-start
   mcp: {
     instructions:
-      "Tasks keeps the user's to-do list. Start with list_tasks to see what's open.",
+      "Tasks keeps the user's to-do list. Start with get_tasks to see what's open.",
     consentRoute: "McpConsentRoute",
   },
   // highlight-end
@@ -127,7 +127,7 @@ action(createTask, {
   entities: ["Task"],
   expose: {
     mcp: {
-      description: "Adds a task to the user's list and returns it. Use list_tasks to see existing tasks first.",
+      description: "Adds a task to the user's list and returns it. Use get_tasks to see existing tasks first.",
       input: createTaskInput,
       output: taskOut,
     },
@@ -221,7 +221,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL), `clientName`, and `requireConfirmation`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 ### Errors
 
@@ -229,7 +229,7 @@ Throw `HttpError` as usual. The model gets a tool error with a code it can act o
 
 ```ts
 throw new HttpError(404, `Task ${args.id} not found.`, {
-  data: { nextStep: "Use list_tasks to find valid IDs." },
+  data: { nextStep: "Use get_tasks to find valid IDs." },
 });
 ```
 
