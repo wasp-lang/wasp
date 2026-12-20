@@ -311,6 +311,22 @@ spec_AppSpecValid = do
                                   }
                             ]
                   )
+        let userEntityWithReservedField =
+              AS.Entity.makeEntity $
+                Psl.Model.Model
+                  userEntityName
+                  ( Psl.Model.Body $
+                      Psl.WithCtx.empty
+                        <$> [ Psl.Model.ElementField $ makeIdField "id" Psl.Model.String,
+                              Psl.Model.ElementField $
+                                Psl.Model.Field
+                                  { Psl.Model.name = "identities",
+                                    Psl.Model._type = Psl.Model.String,
+                                    Psl.Model.typeModifiers = [],
+                                    Psl.Model.attrs = []
+                                  }
+                            ]
+                  )
 
         it "returns no error if app.auth is not set, regardless of shape of user entity" $ do
           ASV.validateAppSpec (makeSpec Nothing invalidUserEntityWithoutIdField) `shouldBe` []
@@ -326,6 +342,11 @@ spec_AppSpecValid = do
           ASV.validateAppSpec (makeSpec (Just validAppAuth) invalidUserEntityWithoutDefaultAttr)
             `shouldBe` [ Valid.GenericValidationError
                            "Entity 'User' (referenced by app.auth.userEntity) must have an ID field (specified with the '@id' attribute) with a default value"
+                       ]
+        it "returns an error if app.auth is set and user entity has a field reserved by the auth SDK" $ do
+          ASV.validateAppSpec (makeSpec (Just validAppAuth) userEntityWithReservedField)
+            `shouldBe` [ Valid.GenericValidationError
+                           "Entity 'User' (referenced by app.auth.userEntity) has a field named 'identities', which is reserved by Wasp's auth. Please rename the field."
                        ]
 
       describe "should validate email sender setup." $ do
