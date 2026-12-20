@@ -186,7 +186,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
     :::tip Inferring the return type
 
-    If you don't want to explicitly type the Query's return value, the `satisfies` keyword tells TypeScript to infer it automatically:
+    If you don't want to explicitly type the Query's return value, use `satisfies` to check the implementation against the generated Query type without replacing its inferred return type:
 
     ```typescript
     const getFoo = (async (_args, context) => {
@@ -203,6 +203,8 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
     1. The correct type for `context`.
     2. The Query's return type is `{ foos: Foo[], message: string, queriedAt: Date }`.
+
+    This also helps when a Prisma query uses `include` or `select` to load related records, including nested relations. Prisma infers the shape from the fields you request, and `satisfies` preserves that shape in the Query's result. An explicit return type such as `Foo[]` describes only the model's scalar fields, so the included relations won't be visible to TypeScript callers.
 
     If you don't need the context, you can skip specifying the Query's type (and arguments):
 
