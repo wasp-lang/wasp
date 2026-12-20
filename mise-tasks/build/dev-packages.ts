@@ -113,7 +113,7 @@ function buildDevPackages(): void {
 
 /**
  * pnpm gives the repo's Wasp apps copies of the packages (see
- * `injectWorkspacePackages` in `pnpm-workspace.yaml`), which only an install
+ * `injectWorkspacePackages` in `pnpm-workspace.yaml`), which an install
  * refreshes.
  */
 function refreshWorkspaceCopiesOfPackages(): void {

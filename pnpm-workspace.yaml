@@ -51,9 +51,11 @@ minimumReleaseAgeExclude:
 # that installs them from npm, with the peer dependencies resolved from the
 # app. Linked, a package would resolve its peers (Vite, React) from its own
 # dev dependencies, a second copy next to the app's.
-# Only an install refreshes the copies, so `mise run build:dev-packages` runs
-# one after it builds the packages.
 injectWorkspacePackages: true
+# Refreshes the copies after a package builds, so a package that depends on
+# another one in this repo builds against its build output.
+syncInjectedDepsAfterScripts:
+  - build
 
 # Install scripts we do not need: messages, or binaries that are optional
 # dependencies anyway. The example apps run Prisma, which needs its engines.
