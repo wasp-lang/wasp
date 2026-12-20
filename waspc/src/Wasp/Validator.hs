@@ -1,6 +1,7 @@
 module Wasp.Validator where
 
 import Data.Bifunctor (first)
+import Data.Char (toLower)
 import Data.Functor (void)
 import Data.List (intercalate)
 import Data.List.NonEmpty (NonEmpty)
@@ -99,6 +100,22 @@ eqJust expected =
 oneOfJust :: (Eq a, Show a) => [a] -> Validator (Maybe a)
 oneOfJust allowed =
   requiredWith ("Missing value, expected one of " ++ show allowed ++ ".") (oneOf allowed)
+
+-- | Validates that the value exists and is equal to the expected value, ignoring case.
+eqJustIgnoringCase :: String -> Validator (Maybe String)
+eqJustIgnoringCase expected Nothing =
+  failure $ "Missing value, expected " ++ show expected ++ "."
+eqJustIgnoringCase expected (Just actual)
+  | map toLower actual == map toLower expected = success
+  | otherwise = failure $ "Expected " ++ show expected ++ " but got " ++ show actual ++ "."
+
+-- | Validates that the value exists and is one of the allowed values, ignoring case.
+oneOfJustIgnoringCase :: [String] -> Validator (Maybe String)
+oneOfJustIgnoringCase allowed Nothing =
+  failure $ "Missing value, expected one of " ++ show allowed ++ "."
+oneOfJustIgnoringCase allowed (Just actual)
+  | map toLower actual `elem` map (map toLower) allowed = success
+  | otherwise = failure $ "Expected one of " ++ show allowed ++ " but got " ++ show actual ++ "."
 
 -- | Validates that the list contains all of the expected elements. Additional
 -- elements are allowed. Combine with 'required' or 'ifJust' to validate an
