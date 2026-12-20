@@ -366,7 +366,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 You must have Node.js and a package manager (npm, pnpm, or Bun) installed on your machine and available in `PATH`.
 
-A version of Node.js must be >= 26.13.1.
+A version of Node.js must be >= 26.13.1. The package manager must be npm >= 11.11.0, pnpm >= 10.26.0, or Bun >= 1.4.0.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -14244,7 +14244,7 @@ Wasp versions before 0.27 are published under "@wasp.sh/wasp-cli" instead.
 Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one.
 ```
 
-- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp, Node.js, and npm versions, and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
+- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp and Node.js versions, the version of the package manager Wasp would use (your project's, or outside of a project the one that ran Wasp), and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
 
 ```
 

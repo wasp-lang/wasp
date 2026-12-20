@@ -1,12 +1,12 @@
 module Wasp.Node.Version
   ( VersionCheckResult,
-    oldestWaspSupportedNpmVersion,
     oldestWaspSupportedNodeVersion,
+    oldestWaspSupportedPackageManagerVersion,
     isRangeInWaspSupportedRange,
     checkUserNodeMeetsWaspRequirements,
-    checkUserNpmMeetsWaspRequirements,
+    checkUserPackageManagerMeetsWaspRequirements,
     getUserNodeVersion,
-    getUserNpmVersion,
+    getUserPackageManagerVersion,
   )
 where
 
@@ -16,6 +16,7 @@ import Data.Functor ((<&>))
 import System.IO.Error (catchIOError, isDoesNotExistError)
 import System.Process (readProcessWithExitCode)
 import Wasp.Node.Internal (parseVersionFromCommandOutput)
+import Wasp.Node.PackageManager (PackageManager (..), bunPackageManager, npmPackageManager, pnpmPackageManager)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util (indent, trim)
 
@@ -26,8 +27,18 @@ import Wasp.Util (indent, trim)
 oldestWaspSupportedNodeVersion :: SV.Version
 oldestWaspSupportedNodeVersion = SV.releaseVersion 26 13 1
 
-oldestWaspSupportedNpmVersion :: SV.Version
-oldestWaspSupportedNpmVersion = SV.releaseVersion 11 11 0
+-- | Wasp supports any version of a package manager equal or greater to this
+-- version, and no version of the package managers it doesn't support.
+-- We keep it at the oldest version that is still maintained and has the
+-- features Wasp uses (e.g. `allowBuilds` in pnpm).
+-- NOTE: Keep it in sync with the requirements in
+-- web/docs/getting-started/quick-start.md.
+oldestWaspSupportedPackageManagerVersion :: PackageManager -> Maybe SV.Version
+oldestWaspSupportedPackageManagerVersion packageManager
+  | packageManager == npmPackageManager = Just $ SV.releaseVersion 11 11 0
+  | packageManager == pnpmPackageManager = Just $ SV.releaseVersion 10 26 0
+  | packageManager == bunPackageManager = Just $ SV.releaseVersion 1 4 0
+  | otherwise = Nothing
 
 isRangeInWaspSupportedRange :: SV.Range -> Bool
 isRangeInWaspSupportedRange range =
@@ -42,10 +53,12 @@ type ErrorMessage = String
 checkUserNodeMeetsWaspRequirements :: IO VersionCheckResult
 checkUserNodeMeetsWaspRequirements = checkUserToolVersion "node" ["--version"] oldestWaspSupportedNodeVersion
 
-{- HLINT ignore checkUserNpmMeetsWaspRequirements "Avoid npm and npx" -}
-
-checkUserNpmMeetsWaspRequirements :: IO VersionCheckResult
-checkUserNpmMeetsWaspRequirements = checkUserToolVersion "npm" ["--version"] oldestWaspSupportedNpmVersion
+-- | Passes for a package manager that Wasp has no minimum version for.
+checkUserPackageManagerMeetsWaspRequirements :: PackageManager -> IO VersionCheckResult
+checkUserPackageManagerMeetsWaspRequirements packageManager =
+  case oldestWaspSupportedPackageManagerVersion packageManager of
+    Just oldestSupportedVersion -> checkUserToolVersion packageManager.executableName ["--version"] oldestSupportedVersion
+    Nothing -> return $ Right ()
 
 checkUserToolVersion :: String -> [String] -> SV.Version -> IO VersionCheckResult
 checkUserToolVersion commandName commandArgs oldestSupportedToolVersion =
@@ -66,10 +79,8 @@ checkUserToolVersion commandName commandArgs oldestSupportedToolVersion =
 getUserNodeVersion :: IO (Either ErrorMessage SV.Version)
 getUserNodeVersion = getToolVersionFromCommandOutput "node" ["--version"]
 
-{- HLINT ignore getUserNpmVersion "Avoid npm and npx" -}
-
-getUserNpmVersion :: IO (Either ErrorMessage SV.Version)
-getUserNpmVersion = getToolVersionFromCommandOutput "npm" ["--version"]
+getUserPackageManagerVersion :: PackageManager -> IO (Either ErrorMessage SV.Version)
+getUserPackageManagerVersion packageManager = getToolVersionFromCommandOutput packageManager.executableName ["--version"]
 
 getToolVersionFromCommandOutput :: String -> [String] -> IO (Either ErrorMessage SV.Version)
 getToolVersionFromCommandOutput commandName commandArgs = do

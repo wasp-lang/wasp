@@ -110,6 +110,7 @@ You must have Node.js and a package manager (npm, pnpm, or Bun) installed on you
   all required places. Check /.node-version for the full list.
 -->
 A version of Node.js must be >= 26.13.1.
+The package manager must be npm >= 11.11.0, pnpm >= 10.26.0, or Bun >= 1.4.0.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 

@@ -270,7 +270,7 @@ Check https://github.com/wasp-lang/wasp/releases for the list of valid versions,
 
 ```
 
-- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp, Node.js, and npm versions, and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
+- `wasp doctor` runs a series of sanity checks on your setup and prints a report. It checks your Wasp and Node.js versions, the version of the package manager Wasp would use (your project's, or outside of a project the one that ran Wasp), and whether Docker is installed and running. It's a good first stop when something isn't working, and the output is handy to include in bug reports.
 
 ```
 

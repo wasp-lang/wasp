@@ -16,7 +16,6 @@ import Wasp.Node.PackageManager
     detectInvokingPackageManager,
     detectProjectPackageManager,
     getUnsupportedPackageManagerErrorMessage,
-    npmPackageManager,
   )
 import Wasp.Node.Version qualified as NodeVersion
 
@@ -63,6 +62,6 @@ checkNodeAndPackageManagerVersions packageManager =
     >>= either (throwError . CommandError "Node.js or package manager requirement not met") return
   where
     versionChecks =
-      NodeVersion.checkUserNodeMeetsWaspRequirements
-        -- TODO: Decide the minimum versions of pnpm and Bun.
-        : [NodeVersion.checkUserNpmMeetsWaspRequirements | packageManager == npmPackageManager]
+      [ NodeVersion.checkUserNodeMeetsWaspRequirements,
+        NodeVersion.checkUserPackageManagerMeetsWaspRequirements packageManager
+      ]
