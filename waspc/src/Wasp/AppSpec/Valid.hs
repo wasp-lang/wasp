@@ -137,7 +137,13 @@ validateUserEntity spec =
       where
         userEntity = AS.resolveRef spec auth.userEntity
         userEntityName = Entity.getName userEntity
-        userEntityFieldNames = Psl.Model.name <$> Entity.getFields userEntity
+        userEntityFieldNames = Psl.Model.name <$> filter (not . isRelation) (Entity.getFields userEntity)
+        entityNames = Entity.getName <$> AS.getEntities spec
+
+        isRelation field =
+          case Psl.Model._type field of
+            Psl.Model.UserType name -> name `elem` entityNames
+            _ -> False
 
         validateIdField =
           case Entity.getIdField userEntity of
