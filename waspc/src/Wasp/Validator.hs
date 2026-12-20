@@ -101,21 +101,27 @@ oneOfJust :: (Eq a, Show a) => [a] -> Validator (Maybe a)
 oneOfJust allowed =
   requiredWith ("Missing value, expected one of " ++ show allowed ++ ".") (oneOf allowed)
 
--- | Validates that the value exists and is equal to the expected value, ignoring case.
-eqJustIgnoringCase :: String -> Validator (Maybe String)
-eqJustIgnoringCase expected Nothing =
-  failure $ "Missing value, expected " ++ show expected ++ "."
-eqJustIgnoringCase expected (Just actual)
-  | map toLower actual == map toLower expected = success
-  | otherwise = failure $ "Expected " ++ show expected ++ " but got " ++ show actual ++ "."
+eqJustBy :: (Show a, Eq b) => (a -> b) -> a -> Validator (Maybe a)
+eqJustBy normalize expected =
+  requiredWith ("Missing value, expected " ++ show expected ++ ".") check
+  where
+    check actual
+      | normalize actual == normalize expected = success
+      | otherwise = failure $ "Expected " ++ show expected ++ " but got " ++ show actual ++ "."
 
--- | Validates that the value exists and is one of the allowed values, ignoring case.
+eqJustIgnoringCase :: String -> Validator (Maybe String)
+eqJustIgnoringCase = eqJustBy (map toLower)
+
+eqJustListIgnoringCase :: [String] -> Validator (Maybe [String])
+eqJustListIgnoringCase = eqJustBy (map (map toLower))
+
 oneOfJustIgnoringCase :: [String] -> Validator (Maybe String)
-oneOfJustIgnoringCase allowed Nothing =
-  failure $ "Missing value, expected one of " ++ show allowed ++ "."
-oneOfJustIgnoringCase allowed (Just actual)
-  | map toLower actual `elem` map (map toLower) allowed = success
-  | otherwise = failure $ "Expected one of " ++ show allowed ++ " but got " ++ show actual ++ "."
+oneOfJustIgnoringCase allowed =
+  requiredWith ("Missing value, expected one of " ++ show allowed ++ ".") check
+  where
+    check actual
+      | map toLower actual `elem` map (map toLower) allowed = success
+      | otherwise = failure $ "Expected one of " ++ show allowed ++ " but got " ++ show actual ++ "."
 
 -- | Validates that the list contains all of the expected elements. Additional
 -- elements are allowed. Combine with 'required' or 'ifJust' to validate an

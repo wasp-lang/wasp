@@ -39,7 +39,7 @@ waspTsConfigValidator =
           V.inField ("skipLibCheck", T.skipLibCheck) $ V.eqJust True,
           V.inField ("allowJs", T.allowJs) $ V.eqJust True,
           V.inField ("noEmit", T.noEmit) $ V.eqJust True,
-          V.inField ("lib", T.lib) $ V.eqJust ["ES2025"],
+          V.inField ("lib", T.lib) $ V.eqJustListIgnoringCase ["ES2025"],
           -- From TypeScript 6 onwards, we need to manually specify which
           -- packages' globals we want to load.
           V.inField ("types", T.types) $ V.required $ V.containsAll ["node"]
