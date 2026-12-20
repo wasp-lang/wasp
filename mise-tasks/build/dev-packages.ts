@@ -45,7 +45,6 @@ import {
 import {
   assertPackageVersionMatchesWaspc,
   getPackageJson,
-  getRepoRootPath,
   getWaspcDirPath,
   runCmd,
   runCmdAndGetStdout,
@@ -65,12 +64,9 @@ const DEPENDENCY_FIELDS = [
 
 // We pack `@wasp/cli` ourselves, with the dev CLI sub-package.
 const CLI_PACKAGE_NAME = "@wasp/cli";
-// The Wasp apps in the repo's pnpm workspace.
-const WASP_APPS_FILTER = "./examples/**";
 
 try {
   buildDevPackages();
-  refreshWorkspaceCopiesOfPackages();
 } catch (e) {
   console.error(`ERROR: ${e instanceof Error ? e.message : String(e)}`);
   process.exitCode = 1;
@@ -109,27 +105,6 @@ function buildDevPackages(): void {
   }
 
   console.log(`Dev packages are in ${devPackagesDir}`);
-}
-
-/**
- * pnpm gives the repo's Wasp apps copies of the packages (see
- * `injectWorkspacePackages` in `pnpm-workspace.yaml`), which an install
- * refreshes.
- */
-function refreshWorkspaceCopiesOfPackages(): void {
-  console.log("Refreshing the copies of the packages in the repo's Wasp apps");
-  // By default pnpm skips an install when no manifest or lockfile changed,
-  // and a rebuild changes neither.
-  runCmd(
-    "pnpm",
-    [
-      "install",
-      "--filter",
-      WASP_APPS_FILTER,
-      "--config.optimistic-repeat-install=false",
-    ],
-    { cwd: getRepoRootPath(), stdio: "inherit" },
-  );
 }
 
 /** The tarball's file name of each package, by the package's name. */
