@@ -121,7 +121,8 @@ setCompileSucceeded compileStartTime devStatus =
   devStatus {generatedApp = UpToDate $ RecompiledAt compileStartTime}
 
 setServerStatus :: ServerStatus -> DevStatus -> DevStatus
-setServerStatus serverStatus devStatus = devStatus {server = serverStatus}
+setServerStatus serverStatus DevStatus {pid, urls, generatedApp} =
+  DevStatus {pid, urls, generatedApp, server = serverStatus}
 
 -- | Mirrors the 'DevStatus' of the running `wasp dev` session, for other
 -- processes to read. It only exists while `wasp dev` runs.
