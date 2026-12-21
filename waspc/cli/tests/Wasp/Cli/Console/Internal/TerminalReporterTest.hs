@@ -16,9 +16,9 @@ spec_renderMessage = do
       renderWithoutStyles (Msg.Start "Compiling the project")
         `shouldBe` "▶ Compiling the project"
 
-    it "marks a success with a check" $ do
-      renderWithoutStyles (Msg.Success "Compiled the project")
-        `shouldBe` "✔ Compiled the project"
+    it "marks a finished task as done" $ do
+      renderWithoutStyles (Msg.Success "Compiling the project")
+        `shouldBe` "✔ DONE Compiling the project"
 
     it "labels an error and indents its details" $ do
       renderWithoutStyles (Msg.Failure "Cannot connect to the database" "It needs to be running.\nStart it first.")
