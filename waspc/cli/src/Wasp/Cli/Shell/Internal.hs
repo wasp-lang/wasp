@@ -102,7 +102,8 @@ canShowStyles shell outputStream =
 isWatched :: Shell -> OutputStream -> Bool
 isWatched shell outputStream = isConfirmedToBeATerminal (getOutput shell outputStream) && not shell.isOnCi
 
--- When the check failed, we don't count on there being a terminal.
+-- When we couldn't check whether the stream is a terminal, we don't count on it
+-- being one.
 isConfirmedToBeATerminal :: Stream -> Bool
 isConfirmedToBeATerminal stream = stream.isATerminal == Just True
 
