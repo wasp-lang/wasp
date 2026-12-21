@@ -56,6 +56,10 @@ spec_writingStyledText = do
       writeLine (withNonTerminalOutput shell) Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just plainText
 
+    it "keeps the styles on the other output when one isn't a terminal (e.g. `wasp dev > log.txt` still has them on stderr)" $ withTerminalShell $ \shell user -> do
+      writeLine (withNonTerminalOutput shell) Stderr styledText
+      user.readWrittenLine Stderr `shouldReturn` Just styledText
+
     it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell user -> do
       writeLine shell {isTerminalDumb = True} Stdout styledText
       user.readWrittenLine Stdout `shouldReturn` Just plainText

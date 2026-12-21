@@ -74,6 +74,8 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
     checkIfTerminalIsDumb = (== Just "dumb") <$> lookupEnv "TERM"
 
     -- https://no-color.org/: turned off when present and not an empty string.
+    -- The standard is only about colors. We turn off all styles (e.g. bold),
+    -- see https://github.com/wasp-lang/wasp/issues/3031.
     checkIfColorIsTurnedOff :: IO Bool
     checkIfColorIsTurnedOff = maybe False (not . null) <$> lookupEnv "NO_COLOR"
 
@@ -102,7 +104,8 @@ canShowStyles shell outputStream =
 isWatched :: Shell -> OutputStream -> Bool
 isWatched shell outputStream = isConfirmedToBeATerminal (getOutput shell outputStream) && not shell.isOnCi
 
--- When the check failed, we don't count on there being a terminal.
+-- When we couldn't check whether the stream is a terminal, we don't count on it
+-- being one.
 isConfirmedToBeATerminal :: Stream -> Bool
 isConfirmedToBeATerminal stream = stream.isATerminal == Just True
 
