@@ -20,6 +20,22 @@ const fixAPILinks: Plugin<[], md.Root> = () => (tree, file) => {
       node.url = node.url.slice(URL_PREFIX.length);
     }
   });
+
+  // TypeDoc emits `<a id="..."></a>` inside Markdown table cells, which MDX
+  // compiles as raw JSX instead of going through Docusaurus's anchor collector.
+  // Swapping to `<ApiAnchor>` registers the ID with `useBrokenLinks`.
+  visit(tree, "mdxJsxTextElement", (node) => {
+    const isEmptyIdAnchor =
+      node.name === "a" &&
+      node.children.length === 0 &&
+      node.attributes.length === 1 &&
+      node.attributes[0].type === "mdxJsxAttribute" &&
+      node.attributes[0].name === "id";
+
+    if (isEmptyIdAnchor) {
+      node.name = "ApiAnchor";
+    }
+  });
 };
 
 export default fixAPILinks;

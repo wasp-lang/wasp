@@ -1310,13 +1310,10 @@ To avoid depending on the `zod` package, Wasp structurally recognizes Zod 4 sche
 
 #### Properties
 
-##### \_zod
-
-> `readonly` **\_zod**: `object`
-
-###### def
-
-> `readonly` **def**: `object`
+| Property   | Modifier   | Type     |
+| ---------- | ---------- | -------- |
+| []()`_zod` | `readonly` | `object` |
+| `_zod.def` | `readonly` | `object` |
 
 ---
 
@@ -2755,9 +2752,9 @@ export const userSignupFields = defineUserSignupFields({
 
 #### Properties
 
-##### \[\_\_\_brand]
-
-> **\[\_\_\_brand]**: `B`
+| Property         | Type |
+| ---------------- | ---- |
+| []()`[___brand]` | `B`  |
 
 ---
 
