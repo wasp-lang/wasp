@@ -79,7 +79,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 - When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
 - When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
-- A step in the Wasp CLI's output now ends with the same text it started with, e.g. `Compiling wasp project...` and then `Done: Compiling wasp project`. ([#PRNUM](https://github.com/wasp-lang/wasp/pull/PRNUM))
+- A step in the Wasp CLI's output now ends with the same text it started with, e.g. `Compiling wasp project...` and then `Done: Compiling wasp project`. ([#5800](https://github.com/wasp-lang/wasp/pull/5800))
 - The warnings that `wasp new` shows when it can't install the dependencies or migrate the database, and the list of what `wasp uninstall` is about to remove, now look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795))
 - The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), when `NO_COLOR` is set to a non-empty value, or when `TERM` is `dumb`. ([#5563](https://github.com/wasp-lang/wasp/pull/5563))
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
