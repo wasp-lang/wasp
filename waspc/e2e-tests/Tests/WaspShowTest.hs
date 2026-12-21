@@ -40,12 +40,7 @@ waspShowTest =
                 [ assertCommandFails waspCliShowStatus,
                   -- A leftover dev-status.json from a crashed session must be ignored
                   -- when nothing holds .projectlock.
-                  return $
-                    "mkdir -p .wasp"
-                      ~&& ( "printf %s '"
-                              ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
-                              ++ "' > .wasp/dev-status.json"
-                          ),
+                  return writeStaleDevStatusFile,
                   assertCommandFails waspCliShowStatus
                 ]
             ]
@@ -67,6 +62,14 @@ waspShowTest =
         )
     ]
   where
+    writeStaleDevStatusFile :: ShellCommand
+    writeStaleDevStatusFile =
+      "mkdir -p .wasp"
+        ~&& ( "printf %s '"
+                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
+                ++ "' > .wasp/dev-status.json"
+            )
+
     concurrentSpecAnalysesIndices :: String
     concurrentSpecAnalysesIndices = "1 2 3 4 5 6 7 8"
 

@@ -67,8 +67,13 @@ tryWithProjectLock waspProjectDir =
     tryAcquire :: IO (Either (Maybe ProjectLockData) ProjectLock)
     tryAcquire = do
       Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-      -- Retrying briefly avoids false contention with a concurrent 'isDevLockHeld'
-      -- probe, which holds a shared lock for a fraction of a millisecond.
+      -- Retrying briefly avoids false "project is busy" errors when a concurrent
+      -- 'isDevLockHeld' call (e.g. `wasp show status`) is probing the lock file.
+      -- Because portable file locks (Lukko / flock) don't offer a lock-free
+      -- "is locked?" query, 'isDevLockHeld' briefly acquires and releases a shared
+      -- lock (sub-millisecond), which blocks an exclusive lock attempt for that
+      -- instant. Up to 50ms of retries absorbs that window without noticeably
+      -- delaying real lock contention.
       retry (constPause tenMilliseconds) maxLockRetries tryAcquireOnce >>= \case
         Right projectLock -> return $ Right projectLock
         Left () -> Left <$> readProjectLockData lockFilePath
