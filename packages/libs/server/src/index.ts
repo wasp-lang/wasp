@@ -38,4 +38,8 @@ export {
   type MiddlewareConfigFn,
 } from "./middleware.js";
 
-export { type ServerSetupFn, type ServerSetupFnContext } from "./server.js";
+export {
+  type ServerCleanupFn,
+  type ServerSetupFn,
+  type ServerSetupFnContext,
+} from "./server.js";

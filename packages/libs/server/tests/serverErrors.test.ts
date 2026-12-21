@@ -314,7 +314,7 @@ describe("listenForUncaughtServerErrors", () => {
     const listeners = collectProcessListeners();
     const error = new Error("Thrown in a timer");
 
-    listenForUncaughtServerErrors();
+    listenForUncaughtServerErrors({ exitOnUncaughtException: true });
     await listeners.uncaughtException?.(error);
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
@@ -324,6 +324,32 @@ describe("listenForUncaughtServerErrors", () => {
     expect(exit).toHaveBeenCalledExactlyOnceWith(1);
   });
 
+  it("reports an uncaught exception and keeps running if told to", async () => {
+    const exit = vi.spyOn(process, "exit").mockImplementation(() => {
+      return undefined as never;
+    });
+    const listeners = collectProcessListeners();
+
+    listenForUncaughtServerErrors({ exitOnUncaughtException: false });
+    await listeners.uncaughtException?.(new Error("Thrown in a timer"));
+
+    expect(console.error).toHaveBeenCalledOnce();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("replaces the previous listeners when called again", () => {
+    const countListeners = () => [
+      process.listenerCount("uncaughtException"),
+      process.listenerCount("unhandledRejection"),
+    ];
+
+    listenForUncaughtServerErrors({ exitOnUncaughtException: true });
+    const listenerCounts = countListeners();
+    listenForUncaughtServerErrors({ exitOnUncaughtException: true });
+
+    expect(countListeners()).toEqual(listenerCounts);
+  });
+
   it("reports an unhandled rejection and keeps running", () => {
     const exit = vi.spyOn(process, "exit").mockImplementation(() => {
       return undefined as never;
@@ -331,7 +357,7 @@ describe("listenForUncaughtServerErrors", () => {
     const listeners = collectProcessListeners();
     const reason = new Error("Rejected without a catch");
 
-    listenForUncaughtServerErrors();
+    listenForUncaughtServerErrors({ exitOnUncaughtException: true });
     listeners.unhandledRejection?.(reason);
 
     expect(console.error).toHaveBeenCalledExactlyOnceWith(
