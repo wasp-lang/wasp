@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "ab640835c704543f252ab785c3e973983fada59502007a70ac9a82b9cd8b434f"
+        "b2e91ddddeea102f85caf3128b1f2dea12f51df8d328ce5754a8297243c805b0"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "0bbfe3040a9c87d8a48414cb4d4172cf17c2736315f57e1e8cd70251aa708292"
+        "375a1403f510d6dc15251a263e08e7d207d408482a8038eaa16664140dc1c1b8"
     ],
     [
         [
@@ -67,7 +67,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
+        "32026381065eb52b1876f26c1cccae643fb2823983d605468114f9c3808a7bf6"
     ],
     [
         [
@@ -711,7 +711,7 @@
             "file",
             "server/package.json"
         ],
-        "e8688c814f4497e20e921020f16c82e54555c0ce088b7ae79cb5c6f17d166819"
+        "99958369fc3cf40dbb1af21709e0e48a4ca08ddb4f108a22089e35202aafeab3"
     ],
     [
         [

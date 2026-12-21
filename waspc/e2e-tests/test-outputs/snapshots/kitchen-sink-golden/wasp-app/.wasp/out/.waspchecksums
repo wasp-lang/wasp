@@ -46,7 +46,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "0bbfe3040a9c87d8a48414cb4d4172cf17c2736315f57e1e8cd70251aa708292"
+        "375a1403f510d6dc15251a263e08e7d207d408482a8038eaa16664140dc1c1b8"
     ],
     [
         [
@@ -1040,7 +1040,7 @@
             "file",
             "server/package.json"
         ],
-        "c56b2113bd1edda29e60449b6d700675a92e26caa4b100de7554e0f5bc43e44c"
+        "779d1b899c066f43820f92742d787fd790d68f5c234ee58cb3359584202b2d95"
     ],
     [
         [
