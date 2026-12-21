@@ -6,7 +6,9 @@ import { waspSays } from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
 import {
   ensureClientDeploymentDir,
+  getClientBaseDir,
   getServerDeploymentDir,
+  getWebClientUrl,
 } from "../../../../common/waspProject.js";
 import {
   createDeploymentInstructions,
@@ -132,13 +134,20 @@ Press any key to continue or Ctrl+C to cancel.`);
   copyLocalServerTomlToProject(deploymentInstructions.tomlFilePaths);
 
   const jwtSecret = generateRandomHexString();
+  const clientBaseDir = await getClientBaseDir(
+    deploymentInstructions.cmdOptions.waspProjectDir,
+    deploymentInstructions.cmdOptions.waspExe,
+  );
 
   const secretsArgs = [
     `JWT_SECRET=${jwtSecret}`,
     // NOTE: Normally these would just be envars, but flyctl
     // doesn't provide a way to set envars that persist to fly.toml.
     `PORT=${serverAppPort}`,
-    `WASP_WEB_CLIENT_URL=${getFlyAppUrl(deploymentInstructions.clientFlyAppName)}`,
+    `WASP_WEB_CLIENT_URL=${getWebClientUrl(
+      getFlyAppUrl(deploymentInstructions.clientFlyAppName),
+      clientBaseDir,
+    )}`,
     `WASP_SERVER_URL=${getFlyAppUrl(deploymentInstructions.serverFlyAppName)}`,
   ];
 
