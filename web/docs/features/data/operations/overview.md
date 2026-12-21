@@ -28,4 +28,3 @@ query(getUsageReport, {
 ```
 
 Wasp won't generate an HTTP route or a `wasp/client/operations` export for it, but your server code can still call it from `wasp/server/operations`.
-

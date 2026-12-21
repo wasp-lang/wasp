@@ -66,10 +66,11 @@ validateConsentRoute spec mcp =
     spec
     "app.mcp.consentRoute"
     "it shows the consent form to a logged-in user, and it's the OAuth authorization endpoint"
+    "/connect"
     (Mcp.consentRoute mcp)
 
-validateLoggedInStaticRoute :: AppSpec -> String -> String -> Ref Route.Route -> [ValidationError]
-validateLoggedInStaticRoute spec fieldName reason routeRef =
+validateLoggedInStaticRoute :: AppSpec -> String -> String -> String -> Ref Route.Route -> [ValidationError]
+validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
   concat
     [ [ GenericValidationError $
           "The route '"
@@ -86,7 +87,9 @@ validateLoggedInStaticRoute spec fieldName reason routeRef =
             ++ Route.name route
             ++ "' ("
             ++ fieldName
-            ++ ") can't have parameters in its path, since Wasp links to it: use a static path like /connect."
+            ++ ") can't have parameters in its path, since Wasp links to it: use a static path like "
+            ++ examplePath
+            ++ "."
       | pathHasDynamicSegments (Route.path route)
       ]
     ]
@@ -191,7 +194,7 @@ validateToolNames mcp tools =
 validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNameFormat tools =
   [ GenericValidationError $
-      "MCP tool name '"
+      "The MCP tool name '"
         ++ toolName
         ++ "' ("
         ++ describeOperation operation
