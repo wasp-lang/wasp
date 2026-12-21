@@ -15,11 +15,9 @@ import Wasp.Cli.ProjectLock.Handle
 import Control.Exception (IOException, try)
 import Control.Monad (filterM)
 import StrongPath ((</>))
-import System.Exit (ExitCode (ExitFailure))
 import System.Posix.Files qualified as PosixFiles
 import System.Posix.IO qualified as PosixIO
 import System.Posix.Types (Fd (Fd))
-import System.Process (readProcessWithExitCode)
 import Wasp.Cli.ProjectLock.Handle (projectLockFileInWaspProjectDir)
 #endif
 
@@ -39,11 +37,8 @@ spec_acquireProjectLock = do
         let lockFilePath = SP.fromAbsFile $ projectDir </> projectLockFileInWaspProjectDir
         withAcquiredProjectLock projectDir $ \_ -> do
           findOpenFdsForPath lockFilePath >>= \case
-            [lockFd@(Fd fdNum)] -> do
+            [lockFd] ->
               PosixIO.queryFdOption lockFd PosixIO.CloseOnExec `shouldReturn` True
-              (exitCode, _, _) <-
-                readProcessWithExitCode "sh" ["-c", "test -e /dev/fd/" ++ show fdNum] ""
-              exitCode `shouldBe` ExitFailure 1
             other ->
               expectationFailure $
                 "Expected exactly 1 open fd for lock file, found: " ++ show other

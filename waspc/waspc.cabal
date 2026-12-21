@@ -689,9 +689,7 @@ test-suite wasp-cli-tests
     waspc,
 
   if !os(windows)
-    build-depends:
-      process,
-      unix ^>=2.8.8,
+    build-depends: unix ^>=2.8.8
   other-modules:
     Paths_waspc
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
