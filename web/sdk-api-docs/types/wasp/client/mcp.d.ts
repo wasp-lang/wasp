@@ -39,6 +39,7 @@ import type { JSX } from "react";
  * }
  * ```
  *
+ * @experimental
  * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#3-add-the-consent-page)
  */
 export declare function McpConsentForm(
@@ -50,6 +51,7 @@ export declare function McpConsentForm(
  * Call it on the page configured in `app.mcp.consentRoute`, as it reads the
  * authorization request from the URL query string.
  *
+ * @experimental
  * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
  */
 export declare function useMcpConsent(): McpConsentState;
@@ -73,6 +75,7 @@ export declare function useMcpConsent(): McpConsentState;
  * }
  * ```
  *
+ * @experimental
  * @see [Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
  */
 export declare function McpConnections(
@@ -84,11 +87,16 @@ export declare function McpConnections(
  * management page. Returns the user's connected agents along with helpers to
  * update their scopes or disconnect them.
  *
+ * @experimental
  * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
  */
 export declare function useMcpConnections(): McpConnectionsState;
 
-/** The URL users add to their agent to connect it to your app. */
+/**
+ * The URL users add to their agent to connect it to your app.
+ *
+ * @experimental
+ */
 export declare const mcpServerUrl: string;
 
 /**
@@ -111,6 +119,7 @@ export declare const mcpServerUrl: string;
  * }
  * ```
  *
+ * @experimental
  * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
  */
 export declare function McpConfirmAction(
@@ -122,6 +131,7 @@ export declare function McpConfirmAction(
  * page. Call it on the page configured in `app.mcp.confirmRoute`, as it reads
  * the pending action from the URL.
  *
+ * @experimental
  * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
  */
 export declare function useMcpConfirmAction(): McpConfirmActionState;
@@ -153,6 +163,7 @@ export declare function useMcpConfirmAction(): McpConfirmActionState;
  * }
  * ```
  *
+ * @experimental
  * @see [Auth UI customization](https://wasp.sh/docs/features/auth/ui)
  */
 export type { McpCustomizationOptions };

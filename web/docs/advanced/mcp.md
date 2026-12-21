@@ -229,7 +229,7 @@ Throw `HttpError` as you normally would in an operation. Wasp maps common status
 | `409`       | `conflict`      |
 | `429`       | `rate_limited`  |
 
-Any other error becomes a generic `internal` error, with details logged on the server and never sent to the model.
+Other 4xx `HttpError` statuses return code `error` with their message passed through. Any 5xx or non-`HttpError` error becomes a generic `internal` error, with details logged on the server and never sent to the model.
 
 To guide the model on how to recover, pass `nextStep` in the error's `data`:
 
@@ -384,7 +384,7 @@ export function ConnectionsPage() {
 }
 ```
 
-Render `<McpConnections />` on a page with `authRequired: true`. If your app has [destructive tools](#confirming-destructive-actions), users can also toggle approval requirements per connection. To build a custom connections UI, see [Building your own UI with hooks](#building-your-own-ui-with-hooks).
+Render `<McpConnections />` on a page with `authRequired: true`. To build a custom connections UI, see [Building your own UI with hooks](#building-your-own-ui-with-hooks).
 
 ## Customizing the UI
 
