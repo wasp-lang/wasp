@@ -81,6 +81,9 @@ spec_getInteractiveTerminal = do
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
+    it "gives none when Wasp couldn't tell whether the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withUncheckableInput shell) Stdout `shouldBe` Nothing
+
     it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
 
