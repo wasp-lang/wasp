@@ -56,9 +56,6 @@ printDep dep =
   styleDependencyName dep.name
     ++ "@"
     ++ styleDependencyVersion dep.version
-
-styleDependencyName :: String -> String
-styleDependencyName = TextStyle.applyStyles [TextStyle.Cyan]
-
-styleDependencyVersion :: String -> String
-styleDependencyVersion = TextStyle.applyStyles [TextStyle.Yellow]
+  where
+    styleDependencyName = TextStyle.applyStyles [TextStyle.Cyan]
+    styleDependencyVersion = TextStyle.applyStyles [TextStyle.Yellow]

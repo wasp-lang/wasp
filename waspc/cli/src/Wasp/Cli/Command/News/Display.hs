@@ -37,8 +37,7 @@ showNewsEntry newsEntry =
     maxColumns = 80
     indentSize = 2
 
-styleNewsDate :: String -> String
-styleNewsDate = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
+    styleNewsDate = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
 
 showNewsLevel :: NewsLevel -> String
 showNewsLevel newsLevel = case newsLevel of
