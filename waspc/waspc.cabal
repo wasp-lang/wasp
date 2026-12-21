@@ -774,3 +774,4 @@ test-suite waspc-e2e-tests
     Tests.WaspTelemetryTest
     Tests.WaspTsSpecNodeEnvTest
     Tests.WaspVersionTest
+    WaspDevHelpers
