@@ -308,7 +308,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 You must have Node.js (and NPM) installed on your machine and available in `PATH`.
 
-A version of Node.js must be >= 26.13.1.
+A version of Node.js must be >= 26.15.1.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -2430,6 +2430,19 @@ While Entities enable you to define your app's data model and relationships, Ope
 There are two kinds of Operations: [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions). As their names suggest, Queries are meant for reading data, and Actions are meant for changing it (either by updating existing entries or creating new ones).
 
 Keep reading to find out all there is to know about Operations in Wasp.
+
+### Keeping an operation on the server
+
+By default, Wasp generates an HTTP route and a client-side function in `wasp/client/operations` for every Query and Action so your web app can call it. To keep an operation server-only (for example, an operation only called by a job, another operation, or an MCP tool), set `expose.client` to `false`:
+
+```ts title="main.wasp.ts"
+query(getUsageReport, {
+  entities: ["Task"],
+  expose: { client: false },
+}),
+```
+
+Wasp won't generate an HTTP route or a `wasp/client/operations` export for it, but your server code can still call it from `wasp/server/operations`.
 
 
 ## Features / Data / Operations / Queries
@@ -11060,6 +11073,14 @@ These are some general env variables used for various Wasp features:
 | `JWT_SECRET`          | Stringrequired  | A random string of at least 32 characters. Needed to generate secure tokens. Defaults to `DEVJWTSECRET` in development.                                                                                                                                                                                                                                                                                                                                                                         |
 | `PORT`                | Integerrequired | This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with [`wasp dev --server-port`](https://wasp.sh/docs/advanced/cli#project-commands).                                                                                                                                                                                                                                                                  |
 
+##### MCP Server
+
+If your app has an [MCP server](https://wasp.sh/docs/advanced/mcp) (`app.mcp`), you need to provide:
+
+| Name         | Type           | Notes                                                                                                                                                                           |
+| ------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MCP_SECRET` | Stringrequired | A random string of at least 32 characters. Used to sign and encrypt MCP OAuth codes and tokens. Changing it signs out all connected agents. Has a default value in development. |
+
 ##### SMTP Email Sender
 
 If you are using `SMTP` as your email sender, you need to provide the following environment variables:
@@ -11903,6 +11924,515 @@ For the full picture, including how to measure your app, where to apply each tec
 #### [SEO & GEO »](https://wasp.sh/docs/guides/optimization/seo)
 
 [Measure and optimize your app for search engines and AI assistants.](https://wasp.sh/docs/guides/optimization/seo)
+
+
+## Advanced / MCP server
+
+:::caution[Experimental]
+MCP support is experimental. Its API may change in future releases.
+:::
+
+The [Model Context Protocol (MCP)](https://modelcontextprotocol.io) is an open standard that lets AI agents (like Claude, ChatGPT, Cursor, or Claude Code) connect to external applications and call **tools** on a user's behalf.
+
+With Wasp's built-in MCP support, you can expose your existing [operations](https://wasp.sh/docs/features/data/operations/overview) as MCP tools so your users can connect their agents to their account in your app. Wasp handles the protocol and OAuth setup for you:
+
+- An MCP endpoint at `<your server URL>/mcp`.
+- An OAuth server with a consent screen in your app, so users can connect agents without copying API keys.
+- Tools generated from your operations, running your existing operation code as the connected user.
+
+### Setting it up
+
+MCP requires [auth](https://wasp.sh/docs/features/auth/overview) because every tool runs as a logged-in user.
+
+#### 1. Enable `app.mcp`
+
+Add `mcp` to your app config and declare a route for the consent page:
+
+```ts title="main.wasp.ts"
+import { app, page, route } from "@wasp/spec";
+import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
+
+export default app({
+  // ...
+  auth: {
+    userEntity: "User",
+    methods: { usernameAndPassword: {} },
+    onAuthFailedRedirectTo: "/login",
+  },
+  mcp: {
+    instructions:
+      "Tasks keeps the user's to-do list. Start with get_tasks to see what's open.",
+    consentRoute: "McpConsentRoute",
+  },
+  spec: [
+    route(
+      "McpConsentRoute",
+      "/connect",
+      page(ConnectPage, { authRequired: true }),
+    ),
+    // ...
+  ],
+});
+```
+
+- `instructions` is sent to the model when an agent connects. Describe what your app does, how the tools fit together, and which tool the model should start with.
+- `consentRoute` is the name of the route that renders the consent screen. Its page must have `authRequired: true`.
+- `whoamiTool` (optional, defaults to `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
+
+#### 2. Run a database migration
+
+Wasp adds database tables to store MCP connections and pending approvals. Run a migration to create them:
+
+```shell
+wasp db migrate-dev
+```
+
+#### 3. Add the consent page
+
+Render `<McpConsentForm />` on the page configured in `consentRoute`:
+
+```tsx title="src/mcp/ConnectPage.tsx"
+import { McpConsentForm } from "wasp/client/mcp";
+
+export function ConnectPage() {
+  return <McpConsentForm />;
+}
+```
+
+The consent screen shows which agent is requesting access and its domain, and lets the user allow or deny the connection. See [Customizing the UI](#customizing-the-ui) to style it or build your own.
+
+#### 4. Expose operations as tools
+
+Add `expose.mcp` to the queries and actions an agent should be able to call:
+
+```ts title="main.wasp.ts"
+import { action, app, query } from "@wasp/spec";
+import { createTask, getTasks } from "./src/tasks/operations" with { type: "ref" };
+import {
+  createTaskInput,
+  getTasksInput,
+  taskOut,
+  tasksOut,
+} from "./src/tasks/schemas" with { type: "ref" };
+
+export default app({
+  // ...
+  spec: [
+    // ...
+    query(getTasks, {
+      entities: ["Task"],
+      expose: {
+        mcp: {
+          description:
+            "Lists the user's tasks, newest first. Pass `done` to filter by status.",
+          input: getTasksInput,
+          output: tasksOut,
+        },
+      },
+    }),
+    action(createTask, {
+      entities: ["Task"],
+      expose: {
+        mcp: {
+          description:
+            "Adds a task to the user's list and returns it. Use get_tasks to see existing tasks first.",
+          input: createTaskInput,
+          output: taskOut,
+        },
+      },
+    }),
+  ],
+});
+```
+
+```ts title="src/tasks/schemas.ts"
+import { z } from "zod";
+
+export const getTasksInput = z.object({
+  done: z.boolean().optional().describe("Only tasks with this status."),
+});
+
+export const createTaskInput = z.object({
+  description: z.string().min(1).max(200).describe("What needs doing."),
+});
+
+export const taskOut = z.object({
+  id: z.number(),
+  description: z.string(),
+  isDone: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+
+export const tasksOut = z.object({ tasks: z.array(taskOut) });
+```
+
+You don't need to change your operation implementations. When an agent calls a tool, Wasp runs the same function your web app calls with `context.user` set to the connected user, so your existing authorization checks (such as `where: { userId: context.user.id }`) apply automatically.
+
+The core `expose.mcp` options are:
+
+- `description` (required): Tells the model what the tool does, what it returns, and when to use it.
+- `input` (required): A `z.object()` schema used to validate tool arguments. Field descriptions added with `.describe()` are also shown to the model.
+- `output`: A Zod schema describing the tool's return value.
+- `name`: Overrides the tool name, which defaults to the operation name in `snake_case` (for example, `getTasks` becomes `get_tasks`).
+
+Queries are automatically marked as read-only tools, while actions are not. See [`McpTool`](https://wasp.sh/docs/api/@wasp/spec#mcptool) for all available options (such as `title`, `scope`, `idempotent`, `openWorld`, and `destructive`).
+
+:::caution[Use JSON types in tool schemas]
+MCP arguments and results are plain JSON. Use `z.iso.datetime()` instead of `z.date()`, and avoid types JSON can't represent (`bigint`, `Map`, or transforms in `output`). Wasp validates tool schemas at startup and reports an error if a schema contains unsupported types.
+:::
+
+:::caution[Without output, the full return value is sent to the model]
+Tool results are serialized to JSON and sent to the model. If you provide an `output` schema, Wasp parses the return value with it so only the declared fields are sent. Without `output`, everything your operation returns is sent as-is (including every column of a raw database record). Only return fields the model should see.
+:::
+
+### Writing tools
+
+#### Operations only agents call
+
+Some tools only make sense for agents, such as a search endpoint or a summary built for a model. Define them as regular operations and set `expose.client` to `false`. Wasp won't generate an HTTP route or a `wasp/client/operations` export for them, so only agents and your server code can call them (see [Keeping an operation on the server](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server)):
+
+```ts title="main.wasp.ts"
+query(getTaskStats, {
+  entities: ["Task"],
+  expose: {
+    client: false,
+    mcp: {
+      description: "Counts the user's open and done tasks.",
+      input: getTaskStatsInput,
+    },
+  },
+}),
+```
+
+#### Knowing who's calling
+
+When an operation runs as an MCP tool, `context.mcp` is populated. It is `undefined` when called from your web app:
+
+```ts title="src/tasks/operations.ts"
+import type { Task } from "wasp/entities";
+import { HttpError } from "wasp/errors";
+import type { CreateTask } from "wasp/server/operations";
+import type { CreateTaskInput } from "./schemas";
+
+export const createTask: CreateTask<CreateTaskInput, Task> = async (
+  args,
+  context,
+) => {
+  if (!context.user) throw new HttpError(401);
+
+  const task = await context.entities.Task.create({
+    data: { description: args.description, userId: context.user.id },
+  });
+
+  if (context.mcp) {
+    console.log(`${context.mcp.connection.clientName} added task ${task.id}`);
+  }
+
+  return task;
+};
+```
+
+`context.mcp` (typed as `McpCallContext` from `wasp/server/mcp`) contains `connection` (`id`, `clientId`, `clientName`, and `requireConfirmation`) and `scopes`, the list of [scopes](#scopes) granted to the connection.
+
+#### Errors
+
+Throw `HttpError` as you normally would in an operation. Wasp maps common status codes to structured tool error codes:
+
+| HTTP status  | Tool error code |
+| ------------ | --------------- |
+| `400`, `422` | `invalid_input` |
+| `401`        | `unauthorized`  |
+| `403`        | `forbidden`     |
+| `404`        | `not_found`     |
+| `409`        | `conflict`      |
+| `429`        | `rate_limited`  |
+
+Other 4xx `HttpError` statuses return code `error` with their message passed through. Any 5xx or non-`HttpError` error becomes a generic `internal` error, with details logged on the server and never sent to the model.
+
+To guide the model on how to recover, pass `nextStep` in the error's `data`:
+
+```ts
+throw new HttpError(404, `Task ${args.id} not found.`, {
+  data: { nextStep: "Use get_tasks to find valid IDs." },
+});
+```
+
+### Scopes
+
+By default, a connected agent can call every exposed tool. To let users choose which capabilities to grant, declare **scopes** in `app.mcp` and assign a `scope` to each tool:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  scopes: {
+    "tasks:read": { label: "View your tasks" },
+    "tasks:write": {
+      label: "Create and edit your tasks",
+      implies: ["tasks:read"],
+    },
+  },
+},
+```
+
+```ts title="main.wasp.ts"
+query(getTasks, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      scope: "tasks:read",
+      description: "Lists the user's tasks, newest first.",
+      input: getTasksInput,
+    },
+  },
+}),
+```
+
+- Each scope appears as a checkbox on `<McpConsentForm />` (and can be adjusted later on `<McpConnections />`). Tools without a `scope` stay available to every connection.
+- `implies` links dependent scopes (for example, `tasks:write` includes `tasks:read`).
+- Calling a tool without its scope prompts the agent to request it (step-up authorization), or hides the tool when `insufficientScope` is set to `"hide"`.
+- `initialScopes` limits which scopes agents request on first connect.
+
+See [`McpScopesConfig`](https://wasp.sh/docs/api/@wasp/spec#mcpscopesconfig) for all scope options.
+
+#### Checking scopes in operations
+
+Inside an operation, `context.mcp.scopes` contains the granted scopes (including implied ones):
+
+```ts title="src/tasks/operations.ts"
+const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
+```
+
+### Confirming destructive actions
+
+For irreversible actions like deleting data, set `destructive: true` on the tool and configure a `confirmRoute` in `app.mcp`. Each call will wait for the user's approval in your app before running:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  confirmRoute: "McpConfirmRoute",
+},
+spec: [
+  route(
+    "McpConfirmRoute",
+    "/confirm",
+    page(ConfirmPage, { authRequired: true }),
+  ),
+  action(deleteTask, {
+    entities: ["Task"],
+    expose: {
+      mcp: {
+        description: "Deletes one of the user's tasks permanently.",
+        input: deleteTaskInput,
+        destructive: true,
+      },
+    },
+  }),
+],
+```
+
+```tsx title="src/mcp/ConfirmPage.tsx"
+import { McpConfirmAction } from "wasp/client/mcp";
+
+export function ConfirmPage() {
+  return <McpConfirmAction />;
+}
+```
+
+When an agent calls a destructive tool, Wasp pauses the call and prompts the user to open your confirmation page (either directly via the agent or through a link). Approving runs the operation once and returns the result to the agent, denying cancels it, and unapproved requests expire after 15 minutes.
+
+#### Customizing the confirmation message
+
+By default, the confirm page displays the tool's name and raw arguments. To show a human-readable summary instead, pass a `describe` function:
+
+```ts title="main.wasp.ts"
+import { describeDeleteTask } from "./src/tasks/describe" with { type: "ref" };
+
+action(deleteTask, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      description: "Deletes one of the user's tasks permanently.",
+      input: deleteTaskInput,
+      destructive: { describe: describeDeleteTask },
+    },
+  },
+}),
+```
+
+```ts title="src/tasks/describe.ts"
+import { prisma } from "wasp/server";
+import type { McpDescribeFn } from "wasp/server/mcp";
+import type { DeleteTaskInput } from "./schemas";
+
+export const describeDeleteTask: McpDescribeFn<DeleteTaskInput> = async (
+  { id },
+  { user },
+) => {
+  const task = await prisma.task.findFirst({ where: { id, userId: user.id } });
+  return {
+    title: task ? `Delete the task "${task.description}"` : `Delete task ${id}`,
+    details: "This can't be undone.",
+  };
+};
+```
+
+The `describe` function receives the tool's arguments and `{ user, mcp }`. Because it runs before the user approves the action, it should only read data and never cause side effects.
+
+Users can choose per connection whether destructive calls require approval. Both the consent screen and `<McpConnections />` include an "Ask me before it does anything that can't be undone" toggle, which is enabled by default. When turned off, destructive tools run immediately.
+
+Confirmation only applies to MCP tool calls. Calling the same operation from your web app runs it immediately.
+
+### Letting users manage connections
+
+`<McpConnections />` lists the user's connected agents with a button to disconnect each one, and displays the server URL so users can connect new agents. If your app declares [scopes](#scopes), users can also adjust what each agent is allowed to do. A disconnected agent loses access on its next request.
+
+If a user connects the same agent from multiple devices, `<McpConnections />` groups them under a single entry and applies scope changes or disconnects to all of them.
+
+```tsx title="src/mcp/ConnectionsPage.tsx"
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+Render `<McpConnections />` on a page with `authRequired: true`. To build a custom connections UI, see [Building your own UI with hooks](#building-your-own-ui-with-hooks).
+
+### Customizing the UI
+
+#### Styling the built-in components
+
+All MCP components accept the same [`appearance`](https://wasp.sh/docs/api/wasp/client/mcp#mcpcustomizationoptions) prop as the [Auth UI](https://wasp.sh/docs/features/auth/ui) to match your app's colors and font sizes.
+
+| Component              | Styling props                   |
+| ---------------------- | ------------------------------- |
+| `<McpConsentForm />`   | `appearance`, `logo`, `appName` |
+| `<McpConnections />`   | `appearance`                    |
+| `<McpConfirmAction />` | `appearance`, `logo`            |
+
+#### Building your own UI with hooks
+
+Each component is backed by a hook in `wasp/client/mcp`:
+
+| Page           | Component              | Hook                                  |
+| -------------- | ---------------------- | ------------------------------------- |
+| Consent        | `<McpConsentForm />`   | `useMcpConsent()`                     |
+| Connections    | `<McpConnections />`   | `useMcpConnections()`, `mcpServerUrl` |
+| Confirm action | `<McpConfirmAction />` | `useMcpConfirmAction()`               |
+
+For example, here is a minimal custom consent page using `useMcpConsent`:
+
+```tsx title="src/mcp/ConnectPage.tsx"
+import { useMcpConsent } from "wasp/client/mcp";
+
+export function ConnectPage() {
+  const { request, isApproveReady, submission, approve, deny } =
+    useMcpConsent();
+
+  if (request.isLoading) return <p>Checking the request…</p>;
+  if (request.isError) return <p>{request.error.message}</p>;
+
+  const isSubmitting = submission.status === "submitting";
+
+  return (
+    <div>
+      <h2>Connect {request.data.clientName}?</h2>
+      <p>{request.data.clientHost}</p>
+      {submission.status === "error" && <p>{submission.error.message}</p>}
+      <button disabled={isSubmitting} onClick={deny}>
+        Deny
+      </button>
+      <button disabled={isSubmitting || !isApproveReady} onClick={approve}>
+        Allow
+      </button>
+    </div>
+  );
+}
+```
+
+Keep the Allow button disabled while `isApproveReady` is `false`. If your app uses [scopes](#scopes), use `selectedScopes` and `setSelectedScopes` to manage which scopes the user grants. See the [`wasp/client/mcp`](https://wasp.sh/docs/api/wasp/client/mcp) API reference for all hook return fields.
+
+### Rate limiting
+
+By default, each connection is limited to 120 requests and 120 tool calls per minute. Requests over the limit receive a `429` response with a `Retry-After` header, and tool calls over the limit return a `rate_limited` error. You can customize the limit in `app.mcp`, or disable it with `rateLimit: false`:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  rateLimit: { maxRequests: 60, windowSeconds: 60 },
+},
+```
+
+### Connecting an agent
+
+`wasp dev` prints the MCP server URL (`http://localhost:3001/mcp` by default). To connect Claude Code to your app in development:
+
+```shell
+claude mcp add --transport http my-app http://localhost:3001/mcp
+```
+
+Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
+
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so your app needs a public HTTPS URL (for example, through a tunnel). Start Wasp with `wasp dev --server-url` and `--client-url`, and set a custom `MCP_SECRET` in `.env.server` instead of relying on the public development default.
+
+In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
+
+### Security
+
+Treat every exposed tool like a public API endpoint: only expose operations agents need, validate inputs, and verify that `context.user` owns the requested data.
+
+#### Prompt injection
+
+Tool results are read directly by the model, so untrusted text returned by a tool (such as comments, web pages, or emails) can trick the model into calling other tools. To reduce the risk:
+
+- **Return minimal, structured data.** Prefer IDs, counts, and fields your app controls over raw external text.
+- **Scope data to the connected user.** Never return another user's private content.
+- **Guard sensitive actions.** Mark irreversible tools with `destructive: true`, and keep high-risk flows (like payments or account deletion) in your web app.
+
+### Deploying
+
+Set `MCP_SECRET` on your production server to a random string of at least 32 characters. Wasp uses it to sign and encrypt MCP OAuth codes and tokens, and the server will refuse to start without it in production (it has a default in development, and `wasp deploy` sets it automatically).
+
+Changing `MCP_SECRET` signs out all connected agents, though their connection records remain and users can reconnect them.
+
+If your server URL has a path prefix (like `https://example.com/api`), agents look for OAuth metadata outside it at `https://example.com/.well-known/oauth-authorization-server/api`. Make sure your proxy forwards that path to the server as well.
+
+See the [MCP server env vars](https://wasp.sh/docs/advanced/env-vars#mcp-server) section for details.
+
+### Limitations
+
+While MCP support is experimental:
+
+- **Tools only.** MCP resources and prompts aren't supported.
+- **In-memory rate limiting.** Rate limits are tracked per server instance, so running multiple instances multiplies the effective limit.
+- **Logged-out users connect twice.** A user who isn't logged in when the consent or confirmation page opens is redirected to `onAuthSucceededRedirectTo` after logging in rather than back to the original URL. Their agent's first connection attempt fails, and connecting again (or reopening the confirmation link) succeeds.
+- **No custom server middleware on `/mcp`.** `server.middlewareConfigFn` does not apply to the `/mcp` endpoint or its OAuth routes.
+
+### API reference
+
+[API reference](https://wasp.sh/docs/api/@wasp/spec#mcp-2)
+
+#### [app.mcp »](https://wasp.sh/docs/api/@wasp/spec#mcp-2)
+
+[Configuration options for enabling MCP, scopes, confirmation routes, and rate limiting in main.wasp.ts.](https://wasp.sh/docs/api/@wasp/spec#mcp-2)
+
+[API reference](https://wasp.sh/docs/api/@wasp/spec#mcptool)
+
+#### [expose.mcp »](https://wasp.sh/docs/api/@wasp/spec#mcptool)
+
+[Options for exposing queries and actions as MCP tools.](https://wasp.sh/docs/api/@wasp/spec#mcptool)
+
+[API reference](https://wasp.sh/docs/api/wasp/client/mcp)
+
+#### [wasp/client/mcp »](https://wasp.sh/docs/api/wasp/client/mcp)
+
+[Components and hooks for MCP consent, connections, and destructive action confirmations.](https://wasp.sh/docs/api/wasp/client/mcp)
+
+[API reference](https://wasp.sh/docs/api/wasp/server/mcp)
+
+#### [wasp/server/mcp »](https://wasp.sh/docs/api/wasp/server/mcp)
+
+[Server-side types for MCP tool context and confirmation descriptions.](https://wasp.sh/docs/api/wasp/server/mcp)
 
 
 ## Advanced / Client customization / Customizing the app
@@ -13000,8 +13530,8 @@ Running Wasp doctor...
 
 [✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
 [✓] System: darwin 25.5.0 aarch64
-[✓] Node.js: 26.13.1
-[✓] npm: 11.20.0
+[✓] Node.js: 26.15.1
+[✓] npm: 11.21.3
 [✓] Docker: running
 ```
 
@@ -13145,6 +13675,8 @@ Make sure to go through [all the required server env vars](https://wasp.sh/docs/
 
 Even though you don't set these variables in development, they are **required in production** and must be explicitly set. If any of them are missing, your server will fail to start.
 
+**If your app has an [MCP server](https://wasp.sh/docs/advanced/mcp)**, you also need to set [`MCP_SECRET`](https://wasp.sh/docs/advanced/env-vars#mcp-server) to a random string of at least 32 characters (`wasp deploy` sets this for you).
+
 **If you are using the [Wasp CLI](https://wasp.sh/docs/deployment/methods/wasp-deploy/overview)** deployment method, Wasp will set the general configuration env vars for you, but you will need to set the rest of the env vars yourself (like the ones for OAuth auth methods or any other custom env vars you might have defined).
 :::
 
@@ -13167,7 +13699,7 @@ In this section, we'll discuss what happens with the database when your app goes
 
 The server app that Wasp generates uses a PostgreSQL database. The only requirement from Wasp's point of view is that the database is accessible from the server via the `DATABASE_URL` server env variable.
 
-It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://fly.io/docs/postgres/), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
+It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://docs.fly.io/postgres), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
 
 If your provider gives you a pooled and a direct connection string, read [Connection poolers](#connection-poolers) to choose which one to use.
 
@@ -13525,7 +14057,7 @@ To deploy to Fly.io using Wasp CLI:
 
 2. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
 
-3. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
+3. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ### Deploying
 
@@ -13678,7 +14210,7 @@ Then you can run `npm run deploy` to deploy your app.
 
 > Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
 
-Read more on [Fly.io regions in the Fly docs](https://fly.io/docs/reference/regions/).
+Read more on [Fly.io regions in the Fly docs](https://docs.fly.io/reference/regions).
 
 You can find the list of all available Fly regions by running:
 
@@ -13763,9 +14295,9 @@ All database options are optional.
 
 Some apps need more database memory than Fly provides by default. If yours does, use `--db-vm-memory` when you create the database.
 
-See Fly.io's [`postgres create` reference](https://fly.io/docs/flyctl/postgres-create/) for details and its [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for available machine sizes.
+See Fly.io's [`postgres create` reference](https://docs.fly.io/flyctl/cmd/fly_postgres_create) for details and its [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for available machine sizes.
 
-Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://fly.io/docs/machines/guides-examples/machine-sizing/).
+Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://docs.fly.io/machines/guides-examples/machine-sizing).
 
 ##### Environment Variables {#fly-launch-environment-variables}
 
@@ -13853,9 +14385,9 @@ All database options are optional.
 
 Some apps need more database memory than Fly provides by default. If yours does, use `--db-vm-memory` when you create the database.
 
-See Fly.io's [`postgres create` reference](https://fly.io/docs/flyctl/postgres-create/) for details and its [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for available machine sizes.
+See Fly.io's [`postgres create` reference](https://docs.fly.io/flyctl/cmd/fly_postgres_create) for details and its [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for available machine sizes.
 
-Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://fly.io/docs/machines/guides-examples/machine-sizing/).
+Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://docs.fly.io/machines/guides-examples/machine-sizing).
 
 :::caution[Execute Only Once]
 You should only run `create-db` once per app. If you run it multiple times, it creates multiple databases, but your app needs only one.
@@ -14235,7 +14767,7 @@ Let's take a look at an example CI/CD workflow for Github Actions for each of th
 
 **Fly.io**
 
-You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://fly.io/docs/security/tokens/#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
+You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://docs.fly.io/security/tokens#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
 
 ```yaml title=".github/workflows/deploy.yml"
 name: Wasp Deploy
@@ -14257,7 +14789,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14301,7 +14833,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14796,17 +15328,17 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ### How to migrate?
 
-#### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+#### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -20404,7 +20936,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -20457,7 +20989,7 @@ This guide shows you how to deploy your Wasp app's server and provision a databa
 To get started, follow these steps:
 
 1. Create a [Fly.io](https://fly.io/) account,
-2. Install the [`fly` CLI](https://fly.io/docs/flyctl/install/),
+2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install),
 3. Log in with the `fly` CLI.
 
 You can check if you are logged in with `fly auth whoami`, and if you are not, you can log in with `fly auth login`.
@@ -20490,7 +21022,7 @@ This will ask you a series of questions, such as asking you to choose a region a
 
   We still need to set up several environment variables.
 
-Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for the available options.
+Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for the available options.
 
 :::info[What if the database setup fails?]
 If your attempts to initiate a new app fail for whatever reason, then you should run `fly apps destroy <app-name>` before trying again. Fly does not allow you to create multiple apps with the same name.
@@ -20775,7 +21307,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -21846,7 +22378,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22087,7 +22619,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22282,7 +22814,7 @@ Install Node.js using nvm:
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 26.13.1
+nvm install 26.15.1
 ```
 
 #### Step 8: Install Wasp CLI
@@ -26140,7 +26672,15 @@ Each entry is rendered inside a React component, so the strings must be valid JS
 
 Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `defer` on `<script>` tags because it can cause hydration warnings. Use `async` instead.
 
-###### name
+###### mcp?
+
+> `optional` **mcp?**: [`Mcp`](#mcp-2)
+
+**`Experimental`**
+
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
+
+###### name {#name-1}
 
 > **name**: `string`
 
@@ -26162,7 +26702,7 @@ The specification ([Spec](#spec-1)) of the app.
 
 Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
-###### title
+###### title {#title-1}
 
 > **title**: `string`
 
@@ -26249,6 +26789,14 @@ Extra tags injected into the HTML `<head>`.
 Each entry is rendered inside a React component, so the strings must be valid JSX: self-closing tags must end with `/>` (e.g. `<meta ... />`), and attributes must be camelCased (e.g. `httpEquiv` instead of `http-equiv`).
 
 Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `defer` on `<script>` tags because it can cause hydration warnings. Use `async` instead.
+
+###### mcp? {#mcp}
+
+[`Mcp`](#mcp-2)
+
+**`Experimental`**
+
+Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
 ###### name {#name}
 
@@ -26356,6 +26904,12 @@ Only available if your app has auth enabled.
 A list of entities you wish to use inside your Action.
 
 See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/actions#using-entities-in-actions).
+
+###### expose?
+
+[`Expose`](#expose-1)<[`ActionMcpTool`](#actionmcptool)>
+
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ##### Returns
 
@@ -26666,6 +27220,12 @@ A list of entities you wish to use inside your Query.
 
 See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/queries#using-entities-in-queries).
 
+###### expose?
+
+[`Expose`](#expose-1)<[`QueryMcpTool`](#querymcptool)>
+
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
+
 ##### Returns
 
 [`Query`](#query)
@@ -26817,6 +27377,12 @@ Only available if your app has auth enabled.
 A list of entities you wish to use inside your Action.
 
 See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/actions#using-entities-in-actions).
+
+###### expose? {#expose}
+
+> `optional` **expose?**: [`Expose`](#expose-1)<[`ActionMcpTool`](#actionmcptool)>
+
+Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
 ###### fn {#fn}
 
@@ -27086,6 +27652,12 @@ A list of entities you wish to use inside your Query.
 
 See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/queries#using-entities-in-queries).
 
+###### expose? {#expose-2}
+
+> `optional` **expose?**: [`Expose`](#expose-1)<[`QueryMcpTool`](#querymcptool)>
+
+Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
+
 ###### fn {#fn-3}
 
 > **fn**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
@@ -27144,7 +27716,7 @@ Set to `false` to include the page in the initial client bundle, which avoids th
 true
 ```
 
-###### name {#name-2}
+###### name {#name-4}
 
 > **name**: `string`
 
@@ -27464,6 +28036,148 @@ These are the errors users hit most often during development, so keep their mess
 `Error.constructor`
 
 ### Fields
+
+#### ActionMcpTool
+
+**`Experimental`**
+
+How an action appears as an MCP tool. Supports `destructive` for operations that require user confirmation before running.
+
+##### Extends
+
+- [`QueryMcpTool`](#querymcptool)
+
+##### Properties
+
+###### description
+
+> **description**: `string`
+
+**`Experimental`**
+
+Written for agents: what the tool does, what it returns, and which tool to use next.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`description`](#description-2)
+
+###### destructive?
+
+> `optional` **destructive?**: `boolean` | { `describe`: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>; }
+
+**`Experimental`**
+
+Marks the tool as irreversible, so calls wait for the user to approve them in your app (on [Mcp.confirmRoute](#confirmroute)) unless confirmations are disabled for that connection. Agents that support URL-mode elicitation open the approval page themselves, others get a link to share. Web app calls to the operation never wait.
+
+`{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
+
+###### Default
+
+```ts
+false
+```
+
+###### idempotent?
+
+> `optional` **idempotent?**: `boolean`
+
+**`Experimental`**
+
+Hint that calling the tool twice with the same arguments has no extra effect.
+
+###### Default
+
+```ts
+false
+```
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`idempotent`](#idempotent-1)
+
+###### input
+
+> **input**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`input`](#input-1)
+
+###### name? {#name}
+
+> `optional` **name?**: `string`
+
+**`Experimental`**
+
+The tool's name, unique across the app.
+
+###### Default
+
+the operation's name in `snake_case`, e.g. `getLinks` becomes `get_links`
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`name`](#name-3)
+
+###### openWorld?
+
+> `optional` **openWorld?**: `boolean`
+
+**`Experimental`**
+
+Hint that the tool talks to the outside world (other services, the web).
+
+###### Default
+
+```ts
+false
+```
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`openWorld`](#openworld-1)
+
+###### output?
+
+> `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A Zod schema describing the tool's result. Used in `tools/list` and to validate and filter the operation's return value at runtime.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`output`](#output-1)
+
+###### scope?
+
+> `optional` **scope?**: `string` | { `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `name`: `string`; }
+
+**`Experimental`**
+
+The scope (declared in `app.mcp.scopes`) an agent needs to call this tool. Pass a string for the default `app.mcp.insufficientScope` behavior, or `{ name, insufficientScope }` to override it for this tool. Omit it for tools every connection can call.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`scope`](#scope-1)
+
+###### title? {#title}
+
+> `optional` **title?**: `string`
+
+**`Experimental`**
+
+A human-readable name agents may display.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`title`](#title-2)
+
+---
 
 #### Auth {#auth-3}
 
@@ -27977,7 +28691,7 @@ Sender identity used in outgoing emails.
 
 Email address the message is sent from.
 
-###### name? {#name-1}
+###### name? {#name-2}
 
 > `optional` **name?**: `string`
 
@@ -28037,6 +28751,40 @@ The `pgBoss` field is forwarded as-is to the matching pg-boss API. See the [pg-b
 ###### pgBoss
 
 > **pgBoss**: `object`
+
+---
+
+#### Expose {#expose-1}
+
+Where an operation is available, keyed by surface.
+
+##### Type Parameters
+
+###### McpToolConfig
+
+`McpToolConfig` = [`McpTool`](#mcptool)
+
+##### Properties
+
+###### client? {#client-2}
+
+> `optional` **client?**: `boolean`
+
+Whether the operation gets an HTTP route and a `wasp/client/operations` export. Set it to `false` for operations only MCP or server code calls.
+
+###### Default
+
+```ts
+true
+```
+
+###### mcp? {#mcp-1}
+
+> `optional` **mcp?**: `McpToolConfig`
+
+**`Experimental`**
+
+Exposes the operation as an MCP tool. Requires [App.mcp](#mcp).
 
 ---
 
@@ -28121,6 +28869,134 @@ Enables email and password auth with email verification and password reset flows
 > **usernameAndPassword**: [`UsernameAndPasswordConfig`](#usernameandpasswordconfig)
 
 Enables username and password auth.
+
+---
+
+#### McpScope
+
+**`Experimental`**
+
+A permission users can grant an MCP agent. The key it is declared under is its name, such as `tasks:read` (no spaces, quotes, or backslashes).
+
+##### Properties
+
+###### description?
+
+> `optional` **description?**: `string`
+
+**`Experimental`**
+
+Optional extra detail shown on the consent screen.
+
+###### implies?
+
+> `optional` **implies?**: readonly `string`\[]
+
+**`Experimental`**
+
+Scopes granted along with this one, e.g. a write scope implies its read scope.
+
+###### label
+
+> **label**: `string`
+
+**`Experimental`**
+
+Label shown on the consent screen, e.g. "View your tasks".
+
+---
+
+#### QueryMcpTool
+
+**`Experimental`**
+
+How a query appears as an MCP tool. Query tools are marked read-only and cannot set `destructive`.
+
+##### Extended by
+
+- [`ActionMcpTool`](#actionmcptool)
+
+##### Properties
+
+###### description
+
+> **description**: `string`
+
+**`Experimental`**
+
+Written for agents: what the tool does, what it returns, and which tool to use next.
+
+###### idempotent?
+
+> `optional` **idempotent?**: `boolean`
+
+**`Experimental`**
+
+Hint that calling the tool twice with the same arguments has no extra effect.
+
+###### Default
+
+```ts
+false
+```
+
+###### input
+
+> **input**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
+
+###### name? {#name-3}
+
+> `optional` **name?**: `string`
+
+**`Experimental`**
+
+The tool's name, unique across the app.
+
+###### Default
+
+the operation's name in `snake_case`, e.g. `getLinks` becomes `get_links`
+
+###### openWorld?
+
+> `optional` **openWorld?**: `boolean`
+
+**`Experimental`**
+
+Hint that the tool talks to the outside world (other services, the web).
+
+###### Default
+
+```ts
+false
+```
+
+###### output?
+
+> `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A Zod schema describing the tool's result. Used in `tools/list` and to validate and filter the operation's return value at runtime.
+
+###### scope?
+
+> `optional` **scope?**: `string` | { `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `name`: `string`; }
+
+**`Experimental`**
+
+The scope (declared in `app.mcp.scopes`) an agent needs to call this tool. Pass a string for the default `app.mcp.insufficientScope` behavior, or `{ name, insufficientScope }` to override it for this tool. Omit it for tools every connection can call.
+
+###### title? {#title-2}
+
+> `optional` **title?**: `string`
+
+**`Experimental`**
+
+A human-readable name agents may display.
 
 ---
 
@@ -28569,6 +29445,84 @@ Currently only `"PgBoss"` is available, which stores jobs in the app's PostgreSQ
 
 ---
 
+#### Mcp {#mcp-2}
+
+> **Mcp** = [`McpBase`](#mcpbase) & [`McpScopesConfig`](#mcpscopesconfig)
+
+**`Experimental`**
+
+Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth server agents use to connect to a user's account.
+
+##### Example
+
+```ts
+import { app, page, route } from "@wasp/spec"
+import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+
+export default app({
+  // ...
+  auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+  mcp: {
+    instructions:
+      "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+    consentRoute: "McpConsentRoute",
+  },
+  spec: [
+    route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+  ],
+})
+```
+
+---
+
+#### McpInsufficientScope
+
+> **McpInsufficientScope** = `"stepUp"` | `"hide"`
+
+**`Experimental`**
+
+What agents see of a tool whose scope they were not granted. See Mcp.insufficientScope.
+
+---
+
+#### McpScopesConfig
+
+> **McpScopesConfig** = { `initialScopes?`: `never`; `insufficientScope?`: `never`; `scopes?`: `undefined`; } | { `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
+
+**`Experimental`**
+
+Scope configuration on [Mcp](#mcp-2). `initialScopes` and `insufficientScope` can only be set when `scopes` is declared.
+
+##### Union Members
+
+###### Type Literal
+
+{ `initialScopes?`: `never`; `insufficientScope?`: `never`; `scopes?`: `undefined`; }
+
+---
+
+###### Type Literal
+
+{ `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
+
+| Name                 | Type                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initialScopes?`     | `string`\[]                                     | The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it. **Default** `all declared scopes`                                                                                                                                                                                                                                                                                          |
+| `insufficientScope?` | [`McpInsufficientScope`](#mcpinsufficientscope) | What agents see of tools whose scope they were not granted. - `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization). - `"hide"`: the tool is not listed for that agent at all. A tool can override it with `scope: { name, insufficientScope }`. **Default** `"stepUp"`                                                                                                                                 |
+| `scopes`             | `Record`<`string`, [`McpScope`](#mcpscope)>     | Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection. Scopes only apply to MCP agents: your web app's calls keep the user's full access. **Example** `scopes: { "tasks:read": { label: "View your tasks" }, "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] }, }` |
+
+---
+
+#### McpTool
+
+> **McpTool** = [`ActionMcpTool`](#actionmcptool)
+
+**`Experimental`**
+
+How an operation appears as an MCP tool.
+
+---
+
 #### PageConfig
 
 > **PageConfig** = `Omit`<[`Page`](#page), `"kind"` | `"component"`>
@@ -28757,6 +29711,66 @@ export const userSignupFields = defineUserSignupFields({
 
 ---
 
+#### McpBase
+
+**`Experimental`**
+
+##### Properties
+
+###### confirmRoute?
+
+> `optional` **confirmRoute?**: `string`
+
+**`Experimental`**
+
+Name of the route where the app renders `<McpConfirmAction />` (from `wasp/client/mcp`), where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
+
+###### consentRoute
+
+> **consentRoute**: `string`
+
+**`Experimental`**
+
+Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
+
+###### instructions
+
+> **instructions**: `string`
+
+**`Experimental`**
+
+Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
+###### rateLimit?
+
+> `optional` **rateLimit?**: `false` | { `maxRequests?`: `number`; `windowSeconds?`: `number`; }
+
+**`Experimental`**
+
+Limits each connection's requests so one runaway agent can't overload the app. Each server instance counts in its own memory. Set to `false` to turn it off.
+
+###### Default
+
+```ts
+{ maxRequests: 120, windowSeconds: 60 }
+```
+
+###### whoamiTool?
+
+> `optional` **whoamiTool?**: `boolean`
+
+**`Experimental`**
+
+Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
+
+###### Default
+
+```ts
+true
+```
+
+---
+
 #### AnyFunction
 
 > **AnyFunction** = (...`args`) => `unknown`
@@ -28866,6 +29880,7 @@ You don't need to install anything, and the package isn't published to npm. The 
 | [client](https://wasp.sh/docs/api/wasp/client)                       | Runtime configuration and environment variables of your app's client.                                                                                                                                                                                                                                                                                                                                                                               |
 | [client/api](https://wasp.sh/docs/api/wasp/client/api)               | An HTTP client for calling your app's server, including your [custom APIs](https://wasp.sh/docs/features/apis).                                                                                                                                                                                                                                                                                                                                     |
 | [client/auth](https://wasp.sh/docs/api/wasp/client/auth)             | Client-side auth APIs: getting the logged-in user, logging out, the generated [Auth UI](https://wasp.sh/docs/features/auth/ui) components, and the functions and helpers for building your own auth UI.                                                                                                                                                                                                                                             |
+| [client/mcp](https://wasp.sh/docs/api/wasp/client/mcp)               | Experimental. Client components and hooks for your app's [MCP server](https://wasp.sh/docs/advanced/mcp).                                                                                                                                                                                                                                                                                                                                           |
 | [client/operations](https://wasp.sh/docs/api/wasp/client/operations) | Client-side APIs for calling your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions).                                                                                                                                                                                                                                                                            |
 | [client/router](https://wasp.sh/docs/api/wasp/client/router)         | Type-safe links and URLs for the [routes](https://wasp.sh/docs/features/pages-and-routes) you declare in your Wasp Spec.                                                                                                                                                                                                                                                                                                                            |
 | [client/test](https://wasp.sh/docs/api/wasp/client/test)             | Helpers for [testing](https://wasp.sh/docs/advanced/testing) your client code with [Vitest](https://vitest.dev/) and [React Testing Library](https://testing-library.com/docs/react-testing-library/intro/). The helper for configuring Vitest is in [`wasp/test`](https://wasp.sh/docs/api/wasp/test).                                                                                                                                             |
@@ -28879,6 +29894,7 @@ You don't need to install anything, and the package isn't published to npm. The 
 | [server/auth](https://wasp.sh/docs/api/wasp/server/auth)             | Server-side auth APIs: types for your [auth hooks](https://wasp.sh/docs/features/auth/hooks), defining extra signup fields, helpers for working with users' auth identities, the validators Wasp uses in its default auth flows, and the OAuth clients of your social auth providers. You can use the helpers and the validators in [custom sign-up actions](https://wasp.sh/docs/features/auth/advanced/custom-auth-actions).                      |
 | [server/email](https://wasp.sh/docs/api/wasp/server/email)           | [Send emails](https://wasp.sh/docs/features/email) from your server code.                                                                                                                                                                                                                                                                                                                                                                           |
 | [server/jobs](https://wasp.sh/docs/api/wasp/server/jobs)             | Your app's [Jobs](https://wasp.sh/docs/features/jobs), which you can submit from your server code.                                                                                                                                                                                                                                                                                                                                                  |
+| [server/mcp](https://wasp.sh/docs/api/wasp/server/mcp)               | Experimental. Server-side types for your app's [MCP server](https://wasp.sh/docs/advanced/mcp).                                                                                                                                                                                                                                                                                                                                                     |
 | [server/operations](https://wasp.sh/docs/api/wasp/server/operations) | Server-side APIs for your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions): the types for implementing them, and the functions for calling them from other server code.                                                                                                                                                                                        |
 | [server/webSocket](https://wasp.sh/docs/api/wasp/server/webSocket)   | Types for implementing your app's [WebSocket](https://wasp.sh/docs/features/websockets) server with [Socket.IO](https://socket.io/docs/v4/server-api/). Only available if your app sets the [`webSocket`](https://wasp.sh/docs/api/@wasp/spec#websocket-1) field of the app spec.                                                                                                                                                                   |
 | [test](https://wasp.sh/docs/api/wasp/test)                           | The helper for configuring [Vitest](https://vitest.dev/) to test your client code. The helpers you use inside your tests are in [`wasp/client/test`](https://wasp.sh/docs/api/wasp/client/test).                                                                                                                                                                                                                                                    |
@@ -31121,6 +32137,603 @@ All extra properties (metadata) found on a Query object type.
 | -------------------------------------------------- | ----------------------------------------------------- |
 | <a id="property-querycachekey"></a>`queryCacheKey` | `string`\[]                                           |
 | <a id="property-route"></a>`route`                 | [`Route`](https://wasp.sh/docs/api/wasp/client#route) |
+
+
+## wasp/client/mcp
+
+Experimental. Client components and hooks for your app's [MCP server](https://wasp.sh/docs/advanced/mcp).
+
+Only available if your app enables `app.mcp`. Each UI comes as a ready-made component and an underlying hook for building a custom UI.
+
+### Type Aliases
+
+#### McpConfirmActionState
+
+> **McpConfirmActionState** = `object`
+
+##### Properties
+
+| Property                                             | Type                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| <a id="property-action"></a>`action`                 | `UseQueryResult`<[`PendingActionSummary`](#pendingactionsummary), `Error`> |
+| <a id="property-approve"></a>`approve`               | () => `void`                                                               |
+| <a id="property-deny"></a>`deny`                     | () => `void`                                                               |
+| <a id="property-isapproveready"></a>`isApproveReady` | `boolean`                                                                  |
+| <a id="property-submission"></a>`submission`         | [`SubmissionState`](#submissionstate)                                      |
+
+---
+
+#### McpConnectionsData
+
+> **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
+
+---
+
+#### McpConnectionsState
+
+> **McpConnectionsState** = `object`
+
+##### Properties
+
+| Property                                                                   | Type                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| <a id="property-busyclientids"></a>`busyClientIds`                         | `ReadonlySet`<`string`>                                                |
+| <a id="property-changeerror"></a>`changeError`                             | `Error` \| `null`                                                      |
+| <a id="property-connections"></a>`connections`                             | `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`> |
+| <a id="property-revoke"></a>`revoke`                                       | (`clientId`) => `Promise`<`void`>                                      |
+| <a id="property-updaterequireconfirmation"></a>`updateRequireConfirmation` | (`clientId`, `requireConfirmation`) => `Promise`<`void`>               |
+| <a id="property-updatescopes"></a>`updateScopes`                           | (`clientId`, `scopes`) => `Promise`<`void`>                            |
+
+---
+
+#### McpConsentState
+
+> **McpConsentState** = `object`
+
+##### Properties
+
+| Property                                                             | Type                                                               |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <a id="property-approve-1"></a>`approve`                             | () => `void`                                                       |
+| <a id="property-deny-1"></a>`deny`                                   | () => `void`                                                       |
+| <a id="property-isapproveready-1"></a>`isApproveReady`               | `boolean`                                                          |
+| <a id="property-request"></a>`request`                               | `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`> |
+| <a id="property-requireconfirmation-1"></a>`requireConfirmation`     | `boolean`                                                          |
+| <a id="property-selectedscopes"></a>`selectedScopes`                 | `string`\[]                                                        |
+| <a id="property-setrequireconfirmation"></a>`setRequireConfirmation` | (`requireConfirmation`) => `void`                                  |
+| <a id="property-setselectedscopes"></a>`setSelectedScopes`           | (`scopes`) => `void`                                               |
+| <a id="property-submission-1"></a>`submission`                       | [`SubmissionState`](#submissionstate)                              |
+
+---
+
+#### McpCustomizationOptions
+
+> **McpCustomizationOptions** = `Pick`<[`CustomizationOptions`](https://wasp.sh/docs/api/wasp/client/auth#customizationoptions), `"logo"` | `"appearance"`>
+
+Styling options accepted by the MCP UI components ([McpConsentForm](#mcpconsentform), [McpConnections](#mcpconnections), and [McpConfirmAction](#mcpconfirmaction)), matching the [Auth UI customization options](https://wasp.sh/docs/features/auth/ui):
+
+- `logo`: URL of your app's logo, displayed above the form.
+- `appearance`: Color and font-size design token overrides (see [CustomizationOptions](https://wasp.sh/docs/api/wasp/client/auth#customizationoptions)).
+
+##### Example
+
+```tsx
+import { McpConsentForm } from "wasp/client/mcp";
+
+export function ConsentPage() {
+  return (
+    <McpConsentForm
+      appearance={{
+        colors: {
+          brand: "#ffbf00",
+          brandAccent: "#e5ac00",
+          submitButtonText: "white",
+        },
+      }}
+    />
+  );
+}
+```
+
+##### Experimental
+
+##### See
+
+[Auth UI customization](https://wasp.sh/docs/features/auth/ui)
+
+### Variables
+
+#### mcpServerUrl
+
+> `const` **mcpServerUrl**: `string`
+
+The URL users add to their agent to connect it to your app.
+
+##### Experimental
+
+### Functions
+
+#### useMcpConfirmAction()
+
+> **useMcpConfirmAction**(): [`McpConfirmActionState`](#mcpconfirmactionstate)
+
+Hook backing [McpConfirmAction](#mcpconfirmaction) for building a custom confirmation page. Call it on the page configured in `app.mcp.confirmRoute`, as it reads the pending action from the URL.
+
+##### Returns
+
+[`McpConfirmActionState`](#mcpconfirmactionstate)
+
+##### Experimental
+
+##### See
+
+[Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
+
+---
+
+#### useMcpConnections()
+
+> **useMcpConnections**(): [`McpConnectionsState`](#mcpconnectionsstate)
+
+Hook backing [McpConnections](#mcpconnections) for building a custom connections management page. Returns the user's connected agents along with helpers to update their scopes or disconnect them.
+
+##### Returns
+
+[`McpConnectionsState`](#mcpconnectionsstate)
+
+##### Experimental
+
+##### See
+
+[Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
+
+---
+
+#### useMcpConsent()
+
+> **useMcpConsent**(): [`McpConsentState`](#mcpconsentstate)
+
+Hook backing [McpConsentForm](#mcpconsentform) for building a custom consent page. Call it on the page configured in `app.mcp.consentRoute`, as it reads the authorization request from the URL query string.
+
+##### Returns
+
+[`McpConsentState`](#mcpconsentstate)
+
+##### Experimental
+
+##### See
+
+[Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
+
+### Components
+
+#### \<McpConfirmAction>
+
+> **McpConfirmAction**(`props`): `Element`
+
+Confirmation UI for approving or denying a destructive tool call. Render it on the page configured in `app.mcp.confirmRoute`. Approving runs the tool immediately.
+
+##### Parameters
+
+###### props
+
+[`McpCustomizationOptions`](#mcpcustomizationoptions)
+
+Options to customize the component's appearance:
+
+- `logo`: URL of your app's logo, shown at the top of the screen.
+- `appearance`: Color and font-size overrides matching the Auth UI.
+
+##### Returns
+
+`Element`
+
+##### Example
+
+```tsx
+import { McpConfirmAction } from "wasp/client/mcp";
+
+export function ConfirmPage() {
+  return <McpConfirmAction />;
+}
+```
+
+##### Experimental
+
+##### See
+
+[Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+
+---
+
+#### \<McpConnections>
+
+> **McpConnections**(`props`): `Element`
+
+Lists the user's connected agents with controls to disconnect them or adjust their scopes, and displays [mcpServerUrl](#mcpserverurl) so users can connect new agents. Render it on a page with `authRequired: true`.
+
+##### Parameters
+
+###### props
+
+`Pick`<[`McpCustomizationOptions`](#mcpcustomizationoptions), `"appearance"`>
+
+Options to customize the component's appearance:
+
+- `appearance`: Color and font-size overrides matching the Auth UI.
+
+##### Returns
+
+`Element`
+
+##### Example
+
+```tsx
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+##### Experimental
+
+##### See
+
+[Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+
+---
+
+#### \<McpConsentForm>
+
+> **McpConsentForm**(`props`): `Element`
+
+The consent form that agents redirect users to when connecting. Render it on the page configured in `app.mcp.consentRoute`. It shows which agent is requesting access, its domain, and any requested scopes, and lets the user allow or deny the connection.
+
+##### Parameters
+
+###### props
+
+`object` & [`McpCustomizationOptions`](#mcpcustomizationoptions)
+
+Options to customize the form's text and appearance:
+
+- `appName`: Overrides your app's `title` in the form text.
+- `logo`: URL of your app's logo, shown at the top of the form.
+- `appearance`: Color and font-size overrides matching the Auth UI.
+
+##### Returns
+
+`Element`
+
+##### Example
+
+```tsx
+import { McpConsentForm } from "wasp/client/mcp";
+
+export function ConsentPage() {
+  return <McpConsentForm />;
+}
+```
+
+##### Experimental
+
+##### See
+
+[Add the consent page](https://wasp.sh/docs/advanced/mcp#3-add-the-consent-page)
+
+### Referenced Types
+
+#### ActionDescription
+
+> **ActionDescription** = `object`
+
+##### Properties
+
+| Property                                | Type     |
+| --------------------------------------- | -------- |
+| <a id="property-details"></a>`details?` | `string` |
+| <a id="property-title"></a>`title`      | `string` |
+
+---
+
+#### ActionId
+
+> **ActionId** = [`Branded`](#branded)<`string`, `"ActionId"`>
+
+---
+
+#### ActionIdBody
+
+> **ActionIdBody** = `z.input`<*typeof* [`actionIdBodySchema`](#actionidbodyschema)>
+
+---
+
+#### ApproveAuthorizationBody
+
+> **ApproveAuthorizationBody** = `z.input`<*typeof* [`approveAuthorizationBodySchema`](#approveauthorizationbodyschema)>
+
+---
+
+#### AuthorizeDescribeResult
+
+> **AuthorizeDescribeResult** = [`AuthorizeRequest`](#authorizerequest) | [`RedirectableAuthorizeError`](#redirectableauthorizeerror)
+
+---
+
+#### AuthorizeErrorCode
+
+> **AuthorizeErrorCode** = `"invalid_request"` | `"unsupported_response_type"` | `"invalid_scope"` | `"invalid_target"` | `"access_denied"`
+
+---
+
+#### AuthorizeQueryBody
+
+> **AuthorizeQueryBody** = `z.input`<*typeof* [`authorizeQueryBodySchema`](#authorizequerybodyschema)>
+
+---
+
+#### AuthorizeRedirect
+
+> **AuthorizeRedirect** = `object`
+
+##### Properties
+
+| Property                                     | Type     |
+| -------------------------------------------- | -------- |
+| <a id="property-redirectto"></a>`redirectTo` | `string` |
+
+---
+
+#### AuthorizeRequest
+
+> **AuthorizeRequest** = `object`
+
+##### Properties
+
+| Property                                                     | Type                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| <a id="property-clienthost"></a>`clientHost`                 | `string`                                                               |
+| <a id="property-clientid"></a>`clientId`                     | `string`                                                               |
+| <a id="property-clientname"></a>`clientName`                 | `string`                                                               |
+| <a id="property-existingconnection"></a>`existingConnection` | { `requireConfirmation`: `boolean`; `scopes`: `string`\[]; } \| `null` |
+| <a id="property-ok"></a>`ok`                                 | `true`                                                                 |
+| <a id="property-requestedscopes"></a>`requestedScopes`       | `string`\[]                                                            |
+| <a id="property-scopes"></a>`scopes`                         | [`ScopeOption`](#scopeoption)\[]                                       |
+
+---
+
+#### Brand
+
+> **Brand**<`B`> = `object`
+
+##### Type Parameters
+
+###### B
+
+`B`
+
+##### Properties
+
+| Property                                   | Modifier   | Type |
+| ------------------------------------------ | ---------- | ---- |
+| <a id="property-___brand"></a>`[___brand]` | `readonly` | `B`  |
+
+---
+
+#### Branded
+
+> **Branded**<`T`, `B`> = `T` & [`Brand`](#brand)<`B`>
+
+##### Type Parameters
+
+###### T
+
+`T`
+
+###### B
+
+`B`
+
+---
+
+#### ClientId
+
+> **ClientId** = [`Branded`](#branded)<`string`, `"ClientId"`>
+
+---
+
+#### ConnectionSummary
+
+> **ConnectionSummary** = `object`
+
+##### Properties
+
+| Property                                                       | Type               |
+| -------------------------------------------------------------- | ------------------ |
+| <a id="property-clienthost-1"></a>`clientHost`                 | `string`           |
+| <a id="property-clientid-1"></a>`clientId`                     | `string`           |
+| <a id="property-clientname-1"></a>`clientName`                 | `string`           |
+| <a id="property-createdat"></a>`createdAt`                     | `string`           |
+| <a id="property-lastusedat"></a>`lastUsedAt`                   | `string` \| `null` |
+| <a id="property-requestedscopes-1"></a>`requestedScopes`       | `string`\[]        |
+| <a id="property-requireconfirmation"></a>`requireConfirmation` | `boolean`          |
+| <a id="property-scopes-1"></a>`scopes`                         | `string`\[]        |
+
+---
+
+#### JsonValue
+
+> **JsonValue** = `string` | `number` | `boolean` | `null` | [`JsonValue`](#jsonvalue)\[] | {\[`key`: `string`]: [`JsonValue`](#jsonvalue); }
+
+---
+
+#### McpAppEndpoints
+
+> **McpAppEndpoints** = `object`
+
+##### Properties
+
+| Property                                                    | Type                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------- |
+| <a id="property-actionsapprove"></a>`actions/approve`       | `object`                                                |
+| `actions/approve.body`                                      | [`ActionIdBody`](#actionidbody)                         |
+| `actions/approve.result`                                    | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-actionsdeny"></a>`actions/deny`             | `object`                                                |
+| `actions/deny.body`                                         | [`ActionIdBody`](#actionidbody)                         |
+| `actions/deny.result`                                       | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-actionsget"></a>`actions/get`               | `object`                                                |
+| `actions/get.body`                                          | [`ActionIdBody`](#actionidbody)                         |
+| `actions/get.result`                                        | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-authorizeapprove"></a>`authorize/approve`   | `object`                                                |
+| `authorize/approve.body`                                    | [`ApproveAuthorizationBody`](#approveauthorizationbody) |
+| `authorize/approve.result`                                  | [`AuthorizeRedirect`](#authorizeredirect)               |
+| <a id="property-authorizedeny"></a>`authorize/deny`         | `object`                                                |
+| `authorize/deny.body`                                       | [`AuthorizeQueryBody`](#authorizequerybody)             |
+| `authorize/deny.result`                                     | [`AuthorizeRedirect`](#authorizeredirect)               |
+| <a id="property-authorizedescribe"></a>`authorize/describe` | `object`                                                |
+| `authorize/describe.body`                                   | [`AuthorizeQueryBody`](#authorizequerybody)             |
+| `authorize/describe.result`                                 | [`AuthorizeDescribeResult`](#authorizedescriberesult)   |
+| <a id="property-connectionslist"></a>`connections/list`     | `object`                                                |
+| `connections/list.body`                                     | `Record`<`string`, `never`>                             |
+| `connections/list.result`                                   | `object`                                                |
+| `connections/list.result.connections`                       | [`ConnectionSummary`](#connectionsummary)\[]            |
+| `connections/list.result.scopes`                            | [`ScopeOption`](#scopeoption)\[]                        |
+| <a id="property-connectionsrevoke"></a>`connections/revoke` | `object`                                                |
+| `connections/revoke.body`                                   | [`RevokeConnectionBody`](#revokeconnectionbody)         |
+| `connections/revoke.result`                                 | `Record`<`string`, `never`>                             |
+| <a id="property-connectionsupdate"></a>`connections/update` | `object`                                                |
+| `connections/update.body`                                   | [`UpdateConnectionBody`](#updateconnectionbody)         |
+| `connections/update.result`                                 | [`ConnectionSummary`](#connectionsummary)               |
+
+---
+
+#### PendingActionOutcome
+
+> **PendingActionOutcome** = { `ok`: `true`; `result`: [`JsonValue`](#jsonvalue); } | { `error`: [`ToolError`](#toolerror); `ok`: `false`; }
+
+---
+
+#### PendingActionSummary
+
+> **PendingActionSummary** = [`PendingActionSummaryBase`](#pendingactionsummarybase) & ({ `status`: `"pending"`; } | { `outcome`: [`PendingActionOutcome`](#pendingactionoutcome) | `null`; `status`: `"approved"`; } | { `status`: `"denied"`; } | { `status`: `"expired"`; })
+
+---
+
+#### PendingActionSummaryBase
+
+> **PendingActionSummaryBase** = `object`
+
+##### Properties
+
+| Property                                       | Type                                      |
+| ---------------------------------------------- | ----------------------------------------- |
+| <a id="property-args"></a>`args`               | [`JsonValue`](#jsonvalue)                 |
+| <a id="property-clienthost-2"></a>`clientHost` | `string`                                  |
+| <a id="property-clientname-2"></a>`clientName` | `string`                                  |
+| <a id="property-expiresat"></a>`expiresAt`     | `string`                                  |
+| <a id="property-id"></a>`id`                   | `string`                                  |
+| <a id="property-summary"></a>`summary`         | [`ActionDescription`](#actiondescription) |
+| <a id="property-toolname"></a>`toolName`       | `string`                                  |
+| <a id="property-tooltitle"></a>`toolTitle`     | `string`                                  |
+
+---
+
+#### RedirectableAuthorizeError
+
+> **RedirectableAuthorizeError** = `object`
+
+##### Properties
+
+| Property                                                 | Type                                        |
+| -------------------------------------------------------- | ------------------------------------------- |
+| <a id="property-error"></a>`error`                       | [`AuthorizeErrorCode`](#authorizeerrorcode) |
+| <a id="property-errordescription"></a>`errorDescription` | `string`                                    |
+| <a id="property-ok-1"></a>`ok`                           | `false`                                     |
+| <a id="property-redirectto-1"></a>`redirectTo`           | `string`                                    |
+
+---
+
+#### RevokeConnectionBody
+
+> **RevokeConnectionBody** = `z.input`<*typeof* [`revokeConnectionBodySchema`](#revokeconnectionbodyschema)>
+
+---
+
+#### ScopeOption
+
+> **ScopeOption** = `object`
+
+##### Properties
+
+| Property                                        | Type        |
+| ----------------------------------------------- | ----------- |
+| <a id="property-description"></a>`description?` | `string`    |
+| <a id="property-implies"></a>`implies`          | `string`\[] |
+| <a id="property-label"></a>`label`              | `string`    |
+| <a id="property-scope"></a>`scope`              | `string`    |
+
+---
+
+#### SubmissionState
+
+> **SubmissionState** = { `status`: `"idle"`; } | { `status`: `"submitting"`; } | { `error`: `Error`; `status`: `"error"`; }
+
+---
+
+#### ToolError
+
+> **ToolError** = `object`
+
+##### Properties
+
+| Property                                  | Type                              |
+| ----------------------------------------- | --------------------------------- |
+| <a id="property-code"></a>`code`          | [`ToolErrorCode`](#toolerrorcode) |
+| <a id="property-message"></a>`message`    | `string`                          |
+| <a id="property-nextstep"></a>`nextStep?` | `string`                          |
+
+---
+
+#### ToolErrorCode
+
+> **ToolErrorCode** = `"invalid_input"` | `"unauthorized"` | `"forbidden"` | `"not_found"` | `"conflict"` | `"rate_limited"` | `"unknown_outcome"` | `"internal"` | `"error"`
+
+---
+
+#### UpdateConnectionBody
+
+> **UpdateConnectionBody** = `z.input`<*typeof* [`updateConnectionBodySchema`](#updateconnectionbodyschema)>
+
+---
+
+#### actionIdBodySchema
+
+> `const` **actionIdBodySchema**: `z.ZodObject`<{ `actionId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ActionId`](#actionid), `string`>>; }, `z.core.$strip`>
+
+---
+
+#### approveAuthorizationBodySchema
+
+> `const` **approveAuthorizationBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; `requireConfirmation`: `z.ZodBoolean`; `scopes`: `z.ZodArray`<`z.ZodString`>; }, `z.core.$strip`>
+
+---
+
+#### authorizeQueryBodySchema
+
+> `const` **authorizeQueryBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; }, `z.core.$strip`>
+
+---
+
+#### revokeConnectionBodySchema
+
+> `const` **revokeConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid), `string`>>; }, `z.core.$strip`>
+
+---
+
+#### updateConnectionBodySchema
+
+> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid), `string`>>; `requireConfirmation`: `z.ZodOptional`<`z.ZodBoolean`>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
 
 
 ## wasp/client/operations
@@ -36383,6 +37996,129 @@ pg-boss's result of attempting to cancel or resume a Job.
 > **PrimitiveJSONValue** = `string` | `number` | `boolean` | `undefined` | `null`
 
 
+## wasp/server/mcp
+
+Experimental. Server-side types for your app's [MCP server](https://wasp.sh/docs/advanced/mcp).
+
+Only available if your app enables `app.mcp`.
+
+### Type Aliases
+
+#### McpCallContext
+
+> **McpCallContext** = `object`
+
+Metadata about the active MCP connection and granted scopes, available on `context.mcp` when an operation is invoked as an MCP tool.
+
+##### Experimental
+
+##### See
+
+[Knowing who's calling](https://wasp.sh/docs/advanced/mcp#knowing-whos-calling)
+
+##### Properties
+
+| Property                                     | Type        |
+| -------------------------------------------- | ----------- |
+| <a id="property-connection"></a>`connection` | `object`    |
+| `connection.clientId`                        | `string`    |
+| `connection.clientName`                      | `string`    |
+| `connection.id`                              | `string`    |
+| `connection.requireConfirmation`             | `boolean`   |
+| <a id="property-scopes"></a>`scopes`         | `string`\[] |
+
+---
+
+#### McpDescribeFn
+
+> **McpDescribeFn**<`Args`> = (`args`, `context`) => [`McpDescribeResult`](#mcpdescriberesult) | `Promise`<[`McpDescribeResult`](#mcpdescriberesult)>
+
+Formats the title and details shown on the confirmation page for a destructive tool call (configured via `expose.mcp.destructive`). Receives the tool's arguments and `{ user, mcp }`. Because it runs before the user approves the action, it should only read data and never cause side effects.
+
+##### Type Parameters
+
+###### Args
+
+`Args` = `unknown`
+
+The type of the tool's arguments.
+
+##### Parameters
+
+###### args {#args}
+
+`Args`
+
+###### context
+
+[`McpOperationContext`](#mcpoperationcontext)<[`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser)>
+
+##### Returns
+
+[`McpDescribeResult`](#mcpdescriberesult) | `Promise`<[`McpDescribeResult`](#mcpdescriberesult)>
+
+##### Example
+
+```ts
+import { prisma } from "wasp/server";
+import type { McpDescribeFn } from "wasp/server/mcp";
+
+export const describeDeleteTask: McpDescribeFn<{ id: string }> = async (
+  { id },
+  { user },
+) => {
+  const task = await prisma.task.findFirst({ where: { id, userId: user.id } });
+  return {
+    title: task ? `Delete the task "${task.description}"` : `Delete task ${id}`,
+  };
+};
+```
+
+##### Experimental
+
+##### See
+
+[Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+
+### Referenced Types
+
+#### ActionDescription
+
+> **ActionDescription** = `object`
+
+##### Properties
+
+| Property                                | Type     |
+| --------------------------------------- | -------- |
+| <a id="property-details"></a>`details?` | `string` |
+| <a id="property-title"></a>`title`      | `string` |
+
+---
+
+#### McpDescribeResult
+
+> **McpDescribeResult** = [`ActionDescription`](#actiondescription)
+
+---
+
+#### McpOperationContext
+
+> **McpOperationContext**<`User`> = `object`
+
+##### Type Parameters
+
+###### User
+
+`User` = `unknown`
+
+##### Properties
+
+| Property                         | Type                                |
+| -------------------------------- | ----------------------------------- |
+| <a id="property-mcp"></a>`mcp`   | [`McpCallContext`](#mcpcallcontext) |
+| <a id="property-user"></a>`user` | `User`                              |
+
+
 ## wasp/server/operations
 
 Server-side APIs for your [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions): the types for implementing them, and the functions for calling them from other server code.
@@ -36828,10 +38564,11 @@ The `context` Wasp passes to the implementation of a Query or Action that uses a
 
 ##### Properties
 
-| Property                                 | Type                                                                | Description                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <a id="property-entities"></a>`entities` | `Entities`                                                          | The Prisma API for each Entity in the Operation's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). |
-| <a id="property-user"></a>`user`         | [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) \| `null` | The logged-in user, or `null` if the request isn't authenticated. Check it with `if (!context.user)`. **See** [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)                                                                           |
+| Property                                 | Type                                                                        | Description                                                                                                                                                                                                                                                                                         |
+| ---------------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-entities"></a>`entities` | `Entities`                                                                  | The Prisma API for each Entity in the Operation's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). |
+| <a id="property-mcp"></a>`mcp?`          | [`McpCallContext`](https://wasp.sh/docs/api/wasp/server/mcp#mcpcallcontext) | Information about the agent that called this Operation through your app's [MCP server](https://wasp.sh/docs/advanced/mcp). `undefined` on calls from your web app. Available when `app.mcp` is configured.                                                                                          |
+| <a id="property-user"></a>`user`         | [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) \| `null`         | The logged-in user, or `null` if the request isn't authenticated. Check it with `if (!context.user)`. **See** [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)                                                                           |
 
 ---
 

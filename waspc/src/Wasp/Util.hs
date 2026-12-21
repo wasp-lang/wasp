@@ -1,11 +1,13 @@
 module Wasp.Util
   ( Checksum,
     camelToKebabCase,
+    camelToSnakeCase,
     checksumFromString,
     getEnvVarDefinition,
     checksumFromText,
     checksumFromByteString,
     onFirst,
+    isBlank,
     isCapitalized,
     toLowerFirst,
     toUpperFirst,
@@ -76,13 +78,19 @@ import System.Exit (ExitCode (..))
 import Text.Printf (printf)
 
 camelToKebabCase :: String -> String
-camelToKebabCase "" = ""
-camelToKebabCase camel@(camelHead : camelTail) = kebabHead : kebabTail
+camelToKebabCase = camelToSeparatedCase '-'
+
+camelToSnakeCase :: String -> String
+camelToSnakeCase = camelToSeparatedCase '_'
+
+camelToSeparatedCase :: Char -> String -> String
+camelToSeparatedCase _ "" = ""
+camelToSeparatedCase separator camel@(camelHead : camelTail) = headChar : tailChars
   where
-    kebabHead = toLower camelHead
-    kebabTail =
+    headChar = toLower camelHead
+    tailChars =
       concatMap
-        (\(a, b) -> (['-' | isCamelHump (a, b)]) ++ [toLower b])
+        (\(a, b) -> ([separator | isCamelHump (a, b)]) ++ [toLower b])
         (zip camel camelTail)
     isCamelHump (a, b) = (not . isUpper) a && isUpper b
 
@@ -98,6 +106,9 @@ kebabToCamelCase = concat . capitalizeAllWordsExceptForTheFirstOne . wordsBy (==
 onFirst :: (a -> a) -> [a] -> [a]
 onFirst _ [] = []
 onFirst f (x : xs) = f x : xs
+
+isBlank :: String -> Bool
+isBlank = all isSpace
 
 isCapitalized :: String -> Bool
 isCapitalized [] = False
