@@ -75,6 +75,9 @@ function nitroConfig(config: WaspVitePluginConfig): Plugin {
         nitro: {
           preset,
           compatibilityDate: NITRO_COMPATIBILITY_DATE,
+          // Express needs Node.js requests, and this preset doesn't use them by
+          // default.
+          vercel: { entryFormat: "node" },
 
           // Nitro loads `.env` files from its root directory into the process
           // that also builds the client. We don't want it to find the user's.
