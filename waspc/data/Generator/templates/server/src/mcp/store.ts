@@ -4,8 +4,17 @@ import type {
   ConnectionBase,
   ConnectionRecord,
   McpStore,
+  PendingActionRecord,
 } from '@wasp/lib-mcp/node'
 import { prisma } from 'wasp/server'
+
+const includeConnectionAuthId = {
+  connection: { select: { authId: true } },
+} as const
+
+type PendingActionRow = Prisma.McpPendingActionGetPayload<{
+  include: typeof includeConnectionAuthId
+}>
 
 export function createMcpStore(): McpStore {
   return {
@@ -36,8 +45,9 @@ export function createMcpStore(): McpStore {
               authId: record.userId,
               clientId: record.clientId,
               clientName: record.clientName,
-              scopes: serializeScopeList(record.scopes),
-              requestedScopes: serializeScopeList(record.requestedScopes),
+              scopes: serializeJson(record.scopes),
+              requestedScopes: serializeJson(record.requestedScopes),
+              requireConfirmation: record.requireConfirmation,
               createdAt: record.createdAt,
             },
           })
@@ -58,9 +68,9 @@ export function createMcpStore(): McpStore {
           where: { id },
           data: {
             ...rest,
-            ...(scopes && { scopes: serializeScopeList(scopes) }),
+            ...(scopes && { scopes: serializeJson(scopes) }),
             ...(requestedScopes && {
-              requestedScopes: serializeScopeList(requestedScopes),
+              requestedScopes: serializeJson(requestedScopes),
             }),
           },
         })
@@ -79,6 +89,96 @@ export function createMcpStore(): McpStore {
         await prisma.mcpConnection.updateMany({
           where: { id, revokedAt: null },
           data: { revokedAt: now },
+        })
+      },
+    },
+    pendingActions: {
+      async createPendingAction(record) {
+        const row = await prisma.mcpPendingAction.create({
+          include: includeConnectionAuthId,
+          data: {
+            connectionId: record.connectionId,
+            toolName: record.toolName,
+            args: serializeJson(record.args),
+            argsHash: record.argsHash,
+            summary: serializeJson(record.summary),
+            createdAt: record.createdAt,
+            expiresAt: record.expiresAt,
+          },
+        })
+        return mapPendingActionRecord(row)
+      },
+      async getPendingAction(id) {
+        const row = await prisma.mcpPendingAction.findUnique({
+          where: { id },
+          include: includeConnectionAuthId,
+        })
+        return row ? mapPendingActionRecord(row) : null
+      },
+      async findOpenPendingAction(
+        connectionId,
+        toolName,
+        argsHash,
+        now,
+        approvedAfter,
+      ) {
+        const row = await prisma.mcpPendingAction.findFirst({
+          where: {
+            connectionId,
+            toolName,
+            argsHash,
+            reportedAt: null,
+            OR: [
+              { expiresAt: { gt: now } },
+              { approvedAt: { gt: approvedAfter } },
+            ],
+          },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          include: includeConnectionAuthId,
+        })
+        return row ? mapPendingActionRecord(row) : null
+      },
+      async markPendingActionReported(id, now) {
+        const { count } = await prisma.mcpPendingAction.updateMany({
+          where: { id, reportedAt: null },
+          data: { reportedAt: now },
+        })
+        return count === 1
+          ? { status: 'reported' }
+          : { status: 'already_reported' }
+      },
+      async decidePendingAction(id, decision, now) {
+        const { count } = await prisma.mcpPendingAction.updateMany({
+          where: {
+            id,
+            approvedAt: null,
+            deniedAt: null,
+            expiresAt: { gt: now },
+          },
+          data:
+            decision === 'approved' ? { approvedAt: now } : { deniedAt: now },
+        })
+        return count === 1 ? { status: 'decided' } : { status: 'conflict' }
+      },
+      async deleteExpiredPendingActions(before) {
+        await prisma.mcpPendingAction.deleteMany({
+          where: { expiresAt: { lt: before } },
+        })
+      },
+      async countUndecidedPendingActions(connectionId, now) {
+        return prisma.mcpPendingAction.count({
+          where: {
+            connectionId,
+            approvedAt: null,
+            deniedAt: null,
+            expiresAt: { gt: now },
+          },
+        })
+      },
+      async setPendingActionOutcome(id, outcome) {
+        await prisma.mcpPendingAction.update({
+          where: { id },
+          data: { outcome: serializeJson(outcome) },
         })
       },
     },
@@ -105,20 +205,39 @@ function mapConnectionBase(row: McpConnection): ConnectionBase {
     userId: row.authId,
     clientId: row.clientId,
     clientName: row.clientName,
-    scopes: parseScopeList(row.scopes),
-    requestedScopes: parseScopeList(row.requestedScopes),
+    scopes: parseJson(row.scopes),
+    requestedScopes: parseJson(row.requestedScopes),
+    requireConfirmation: row.requireConfirmation,
     refreshGeneration: row.refreshGeneration,
     createdAt: row.createdAt,
     lastUsedAt: row.lastUsedAt,
   }
 }
 
-function parseScopeList(serialized: string): string[] {
+function mapPendingActionRecord(row: PendingActionRow): PendingActionRecord {
+  return {
+    id: row.id,
+    userId: row.connection.authId,
+    connectionId: row.connectionId,
+    toolName: row.toolName,
+    args: parseJson(row.args),
+    argsHash: row.argsHash,
+    summary: parseJson(row.summary),
+    outcome: row.outcome === null ? null : parseJson(row.outcome),
+    expiresAt: row.expiresAt,
+    approvedAt: row.approvedAt,
+    deniedAt: row.deniedAt,
+    reportedAt: row.reportedAt,
+    createdAt: row.createdAt,
+  }
+}
+
+function parseJson<T>(serialized: string): T {
   return JSON.parse(serialized)
 }
 
-function serializeScopeList(scopes: string[]): string {
-  return JSON.stringify(scopes)
+function serializeJson(value: unknown): string {
+  return JSON.stringify(value)
 }
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {

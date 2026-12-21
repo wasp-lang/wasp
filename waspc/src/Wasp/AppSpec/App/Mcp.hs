@@ -9,6 +9,7 @@ module Wasp.AppSpec.App.Mcp
     isWhoamiToolEnabled,
     getScopes,
     connectionEntityName,
+    pendingActionEntityName,
     mcpEntityNames,
     mcpConnectionsFieldOnAuthEntityName,
   )
@@ -25,6 +26,7 @@ import Wasp.AppSpec.Route (Route)
 data Mcp = Mcp
   { instructions :: String,
     consentRoute :: Ref Route,
+    confirmRoute :: Maybe (Ref Route),
     whoamiTool :: Maybe Bool,
     scopes :: Maybe [McpScope],
     initialScopes :: Maybe [String],
@@ -64,8 +66,11 @@ getScopes mcp = fromMaybe [] mcp.scopes
 connectionEntityName :: String
 connectionEntityName = "McpConnection"
 
+pendingActionEntityName :: String
+pendingActionEntityName = "McpPendingAction"
+
 mcpEntityNames :: [String]
-mcpEntityNames = [connectionEntityName]
+mcpEntityNames = [connectionEntityName, pendingActionEntityName]
 
 mcpConnectionsFieldOnAuthEntityName :: String
 mcpConnectionsFieldOnAuthEntityName = "mcpConnections"

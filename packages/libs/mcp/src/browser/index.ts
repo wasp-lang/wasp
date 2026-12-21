@@ -5,6 +5,7 @@ export {
 } from "./components";
 export {
   createMcpHooks,
+  type McpConfirmActionState,
   type McpConnectionsData,
   type McpConnectionsState,
   type McpConsentState,

@@ -120,7 +120,7 @@ export function mapActionSpec(
 }
 
 export function mapExpose(
-  expose: WaspSpec.Expose,
+  expose: WaspSpec.Expose<WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool>,
   ctx: AppMapperContext,
 ): AppSpec.Expose {
   const { client, mcp } = expose;
@@ -131,7 +131,7 @@ export function mapExpose(
 }
 
 export function mapMcpTool(
-  tool: WaspSpec.McpTool,
+  tool: WaspSpec.QueryMcpTool | WaspSpec.ActionMcpTool,
   ctx: AppMapperContext,
 ): AppSpec.McpTool {
   const {
@@ -144,6 +144,7 @@ export function mapMcpTool(
     idempotent,
     openWorld,
   } = tool;
+  const destructive = "destructive" in tool ? tool.destructive : undefined;
   const resolvedScope = typeof scope === "string" ? { name: scope } : scope;
   return {
     name,
@@ -155,7 +156,20 @@ export function mapMcpTool(
     output: output && ctx.parseRefObject(output),
     idempotent,
     openWorld,
+    destructive: mapMcpDestructive(destructive, ctx),
   };
+}
+
+function mapMcpDestructive(
+  destructive: WaspSpec.ActionMcpTool["destructive"],
+  ctx: AppMapperContext,
+): AppSpec.McpDestructive | undefined {
+  if (!destructive) {
+    return undefined;
+  }
+  return typeof destructive === "object"
+    ? { describe: ctx.parseRefObject(destructive.describe) }
+    : { describe: undefined };
 }
 
 export function mapApiSpec(

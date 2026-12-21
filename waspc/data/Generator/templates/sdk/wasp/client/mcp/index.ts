@@ -20,6 +20,7 @@ const mcpHooks = createMcpHooks({ callEndpoint })
 const mcpComponents = createMcpComponents(mcpHooks, {
   defaultAppName: {=& appTitle =},
   mcpServerUrl,
+  hasDestructiveTools: {=# hasDestructiveTools =}true{=/ hasDestructiveTools =}{=^ hasDestructiveTools =}false{=/ hasDestructiveTools =},
 })
 
 // PUBLIC API
@@ -32,6 +33,10 @@ export const useMcpConnections = mcpHooks.useMcpConnections
 
 // PUBLIC API
 /** @experimental */
+export const useMcpConfirmAction = mcpHooks.useMcpConfirmAction
+
+// PUBLIC API
+/** @experimental */
 export const McpConsentForm = mcpComponents.McpConsentForm
 
 // PUBLIC API
@@ -39,7 +44,12 @@ export const McpConsentForm = mcpComponents.McpConsentForm
 export const McpConnections = mcpComponents.McpConnections
 
 // PUBLIC API
+/** @experimental */
+export const McpConfirmAction = mcpComponents.McpConfirmAction
+
+// PUBLIC API
 export type {
+  McpConfirmActionState,
   McpConnectionsData,
   McpConnectionsState,
   McpConsentState,

@@ -4,6 +4,7 @@ import styles from "../McpComponents.module.css";
 import type { CreateMcpComponentsOptions } from "./index";
 import {
   ClientPanel,
+  ConfirmationToggle,
   DecisionButtons,
   ScopeChecklist,
   Shell,
@@ -51,6 +52,13 @@ export function createMcpConsentForm(
                 onChange={consent.setSelectedScopes}
                 disabled={isSubmitting}
                 legend="Allow it to:"
+              />
+            )}
+            {options.hasDestructiveTools && (
+              <ConfirmationToggle
+                checked={consent.requireConfirmation}
+                onChange={consent.setRequireConfirmation}
+                disabled={isSubmitting}
               />
             )}
             <p className={styles.muted}>

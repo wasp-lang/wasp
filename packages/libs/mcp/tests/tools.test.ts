@@ -31,7 +31,17 @@ describe("tools", () => {
       ]);
       expect(byName.list_notes!.annotations).toMatchObject({
         readOnlyHint: true,
+        destructiveHint: false,
       });
+      expect(byName.delete_note!.annotations).toMatchObject({
+        destructiveHint: true,
+      });
+      expect(byName.delete_note!.description).toContain(
+        "confirmation_required",
+      );
+      expect(byName.delete_note!.outputSchema?.properties).toHaveProperty(
+        "status",
+      );
       expect(byName.create_note!.inputSchema.required).toEqual(["text"]);
     });
   });
@@ -102,6 +112,7 @@ describe("tools", () => {
                 id: expect.any(String),
                 clientId: CLIENT_ID,
                 clientName: "Test Client",
+                requireConfirmation: true,
               },
             },
           },
@@ -114,6 +125,32 @@ describe("tools", () => {
             description: "Returns what the operation saw.",
             input: z.object({ n: z.number() }),
             operation: operationSpy,
+          }),
+        ],
+      },
+    );
+  });
+
+  it("can mark a tool destructive without the confirm flow", async () => {
+    await withTestApp(
+      async (app) => {
+        const { client, callTool } = await app.connectAs("u1");
+        const { tools } = await client.listTools();
+        const wipe = tools.find((tool) => tool.name === "wipe")!;
+        expect(wipe.annotations?.destructiveHint).toBe(true);
+        expect(wipe.description).toBe("Wipes.");
+        expect((await callTool("wipe")).structuredContent).toEqual({
+          wiped: true,
+        });
+      },
+      {
+        tools: [
+          defineMcpTool({
+            name: "wipe",
+            description: "Wipes.",
+            input: z.object({}),
+            destructiveHint: true,
+            operation: async () => ({ wiped: true }),
           }),
         ],
       },
@@ -227,14 +264,16 @@ describe("tools", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("whoami reports the user and scopes", async () => {
+  it("whoami reports the user, scopes, and confirmation setting", async () => {
     await withTestApp(async (app) => {
       const { callTool } = await app.connectAs("u1", {
         scopes: ["notes:read"],
+        requireConfirmation: false,
       });
       expect((await callTool("whoami")).structuredContent).toEqual({
         user: { id: "u1", username: "alice" },
         scopes: ["notes:read"],
+        requireConfirmation: false,
         client: {
           id: CLIENT_ID,
           name: "Test Client",
@@ -255,7 +294,9 @@ describe("tools", () => {
 
   it("maps errors to codes with next steps, and hides internal details", async () => {
     await withTestApp(async (app) => {
-      const { callTool } = await app.connectAs("u1");
+      const { callTool } = await app.connectAs("u1", {
+        requireConfirmation: false,
+      });
       const notFound = await callTool("delete_note", { id: "404" });
       expect(notFound.isError).toBe(true);
       expect(notFound.content).toEqual([

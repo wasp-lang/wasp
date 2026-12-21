@@ -23,6 +23,7 @@ const tools = [
     readOnly: true,
     idempotent: false,
     openWorld: false,
+    destructive: false,
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_getTasks(args, context),
   }),
@@ -34,6 +35,7 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    destructive: false,
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_createTask(args, context),
   }),

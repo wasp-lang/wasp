@@ -1,5 +1,6 @@
 import { createAppRouter, type CreateAppRouterOptions } from "./appEndpoints";
 import type { McpServerConfig, McpServerTestHooks } from "./config";
+import { createConfirmations } from "./confirmations";
 import { createMcpRouter } from "./router";
 import { createMcpRuntime } from "./runtime";
 import { createMcpEndpoint } from "./server";
@@ -11,6 +12,7 @@ export {
   type AnyMcpTool,
   type InsufficientScopeBehavior,
   type McpCallContext,
+  type McpDescribeResult,
   type McpLogEntry,
   type McpOperation,
   type McpOperationContext,
@@ -27,8 +29,13 @@ export type {
   ConnectionRecord,
   ConnectionStore,
   CreateConnectionResult,
+  DecidePendingActionResult,
+  MarkPendingActionReportedResult,
   McpStore,
   NewConnectionRecord,
+  NewPendingActionRecord,
+  PendingActionRecord,
+  PendingActionStore,
   RevokedConnectionRecord,
 } from "./store";
 
@@ -37,11 +44,12 @@ export function createWaspMcp<User>(
   testHooks?: McpServerTestHooks,
 ) {
   const runtime = createMcpRuntime(config, testHooks);
-  const mcpEndpoint = createMcpEndpoint(runtime);
+  const confirmations = createConfirmations(runtime);
+  const mcpEndpoint = createMcpEndpoint(runtime, confirmations);
 
   return {
     router: createMcpRouter(runtime, mcpEndpoint),
     createAppRouter: (options: CreateAppRouterOptions) =>
-      createAppRouter(runtime, options),
+      createAppRouter(runtime, confirmations, options),
   };
 }

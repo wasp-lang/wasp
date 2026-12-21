@@ -21,7 +21,7 @@ spec_GeneratorMcpInjectionTest = do
       let entities = case snd $ runGenerator $ injectMcp [authEntity, taskEntity] of
             Right injected -> injected
             Left errors -> error (show errors)
-      map AS.Entity.getName entities `shouldBe` ["Auth", "Task", "McpConnection"]
+      map AS.Entity.getName entities `shouldBe` ["Auth", "Task", "McpConnection", "McpPendingAction"]
       fieldNames (entityNamed "Auth" entities) `shouldBe` ["id", "mcpConnections"]
       fieldNames (entityNamed "McpConnection" entities)
         `shouldBe` [ "id",
@@ -31,10 +31,12 @@ spec_GeneratorMcpInjectionTest = do
                      "clientName",
                      "scopes",
                      "requestedScopes",
+                     "requireConfirmation",
                      "refreshGeneration",
                      "createdAt",
                      "lastUsedAt",
-                     "revokedAt"
+                     "revokedAt",
+                     "pendingActions"
                    ]
       Psl.Model._type (fieldNamed "authId" (entityNamed "McpConnection" entities)) `shouldBe` Psl.Model.String
 

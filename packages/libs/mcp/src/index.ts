@@ -21,4 +21,11 @@ export type {
   RedirectableAuthorizeError,
 } from "./authorize";
 export type { ConnectionSummary } from "./connections";
+export type {
+  ActionDescription,
+  JsonValue,
+  PendingActionOutcome,
+  PendingActionSummary,
+  PendingActionSummaryBase,
+} from "./pendingActions";
 export type { ToolError, ToolErrorCode } from "./toolErrors";

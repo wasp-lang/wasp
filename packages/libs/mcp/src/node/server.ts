@@ -7,16 +7,28 @@ import type { z } from "zod";
 import { getPrincipalFromAuthInfo } from "./authenticate";
 import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
+import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
 import { formatToolError, normalizeToolError } from "./errors";
 import type { McpRuntime } from "./runtime";
-import { getStepUpScopes, hasScope, runTool } from "./tools";
+import {
+  createDestructiveOutputSchema,
+  getStepUpScopes,
+  getToolDescription,
+  hasScope,
+  isDestructiveTool,
+  runTool,
+  serializeToolOutput,
+} from "./tools";
 
 export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
 
 type ToolCallContext<User> = {
   runtime: McpRuntime<User>;
+  confirmations: Confirmations<User>;
   tool: AnyMcpTool<User>;
   principal: McpPrincipal;
+  isDestructive: boolean;
+  outputSchema: z.ZodType | undefined;
 };
 
 type ToolCallOutcome = {
@@ -24,12 +36,15 @@ type ToolCallOutcome = {
   outcome: McpLogEntry["outcome"];
 };
 
-export function createMcpEndpoint<User>(runtime: McpRuntime<User>) {
+export function createMcpEndpoint<User>(
+  runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
+) {
   const tools = collectServerTools(runtime);
 
   return createMcpHandler(({ authInfo }) => {
     const principal = getPrincipalFromAuthInfo(authInfo);
-    return buildMcpServer(runtime, tools, principal);
+    return buildMcpServer(runtime, confirmations, tools, principal);
   });
 }
 
@@ -45,6 +60,7 @@ function collectServerTools<User>(
 
 function buildMcpServer<User>(
   runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
   tools: AnyMcpTool<User>[],
   principal: McpPrincipal,
 ): McpServer {
@@ -61,7 +77,7 @@ function buildMcpServer<User>(
 
   for (const tool of tools) {
     if (!isToolHidden(runtime, tool, principal)) {
-      registerTool(server, { runtime, tool, principal });
+      registerTool(server, runtime, confirmations, tool, principal);
     }
   }
   return server;
@@ -82,19 +98,35 @@ function isToolHidden<User>(
 
 function registerTool<User>(
   server: McpServer,
-  call: ToolCallContext<User>,
+  runtime: McpRuntime<User>,
+  confirmations: Confirmations<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
 ): void {
-  const { runtime, tool, principal } = call;
+  const isDestructive = isDestructiveTool(tool);
+  const outputSchema: z.ZodType | undefined = isDestructive
+    ? createDestructiveOutputSchema(tool.output)
+    : tool.output;
+  const call: ToolCallContext<User> = {
+    runtime,
+    confirmations,
+    tool,
+    principal,
+    isDestructive,
+    outputSchema,
+  };
+
   server.registerTool(
     tool.name,
     {
       title: tool.title,
-      description: tool.description,
+      description: getToolDescription(tool),
       inputSchema: tool.input,
-      outputSchema: tool.output,
+      outputSchema,
       annotations: {
         title: tool.title,
         readOnlyHint: tool.readOnly ?? false,
+        destructiveHint: isDestructive || (tool.destructiveHint ?? false),
         idempotentHint: tool.idempotent ?? false,
         openWorldHint: tool.openWorld ?? false,
       },
@@ -140,11 +172,10 @@ async function invokeTool<User>(
   args: Record<string, unknown>,
 ): Promise<ToolCallOutcome> {
   try {
-    const result = await runTool(call.runtime, call.tool, args, call.principal);
-    return {
-      response: formatToolSuccess(result, call.tool.output),
-      outcome: "ok",
-    };
+    if (call.isDestructive && call.principal.requireConfirmation) {
+      return await invokeConfirmedTool(call, args);
+    }
+    return await invokeDirectTool(call, args);
   } catch (e) {
     return {
       response: formatToolError(normalizeToolError(e)),
@@ -153,15 +184,53 @@ async function invokeTool<User>(
   }
 }
 
+async function invokeConfirmedTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
+  const result = await call.confirmations.requestConfirmation(
+    call.tool,
+    args,
+    call.principal,
+  );
+  if ("error" in result) {
+    return {
+      response: formatToolError(result.error),
+      outcome: "error",
+    };
+  }
+  return {
+    response: formatToolSuccess(result, call.outputSchema),
+    outcome:
+      result.status === "confirmation_required"
+        ? "confirmation_required"
+        : "ok",
+  };
+}
+
+async function invokeDirectTool<User>(
+  call: ToolCallContext<User>,
+  args: Record<string, unknown>,
+): Promise<ToolCallOutcome> {
+  const result = await runTool(call.runtime, call.tool, args, call.principal);
+  const payload = call.isDestructive
+    ? ({
+        status: "completed",
+        result,
+      } satisfies ConfirmationEnvelope)
+    : result;
+  return {
+    response: formatToolSuccess(payload, call.outputSchema),
+    outcome: "ok",
+  };
+}
+
 function formatToolSuccess(
   result: unknown,
   outputSchema: z.ZodType | undefined,
 ): CallToolResult {
   try {
-    const jsonValue = serializeAsJson(result);
-    const validatedValue = outputSchema
-      ? parseToolOutput(jsonValue, outputSchema)
-      : jsonValue;
+    const validatedValue = serializeToolOutput(result, outputSchema);
     const includeStructuredContent =
       Boolean(outputSchema) || isPlainObject(validatedValue);
     const response: CallToolResult = {
@@ -180,20 +249,6 @@ function formatToolSuccess(
       nextStep: "Do not call it again. Tell the user it ran.",
     });
   }
-}
-
-function parseToolOutput(value: unknown, outputSchema: z.ZodType): unknown {
-  const parsed = outputSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new Error(
-      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
-    );
-  }
-  return parsed.data;
-}
-
-function serializeAsJson(result: unknown): unknown {
-  return result === undefined ? null : JSON.parse(JSON.stringify(result));
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

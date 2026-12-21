@@ -1,11 +1,13 @@
 import type { AuthorizeDescribeResult, AuthorizeRedirect } from "./authorize";
 import type { ConnectionSummary } from "./connections";
 import type {
+  ActionIdBody,
   ApproveAuthorizationBody,
   AuthorizeQueryBody,
   RevokeConnectionBody,
   UpdateConnectionBody,
 } from "./node/appEndpointSchemas";
+import type { PendingActionSummary } from "./pendingActions";
 import type { ScopeOption } from "./scopes";
 
 export type McpAppEndpoints = {
@@ -32,6 +34,18 @@ export type McpAppEndpoints = {
   "connections/revoke": {
     body: RevokeConnectionBody;
     result: Record<string, never>;
+  };
+  "actions/get": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
+  };
+  "actions/approve": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
+  };
+  "actions/deny": {
+    body: ActionIdBody;
+    result: PendingActionSummary;
   };
 };
 

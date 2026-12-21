@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
-import { makeClientId } from "./ids";
+import { makeActionId, makeClientId } from "./ids";
 
 const emptyBodySchema = z.object({});
 
@@ -10,6 +10,7 @@ const authorizeQueryBodySchema = z.object({
 
 const approveAuthorizationBodySchema = authorizeQueryBodySchema.extend({
   scopes: z.array(z.string()),
+  requireConfirmation: z.boolean(),
 });
 
 const clientIdSchema = z.string().transform(makeClientId);
@@ -20,6 +21,11 @@ const revokeConnectionBodySchema = z.object({
 
 const updateConnectionBodySchema = revokeConnectionBodySchema.extend({
   scopes: z.array(z.string()).optional(),
+  requireConfirmation: z.boolean().optional(),
+});
+
+const actionIdBodySchema = z.object({
+  actionId: z.string().transform(makeActionId),
 });
 
 export type AuthorizeQueryBody = z.input<typeof authorizeQueryBodySchema>;
@@ -32,6 +38,8 @@ export type RevokeConnectionBody = z.input<typeof revokeConnectionBodySchema>;
 
 export type UpdateConnectionBody = z.input<typeof updateConnectionBodySchema>;
 
+export type ActionIdBody = z.input<typeof actionIdBodySchema>;
+
 export const appEndpointSchemas = {
   "authorize/describe": authorizeQueryBodySchema,
   "authorize/approve": approveAuthorizationBodySchema,
@@ -39,6 +47,9 @@ export const appEndpointSchemas = {
   "connections/list": emptyBodySchema,
   "connections/update": updateConnectionBodySchema,
   "connections/revoke": revokeConnectionBodySchema,
+  "actions/get": actionIdBodySchema,
+  "actions/approve": actionIdBodySchema,
+  "actions/deny": actionIdBodySchema,
 } satisfies {
   [E in McpAppEndpoint]: z.ZodType<unknown, McpAppEndpoints[E]["body"]>;
 };

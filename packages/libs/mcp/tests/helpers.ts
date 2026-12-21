@@ -34,6 +34,7 @@ type TestNote = { id: string; userId: string; text: string };
 type AuthorizeOptions = {
   scopes?: string[];
   requested?: string[];
+  requireConfirmation?: boolean;
 };
 type ConnectOptions = { era?: "modern" | "legacy" };
 
@@ -130,6 +131,7 @@ async function createTestApp(
     const { redirectTo } = await callAs(userId)("authorize/approve", {
       query: toQueryString(params),
       scopes: options.scopes ?? ["notes:write"],
+      requireConfirmation: options.requireConfirmation ?? true,
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     return { code, verifier, redirectTo };
@@ -261,6 +263,7 @@ export function createTestUrls(serverUrl: string) {
     serverUrl,
     frontendUrl: FRONTEND_URL,
     consentPath: "/mcp/connect",
+    confirmPath: (actionId: string) => `/mcp/confirm?action=${actionId}`,
   };
 }
 
@@ -351,6 +354,12 @@ function createDefaultTools(notes: TestNote[]) {
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
       scope: "notes:write",
+      destructive: {
+        describe: ({ id }) => ({
+          title: `Delete note ${id}`,
+          details: notes.find((note) => note.id === id)?.text,
+        }),
+      },
       operation: async (
         { id }: { id: string },
         context: { user: TestUser },

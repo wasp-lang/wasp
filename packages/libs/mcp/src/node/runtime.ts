@@ -10,7 +10,7 @@ import type {
 import type { ClientMetadata } from "./oauth/cimd";
 import { OAUTH_PATHS } from "./oauth/routes";
 import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
-import type { ConnectionStore } from "./store";
+import type { ConnectionStore, PendingActionStore } from "./store";
 import { DAY_MS } from "./time";
 import { createTtlCache, type TtlCache } from "./ttlCache";
 
@@ -21,6 +21,7 @@ export type McpRuntimeBase = {
   initialScopes: string[];
   insufficientScope: InsufficientScopeBehavior;
   connections: ConnectionStore;
+  pendingActions: PendingActionStore;
   cipher: TokenCipher;
   clientMetadataCache: TtlCache<string, ClientMetadata>;
   now: () => Date;
@@ -37,6 +38,7 @@ export type McpRuntimeBase = {
     authorizationEndpoint: string;
     tokenEndpoint: string;
     revocationEndpoint: string;
+    confirmUrl: (actionId: string) => string;
   };
 };
 
@@ -55,10 +57,20 @@ export function createMcpRuntime<User>(
     tools.set(tool.name, tool);
   }
 
+  const hasDestructiveTools = config.tools.some((tool) =>
+    Boolean(tool.destructive),
+  );
+  if (hasDestructiveTools && !config.urls.confirmPath) {
+    throw new Error(
+      "MCP urls.confirmPath is required when any tool is destructive.",
+    );
+  }
+
   const serverUrl = stripTrailingSlash(config.urls.serverUrl);
   const issuer = new URL(serverUrl);
   const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
+  const confirmPath = config.urls.confirmPath;
   const tokenPath = `${mcpPath}/oauth/token`;
   const revokePath = `${mcpPath}/oauth/revoke`;
   const now = testHooks.now ?? (() => new Date());
@@ -74,6 +86,7 @@ export function createMcpRuntime<User>(
     insufficientScope: config.insufficientScope ?? "stepUp",
     config,
     connections: config.store.connections,
+    pendingActions: config.store.pendingActions,
     cipher: createTokenCipher(config.secret),
     clientMetadataCache: createTtlCache({
       ttlMs: DAY_MS,
@@ -95,6 +108,12 @@ export function createMcpRuntime<User>(
       authorizationEndpoint: `${frontendUrl}${config.urls.consentPath}`,
       tokenEndpoint: `${serverUrl}${tokenPath}`,
       revocationEndpoint: `${serverUrl}${revokePath}`,
+      confirmUrl: (actionId: string) => {
+        if (!confirmPath) {
+          throw new Error("MCP urls.confirmPath is not configured.");
+        }
+        return `${frontendUrl}${confirmPath(actionId)}`;
+      },
     },
   };
 }

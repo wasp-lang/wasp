@@ -61,14 +61,23 @@ export async function describeAuthorizeRequest(
     clientHost: validationResult.clientHost,
     scopes: listScopeOptions(runtime),
     requestedScopes: validationResult.requestedScopes,
-    existingConnection: connection ? { scopes: connection.scopes } : null,
+    existingConnection: connection
+      ? {
+          scopes: connection.scopes,
+          requireConfirmation: connection.requireConfirmation,
+        }
+      : null,
   };
 }
 
 export async function approveAuthorization(
   runtime: McpRuntimeBase,
   userId: UserId,
-  input: { params: AuthorizeParams; scopes: string[] },
+  input: {
+    params: AuthorizeParams;
+    scopes: string[];
+    requireConfirmation: boolean;
+  },
 ): Promise<AuthorizeRedirect> {
   const validationResult = await validateAuthorizeRequest(
     runtime,
@@ -92,6 +101,7 @@ export async function approveAuthorization(
       ...scopes,
     ]),
     resource: validationResult.resource,
+    requireConfirmation: input.requireConfirmation,
   };
   const codeTtlMs = MINUTE_MS;
   const code = await runtime.cipher.encryptToken(

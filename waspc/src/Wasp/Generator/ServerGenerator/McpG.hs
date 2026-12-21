@@ -65,6 +65,7 @@ genMcpIndex spec mcp =
           "instructions" .= makeJsStringLiteral (AS.Mcp.instructions mcp),
           "whoamiTool" .= AS.Mcp.isWhoamiToolEnabled mcp,
           "consentPath" .= makeJsStringLiteral (AS.Route.path consentRoute),
+          "confirmPath" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
@@ -92,7 +93,9 @@ toolData (operation, tool) =
       "output" .= schemaImport "Output" (AS.McpTool.output tool),
       "readOnly" .= AS.Operation.isQuery operation,
       "idempotent" .= fromMaybe False (AS.McpTool.idempotent tool),
-      "openWorld" .= fromMaybe False (AS.McpTool.openWorld tool)
+      "openWorld" .= fromMaybe False (AS.McpTool.openWorld tool),
+      "destructive" .= AS.McpTool.isDestructive tool,
+      "describe" .= schemaImport "Describe" (AS.McpTool.getDescribe tool)
     ]
   where
     operationName = AS.Operation.getName operation

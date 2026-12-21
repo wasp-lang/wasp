@@ -11977,7 +11977,7 @@ export default app({
 - `consentRoute` is the name of the route that shows the consent screen. It's also the OAuth authorization endpoint, so its page needs `authRequired: true`.
 - `whoamiTool` (optional, default `true`) adds a built-in `whoami` tool that tells agents whose account they are acting for.
 
-Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent), connected to your app's `Auth` model. Run `wasp db migrate-dev` after turning MCP on.
+Wasp keeps MCP's state in models it adds to your Prisma schema, the way it adds the auth models: `McpConnection` (what each user allowed each agent) and `McpPendingAction` ([actions waiting for approval](#confirming-destructive-actions)), connected to your app's `Auth` model. Run `wasp db migrate-dev` after turning MCP on.
 
 #### 2. Add the consent page
 
@@ -12090,6 +12090,7 @@ The `expose.mcp` options:
 | `scope`       | no       | The [scope](#scopes-what-users-allow) an agent needs to call the tool, or `{ name, insufficientScope }` to override `app.mcp.insufficientScope` (`"stepUp"` or `"hide"`). Without it, every connection can.         |
 | `idempotent`  | no       | Hint that calling the tool twice with the same arguments has no extra effect.                                                                                                                                       |
 | `openWorld`   | no       | Hint that the tool reaches outside your app (other services, the web).                                                                                                                                              |
+| `destructive` | no       | The tool can't be undone, so a call [waits for the user's approval](#confirming-destructive-actions) in your app. Only for actions. `{ describe }` also writes what the approval page shows.                        |
 
 A query's tool is marked read-only and an action's isn't.
 
@@ -12140,7 +12141,7 @@ export const createTask: CreateTask<CreateTaskInput, TaskOut> = async (
 };
 ```
 
-`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL) and `clientName`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
+`context.mcp.connection` has the connection's `id`, the agent's `clientId` (its metadata URL), `clientName`, and `requireConfirmation`, and `context.mcp.scopes` lists the [scopes](#scopes-what-users-allow) it was granted. Its type is `McpCallContext` from `wasp/server/mcp`.
 
 #### Errors
 
@@ -12215,6 +12216,89 @@ Scopes only limit agents. Calls from your web app keep the user's full access, a
 
 If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
 
+### Confirming destructive actions
+
+Some tools can't be undone, like deleting something. Mark them `destructive: true`, and each call waits until the user approves it in your app:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  confirmRoute: "McpConfirmRoute",
+},
+spec: [
+  route("McpConfirmRoute", "/confirm", page(ConfirmPage, { authRequired: true })),
+  action(deleteTask, {
+    entities: ["Task"],
+    expose: {
+      mcp: {
+        description: "Deletes one of the user's tasks for good.",
+        input: deleteTaskInput,
+        destructive: true,
+      },
+    },
+  }),
+],
+```
+
+```tsx title="src/mcp/ConfirmPage.tsx"
+import { McpConfirmAction } from "wasp/client/mcp";
+
+export function ConfirmPage() {
+  return <McpConfirmAction />;
+}
+```
+
+To build your own confirm page, use the `useMcpConfirmAction` hook that `<McpConfirmAction />` is built on. Like the consent page, it refuses to work inside a frame, and ignores `approve` until the page has been in front for half a second.
+
+What happens when an agent calls a destructive tool:
+
+1. Nothing runs yet. The agent gets a result with `status: "confirmation_required"` and a `confirmUrl`, and the model is told to share the link with the user. The tool's description says this up front, so models know to expect it.
+2. The user opens the page. If they're logged out, they log in and open the link again. `<McpConfirmAction />` shows what the agent wants to do and which agent asked.
+3. When they click **Approve**, the operation runs right away, once, as the connected user, and Wasp stores the result. **Deny** cancels it.
+4. The agent gets the outcome when it makes the same call again (same tool and arguments): `completed` with the result, `denied`, or `expired`. Requests expire after 15 minutes, and an approved request's outcome waits an hour for the agent. An agent can have up to 20 requests waiting at once, each with at most 16 KB of arguments.
+
+Doing nothing is safe: a call nobody approves just expires. If the server stops while an approved call runs, the agent is told it may or may not have happened.
+
+By default, the confirm page shows the tool's name and its arguments. To show something a person can judge, like "Delete the task *Water the plants*", pass a `describe` function:
+
+```ts title="main.wasp.ts"
+import { describeDeleteTask } from "./src/tasks/describe" with { type: "ref" }
+
+action(deleteTask, {
+  entities: ["Task"],
+  expose: {
+    mcp: {
+      description: "Deletes one of the user's tasks for good.",
+      input: deleteTaskInput,
+      destructive: { describe: describeDeleteTask },
+    },
+  },
+}),
+```
+
+```ts title="src/tasks/describe.ts"
+import { prisma } from "wasp/server";
+import type { McpDescribeFn } from "wasp/server/mcp";
+import type { DeleteTaskInput } from "./schemas";
+
+export const describeDeleteTask: McpDescribeFn<DeleteTaskInput> = async (
+  { id },
+  { user },
+) => {
+  const task = await prisma.task.findFirst({ where: { id, userId: user.id } });
+  return {
+    title: task ? `Delete the task "${task.description}"` : `Delete task ${id}`,
+    details: "This can't be undone.",
+  };
+};
+```
+
+It gets the call's arguments and `{ user, mcp }`, and runs before the user approves, so it should only read.
+
+Users decide per connection whether destructive calls wait. The consent screen and `<McpConnections />` both have an "Ask me before it does anything that can't be undone" setting, which is on by default. With it off, destructive tools run right away.
+
+The confirmation is only for agents. When your web app calls the same operation, it runs right away (your app has its own confirm dialog), and so would a future REST endpoint.
+
 ### Letting users manage connections
 
 `<McpConnections />` lists the user's connected agents, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each agent is allowed. A disconnected agent loses access on its next request.
@@ -12229,7 +12313,7 @@ export function ConnectionsPage() {
 }
 ```
 
-Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If your app has [destructive tools](#confirming-destructive-actions), users can also turn approvals on or off for each connection. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
 ### Connecting an agent
 
@@ -12258,6 +12342,7 @@ You can limit what it can do:
 - **Return data you control.** Prefer IDs, counts, statuses and fields your app wrote over free text from other people. Return a hostname instead of a raw `Referer`, and a title instead of a whole page.
 - **Keep results small.** Return only the fields the tool's job needs. Every extra field of outside text is more room for injected instructions.
 - **Don't mix users' data.** A tool should only return the connected user's own data, never text another user wrote that they haven't chosen to share.
+- **Make actions that can't be undone wait for the user.** Set `destructive: true` on them, so the user approves each call in your app, and prefer reversible actions (archive over delete), so a misled model does less harm.
 - **Don't expose what you wouldn't let a script do.** Payments, account deletion and sending messages to other people are better left to your web app, where the user acts themselves.
 
 ### Deploying
@@ -26525,7 +26610,7 @@ Due to a [React bug](https://github.com/facebook/react/issues/36169), avoid `def
 
 Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.) to their account. Expose operations as tools with [Expose.mcp](#mcp-1). Requires [App.auth](#auth-2).
 
-###### name
+###### name {#name-1}
 
 > **name**: `string`
 
@@ -26547,7 +26632,7 @@ The specification ([Spec](#spec-1)) of the app.
 
 Build entries with the dedicated constructors ([page](#page-2), [route](#route-1), [query](#query-1), [action](#action-1), [api](#api-1), [apiNamespace](#apinamespace-1), [job](#job-1)).
 
-###### title
+###### title {#title-1}
 
 > **title**: `string`
 
@@ -26752,7 +26837,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 ###### expose?
 
-[`Expose`](#expose-1)
+[`Expose`](#expose-1)<[`ActionMcpTool`](#actionmcptool)>
 
 Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
@@ -27067,7 +27152,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 ###### expose?
 
-[`Expose`](#expose-1)
+[`Expose`](#expose-1)<[`QueryMcpTool`](#querymcptool)>
 
 Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
@@ -27225,7 +27310,7 @@ See [Using Entities in Actions](https://wasp.sh/docs/features/data/operations/ac
 
 ###### expose? {#expose}
 
-> `optional` **expose?**: [`Expose`](#expose-1)
+> `optional` **expose?**: [`Expose`](#expose-1)<[`ActionMcpTool`](#actionmcptool)>
 
 Where the Action is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
@@ -27499,7 +27584,7 @@ See [Using Entities in Queries](https://wasp.sh/docs/features/data/operations/qu
 
 ###### expose? {#expose-2}
 
-> `optional` **expose?**: [`Expose`](#expose-1)
+> `optional` **expose?**: [`Expose`](#expose-1)<[`QueryMcpTool`](#querymcptool)>
 
 Where the Query is available: the client (default) and, with [Expose.mcp](#mcp-1), MCP agents.
 
@@ -27561,7 +27646,7 @@ Set to `false` to include the page in the initial client bundle, which avoids th
 true
 ```
 
-###### name
+###### name {#name-4}
 
 > **name**: `string`
 
@@ -27884,6 +27969,148 @@ These are the errors users hit most often during development, so keep their mess
 `Error.constructor`
 
 ### Fields
+
+#### ActionMcpTool
+
+**`Experimental`**
+
+How an action appears as an MCP tool. Supports `destructive` for operations that require user confirmation before running.
+
+##### Extends
+
+- [`QueryMcpTool`](#querymcptool)
+
+##### Properties
+
+###### description
+
+> **description**: `string`
+
+**`Experimental`**
+
+Written for agents: what the tool does, what it returns, and which tool to use next.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`description`](#description-2)
+
+###### destructive?
+
+> `optional` **destructive?**: `boolean` | { `describe`: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>; }
+
+**`Experimental`**
+
+Marks the tool as irreversible, so calls wait for the user to approve them in your app (on [Mcp.confirmRoute](#confirmroute)) unless confirmations are disabled for that connection. Web app calls to the operation never wait.
+
+`{ describe }` writes what the approval page shows: a function `(args, context) => ({ title, details? })` (`McpDescribeFn` from `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
+
+###### Default
+
+```ts
+false
+```
+
+###### idempotent?
+
+> `optional` **idempotent?**: `boolean`
+
+**`Experimental`**
+
+Hint that calling the tool twice with the same arguments has no extra effect.
+
+###### Default
+
+```ts
+false
+```
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`idempotent`](#idempotent-1)
+
+###### input
+
+> **input**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`input`](#input-1)
+
+###### name? {#name}
+
+> `optional` **name?**: `string`
+
+**`Experimental`**
+
+The tool's name, unique across the app.
+
+###### Default
+
+the operation's name in `snake_case`, e.g. `getLinks` becomes `get_links`
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`name`](#name-3)
+
+###### openWorld?
+
+> `optional` **openWorld?**: `boolean`
+
+**`Experimental`**
+
+Hint that the tool talks to the outside world (other services, the web).
+
+###### Default
+
+```ts
+false
+```
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`openWorld`](#openworld-1)
+
+###### output?
+
+> `optional` **output?**: [`Reference`](#reference)<{ `_zod`: { `def`: `object`; }; }>
+
+**`Experimental`**
+
+A Zod schema describing the tool's result. Used in `tools/list` and to validate and filter the operation's return value at runtime.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`output`](#output-1)
+
+###### scope?
+
+> `optional` **scope?**: `string` | { `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `name`: `string`; }
+
+**`Experimental`**
+
+The scope (declared in `app.mcp.scopes`) an agent needs to call this tool. Pass a string for the default `app.mcp.insufficientScope` behavior, or `{ name, insufficientScope }` to override it for this tool. Omit it for tools every connection can call.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`scope`](#scope-1)
+
+###### title? {#title}
+
+> `optional` **title?**: `string`
+
+**`Experimental`**
+
+A human-readable name agents may display.
+
+###### Inherited from
+
+[`QueryMcpTool`](#querymcptool).[`title`](#title-2)
+
+---
 
 #### Auth {#auth-3}
 
@@ -28397,7 +28624,7 @@ Sender identity used in outgoing emails.
 
 Email address the message is sent from.
 
-###### name? {#name-1}
+###### name? {#name-2}
 
 > `optional` **name?**: `string`
 
@@ -28464,6 +28691,12 @@ The `pgBoss` field is forwarded as-is to the matching pg-boss API. See the [pg-b
 
 Where an operation is available, keyed by surface.
 
+##### Type Parameters
+
+###### McpToolConfig
+
+`McpToolConfig` = [`McpTool`](#mcptool)
+
 ##### Properties
 
 ###### client? {#client-2}
@@ -28480,7 +28713,7 @@ true
 
 ###### mcp? {#mcp-1}
 
-> `optional` **mcp?**: [`McpTool`](#mcptool)
+> `optional` **mcp?**: `McpToolConfig`
 
 **`Experimental`**
 
@@ -28606,11 +28839,15 @@ Label shown on the consent screen, e.g. "View your tasks".
 
 ---
 
-#### McpTool
+#### QueryMcpTool
 
 **`Experimental`**
 
-How an operation appears as an MCP tool. The tool runs the operation's handler as the connected user, with `context.mcp` set. Query tools are marked read-only, while action tools are not.
+How a query appears as an MCP tool. Query tools are marked read-only and cannot set `destructive`.
+
+##### Extended by
+
+- [`ActionMcpTool`](#actionmcptool)
 
 ##### Properties
 
@@ -28644,7 +28881,7 @@ false
 
 A `z.object()` the tool's arguments are validated against. Use JSON types only, e.g. `z.iso.datetime()` instead of `z.date()`.
 
-###### name? {#name-2}
+###### name? {#name-3}
 
 > `optional` **name?**: `string`
 
@@ -28686,7 +28923,7 @@ A Zod schema describing the tool's result. Used in `tools/list` and to validate 
 
 The scope (declared in `app.mcp.scopes`) an agent needs to call this tool. Pass a string for the default `app.mcp.insufficientScope` behavior, or `{ name, insufficientScope }` to override it for this tool. Omit it for tools every connection can call.
 
-###### title? {#title-1}
+###### title? {#title-2}
 
 > `optional` **title?**: `string`
 
@@ -29232,7 +29469,7 @@ A tool can override it with `scope: { name, insufficientScope }`.
 
 > **scopes**: `Record`<`string`, [`McpScope`](#mcpscope)>
 
-Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope) can only be called by agents that were granted it. Tools without a scope are available to every connection.
+Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection.
 
 Scopes only apply to MCP agents: your web app's calls keep the user's full access.
 
@@ -29244,6 +29481,16 @@ scopes: {
   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
 }
 ```
+
+---
+
+#### McpTool
+
+> **McpTool** = [`ActionMcpTool`](#actionmcptool)
+
+**`Experimental`**
+
+How an operation appears as an MCP tool.
 
 ---
 
@@ -29438,6 +29685,12 @@ export const userSignupFields = defineUserSignupFields({
 #### McpBase
 
 ##### Properties
+
+###### confirmRoute?
+
+> `optional` **confirmRoute?**: `string`
+
+Name of the route where the app renders `<McpConfirmAction />` (from `wasp/client/mcp`), where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
 
 ###### consentRoute
 
@@ -31934,6 +32187,42 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ### Type Aliases
 
+#### McpConfirmActionState
+
+> **McpConfirmActionState** = `object`
+
+##### Properties
+
+###### action
+
+> **action**: `UseQueryResult`<[`PendingActionSummary`](#pendingactionsummary), `Error`>
+
+###### approve
+
+> **approve**: () => `void`
+
+###### Returns
+
+`void`
+
+###### deny
+
+> **deny**: () => `void`
+
+###### Returns
+
+`void`
+
+###### isApproveReady
+
+> **isApproveReady**: `boolean`
+
+###### submission
+
+> **submission**: [`SubmissionState`](#submissionstate)
+
+---
+
 #### McpConnectionsData
 
 > **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
@@ -31967,6 +32256,24 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 ###### clientId
 
 `string`
+
+###### Returns
+
+`Promise`<`void`>
+
+###### updateRequireConfirmation
+
+> **updateRequireConfirmation**: (`clientId`, `requireConfirmation`) => `Promise`<`void`>
+
+###### Parameters
+
+###### clientId
+
+`string`
+
+###### requireConfirmation
+
+`boolean`
 
 ###### Returns
 
@@ -32022,9 +32329,27 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 > **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
 
+###### requireConfirmation
+
+> **requireConfirmation**: `boolean`
+
 ###### selectedScopes
 
 > **selectedScopes**: `string`\[]
+
+###### setRequireConfirmation
+
+> **setRequireConfirmation**: (`requireConfirmation`) => `void`
+
+###### Parameters
+
+###### requireConfirmation {#requireconfirmation-1}
+
+`boolean`
+
+###### Returns
+
+`void`
 
 ###### setSelectedScopes
 
@@ -32059,6 +32384,40 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 The URL users add to their agent to connect it to your app.
 
 ### Functions
+
+#### McpConfirmAction()
+
+> **McpConfirmAction**(`props`): `Element`
+
+The page where users approve or deny a destructive tool call. Render it on the page that `app.mcp.confirmRoute` points to. It reads the action from the URL. Approving runs the tool right away, once.
+
+Like [McpConsentForm](#mcpconsentform), it refuses to work inside a frame.
+
+##### Parameters
+
+###### props
+
+[`McpCustomizationOptions`](#mcpcustomizationoptions)
+
+##### Returns
+
+`Element`
+
+##### Example
+
+```tsx
+import { McpConfirmAction } from "wasp/client/mcp";
+
+export function ConfirmPage() {
+  return <McpConfirmAction />;
+}
+```
+
+##### See
+
+[Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+
+---
 
 #### McpConnections()
 
@@ -32128,6 +32487,22 @@ export function ConsentPage() {
 
 ---
 
+#### useMcpConfirmAction()
+
+> **useMcpConfirmAction**(): [`McpConfirmActionState`](#mcpconfirmactionstate)
+
+The logic of [McpConfirmAction](#mcpconfirmaction), to build your own confirm page. It reads the action from the URL, so call it on the page that `app.mcp.confirmRoute` points to.
+
+##### Returns
+
+[`McpConfirmActionState`](#mcpconfirmactionstate)
+
+##### See
+
+[Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+
+---
+
 #### useMcpConnections()
 
 > **useMcpConnections**(): [`McpConnectionsState`](#mcpconnectionsstate)
@@ -32159,6 +32534,34 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
 
 ### Referenced Types
+
+#### ActionDescription
+
+> **ActionDescription** = `object`
+
+##### Properties
+
+###### details?
+
+> `optional` **details?**: `string`
+
+###### title
+
+> **title**: `string`
+
+---
+
+#### ActionId
+
+> **ActionId** = [`Branded`](#branded)<`string`, `"ActionId"`>
+
+---
+
+#### ActionIdBody
+
+> **ActionIdBody** = `z.input`<*typeof* [`actionIdBodySchema`](#actionidbodyschema)>
+
+---
 
 #### ApproveAuthorizationBody
 
@@ -32216,7 +32619,7 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ###### existingConnection
 
-> **existingConnection**: { `scopes`: `string`\[]; } | `null`
+> **existingConnection**: { `requireConfirmation`: `boolean`; `scopes`: `string`\[]; } | `null`
 
 ###### ok
 
@@ -32302,9 +32705,19 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 > **requestedScopes**: `string`\[]
 
+###### requireConfirmation {#requireconfirmation}
+
+> **requireConfirmation**: `boolean`
+
 ###### scopes {#scopes-1}
 
 > **scopes**: `string`\[]
+
+---
+
+#### JsonValue
+
+> **JsonValue** = `string` | `number` | `boolean` | `null` | [`JsonValue`](#jsonvalue)\[] | {\[`key`: `string`]: [`JsonValue`](#jsonvalue); }
 
 ---
 
@@ -32313,6 +32726,42 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 > **McpAppEndpoints** = `object`
 
 ##### Properties
+
+###### actions/approve
+
+> **actions/approve**: `object`
+
+###### body
+
+> **body**: [`ActionIdBody`](#actionidbody)
+
+###### result
+
+> **result**: [`PendingActionSummary`](#pendingactionsummary)
+
+###### actions/deny
+
+> **actions/deny**: `object`
+
+###### body
+
+> **body**: [`ActionIdBody`](#actionidbody)
+
+###### result
+
+> **result**: [`PendingActionSummary`](#pendingactionsummary)
+
+###### actions/get
+
+> **actions/get**: `object`
+
+###### body
+
+> **body**: [`ActionIdBody`](#actionidbody)
+
+###### result
+
+> **result**: [`PendingActionSummary`](#pendingactionsummary)
 
 ###### authorize/approve
 
@@ -32396,6 +32845,58 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ---
 
+#### PendingActionOutcome
+
+> **PendingActionOutcome** = { `ok`: `true`; `result`: [`JsonValue`](#jsonvalue); } | { `error`: [`ToolError`](#toolerror); `ok`: `false`; }
+
+---
+
+#### PendingActionSummary
+
+> **PendingActionSummary** = [`PendingActionSummaryBase`](#pendingactionsummarybase) & ({ `status`: `"pending"`; } | { `outcome`: [`PendingActionOutcome`](#pendingactionoutcome) | `null`; `status`: `"approved"`; } | { `status`: `"denied"`; } | { `status`: `"expired"`; })
+
+---
+
+#### PendingActionSummaryBase
+
+> **PendingActionSummaryBase** = `object`
+
+##### Properties
+
+###### args
+
+> **args**: [`JsonValue`](#jsonvalue)
+
+###### clientHost
+
+> **clientHost**: `string`
+
+###### clientName
+
+> **clientName**: `string`
+
+###### expiresAt
+
+> **expiresAt**: `string`
+
+###### id
+
+> **id**: `string`
+
+###### summary
+
+> **summary**: [`ActionDescription`](#actiondescription)
+
+###### toolName
+
+> **toolName**: `string`
+
+###### toolTitle
+
+> **toolTitle**: `string`
+
+---
+
 #### RedirectableAuthorizeError
 
 > **RedirectableAuthorizeError** = `object`
@@ -32456,15 +32957,47 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ---
 
+#### ToolError
+
+> **ToolError** = `object`
+
+##### Properties
+
+###### code
+
+> **code**: [`ToolErrorCode`](#toolerrorcode-1)
+
+###### message
+
+> **message**: `string`
+
+###### nextStep?
+
+> `optional` **nextStep?**: `string`
+
+---
+
+#### ToolErrorCode {#toolerrorcode-1}
+
+> **ToolErrorCode** = `"invalid_input"` | `"unauthorized"` | `"forbidden"` | `"not_found"` | `"conflict"` | `"rate_limited"` | `"unknown_outcome"` | `"internal"` | `"error"`
+
+---
+
 #### UpdateConnectionBody
 
 > **UpdateConnectionBody** = `z.input`<*typeof* [`updateConnectionBodySchema`](#updateconnectionbodyschema)>
 
 ---
 
+#### actionIdBodySchema
+
+> `const` **actionIdBodySchema**: `z.ZodObject`<{ `actionId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ActionId`](#actionid), `string`>>; }, `z.core.$strip`>
+
+---
+
 #### approveAuthorizationBodySchema
 
-> `const` **approveAuthorizationBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; `scopes`: `z.ZodArray`<`z.ZodString`>; }, `z.core.$strip`>
+> `const` **approveAuthorizationBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; `requireConfirmation`: `z.ZodBoolean`; `scopes`: `z.ZodArray`<`z.ZodString`>; }, `z.core.$strip`>
 
 ---
 
@@ -32482,7 +33015,7 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 #### updateConnectionBodySchema
 
-> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
+> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; `requireConfirmation`: `z.ZodOptional`<`z.ZodBoolean`>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
 
 
 ## wasp/client/operations
@@ -38325,9 +38858,108 @@ Only available if your app sets `app.mcp`.
 
 > **id**: `string`
 
+###### requireConfirmation
+
+> **requireConfirmation**: `boolean`
+
 ###### scopes
 
 > **scopes**: `string`\[]
+
+---
+
+#### McpDescribeFn
+
+> **McpDescribeFn**<`Args`> = (`args`, `context`) => [`McpDescribeResult`](#mcpdescriberesult) | `Promise`<[`McpDescribeResult`](#mcpdescriberesult)>
+
+Writes what the confirm page shows for a destructive tool call, set with `expose.mcp.destructive: { describe }`. It gets the call's arguments and `{ user, mcp }`, and runs before the user approves, so it should only read.
+
+##### Type Parameters
+
+###### Args
+
+`Args` = `unknown`
+
+The type of the tool's arguments.
+
+##### Parameters
+
+###### args {#args}
+
+`Args`
+
+###### context
+
+[`McpOperationContext`](#mcpoperationcontext)<[`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser)>
+
+##### Returns
+
+[`McpDescribeResult`](#mcpdescriberesult) | `Promise`<[`McpDescribeResult`](#mcpdescriberesult)>
+
+##### Example
+
+```ts
+import { prisma } from "wasp/server";
+import type { McpDescribeFn } from "wasp/server/mcp";
+
+export const describeDeleteTask: McpDescribeFn<{ id: string }> = async (
+  { id },
+  { user },
+) => {
+  const task = await prisma.task.findFirst({ where: { id, userId: user.id } });
+  return {
+    title: task ? `Delete the task "${task.description}"` : `Delete task ${id}`,
+  };
+};
+```
+
+##### See
+
+[Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+
+### Referenced Types
+
+#### ActionDescription
+
+> **ActionDescription** = `object`
+
+##### Properties
+
+###### details?
+
+> `optional` **details?**: `string`
+
+###### title
+
+> **title**: `string`
+
+---
+
+#### McpDescribeResult
+
+> **McpDescribeResult** = [`ActionDescription`](#actiondescription)
+
+---
+
+#### McpOperationContext
+
+> **McpOperationContext**<`User`> = `object`
+
+##### Type Parameters
+
+###### User
+
+`User` = `unknown`
+
+##### Properties
+
+###### mcp
+
+> **mcp**: [`McpCallContext`](#mcpcallcontext)
+
+###### user
+
+> **user**: `User`
 
 
 ## wasp/server/operations

@@ -34,6 +34,7 @@ export type AuthCodePayload = {
   scopes: string[];
   requestedScopes: string[];
   resource: string;
+  requireConfirmation: boolean;
 };
 
 export type AccessTokenPayload = {

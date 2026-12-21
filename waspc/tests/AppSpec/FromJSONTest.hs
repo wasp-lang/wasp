@@ -278,7 +278,8 @@ spec_AppSpecFromJSON = do
                                 McpTool.input = fromJust $ decodeJson extNamedImportJson,
                                 McpTool.output = Nothing,
                                 McpTool.idempotent = Just True,
-                                McpTool.openWorld = Nothing
+                                McpTool.openWorld = Nothing,
+                                McpTool.destructive = Nothing
                               }
                       }
               }

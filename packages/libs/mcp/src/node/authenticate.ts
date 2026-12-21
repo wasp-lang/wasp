@@ -64,7 +64,7 @@ export function getPrincipalFromAuthInfo(
   return principal;
 }
 
-function createPrincipalFromConnection(
+export function createPrincipalFromConnection(
   connection: ConnectionRecord,
 ): McpPrincipal {
   return {
@@ -73,6 +73,7 @@ function createPrincipalFromConnection(
     clientId: connection.clientId,
     clientName: connection.clientName,
     scopes: connection.scopes,
+    requireConfirmation: connection.requireConfirmation,
   };
 }
 

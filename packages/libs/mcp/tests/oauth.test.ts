@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   CLIENT_ID,
   createTestUrls,
@@ -297,6 +297,7 @@ describe("tokens", () => {
         "lastUsedAt",
         "refreshGeneration",
         "requestedScopes",
+        "requireConfirmation",
         "revokedAt",
         "scopes",
         "userId",
@@ -425,9 +426,12 @@ describe("tokens", () => {
   it("merges scopes across multiple authorizations for the same user and client", async () => {
     await withTestApp(async (app) => {
       await app.authorize("u1", { scopes: ["notes:read"] });
-      await app.authorize("u1", { scopes: ["notes:write"] });
+      await app.authorize("u1", {
+        scopes: ["notes:write"],
+        requireConfirmation: false,
+      });
       expect(await app.listConnections("u1")).toMatchObject([
-        { scopes: ["notes:read", "notes:write"] },
+        { scopes: ["notes:read", "notes:write"], requireConfirmation: false },
       ]);
     });
   });
@@ -468,6 +472,30 @@ describe("connections", () => {
         scopes: ["notes:write"],
       });
       expect(updated.scopes).toEqual(["notes:read"]);
+    });
+  });
+
+  it("writes only the fields an edit changes", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1", { scopes: ["notes:read", "notes:write"] });
+      const [connection] =
+        await app.store.connections.listActiveConnections("u1");
+      await app.store.connections.updateConnection(connection!.id, {
+        requireConfirmation: false,
+      });
+      // Simulate a scope edit that read the connection before approvals were turned off.
+      vi.spyOn(
+        app.store.connections,
+        "listActiveConnections",
+      ).mockResolvedValueOnce([connection!]);
+
+      await app.callAs("u1")("connections/update", {
+        clientId: connection!.clientId,
+        scopes: ["notes:read"],
+      });
+      expect(await app.listConnections("u1")).toMatchObject([
+        { scopes: ["notes:read"], requireConfirmation: false },
+      ]);
     });
   });
 

@@ -11,6 +11,7 @@ import { getTaskStats as _waspMcpOperation_getTaskStats } from "wasp/server/oper
 import { getTasksInput as _waspMcpInput_getTaskStats } from "../../../../../src/tasks/schemas"
 import { deleteTask as _waspMcpOperation_deleteTask } from "wasp/server/operations"
 import { deleteTaskInput as _waspMcpInput_deleteTask } from "../../../../../src/tasks/schemas"
+import { describeDeleteTask as _waspMcpDescribe_deleteTask } from "../../../../../src/tasks/describe"
 import { createTask as _waspMcpOperation_createTask } from "wasp/server/operations"
 import { createTaskInput as _waspMcpInput_createTask } from "../../../../../src/tasks/schemas"
 import { taskOut as _waspMcpOutput_createTask } from "../../../../../src/tasks/schemas"
@@ -39,6 +40,7 @@ const tools = [
     readOnly: true,
     idempotent: false,
     openWorld: false,
+    destructive: false,
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_getTasks(args, context),
   }),
@@ -49,6 +51,7 @@ const tools = [
     readOnly: true,
     idempotent: true,
     openWorld: false,
+    destructive: false,
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_getTaskStats(args, context),
   }),
@@ -60,6 +63,9 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    destructive: {
+      describe: (args, context) => _waspMcpDescribe_deleteTask(args, context),
+    },
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_deleteTask(args, context),
   }),
@@ -72,6 +78,7 @@ const tools = [
     readOnly: false,
     idempotent: false,
     openWorld: false,
+    destructive: false,
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => _waspMcpOperation_createTask(args, context),
   }),
@@ -89,6 +96,8 @@ export const mcp = createWaspMcp<AuthUser>({
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
     consentPath: "/connect",
+    confirmPath: (actionId) =>
+      "/confirm" + '?action=' + encodeURIComponent(actionId),
   },
   store: createMcpStore(),
   getUser: getUserByAuthId,
