@@ -99,8 +99,7 @@ viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 viteBuild =
   return $
     unwords
-      [ "REACT_APP_API_URL=http://localhost:3001",
-        "npx",
+      [ "npx",
         "vite",
         "build",
         "--config",

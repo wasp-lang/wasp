@@ -4,6 +4,7 @@ import type { NitroConfig } from "nitro/types";
 import { nitro } from "nitro/vite";
 import type { PluginOption, Plugin } from "vite";
 import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
+import { devBasePath } from "./devBasePath.js";
 import { nitroDevHtml } from "./nitroDevHtml.js";
 import { ssrReload } from "./ssrReload.js";
 
@@ -24,6 +25,8 @@ export function waspNitro(config: WaspVitePluginConfig): PluginOption {
   }
 
   return [
+    // Has to come before Nitro, which would answer the requests.
+    devBasePath(),
     // Has to come before Nitro, so it can wrap the responses Nitro sends.
     nitroDevHtml(),
     ssrReload(),

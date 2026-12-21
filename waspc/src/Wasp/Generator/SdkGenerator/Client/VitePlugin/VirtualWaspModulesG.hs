@@ -5,7 +5,6 @@ where
 
 import Data.Aeson (Value, object, (.=))
 import StrongPath ((</>))
-import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
@@ -41,7 +40,7 @@ genVirtualClientEntryTsx spec =
       object
         [ "routeObjects" .= routeObjectsImportJson,
           "onErrorFn" .= jsImportToImportJson (extImportToRelativeSrcImportFromViteExecution <$> maybeOnErrorJsFunction),
-          "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec))
+          "routerBasename" .= makeJsStringLiteral (getRouterBasename spec)
         ]
     maybeOnErrorJsFunction = AS.App.Client.onError =<< (getApp spec).client
 
@@ -57,8 +56,15 @@ genVirtualSsrEntryTsx spec =
           "clientEntryModuleId" .= clientEntryModuleId,
           "routesModuleId" .= routesModuleId,
           "prerenderedPaths" .= makeJsArrayFromHaskellList (concatMap AS.Route.prerender (AS.getRoutes spec)),
-          "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec))
+          "routerBasename" .= makeJsStringLiteral (getRouterBasename spec)
         ]
+
+-- | React Router only matches the base path itself (e.g. @/my-app@) if its
+-- basename doesn't end with a slash.
+getRouterBasename :: AppSpec -> String
+getRouterBasename spec = case WebApp.getBasePath spec of
+  "" -> "/"
+  basePath -> basePath
 
 routeObjectsImportJson :: Value
 routeObjectsImportJson =

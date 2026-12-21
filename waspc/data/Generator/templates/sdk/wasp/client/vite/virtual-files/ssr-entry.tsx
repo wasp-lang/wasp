@@ -27,23 +27,56 @@ export default {
     const path = getPathInApp(new URL(request.url).pathname);
     const isFallbackPage = !PRERENDERED_PATHS.includes(path);
 
-    const html = await renderPage({
-      isFallbackPage,
-      content: isFallbackPage ? undefined : await renderRoute(request),
-    });
-
-    return new Response(html, {
-      headers: {
-        "Content-Type": "text/html; charset=utf-8",
-        // Tells Wasp's Vite plugin to run `transformIndexHtml` on this page.
-        ...(import.meta.env.DEV && { "X-Wasp-Dev-Page": "true" }),
-      },
-    });
+    try {
+      const html = await renderPage({
+        isFallbackPage,
+        content: isFallbackPage ? undefined : await renderRoute(request),
+      });
+      return makePageResponse(html);
+    } catch (error) {
+      if (!import.meta.env.DEV) {
+        throw error;
+      }
+      console.error(error);
+      return makePageResponse(renderDevErrorPage(error), 500);
+    }
   },
 };
 
+function makePageResponse(html: string, status = 200): Response {
+  return new Response(html, {
+    status,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      // Tells Wasp's Vite plugin to run `transformIndexHtml` on this page.
+      ...(import.meta.env.DEV && { "X-Wasp-Dev-Page": "true" }),
+    },
+  });
+}
+
+/**
+ * Shows the error like Vite does, so the page reloads when the user fixes it.
+ */
+function renderDevErrorPage(error: unknown): string {
+  const { message, stack } =
+    error instanceof Error ? error : new Error(String(error));
+  const serializedError = JSON.stringify({ message, stack: stack ?? "" })
+    // So the error can't close the script.
+    .replaceAll("<", "\\u003c");
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head><title>Error</title></head>
+  <body>
+    <script type="module">
+      import { ErrorOverlay } from "${import.meta.env.BASE_URL}@vite/client";
+      document.body.append(new ErrorOverlay(${serializedError}));
+    </script>
+  </body>
+</html>`;
+}
+
 const { query, dataRoutes } = createStaticHandler({= routeObjects.importIdentifier =}, {
-  basename: {=& baseDir =},
+  basename: {=& routerBasename =},
 });
 
 async function renderPage({
@@ -79,6 +112,10 @@ async function renderRoute(request: Request): Promise<ReactNode> {
     !(context instanceof Response),
     "Redirects from React Router's `loader`s are not supported",
   );
+  if (context.errors && !import.meta.env.DEV) {
+    // Otherwise the prerendered page would be React Router's error page.
+    throw Object.values(context.errors)[0];
+  }
 
   const router = createStaticRouter(dataRoutes, context);
 
