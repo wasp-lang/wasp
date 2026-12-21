@@ -31,7 +31,7 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProject
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
 import Wasp.Cli.Command.Install (installIO)
-import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskWithEndTextC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
@@ -53,8 +53,10 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
-  runTaskC ("Creating a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "` from the \"" ++ show newProjectDescription.template ++ "\" template") $
-    createProjectOnDisk newProjectDescription
+  runTaskWithEndTextC
+    ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template")
+    ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
+    $ createProjectOnDisk newProjectDescription
   -- TODO consider removing if we start doing `wasp install` automatically
   console <- getConsole
   areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir

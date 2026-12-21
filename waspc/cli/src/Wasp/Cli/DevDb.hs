@@ -19,7 +19,7 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole)
 import Wasp.Cli.Command.Common (throwIfExeIsNotAvailable)
-import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskWithEndTextC)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (DevDbOptions (..))
 import Wasp.Cli.Port (resolvePort)
@@ -102,7 +102,7 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
-        runTaskC "Starting a PostgreSQL dev database (based on your Wasp config)" $ do
+        runTaskWithEndTextC "Starting a PostgreSQL dev database (based on your Wasp config)" "PostgreSQL dev database is ready." $ do
           cliSendMessageC . Msg.Info . unlines $ additionalInfoLines devDbSpec <> dockerRunInfoLines
           liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
