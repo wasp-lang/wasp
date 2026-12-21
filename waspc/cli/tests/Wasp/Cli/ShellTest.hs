@@ -10,26 +10,26 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
-  it "writes the text as a line" $ withShell $ \shell user -> do
+  it "writes the text as a line" $ withNonTerminalShell $ \shell user -> do
     writeLine shell Stdout "Hello"
     user.readWrittenLine Stdout `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell user -> do
+  it "flushes the line right away, regardless of the output's buffering setting" $ withNonTerminalShell $ \shell user -> do
     writeLine shell Stdout "First"
     user.readWrittenLine Stdout `shouldReturn` Just "First"
     writeLine shell Stdout "Second"
     user.readWrittenLine Stdout `shouldReturn` Just "Second"
 
-  it "writes only to the stream it was given" $ withShell $ \shell user -> do
+  it "writes only to the stream it was given" $ withNonTerminalShell $ \shell user -> do
     writeLine shell Stderr "Hello"
     user.readWrittenLine Stdout `shouldReturn` Nothing
     user.readWrittenLine Stderr `shouldReturn` Just "Hello"
 
-  it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell user -> do
+  it "writes a character that can't be encoded as a replacement character" $ withNonTerminalShell $ \shell user -> do
     writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
     user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
 
-  it "writes nothing when building the text fails partway" $ withShell $ \shell user -> do
+  it "writes nothing when building the text fails partway" $ withNonTerminalShell $ \shell user -> do
     writeLine shell Stdout ("Written before the failure" ++ error "Failed to build the text")
       `shouldThrow` errorCall "Failed to build the text"
     writeLine shell Stdout "Written after the failure"
@@ -87,8 +87,8 @@ data ShellUser = ShellUser
   }
 
 -- | Runs a test with a shell whose streams are pipes.
-withShell :: (Shell -> ShellUser -> IO a) -> IO a
-withShell test =
+withNonTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withNonTerminalShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) ->
       withPipe $ \(writtenErrorOutput, errorOutput) -> do
@@ -116,11 +116,11 @@ withShell test =
                 Stderr -> writtenErrorOutput
             }
 
--- | Like 'withShell', with a shell that takes all its streams to be terminals.
+-- | Like 'withNonTerminalShell', with a shell that takes all its streams to be terminals.
 -- The streams are still pipes. The shell never checks them itself, it only
 -- reads their 'isATerminal'.
 withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
-withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals shell)
+withTerminalShell test = withNonTerminalShell $ \shell -> test (withAllStreamsAsTerminals shell)
   where
     withAllStreamsAsTerminals shell =
       shell
