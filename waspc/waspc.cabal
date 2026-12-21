@@ -681,17 +681,24 @@ test-suite wasp-cli-tests
     network,
     network-uri,
     QuickCheck ^>=2.15.0,
+    strong-path,
     tasty,
     tasty-hspec,
+    temporary,
     time,
     waspc,
 
+  if !os(windows)
+    build-depends:
+      process,
+      unix ^>=2.8.8,
   other-modules:
     Paths_waspc
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ProjectLock.HandleTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
