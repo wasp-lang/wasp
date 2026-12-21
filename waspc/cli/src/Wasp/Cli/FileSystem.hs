@@ -14,9 +14,9 @@ where
 import Control.Monad.Catch (MonadThrow)
 import Data.Maybe (fromJust)
 import StrongPath (Abs, Dir, Dir', File', Path', Rel, reldir, relfile, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as SD
-import qualified System.FilePath as FP
+import StrongPath qualified as SP
+import System.Directory qualified as SD
+import System.FilePath qualified as FP
 import System.IO.Temp (withSystemTempDirectory)
 
 data UserHomeDir

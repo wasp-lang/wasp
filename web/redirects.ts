@@ -37,16 +37,22 @@ export function getRedirects({
 // prettier-ignore
 const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/advanced/deployment/overview",       "/docs/deployment/overview"),
+  permanent("/docs/context7.json",                      "/docs/context7/wasp_sh/context7.json"),
   permanent("/docs/data-model/backends",                "/docs/features/data/databases"),
+  permanent("/docs/data-model/crud",                    "/docs/guides/legacy/crud"),
   permanent("/docs/deploying",                          "/docs/deployment/overview"),
   permanent("/docs/deployment/deployment-methods/cli",  "/docs/deployment/methods/wasp-deploy/overview"),
   permanent("/docs/deployment/deployment-methods/paas", "/docs/deployment/methods/cloud-providers"),
   permanent("/docs/editor-setup",                       "/docs/features/spec"),
+  permanent("/docs/features/data/crud",                 "/docs/guides/legacy/crud"),
+  // TODO: Generate the `.md` redirects for all pages instead (https://github.com/wasp-lang/wasp/issues/4842).
+  permanent("/docs/features/data/crud.md",              "/docs/guides/legacy/crud.md"),
   permanent("/docs/general/language",                   "/docs/guides/legacy/wasp-dsl"),
   permanent("/docs/general/typescript",                 "/docs/features/spec"),
   permanent("/docs/general/wasp-ts-config",             "/docs/guides/legacy/wasp-ts-config"),
   permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
-  permanent("/docs/guides/crud",                        "/docs/features/data/crud"),
+  permanent("/docs/guides/crud",                        "/docs/guides/legacy/crud"),
+  permanent("/docs/guides/debugging/db-studio-fly-io",  "/docs/guides/deployment/database/connect-to-production#flyio"),
   permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
   permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
   permanent("/docs/guides/testing",                     "/docs/advanced/testing"),

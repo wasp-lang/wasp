@@ -8,11 +8,11 @@ import Data.Aeson (KeyValue ((.=)), object)
 import Data.Maybe (fromJust, isJust)
 import StrongPath (Dir', File', Path', Rel, Rel', parseRelFile, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.App.Auth
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.Valid as AS.Valid
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.Valid qualified as AS.Valid
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth
@@ -22,7 +22,7 @@ import Wasp.Generator.AuthProviders.OAuth
     serverOAuthCallbackHandlerPath,
     serverOAuthLoginHandlerPath,
   )
-import qualified Wasp.Generator.AuthProviders.OAuth as OAuth
+import Wasp.Generator.AuthProviders.OAuth qualified as OAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common
@@ -102,7 +102,7 @@ genOAuthConfig provider =
 
 depsRequiredByOAuth :: AppSpec -> [Npm.Dependency.Dependency]
 depsRequiredByOAuth spec =
-  [Npm.Dependency.make ("arctic", "^1.2.1") | (AS.App.Auth.isExternalAuthEnabled <$> maybeAuth) == Just True]
+  [Npm.Dependency.make ("arctic", "^1.2.1") | any AS.App.Auth.isExternalAuthEnabled maybeAuth]
   where
     maybeAuth = (AS.Valid.getApp spec).auth
 

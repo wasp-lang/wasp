@@ -21,7 +21,7 @@ This guide shows you how to deploy the server and provision a database for it on
 
 You will need a Heroku account, `heroku` [CLI](https://devcenter.heroku.com/articles/heroku-cli) and `docker` CLI installed to follow these instructions.
 
-Make sure you are logged in with `heroku` CLI. You can check if you are logged in with `heroku whoami`, and if you are not, you can log in with `heroku login`.
+Make sure you are logged in with the `heroku` CLI. You can check if you are logged in with `heroku whoami`, and if you are not, you can log in with `heroku login`.
 
 ### Set up a Heroku app
 
@@ -46,7 +46,7 @@ heroku addons:create --app <app-name> heroku-postgresql:essential-0
 We are using the `essential-0` database instance. It's the cheapest database instance Heroku offers and it costs $5/mo.
 :::
 
-Heroku will also set `DATABASE_URL` env var for us at this point. If you are using an external database, you will have to set it up yourself.
+Heroku will also set the `DATABASE_URL` env var for us at this point. If you are using an external database, you will have to set it up yourself.
 
 The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET`, `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` env vars:
 
@@ -64,7 +64,7 @@ If you do not know what your client URL is yet, don't worry. You can set `WASP_W
 
 ### Deploy the Heroku app
 
-After you have [built the app](../../../deployment/methods/cloud-providers.md#1-generating-deployable-code), position yourself in `.wasp/out/` directory:
+After you have [built the app](../../../deployment/methods/cloud-providers.md#1-generating-deployable-code), position yourself in the `.wasp/out/` directory:
 
 ```shell
 cd .wasp/out
@@ -90,7 +90,7 @@ Build the Docker image and push it to Heroku:
 heroku container:push --app <app-name> web
 ```
 
-App is still not deployed at this point.
+The app is still not deployed at this point.
 This step might take some time, especially the very first time, since there are no cached Docker layers.
 
 Deploy the pushed image and restart the app:

@@ -21,7 +21,7 @@ where
 import Data.Data (Data)
 import Data.List (isPrefixOf)
 import StrongPath (Dir', File', Path, Posix, Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Util.Js (makeJsStringLiteral)
 
 -- | Represents a JS import data type that can be used to generate import statements

@@ -9,9 +9,9 @@ where
 import Data.Aeson (FromJSON, ToJSON)
 import GHC.Generics (Generic)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.Generator.NpmDependencies as N
-import qualified Wasp.Generator.SdkGenerator as SdkGenerator
-import qualified Wasp.Generator.ServerGenerator as SG
+import Wasp.Generator.NpmDependencies qualified as N
+import Wasp.Generator.SdkGenerator qualified as SdkGenerator
+import Wasp.Generator.ServerGenerator qualified as SG
 
 data AllNpmDeps = AllNpmDeps
   { _userNpmDeps :: !N.NpmDepsFromUser, -- Deps coming from user's package.json .
@@ -26,7 +26,7 @@ getAllNpmDeps spec =
     { _userNpmDeps =
         N.getUserNpmDepsForPackage spec,
       _waspServerNpmDeps =
-        N.buildWaspServerNpmDeps spec (SG.npmDepsFromWasp spec),
+        SG.npmDepsForServer spec,
       _waspSdkNpmDeps =
         SdkGenerator.npmDepsForSdk spec
     }

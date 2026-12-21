@@ -10,10 +10,10 @@ where
 import Control.Applicative ((<|>))
 import Control.Monad (void)
 import Data.Maybe (catMaybes)
-import qualified Language.Haskell.TH.Quote as TH
-import qualified Language.Haskell.TH.Syntax as TH
+import Language.Haskell.TH.Quote qualified as TH
+import Language.Haskell.TH.Syntax qualified as TH
 import Numeric.Natural (Natural)
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 import Text.Printf (printf)
 import Wasp.SemanticVersion.Parsers (naturalNumberParser)
 import Wasp.SemanticVersion.Version (Version, versionWithCoreParser)

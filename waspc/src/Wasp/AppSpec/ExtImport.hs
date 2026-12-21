@@ -19,9 +19,9 @@ import Data.List (isPrefixOf, stripPrefix)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import StrongPath (File', Path, Posix, Rel)
-import qualified StrongPath as SP
-import qualified System.FilePath as FP
-import qualified Wasp.Project.Common as Project
+import StrongPath qualified as SP
+import System.FilePath qualified as FP
+import Wasp.Project.Common qualified as Project
 
 data ExtImport = ExtImport
   { -- | What is being imported.

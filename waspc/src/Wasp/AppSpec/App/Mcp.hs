@@ -17,10 +17,10 @@ module Wasp.AppSpec.App.Mcp
 where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, withText, (.:), (.:?), (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Route (Route)

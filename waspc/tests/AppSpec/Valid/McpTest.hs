@@ -2,27 +2,27 @@ module AppSpec.Valid.McpTest where
 
 import Data.List (isInfixOf)
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Fixtures.AppSpec (basicApp, basicAppSpec)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Test.Hspec
-import qualified Util.Prisma as Util
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Action as AS.Action
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Mcp as AS.Mcp
-import qualified Wasp.AppSpec.Core.Decl as AS.Decl
-import qualified Wasp.AppSpec.Core.Ref as AS.Core.Ref
-import qualified Wasp.AppSpec.Entity as AS.Entity
-import qualified Wasp.AppSpec.Expose as AS.Expose
-import qualified Wasp.AppSpec.Expose.McpTool as AS.McpTool
-import qualified Wasp.AppSpec.ExtImport as AS.ExtImport
-import qualified Wasp.AppSpec.Page as AS.Page
-import qualified Wasp.AppSpec.Query as AS.Query
-import qualified Wasp.AppSpec.Route as AS.Route
-import qualified Wasp.AppSpec.Valid as ASV
-import qualified Wasp.Valid as Valid
+import Util.Prisma qualified as Util
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Mcp qualified as AS.Mcp
+import Wasp.AppSpec.Core.Decl qualified as AS.Decl
+import Wasp.AppSpec.Core.Ref qualified as AS.Core.Ref
+import Wasp.AppSpec.Entity qualified as AS.Entity
+import Wasp.AppSpec.Expose qualified as AS.Expose
+import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
+import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
+import Wasp.AppSpec.Page qualified as AS.Page
+import Wasp.AppSpec.Query qualified as AS.Query
+import Wasp.AppSpec.Route qualified as AS.Route
+import Wasp.AppSpec.Valid qualified as ASV
+import Wasp.Valid qualified as Valid
 
 spec_McpValidation :: Spec
 spec_McpValidation = do

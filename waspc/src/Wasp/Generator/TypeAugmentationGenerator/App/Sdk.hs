@@ -4,19 +4,17 @@ module Wasp.Generator.TypeAugmentationGenerator.App.Sdk
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson.Types as Aeson.Types
+import Data.Aeson.Types qualified as Aeson.Types
 import StrongPath (relfile)
-import Wasp.AppSpec (AppSpec, getCruds, getOperations)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.Server as AS.App.Server
-import qualified Wasp.AppSpec.App.WebSocket as AS.App.WS
-import qualified Wasp.AppSpec.Crud as AS.Crud
-import qualified Wasp.AppSpec.Operation as AS.Operation
+import Wasp.AppSpec (AppSpec, getOperations)
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.Server qualified as AS.App.Server
+import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
+import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Valid (getApp)
-import Wasp.Generator.Crud (makeCrudOperationKeyAndJsonPair)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.TypeAugmentationGenerator.App.Sdk.Common (mkTmplFdWithData)
@@ -115,13 +113,11 @@ genSdkTypeAugmentation spec =
           "emailUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.email >>= (.userSignupFields)),
           "passwordValidationSchema" .= extImportToImportJson (maybeAuth >>= AS.Auth.getPasswordValidationSchema),
           "usernameAndPasswordUserSignupFields" .= extImportToImportJson (authMethods >>= AS.Auth.usernameAndPassword >>= (.userSignupFields)),
-          "operations" .= map mkOperationData operations,
-          "cruds" .= map mkCrudData cruds
+          "operations" .= map mkOperationData operations
         ]
     authMethods = AS.Auth.methods <$> maybeAuth
     maybeAuth = app.auth
     app = getApp spec
-    cruds = getCruds spec
     operations = getOperations spec
 
     mkOperationData :: AS.Operation.Operation -> Aeson.Types.Value
@@ -130,14 +126,3 @@ genSdkTypeAugmentation spec =
         [ "jsFn" .= extOperationImportToImportJson (AS.Operation.getFn operation),
           "operationName" .= AS.Operation.getName operation
         ]
-
-    mkCrudData :: AS.Crud.Crud -> Aeson.Types.Value
-    mkCrudData crud =
-      object
-        [ "name" .= crud.name,
-          "overrides" .= object (map operationToOverrideImport (AS.Crud.toOperationList crud.operations))
-        ]
-
-    operationToOverrideImport :: (AS.Crud.CrudOperation, AS.Crud.CrudOperationOptions) -> Aeson.Types.Pair
-    operationToOverrideImport (operation, options) =
-      makeCrudOperationKeyAndJsonPair operation (extImportToImportJson options.overrideFn)
