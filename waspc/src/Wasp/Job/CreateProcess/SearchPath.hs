@@ -7,10 +7,10 @@ where
 
 import Data.List (intercalate)
 import StrongPath (Abs, Dir, Path', reldir)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Directory (findExecutablesInDirectories)
 import System.Environment (lookupEnv)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Wasp.Env (EnvVar)
 
 -- | Finds the executable an npm script in the given directory would run for the

@@ -29,11 +29,17 @@
   },
   "peerDependencies": {
     "@tanstack/react-query": "~4.42.0",
-    "@wasp/lib-sdk-core": "^0.27.0",
+    "@wasp/lib-client": "workspace:^",
+    "@wasp/lib-sdk-core": "workspace:^",
     "cors": "^2.8.5",
     "express": "^5.0.0",
     "react": "^19.2.1",
     "zod": "^4.3.6"
+  },
+  "peerDependenciesMeta": {
+    "@wasp/lib-client": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
@@ -50,6 +56,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "catalog:",
     "@types/react": "^19.2.7",
+    "@wasp/lib-client": "workspace:*",
     "@wasp/lib-sdk-core": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.0.0",

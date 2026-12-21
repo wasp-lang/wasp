@@ -1,6 +1,6 @@
 {{={= =}=}}
 
-export { defineHandler, redirect } from '@wasp/lib-sdk-core/node'
+export { defineHandler, redirect } from '@wasp/lib-server'
 
 export { sleep } from '@wasp/lib-sdk-core'
 

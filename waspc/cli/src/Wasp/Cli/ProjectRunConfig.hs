@@ -12,7 +12,7 @@ import Data.Maybe (fromMaybe, maybeToList)
 import Network.Socket (PortNumber)
 import Network.URI (URI)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.Generator.WebAppGenerator.Common as WebAppG
+import Wasp.Generator.WebAppGenerator.Common qualified as WebAppG
 import Wasp.Project.Db.Dev (findDevDatabaseUrl)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util.Network.URI (showUri)

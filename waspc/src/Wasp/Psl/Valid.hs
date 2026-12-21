@@ -4,20 +4,20 @@ module Wasp.Psl.Valid
   )
 where
 
-import qualified Wasp.AppSpec.App.Db as AS
+import Wasp.AppSpec.App.Db qualified as AS
 import Wasp.Project.Db
   ( DbSystemParseError (..),
     getDbSystemFromPrismaSchema,
     isDbUrlInPrismaSchemaValid,
     validDbUrlInPrismaSchema,
   )
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.ConfigBlock
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
 import Wasp.Valid (ValidationError (..))
-import qualified Wasp.Valid as Valid
+import Wasp.Valid qualified as Valid
 
 -- Wasp expects the Prisma schema to be written in certain way:
 

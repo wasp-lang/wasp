@@ -2,15 +2,16 @@ module Wasp.Cli.Command.Message
   ( cliSendMessageC,
     cliWriteRawOutputC,
     cliWriteLineC,
+    runTaskC,
   )
 where
 
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Reporter (Reporter (..))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
+import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 cliSendMessageC :: Msg.Message -> Command ()
@@ -25,3 +26,8 @@ cliWriteRawOutputC outputStream text = do
 
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
+
+runTaskC :: String -> String -> Command a -> Command a
+runTaskC runningText successText task = do
+  console <- getConsole
+  runTaskWithStatusReport console.reporter runningText successText task

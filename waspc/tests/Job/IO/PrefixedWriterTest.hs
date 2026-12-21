@@ -1,12 +1,12 @@
 module Job.IO.PrefixedWriterTest where
 
 import Data.List (mapAccumL)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import Test.Hspec
-import qualified Wasp.Job as J
+import Wasp.Job qualified as J
 import Wasp.Job.IO.PrefixedWriter (Output (..), formatOutput, initialPrefixedWriterState)
 import Wasp.Util.IO.Process (OutputStream (..))
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 
 spec_prefixedOutput :: Spec
 spec_prefixedOutput = do

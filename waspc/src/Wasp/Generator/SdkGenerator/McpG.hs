@@ -6,9 +6,9 @@ where
 import Data.Aeson (object, (.=))
 import StrongPath (relfile)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.Expose.McpTool as AS.McpTool
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
 import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)

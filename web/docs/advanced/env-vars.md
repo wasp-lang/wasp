@@ -21,7 +21,7 @@ Let's go over the available env vars in Wasp, how to define them, and how to use
 
 ## Client Env Vars {#client-env-vars}
 
-Client environment variables are injected into the client Javascript code during the build process, making them public and readable by anyone. Therefore, you should **never store secrets in them** (such as secret API keys, you should store secrets in the server env variables).
+Client environment variables are injected into the client JavaScript code during the build process, making them public and readable by anyone. Therefore, you should **never store secrets in them** (such as secret API keys, you should store secrets in the server env variables).
 
 <ClientEnvVarsNote />
 

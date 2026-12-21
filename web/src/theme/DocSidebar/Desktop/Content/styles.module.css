@@ -11,7 +11,13 @@
     }
   }
 
-  .menuWithAnnouncementBar {
-    margin-bottom: var(--docusaurus-announcement-bar-height);
+  .menuAtTop {
+    margin-bottom: var(--wasp-v1-strip-height);
+  }
+
+  .menuAtTop.menuWithAnnouncementBar {
+    margin-bottom: calc(
+      var(--wasp-v1-strip-height) + var(--docusaurus-announcement-bar-height)
+    );
   }
 }

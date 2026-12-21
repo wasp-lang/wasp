@@ -2,9 +2,9 @@ module Psl.ValidTest where
 
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Util.Prisma as Util
-import qualified Wasp.Psl.Valid as PslV
-import qualified Wasp.Valid as Valid
+import Util.Prisma qualified as Util
+import Wasp.Psl.Valid qualified as PslV
+import Wasp.Valid qualified as Valid
 
 spec_PrismaSchemaValid :: Spec
 spec_PrismaSchemaValid = do

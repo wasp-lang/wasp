@@ -3,9 +3,9 @@ module UtilTest where
 import Control.DeepSeq
 import Control.Exception (evaluate)
 import Data.Aeson (object, toJSON, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Map as Map
-import qualified Data.Time as T
+import Data.Aeson qualified as Aeson
+import Data.Map qualified as Map
+import Data.Time qualified as T
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Util

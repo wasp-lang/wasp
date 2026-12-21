@@ -96,8 +96,8 @@ To see which errors reach `onServerError`, check the [`ServerOnErrorFn` API Refe
 Find your DSN in Sentry under **Settings > Client Keys (DSN)**.
 :::
 
-:::caution Don't use `Sentry.setupExpressErrorHandler`
-Sentry's Express error handler never runs in a Wasp app, because Wasp answers failed requests itself. Use `onError` instead.
+:::tip Prefer `onError` to `Sentry.setupExpressErrorHandler`
+Sentry's Express error handler only sees failed requests, while `onServerError` sees every unexpected server error, like the ones from Jobs.
 :::
 
 ### 5. Configure Client-Side Sentry

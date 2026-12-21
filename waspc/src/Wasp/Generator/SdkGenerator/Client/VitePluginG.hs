@@ -1,78 +1,94 @@
-module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugins) where
+module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin) where
 
 import Data.Aeson (object, (.=))
 import Data.Maybe (fromJust)
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid (isMcpEnabled)
-import Wasp.Generator.Common (makeJsArrayFromHaskellList)
-import Wasp.Generator.FileDraft (FileDraft)
+import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
+import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryPointPath, spaFallbackFile, ssrEntryPointPath)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG (genVirtualWaspModulesPlugin)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryModuleId, routesModuleId, spaFallbackFile, ssrEntryModuleId)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG (genVirtualWaspModules)
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
-import qualified Wasp.Generator.SdkGenerator.Common as C
+import Wasp.Generator.SdkGenerator.Common qualified as C
+import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
+import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
-import qualified Wasp.Generator.WebAppGenerator.Common as WebApp
+import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
     srcDirInWaspProjectDir,
   )
 import Wasp.Project.Env (dotEnvClient)
 import Wasp.Util ((<++>))
-import Wasp.Util.Js (makeJsStringLiteral)
+import Wasp.Util.Aeson (encodePrettyToText)
 
-genVitePlugins :: AppSpec -> Generator [FileDraft]
-genVitePlugins spec =
+-- | The Vite plugin itself is static code in the \@wasp/lib-client package.
+-- Here we just generate its configuration and virtual files.
+genVitePlugin :: AppSpec -> Generator [FileDraft]
+genVitePlugin spec =
   sequence
     [ genViteIndex,
-      genWaspPlugin spec,
-      genWaspConfigPlugin spec,
-      genVirtualUserModulesPlugin spec
+      genWaspVitePluginConfigJson spec
     ]
-    <++> genVirtualWaspModulesPlugin spec
+    <++> genVirtualWaspModules spec
 
 genViteIndex :: Generator FileDraft
 genViteIndex = return $ C.mkTmplFd tmplPath
   where
     tmplPath = C.viteDirInSdkTemplatesDir </> [relfile|index.ts|]
 
-genWaspPlugin :: AppSpec -> Generator FileDraft
-genWaspPlugin spec = return $ C.mkTmplFdWithData tmplPath tmplData
+-- | Keep in sync with the @WaspVitePluginConfig@ type in \@wasp/lib-client.
+genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
+genWaspVitePluginConfigJson spec =
+  return $
+    createTextFileDraft
+      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|waspVitePluginConfig.json|])
+      (encodePrettyToText config <> "\n")
   where
-    tmplPath = C.vitePluginsDirInSdkTemplatesDir </> [relfile|wasp.ts|]
-    tmplData =
+    config =
       object
-        [ "clientEntryPointPath" .= clientEntryPointPath,
-          "clientEnvFileName" .= SP.fromRelFile dotEnvClient,
-          "clientEnvSchemaValidationModulePath" .= clientEnvSchemaValidationModulePath,
-          "srcDirInWaspProjectDir" .= SP.fromRelDir srcDirInWaspProjectDir,
+        [ "baseDir" .= SP.fromAbsDirP (WebApp.getBaseDir spec),
+          "portEnvVarName" .= WebApp.clientPortEnvVarName,
+          "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,
+          "buildDir" .= SP.fromRelDir viteBuildDirPath,
           "srcTsConfigPath" .= SP.fromRelFile spec.srcTsConfigPath,
-          "ssrEntryPointPath" .= ssrEntryPointPath,
-          "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile,
-          "ssrPaths" .= makeJsArrayFromHaskellList prerenderPaths
+          "env"
+            .= object
+              [ "fileName" .= SP.fromRelFile dotEnvClient,
+                "schemaValidationModulePath" .= envSchemaValidationModulePath
+              ],
+          "virtualWaspModuleIds"
+            .= object
+              [ "clientEntry" .= clientEntryModuleId,
+                "routes" .= routesModuleId,
+                "ssrEntry" .= ssrEntryModuleId
+              ],
+          "prerender"
+            .= object
+              [ "paths" .= concatMap AS.Route.prerender (AS.getRoutes spec),
+                "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile
+              ],
+          "depsExcludedFromOptimization" .= depsExcludedFromOptimization,
+          "ssrNoExternal" .= ssrNoExternal,
+          "virtualUserModuleMap"
+            .= VUM.mkVirtualUserModulePathMap
+              GJI.extImportToRelativeSrcImportFromViteExecution
+              (VUM.getClientVirtualUserModules spec)
         ]
-    prerenderPaths =
-      concatMap AS.Route.prerender (AS.getRoutes spec)
-    clientEnvSchemaValidationModulePath = SP.fromRelFileP . fromJust . SP.relFileToPosix $ clientEnvSchemaValidationModuleDir
-    clientEnvSchemaValidationModuleDir = generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]
 
-genWaspConfigPlugin :: AppSpec -> Generator FileDraft
-genWaspConfigPlugin spec = return $ C.mkTmplFdWithData tmplPath tmplData
-  where
-    tmplPath = C.vitePluginsDirInSdkTemplatesDir </> [relfile|waspConfig.ts|]
-    tmplData =
-      object
-        [ "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec)),
-          "clientPortEnvVarName" .= WebApp.clientPortEnvVarName,
-          "clientBuildDirPath" .= SP.fromRelDir viteBuildDirPath,
-          "depsExcludedFromOptimization" .= makeJsArrayFromHaskellList depsExcludedFromOptimization,
-          "isMcpEnabled" .= isMcpEnabled spec
-        ]
+    envSchemaValidationModulePath =
+      SP.fromRelFileP . fromJust . SP.relFileToPosix $
+        generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]
+
+    ssrNoExternal =
+      -- @wasp/lib-mcp/browser imports CSS, which Node can't load during SSR.
+      [WaspLibs.mcpLib.packageName | isMcpEnabled spec]
 
     depsExcludedFromOptimization =
       -- Why do we exclude Wasp SDK from optimization?

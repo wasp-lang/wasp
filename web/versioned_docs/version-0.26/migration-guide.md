@@ -294,3 +294,57 @@ Wasp's login, signup, and password reset forms now use `type="text"` for email f
 ### 12. Enjoy your updated Wasp app
 
 That's it!
+
+## Updating to 0.26.2 {#updating-to-0-26-2}
+
+Wasp 0.26.2 fixes two security vulnerabilities, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). We recommend that you update as soon as possible.
+
+### 1. Install Wasp 0.26.2
+
+```shell
+npm install -g @wasp.sh/wasp-cli@0.26.2
+```
+
+If the Wasp version in your `main.wasp.ts` is a range like `^0.26.0`, it already accepts 0.26.2. If it's an exact version, change it to `0.26.2`.
+
+Then update your app's dependencies by running this in your app's folder:
+
+```shell
+wasp install
+```
+
+### 2. Update how you connect related data in Automatic CRUD
+
+**If you don't use [Automatic CRUD](./features/data/crud.md), or all your `create` and `update` operations have an `overrideFn`, you can skip this step.**
+
+The default `create` and `update` operations now accept only the entity's own fields, including foreign keys.
+
+They no longer accept related entities as nested objects, so to set a relation, provide its foreign key instead:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      user: { connect: { id: user.id } },
+    })
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/TaskList.tsx"
+    await createTask({
+      description,
+      // highlight-next-line
+      userId: user.id,
+    })
+    ```
+  </TabItem>
+</Tabs>
+
+If you need to create or update related entities in the same call, write your own implementation with an [`overrideFn`](./features/data/crud.md).
+
+### 3. Deploy, then follow the advisories
+
+Deploy your app with the new version. **If your app wasn't affected by [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) or [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5), that's all you need to do.** Each advisory lists which apps are affected.
+
+Updating doesn't end sessions or remove login identities that an attacker already created. If your app was affected, once the new version is live in production, follow the rest of the steps in each advisory that affected it. They tell you which users to log out right away, and what to look for as you follow our guide to [responding to a security incident](./guides/security/responding-to-an-incident.md).

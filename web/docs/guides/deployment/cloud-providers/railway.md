@@ -43,7 +43,7 @@ Let's create our Railway project:
 
 ### Deploy Your App to Railway
 
-#### Setup Domains
+#### Set Up Domains
 
 We'll need the domains for both the `server` and `client` services:
 
@@ -76,9 +76,9 @@ You'll deploy the server first:
 
    1. Click **Variable reference** and select `DATABASE_URL` (it will populate it with the correct value)
 
-   1. Add `WASP_WEB_CLIENT_URL` with the `client` domain (e.g. `https://client-production-XXXX.up.railway.app`). `https://` prefix is required!
+   1. Add `WASP_WEB_CLIENT_URL` with the `client` domain (e.g. `https://client-production-XXXX.up.railway.app`). The `https://` prefix is required!
 
-   1. Add `WASP_SERVER_URL` with the `server` domain (e.g. `https://server-production-XXXX.up.railway.app`). `https://` prefix is required!
+   1. Add `WASP_SERVER_URL` with the `server` domain (e.g. `https://server-production-XXXX.up.railway.app`). The `https://` prefix is required!
    1. Add `JWT_SECRET` with a random string at least 32 characters long<br /><SecretGeneratorBlock />
 
      <AddExternalAuthEnvVarsReminder />
@@ -204,7 +204,7 @@ You'll deploy the server first:
     Select `client` when prompted to select a service.
 
 
-And now your Wasp should be deployed!
+And now your Wasp app should be deployed!
 
 Back in your [Railway dashboard](https://railway.com/dashboard), click on your project and you should see your newly deployed services: PostgreSQL, Server, and Client.
 
