@@ -26,6 +26,7 @@ export type McpServerConfig<User = unknown> = {
   describeUser?: (user: User) => Record<string, unknown>;
   secret: string;
   rateLimit?: McpRateLimit | false;
+  enableElicitation?: boolean;
   allowLoopbackClients?: boolean;
   log?: (entry: McpLogEntry) => void;
 };
@@ -126,4 +127,9 @@ export type McpLogEntry = {
 export type McpServerTestHooks = {
   now?: () => Date;
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
+  confirmation?: {
+    waitMs?: number;
+    pollMs?: number;
+    maxWaits?: number;
+  };
 };

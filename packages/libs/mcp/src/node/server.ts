@@ -1,7 +1,10 @@
 import {
   createMcpHandler,
+  isInputRequiredResult,
   McpServer,
   type CallToolResult,
+  type InputRequiredResult,
+  type ServerContext,
 } from "@modelcontextprotocol/server";
 import type { z } from "zod";
 import { getPrincipalFromAuthInfo } from "./authenticate";
@@ -34,7 +37,7 @@ type ToolCallContext<User> = {
 };
 
 type ToolCallOutcome = {
-  response: CallToolResult;
+  response: CallToolResult | InputRequiredResult;
   outcome: McpLogEntry["outcome"];
 };
 
@@ -83,6 +86,11 @@ function buildMcpServer<User>(
     },
     {
       instructions: runtime.config.instructions,
+      requestState: {
+        verify: confirmations.createRequestStateVerifier(principal),
+      },
+      // Stateless servers cannot run legacy 2025-era input_required sessions, so older clients get the confirm link.
+      inputRequired: { legacyShim: false },
     },
   );
 
@@ -153,7 +161,8 @@ function registerTool<User>(
       // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
       scopeChallenge: () => createScopeChallenge(runtime, tool, principal),
     },
-    (args: Record<string, unknown>) => executeToolCall(call, args),
+    (args: Record<string, unknown>, serverContext: ServerContext) =>
+      executeToolCall(call, args, serverContext),
   );
 }
 
@@ -174,7 +183,8 @@ function createScopeChallenge<User>(
 async function executeToolCall<User>(
   call: ToolCallContext<User>,
   args: Record<string, unknown>,
-): Promise<CallToolResult> {
+  serverContext: ServerContext,
+): Promise<CallToolResult | InputRequiredResult> {
   const rateLimitError = await checkToolCallRateLimit(
     call.toolCallLimiter,
     call.principal.connectionId,
@@ -184,7 +194,7 @@ async function executeToolCall<User>(
   }
 
   const startedAtMs = Date.now();
-  const { response, outcome } = await invokeTool(call, args);
+  const { response, outcome } = await invokeTool(call, args, serverContext);
   call.runtime.config.log?.({
     tool: call.tool.name,
     userId: call.principal.userId,
@@ -216,10 +226,11 @@ async function checkToolCallRateLimit(
 async function invokeTool<User>(
   call: ToolCallContext<User>,
   args: Record<string, unknown>,
+  serverContext: ServerContext,
 ): Promise<ToolCallOutcome> {
   try {
     if (call.isDestructive && call.principal.requireConfirmation) {
-      return await invokeConfirmedTool(call, args);
+      return await invokeConfirmedTool(call, args, serverContext);
     }
     return await invokeDirectTool(call, args);
   } catch (e) {
@@ -233,17 +244,26 @@ async function invokeTool<User>(
 async function invokeConfirmedTool<User>(
   call: ToolCallContext<User>,
   args: Record<string, unknown>,
+  serverContext: ServerContext,
 ): Promise<ToolCallOutcome> {
-  const result = await call.confirmations.requestConfirmation(
-    call.tool,
-    args,
-    call.principal,
-  );
+  const result =
+    (await call.confirmations.resumeConfirmation(
+      call.tool,
+      call.principal,
+      serverContext,
+    )) ??
+    (await call.confirmations.requestConfirmation(
+      call.tool,
+      args,
+      call.principal,
+      serverContext,
+    ));
+
+  if (isInputRequiredResult(result)) {
+    return { response: result, outcome: "confirmation_required" };
+  }
   if ("error" in result) {
-    return {
-      response: formatToolError(result.error),
-      outcome: "error",
-    };
+    return { response: formatToolError(result.error), outcome: "error" };
   }
   return {
     response: formatToolSuccess(result, call.outputSchema),

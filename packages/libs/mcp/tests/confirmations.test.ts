@@ -1,3 +1,4 @@
+import type { ElicitRequest } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { defineMcpTool } from "../src/node";
@@ -7,9 +8,11 @@ import {
   createTokenRequest,
   FRONTEND_URL,
   withTestApp,
+  type TestApp,
 } from "./helpers";
 import { createMemoryStore } from "./memoryStore";
 
+const URL_MODE_CAPABILITIES = { elicitation: { url: {} } };
 describe("approval", () => {
   it("stores an error outcome when the result can't be saved, so the client hears back", async () => {
     await withTestApp(
@@ -386,6 +389,123 @@ describe("races and failures", () => {
   });
 });
 
+describe("URL-mode elicitation", () => {
+  type ElicitDecision = "accept" | "decline" | "cancel";
+
+  async function connectUrlClient(
+    app: TestApp,
+    decide: (actionId: string) => ElicitDecision | Promise<ElicitDecision>,
+  ) {
+    const onElicit = vi.fn(async (params: ElicitRequest["params"]) => {
+      if (params.mode !== "url") {
+        throw new Error(`Expected URL elicitation, got ${params.mode}`);
+      }
+      return { action: await decide(getActionIdFromUrl(params.url)) };
+    });
+    const connection = await app.connectAs("u1", {
+      capabilities: URL_MODE_CAPABILITIES,
+      onElicit,
+    });
+    return { ...connection, onElicit };
+  }
+
+  it("opens the confirm page, and returns the result once the user approves", async () => {
+    await withTestApp(async (app) => {
+      app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+      const client = await connectUrlClient(
+        app,
+        async (actionId): Promise<"accept"> => {
+          expect(app.notes).toHaveLength(1);
+          await app.callAs("u1")("actions/approve", { actionId });
+          return "accept";
+        },
+      );
+      expect(
+        readStructuredContent(
+          await client.callTool("delete_note", { id: "n1" }),
+        ),
+      ).toMatchObject({ status: "completed", result: { id: "n1" } });
+      expect(client.onElicit).toHaveBeenCalledTimes(1);
+      expect(client.onElicit).toHaveBeenCalledWith({
+        mode: "url",
+        url: expect.stringMatching(/\/mcp\/confirm\?action=/),
+        message: "Approve Delete a note in Notes",
+      });
+      expect(app.notes).toEqual([]);
+    });
+  });
+
+  it("waits for a decision made after the page opened", async () => {
+    await withTestApp(async (app) => {
+      app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+      const client = await connectUrlClient(app, (actionId) => {
+        setTimeout(
+          () => void app.callAs("u1")("actions/approve", { actionId }),
+          50,
+        );
+        return "accept";
+      });
+      expect(
+        readStructuredContent(
+          await client.callTool("delete_note", { id: "n1" }),
+        ),
+      ).toMatchObject({ status: "completed" });
+      expect(client.onElicit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("withdraws the request when the user declines to open the page", async () => {
+    await withTestApp(async (app) => {
+      app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+      const client = await connectUrlClient(app, () => "decline");
+      expect(
+        readStructuredContent(
+          await client.callTool("delete_note", { id: "n1" }),
+        ),
+      ).toMatchObject({ status: "denied" });
+      expect(app.notes).toHaveLength(1);
+    });
+  });
+
+  it("falls back to the link when the user doesn't decide in time", async () => {
+    await withTestApp(async (app) => {
+      app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+      const client = await connectUrlClient(app, () => "accept");
+      const result = readStructuredContent(
+        await client.callTool("delete_note", { id: "n1" }),
+      );
+      expect(result).toMatchObject({
+        status: "confirmation_required",
+        confirmUrl: expect.stringContaining("/mcp/confirm?action="),
+      });
+      expect(app.notes).toHaveLength(1);
+    });
+  }, 10_000);
+});
+
+describe("with elicitation turned off", () => {
+  it("gives the link even to clients that support URL mode", async () => {
+    await withTestApp(
+      async (app) => {
+        app.notes.push({ id: "n1", userId: "u1", text: "buy milk" });
+        const onElicit = vi.fn(async () => ({ action: "accept" as const }));
+        const { callTool } = await app.connectAs("u1", {
+          capabilities: URL_MODE_CAPABILITIES,
+          onElicit,
+        });
+        expect(
+          readStructuredContent(await callTool("delete_note", { id: "n1" })),
+        ).toMatchObject({
+          status: "confirmation_required",
+          confirmUrl: expect.stringContaining("/mcp/confirm?action="),
+        });
+        expect(onElicit).not.toHaveBeenCalled();
+      },
+      { enableElicitation: false },
+    );
+  });
+});
+
 describe("cleanup", () => {
   it("drops actions a day after they expire, when any connection makes a new one", async () => {
     const clock = createTestClock("2026-11-12T10:00:00Z");
@@ -419,6 +539,10 @@ describe("cleanup", () => {
 
 function readStructuredContent(result: { structuredContent?: unknown }) {
   return result.structuredContent as ConfirmationEnvelope;
+}
+
+function getActionIdFromUrl(url: string): string {
+  return new URL(url).searchParams.get("action")!;
 }
 
 async function requestConfirmation(

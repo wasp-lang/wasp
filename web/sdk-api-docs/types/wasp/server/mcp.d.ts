@@ -1,8 +1,8 @@
 /**
- * Experimental. Types for operations that run as tools of your app's
+ * Experimental. Server-side types for your app's
  * [MCP server](https://wasp.sh/docs/advanced/mcp).
  *
- * Only available if your app sets `app.mcp`.
+ * Only available if your app enables `app.mcp`.
  *
  * @module
  */
@@ -13,12 +13,20 @@ import type {
 } from "@wasp/lib-mcp/node";
 import type { AuthUser } from "../auth";
 
+/**
+ * Metadata about the active MCP connection and granted scopes, available on
+ * `context.mcp` when an operation is invoked as an MCP tool.
+ *
+ * @experimental
+ * @see [Knowing who's calling](https://wasp.sh/docs/advanced/mcp#knowing-whos-calling)
+ */
 export type { McpCallContext } from "@wasp/lib-mcp/node";
 
 /**
- * Writes what the confirm page shows for a destructive tool call, set with
- * `expose.mcp.destructive: { describe }`. It gets the call's arguments and
- * `{ user, mcp }`, and runs before the user approves, so it should only read.
+ * Formats the title and details shown on the confirmation page for a
+ * destructive tool call (configured via `expose.mcp.destructive`). Receives
+ * the tool's arguments and `{ user, mcp }`. Because it runs before the user
+ * approves the action, it should only read data and never cause side effects.
  *
  * @typeParam Args The type of the tool's arguments.
  *
@@ -38,6 +46,7 @@ export type { McpCallContext } from "@wasp/lib-mcp/node";
  * };
  * ```
  *
+ * @experimental
  * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
  */
 export type McpDescribeFn<Args = unknown> = (

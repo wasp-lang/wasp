@@ -1,6 +1,9 @@
 import {
   Client,
   StreamableHTTPClientTransport,
+  type ClientCapabilities,
+  type ElicitRequest,
+  type ElicitResult,
 } from "@modelcontextprotocol/client";
 import { HttpError } from "@wasp/lib-sdk-core";
 import express, {
@@ -36,7 +39,13 @@ type AuthorizeOptions = {
   requested?: string[];
   requireConfirmation?: boolean;
 };
-type ConnectOptions = { era?: "modern" | "legacy" };
+type ConnectOptions = {
+  capabilities?: ClientCapabilities;
+  onElicit?: (
+    params: ElicitRequest["params"],
+  ) => ElicitResult | Promise<ElicitResult>;
+  era?: "modern" | "legacy";
+};
 
 async function createTestApp(
   overrides: Partial<McpServerConfig<TestUser>> = {},
@@ -79,6 +88,7 @@ async function createTestApp(
       client_name: "Test Client",
       redirect_uris: [REDIRECT_URI],
     }),
+    confirmation: { waitMs: 300, pollMs: 10, maxWaits: 3 },
     ...testHooks,
   };
 
@@ -169,12 +179,17 @@ async function createTestApp(
     const client = new Client(
       { name: "test", version: "1.0.0" },
       {
-        capabilities: {},
+        capabilities: options.capabilities ?? {},
         versionNegotiation: {
           mode: options.era === "legacy" ? "legacy" : "auto",
         },
       },
     );
+    if (options.onElicit && options.capabilities?.elicitation) {
+      client.setRequestHandler("elicitation/create", (request) =>
+        options.onElicit!(request.params),
+      );
+    }
     await client.connect(transport);
     const handle = {
       client,

@@ -315,7 +315,9 @@ export interface ActionMcpTool extends QueryMcpTool {
   /**
    * Marks the tool as irreversible, so calls wait for the user to approve them
    * in your app (on {@link Mcp.confirmRoute}) unless confirmations are disabled
-   * for that connection. Web app calls to the operation never wait.
+   * for that connection. Agents that support URL-mode elicitation open the
+   * approval page themselves, others get a link to share. Web app calls to the
+   * operation never wait.
    *
    * `{ describe }` writes what the approval page shows: a function
    * `(args, context) => ({ title, details? })` (`McpDescribeFn` from

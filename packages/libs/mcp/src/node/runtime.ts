@@ -7,6 +7,7 @@ import type {
   McpServerConfig,
   McpServerTestHooks,
 } from "./config";
+import { deriveRequestStateKey } from "./crypto";
 import type { ClientMetadata } from "./oauth/cimd";
 import { OAUTH_PATHS } from "./oauth/routes";
 import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
@@ -25,9 +26,11 @@ export type McpRuntimeBase = {
   connections: ConnectionStore;
   pendingActions: PendingActionStore;
   cipher: TokenCipher;
+  requestStateKey: string;
   clientMetadataCache: TtlCache<string, ClientMetadata>;
   now: () => Date;
   fetchClientMetadata?: McpServerTestHooks["fetchClientMetadata"];
+  confirmationPolling?: McpServerTestHooks["confirmation"];
   urls: {
     issuer: URL;
     issuerUrl: string;
@@ -91,6 +94,7 @@ export function createMcpRuntime<User>(
     connections: config.store.connections,
     pendingActions: config.store.pendingActions,
     cipher: createTokenCipher(config.secret),
+    requestStateKey: deriveRequestStateKey(config.secret),
     clientMetadataCache: createTtlCache({
       ttlMs: DAY_MS,
       maxEntries: 1000,
@@ -99,6 +103,7 @@ export function createMcpRuntime<User>(
     tools,
     now,
     fetchClientMetadata: testHooks.fetchClientMetadata,
+    confirmationPolling: testHooks.confirmation,
     urls: {
       issuer,
       issuerUrl: serverUrl,

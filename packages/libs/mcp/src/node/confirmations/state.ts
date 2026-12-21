@@ -6,7 +6,7 @@ import type {
 } from "../../pendingActions";
 import type { ToolError } from "../../toolErrors";
 import { extractClientHost } from "../oauth/cimd";
-import type { McpRuntime } from "../runtime";
+import type { McpRuntime, McpRuntimeBase } from "../runtime";
 import type { PendingActionRecord } from "../store";
 import { MINUTE_MS } from "../time";
 
@@ -97,6 +97,20 @@ export function isSettledState(
         now.getTime() - state.approvedAt.getTime() >= approvedRunTimeoutMs
       );
   }
+}
+
+export function createPendingEnvelope(
+  runtime: McpRuntimeBase,
+  action: PendingActionRecord,
+  message: string,
+): ConfirmationEnvelope {
+  return {
+    status: "confirmation_required",
+    confirmUrl: runtime.urls.confirmUrl(action.id),
+    actionId: action.id,
+    expiresAt: action.expiresAt.toISOString(),
+    message,
+  };
 }
 
 export function createSettledEnvelope(
