@@ -126,7 +126,7 @@ migrateDbForNewProject absWaspProjectDir =
       cliSendMessageC $
         Msg.Warning
           "The project was created, but its database wasn't migrated"
-          (commandError.errorTitle ++ ": " ++ commandError.errorMsg)
+          (commandError.errorTitle ++ ": " ++ commandError.errorMsg ++ "\n")
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
