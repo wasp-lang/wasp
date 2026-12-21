@@ -6,11 +6,7 @@ import type {
   AuthorizeRedirect,
   RedirectableAuthorizeError,
 } from "../../authorize";
-import {
-  expandScopes,
-  normalizeScopes,
-  type ScopeOption,
-} from "../../scopes";
+import { expandScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import { makeConnectionId, type ClientId, type UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { MINUTE_MS } from "../time";

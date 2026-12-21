@@ -6,9 +6,9 @@ import { HttpError } from "@wasp/lib-sdk-core";
 import express, {
   type ErrorRequestHandler,
   type Express,
-  type NextFunction,
   type Request as ExpressRequest,
   type Response as ExpressResponse,
+  type NextFunction,
 } from "express";
 import { randomBytes } from "node:crypto";
 import type { Server } from "node:http";
