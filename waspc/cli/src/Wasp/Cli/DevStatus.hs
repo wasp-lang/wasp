@@ -1,3 +1,5 @@
+{-# LANGUAGE DuplicateRecordFields #-}
+
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
     DevStatusHandle,
