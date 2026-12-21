@@ -429,7 +429,7 @@ describe("URL-mode elicitation", () => {
       expect(client.onElicit).toHaveBeenCalledWith({
         mode: "url",
         url: expect.stringMatching(/\/mcp\/confirm\?action=/),
-        message: "Approve in Notes: Delete note n1",
+        message: "Approve Delete a note in Notes",
       });
       expect(app.notes).toEqual([]);
     });
