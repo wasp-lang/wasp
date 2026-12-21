@@ -117,7 +117,8 @@ withShell test =
             }
 
 -- | Like 'withShell', with a shell that takes all its streams to be terminals.
--- The shell only goes by what it is told here.
+-- The streams are still pipes. The shell never checks them itself, it only
+-- reads their 'isATerminal'.
 withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
 withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals shell)
   where
