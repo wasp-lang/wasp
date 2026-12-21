@@ -67,7 +67,7 @@
         - Data.Text.IO.getLine
         - Data.Text.IO.getContents
         - Data.Text.IO.interact
-      within: [Wasp.Cli.Shell]
+      within: [Wasp.Cli.Shell.Internal]
       message: "Use the console (see Wasp.Cli.Console)."
 
 # Only `runCommand` ends the program, so that every failure is reported the
@@ -92,5 +92,9 @@
         - Wasp.Cli.Console
         - Wasp.Cli.Console.Internal.TerminalPrompter
         - Wasp.Cli.Console.Internal.TerminalReporter
-        - Wasp.Cli.ShellTest
       message: "Use the console (see Wasp.Cli.Console)."
+    - name: Wasp.Cli.Shell.Internal
+      within:
+        - Wasp.Cli.Shell
+        - Wasp.Cli.ShellTest
+      message: "Use Wasp.Cli.Shell."

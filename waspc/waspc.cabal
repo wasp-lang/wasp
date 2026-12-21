@@ -527,6 +527,7 @@ library cli-lib
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
     Wasp.Cli.Shell
+    Wasp.Cli.Shell.Internal
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
