@@ -101,7 +101,7 @@ makeSpec apis pagePaths =
             let name = "Route" ++ show i
           ]
 
-    dummyExtImport = 
+    dummyExtImport =
       AS.ExtImport.ExtImport
         (AS.ExtImport.ExtImportModule "Dummy")
         [SP.relfileP|dummy/File|]

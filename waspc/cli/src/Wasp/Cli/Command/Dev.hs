@@ -149,9 +149,8 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
   ChangesStarted ->
     setWatcherStatus projectLock Compiling
   ChangesSettled ->
-    void . runExceptT
-      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
-      $ recompile
+    void . runExceptT $
+      runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded." recompile
   where
     -- Vite picks up the changes in the generated code by itself. Only a new
     -- run config needs the app to restart.

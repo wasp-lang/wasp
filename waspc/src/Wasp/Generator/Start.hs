@@ -30,9 +30,9 @@ import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 start :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> STM ProjectRunConfig -> IO () -> IO (Either String ())
 start writeOutput waspProjectDir readRunConfig onJobsQuietDown = do
   exitCode <-
-    J.run writeOutput $
-      withJobsQuietDownListener onJobsQuietDown $
-        J.prefixWith J.App runUntilExit
+    J.run writeOutput
+      $ withJobsQuietDownListener onJobsQuietDown
+      $ J.prefixWith J.App runUntilExit
 
   return $ Left $ "The app failed with exit code " ++ show exitCode ++ "."
   where

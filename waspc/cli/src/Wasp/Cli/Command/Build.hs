@@ -102,9 +102,9 @@ build = ProjectLock.acquireExclusive $ do
       let publicDirInBuildDir = buildDir </> castRel publicDirInWaspProjectDir
       liftIO $ createDirectoryIfMissing publicDirInBuildDir
       doesPublicDirExist <- liftIO $ doesDirectoryExist (waspProjectDir </> publicDirInWaspProjectDir)
-      when doesPublicDirExist $
-        liftIO $
-          copyDirectory (waspProjectDir </> publicDirInWaspProjectDir) publicDirInBuildDir
+      when doesPublicDirExist
+        $ liftIO
+        $ copyDirectory (waspProjectDir </> publicDirInWaspProjectDir) publicDirInBuildDir
 
       -- The build runs Vite, which needs its config, and the configs of the
       -- tools it runs (e.g. PostCSS). We don't copy other files because they

@@ -1,8 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
-import * as path from "node:path";
 import type { NitroConfig } from "nitro/types";
 import { nitro } from "nitro/vite";
-import type { PluginOption, Plugin } from "vite";
+import { existsSync, readFileSync } from "node:fs";
+import * as path from "node:path";
+import type { Plugin, PluginOption } from "vite";
 import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
 import { devBasePath } from "./devBasePath.js";
 import { nitroDevHtml } from "./nitroDevHtml.js";

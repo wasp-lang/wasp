@@ -101,8 +101,7 @@ function throwIfOverridingForcedOptions(
           forcedValue === undefined
             ? "Wasp requires it to be unset"
             : `Wasp requires ${JSON.stringify(forcedValue)}`
-        }` +
-          (hint ? `\n    ${hint}` : ""),
+        }` + (hint ? `\n    ${hint}` : ""),
       );
     }
   }

@@ -32,9 +32,7 @@ test.describe("server errors", () => {
   }) => {
     const message = "Thrown in a route added in setupFn";
 
-    const response = await request.get(
-      `${WASP_APP_URL}/errors/setup-fn/plain`,
-    );
+    const response = await request.get(`${WASP_APP_URL}/errors/setup-fn/plain`);
 
     expect(response.status()).toBe(500);
     expect(await response.json()).toEqual({
@@ -81,9 +79,7 @@ test.describe("server errors", () => {
   test("an HttpError keeps its status, headers, message, and data", async ({
     request,
   }) => {
-    const response = await request.get(
-      `${WASP_APP_URL}/errors/expected-http`,
-    );
+    const response = await request.get(`${WASP_APP_URL}/errors/expected-http`);
 
     expect(response.status()).toBe(418);
     expect(response.headers()["content-type"]).toContain(

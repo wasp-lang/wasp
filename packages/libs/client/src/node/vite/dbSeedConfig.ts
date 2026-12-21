@@ -17,9 +17,8 @@ export function makeDbSeedViteConfig({
   entryPath: string;
   outDir: string;
 }): UserConfig {
-  const { virtualUserModuleMap } = readWaspVitePluginConfig(
-    configFilePath,
-  ).server;
+  const { virtualUserModuleMap } =
+    readWaspVitePluginConfig(configFilePath).server;
 
   return {
     publicDir: false,
