@@ -3,10 +3,11 @@
 import "./uncaughtErrors.js";
 
 import http from 'http'
+import { once } from 'node:events'
 
 import app from './app.js'
 import { config } from 'wasp/server'
-import { reportFatalServerError } from "wasp/server/errors";
+import { makeErrorHandler, reportFatalServerError } from "wasp/server/errors";
 
 
 
@@ -19,30 +20,21 @@ const startServer = async () => {
   const server = http.createServer(app)
 
 
+  // Registered after `setupFn`, so:
+  // 1. It sees every error, including the ones from the routes `setupFn` adds.
+  // 2. The error handlers `setupFn` adds can override it.
+  // It never passes an error on, so it replaces Express's default one.
+  app.use(makeErrorHandler({ includeErrorDetails: config.isDevelopment }))
 
+
+  // `once` rejects when listening fails, e.g. because the port is already in
+  // use, which makes it a startup error.
   server.listen(port)
+  await once(server, 'listening')
 
-  server.on('error', (error: NodeJS.ErrnoException) => {
-    if (error.syscall !== 'listen') throw error
-    const bind = typeof port === 'string' ? 'Pipe ' + port : 'Port ' + port
-    // handle specific listen errors with friendly messages
-    switch (error.code) {
-    case 'EACCES':
-      console.error(bind + ' requires elevated privileges')
-      process.exit(1)
-    case 'EADDRINUSE':
-      console.error(bind + ' is already in use')
-      process.exit(1)
-    default:
-      throw error
-    }
-  })
-
-  server.on('listening', () => {
-    const addr = server.address()
-    const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
-    console.log('Server listening on ' + bind)
-  })
+  const addr = server.address()
+  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
+  console.log('Server listening on ' + bind)
 }
 
 startServer().catch(async (error: unknown) => {

@@ -15,14 +15,14 @@ import {
   type AdditionalSignupField,
   type AdditionalSignupFieldRenderFn,
   type FormState,
-} from '@wasp/lib-sdk-core/browser'
+} from '@wasp/lib-client'
 
 import { useAuthContext } from '@wasp/lib-auth/browser'
-import { emailFieldRules, emailInputProps } from '@wasp/lib-sdk-core/browser'
-import * as SocialIcons from '@wasp/lib-sdk-core/browser'
-import { SocialButton } from '@wasp/lib-sdk-core/browser'
+import { emailFieldRules, emailInputProps } from '@wasp/lib-client'
+import * as SocialIcons from '@wasp/lib-client'
+import { SocialButton } from '@wasp/lib-client'
 import { useNavigate } from 'react-router'
-import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/lib-sdk-core/browser'
+import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/lib-client'
 import { passwordValidationSchema } from '../../../validation.js'
 import { useEmail } from '../email/useEmail'
 
@@ -32,7 +32,7 @@ const googleSignInUrl = `${config.apiUrl}/auth/google/login`
 const gitHubSignInUrl = `${config.apiUrl}/auth/github/login`
 const microsoftSignInUrl = `${config.apiUrl}/auth/microsoft/login`
 
-import type { LoginSignupFormFields } from '@wasp/lib-sdk-core/browser'
+import type { LoginSignupFormFields } from '@wasp/lib-client'
 
 
 // PRIVATE API
