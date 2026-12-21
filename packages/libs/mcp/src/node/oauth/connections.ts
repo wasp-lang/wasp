@@ -1,8 +1,4 @@
-import {
-  HttpError,
-  isNonEmpty,
-  type NonEmptyArray,
-} from "@wasp/lib-sdk-core";
+import { HttpError, isNonEmpty, type NonEmptyArray } from "@wasp/lib-sdk-core";
 import type { ConnectionSummary } from "../../connections";
 import { capScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import type { ClientId, UserId } from "../ids";

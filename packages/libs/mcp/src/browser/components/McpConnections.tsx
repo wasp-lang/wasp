@@ -4,11 +4,7 @@ import type { ScopeOption } from "../../scopes";
 import type { McpHooks } from "../hooks";
 import styles from "../McpComponents.module.css";
 import type { CreateMcpComponentsOptions } from "./index";
-import {
-  ScopeChecklist,
-  Shell,
-  type McpCustomizationOptions,
-} from "./shared";
+import { ScopeChecklist, Shell, type McpCustomizationOptions } from "./shared";
 
 export function createMcpConnections(
   useMcpConnections: McpHooks["useMcpConnections"],
