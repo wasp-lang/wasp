@@ -5,7 +5,9 @@
 module Wasp.Generator.ServerGenerator
   ( genServer,
     operationsRouteInRootRouter,
+    npmDepsForServer,
     npmDepsFromWasp,
+    waspLibsUsedByServer,
 
     -- * Exported for testing only
     genDotEnv,
@@ -13,8 +15,8 @@ module Wasp.Generator.ServerGenerator
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromMaybe, isJust)
 import StrongPath
   ( Dir,
@@ -28,18 +30,17 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Server as AS.App.Server
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
-import qualified Wasp.AppSpec.Util as AS.Util
+import Wasp.AppSpec.Util qualified as AS.Util
 import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled, isMcpEnabled)
 import Wasp.Env (envVarsToDotEnvContent)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (ServerRootDir)
-import qualified Wasp.Generator.Crud.Routes as CrudRoutes
 import Wasp.Generator.DepVersions
   ( dotenvVersionRange,
     expressTypesVersionRange,
@@ -49,28 +50,29 @@ import Wasp.Generator.DepVersions
   )
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.NpmDependencies (NpmDepsForPackage (peerDependencies))
-import qualified Wasp.Generator.NpmDependencies as N
+import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.NpmWorkspaces (serverPackageName)
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
+import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (waspLibsRequiredByOAuth)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
-import qualified Wasp.Generator.ServerGenerator.Common as C
-import Wasp.Generator.ServerGenerator.CrudG (genCrud)
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
 import Wasp.Generator.ServerGenerator.McpG (genMcp, mcpAppRouteInRootRouter)
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
-import Wasp.Generator.WaspLibs.AvailableLibs (getWaspLibsForApp)
-import qualified Wasp.Generator.WaspLibs.WaspLib as WaspLib
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
+import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util ((<++>))
 
 genServer :: AppSpec -> Generator [FileDraft]
@@ -83,7 +85,7 @@ genServer spec =
       genPrepareProduction spec,
       genVirtualUserModulesPlugin spec,
       genTsConfigJson spec,
-      genPackageJson spec npmDeps,
+      genPackageJson spec,
       genGitignore
     ]
     <++> genNpmrc spec
@@ -91,10 +93,8 @@ genServer spec =
     <++> genDotEnv spec
     <++> genJobs spec
     <++> genApis spec
-    <++> genCrud spec
   where
     genFileCopy = return . C.mkTmplFd
-    npmDeps = npmDepsFromWasp spec
 
 genDotEnv :: AppSpec -> Generator [FileDraft]
 -- Don't generate .env if we are building for production, since .env is to be used only for
@@ -118,7 +118,7 @@ genTsConfigJson spec = do
       (C.asServerFile [relfile|tsconfig.json|])
       ( Just $
           object
-            [ "majorNodeVersion" .= show (SV.major NodeVersion.oldestWaspSupportedNodeVersion),
+            [ "majorNodeVersion" .= show NodeVersion.oldestWaspSupportedNodeVersion.major,
               "srcTsConfigPath" .= SP.fromRelFile srcTsConfigPath
             ]
       )
@@ -126,8 +126,8 @@ genTsConfigJson spec = do
     srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
       waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
-genPackageJson :: AppSpec -> N.NpmDepsFromWasp -> Generator FileDraft
-genPackageJson spec waspDependencies =
+genPackageJson :: AppSpec -> Generator FileDraft
+genPackageJson spec =
   return $
     C.mkTmplFdWithDstAndData
       (C.asTmplFile [relfile|package.json|])
@@ -147,7 +147,7 @@ genPackageJson spec waspDependencies =
             ]
       )
   where
-    serverDeps = N.mergeWaspAndUserDeps waspDependencies $ N.getUserNpmDepsForPackage spec
+    serverDeps = npmDepsForServer spec
 
     -- npm scripts run from the server dir.
     serverBundleCommand =
@@ -156,6 +156,18 @@ genPackageJson spec waspDependencies =
       NodeCommand.toShellCommandFrom waspProjectDirFromServerDir ServerNodeCommands.runServer
     waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
       waspProjectDirFromGeneratedAppComponentDir
+
+npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
+npmDepsForServer spec =
+  registryNpmDeps {N.dependencies = registryNpmDeps.dependencies ++ waspLibsNpmDeps}
+  where
+    registryNpmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromServerDir (waspLibsUsedByServer spec)
+
+waspLibsUsedByServer :: AppSpec -> [WaspLib]
+waspLibsUsedByServer spec =
+  waspLibsRequiredByOAuth spec
+    ++ [WaspLibs.mcpLib | isMcpEnabled spec]
 
 npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
 npmDepsFromWasp spec =
@@ -171,8 +183,7 @@ npmDepsFromWasp spec =
               ("helmet", "^6.0.0"),
               ("superjson", show superjsonVersionRange)
             ]
-            ++ depsRequiredByWebSockets spec
-            ++ waspLibsNpmDeps,
+            ++ depsRequiredByWebSockets spec,
         N.devDependencies =
           Npm.Dependency.fromList
             [ -- TODO: Allow users to choose whether they want to use TypeScript
@@ -193,8 +204,6 @@ npmDepsFromWasp spec =
       }
   where
     majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
-
-    waspLibsNpmDeps = map (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir) (getWaspLibsForApp spec)
 
 genNpmrc :: AppSpec -> Generator [FileDraft]
 genNpmrc spec
@@ -310,11 +319,9 @@ genRoutesIndex spec =
     tmplData =
       object
         [ "operationsRouteInRootRouter" .= (operationsRouteInRootRouter :: String),
-          "crudRouteInRootRouter" .= (CrudRoutes.crudRouteInRootRouter :: String),
           "upRouteInRootRouter" .= (upRouteInRootRouter :: String),
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
-          "areThereAnyCrudRoutes" .= (not . null $ AS.getCruds spec),
           "isDevelopment" .= (AS.isDevelopment spec :: Bool),
           "appName" .= (app.name :: String),
           "isMcpEnabled" .= isMcpEnabled spec,

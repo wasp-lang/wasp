@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink'
 
 # Databases
 
-[Entities](./entities.md), [Operations](./operations/overview) and [Automatic CRUD](./crud.md) together make a high-level interface for working with your app's data. Still, all that data has to live somewhere, so let's see how Wasp deals with databases.
+[Entities](./entities.md) and [Operations](./operations/overview) together make a high-level interface for working with your app's data. Still, all that data has to live somewhere, so let's see how Wasp deals with databases.
 
 ## Supported Database Backends
 
@@ -74,7 +74,7 @@ If you are using SQLite, you don't need to do anything special to connect to the
 
 If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
-1. For managed experience, let Wasp spin up a ready-to-go development database for you.
+1. For a managed experience, let Wasp spin up a ready-to-go development database for you.
 2. For more control, you can specify a database URL and connect to an existing database that you provisioned yourself.
 
 #### Using the Dev Database provided by Wasp
@@ -183,11 +183,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Run `wasp db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
@@ -221,7 +222,7 @@ export default app({
 })
 ```
 
-Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/concepts/components/prisma-client/crud) instance used to interact with the database.
+Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud) instance used to interact with the database.
 This is the same Prisma Client instance that Wasp uses internally.
 
 Since a seed function falls under server-side code, it can import other server-side functions. This is convenient because you might want to seed the database using Actions.
@@ -350,9 +351,9 @@ You'll often want to call `wasp db seed` right after you run `wasp db reset`, as
 
 ## Customising the Prisma Client
 
-Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/prisma-client).
+Wasp interacts with the database using the [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/setup-and-configuration/introduction).
 To customize the client, define a function in the `db.prismaSetupFn` field that returns a Prisma Client instance.
-This allows you to configure features like [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions):
+This allows you to configure features like [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions):
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"

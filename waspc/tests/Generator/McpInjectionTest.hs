@@ -2,12 +2,12 @@ module Generator.McpInjectionTest where
 
 import Data.List (find)
 import Test.Hspec
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.DbGenerator.Common (addFieldToEntity, parseEntity)
 import Wasp.Generator.DbGenerator.Mcp (injectMcp)
 import Wasp.Generator.Monad (runGenerator)
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 
 spec_GeneratorMcpInjectionTest :: Spec
 spec_GeneratorMcpInjectionTest = do

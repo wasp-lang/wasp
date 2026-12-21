@@ -6,9 +6,9 @@ where
 
 import System.Exit (ExitCode)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..))
-import qualified Wasp.Generator.NodeCommand as NodeCommand
-import qualified Wasp.Generator.WebAppGenerator.NodeCommands as WebAppNodeCommands
-import qualified Wasp.Job as Job
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.WebAppGenerator.NodeCommands qualified as WebAppNodeCommands
+import Wasp.Job qualified as Job
 
 buildClient :: BuildStartConfig -> Job.Job ExitCode
 buildClient config =

@@ -1,35 +1,45 @@
 module Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
   ( virtualFilesDirInViteDir,
-    virtualFilesFilesDirInViteDir,
-    clientEntryPointPath,
-    routesEntryPointPath,
-    ssrEntryPointPath,
+    clientEntryModuleId,
+    routesModuleId,
+    ssrEntryModuleId,
+    clientEntryFile,
+    routesFile,
+    ssrEntryFile,
     spaFallbackFile,
   )
 where
 
-import StrongPath (Dir, File', Path, Path', Posix, Rel, reldir, relfileP, (</>))
-import qualified Wasp.Generator.SdkGenerator.Common as C
+import StrongPath (Dir, File', Path, Path', Posix, Rel, reldir, relfile, relfileP)
+import StrongPath qualified as SP
+import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator (WebAppViteBuildDir)
 
 data VirtualFilesDir
 
-data VirtualFilesFilesDir
-
 virtualFilesDirInViteDir :: Path' (Rel C.ViteDir) (Dir VirtualFilesDir)
 virtualFilesDirInViteDir = [reldir|virtual-files|]
 
-virtualFilesFilesDirInViteDir :: Path' (Rel C.ViteDir) (Dir VirtualFilesFilesDir)
-virtualFilesFilesDirInViteDir = virtualFilesDirInViteDir </> [reldir|files|]
+clientEntryModuleId :: String
+clientEntryModuleId = getVirtualWaspModuleId clientEntryFile
 
-clientEntryPointPath :: String
-clientEntryPointPath = "/@wasp/client-entry.tsx"
+routesModuleId :: String
+routesModuleId = getVirtualWaspModuleId routesFile
 
-routesEntryPointPath :: String
-routesEntryPointPath = "/@wasp/routes.tsx"
+ssrEntryModuleId :: String
+ssrEntryModuleId = getVirtualWaspModuleId ssrEntryFile
 
-ssrEntryPointPath :: String
-ssrEntryPointPath = "/@wasp/ssr-entry.tsx"
+clientEntryFile :: Path' (Rel VirtualFilesDir) File'
+clientEntryFile = [relfile|client-entry.tsx|]
+
+routesFile :: Path' (Rel VirtualFilesDir) File'
+routesFile = [relfile|routes.tsx|]
+
+ssrEntryFile :: Path' (Rel VirtualFilesDir) File'
+ssrEntryFile = [relfile|ssr-entry.tsx|]
 
 spaFallbackFile :: Path Posix (Rel WebAppViteBuildDir) File'
 spaFallbackFile = [relfileP|200.html|]
+
+getVirtualWaspModuleId :: Path' (Rel VirtualFilesDir) File' -> String
+getVirtualWaspModuleId virtualFile = "/@wasp/" ++ SP.fromRelFile virtualFile

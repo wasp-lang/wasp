@@ -10,20 +10,20 @@ where
 import Data.Aeson (object, (.=))
 import Data.List (find)
 import Data.Maybe (maybeToList)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import StrongPath (Abs, Dir, File, Path', Rel, (</>))
 import Wasp.AppSpec (AppSpec, getEntities)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
-import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.DbGenerator.Common
   ( DbSchemaChecksumFile,
     DbSchemaChecksumOnLastDbConcurrenceFile,
@@ -37,8 +37,8 @@ import Wasp.Generator.DbGenerator.Common
     dbSchemaFileInNodeModulesDir,
     dbTemplatesDirInTemplatesDir,
   )
-import qualified Wasp.Generator.DbGenerator.Mcp as DbMcp
-import qualified Wasp.Generator.DbGenerator.Operations as DbOps
+import Wasp.Generator.DbGenerator.Mcp qualified as DbMcp
+import Wasp.Generator.DbGenerator.Operations qualified as DbOps
 import Wasp.Generator.FileDraft (FileDraft, createCopyDirFileDraft, createTemplateFileDraft)
 import Wasp.Generator.FileDraft.CopyDirFileDraft (CopyDirFileDraftDstDirStrategy (RemoveExistingDstDir))
 import Wasp.Generator.Monad
@@ -48,15 +48,15 @@ import Wasp.Generator.Monad
     logAndThrowGeneratorError,
   )
 import Wasp.Project.Db (validDbUrlExprForPrismaSchema)
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.ConfigBlock as Psl.Ast.ConfigBlock
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Db as Pls.Db
-import qualified Wasp.Psl.Generator.Schema as Psl.Generator.Schema
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.ConfigBlock qualified as Psl.Ast.ConfigBlock
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Db qualified as Pls.Db
+import Wasp.Psl.Generator.Schema qualified as Psl.Generator.Schema
 import Wasp.Psl.Generator.WithCtx (generateWithCtx)
 import Wasp.Util (checksumFromFilePath, hexToString, ifM, (<:>))
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (WriteOutput)
 
 genDb :: AppSpec -> Generator [FileDraft]

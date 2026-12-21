@@ -2,7 +2,7 @@ module SemanticVersion.ParsersTest where
 
 import Data.Either (isLeft)
 import Test.Hspec
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 import Wasp.SemanticVersion.Parsers (naturalNumberParser)
 
 spec_SemanticVersion_Parsers :: Spec
