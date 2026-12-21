@@ -14,10 +14,12 @@ module Wasp.Util.TextStyle
     styleInfo,
     styleHighlight,
     styleSubtle,
+    styleStrong,
     styleMessage,
     styleAccent,
     styleCommand,
     styleDate,
+    styleTableHeader,
     stripStyles,
   )
 where
@@ -61,6 +63,10 @@ styleHighlight = applyStyles [Cyan]
 styleSubtle :: String -> String
 styleSubtle = applyStyles [Grey]
 
+-- | For text that matters more than the text around it.
+styleStrong :: String -> String
+styleStrong = applyStyles [Bold]
+
 -- | For what Wasp itself says about its work.
 styleMessage :: String -> String
 styleMessage = applyStyles [Yellow]
@@ -75,6 +81,9 @@ styleCommand = applyStyles [Yellow, Bold]
 
 styleDate :: String -> String
 styleDate = applyStyles [Bold, Yellow]
+
+styleTableHeader :: String -> String
+styleTableHeader = applyStyles [Underline]
 
 -- | Removes everything that the functions in this module add, so that only
 -- the text is left. For output that isn't shown in a terminal.

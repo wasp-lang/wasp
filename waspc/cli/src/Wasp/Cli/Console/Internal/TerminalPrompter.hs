@@ -38,7 +38,7 @@ askForConfirmation terminal question = do
 askToChoose :: forall o. (IsOption o) => InteractiveTerminal -> String -> NonEmpty o -> IO o
 askToChoose _ _ (singleOption :| []) = return singleOption
 askToChoose terminal question options = do
-  displayLine terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+  displayLine terminal $ TextStyle.styleStrong question
   displayLine terminal showIndexedOptions
   answer <- prompt terminal ""
   getOptionMatchingAnswer answer & maybe printErrorAndAskAgain return
@@ -74,7 +74,7 @@ askToChoose terminal question options = do
             ]
           where
             indexPrefix = TextStyle.styleAccent (showIndex idx) <> " "
-            optionName = TextStyle.applyStyles [TextStyle.Bold] (showOption option)
+            optionName = TextStyle.styleStrong (showOption option)
             tags = whenDefault (TextStyle.styleAccent " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
@@ -94,7 +94,7 @@ askToChoose terminal question options = do
     isDefaultOption option = showOption option == showOption defaultOption
 
 askForInput :: InteractiveTerminal -> String -> IO String
-askForInput terminal question = prompt terminal $ TextStyle.applyStyles [TextStyle.Bold] question
+askForInput terminal question = prompt terminal $ TextStyle.styleStrong question
 
 repeatIfNull :: (Foldable t) => InteractiveTerminal -> IO (t a) -> IO (t a)
 repeatIfNull terminal action = repeatUntil terminal null "This field cannot be empty." action
