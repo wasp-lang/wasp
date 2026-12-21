@@ -1,3 +1,4 @@
+import { defaultHandlers } from "hast-util-to-mdast";
 import { Options as RehypeRemarkOptions } from "rehype-remark";
 import {
   DOCUSAURUS_ADMONITION_CLASS,
@@ -16,6 +17,17 @@ import { hasClass } from "./hast-helpers";
 
 export const docusaurusHtmlToMdHandlers: RehypeRemarkOptions = {
   handlers: {
+    a(state, element) {
+      const id = element.properties?.id;
+      if (
+        element.properties?.href === undefined &&
+        typeof id === "string" &&
+        element.children.length === 0
+      ) {
+        return { type: "html", value: `<a id="${id}"></a>` };
+      }
+      return defaultHandlers.a(state, element);
+    },
     div(state, element) {
       if (hasClass(element, DOCUSAURUS_CODE_BLOCK_CLASS)) {
         return docusaurusCodeBlockToMdast(element);
