@@ -107,6 +107,9 @@ spec_ask = do
         user.readWrittenText Stdout (length question) `shouldReturn` Just question
         user.typeLine "my-app"
         wait answer `shouldReturn` "my-app"
+        -- Wasp must print nothing after the question, not even a line break.
+        -- A line break would move the person's answer to the next line.
+        user.readWrittenText Stdout 1 `shouldReturn` Nothing
 
     it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
