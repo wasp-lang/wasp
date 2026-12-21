@@ -130,7 +130,8 @@ setCompileSucceeded compileStartTime dbMigrationStatus devStatus =
     }
 
 setServerStatus :: ServerStatus -> DevStatus -> DevStatus
-setServerStatus serverStatus devStatus = devStatus {server = serverStatus}
+setServerStatus serverStatus DevStatus {pid, urls, generatedApp} =
+  DevStatus {pid, urls, generatedApp, server = serverStatus}
 
 setDbMigrationStatus :: DbMigrationStatus -> DevStatus -> DevStatus
 setDbMigrationStatus dbMigrationStatus devStatus = devStatus {database = Just dbMigrationStatus}
