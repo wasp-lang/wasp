@@ -74,7 +74,7 @@ If you are using SQLite, you don't need to do anything special to connect to the
 
 If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
-1. For managed experience, let Wasp spin up a ready-to-go development database for you.
+1. For a managed experience, let Wasp spin up a ready-to-go development database for you.
 2. For more control, you can specify a database URL and connect to an existing database that you provisioned yourself.
 
 #### Using the Dev Database provided by Wasp
@@ -183,11 +183,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Run `wasp db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.

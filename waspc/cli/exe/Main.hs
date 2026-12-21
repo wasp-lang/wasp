@@ -30,7 +30,7 @@ import Wasp.Cli.Command.Dev (dev)
 import Wasp.Cli.Command.Dockerfile (printDockerfile)
 import Wasp.Cli.Command.Doctor (doctor)
 import Wasp.Cli.Command.Install (install)
-import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteDataC, cliWriteLineC, cliWriteRawOutputC)
+import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC, cliWriteRawOutputC)
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
@@ -50,7 +50,7 @@ import Wasp.Version (waspVersion)
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- newConsoleViaShell shell Stdout
+  let console = newConsoleViaShell shell Stdout
   runCommand console $ runWaspCli shell
 
 runWaspCli :: Shell -> Command ()
@@ -117,7 +117,7 @@ runWaspCli shell = do
       -- FIXME: No other command does this. `newConsoleViaShell` takes a
       -- stream only because of it. Once we decide where the messages of
       -- every command go (stdout or stderr), remove the argument.
-      stderrConsole <- newConsoleViaShell shell Stderr
+      let stderrConsole = newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> news
     Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction
@@ -215,15 +215,15 @@ printUsage =
               "  wasp dev",
               "  wasp db migrate-dev",
               "",
-        TextStyle.styleSuccess   "Docs:" ++ " https://wasp.sh/docs",
-        TextStyle.styleNotice    "Discord (chat):" ++ " https://discord.gg/rzdnErX",
-        TextStyle.styleHighlight "Newsletter:" ++ " https://wasp.sh/#signup"
+        TextStyle.applyStyles [TextStyle.Green]   "Docs:" ++ " https://wasp.sh/docs",
+        TextStyle.applyStyles [TextStyle.Magenta] "Discord (chat):" ++ " https://discord.gg/rzdnErX",
+        TextStyle.applyStyles [TextStyle.Cyan]    "Newsletter:" ++ " https://wasp.sh/#signup"
       ]
 {- ORMOLU_ENABLE -}
 
 printVersion :: Command ()
 printVersion = do
-  cliWriteDataC $ show waspVersion ++ "\n"
+  cliWriteLineC $ show waspVersion
   cliWriteRawOutputC Stderr . (++ "\n") $
     unlines
       [ "",
@@ -298,7 +298,7 @@ printDbUsage =
 {- ORMOLU_ENABLE -}
 
 cmd :: String -> String
-cmd = mapFirstWord TextStyle.styleCommand
+cmd = mapFirstWord (TextStyle.applyStyles [TextStyle.Yellow, TextStyle.Bold])
 
 mapFirstWord :: (String -> String) -> String -> String
 mapFirstWord f s = beforeFirstWord ++ f firstWord ++ afterFirstWord

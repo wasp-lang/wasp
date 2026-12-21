@@ -9,7 +9,7 @@ import Control.Monad.IO.Class (liftIO)
 import Data.List (isPrefixOf)
 import System.Environment qualified as ENV
 import Wasp.Cli.Command (Command, singleProblemError)
-import Wasp.Cli.Command.Message (cliWriteDataC, cliWriteLineC)
+import Wasp.Cli.Command.Message (cliWriteLineC)
 import Wasp.Cli.Command.Show qualified as Command.Show
 import Wasp.Cli.Command.Show.Subcommand qualified as Command.Show.Subcommand
 import Wasp.Util.TextStyle (styleCode, styleLiteral)
@@ -30,7 +30,7 @@ bashCompletion = do
     [cmdPrefix] -> listMatchingCommands cmdPrefix commands
     ["db", cmdPrefix] -> listMatchingCommands cmdPrefix dbSubCommands
     ["show", cmdPrefix] -> listMatchingCommands cmdPrefix showSubCommands
-    _ -> cliWriteDataC "\n"
+    _ -> cliWriteLineC ""
   where
     compLineEnvVarName = "COMP_LINE"
     throwNoInputToCompleteError =
@@ -63,7 +63,7 @@ bashCompletion = do
     listMatchingCommands :: String -> [String] -> Command ()
     listMatchingCommands cmdPrefix cmdList = listCommands $ filter (cmdPrefix `isPrefixOf`) cmdList
     listCommands :: [String] -> Command ()
-    listCommands cmdList = cliWriteDataC $ unlines cmdList ++ "\n"
+    listCommands cmdList = cliWriteLineC $ unlines cmdList
 
 printBashCompletionInstruction :: Command ()
 printBashCompletionInstruction =

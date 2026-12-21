@@ -23,7 +23,7 @@ Remember that if you need a more custom approach, you can always [create your ow
 
 ## Overview
 
-After Wasp generates the UI components for your auth, you can use it as is, or customize it to your liking.
+After Wasp generates the UI components for your auth, you can use them as is, or customize them to your liking.
 
 Based on the authentication providers you enabled in your `main.wasp.ts` file, the Auth UI will show the corresponding UI (form and buttons). For example, if you enabled e-mail authentication:
 
@@ -48,7 +48,7 @@ You'll get the following UI:
 
 ![Auth UI](/img/docs/features/auth/login.webp)
 
-And then if you enable Google and Github:
+And then if you enable Google and GitHub:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec"
@@ -324,7 +324,7 @@ export default app({
 
 ## Customization 💅🏻
 
-You customize all of the available forms by passing props to them.
+You can customize all of the available forms by passing props to them.
 
 Props you can pass to all of the forms:
 

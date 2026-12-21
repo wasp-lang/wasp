@@ -537,8 +537,8 @@ export interface Server {
    * Function called with every unexpected error on the server, so you can
    * send it to an error tracking service. Receives the error and a context
    * whose `source` says where the error happened, e.g. `"request"` or
-   * `"job"`. An `HttpError` you throw from a request is not unexpected, so
-   * Wasp doesn't call the function for it.
+   * `"job"`. An `HttpError` you throw from a request with a status below 500
+   * is not unexpected, so Wasp doesn't call the function for it.
    *
    * Can be async. Wasp awaits it only when the server is about to exit
    * because of the error, and for at most 5 seconds.

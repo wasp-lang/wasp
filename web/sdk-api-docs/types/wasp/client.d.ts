@@ -27,10 +27,7 @@ export type ClientConfig = {
   apiUrl: string;
 };
 
-export type {
-  ClientErrorContext,
-  ClientOnErrorFn,
-} from "@wasp/lib-sdk-core/browser";
+export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/lib-client";
 
 /**
  * The client's validated environment variables.

@@ -1,5 +1,5 @@
 import { api, handleApiError } from '../../../api/index.js';
-import { initSession } from '@wasp/lib-sdk-core/browser';
+import { initSession } from '@wasp/lib-client';
 import { SessionResponseSchema } from '@wasp/lib-sdk-core';
 
 // PUBLIC API
