@@ -74,6 +74,8 @@ newShellWith inputHandle outputHandle errorOutputHandle = do
     checkIfTerminalIsDumb = (== Just "dumb") <$> lookupEnv "TERM"
 
     -- https://no-color.org/: turned off when present and not an empty string.
+    -- The standard is only about colors. We turn off all styles (e.g. bold),
+    -- see https://github.com/wasp-lang/wasp/issues/3031.
     checkIfColorIsTurnedOff :: IO Bool
     checkIfColorIsTurnedOff = maybe False (not . null) <$> lookupEnv "NO_COLOR"
 
