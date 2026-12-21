@@ -14,7 +14,7 @@ import Wasp.AppSpec.Action qualified as Action
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose (Expose)
-import qualified Wasp.AppSpec.Expose as Expose
+import Wasp.AppSpec.Expose qualified as Expose
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Query qualified as Query
