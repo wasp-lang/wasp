@@ -15,6 +15,24 @@ export async function runTool<User>(
   return tool.operation(args as never, context);
 }
 
+export function serializeToolOutput(
+  result: unknown,
+  outputSchema: z.ZodType | undefined,
+): unknown {
+  const jsonValue =
+    result === undefined ? null : JSON.parse(JSON.stringify(result));
+  if (!outputSchema) {
+    return jsonValue;
+  }
+  const parsed = outputSchema.safeParse(jsonValue);
+  if (!parsed.success) {
+    throw new Error(
+      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
+    );
+  }
+  return parsed.data;
+}
+
 export async function createOperationContext<User>(
   runtime: McpRuntime<User>,
   principal: McpPrincipal,

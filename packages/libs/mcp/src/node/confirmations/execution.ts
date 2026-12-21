@@ -4,7 +4,12 @@ import type { AnyMcpTool, McpDescribeResult, McpPrincipal } from "../config";
 import { normalizeToolError } from "../errors";
 import type { McpRuntime } from "../runtime";
 import type { PendingActionRecord } from "../store";
-import { createOperationContext, hasScope, runTool } from "../tools";
+import {
+  createOperationContext,
+  hasScope,
+  runTool,
+  serializeToolOutput,
+} from "../tools";
 
 export async function describeAction<User>(
   runtime: McpRuntime<User>,
@@ -75,21 +80,23 @@ export async function executeApprovedAction<User>(
       action.args as Record<string, unknown>,
       principal,
     );
-    return serializeStorableOutcome({
-      ok: true,
-      result: (result ?? null) as JsonValue,
-    });
+    return serializeStorableOutcome(result, tool.output);
   } catch (e) {
     return { ok: false, error: normalizeToolError(e) };
   }
 }
 
 function serializeStorableOutcome(
-  outcome: PendingActionOutcome,
+  result: unknown,
+  outputSchema: AnyMcpTool["output"],
 ): PendingActionOutcome {
   try {
-    return JSON.parse(JSON.stringify(outcome)) as PendingActionOutcome;
-  } catch {
+    return {
+      ok: true,
+      result: serializeToolOutput(result, outputSchema) as JsonValue,
+    };
+  } catch (e) {
+    console.error("[wasp:mcp]", e);
     return {
       ok: false,
       error: {
