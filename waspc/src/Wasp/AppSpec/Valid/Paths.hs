@@ -2,6 +2,7 @@
 module Wasp.AppSpec.Valid.Paths
   ( validateApisDontUseWaspPaths,
     validatePagesAreOutsideOfWaspApiPath,
+    validatePagesDontUseMcpPath,
     validateApisDontHidePages,
   )
 where
@@ -10,13 +11,16 @@ import Data.Char (isAlphaNum, toLower)
 import Data.List (isPrefixOf, stripPrefix)
 import Data.List.Extra (stripSuffix)
 import Data.List.Split (splitOn)
+import Data.Maybe (isJust)
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Api (Api)
 import Wasp.AppSpec.Api qualified as Api
+import Wasp.AppSpec.App (App)
+import Wasp.AppSpec.App qualified as App
 import Wasp.AppSpec.Route (Route)
 import Wasp.AppSpec.Route qualified as Route
-import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, waspApiPath)
+import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, mcpPath, waspApiPath)
 import Wasp.Util.WebRouterPath
   ( ParamSegment (OptionalParamSegment, RequiredParamSegment),
     Segment (ParamSegment, StaticSegment),
@@ -48,6 +52,16 @@ validatePagesAreOutsideOfWaspApiPath spec =
         ++ ", because only the server uses that path. Please choose a different path."
   | route <- AS.getRoutes spec,
     route.path `isPathUnder` waspApiPath
+  ]
+
+validatePagesDontUseMcpPath :: AppSpec -> App -> [ValidationError]
+validatePagesDontUseMcpPath spec app =
+  [ GenericValidationError $
+      describeRoute route
+        ++ " uses the path where MCP clients connect to your app. Please choose a different path."
+  | isJust $ App.mcp app,
+    route <- AS.getRoutes spec,
+    toSegments route.path == toSegments mcpPath
   ]
 
 -- | We only report the pages that nobody could open. An API can deliberately

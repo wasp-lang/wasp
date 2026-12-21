@@ -7,6 +7,7 @@ module Wasp.AppSpec.WaspRoutes
     upPath,
     webSocketPath,
     mcpAppPath,
+    mcpPath,
     oldUpPath,
     allWaspRoutePaths,
   )
@@ -34,6 +35,11 @@ webSocketPath = waspApiPath ++ "/socket.io"
 
 mcpAppPath :: String
 mcpAppPath = waspApiPath ++ "/mcp-app"
+
+-- | Where MCP clients connect. It isn't under 'waspApiPath' because people type
+-- it. Keep it in sync with the default in \@wasp/lib-mcp.
+mcpPath :: String
+mcpPath = "/mcp"
 
 -- | Where older Wasp versions had their health check.
 oldUpPath :: String

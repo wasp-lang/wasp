@@ -43,6 +43,7 @@ import Wasp.AppSpec.Valid.Paths
   ( validateApisDontHidePages,
     validateApisDontUseWaspPaths,
     validatePagesAreOutsideOfWaspApiPath,
+    validatePagesDontUseMcpPath,
   )
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
 import Wasp.Node.Version qualified as V
@@ -76,6 +77,7 @@ validateAppSpec spec =
           validateApiNamespacePathsAreUnique spec,
           validateApisDontUseWaspPaths spec,
           validatePagesAreOutsideOfWaspApiPath spec,
+          validatePagesDontUseMcpPath spec (getApp spec),
           validateApisDontHidePages spec,
           validateDeploymentMode spec,
           validateOperationEntitiesAreUnique spec,
