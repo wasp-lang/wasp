@@ -61,7 +61,7 @@ export async function createElicitationRequest<User>(
     inputRequests: {
       confirm: inputRequired.elicitUrl({
         url: runtime.urls.confirmUrl(action.id),
-        message: `Approve in ${runtime.appLabel}: ${action.summary.title}`,
+        message: `Approve ${tool.title ?? tool.name} in ${runtime.appLabel}`,
       }),
     },
     requestState: await createStateCodec(runtime, principal).mint(
