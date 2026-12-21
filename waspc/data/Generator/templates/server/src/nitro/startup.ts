@@ -45,8 +45,13 @@ async function loadAndStartServer() {
 }
 
 async function handleStartupError(error: unknown): Promise<void> {
-  const { reportFatalServerError } = await import('wasp/server/errors')
-  await reportFatalServerError(error, { source: 'startup' })
+  try {
+    const { reportFatalServerError } = await import('../uncaughtErrors.js')
+    await reportFatalServerError(error, { source: 'startup' })
+  } catch {
+    // The code that reports errors can be what fails to load.
+    console.error(error)
+  }
   if (import.meta.env.PROD) {
     process.exit(1)
   }
