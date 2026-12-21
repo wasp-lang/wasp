@@ -4,11 +4,34 @@ import Data.Aeson qualified as Aeson
 import Data.ByteString.Lazy.Char8 qualified as BLC
 import Data.Text qualified as T
 import NeatInterpolation (trimming)
-import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, waspCliShowStatus, (~&&))
+import ShellCommands
+  ( ShellCommand,
+    ShellCommandBuilder,
+    WaspProjectContext,
+    assertCommandFails,
+    createTestWaspProject,
+    inTestWaspProjectDir,
+    replaceMainWaspTsFile,
+    waspCliShowBuild,
+    waspCliShowBuildJson,
+    waspCliShowSpec,
+    waspCliShowSpecJson,
+    waspCliShowStatus,
+    waspCliShowStatusJson,
+    (~&&),
+    (~|),
+  )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.DevStatus.Internal (CompileVersion (..), DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
 import Wasp.Version (waspVersion)
+import WaspDevHelpers
+  ( TestPorts (..),
+    makeTestPorts,
+    startWaspInBackgroundInOwnProcessGroup,
+    waitUntilAppIsListening,
+    waitUntilWaspExits,
+  )
 
 waspShowTest :: Test
 waspShowTest =
@@ -46,6 +69,23 @@ waspShowTest =
             ]
         ),
       TestCase
+        "show-status-while-running-and-after-crash"
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ startWaspInBackgroundInOwnProcessGroup showStatusTestPorts,
+                  return $ waitUntilAppIsListening showStatusTestPorts,
+                  waspCliShowStatus,
+                  assertShowStatusJsonMatchesRunningSession,
+                  -- Kill with SIGKILL so `dev-status.json` is left behind on disk.
+                  return "kill -KILL \"-$WASP_DEV_PID\"",
+                  return $ waitUntilWaspExits "Wasp didn't stop after SIGKILL.",
+                  return "[ -f .wasp/dev-status.json ]",
+                  assertCommandFails waspCliShowStatus
+                ]
+            ]
+        ),
+      TestCase
         "concurrent-spec-analyses-read-their-own-results"
         -- `wasp show spec` doesn't lock the project, so its analysis can overlap
         -- with others (e.g. a `wasp dev` recompile). Each analysis here
@@ -69,6 +109,28 @@ waspShowTest =
                 ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
                 ++ "' > .wasp/dev-status.json"
             )
+
+    -- Disjoint from port ranges in `Tests.WaspDevTest` (31020..31099).
+    showStatusTestPorts :: TestPorts
+    showStatusTestPorts = makeTestPorts 31100
+
+    assertShowStatusJsonMatchesRunningSession :: ShellCommandBuilder WaspProjectContext ShellCommand
+    assertShowStatusJsonMatchesRunningSession =
+      (~| jqAssertion) <$> waspCliShowStatusJson
+      where
+        jqAssertion =
+          "jq -e --argjson lockPid \"$(jq .pid .wasp/.projectlock)\" '"
+            ++ ".pid == $lockPid"
+            ++ " and .generatedApp == \"UpToDate\""
+            ++ " and .server.status == \"Running\""
+            ++ " and .server.upToDate == true"
+            ++ " and .database.status == \"UpToDate\""
+            ++ " and .urls.client == \"http://localhost:"
+            ++ show showStatusTestPorts.clientPort
+            ++ "/\""
+            ++ " and .urls.server == \"http://localhost:"
+            ++ show showStatusTestPorts.serverPort
+            ++ "\"'"
 
     concurrentSpecAnalysesIndices :: String
     concurrentSpecAnalysesIndices = "1 2 3 4 5 6 7 8"
