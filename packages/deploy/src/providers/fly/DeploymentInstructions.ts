@@ -1,14 +1,12 @@
 import { CommonCmdOptions } from "./CommonCmdOptions.js";
-import { TomlFilePaths } from "./tomlFile.js";
 
 export type DeploymentInstructions<CmdOptions extends CommonCmdOptions> =
   Readonly<{
     baseName: string;
     region?: string;
     cmdOptions: CmdOptions;
-    tomlFilePaths: TomlFilePaths;
-    clientFlyAppName: string;
-    serverFlyAppName: string;
+    tomlFilePath: string;
+    flyAppName: string;
     dbName: string;
   }>;
 
@@ -17,21 +15,22 @@ export function createDeploymentInstructions<
 >({
   baseName,
   cmdOptions,
-  tomlFilePaths,
+  tomlFilePath,
   region,
 }: {
   baseName: string;
   region?: string;
   cmdOptions: CmdOptions;
-  tomlFilePaths: TomlFilePaths;
+  tomlFilePath: string;
 }): DeploymentInstructions<CmdOptions> {
   return Object.freeze({
     baseName,
     region,
     cmdOptions,
-    tomlFilePaths,
-    clientFlyAppName: `${baseName}-client`,
-    serverFlyAppName: `${baseName}-server`,
+    tomlFilePath,
+    // The suffix is from when the client was a separate app. We kept it so
+    // apps from back then keep their address, secrets and database.
+    flyAppName: `${baseName}-server`,
     dbName: `${baseName}-db`,
   });
 }

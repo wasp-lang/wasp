@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 import { WaspCliExe, WaspProjectDir } from "../../common/brandedTypes.js";
+import { addTwoServicesOptions } from "../../common/singleService.js";
 import {
   assertValidWaspProject,
   assertWaspProjectDirIsAbsoluteAndPresent,
@@ -9,9 +10,11 @@ import { createDb as createDbFn } from "./commands/createDb/createDb.js";
 import { deploy as deployFn } from "./commands/deploy/deploy.js";
 import { launch as launchFn } from "./commands/launch/launch.js";
 import { setup as setupFn } from "./commands/setup/setup.js";
-import { ContextOption } from "./CommonOps.js";
 import { assertRegionIsValid, ensureFlyReady } from "./flyCli.js";
-import { assertFlyTomlDirIsAbsoluteAndPresent } from "./tomlFile.js";
+import {
+  assertFlyTomlDirIsAbsoluteAndPresent,
+  assertNoTwoServicesTomlFiles,
+} from "./tomlFile.js";
 
 // Pinned to the same Postgres major as Wasp's dev database (keep in sync with
 // Wasp.Db.Postgres.defaultPostgresDockerImageSpec). Without an explicit image,
@@ -71,20 +74,9 @@ class FlyCommand extends Command {
     }
     return this.option(
       "--server-secret <serverSecret>",
-      "secret to set on the server app (of form FOO=BAR)",
+      "secret to set on the app (of form FOO=BAR)",
       collect,
       [],
-    ).option(
-      "--client-secret <clientSecret>",
-      "secret to set on the client app (of form FOO=BAR)",
-      collect,
-      [],
-    );
-  }
-  addCustomServerUrlOption(): this {
-    return this.option(
-      "--custom-server-url <url>",
-      "URL of the server that the client will connect to",
     );
   }
 }
@@ -143,15 +135,20 @@ export function createFlyCommand(): Command {
           flyTomlDir?: string;
         }>();
 
-        await ensureFlyReady();
-
         assertWaspProjectDirIsAbsoluteAndPresent(waspProjectDir);
         if (flyTomlDir !== undefined) {
           assertFlyTomlDirIsAbsoluteAndPresent(flyTomlDir);
         }
+        assertNoTwoServicesTomlFiles({ flyTomlDir, waspProjectDir });
+
+        await ensureFlyReady();
         await assertValidWaspProject(waspProjectDir, waspExe);
       });
   });
+
+  [flyLaunchCommand, flySetupCommand, flyDeployCommand].forEach(
+    addTwoServicesOptions,
+  );
 
   // Add command-specific hooks.
   flyLaunchCommand.hook("preAction", (_thisCommand, actionCommand) =>
@@ -177,7 +174,6 @@ function makeFlyLaunchCommand(): Command {
     .addDbOptions()
     .addLocalBuildOption()
     .addSecretsOptions()
-    .addCustomServerUrlOption()
     .action(launchFn);
 }
 
@@ -193,21 +189,18 @@ function makeFlySetupCommand(): Command {
 function makeFlyDeployCommand(): Command {
   return new FlyCommand("deploy")
     .description("(Re-)Deploy existing app to Fly.io")
-    .option("--skip-client", "do not deploy the web client")
-    .option("--skip-server", "do not deploy the server")
     .addLocalBuildOption()
-    .addCustomServerUrlOption()
     .action(deployFn);
 }
 
 function makeExecuteFlyCommand(): Command {
   return new FlyCommand("cmd")
-    .description("Run arbitrary flyctl commands for server or client")
-    .argument("<cmd...>", "flyctl command to run in server/client context")
+    .description("Run arbitrary flyctl commands for your app")
+    .argument("<cmd...>", "flyctl command to run in the app's context")
     .addOption(
-      new Option("--context <context>", "client or server context")
-        .choices(Object.values(ContextOption))
-        .makeOptionMandatory(),
+      // From when the client was a separate app. We still accept the server, as
+      // that's the app that remains.
+      new Option("--context <context>").choices(["server"]).hideHelp(),
     )
     .action(cmdFn)
     .allowUnknownOption();
@@ -215,7 +208,7 @@ function makeExecuteFlyCommand(): Command {
 
 function makeCreateFlyDbCommand(): Command {
   return new FlyCommand("create-db")
-    .description("Creates a Postgres DB and attaches it to the server app")
+    .description("Creates a Postgres DB and attaches it to the app")
     .addRegionArgument()
     .addDbOptions()
     .action(createDbFn);

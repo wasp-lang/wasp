@@ -1,13 +1,6 @@
 import { RailwayProjectId } from "../../brandedTypes.js";
-import {
-  CommonCmdOptions,
-  CustomServerUrlOption,
-} from "../../DeploymentInstructions.js";
+import { CommonCmdOptions } from "../../DeploymentInstructions.js";
 
-export interface DeployCmdOptions
-  extends CommonCmdOptions,
-    CustomServerUrlOption {
-  skipClient?: boolean;
-  skipServer?: boolean;
+export interface DeployCmdOptions extends CommonCmdOptions {
   existingProjectId?: RailwayProjectId;
 }

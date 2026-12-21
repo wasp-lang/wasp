@@ -1,24 +1,46 @@
+import { getAppUrl } from "../../../../common/appUrl.js";
 import { WaspProjectDir } from "../../../../common/brandedTypes.js";
+import {
+  clientEnvBuildArgName,
+  getClientEnvAsDotEnv,
+} from "../../../../common/clientEnv.js";
 import { getFullCommandName } from "../../../../common/commander.js";
-import { waspSays } from "../../../../common/terminal.js";
+import {
+  displayWaspRocketImage,
+  waspSays,
+} from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
+import {
+  getClientBaseDir,
+  getDeploymentDir,
+} from "../../../../common/waspProject.js";
 import {
   RailwayCliExe,
   RailwayProjectId,
   RailwayProjectName,
+  ServerServiceName,
 } from "../../brandedTypes.js";
-import { createDeploymentInstructions } from "../../DeploymentInstructions.js";
+import {
+  createDeploymentInstructions,
+  DeploymentInstructions,
+} from "../../DeploymentInstructions.js";
 import { railwaySetupCommand } from "../../index.js";
+import { appPort } from "../../ports.js";
+import { writeRailwayConfig } from "../../railwayConfig.js";
 import { linkRailwayProjectToWaspProjectDir } from "../../railwayProject/cli.js";
 import {
   getRailwayProjectStatus,
   ProjectStatus,
 } from "../../railwayProject/index.js";
 import { RailwayProject } from "../../railwayProject/RailwayProject.js";
-
-import { deployClient } from "./client.js";
+import { assertServiceHasWholeApp } from "../../railwayService/layout.js";
+import { generateServiceUrl } from "../../railwayService/url.js";
+import { setServiceVariable } from "../../railwayService/variables.js";
+import {
+  deployServiceWithStreamingLogs,
+  ServiceDeploymentStatus,
+} from "./common.js";
 import { DeployCmdOptions } from "./DeployCmdOptions.js";
-import { deployServer } from "./server.js";
 
 export async function deploy(
   projectName: RailwayProjectName,
@@ -29,28 +51,78 @@ export async function deploy(
     options,
   );
 
-  await ensureRailwayProjectForDirectory({
+  const project = await ensureRailwayProjectForDirectory({
     projectName,
     waspProjectDir: options.waspProjectDir,
     existingProjectId: options.existingProjectId,
     railwayExe: options.railwayExe,
   });
 
+  const { serverServiceName } = deploymentInstructions;
+  if (!project.doesServiceExist(serverServiceName)) {
+    throw new Error(
+      `Railway service "${serverServiceName}" does not exist. Run "${getFullCommandName(railwaySetupCommand)}" first.`,
+    );
+  }
+  await assertServiceHasWholeApp(serverServiceName, options);
+
   waspSays("Deploying your Wasp app to Railway!");
 
   await ensureWaspProjectIsBuilt(options);
 
-  if (options.skipServer) {
-    waspSays("Skipping server deploy due to CLI option.");
-  } else {
-    await deployServer(deploymentInstructions);
-  }
+  await deployApp(deploymentInstructions);
+}
 
-  if (options.skipClient) {
-    waspSays("Skipping client deploy due to CLI option.");
-  } else {
-    await deployClient(deploymentInstructions);
+async function deployApp({
+  cmdOptions: options,
+  serverServiceName,
+}: DeploymentInstructions<DeployCmdOptions>): Promise<void> {
+  const clientBaseDir = await getClientBaseDir(options);
+  const deploymentDir = getDeploymentDir(options.waspProjectDir);
+
+  await storeClientEnvOnService(serverServiceName, options);
+
+  writeRailwayConfig(deploymentDir, clientBaseDir);
+
+  const deploymentStatus = await deployServiceWithStreamingLogs(
+    {
+      name: serverServiceName,
+      dirToDeploy: deploymentDir,
+    },
+    options,
+  );
+
+  displayWaspRocketImage();
+
+  const appUrl = getAppUrl(
+    await generateServiceUrl(serverServiceName, appPort, options),
+    clientBaseDir,
+  );
+  const messages: Record<ServiceDeploymentStatus, string> = {
+    [ServiceDeploymentStatus.SUCCESS]: `Your Wasp app has been deployed! It is accessible at: ${appUrl}`,
+    [ServiceDeploymentStatus.FAILED_TO_STREAM_LOGS]: `Deployment started, but failed to stream build logs. Your Wasp app should be accessible at: ${appUrl}`,
+  };
+  waspSays(messages[deploymentStatus]);
+}
+
+// Railway has no option to pass build arguments, but it takes their values from
+// the variables of the service.
+async function storeClientEnvOnService(
+  serverServiceName: ServerServiceName,
+  options: DeployCmdOptions,
+): Promise<void> {
+  const clientEnv = getClientEnvAsDotEnv();
+  if (clientEnv === null) {
+    waspSays(
+      `No client env vars given, using the ones from the last deployment, if any (variable ${clientEnvBuildArgName} on Railway).`,
+    );
+    return;
   }
+  await setServiceVariable(
+    serverServiceName,
+    { name: clientEnvBuildArgName, value: clientEnv },
+    options,
+  );
 }
 
 async function ensureRailwayProjectForDirectory({

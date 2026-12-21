@@ -1,12 +1,13 @@
 import { $, cd, chalk, question } from "zx";
 
+import { getAppUrl } from "../../../../common/appUrl.js";
 import { getFullCommandName } from "../../../../common/commander.js";
 import { generateRandomHexString } from "../../../../common/random.js";
 import { waspSays } from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
 import {
-  ensureClientDeploymentDir,
-  getServerDeploymentDir,
+  getClientBaseDir,
+  getDeploymentDir,
 } from "../../../../common/waspProject.js";
 import {
   createDeploymentInstructions,
@@ -15,20 +16,23 @@ import {
 import { getFlyAppUrl } from "../../flyAppUrl.js";
 import { createFlyDbCommand } from "../../index.js";
 import {
-  clientTomlExistsInProject,
-  copyLocalClientTomlToProject,
-  copyLocalServerTomlToProject,
+  addTopLevelLineToLocalToml,
+  copyLocalTomlToProject,
   deleteLocalToml,
   doesLocalTomlContainLine,
-  getTomlFilePaths,
+  getTomlFilePath,
   replaceLineInLocalToml,
-  serverTomlExistsInProject,
+  tomlExistsInProject,
 } from "../../tomlFile.js";
 import { SetupCmdOptions } from "./SetupCmdOptions.js";
 
 const internalPortOptionRegex = /internal_port = \d+/g;
-const serverAppPort = 8080;
-const clientAppPort = 8043;
+const appPort = 8080;
+// When Fly stops the app, it waits this long before killing it. The app needs
+// time to finish the requests and jobs in progress, and by default Fly only
+// gives it 5 seconds. Keep it longer than
+// `Wasp.Generator.DockerGenerator.shutdownTimeoutSeconds`.
+const killTimeoutSeconds = 30;
 
 export async function setup(
   baseName: string,
@@ -39,24 +43,18 @@ export async function setup(
 
   await ensureWaspProjectIsBuilt(cmdOptions);
 
-  const tomlFilePaths = getTomlFilePaths(cmdOptions);
+  const tomlFilePath = getTomlFilePath(cmdOptions);
   const deploymentInstructions = createDeploymentInstructions({
     baseName,
     region,
     cmdOptions,
-    tomlFilePaths,
+    tomlFilePath,
   });
 
-  if (serverTomlExistsInProject(tomlFilePaths)) {
-    waspSays(`${tomlFilePaths.serverTomlPath} exists. Skipping server setup.`);
+  if (tomlExistsInProject(tomlFilePath)) {
+    waspSays(`${tomlFilePath} exists. Skipping app setup.`);
   } else {
-    await setupServer(deploymentInstructions);
-  }
-
-  if (clientTomlExistsInProject(tomlFilePaths)) {
-    waspSays(`${tomlFilePaths.clientTomlPath} exists. Skipping client setup.`);
-  } else {
-    await setupClient(deploymentInstructions);
+    await setupApp(deploymentInstructions);
   }
 
   waspSays(
@@ -64,19 +62,17 @@ export async function setup(
   );
 }
 
-async function setupServer(
+async function setupApp(
   deploymentInstructions: DeploymentInstructions<SetupCmdOptions>,
 ) {
-  waspSays(
-    `Setting up server app with name ${deploymentInstructions.serverFlyAppName}`,
-  );
+  waspSays(`Setting up app with name ${deploymentInstructions.flyAppName}`);
 
-  cd(getServerDeploymentDir(deploymentInstructions.cmdOptions.waspProjectDir));
+  cd(getDeploymentDir(deploymentInstructions.cmdOptions.waspProjectDir));
   deleteLocalToml();
 
   const launchArgs = [
     "--name",
-    deploymentInstructions.serverFlyAppName,
+    deploymentInstructions.flyAppName,
     "--region",
     deploymentInstructions.region,
   ];
@@ -91,17 +87,17 @@ async function setupServer(
   const minMachinesOptionRegex = /min_machines_running = 0/g;
 
   if (!doesLocalTomlContainLine(minMachinesOptionRegex)) {
-    await question(`\n⚠️  There was a possible issue setting up your server app.
-We tried modifying your server fly.toml to set ${chalk.bold(
+    await question(`\n⚠️  There was a possible issue setting up your app.
+We tried modifying your fly.toml to set ${chalk.bold(
       "min_machines_running = 1",
     )}, but couldn't find the option ${chalk.bold("min_machines_running")} in the fly.toml.
 
 We advise that you additionally check what is the value for "minimal number of machines running" on Fly
-for this server app and confirm that it is set to the value you are OK with.
+for this app and confirm that it is set to the value you are OK with.
 
-Be aware that if it is set to 0, your server will shut down when there are no requests from the client,
+Be aware that if it is set to 0, your app will shut down when there are no requests,
 which might be an issue for you if you have recurring Jobs or some other processes that need to keep
-running on the server even without external input, in which case we advise keeping "minimal number
+running even without external input, in which case we advise keeping "minimal number
 of machines running" setting at a number larger than zero.
 
 Contact the Wasp Team at our Discord server if you need help with this: https://discord.gg/rzdnErX
@@ -112,12 +108,12 @@ Press any key to continue or Ctrl+C to cancel.`);
   }
 
   if (!doesLocalTomlContainLine(internalPortOptionRegex)) {
-    await question(`\n⚠️  There was an issue setting up your server app.
-We tried modifying your server fly.toml to set ${chalk.bold(
-      `internal_port = ${serverAppPort}`,
+    await question(`\n⚠️  There was an issue setting up your app.
+We tried modifying your fly.toml to set ${chalk.bold(
+      `internal_port = ${appPort}`,
     )}, but couldn't find the option ${chalk.bold("internal_port")} in the fly.toml.
 
-This means your server app might not be accessible.
+This means your app might not be accessible.
 
 Contact the Wasp Team at our Discord server if you need help with this: https://discord.gg/rzdnErX
 
@@ -125,23 +121,30 @@ Press any key to continue or Ctrl+C to cancel.`);
   } else {
     replaceLineInLocalToml(
       internalPortOptionRegex,
-      `internal_port = ${serverAppPort}`,
+      `internal_port = ${appPort}`,
     );
   }
 
-  copyLocalServerTomlToProject(deploymentInstructions.tomlFilePaths);
+  addTopLevelLineToLocalToml(`kill_timeout = '${killTimeoutSeconds}s'`);
+
+  copyLocalTomlToProject(deploymentInstructions.tomlFilePath);
 
   const jwtSecret = generateRandomHexString();
   const mcpSecret = generateRandomHexString();
+
+  const appUrl = getAppUrl(
+    getFlyAppUrl(deploymentInstructions.flyAppName),
+    await getClientBaseDir(deploymentInstructions.cmdOptions),
+  );
 
   const secretsArgs = [
     `JWT_SECRET=${jwtSecret}`,
     `MCP_SECRET=${mcpSecret}`,
     // NOTE: Normally these would just be envars, but flyctl
     // doesn't provide a way to set envars that persist to fly.toml.
-    `PORT=${serverAppPort}`,
-    `WASP_WEB_CLIENT_URL=${getFlyAppUrl(deploymentInstructions.clientFlyAppName)}`,
-    `WASP_SERVER_URL=${getFlyAppUrl(deploymentInstructions.serverFlyAppName)}`,
+    `PORT=${appPort}`,
+    `WASP_WEB_CLIENT_URL=${appUrl}`,
+    `WASP_SERVER_URL=${appUrl}`,
   ];
 
   if (deploymentInstructions.cmdOptions.serverSecret.length > 0) {
@@ -153,60 +156,5 @@ Press any key to continue or Ctrl+C to cancel.`);
   await $`flyctl secrets set ${secretsArgs}`;
 
   console.log(""); // `flyctl secrets` does not produce it's own newline.
-  waspSays("Server setup complete!");
-}
-
-async function setupClient(
-  deploymentInstructions: DeploymentInstructions<SetupCmdOptions>,
-) {
-  waspSays(
-    `Setting up client app with name ${deploymentInstructions.clientFlyAppName}`,
-  );
-
-  cd(
-    ensureClientDeploymentDir(deploymentInstructions.cmdOptions.waspProjectDir),
-  );
-  deleteLocalToml();
-
-  const launchArgs = [
-    "--name",
-    deploymentInstructions.clientFlyAppName,
-    "--region",
-    deploymentInstructions.region,
-  ];
-
-  if (deploymentInstructions.cmdOptions.org) {
-    launchArgs.push("--org", deploymentInstructions.cmdOptions.org);
-  }
-
-  // This creates the fly.toml file, but does not attempt to deploy.
-  await $`flyctl launch --no-deploy ${launchArgs}`;
-
-  if (!doesLocalTomlContainLine(internalPortOptionRegex)) {
-    await question(`\n⚠️  There was an issue setting up your client app.
-We tried modifying your client fly.toml to set ${chalk.bold(
-      `internal_port = ${clientAppPort}`,
-    )}, but couldn't find the option ${chalk.bold("internal_port")} in the fly.toml.
-
-This means your client app might not be accessible.
-
-Contact the Wasp Team at our Discord server if you need help with this: https://discord.gg/rzdnErX
-
-Press any key to continue or Ctrl+C to cancel.`);
-  } else {
-    // goStatic listens on port 8043 by default, but the default fly.toml
-    // assumes port 8080 (or 3000, depending on flyctl version).
-    replaceLineInLocalToml(
-      internalPortOptionRegex,
-      `internal_port = ${clientAppPort}`,
-    );
-  }
-
-  copyLocalClientTomlToProject(deploymentInstructions.tomlFilePaths);
-
-  if (deploymentInstructions.cmdOptions.clientSecret.length > 0) {
-    await $`flyctl secrets set ${deploymentInstructions.cmdOptions.clientSecret}`;
-  }
-
-  waspSays("Client setup complete!");
+  waspSays("App setup complete!");
 }

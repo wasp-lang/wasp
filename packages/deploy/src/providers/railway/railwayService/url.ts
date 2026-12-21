@@ -1,16 +1,11 @@
 import { WaspProjectDir } from "../../../common/brandedTypes.js";
 import { waspInfo } from "../../../common/terminal.js";
 import { createCommandWithCwd, tryRunJsonCommand } from "../../../common/zx.js";
-import {
-  ClientServiceName,
-  Port,
-  RailwayCliExe,
-  ServerServiceName,
-} from "../brandedTypes.js";
+import { Port, RailwayCliExe, ServerServiceName } from "../brandedTypes.js";
 import { RailwayCliDomainSchema } from "../jsonOutputSchemas.js";
 
 export async function generateServiceUrl(
-  serviceName: ClientServiceName | ServerServiceName,
+  serviceName: ServerServiceName,
   port: Port,
   options: {
     railwayExe: RailwayCliExe;
@@ -37,7 +32,7 @@ export async function generateServiceUrl(
   if (domains.length > 1) {
     waspInfo(`Multiple domains detected, using the first one: ${domain}.`);
     waspInfo(
-      'If you want to use a custom domain for the server, you should add the "--custom-server-url <url>" flag.',
+      "If your app uses a different one, make sure its WASP_WEB_CLIENT_URL and WASP_SERVER_URL variables have it.",
     );
   }
 

@@ -5,9 +5,9 @@ import { waspSays } from "../../../../common/terminal.js";
 import { createDeploymentInstructions } from "../../DeploymentInstructions.js";
 import { flyDeployCommand, flySetupCommand } from "../../index.js";
 import {
-  getInferredBasenameFromServerToml,
-  getTomlFilePaths,
-  serverTomlExistsInProject,
+  getInferredBasenameFromToml,
+  getTomlFilePath,
+  tomlExistsInProject,
 } from "../../tomlFile.js";
 import { CreateDbCmdOptions } from "./CreateDbCmdOptions.js";
 
@@ -17,24 +17,22 @@ export async function createDb(
 ): Promise<void> {
   waspSays("Creating your DB on Fly.io!");
 
-  const tomlFilePaths = getTomlFilePaths(cmdOptions);
+  const tomlFilePath = getTomlFilePath(cmdOptions);
 
-  if (!serverTomlExistsInProject(tomlFilePaths)) {
+  if (!tomlExistsInProject(tomlFilePath)) {
     throw new Error(
-      `${
-        tomlFilePaths.serverTomlPath
-      } missing. Skipping DB creation. Perhaps you need to run "${getFullCommandName(
+      `${tomlFilePath} missing. Skipping DB creation. Perhaps you need to run "${getFullCommandName(
         flySetupCommand,
       )}" first?`,
     );
   }
 
-  const inferredBaseName = getInferredBasenameFromServerToml(tomlFilePaths);
+  const inferredBaseName = getInferredBasenameFromToml(tomlFilePath);
   const deploymentInstructions = createDeploymentInstructions({
     baseName: inferredBaseName,
     region,
     cmdOptions,
-    tomlFilePaths,
+    tomlFilePath,
   });
 
   // Creates a DB, waits for it to come up, then links it to the app.
@@ -72,7 +70,7 @@ export async function createDb(
 
   try {
     await $`flyctl postgres create ${createArgs}`;
-    await $`flyctl postgres attach ${deploymentInstructions.dbName} -a ${deploymentInstructions.serverFlyAppName}`;
+    await $`flyctl postgres attach ${deploymentInstructions.dbName} -a ${deploymentInstructions.flyAppName}`;
   } catch (error) {
     if (error instanceof ProcessOutput) {
       throw new Error(error.stderr.trim());

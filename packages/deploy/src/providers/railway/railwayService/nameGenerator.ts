@@ -1,26 +1,17 @@
 import {
-  ClientServiceName,
   DbServiceName,
   RailwayProjectName,
   ServerServiceName,
 } from "../brandedTypes.js";
 
-export function createRailwayClientServiceName(
-  projectName: RailwayProjectName,
-): ClientServiceName {
-  return createRailwayServiceName(
-    projectName,
-    ServiceWithSuffixedName.Client,
-  ) as ClientServiceName;
-}
+// The suffix is from when the client was a separate service. We kept it so
+// apps from back then keep their address, variables and database.
+export const serverServiceNameSuffix = "-server";
 
 export function createRailwayServerServiceName(
   projectName: RailwayProjectName,
 ): ServerServiceName {
-  return createRailwayServiceName(
-    projectName,
-    ServiceWithSuffixedName.Server,
-  ) as ServerServiceName;
+  return `${projectName}${serverServiceNameSuffix}` as ServerServiceName;
 }
 
 export function createRailwayDbServiceName(): DbServiceName {
@@ -28,21 +19,3 @@ export function createRailwayDbServiceName(): DbServiceName {
   // Wasp versions.
   return "Postgres" as DbServiceName;
 }
-
-function createRailwayServiceName(
-  projectName: RailwayProjectName,
-  service: ServiceWithSuffixedName,
-): string {
-  const serviceNameSuffix = serviceNameSuffixes[service];
-  return `${projectName}${serviceNameSuffix}`;
-}
-
-enum ServiceWithSuffixedName {
-  Client = "Client",
-  Server = "Server",
-}
-
-export const serviceNameSuffixes: Record<ServiceWithSuffixedName, string> = {
-  [ServiceWithSuffixedName.Client]: "-client",
-  [ServiceWithSuffixedName.Server]: "-server",
-};

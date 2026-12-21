@@ -3,11 +3,7 @@ import { ProcessOutput } from "zx";
 import { WaspProjectDir } from "../../../../common/brandedTypes.js";
 import { waspSays } from "../../../../common/terminal.js";
 import { createCommandWithCwd } from "../../../../common/zx.js";
-import {
-  ClientServiceName,
-  RailwayCliExe,
-  ServerServiceName,
-} from "../../brandedTypes.js";
+import { RailwayCliExe, ServerServiceName } from "../../brandedTypes.js";
 
 export enum ServiceDeploymentStatus {
   SUCCESS = "SUCCESS",
@@ -16,7 +12,7 @@ export enum ServiceDeploymentStatus {
 
 export async function deployServiceWithStreamingLogs(
   service: {
-    name: ClientServiceName | ServerServiceName;
+    name: ServerServiceName;
     dirToDeploy: string;
   },
   options: {
