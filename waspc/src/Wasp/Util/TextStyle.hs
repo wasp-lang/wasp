@@ -7,19 +7,11 @@ module Wasp.Util.TextStyle
     ansiResetAllCode,
     styleText,
     styleTitle,
+    styleStrong,
+    styleSubtle,
     styleSuccess,
     styleError,
     styleWarning,
-    styleNotice,
-    styleInfo,
-    styleHighlight,
-    styleSubtle,
-    styleStrong,
-    styleMessage,
-    styleAccent,
-    styleCommand,
-    styleDate,
-    styleTableHeader,
     stripStyles,
   )
 where
@@ -40,6 +32,14 @@ styleText = id
 styleTitle :: String -> String
 styleTitle = applyStyles [Bold]
 
+-- | For text that matters more than the text around it.
+styleStrong :: String -> String
+styleStrong = applyStyles [Bold]
+
+-- | For text that matters less than the text around it.
+styleSubtle :: String -> String
+styleSubtle = applyStyles [Grey]
+
 styleSuccess :: String -> String
 styleSuccess = applyStyles [Green]
 
@@ -47,43 +47,7 @@ styleError :: String -> String
 styleError = applyStyles [Red]
 
 styleWarning :: String -> String
-styleWarning = applyStyles [Yellow]
-
--- | For something the user should notice, but that isn't a problem yet.
-styleNotice :: String -> String
-styleNotice = applyStyles [Magenta]
-
-styleInfo :: String -> String
-styleInfo = applyStyles [Blue]
-
-styleHighlight :: String -> String
-styleHighlight = applyStyles [Cyan]
-
--- | For text that matters less than the text around it.
-styleSubtle :: String -> String
-styleSubtle = applyStyles [Grey]
-
--- | For text that matters more than the text around it.
-styleStrong :: String -> String
-styleStrong = applyStyles [Bold]
-
--- | For what Wasp itself says about its work.
-styleMessage :: String -> String
-styleMessage = applyStyles [Yellow]
-
--- | For a small part that should stand out from the plain text around it.
-styleAccent :: String -> String
-styleAccent = applyStyles [Yellow]
-
--- | For the name of a command in a list of commands.
-styleCommand :: String -> String
-styleCommand = applyStyles [Yellow, Bold]
-
-styleDate :: String -> String
-styleDate = applyStyles [Bold, Yellow]
-
-styleTableHeader :: String -> String
-styleTableHeader = applyStyles [Underline]
+styleWarning = applyStyles [Magenta]
 
 -- | Removes everything that the functions in this module add, so that only
 -- the text is left. For output that isn't shown in a terminal.

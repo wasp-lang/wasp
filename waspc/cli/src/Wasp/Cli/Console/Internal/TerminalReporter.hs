@@ -26,10 +26,10 @@ renderMessage (Msg.Warning title msg) =
   waspWarns $ asWaspWarningMessage (title ++ ":") ++ msg
 
 waspSays :: String -> String
-waspSays what = TextStyle.styleMessage what
+waspSays what = TextStyle.applyStyles [TextStyle.Yellow] what
 
 waspWarns :: String -> String
-waspWarns what = TextStyle.styleNotice what
+waspWarns what = TextStyle.styleWarning what
 
 waspScreams :: String -> String
 waspScreams what = TextStyle.styleError what

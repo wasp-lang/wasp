@@ -88,7 +88,7 @@ installDepsForNewProject console absWaspProjectDir =
     Right () -> return True
     Left _err -> do
       console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        TextStyle.styleWarning "Warning: The project was created, but dependency installation failed.\n"
+        styleHandWrittenWarning "Warning: The project was created, but dependency installation failed.\n"
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the
@@ -124,7 +124,7 @@ migrateDbForNewProject absWaspProjectDir =
 
     warnAboutFailedMigration commandError = do
       cliWriteLineC
-        $ TextStyle.styleWarning
+        $ styleHandWrittenWarning
         $ "Warning: The project was created, but its database wasn't migrated.\n"
           ++ commandError.errorTitle
           ++ ": "
@@ -147,6 +147,11 @@ printExtraInstructionsForProject writeOutput steps =
   writeOutput Stdout
     . T.pack
     $ (++ "\n")
-    $ TextStyle.styleWarning
+    $ styleHandWrittenWarning
     $ "Note: Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
       ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
+
+-- | For the warnings that this module writes out itself. They don't go through
+-- the reporter, so they don't look like its warnings.
+styleHandWrittenWarning :: String -> String
+styleHandWrittenWarning = TextStyle.applyStyles [TextStyle.Yellow]

@@ -39,7 +39,7 @@ depsMessage :: AppSpec -> String
 depsMessage appSpec =
   unlines $
     [ "",
-      TextStyle.styleTitle "Below are listed the dependencies that Wasp uses in your project. You can import and use these directly in the code as if you specified them yourself, but you can't change their versions.",
+      TextStyle.styleStrong "Below are listed the dependencies that Wasp uses in your project. You can import and use these directly in the code as if you specified them yourself, but you can't change their versions.",
       ""
     ]
       ++ printDeps
@@ -59,6 +59,12 @@ printDeps dependenciesTitle dependencies =
 
 printDep :: Npm.Dependency.Dependency -> String
 printDep dep =
-  TextStyle.styleHighlight dep.name
+  styleDependencyName dep.name
     ++ "@"
-    ++ TextStyle.styleAccent dep.version
+    ++ styleDependencyVersion dep.version
+
+styleDependencyName :: String -> String
+styleDependencyName = TextStyle.applyStyles [TextStyle.Cyan]
+
+styleDependencyVersion :: String -> String
+styleDependencyVersion = TextStyle.applyStyles [TextStyle.Yellow]
