@@ -24,7 +24,7 @@ export function writeRailwayConfig(
 }
 
 // NOTE: When updating this config, make sure to also update it in the Railway
-// deployment docs at: web/docs/deployment/deployment-methods/paas.md
+// deployment docs at: web/docs/guides/deployment/cloud-providers/railway.md
 export function createRailwayConfig(clientBaseDir: string) {
   return {
     $schema: "https://railway.com/railway.schema.json",
