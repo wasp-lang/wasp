@@ -663,6 +663,7 @@ test-suite waspc-tests
     Util.Network.URITest
     Util.Prisma
     Util.StrongPathTest
+    Util.TextStyleTest
     Util.WebRouterPathTest
     UtilTest
     ValidatorTest

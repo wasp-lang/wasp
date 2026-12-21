@@ -9,6 +9,7 @@ import System.Timeout (timeout)
 import Test.Hspec
 import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
+import Wasp.Util.TextStyle (styleCode)
 
 spec_writeLine :: Spec
 spec_writeLine = do
@@ -41,10 +42,40 @@ spec_writeLine = do
     -- The character that stands for something that couldn't be shown (�).
     replacementCharacter = '\xFFFD'
 
+spec_writingStyledText :: Spec
+spec_writingStyledText = do
+  describe "writing a styled text" $ do
+    it "keeps the styles when the output is a terminal" $ withTerminalShell $ \shell user -> do
+      writeLine shell Stdout styledText
+      user.readWrittenLine Stdout `shouldReturn` Just styledText
+
+    it "drops the styles when the output isn't a terminal (e.g. `wasp dev > log.txt`)" $ withTerminalShell $ \shell user -> do
+      writeLine (withNonTerminalOutput shell) Stdout styledText
+      user.readWrittenLine Stdout `shouldReturn` Just plainText
+
+    it "keeps the styles on the other output when one isn't a terminal (e.g. `wasp dev > log.txt` still has them on stderr)" $ withTerminalShell $ \shell user -> do
+      writeLine (withNonTerminalOutput shell) Stderr styledText
+      user.readWrittenLine Stderr `shouldReturn` Just styledText
+
+    it "drops the styles when the terminal is dumb" $ withTerminalShell $ \shell user -> do
+      writeLine shell {isTerminalDumb = True} Stdout styledText
+      user.readWrittenLine Stdout `shouldReturn` Just plainText
+
+    it "drops the styles when colors are turned off" $ withTerminalShell $ \shell user -> do
+      writeLine shell {isColorTurnedOff = True} Stdout styledText
+      user.readWrittenLine Stdout `shouldReturn` Just plainText
+
+    it "keeps the styles on CI" $ withTerminalShell $ \shell user -> do
+      writeLine shell {isOnCi = True} Stdout styledText
+      user.readWrittenLine Stdout `shouldReturn` Just styledText
+  where
+    styledText = "Run " ++ styleCode "wasp install"
+    plainText = "Run wasp install"
+
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
   describe "getInteractiveTerminal" $ do
-    it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
+    it "gives one when the input and the output are terminals" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
 
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
@@ -52,6 +83,12 @@ spec_getInteractiveTerminal = do
 
     it "gives none when Wasp couldn't tell whether the input is a terminal" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withUncheckableInput shell) Stdout `shouldBe` Nothing
+
+    it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
+
+    it "gives none on CI" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal shell {isOnCi = True} Stdout `shouldBe` Nothing
 
 spec_displayLine :: Spec
 spec_displayLine = do
@@ -113,7 +150,10 @@ withNonTerminalShell test =
           Shell
             { input = Stream input (Just False),
               output = Stream output (Just False),
-              errorOutput = Stream errorOutput (Just False)
+              errorOutput = Stream errorOutput (Just False),
+              isOnCi = False,
+              isTerminalDumb = False,
+              isColorTurnedOff = False
             }
           ShellUser
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
@@ -142,6 +182,9 @@ withNonTerminalInput shell = shell {input = shell.input {isATerminal = Just Fals
 
 withUncheckableInput :: Shell -> Shell
 withUncheckableInput shell = shell {input = shell.input {isATerminal = Nothing}}
+
+withNonTerminalOutput :: Shell -> Shell
+withNonTerminalOutput shell = shell {output = shell.output {isATerminal = Just False}}
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
