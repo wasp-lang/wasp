@@ -112,6 +112,7 @@ genStartProduction spec
                 object
                   [ "clientUrlEnvVarName" .= C.clientUrlEnvVarName,
                     "serverUrlEnvVarName" .= C.serverUrlEnvVarName,
+                    "shutdownTimeoutSeconds" .= shutdownTimeoutSeconds,
                     -- The server runs DB migrations on start when the app has entities.
                     "runsMigrations" .= hasEntities spec,
                     "dbSchemaFile" .= SP.fromRelFile (generatedAppDirInWaspProjectDir </> dbSchemaFileInGeneratedAppDir)
@@ -119,6 +120,10 @@ genStartProduction spec
             )
         ]
   | otherwise = return []
+  where
+    -- Longer than the 20 seconds that running jobs get to finish.
+    shutdownTimeoutSeconds :: Int
+    shutdownTimeoutSeconds = 25
 
 genTsConfigJson :: AppSpec -> Generator FileDraft
 genTsConfigJson spec = do

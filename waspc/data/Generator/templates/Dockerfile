@@ -70,9 +70,6 @@ RUN npx vite build \
 # TODO: Use non-root user (node).
 FROM base AS server-production
 ENV NODE_ENV=production
-# How many seconds the server waits for the requests and jobs in progress when
-# it stops. Hosts usually give containers more time than that if you ask them.
-ENV SERVER_SHUTDOWN_TIMEOUT={= shutdownTimeoutSeconds =}
 WORKDIR /app
 # The dependencies already have every package the server needs, so this stage
 # needs no `npm install`. They have their own layer, so a code change only ships

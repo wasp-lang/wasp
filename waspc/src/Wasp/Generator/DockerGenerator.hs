@@ -42,7 +42,6 @@ genDockerfile spec =
               "builtAppDir" .= SP.fromRelDir builtAppDirInWaspProjectDir,
               "builtServerDir" .= SP.fromRelDir builtServerDirInWaspProjectDir,
               "clientEnvBuildArgName" .= clientEnvBuildArgName,
-              "shutdownTimeoutSeconds" .= shutdownTimeoutSeconds,
               "nodeVersion" .= show (getLowestNodeVersionUserAllows spec),
               "userDockerfile" .= fromMaybe "" spec.userDockerfileContents
             ]
@@ -53,10 +52,6 @@ genDockerfile spec =
 -- keep the name in sync.
 clientEnvBuildArgName :: String
 clientEnvBuildArgName = "WASP_CLIENT_ENV"
-
--- | Longer than the 20 seconds that running jobs get to finish.
-shutdownTimeoutSeconds :: Int
-shutdownTimeoutSeconds = 25
 
 genDockerignore :: AppSpec -> Generator FileDraft
 genDockerignore _ =
