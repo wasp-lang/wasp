@@ -280,7 +280,8 @@ function validatePkceParams(
     return {
       ok: false,
       error: "invalid_request",
-      errorDescription: "PKCE is required: send a code_challenge.",
+      errorDescription:
+        "PKCE is required: send a valid code_challenge (43-128 base64url characters).",
     };
   }
   if (params.code_challenge_method !== "S256") {

@@ -33,6 +33,8 @@ export type McpRuntimeBase = {
     issuerUrl: string;
     frontendUrl: string;
     mcpPath: string;
+    tokenPath: string;
+    revokePath: string;
     mcpResource: string;
     protectedResourceMetadata: string;
     authorizationEndpoint: string;
@@ -71,6 +73,8 @@ export function createMcpRuntime<User>(
   const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
   const confirmPath = config.urls.confirmPath;
+  const tokenPath = `${mcpPath}/oauth/token`;
+  const revokePath = `${mcpPath}/oauth/revoke`;
   const now = testHooks.now ?? (() => new Date());
 
   return {
@@ -100,11 +104,13 @@ export function createMcpRuntime<User>(
       issuerUrl: serverUrl,
       frontendUrl,
       mcpPath,
+      tokenPath,
+      revokePath,
       mcpResource: `${serverUrl}${mcpPath}`,
       protectedResourceMetadata: `${serverUrl}${OAUTH_PATHS.protectedResource}${mcpPath}`,
       authorizationEndpoint: `${frontendUrl}${config.urls.consentPath}`,
-      tokenEndpoint: `${serverUrl}${OAUTH_PATHS.token}`,
-      revocationEndpoint: `${serverUrl}${OAUTH_PATHS.revoke}`,
+      tokenEndpoint: `${serverUrl}${tokenPath}`,
+      revocationEndpoint: `${serverUrl}${revokePath}`,
       confirmUrl: (actionId: string) => {
         if (!confirmPath) {
           throw new Error("MCP urls.confirmPath is not configured.");

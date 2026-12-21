@@ -85,7 +85,6 @@ function createConnectionPatch(
       input.scopes,
       connection.requestedScopes,
     );
-    patch.requestedScopes = connection.requestedScopes;
   }
   if (input.requireConfirmation !== undefined) {
     patch.requireConfirmation = input.requireConfirmation;
