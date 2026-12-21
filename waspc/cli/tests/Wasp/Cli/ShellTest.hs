@@ -123,18 +123,18 @@ withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals s
   where
     withAllStreamsAsTerminals shell =
       shell
-        { input = asTerminal (input shell),
-          output = asTerminal (output shell),
-          errorOutput = asTerminal (errorOutput shell)
+        { input = asTerminal shell.input,
+          output = asTerminal shell.output,
+          errorOutput = asTerminal shell.errorOutput
         }
 
     asTerminal stream = stream {isATerminal = Just True}
 
 withNonTerminalInput :: Shell -> Shell
-withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+withNonTerminalInput shell = shell {input = shell.input {isATerminal = Just False}}
 
 withUncheckedInput :: Shell -> Shell
-withUncheckedInput shell = shell {input = (input shell) {isATerminal = Nothing}}
+withUncheckedInput shell = shell {input = shell.input {isATerminal = Nothing}}
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
