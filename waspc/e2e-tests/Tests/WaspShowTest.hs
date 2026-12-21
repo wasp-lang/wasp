@@ -7,8 +7,7 @@ import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, assertCommandFails, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, waspCliShowStatus, (~&&))
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.Internal (CompileVersion (..), DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
 import Wasp.Version (waspVersion)
 
 waspShowTest :: Test
