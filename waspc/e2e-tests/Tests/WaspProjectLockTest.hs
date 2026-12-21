@@ -16,8 +16,7 @@ import ShellCommands
   )
 import Test (Test (..), TestCase (..))
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
-import Wasp.Cli.DevStatus.Data (DevStatus (..), makeInitialDevStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
+import Wasp.Cli.DevStatus.Internal (CompileVersion (..), DevStatus (..), GeneratedAppStatus (..), makeInitialDevStatus)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..))
 
 waspProjectLockTest :: Test

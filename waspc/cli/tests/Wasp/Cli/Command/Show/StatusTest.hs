@@ -8,9 +8,15 @@ import Network.URI (parseURI)
 import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls, recordGeneratedAppStatus, recordServerStatus)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (CompileVersion (..), GeneratedAppStatus (..))
-import Wasp.Cli.DevStatus.Urls (DevUrls (..))
+import Wasp.Cli.DevStatus.Internal
+  ( CompileVersion (..),
+    DevUrls (..),
+    GeneratedAppStatus (..),
+    makeInitialDevStatus,
+    setDevUrls,
+    setGeneratedAppStatus,
+    setServerStatus,
+  )
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 
 spec_ShowStatus :: Spec
@@ -18,9 +24,9 @@ spec_ShowStatus = do
   describe "StatusReport JSON encoding" $ do
     it "encodes a running server" $ do
       let devStatus =
-            recordServerStatus (ServerRunning compileTime)
-              $ recordGeneratedAppStatus (UpToDate InitialCompile)
-              $ recordDevUrls devUrls
+            setServerStatus (ServerRunning compileTime)
+              $ setGeneratedAppStatus (UpToDate InitialCompile)
+              $ setDevUrls devUrls
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
@@ -36,8 +42,8 @@ spec_ShowStatus = do
 
     it "encodes an updating server" $ do
       let devStatus =
-            recordServerStatus ServerUpdating
-              $ recordGeneratedAppStatus (UpToDate InitialCompile)
+            setServerStatus ServerUpdating
+              $ setGeneratedAppStatus (UpToDate InitialCompile)
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
@@ -51,8 +57,8 @@ spec_ShowStatus = do
       mapM_
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
-                  recordServerStatus (ServerDown downReason)
-                    $ recordGeneratedAppStatus (UpToDate InitialCompile)
+                  setServerStatus (ServerDown downReason)
+                    $ setGeneratedAppStatus (UpToDate InitialCompile)
                     $ makeInitialDevStatus 42
             toJSON (StatusReport devStatus)
               `shouldBe` object
