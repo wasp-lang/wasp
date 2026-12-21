@@ -6,6 +6,7 @@ import type {
   AuthorizeRedirect,
   RedirectableAuthorizeError,
 } from "../../authorize";
+import { expandScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import { makeConnectionId, type ClientId, type UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { MINUTE_MS } from "../time";
@@ -19,6 +20,7 @@ const AUTHORIZE_PARAM_KEYS = [
   "code_challenge",
   "code_challenge_method",
   "state",
+  "scope",
   "resource",
 ] as const;
 
@@ -40,24 +42,32 @@ export function parseAuthorizeParams(search: string): AuthorizeParams {
 
 export async function describeAuthorizeRequest(
   runtime: McpRuntimeBase,
+  userId: UserId,
   params: AuthorizeParams,
 ): Promise<AuthorizeDescribeResult> {
   const validationResult = await validateAuthorizeRequest(runtime, params);
   if (!validationResult.ok) {
     return validationResult;
   }
+  const connection = await runtime.connections.findActiveConnection(
+    userId,
+    validationResult.clientId,
+  );
   return {
     ok: true,
     clientId: validationResult.clientId,
     clientName: validationResult.clientName,
     clientHost: validationResult.clientHost,
+    scopes: listScopeOptions(runtime),
+    requestedScopes: validationResult.requestedScopes,
+    existingConnection: connection ? { scopes: connection.scopes } : null,
   };
 }
 
 export async function approveAuthorization(
   runtime: McpRuntimeBase,
   userId: UserId,
-  input: { params: AuthorizeParams },
+  input: { params: AuthorizeParams; scopes: string[] },
 ): Promise<AuthorizeRedirect> {
   const validationResult = await validateAuthorizeRequest(
     runtime,
@@ -67,6 +77,7 @@ export async function approveAuthorization(
     return { redirectTo: validationResult.redirectTo };
   }
 
+  const scopes = expandScopes(runtime.scopes, input.scopes);
   const payload: AuthCodePayload = {
     connectionId: makeConnectionId(randomUUID()),
     userId,
@@ -74,6 +85,11 @@ export async function approveAuthorization(
     clientName: validationResult.clientName,
     redirectUri: validationResult.redirectUri,
     codeChallenge: validationResult.codeChallenge,
+    scopes,
+    requestedScopes: normalizeScopes(runtime.scopes, [
+      ...validationResult.requestedScopes,
+      ...scopes,
+    ]),
     resource: validationResult.resource,
   };
   const codeTtlMs = MINUTE_MS;
@@ -145,6 +161,7 @@ type ValidAuthorizeRequest = {
   codeChallenge: string;
   state?: string;
   resource: string;
+  requestedScopes: string[];
 };
 
 type ValidateAuthorizeResult =
@@ -209,6 +226,14 @@ async function validateAuthorizeRequest(
     );
   }
 
+  const parsedScopes = parseRequestedScopes(runtime, params.scope);
+  if (!parsedScopes.ok) {
+    return createRedirectError(
+      "invalid_scope",
+      `Unknown scope: ${parsedScopes.unknownScopes.join(", ")}.`,
+    );
+  }
+
   const resource = params.resource
     ? stripTrailingSlash(params.resource)
     : runtime.urls.mcpResource;
@@ -228,5 +253,31 @@ async function validateAuthorizeRequest(
     codeChallenge: params.code_challenge,
     state: params.state,
     resource,
+    requestedScopes: parsedScopes.scopes,
   };
+}
+
+function parseRequestedScopes(
+  runtime: McpRuntimeBase,
+  rawScope: string | undefined,
+): { ok: true; scopes: string[] } | { ok: false; unknownScopes: string[] } {
+  const trimmed = rawScope?.trim();
+  if (!trimmed) {
+    return { ok: true, scopes: runtime.initialScopes };
+  }
+  const requested = trimmed.split(/\s+/);
+  const unknownScopes = requested.filter((scope) => !(scope in runtime.scopes));
+  if (unknownScopes.length > 0) {
+    return { ok: false, unknownScopes };
+  }
+  return { ok: true, scopes: expandScopes(runtime.scopes, requested) };
+}
+
+function listScopeOptions(runtime: McpRuntimeBase): ScopeOption[] {
+  return Object.entries(runtime.scopes).map(([scope, definition]) => ({
+    scope,
+    label: definition.label,
+    description: definition.description,
+    implies: [...(definition.implies ?? [])],
+  }));
 }

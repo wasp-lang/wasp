@@ -25,6 +25,7 @@ export type TokenResult =
         token_type: "Bearer";
         expires_in: number;
         refresh_token: string;
+        scope: string;
       };
     }
   | {
@@ -142,6 +143,8 @@ async function exchangeAuthorizationCode(
     userId: code.userId,
     clientId: code.clientId,
     clientName: code.clientName,
+    scopes: code.scopes,
+    requestedScopes: code.requestedScopes,
     createdAt: now,
   });
   if (createResult.status === "already_exists") {
@@ -156,6 +159,7 @@ async function exchangeAuthorizationCode(
   return issueTokens(runtime, {
     connectionId: makeConnectionId(createResult.connection.id),
     generation: createResult.connection.refreshGeneration,
+    scopes: code.scopes,
     resource: code.resource,
     now,
   });
@@ -216,6 +220,7 @@ async function exchangeRefreshToken(
   return issueTokens(runtime, {
     connectionId: makeConnectionId(connection.id),
     generation: advanceResult.generation,
+    scopes: connection.scopes,
     resource: token.resource,
     now,
   });
@@ -226,6 +231,7 @@ async function issueTokens(
   grant: {
     connectionId: ConnectionId;
     generation: number;
+    scopes: string[];
     resource: string;
     now: Date;
   },
@@ -263,6 +269,7 @@ async function issueTokens(
       token_type: "Bearer",
       expires_in: Math.floor(accessTokenTtlMs / SECOND_MS),
       refresh_token: refreshToken,
+      scope: grant.scopes.join(" "),
     },
   };
 }

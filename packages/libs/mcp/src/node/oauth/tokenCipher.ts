@@ -31,6 +31,8 @@ export type AuthCodePayload = {
   clientName: string;
   redirectUri: string;
   codeChallenge: string;
+  scopes: string[];
+  requestedScopes: string[];
   resource: string;
 };
 

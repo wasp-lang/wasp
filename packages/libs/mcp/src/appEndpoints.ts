@@ -1,5 +1,8 @@
 import type { AuthorizeDescribeResult, AuthorizeRedirect } from "./authorize";
-import type { AuthorizeQueryBody } from "./node/appEndpointSchemas";
+import type {
+  ApproveAuthorizationBody,
+  AuthorizeQueryBody,
+} from "./node/appEndpointSchemas";
 
 export type McpAppEndpoints = {
   "authorize/describe": {
@@ -7,7 +10,7 @@ export type McpAppEndpoints = {
     result: AuthorizeDescribeResult;
   };
   "authorize/approve": {
-    body: AuthorizeQueryBody;
+    body: ApproveAuthorizationBody;
     result: AuthorizeRedirect;
   };
   "authorize/deny": {

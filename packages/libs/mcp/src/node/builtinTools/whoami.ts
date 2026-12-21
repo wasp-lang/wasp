@@ -10,16 +10,18 @@ export function createWhoamiTool<User>(
   return {
     name: "whoami",
     title: "Who am I",
-    description: `Returns the ${runtime.appLabel} account this connection acts for. Call it first if you're unsure who you're acting as.`,
+    description: `Returns the ${runtime.appLabel} account this connection acts for, and the permissions (scopes) it was granted. Call it first if you're unsure what you can do.`,
     input: z.object({}),
     output: z.object({
       user: z.record(z.string(), z.unknown()),
+      scopes: z.array(z.string()),
       client: z.object({ id: z.string(), name: z.string() }),
     }),
     readOnly: true,
     idempotent: true,
     operation: async (_args, { user, mcp }) => ({
       user: describeUser ? describeUser(user) : { id: readUserId(user) },
+      scopes: mcp.scopes,
       client: { id: mcp.connection.clientId, name: mcp.connection.clientName },
     }),
   };

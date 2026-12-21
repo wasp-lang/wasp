@@ -5,6 +5,7 @@ import type { CreateMcpComponentsOptions } from "./index";
 import {
   ClientPanel,
   DecisionButtons,
+  ScopeChecklist,
   Shell,
   type McpCustomizationOptions,
 } from "./shared";
@@ -43,6 +44,15 @@ export function createMcpConsentForm(
               It will be able to use {resolvedAppName} as you, through the tools
               this app makes available to agents.
             </p>
+            {request.scopes.length > 0 && (
+              <ScopeChecklist
+                scopes={request.scopes}
+                selected={consent.selectedScopes}
+                onChange={consent.setSelectedScopes}
+                disabled={isSubmitting}
+                legend="Allow it to:"
+              />
+            )}
             <p className={styles.muted}>Only allow agents you trust.</p>
             {consent.submission.status === "error" && (
               <FormMessageError role="alert">
@@ -52,7 +62,11 @@ export function createMcpConsentForm(
             <DecisionButtons
               classPrefix="wasp-mcp-consent"
               disabled={isSubmitting}
-              isApproveDisabled={!consent.isApproveReady}
+              isApproveDisabled={
+                !consent.isApproveReady ||
+                (request.scopes.length > 0 &&
+                  consent.selectedScopes.length === 0)
+              }
               onApprove={consent.approve}
               onDeny={consent.deny}
             />

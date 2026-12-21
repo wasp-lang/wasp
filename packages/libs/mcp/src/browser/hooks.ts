@@ -18,6 +18,9 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       () => window.location.search,
       [],
     );
+    const [editedScopes, setEditedScopes] = React.useState<string[] | null>(
+      null,
+    );
 
     const request = useQuery<AuthorizeRequest, Error>({
       ...MCP_QUERY_OPTIONS,
@@ -34,6 +37,13 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       },
     });
 
+    const selectedScopes = React.useMemo(
+      () =>
+        editedScopes ??
+        (request.data ? getInitialSelectedScopes(request.data) : []),
+      [editedScopes, request.data],
+    );
+
     const isApproveReady = useShownLongEnough(request.isSuccess);
 
     const decisionMutation = useMutation<
@@ -45,6 +55,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
         decision === "approve"
           ? guardedCallEndpoint("authorize/approve", {
               query: authorizeQueryString,
+              scopes: selectedScopes,
             })
           : guardedCallEndpoint("authorize/deny", {
               query: authorizeQueryString,
@@ -62,6 +73,8 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
 
     return {
       request,
+      selectedScopes,
+      setSelectedScopes: setEditedScopes,
       isApproveReady,
       submission,
       approve: () => {
@@ -84,6 +97,8 @@ export type McpHooksOptions = {
 
 export type McpConsentState = {
   request: UseQueryResult<AuthorizeRequest, Error>;
+  selectedScopes: string[];
+  setSelectedScopes: (scopes: string[]) => void;
   isApproveReady: boolean;
   submission: SubmissionState;
   approve: () => void;
@@ -104,6 +119,17 @@ const MCP_QUERY_OPTIONS = {
 
 const IFRAME_ERROR_MESSAGE =
   "This page can't be opened inside another site. Open it in its own tab.";
+
+function getInitialSelectedScopes(described: AuthorizeRequest): string[] {
+  const existingScopes = described.existingConnection?.scopes ?? [];
+  return described.scopes
+    .map((option) => option.scope)
+    .filter(
+      (scope) =>
+        described.requestedScopes.includes(scope) ||
+        existingScopes.includes(scope),
+    );
+}
 
 function redirectToExternalUrl(url: string): void {
   window.location.assign(url);

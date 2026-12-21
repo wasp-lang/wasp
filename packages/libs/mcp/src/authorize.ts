@@ -1,3 +1,5 @@
+import type { ScopeOption } from "./scopes";
+
 export type AuthorizeDescribeResult =
   | AuthorizeRequest
   | RedirectableAuthorizeError;
@@ -7,6 +9,11 @@ export type AuthorizeRequest = {
   clientId: string;
   clientName: string;
   clientHost: string;
+  scopes: ScopeOption[];
+  requestedScopes: string[];
+  existingConnection: {
+    scopes: string[];
+  } | null;
 };
 
 export type RedirectableAuthorizeError = {
@@ -23,5 +30,6 @@ export type AuthorizeRedirect = {
 export type AuthorizeErrorCode =
   | "invalid_request"
   | "unsupported_response_type"
+  | "invalid_scope"
   | "invalid_target"
   | "access_denied";

@@ -12,6 +12,9 @@ import { CreateTaskOutput as _waspMcpOutput_createTask } from "../../../../../sr
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+const mcpScopes = {
+}
+
 const tools = [
   defineTool({
     name: "get_tasks",
@@ -40,6 +43,7 @@ export const mcp = createWaspMcp<AuthUser>({
   name: "KitchenSink",
   title: "Wasp Kitchen Sink",
   instructions: "Kitchen Sink keeps tasks. Use get_tasks first.",
+  scopes: mcpScopes,
   whoamiTool: true,
   tools,
   urls: {

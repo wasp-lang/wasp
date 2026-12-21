@@ -4,7 +4,8 @@ module Wasp.AppSpec.Valid.Mcp
 where
 
 import Data.Char (isAsciiLower, isDigit)
-import Data.Maybe (isNothing)
+import Data.Maybe (fromMaybe, isNothing)
+import Data.Set qualified as Set
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App (App)
@@ -30,8 +31,10 @@ validateMcp spec app = case App.mcp app of
       [ validateAuthEnabled app,
         validateInstructions mcp,
         validateConsentRoute spec mcp,
+        validateScopes mcp,
+        validateInitialScopes mcp,
         validateToolNames mcp exposedTools,
-        concatMap (uncurry validateTool) exposedTools,
+        concatMap (uncurry (validateTool mcp)) exposedTools,
         validateReservedEntityNames spec
       ]
   where
@@ -94,6 +97,90 @@ validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
     route = AS.resolveRef spec routeRef
     page = AS.resolveRef spec (Route.to route)
 
+validateScopes :: Mcp -> [ValidationError]
+validateScopes mcp =
+  concat
+    [ validateScopeNameFormat scopeNames,
+      validateUniqueScopeNames scopeNames,
+      validateScopeLabels scopes,
+      validateScopeImplies scopes scopeNames,
+      validateNoScopeCycles scopes scopeNames
+    ]
+  where
+    scopes = Mcp.getScopes mcp
+    scopeNames = map Mcp.name scopes
+
+validateScopeNameFormat :: [String] -> [ValidationError]
+validateScopeNameFormat scopeNames =
+  [ GenericValidationError $
+      "The MCP scope name " ++ show name ++ " (app.mcp.scopes) must be non-empty printable ASCII without spaces, quotes, or backslashes."
+  | name <- scopeNames,
+    not (isValidScopeToken name)
+  ]
+
+-- Per OAuth RFC 6749 section 3.3, scope tokens are printable ASCII excluding spaces, quotes, and backslashes.
+isValidScopeToken :: String -> Bool
+isValidScopeToken [] = False
+isValidScopeToken token = all isAllowedChar token
+  where
+    isAllowedChar c = c >= '!' && c <= '~' && c /= '"' && c /= '\\'
+
+validateUniqueScopeNames :: [String] -> [ValidationError]
+validateUniqueScopeNames scopeNames =
+  [ GenericValidationError $
+      "The MCP scope '" ++ duplicate ++ "' is declared more than once in app.mcp.scopes."
+  | duplicate <- findDuplicateElems scopeNames
+  ]
+
+validateScopeLabels :: [Mcp.McpScope] -> [ValidationError]
+validateScopeLabels scopes =
+  [ GenericValidationError $
+      "The MCP scope '" ++ Mcp.name scope ++ "' needs a label: it's what the consent screen shows."
+  | scope <- scopes,
+    isBlank (Mcp.label scope)
+  ]
+
+validateScopeImplies :: [Mcp.McpScope] -> [String] -> [ValidationError]
+validateScopeImplies scopes scopeNames =
+  [ GenericValidationError $
+      "The MCP scope '" ++ Mcp.name scope ++ "' implies '" ++ implied ++ "', which isn't declared in app.mcp.scopes."
+  | scope <- scopes,
+    implied <- fromMaybe [] (Mcp.implies scope),
+    implied `notElem` scopeNames
+  ]
+
+validateNoScopeCycles :: [Mcp.McpScope] -> [String] -> [ValidationError]
+validateNoScopeCycles scopes scopeNames =
+  [ GenericValidationError $
+      "The MCP scope '" ++ name ++ "' implies itself through `implies`. Scopes can't imply each other in a cycle."
+  | name <- scopeNames,
+    name `Set.member` reachableScopes name
+  ]
+  where
+    directlyImplied name = concat [fromMaybe [] (Mcp.implies scope) | scope <- scopes, Mcp.name scope == name]
+    reachableScopes name = visit Set.empty (directlyImplied name)
+      where
+        visit seen [] = seen
+        visit seen (next : rest)
+          | next `Set.member` seen = visit seen rest
+          | otherwise = visit (Set.insert next seen) (directlyImplied next ++ rest)
+
+validateInitialScopes :: Mcp -> [ValidationError]
+validateInitialScopes mcp = case Mcp.initialScopes mcp of
+  Nothing -> []
+  Just [] ->
+    [ GenericValidationError
+        "app.mcp.initialScopes can't be empty: agents need at least one scope to connect. Leave it out to request every scope."
+    ]
+  Just initial ->
+    [ GenericValidationError $
+        "app.mcp.initialScopes has '" ++ name ++ "', which isn't declared in app.mcp.scopes."
+    | name <- initial,
+      name `notElem` declaredScopeNames
+    ]
+  where
+    declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
+
 validateToolNames :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNames mcp tools =
   concat
@@ -142,11 +229,12 @@ validateWhoamiToolNameCollision mcp toolNames =
     "whoami" `elem` toolNames
   ]
 
-validateTool :: AS.Operation.Operation -> McpTool -> [ValidationError]
-validateTool operation tool =
+validateTool :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
+validateTool mcp operation tool =
   concat
     [ validateToolAuth operation,
-      validateToolDescription operation tool
+      validateToolDescription operation tool,
+      validateToolScope mcp operation tool
     ]
 
 validateToolAuth :: AS.Operation.Operation -> [ValidationError]
@@ -165,6 +253,21 @@ validateToolDescription operation tool =
   ]
   where
     toolName = AS.Operation.getMcpToolName operation tool
+
+validateToolScope :: Mcp -> AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolScope mcp operation tool =
+  [ GenericValidationError $
+      "The MCP tool '"
+        ++ toolName
+        ++ "' needs the scope '"
+        ++ scopeName
+        ++ "', which isn't declared in app.mcp.scopes."
+  | Just scopeName <- [McpTool.scope tool],
+    scopeName `notElem` declaredScopeNames
+  ]
+  where
+    toolName = AS.Operation.getMcpToolName operation tool
+    declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
 
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =

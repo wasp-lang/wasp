@@ -58,13 +58,20 @@ async function handleMcpPost(
   }
 
   const nodeHandler = toNodeHandler((request) =>
-    mcpEndpoint.fetch(request, { authInfo: createAuthInfo(principal) }),
+    mcpEndpoint.fetch(request, {
+      authInfo: createAuthInfo(runtime, principal),
+    }),
   );
   await nodeHandler(req, res);
 }
 
+// Per OAuth RFC 6750, omit the scope parameter when the app declares no initial scopes.
 function createWwwAuthenticateHeader(runtime: McpRuntimeBase): string {
-  return `Bearer resource_metadata="${runtime.urls.protectedResourceMetadata}"`;
+  const scopeParam =
+    runtime.initialScopes.length > 0
+      ? `, scope="${runtime.initialScopes.join(" ")}"`
+      : "";
+  return `Bearer resource_metadata="${runtime.urls.protectedResourceMetadata}"${scopeParam}`;
 }
 
 function createJsonRpcErrorBody(message: string) {

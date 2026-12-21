@@ -13,6 +13,7 @@ import Wasp.AppSpec.Action qualified as Action
 import Wasp.AppSpec.App.Db qualified as Db
 import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender qualified as EmailSender
+import Wasp.AppSpec.App.Mcp qualified as Mcp
 import Wasp.AppSpec.Core.Ref qualified as Ref
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose qualified as Expose
@@ -249,6 +250,8 @@ spec_AppSpecFromJSON = do
               "name": "list_foos",
               "description": "Lists foos.",
               "input": ${extNamedImportJson},
+              "scope": "foos:read",
+              "insufficientScope": "hide",
               "idempotent": true
             }
           }
@@ -269,6 +272,8 @@ spec_AppSpecFromJSON = do
                             McpTool.McpTool
                               { McpTool.name = Just "list_foos",
                                 McpTool.title = Nothing,
+                                McpTool.scope = Just "foos:read",
+                                McpTool.insufficientScope = Just Mcp.Hide,
                                 McpTool.description = "Lists foos.",
                                 McpTool.input = fromJust $ decodeJson extNamedImportJson,
                                 McpTool.output = Nothing,

@@ -9,6 +9,17 @@ export function createMemoryStore(): McpStore & {
     async getConnection(id) {
       return connectionMap.get(id) ?? null;
     },
+    async findActiveConnection(userId, clientId) {
+      const newest = [...connectionMap.values()]
+        .filter(
+          (connection) =>
+            connection.userId === userId &&
+            connection.clientId === clientId &&
+            !connection.revokedAt,
+        )
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+      return newest ?? null;
+    },
     async createConnection(record) {
       if (connectionMap.has(record.id)) {
         return { status: "already_exists" };

@@ -1,3 +1,12 @@
+export {
+  expandScopes,
+  normalizeScopes,
+  toggleScope,
+  type ScopeDefinition,
+  type ScopeDefinitions,
+  type ScopeOption,
+} from "./scopes";
+
 export type {
   McpAppCall,
   McpAppEndpoint,

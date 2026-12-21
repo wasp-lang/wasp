@@ -90,6 +90,82 @@ export interface App {
 }
 
 /**
+ * @experimental
+ */
+interface McpBase {
+  /**
+   * Given to agents when they connect. Describe what the app is, how its tools
+   * fit together, and which tool to start with.
+   */
+  instructions: string;
+  /**
+   * Name of the route where the app renders `<McpConsentForm />` (from
+   * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
+   * page must have `authRequired: true`.
+   */
+  consentRoute: string;
+  /**
+   * Adds the built-in `whoami` tool, which tells agents whose account they are
+   * acting for.
+   *
+   * @default true
+   */
+  whoamiTool?: boolean;
+}
+
+/**
+ * Scope configuration on {@link Mcp}. `initialScopes` and `insufficientScope`
+ * can only be set when `scopes` is declared.
+ *
+ * @experimental
+ */
+export type McpScopesConfig =
+  | {
+      scopes?: undefined;
+      initialScopes?: never;
+      insufficientScope?: never;
+    }
+  | {
+      /**
+       * Permissions users can grant an agent, one checkbox each on the consent
+       * screen. A tool that names one with {@link McpTool.scope} can only be called
+       * by agents that were granted it. Tools without a scope are available to
+       * every connection.
+       *
+       * Scopes only apply to MCP agents: your web app's calls keep the user's full
+       * access.
+       *
+       * @example
+       * ```ts
+       * scopes: {
+       *   "tasks:read": { label: "View your tasks" },
+       *   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+       * }
+       * ```
+       */
+      scopes: Record<string, McpScope>;
+      /**
+       * The scopes agents request when they first connect. Start with read scopes,
+       * and with `insufficientScope: "stepUp"` agents ask for more when they first
+       * need it.
+       *
+       * @default all declared scopes
+       */
+      initialScopes?: string[];
+      /**
+       * What agents see of tools whose scope they were not granted.
+       * - `"stepUp"`: the tool is listed, and calling it sends the user back to
+       *   the consent screen to allow its scope (MCP step-up authorization).
+       * - `"hide"`: the tool is not listed for that agent at all.
+       *
+       * A tool can override it with `scope: { name, insufficientScope }`.
+       *
+       * @default "stepUp"
+       */
+      insufficientScope?: McpInsufficientScope;
+    };
+
+/**
  * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
  * server agents use to connect to a user's account.
  *
@@ -114,25 +190,32 @@ export interface App {
  * })
  * ```
  */
-export interface Mcp {
+export type Mcp = McpBase & McpScopesConfig;
+
+/**
+ * What agents see of a tool whose scope they were not granted. See
+ * {@link Mcp.insufficientScope}.
+ *
+ * @experimental
+ */
+export type McpInsufficientScope = "stepUp" | "hide";
+
+/**
+ * A permission users can grant an MCP agent. The key it is declared under is
+ * its name, such as `tasks:read` (no spaces, quotes, or backslashes).
+ *
+ * @experimental
+ */
+export interface McpScope {
+  /** Label shown on the consent screen, e.g. "View your tasks". */
+  label: string;
+  /** Optional extra detail shown on the consent screen. */
+  description?: string;
   /**
-   * Given to agents when they connect. Describe what the app is, how its tools
-   * fit together, and which tool to start with.
+   * Scopes granted along with this one, e.g. a write scope implies its read
+   * scope.
    */
-  instructions: string;
-  /**
-   * Name of the route where the app renders `<McpConsentForm />` (from
-   * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
-   * page must have `authRequired: true`.
-   */
-  consentRoute: string;
-  /**
-   * Adds the built-in `whoami` tool, which tells agents whose account they are
-   * acting for.
-   *
-   * @default true
-   */
-  whoamiTool?: boolean;
+  implies?: readonly string[];
 }
 
 /**
@@ -171,6 +254,13 @@ export interface McpTool {
   name?: string;
   /** A human-readable name agents may display. */
   title?: string;
+  /**
+   * The scope (declared in `app.mcp.scopes`) an agent needs to call this tool.
+   * Pass a string for the default `app.mcp.insufficientScope` behavior, or
+   * `{ name, insufficientScope }` to override it for this tool. Omit it for
+   * tools every connection can call.
+   */
+  scope?: string | { name: string; insufficientScope?: McpInsufficientScope };
   /**
    * Written for agents: what the tool does, what it returns, and which tool to
    * use next.

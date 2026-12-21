@@ -8,40 +8,48 @@ import {
   withTestApp,
   type TestApp,
 } from "./helpers";
-import type { createMemoryStore } from "./memoryStore";
+import { createMemoryStore } from "./memoryStore";
 
 describe("discovery", () => {
   it("answers an unauthenticated MCP request with 401 pointing at the metadata", async () => {
-    await withTestApp(async (app) => {
-      const response = await app.rawCall(null, "list_notes");
-      expect(response.status).toBe(401);
-      expect(response.headers.get("WWW-Authenticate")).toBe(
-        `Bearer resource_metadata="${app.serverUrl}/.well-known/oauth-protected-resource/mcp"`,
-      );
-    });
+    await withTestApp(
+      async (app) => {
+        const response = await app.rawCall(null, "list_notes");
+        expect(response.status).toBe(401);
+        expect(response.headers.get("WWW-Authenticate")).toBe(
+          `Bearer resource_metadata="${app.serverUrl}/.well-known/oauth-protected-resource/mcp", scope="notes:read"`,
+        );
+      },
+      { initialScopes: ["notes:read"] },
+    );
   });
 
   it("serves protected-resource and authorization-server metadata", async () => {
-    await withTestApp(async (app) => {
-      const resource = await (
-        await app.send("/.well-known/oauth-protected-resource/mcp")
-      ).json();
-      expect(resource).toMatchObject({
-        resource: `${app.serverUrl}/mcp`,
-        authorization_servers: [app.serverUrl],
-      });
+    await withTestApp(
+      async (app) => {
+        const resource = await (
+          await app.send("/.well-known/oauth-protected-resource/mcp")
+        ).json();
+        expect(resource).toMatchObject({
+          resource: `${app.serverUrl}/mcp`,
+          authorization_servers: [app.serverUrl],
+          scopes_supported: ["notes:read"],
+        });
 
-      const serverMetadata = await (
-        await app.send("/.well-known/oauth-authorization-server")
-      ).json();
-      expect(serverMetadata).toMatchObject({
-        issuer: app.serverUrl,
-        authorization_endpoint: `${FRONTEND_URL}/mcp/connect`,
-        token_endpoint: `${app.serverUrl}/mcp/oauth/token`,
-        code_challenge_methods_supported: ["S256"],
-        client_id_metadata_document_supported: true,
-      });
-    });
+        const serverMetadata = await (
+          await app.send("/.well-known/oauth-authorization-server")
+        ).json();
+        expect(serverMetadata).toMatchObject({
+          issuer: app.serverUrl,
+          authorization_endpoint: `${FRONTEND_URL}/mcp/connect`,
+          token_endpoint: `${app.serverUrl}/mcp/oauth/token`,
+          code_challenge_methods_supported: ["S256"],
+          client_id_metadata_document_supported: true,
+          scopes_supported: ["notes:read", "notes:write"],
+        });
+      },
+      { initialScopes: ["notes:read"] },
+    );
   });
 
   it("answers CORS preflights and leaves other paths to the app", async () => {
@@ -65,9 +73,10 @@ describe("consent", () => {
     code_challenge: "a".repeat(43),
     code_challenge_method: "S256",
     state: "xyz",
+    scope: "notes:read",
   };
 
-  it("describes the request with the client's verified domain", async () => {
+  it("describes the request with the client's verified domain and every scope", async () => {
     await withTestApp(async (app) => {
       const result = await app.callAs("u1")("authorize/describe", {
         query: toQueryString(baseParams),
@@ -76,7 +85,13 @@ describe("consent", () => {
         ok: true,
         clientName: "Test Client",
         clientHost: "client.example",
+        requestedScopes: ["notes:read"],
+        existingConnection: null,
       });
+      expect(result.ok && result.scopes.map((option) => option.scope)).toEqual([
+        "notes:read",
+        "notes:write",
+      ]);
     });
   });
 
@@ -96,11 +111,11 @@ describe("consent", () => {
   it("redirects other problems back to the client", async () => {
     await withTestApp(async (app) => {
       const result = await app.callAs("u1")("authorize/describe", {
-        query: toQueryString({ ...baseParams, response_type: "token" }),
+        query: toQueryString({ ...baseParams, scope: "notes:delete" }),
       });
       expect(result).toMatchObject({
         ok: false,
-        error: "unsupported_response_type",
+        error: "invalid_scope",
       });
       expect(
         !result.ok && new URL(result.redirectTo).searchParams.get("state"),
@@ -134,13 +149,14 @@ describe("consent", () => {
 });
 
 describe("tokens", () => {
-  it("issues tokens for an approved request", async () => {
+  it("issues tokens for an approved request, with implied scopes", async () => {
     await withTestApp(async (app) => {
-      const tokens = await app.authorize("u1");
+      const tokens = await app.authorize("u1", { scopes: ["notes:write"] });
       expect(tokens.access_token).toMatch(/^mcp_at_/);
       expect(tokens.refresh_token).toMatch(/^mcp_rt_/);
+      expect(tokens.scope).toBe("notes:read notes:write");
       expect(getActiveConnections(app.store)).toMatchObject([
-        { clientName: "Test Client" },
+        { clientName: "Test Client", scopes: ["notes:read", "notes:write"] },
       ]);
     });
   });
@@ -278,7 +294,9 @@ describe("tokens", () => {
         "createdAt",
         "id",
         "refreshGeneration",
+        "requestedScopes",
         "revokedAt",
+        "scopes",
         "userId",
       ]);
       expect(connections[0]).toMatchObject({
@@ -369,6 +387,41 @@ describe("tokens", () => {
         },
       );
     }
+  });
+
+  it("gives connections made before any scopes were declared no scopes", async () => {
+    const store = createMemoryStore();
+    let accessToken = "";
+    let sharedServerUrl = "";
+    await withTestApp(
+      async (before) => {
+        sharedServerUrl = before.serverUrl;
+        const result = await before.authorize("u1", { scopes: [] });
+        accessToken = result.access_token;
+        expect([...store.records.connections.values()]).toMatchObject([
+          { scopes: [], requestedScopes: [] },
+        ]);
+      },
+      { store, scopes: {}, tools: [] },
+    );
+    await withTestApp(
+      async (after) => {
+        const connection = await after.connect(accessToken);
+        expect((await connection.toolNames()).sort()).toEqual([
+          "explode",
+          "whoami",
+        ]);
+      },
+      {
+        store,
+        insufficientScope: "hide",
+        urls: {
+          serverUrl: sharedServerUrl,
+          frontendUrl: FRONTEND_URL,
+          consentPath: "/mcp/connect",
+        },
+      },
+    );
   });
 });
 

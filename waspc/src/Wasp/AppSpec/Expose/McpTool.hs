@@ -12,12 +12,15 @@ import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
+import Wasp.AppSpec.App.Mcp (McpInsufficientScope)
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.Util (camelToSnakeCase)
 
 data McpTool = McpTool
   { name :: Maybe String,
     title :: Maybe String,
+    scope :: Maybe String,
+    insufficientScope :: Maybe McpInsufficientScope,
     description :: String,
     input :: ExtImport,
     output :: Maybe ExtImport,

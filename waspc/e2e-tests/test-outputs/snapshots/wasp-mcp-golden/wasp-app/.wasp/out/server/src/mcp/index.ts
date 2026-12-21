@@ -17,10 +17,22 @@ import { taskOut as _waspMcpOutput_createTask } from "../../../../../src/tasks/s
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+const mcpScopes = {
+  "tasks:read": {
+    label: "View your tasks",
+  },
+  "tasks:write": {
+    label: "Add and change your tasks",
+    description: "Including marking them done.",
+    implies: ["tasks:read"],
+  },
+}
+
 const tools = [
   defineTool({
     name: "list_tasks",
     title: "List tasks",
+    scope: "tasks:read",
     description: "Lists the user's tasks, newest first. Pass `done` to filter by status.",
     input: _waspMcpInput_getTasks,
     output: _waspMcpOutput_getTasks,
@@ -42,6 +54,7 @@ const tools = [
   }),
   defineTool({
     name: "delete_task",
+    scope: "tasks:write",
     description: "Deletes one of the user's tasks for good.",
     input: _waspMcpInput_deleteTask,
     readOnly: false,
@@ -52,6 +65,7 @@ const tools = [
   }),
   defineTool({
     name: "create_task",
+    scope: "tasks:write",
     description: "Adds a task to the user's list and returns it.",
     input: _waspMcpInput_createTask,
     output: _waspMcpOutput_createTask,
@@ -67,6 +81,8 @@ export const mcp = createWaspMcp<AuthUser>({
   name: "waspApp",
   title: "wasp-app",
   instructions: "Tasks keeps the user's to-do list. Start with list_tasks; use create_task to add one.",
+  scopes: mcpScopes,
+  initialScopes: ["tasks:read"],
   whoamiTool: true,
   tools,
   urls: {

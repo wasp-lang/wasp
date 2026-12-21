@@ -8,6 +8,7 @@ import {
   type CustomizationOptions,
 } from "@wasp/lib-client";
 import * as React from "react";
+import { toggleScope, type ScopeOption } from "../../scopes";
 import styles from "../McpComponents.module.css";
 
 export type McpCustomizationOptions = Pick<
@@ -68,6 +69,68 @@ export function ClientPanel({
       <strong>{name}</strong>
       <span className={styles.muted}>{host}</span>
     </div>
+  );
+}
+
+export function ScopeChecklist({
+  scopes,
+  selected,
+  onChange,
+  disabled,
+  legend,
+}: {
+  scopes: ScopeOption[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  disabled?: boolean;
+  legend: string;
+}) {
+  const definitions = React.useMemo(
+    () =>
+      Object.fromEntries(
+        scopes.map((option) => [
+          option.scope,
+          { label: option.label, implies: option.implies },
+        ]),
+      ),
+    [scopes],
+  );
+
+  return (
+    <fieldset
+      className={clsx("wasp-mcp-scopes", styles.checkboxList)}
+      disabled={disabled}
+    >
+      <legend className={styles.legend}>{legend}</legend>
+      {scopes.map((option) => (
+        <label
+          key={option.scope}
+          className={clsx("wasp-mcp-scope", styles.checkboxOption)}
+        >
+          <input
+            type="checkbox"
+            className={styles.checkbox}
+            checked={selected.includes(option.scope)}
+            onChange={(event) =>
+              onChange(
+                toggleScope(
+                  definitions,
+                  selected,
+                  option.scope,
+                  event.target.checked,
+                ),
+              )
+            }
+          />
+          <span>
+            {option.label}
+            {option.description && (
+              <span className={styles.hint}>{option.description}</span>
+            )}
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

@@ -7,6 +7,7 @@ where
 
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromMaybe)
 import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
 import Wasp.AppSpec (AppSpec)
@@ -56,6 +57,9 @@ genMcpIndex spec mcp =
     tmplData =
       object
         [ "tools" .= map toolData (AS.getMcpTools spec),
+          "scopes" .= map scopeData (AS.Mcp.getScopes mcp),
+          "initialScopesJson" .= (Aeson.Text.encodeToLazyText <$> AS.Mcp.initialScopes mcp),
+          "insufficientScopeJson" .= (Aeson.Text.encodeToLazyText <$> AS.Mcp.insufficientScope mcp),
           "appName" .= makeJsStringLiteral (AS.App.name app),
           "appTitle" .= makeJsStringLiteral (AS.App.title app),
           "instructions" .= makeJsStringLiteral (AS.Mcp.instructions mcp),
@@ -66,12 +70,23 @@ genMcpIndex spec mcp =
 
     consentRoute = AS.resolveRef spec (AS.Mcp.consentRoute mcp)
 
+scopeData :: AS.Mcp.McpScope -> Aeson.Value
+scopeData scope =
+  object
+    [ "name" .= makeJsStringLiteral (AS.Mcp.name scope),
+      "label" .= makeJsStringLiteral (AS.Mcp.label scope),
+      "description" .= (makeJsStringLiteral <$> AS.Mcp.description scope),
+      "impliesJson" .= (Aeson.Text.encodeToLazyText <$> AS.Mcp.implies scope)
+    ]
+
 toolData :: (AS.Operation.Operation, AS.McpTool.McpTool) -> Aeson.Value
 toolData (operation, tool) =
   object
     [ "operation" .= operationImport,
       "name" .= makeJsStringLiteral (AS.Operation.getMcpToolName operation tool),
       "title" .= (makeJsStringLiteral <$> AS.McpTool.title tool),
+      "scope" .= (makeJsStringLiteral <$> AS.McpTool.scope tool),
+      "insufficientScopeJson" .= (Aeson.Text.encodeToLazyText <$> AS.McpTool.insufficientScope tool),
       "description" .= makeJsStringLiteral (AS.McpTool.description tool),
       "input" .= schemaImport "Input" (Just $ AS.McpTool.input tool),
       "output" .= schemaImport "Output" (AS.McpTool.output tool),

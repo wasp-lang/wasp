@@ -1,6 +1,12 @@
 import { stripTrailingSlash } from "@wasp/lib-sdk-core";
 import { z } from "zod";
-import type { AnyMcpTool, McpServerConfig, McpServerTestHooks } from "./config";
+import { expandScopes, type ScopeDefinitions } from "../scopes";
+import type {
+  AnyMcpTool,
+  InsufficientScopeBehavior,
+  McpServerConfig,
+  McpServerTestHooks,
+} from "./config";
 import type { ClientMetadata } from "./oauth/cimd";
 import { OAUTH_PATHS } from "./oauth/routes";
 import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
@@ -11,6 +17,9 @@ import { createTtlCache, type TtlCache } from "./ttlCache";
 export type McpRuntimeBase = {
   appLabel: string;
   allowLoopbackClients: boolean;
+  scopes: ScopeDefinitions;
+  initialScopes: string[];
+  insufficientScope: InsufficientScopeBehavior;
   connections: ConnectionStore;
   cipher: TokenCipher;
   clientMetadataCache: TtlCache<string, ClientMetadata>;
@@ -57,6 +66,12 @@ export function createMcpRuntime<User>(
   return {
     appLabel: config.title ?? config.name,
     allowLoopbackClients: config.allowLoopbackClients ?? false,
+    scopes: config.scopes,
+    initialScopes: expandScopes(
+      config.scopes,
+      config.initialScopes ?? Object.keys(config.scopes),
+    ),
+    insufficientScope: config.insufficientScope ?? "stepUp",
     config,
     connections: config.store.connections,
     cipher: createTokenCipher(config.secret),

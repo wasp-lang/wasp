@@ -29,11 +29,15 @@ export async function getPrincipalFromBearerToken(
   return createPrincipalFromConnection(connection);
 }
 
-export function createAuthInfo(principal: McpPrincipal): AuthInfo {
+export function createAuthInfo(
+  runtime: McpRuntimeBase,
+  principal: McpPrincipal,
+): AuthInfo {
   return {
     token: "",
     clientId: principal.clientId,
-    scopes: [],
+    scopes: principal.scopes,
+    resourceMetadataUrl: runtime.urls.protectedResourceMetadata,
     extra: { principal },
   };
 }
@@ -58,6 +62,7 @@ function createPrincipalFromConnection(
     connectionId: connection.id,
     clientId: connection.clientId,
     clientName: connection.clientName,
+    scopes: connection.scopes,
   };
 }
 

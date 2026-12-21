@@ -4,6 +4,10 @@ export type McpStore = {
 
 export interface ConnectionStore {
   getConnection(id: string): Promise<ConnectionRecord | null>;
+  findActiveConnection(
+    userId: string,
+    clientId: string,
+  ): Promise<ConnectionRecord | null>;
   createConnection(
     record: NewConnectionRecord,
   ): Promise<CreateConnectionResult>;
@@ -19,6 +23,8 @@ export type ConnectionRecord = {
   userId: string;
   clientId: string;
   clientName: string;
+  scopes: string[];
+  requestedScopes: string[];
   refreshGeneration: number;
   createdAt: Date;
   revokedAt: Date | null;

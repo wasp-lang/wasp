@@ -15,6 +15,20 @@ import { createMcpStore } from './store.js'
 
 const defineTool = defineMcpToolFor<AuthUser>()
 
+const mcpScopes = {
+  {=# scopes =}
+  {=& name =}: {
+    label: {=& label =},
+    {=# description =}
+    description: {=& description =},
+    {=/ description =}
+    {=# impliesJson =}
+    implies: {=& impliesJson =},
+    {=/ impliesJson =}
+  },
+  {=/ scopes =}
+}
+
 const tools = [
   {=# tools =}
   defineTool({
@@ -22,6 +36,12 @@ const tools = [
     {=# title =}
     title: {=& title =},
     {=/ title =}
+    {=# scope =}
+    scope: {=& scope =},
+    {=/ scope =}
+    {=# insufficientScopeJson =}
+    insufficientScope: {=& insufficientScopeJson =},
+    {=/ insufficientScopeJson =}
     description: {=& description =},
     input: {= input.importIdentifier =},
     {=# output.isDefined =}
@@ -40,6 +60,13 @@ export const mcp = createWaspMcp<AuthUser>({
   name: {=& appName =},
   title: {=& appTitle =},
   instructions: {=& instructions =},
+  scopes: mcpScopes,
+  {=# initialScopesJson =}
+  initialScopes: {=& initialScopesJson =},
+  {=/ initialScopesJson =}
+  {=# insufficientScopeJson =}
+  insufficientScope: {=& insufficientScopeJson =},
+  {=/ insufficientScopeJson =}
   whoamiTool: {=# whoamiTool =}true{=/ whoamiTool =}{=^ whoamiTool =}false{=/ whoamiTool =},
   tools,
   urls: {

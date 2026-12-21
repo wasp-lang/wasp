@@ -9,6 +9,13 @@ export function createMcpStore(): McpStore {
         const row = await prisma.mcpConnection.findUnique({ where: { id } })
         return row ? mapConnectionRecord(row) : null
       },
+      async findActiveConnection(userId, clientId) {
+        const row = await prisma.mcpConnection.findFirst({
+          where: { authId: userId, clientId, revokedAt: null },
+          orderBy: { createdAt: 'desc' },
+        })
+        return row ? mapConnectionRecord(row) : null
+      },
       async createConnection(record) {
         try {
           const row = await prisma.mcpConnection.create({
@@ -17,6 +24,8 @@ export function createMcpStore(): McpStore {
               authId: record.userId,
               clientId: record.clientId,
               clientName: record.clientName,
+              scopes: serializeScopeList(record.scopes),
+              requestedScopes: serializeScopeList(record.requestedScopes),
               createdAt: record.createdAt,
             },
           })
@@ -54,10 +63,20 @@ function mapConnectionRecord(row: McpConnection): ConnectionRecord {
     userId: row.authId,
     clientId: row.clientId,
     clientName: row.clientName,
+    scopes: parseScopeList(row.scopes),
+    requestedScopes: parseScopeList(row.requestedScopes),
     refreshGeneration: row.refreshGeneration,
     createdAt: row.createdAt,
     revokedAt: row.revokedAt,
   }
+}
+
+function parseScopeList(serialized: string): string[] {
+  return JSON.parse(serialized)
+}
+
+function serializeScopeList(scopes: string[]): string {
+  return JSON.stringify(scopes)
 }
 
 function isPrismaUniqueConstraintError(error: unknown): boolean {

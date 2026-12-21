@@ -30,6 +30,7 @@ injectMcp entities = do
         [Psl.Model.List]
         []
 
+-- NOTE: `scopes` and `requestedScopes` are stored as JSON arrays because SQLite lacks Prisma scalar lists.
 connectionPslBody :: String
 connectionPslBody =
   T.unpack
@@ -39,6 +40,8 @@ connectionPslBody =
       auth                ${authEntityNameText} @relation(fields: [authId], references: [id], onDelete: Cascade)
       clientId            String
       clientName          String
+      scopes              String    @default("[]")
+      requestedScopes     String    @default("[]")
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
       revokedAt           DateTime?

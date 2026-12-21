@@ -88,13 +88,16 @@ describe("tools", () => {
     const operationSpy = vi.fn(async () => ({ ok: true }));
     await withTestApp(
       async (app) => {
-        const { callTool } = await app.connectAs("u1");
+        const { callTool } = await app.connectAs("u1", {
+          scopes: ["notes:write"],
+        });
         await callTool("inspect", { n: 1 });
         expect(operationSpy).toHaveBeenCalledWith(
           { n: 1 },
           {
             user: { id: "u1", username: "alice" },
             mcp: {
+              scopes: ["notes:read", "notes:write"],
               connection: {
                 id: expect.any(String),
                 clientId: CLIENT_ID,
@@ -183,13 +186,13 @@ describe("tools", () => {
       },
       {
         tools: [
-          defineMcpTool({
+          {
             name: "wrong",
             description: "Returns the wrong shape.",
             input: z.object({}),
             output: z.object({ id: z.string() }),
-            operation: async () => ({ id: 1 }) as unknown as { id: string },
-          }),
+            operation: async () => ({ id: 1 }),
+          },
         ],
       },
     );
@@ -224,11 +227,14 @@ describe("tools", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("whoami reports the user", async () => {
+  it("whoami reports the user and scopes", async () => {
     await withTestApp(async (app) => {
-      const { callTool } = await app.connectAs("u1");
+      const { callTool } = await app.connectAs("u1", {
+        scopes: ["notes:read"],
+      });
       expect((await callTool("whoami")).structuredContent).toEqual({
         user: { id: "u1", username: "alice" },
+        scopes: ["notes:read"],
         client: {
           id: CLIENT_ID,
           name: "Test Client",
@@ -306,6 +312,70 @@ describe("tools", () => {
             input: z.object({}),
             output: z.object({ id: z.string() }),
             operation: waspOperation,
+          }),
+        ],
+      },
+    );
+  });
+});
+
+describe("insufficient scope", () => {
+  it("step-up (default): lists the tool, and answers a call with 403 insufficient_scope", async () => {
+    await withTestApp(async (app) => {
+      const { toolNames, accessToken } = await app.connectAs("u1", {
+        scopes: ["notes:read"],
+      });
+      expect(await toolNames()).toContain("create_note");
+
+      const response = await app.rawCall(accessToken, "create_note", {
+        text: "hi",
+      });
+      expect(response.status).toBe(403);
+      const challenge = response.headers.get("WWW-Authenticate")!;
+      expect(challenge).toContain('error="insufficient_scope"');
+      expect(challenge).toContain('scope="notes:read notes:write"');
+      expect(challenge).toContain(
+        `resource_metadata="${app.serverUrl}/.well-known/oauth-protected-resource/mcp"`,
+      );
+      expect(app.notes).toEqual([]);
+    });
+  });
+
+  it("hide: leaves the tool out of the list, and a call can't run it", async () => {
+    await withTestApp(
+      async (app) => {
+        const { toolNames, callTool } = await app.connectAs("u1", {
+          scopes: ["notes:read"],
+        });
+        expect(await toolNames()).toEqual(["explode", "list_notes", "whoami"]);
+        const result = await callTool("create_note", { text: "hi" }).catch(
+          (e: Error) => ({ isError: true, error: e.message }),
+        );
+        expect(result.isError).toBe(true);
+        expect(app.notes).toEqual([]);
+      },
+      { insufficientScope: "hide" },
+    );
+  });
+
+  it("a tool can override the server's choice", async () => {
+    await withTestApp(
+      async (app) => {
+        const { toolNames } = await app.connectAs("u1", {
+          scopes: ["notes:read"],
+        });
+        expect(await toolNames()).toEqual(["create_note", "whoami"]);
+      },
+      {
+        insufficientScope: "hide",
+        tools: [
+          defineMcpTool({
+            name: "create_note",
+            description: "Creates a note.",
+            input: z.object({ text: z.string() }),
+            scope: "notes:write",
+            insufficientScope: "stepUp",
+            operation: async () => ({}),
           }),
         ],
       },

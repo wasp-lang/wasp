@@ -31,6 +31,10 @@ export const REDIRECT_URI = "http://127.0.0.1:9999/callback";
 
 type TestUser = { id: string; username: string };
 type TestNote = { id: string; userId: string; text: string };
+type AuthorizeOptions = {
+  scopes?: string[];
+  requested?: string[];
+};
 type ConnectOptions = { era?: "modern" | "legacy" };
 
 async function createTestApp(
@@ -45,12 +49,20 @@ async function createTestApp(
   const notes: TestNote[] = [];
   const defaultTools = createDefaultTools(notes);
 
-  const { expressApp, server, serverUrl } = await startExpressServer();
+  const { expressApp, server, listenUrl } = await startExpressServer();
+  const serverUrl = overrides.urls?.serverUrl ?? listenUrl;
 
   const config: McpServerConfig<TestUser> = {
     name: "notes",
     title: "Notes",
     instructions: "Notes keeps short notes. Use list_notes first.",
+    scopes: {
+      "notes:read": { label: "View your notes" },
+      "notes:write": {
+        label: "Create and delete notes",
+        implies: ["notes:read"],
+      },
+    },
     tools: defaultTools,
     urls: createTestUrls(serverUrl),
     store,
@@ -75,7 +87,7 @@ async function createTestApp(
   const openClients: { close: () => Promise<void> }[] = [];
 
   const send = (path: string, init?: RequestInit) =>
-    fetch(`${serverUrl}${path}`, init);
+    fetch(`${listenUrl}${path}`, init);
 
   const callAs = (userId: string): McpAppCall =>
     (async (endpoint, body) => {
@@ -97,7 +109,7 @@ async function createTestApp(
       return data;
     }) as McpAppCall;
 
-  async function approve(userId: string) {
+  async function approve(userId: string, options: AuthorizeOptions = {}) {
     const verifier = randomBytes(32).toString("base64url");
     const params = {
       response_type: "code",
@@ -106,17 +118,19 @@ async function createTestApp(
       code_challenge: createPkceChallenge(verifier),
       code_challenge_method: "S256",
       state: "xyz",
+      scope: (options.requested ?? options.scopes ?? ["notes:write"]).join(" "),
       resource: `${serverUrl}/mcp`,
     };
     const { redirectTo } = await callAs(userId)("authorize/approve", {
       query: toQueryString(params),
+      scopes: options.scopes ?? ["notes:write"],
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     return { code, verifier, redirectTo };
   }
 
-  async function authorize(userId: string) {
-    const { code, verifier, redirectTo } = await approve(userId);
+  async function authorize(userId: string, options: AuthorizeOptions = {}) {
+    const { code, verifier, redirectTo } = await approve(userId, options);
     const response = await send(
       "/mcp/oauth/token",
       createTokenRequest({
@@ -130,13 +144,14 @@ async function createTestApp(
     const tokens = (await response.json()) as {
       access_token: string;
       refresh_token: string;
+      scope: string;
     };
     return { ...tokens, code, verifier, redirectTo };
   }
 
   async function connect(accessToken: string, options: ConnectOptions = {}) {
     const transport = new StreamableHTTPClientTransport(
-      new URL(`${serverUrl}/mcp`),
+      new URL(`${listenUrl}/mcp`),
       {
         requestInit: {
           headers: { Authorization: `Bearer ${accessToken}` },
@@ -165,8 +180,11 @@ async function createTestApp(
     return handle;
   }
 
-  async function connectAs(userId: string, options: ConnectOptions = {}) {
-    const { access_token } = await authorize(userId);
+  async function connectAs(
+    userId: string,
+    options: ConnectOptions & AuthorizeOptions = {},
+  ) {
+    const { access_token } = await authorize(userId, options);
     const connection = await connect(access_token, options);
     return { ...connection, accessToken: access_token };
   }
@@ -286,6 +304,7 @@ function createDefaultTools(notes: TestNote[]) {
       output: z.object({
         notes: z.array(z.object({ id: z.string(), text: z.string() })),
       }),
+      scope: "notes:read",
       readOnly: true,
       operation: async (_args, context: { user: TestUser }) => ({
         notes: notes
@@ -299,6 +318,7 @@ function createDefaultTools(notes: TestNote[]) {
       description: "Creates a note.",
       input: z.object({ text: z.string().min(1).max(200) }),
       output: z.object({ id: z.string(), text: z.string() }),
+      scope: "notes:write",
       operation: async (
         { text }: { text: string },
         context: { user: TestUser },
@@ -322,6 +342,7 @@ function createDefaultTools(notes: TestNote[]) {
       description: "Deletes a note.",
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
+      scope: "notes:write",
       operation: async (
         { id }: { id: string },
         context: { user: TestUser },
@@ -363,8 +384,8 @@ async function startExpressServer() {
       resolve(httpServer),
     );
   });
-  const serverUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  return { expressApp, server, serverUrl };
+  const listenUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  return { expressApp, server, listenUrl };
 }
 
 async function createMcpOrCloseServer(

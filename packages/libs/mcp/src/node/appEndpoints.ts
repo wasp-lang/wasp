@@ -20,10 +20,14 @@ export type CreateAppRouterOptions = {
   getUserId: (req: ExpressRequest) => Promise<string> | string;
 };
 
+type EndpointBody<E extends McpAppEndpoint> = z.output<
+  (typeof appEndpointSchemas)[E]
+>;
+
 type EndpointHandlers = {
   [E in McpAppEndpoint]: (
     userId: UserId,
-    body: z.output<(typeof appEndpointSchemas)[E]>,
+    body: EndpointBody<E>,
   ) => Promise<McpAppEndpoints[E]["result"]>;
 };
 
@@ -34,11 +38,16 @@ export function createAppRouter(
   const router = express.Router();
 
   const handlers: EndpointHandlers = {
-    "authorize/describe": (_userId, body) =>
-      describeAuthorizeRequest(runtime, parseAuthorizeParams(body.query)),
+    "authorize/describe": (userId, body) =>
+      describeAuthorizeRequest(
+        runtime,
+        userId,
+        parseAuthorizeParams(body.query),
+      ),
     "authorize/approve": (userId, body) =>
       approveAuthorization(runtime, userId, {
         params: parseAuthorizeParams(body.query),
+        scopes: body.scopes,
       }),
     "authorize/deny": (_userId, body) =>
       denyAuthorization(runtime, {
@@ -62,7 +71,7 @@ export function createAppRouter(
 function registerEndpoint<E extends McpAppEndpoint>(
   router: Router,
   endpoint: E,
-  schema: (typeof appEndpointSchemas)[E],
+  schema: z.ZodType<EndpointBody<E>>,
   handle: EndpointHandlers[E],
   getUserId: CreateAppRouterOptions["getUserId"],
 ): void {
@@ -76,10 +85,7 @@ function registerEndpoint<E extends McpAppEndpoint>(
   );
 }
 
-function parseBody<Schema extends z.ZodType>(
-  schema: Schema,
-  body: unknown,
-): z.infer<Schema> {
+function parseBody<Output>(schema: z.ZodType<Output>, body: unknown): Output {
   const result = schema.safeParse(body ?? {});
   if (!result.success) {
     throw new HttpError(400, "Invalid request body.");

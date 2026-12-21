@@ -9,7 +9,7 @@ import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import { formatToolError, normalizeToolError } from "./errors";
 import type { McpRuntime } from "./runtime";
-import { runTool } from "./tools";
+import { getStepUpScopes, hasScope, runTool } from "./tools";
 
 export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
 
@@ -60,16 +60,31 @@ function buildMcpServer<User>(
   );
 
   for (const tool of tools) {
-    registerTool(server, { runtime, tool, principal });
+    if (!isToolHidden(runtime, tool, principal)) {
+      registerTool(server, { runtime, tool, principal });
+    }
   }
   return server;
+}
+
+function isToolHidden<User>(
+  runtime: McpRuntime<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
+): boolean {
+  const insufficientScopeBehavior =
+    tool.insufficientScope ?? runtime.insufficientScope;
+  return (
+    !hasScope(runtime, principal, tool.scope) &&
+    insufficientScopeBehavior === "hide"
+  );
 }
 
 function registerTool<User>(
   server: McpServer,
   call: ToolCallContext<User>,
 ): void {
-  const { tool } = call;
+  const { runtime, tool, principal } = call;
   server.registerTool(
     tool.name,
     {
@@ -83,9 +98,25 @@ function registerTool<User>(
         idempotentHint: tool.idempotent ?? false,
         openWorldHint: tool.openWorld ?? false,
       },
+      // Per OAuth RFC 6750, return 403 insufficient_scope to trigger MCP step-up authorization.
+      scopeChallenge: () => createScopeChallenge(runtime, tool, principal),
     },
     (args: Record<string, unknown>) => executeToolCall(call, args),
   );
+}
+
+function createScopeChallenge<User>(
+  runtime: McpRuntime<User>,
+  tool: AnyMcpTool<User>,
+  principal: McpPrincipal,
+) {
+  if (!tool.scope || hasScope(runtime, principal, tool.scope)) {
+    return undefined;
+  }
+  return {
+    scopes: getStepUpScopes(runtime, principal, tool.scope),
+    errorDescription: `${tool.name} needs the ${tool.scope} permission`,
+  };
 }
 
 async function executeToolCall<User>(

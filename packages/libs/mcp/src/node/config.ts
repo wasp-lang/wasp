@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { ScopeDefinitions } from "../scopes";
 import type { McpStore } from "./store";
 
 export type McpServerConfig<User = unknown> = {
@@ -6,6 +7,9 @@ export type McpServerConfig<User = unknown> = {
   title?: string;
   version?: string;
   instructions: string;
+  scopes: ScopeDefinitions;
+  initialScopes?: string[];
+  insufficientScope?: InsufficientScopeBehavior;
   whoamiTool?: boolean;
   tools: AnyMcpTool<User>[];
   urls: {
@@ -46,6 +50,8 @@ export type McpToolDefinition<
 > = {
   name: string;
   title?: string;
+  scope?: string;
+  insufficientScope?: InsufficientScopeBehavior;
   description: string;
   input: Input;
   output?: Output;
@@ -63,6 +69,8 @@ export type AnyMcpTool<User = unknown> = McpToolDefinition<
 
 export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
 
+export type InsufficientScopeBehavior = "stepUp" | "hide";
+
 export type McpOperation<Args = never, Result = unknown, User = unknown> = (
   args: Args,
   context: McpOperationContext<User>,
@@ -74,6 +82,7 @@ export type McpOperationContext<User = unknown> = {
 };
 
 export type McpCallContext = {
+  scopes: string[];
   connection: {
     id: string;
     clientId: string;
@@ -86,6 +95,7 @@ export type McpPrincipal = {
   connectionId: string;
   clientId: string;
   clientName: string;
+  scopes: string[];
 };
 
 export type McpLogEntry = {

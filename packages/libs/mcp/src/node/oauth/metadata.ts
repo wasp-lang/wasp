@@ -6,6 +6,7 @@ export function getProtectedResourceMetadata(runtime: McpRuntimeBase) {
   return {
     resource: runtime.urls.mcpResource,
     authorization_servers: [runtime.urls.issuerUrl],
+    scopes_supported: runtime.initialScopes,
     bearer_methods_supported: ["header"],
     resource_name: `${runtime.appLabel} MCP server`,
   };
@@ -23,6 +24,7 @@ export function getAuthorizationServerMetadata(runtime: McpRuntimeBase) {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     revocation_endpoint_auth_methods_supported: ["none"],
+    scopes_supported: Object.keys(runtime.scopes),
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
   };

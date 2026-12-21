@@ -41,12 +41,35 @@ export function mapAppSpec(
 }
 
 export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
-  const { instructions, consentRoute, whoamiTool } = mcp;
+  const {
+    instructions,
+    consentRoute,
+    whoamiTool,
+    scopes,
+    initialScopes,
+    insufficientScope,
+  } = mcp;
   return {
     instructions,
     consentRoute: ctx.resolveRouteRef(consentRoute),
     whoamiTool,
+    scopes: scopes && mapMcpScopes(scopes),
+    initialScopes,
+    insufficientScope,
   };
+}
+
+export function mapMcpScopes(
+  scopes: Record<string, WaspSpec.McpScope>,
+): AppSpec.McpScope[] {
+  return Object.entries(scopes).map(
+    ([name, { label, description, implies }]) => ({
+      name,
+      label,
+      description,
+      implies: implies && [...implies],
+    }),
+  );
 }
 
 export function mapDeployment(

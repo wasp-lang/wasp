@@ -70,6 +70,36 @@ spec_McpValidation = do
     validate defaultSetup {setupTools = [tool, tool {AS.McpTool.name = Just "get_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
+  it "accepts declared scopes and tools that use them" $ do
+    validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.McpTool.scope = Just "tasks:read"}]}
+      `shouldBe` []
+
+  it "requires a tool's scope to be declared" $ do
+    validate defaultSetup {setupTools = [tool {AS.McpTool.scope = Just "tasks:read"}]}
+      `shouldHaveErrorContaining` "needs the scope 'tasks:read', which isn't declared in app.mcp.scopes."
+
+  it "checks scope names, labels and implies" $ do
+    let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
+    withScopes [scope "tasks read" "View"]
+      `shouldHaveErrorContaining` "must be non-empty printable ASCII without spaces, quotes, or backslashes."
+    withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
+      `shouldHaveErrorContaining` "The MCP scope 'tasks:read' is declared more than once"
+    withScopes [scope "tasks:read" " "]
+      `shouldHaveErrorContaining` "The MCP scope 'tasks:read' needs a label"
+    withScopes [(scope "tasks:write" "Edit") {AS.Mcp.implies = Just ["tasks:read"]}]
+      `shouldHaveErrorContaining` "implies 'tasks:read', which isn't declared"
+    withScopes
+      [ (scope "a" "A") {AS.Mcp.implies = Just ["b"]},
+        (scope "b" "B") {AS.Mcp.implies = Just ["a"]}
+      ]
+      `shouldHaveErrorContaining` "The MCP scope 'a' implies itself"
+
+  it "checks initialScopes against the declared scopes" $ do
+    let withInitial initial = validate defaultSetup {setupScopes = Just validScopes, setupMcpOverrides = \mcp -> mcp {AS.Mcp.initialScopes = Just initial}}
+    withInitial ["tasks:read"] `shouldBe` []
+    withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
+    withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has 'tasks:delete', which isn't declared"
+
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
       `shouldHaveErrorContaining` "The entity name 'McpConnection' is reserved"
@@ -82,6 +112,8 @@ spec_McpValidation = do
       AS.McpTool.McpTool
         { AS.McpTool.name = Nothing,
           AS.McpTool.title = Nothing,
+          AS.McpTool.scope = Nothing,
+          AS.McpTool.insufficientScope = Nothing,
           AS.McpTool.description = "Lists the user's tasks.",
           AS.McpTool.input = dummyExtImport,
           AS.McpTool.output = Nothing,
@@ -98,6 +130,8 @@ spec_McpValidation = do
           setupConsentPath = "/connect",
           setupTools = [tool],
           setupQueryAuth = Nothing,
+          setupScopes = Nothing,
+          setupMcpOverrides = id,
           setupExtraModels = ""
         }
 
@@ -110,8 +144,19 @@ data Setup = Setup
     setupConsentPath :: String,
     setupTools :: [AS.McpTool.McpTool],
     setupQueryAuth :: Maybe Bool,
+    setupScopes :: Maybe [AS.Mcp.McpScope],
+    setupMcpOverrides :: AS.Mcp.Mcp -> AS.Mcp.Mcp,
     setupExtraModels :: String
   }
+
+scope :: String -> String -> AS.Mcp.McpScope
+scope name label = AS.Mcp.McpScope {AS.Mcp.name = name, AS.Mcp.label = label, AS.Mcp.description = Nothing, AS.Mcp.implies = Nothing}
+
+validScopes :: [AS.Mcp.McpScope]
+validScopes =
+  [ scope "tasks:read" "View your tasks",
+    (scope "tasks:write" "Edit your tasks") {AS.Mcp.implies = Just ["tasks:read"]}
+  ]
 
 validate :: Setup -> [Valid.ValidationError]
 validate setup = ASV.validateAppSpec (makeSpec setup)
@@ -155,11 +200,17 @@ makeSpec setup =
       basicApp
         { AS.App.auth = if setupAuth setup then Just auth else Nothing,
           AS.App.mcp =
-            AS.Mcp.Mcp
-              { AS.Mcp.instructions = setupInstructions setup,
-                AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
-                AS.Mcp.whoamiTool = setupWhoamiTool setup
-              }
+            setupMcpOverrides
+              setup
+              ( AS.Mcp.Mcp
+                  { AS.Mcp.instructions = setupInstructions setup,
+                    AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
+                    AS.Mcp.whoamiTool = setupWhoamiTool setup,
+                    AS.Mcp.scopes = setupScopes setup,
+                    AS.Mcp.initialScopes = Nothing,
+                    AS.Mcp.insufficientScope = Nothing
+                  }
+              )
               <$ setupMcp setup
         }
 
