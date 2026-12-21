@@ -1,4 +1,4 @@
-import { FormMessageError } from "@wasp/lib-sdk-core/browser";
+import { FormMessageError } from "@wasp/lib-client";
 import type { McpHooks } from "../hooks";
 import styles from "../McpComponents.module.css";
 import type { CreateMcpComponentsOptions } from "./index";

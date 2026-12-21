@@ -37,8 +37,8 @@ import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsDir, reldir, relfil
 import System.Directory (doesFileExist)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJsonFile)
 import Wasp.ExternalConfig.TsConfig (TsConfigFile)
-import qualified Wasp.Generator.Common as G.Common
-import qualified Wasp.Util as U
+import Wasp.Generator.Common qualified as G.Common
+import Wasp.Util qualified as U
 import Wasp.Util.StrongPath (invertRelDir)
 
 type CompileError = String

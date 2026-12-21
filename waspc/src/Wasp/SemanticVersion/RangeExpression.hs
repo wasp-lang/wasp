@@ -12,9 +12,9 @@ module Wasp.SemanticVersion.RangeExpression
   )
 where
 
-import qualified Data.List.NonEmpty as NE
-import qualified Language.Haskell.TH.Syntax as TH
-import qualified Text.Parsec as P
+import Data.List.NonEmpty qualified as NE
+import Language.Haskell.TH.Syntax qualified as TH
+import Text.Parsec qualified as P
 import Wasp.SemanticVersion.PartialVersion (PartialVersion (..), partialVersionParser)
 import Wasp.SemanticVersion.Version
   ( Version (..),

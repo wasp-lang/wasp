@@ -9,7 +9,7 @@ import Control.Monad.Extra (ifM)
 import Data.Either.Extra (eitherToMaybe)
 import Data.Maybe (listToMaybe)
 import StrongPath (Abs, File, Path')
-import qualified Wasp.ExternalConfig.Npm.PackageJson as P
+import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Node.PackageManager.PackageManager (PackageManager, parsePackageManagerExecutableName)
 import Wasp.Util.IO (doesFileExist)
 

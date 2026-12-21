@@ -8,9 +8,6 @@ import auth from './auth/index.js'
 {=# areThereAnyCustomApiRoutes =}
 import apis from './apis/index.js'
 {=/ areThereAnyCustomApiRoutes =}
-{=# areThereAnyCrudRoutes =}
-import { rootCrudRouter } from './crud/index.js'
-{=/ areThereAnyCrudRoutes =}
 {=# isMcpEnabled =}
 import { mcpRouter, mcpAppRouter } from '../mcp/router.js'
 {=/ isMcpEnabled =}
@@ -31,9 +28,6 @@ router.use(mcpRouter)
 router.use('/{= mcpAppRouteInRootRouter =}', middleware, mcpAppRouter)
 {=/ isMcpEnabled =}
 router.use('/{= operationsRouteInRootRouter =}', middleware, operations)
-{=# areThereAnyCrudRoutes =}
-router.use('/{= crudRouteInRootRouter =}', middleware, rootCrudRouter)
-{=/ areThereAnyCrudRoutes =}
 router.get('/{= upRouteInRootRouter =}', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })

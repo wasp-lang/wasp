@@ -5,8 +5,8 @@ module Wasp.Cli.Command.Telemetry.Common
 where
 
 import StrongPath (Abs, Dir, Path', reldir, (</>))
-import qualified StrongPath as SP
-import qualified System.Directory as SD
+import StrongPath qualified as SP
+import System.Directory qualified as SD
 import Wasp.Cli.FileSystem
   ( UserCacheDir,
     getUserCacheDir,

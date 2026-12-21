@@ -13,7 +13,7 @@ import Control.Monad.Except (throwError)
 import Data.Function ((&))
 import Data.List (intercalate)
 import Data.Set (Set)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import StrongPath (Abs, File, Path')
 import System.Environment (getEnvironment)
 import Wasp.Cli.Command (Command, CommandError (CommandError))

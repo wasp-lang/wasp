@@ -1,7 +1,7 @@
 module Tests.SnapshotTests.WaspBuildSnapshotTest (waspBuildSnapshotTest) where
 
 import Control.Monad.Reader (asks)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
@@ -14,11 +14,11 @@ import ShellCommands
     waspCliBuild,
     writeToFile,
   )
-import qualified ShellCommands as WaspProjectContext
+import ShellCommands qualified as WaspProjectContext
 import SnapshotTest (SnapshotTest, makeSnapshotTest)
 import StrongPath (relfile, (</>))
-import qualified StrongPath as SP
-import qualified StrongPath.FilePath as FP
+import StrongPath qualified as SP
+import StrongPath.FilePath qualified as FP
 import Wasp.Project.Common (WaspProjectDir)
 
 waspBuildSnapshotTest :: SnapshotTest
@@ -76,8 +76,8 @@ wrapViteConfigForDeterministicBuild = do
               ...options,
               skipSelf: true,
             });
-            // Let Vite process @wasp/lib-sdk-core so its component CSS is included in the snapshot.
-            if (resolved?.id.includes("/node_modules/@wasp/lib-sdk-core/")) return null;
+            // Let Vite process @wasp/lib-client so its component CSS is included in the snapshot.
+            if (resolved?.id.includes("/node_modules/@wasp/lib-client/")) return null;
             if (resolved && resolved.id.includes("/node_modules/")) {
               // We externalize the module
               return { id: source, external: true };

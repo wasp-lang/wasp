@@ -6,14 +6,14 @@ where
 
 import Control.Monad.Except (throwError)
 import Data.Functor ((<&>))
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..))
 import Wasp.Cli.Command.Compile (analyzeWithOptions, compileWithOptions)
 import Wasp.Cli.Command.Message (cliSendMessageC)
-import qualified Wasp.Cli.ProjectLock as ProjectLock
+import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WaspProcessId, WatcherStatus (..))
 import Wasp.CompileOptions (CompileOptions (..))
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util (secondsToMicroSeconds)
 import Wasp.Util.IO.Retry (constPause, retryWithCallback)
 

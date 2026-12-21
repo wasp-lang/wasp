@@ -10,7 +10,7 @@ module Wasp.Generator.Monad
 where
 
 import Control.Monad.Except (ExceptT, MonadError (throwError), runExceptT)
-import qualified Control.Monad.Except as MonadExcept
+import Control.Monad.Except qualified as MonadExcept
 import Control.Monad.Identity (Identity (runIdentity))
 import Control.Monad.State (MonadState, State, modify, runStateT)
 import Data.List.NonEmpty (NonEmpty, fromList)
