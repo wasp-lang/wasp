@@ -163,17 +163,25 @@ describe("updateLink and deleteLink ownership", () => {
     );
   });
 
-  it("deletes by slug", async () => {
-    await createLink(
+  it("deletes by id and does not match by slug", async () => {
+    const created = await createLink(
       alice,
       { destinationUrl: "https://a.com", slug: "gone" },
       deps,
     );
-    expect(await deleteLink(alice, { id: "gone" }, deps)).toMatchObject({
+    await expectDomainError(
+      deleteLink(alice, { id: "gone" }, deps),
+      "not_found",
+    );
+    expect(await deleteLink(alice, { id: created.id }, deps)).toMatchObject({
       status: "deleted",
+      id: created.id,
       slug: "gone",
     });
-    await expectDomainError(getLink(alice, { id: "gone" }, deps), "not_found");
+    await expectDomainError(
+      getLink(alice, { id: created.id }, deps),
+      "not_found",
+    );
   });
 });
 

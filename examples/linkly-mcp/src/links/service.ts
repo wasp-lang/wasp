@@ -9,6 +9,7 @@ import { requireScope, type Principal } from "../shared/principal";
 import { shortUrl } from "../shared/urls";
 import { parseInput } from "../shared/validate";
 import {
+  DeleteLinkInput,
   LinkInput,
   LinkListQuery,
   LinkUpdate,
@@ -202,11 +203,11 @@ export async function deleteLink(
   { prisma }: Deps,
 ): Promise<{ status: "deleted"; id: string; slug: string }> {
   requireScope(p, "links:write");
-  const link = await findOwnedLink(
-    prisma,
-    p.userId,
-    parseInput(linkIdSchema, input.id),
-  );
+  const { id } = parseInput(DeleteLinkInput, input);
+  const link = await prisma.link.findFirst({
+    where: { id, userId: p.userId },
+  });
+  if (!link) throw new DomainError("not_found", "Link not found.");
   await prisma.link.delete({ where: { id: link.id } });
   return { status: "deleted", id: link.id, slug: link.slug };
 }

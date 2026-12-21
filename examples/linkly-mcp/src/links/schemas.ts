@@ -218,7 +218,14 @@ export const UpdateLinkInput = z.object({
 });
 
 /** The `delete_link` tool's input. */
-export const DeleteLinkInput = z.object({ id: linkIdSchema });
+export const DeleteLinkInput = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(100)
+    .describe("The link's ID from list_links or get_link."),
+});
 
 /** The `delete_link` tool's output. */
 export const DeleteLinkOut = z.object({

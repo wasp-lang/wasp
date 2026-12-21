@@ -37,7 +37,16 @@ Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS U
 
 ## Tests
 
+Stop `wasp dev` first (Playwright starts its own server on ports 3000 and 3001), then start the dev database in another terminal:
+
 ```bash
-npm test         # service unit tests (Vitest, against TEST_DATABASE_URL, default linkly_mcp_test)
-npm run test:e2e # Playwright dashboard tests
+mise run wasp-cli db start
+```
+
+Run the unit or Playwright e2e tests:
+
+```bash
+npm test                        # service unit tests (Vitest, default DB linkly_mcp_test)
+npx playwright install chromium # first time only
+WASP_CLI=../../waspc/tools/wasp-cli-dev npm run test:e2e
 ```
