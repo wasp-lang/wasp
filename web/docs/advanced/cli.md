@@ -119,7 +119,7 @@ Check the README.md for additional guidance!
 
 ### Project Commands
 - `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
-- `wasp clean` removes all generated code and other cached artifacts. If using SQLite, it also deletes the SQLite database. Think of this as the Wasp version of the classic "turn it off and on again" solution.
+- `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `wasp install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
@@ -218,8 +218,8 @@ Running Wasp doctor...
 
 [✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
 [✓] System: darwin 25.5.0 aarch64
-[✓] Node.js: 26.13.1
-[✓] npm: 11.20.0
+[✓] Node.js: 26.15.1
+[✓] npm: 11.21.3
 [✓] Docker: running
 ```
 

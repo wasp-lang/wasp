@@ -1,5 +1,5 @@
--- | What "Wasp.Cli.Shell" is made of. Only that module and its tests use this
--- one. Everything else imports "Wasp.Cli.Shell".
+-- | The implementation of "Wasp.Cli.Shell". It's a module of its own so that the
+-- tests can reach all of it. Everything else imports "Wasp.Cli.Shell".
 module Wasp.Cli.Shell.Internal
   ( Shell (..),
     Stream (..),

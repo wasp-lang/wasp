@@ -27,99 +27,102 @@ Wasp supports background jobs that can help you with this:
 
 Let's write an example Job that will print a message to the console and return a list of tasks from the database.
 
-1. Start by creating a Job spec in your Wasp file:
+1.  Start by creating a Job spec in your Wasp file:
 
-```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+    ```ts title="main.wasp.ts"
+    import { app, job } from "@wasp/spec"
+    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
 
-export default app({
-  // ...
-  spec: [
-    job(mySpecialJob, {
-      executor: "PgBoss",
-      entities: ["Task"],
-    }),
-  ],
-})
-```
-
-<ReferencingCodeFromSrcNote />
-
-2. After declaring the Job, implement its worker function:
-
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="src/workers/bar.js"
-    export const mySpecialJob = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
+    export default app({
+      // ...
+      spec: [
+        job(mySpecialJob, {
+          executor: "PgBoss",
+          entities: ["Task"],
+        }),
+      ],
+    })
     ```
-  </TabItem>
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="src/workers/bar.ts"
-    import { type MySpecialJob } from "wasp/server/jobs"
-    import { type Task } from "wasp/entities"
+    <ReferencingCodeFromSrcNote />
 
-    type Input = { name: string; }
-    type Output = { tasks: Task[]; }
+2.  After declaring the Job, implement its worker function:
 
-    export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="src/workers/bar.js"
+        export const mySpecialJob = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
+      </TabItem>
 
-:::info The worker function
-The worker function must be an `async` function. The function's return value represents the Job's result.
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="src/workers/bar.ts"
+        import { type MySpecialJob } from "wasp/server/jobs"
+        import { type Task } from "wasp/entities"
 
-The worker function accepts two arguments:
+        type Input = { name: string; }
+        type Output = { tasks: Task[]; }
 
-- `args`: The data passed into the job when it's submitted.
-- `context: { entities }`: The context object containing entities you put in the Job spec.
-  :::
+        export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
 
-<ShowForTs>
-  `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
-</ShowForTs>
+      </TabItem>
+    </Tabs>
 
-3. After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
+    :::info The worker function
+    The worker function must be an `async` function. The function's return value represents the Job's result.
 
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="someAction.js"
-    import { mySpecialJob } from "wasp/server/jobs"
+    The worker function accepts two arguments:
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+    - `args`: The data passed into the job when it's submitted.
+    - `context: { entities }`: The context object containing entities you put in the Job spec.
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
+    :::
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="someAction.ts"
-    import { mySpecialJob } from "wasp/server/jobs"
+    <ShowForTs>
+      `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+    </ShowForTs>
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+3.  After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="someAction.js"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="someAction.ts"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+    </Tabs>
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
 

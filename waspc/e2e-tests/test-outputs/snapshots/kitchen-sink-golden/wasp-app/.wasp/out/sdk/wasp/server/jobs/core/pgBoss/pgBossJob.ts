@@ -1,8 +1,8 @@
 import {
   PG_BOSS_EXECUTOR_NAME,
   reportUnexpectedServerError,
-} from "@wasp/lib-sdk-core/node";
-export { PG_BOSS_EXECUTOR_NAME } from '@wasp/lib-sdk-core/node'
+} from "@wasp/lib-server";
+export { PG_BOSS_EXECUTOR_NAME } from '@wasp/lib-server'
 import PgBoss from 'pg-boss';
 import type { JSONObject, JSONValue } from '../../../../core/serialization/index.js';
 import type { PrismaDelegate } from '../../../_types/index.js';
