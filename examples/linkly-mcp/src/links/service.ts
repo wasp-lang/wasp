@@ -1,5 +1,5 @@
-// All link business logic and authorization. Adapters (operations.ts and
-// mcp.ts) only parse input, build a Principal, and call these.
+// All link business logic and authorization. Wasp operations only parse input,
+// build a Principal, and call these.
 import type { Link, Prisma, PrismaClient } from "@prisma/client";
 import { randomInt } from "node:crypto";
 import { dashboardUrls } from "../deeplinks/urls";
@@ -195,7 +195,7 @@ export async function updateLink(
   }
 }
 
-/** Hard delete. MCP clients see delete_link marked destructive and may ask the user first. */
+/** Hard delete. Marked destructive in links.wasp.ts so MCP calls wait for user approval. */
 export async function deleteLink(
   p: Principal,
   input: { id: string },

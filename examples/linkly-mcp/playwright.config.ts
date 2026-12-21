@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { CLIENT_URL, TEST_DATABASE_URL } from "./e2e/env";
 
 // Live-server tests: end-to-end browser flows run against a real `wasp dev`
-// using the separate `linkly_test` database. `wasp dev` sets NODE_ENV=development.
+// using the separate `linkly_mcp_test` database. `wasp dev` sets NODE_ENV=development.
 export default defineConfig({
   testDir: ".",
   testMatch: ["e2e/**/*.spec.ts"],

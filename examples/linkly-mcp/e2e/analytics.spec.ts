@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { SERVER_URL } from "./env";
-import { createVerifiedUser, gotoReady, logIn } from "./fixtures/users";
+import { createTestUser, gotoReady, logIn } from "./fixtures/users";
 
 test("short URLs redirect, record clicks, and show in zero-filled stats", async ({
   page,
 }) => {
-  const user = await createVerifiedUser();
+  const user = await createTestUser();
   await logIn(page, user);
 
   const slug = `go-${Date.now()}`;

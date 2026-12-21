@@ -1,6 +1,6 @@
 import { Link as RouterLink } from "react-router";
-import { config } from "wasp/client";
 import { useAuth } from "wasp/client/auth";
+import { mcpServerUrl } from "wasp/client/mcp";
 import { Button } from "../components/ui/button";
 import {
   Card,
@@ -60,7 +60,7 @@ function ForAgents() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <CopyField label="MCP server" value={`${config.apiUrl}/mcp`} />
+        <CopyField label="MCP server" value={mcpServerUrl} />
       </CardContent>
     </Card>
   );

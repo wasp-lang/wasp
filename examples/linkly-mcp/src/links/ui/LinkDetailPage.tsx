@@ -34,7 +34,7 @@ export function LinkDetailPage() {
   if (error || !link)
     return (
       <p className="text-destructive">
-        {errorMessage(error ?? "Link not found.")}
+        {error ? errorMessage(error) : "Link not found."}
       </p>
     );
 

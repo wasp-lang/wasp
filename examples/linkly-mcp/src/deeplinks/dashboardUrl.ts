@@ -1,5 +1,4 @@
-// The dashboard-URL tool's operation. Only MCP calls it: with `expose.mcp`
-// it'd set `expose.client: false`.
+// The dashboard-URL tool's operation. Exposed only to MCP (`expose.client: false`).
 import type { GetDashboardUrl } from "wasp/server/operations";
 import { DomainError } from "../shared/errors";
 import { runOperation } from "../shared/waspErrors";

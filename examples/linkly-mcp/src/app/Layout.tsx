@@ -73,7 +73,7 @@ export function Layout() {
         rel="noopener noreferrer"
         className="bg-background text-muted-foreground hover:text-foreground fixed right-4 bottom-4 z-40 rounded-full border px-3 py-1.5 text-xs transition-colors"
       >
-        <span className="">
+        <span>
           {"{"}= made with wasp ={"}"}
         </span>
       </a>

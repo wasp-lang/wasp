@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { createVerifiedUser, gotoReady, logIn } from "./fixtures/users";
+import { createTestUser, gotoReady, logIn } from "./fixtures/users";
 
 test("links CRUD in the dashboard", async ({ page }) => {
-  const user = await createVerifiedUser();
+  const user = await createTestUser();
   await logIn(page, user);
   await expect(page).toHaveURL(/\/links$/);
   await expect(page.getByText("No links yet")).toBeVisible();
@@ -64,7 +64,7 @@ test("links CRUD in the dashboard", async ({ page }) => {
 });
 
 test("another user's link is not found", async ({ page }) => {
-  const owner = await createVerifiedUser();
+  const owner = await createTestUser();
   await logIn(page, owner);
   await gotoReady(page, "/links/new");
   await page.getByLabel("Destination URL").fill("https://example.com/private");
@@ -73,7 +73,7 @@ test("another user's link is not found", async ({ page }) => {
   const url = page.url();
 
   await page.getByRole("button", { name: "Log out" }).click();
-  const other = await createVerifiedUser();
+  const other = await createTestUser();
   await logIn(page, other);
   await gotoReady(page, url);
   await expect(page.getByText(/not found/)).toBeVisible();

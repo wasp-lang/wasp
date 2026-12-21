@@ -3,8 +3,8 @@ import { SERVER_URL } from "../env";
 
 export type TestUser = { userId: string; username: string; password: string };
 
-/** Creates an already-verified user through the test-only API (no signup). */
-export async function createVerifiedUser(): Promise<TestUser> {
+/** Creates a user through the test-only API (skipping the signup UI). */
+export async function createTestUser(): Promise<TestUser> {
   const res = await fetch(`${SERVER_URL}/__test/users`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -13,9 +13,7 @@ export async function createVerifiedUser(): Promise<TestUser> {
     }),
   });
   if (!res.ok)
-    throw new Error(
-      `createVerifiedUser failed: ${res.status} ${await res.text()}`,
-    );
+    throw new Error(`createTestUser failed: ${res.status} ${await res.text()}`);
   return (await res.json()) as TestUser;
 }
 

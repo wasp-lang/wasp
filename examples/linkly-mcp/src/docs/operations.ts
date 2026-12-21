@@ -1,5 +1,4 @@
-// The docs tools' operations. Only MCP calls them: with `expose.mcp` they'd
-// set `expose.client: false`, so no client route or export is generated.
+// The docs tools' operations. Exposed only to MCP (`expose.client: false`).
 import type { ReadDoc, SearchDocs } from "wasp/server/operations";
 import { runOperation } from "../shared/waspErrors";
 import type {

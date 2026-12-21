@@ -1,7 +1,6 @@
 {
   "name": "linkly-mcp",
   "type": "module",
-  "license": "MIT",
   "workspaces": [
     ".wasp/out/*",
     ".wasp/out/sdk/wasp"

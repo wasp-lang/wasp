@@ -1,5 +1,4 @@
-// Wasp operations: thin adapters over service.ts. The dashboard calls them,
-// and so does MCP, through the tools in mcp.ts.
+// Wasp operations: thin adapters over service.ts, used by both the dashboard and MCP tools.
 import { prisma } from "wasp/server";
 import type {
   CreateLink,

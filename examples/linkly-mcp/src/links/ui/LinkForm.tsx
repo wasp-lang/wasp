@@ -13,8 +13,8 @@ import { Input } from "../../components/ui/input";
 import { Switch } from "../../components/ui/switch";
 import { destinationUrlSchema, SLUG_PATTERN } from "../schemas";
 
-// The form edits strings; tags are typed comma-separated. It reuses the
-// slice's field schemas so the dashboard validates what REST and MCP validate.
+// The form edits strings, with tags typed comma-separated. It reuses the
+// slice's field schemas so the dashboard matches server and MCP validation.
 const formSchema = z.object({
   destinationUrl: destinationUrlSchema,
   slug: z
