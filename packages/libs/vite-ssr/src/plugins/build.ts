@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { Plugin } from "vite";
 import type { PrerenderFn } from "../types";
 import { ENVIRONMENT_NAMES, PACKAGE_NAME } from "./common/constants";
@@ -69,7 +70,7 @@ export const ssrBuild = (
               entryChunk.fileName,
             );
 
-            prerenderApp = (await import(ssrPath)).default;
+            prerenderApp = (await import(pathToFileURL(ssrPath).href)).default;
 
             await builder.build(clientEnv);
           },

@@ -20,7 +20,7 @@
   "scripts": {
     "build": "tsdown",
     "dev": "tsdown --watch",
-    "test": "exit 0"
+    "test": "node --test"
   },
   "peerDependencies": {
     "vite": "^8"
