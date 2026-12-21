@@ -10,19 +10,20 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
-  it "writes the text as a line" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr "Hello"
-    readWrittenLine `shouldReturn` Just "Hello"
+  describe "writeLine" $ do
+    it "writes the text as a line" $ withShell $ \shell readWrittenLine -> do
+      writeLine shell Stderr "Hello"
+      readWrittenLine `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr "First"
-    readWrittenLine `shouldReturn` Just "First"
-    writeLine shell Stderr "Second"
-    readWrittenLine `shouldReturn` Just "Second"
+    it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell readWrittenLine -> do
+      writeLine shell Stderr "First"
+      readWrittenLine `shouldReturn` Just "First"
+      writeLine shell Stderr "Second"
+      readWrittenLine `shouldReturn` Just "Second"
 
-  it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
-    writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
-    readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
+    it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell readWrittenLine -> do
+      writeLine shell Stderr $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
+      readWrittenLine `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
