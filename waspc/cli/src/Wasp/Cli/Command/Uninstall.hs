@@ -50,7 +50,7 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
           ++ indent 2 (unlines $ toFilePaths waspPathsToRemove)
       forM_ confirmationPrompter $ \prompter ->
         liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
-      runTaskC "Removing Wasp data..." "Removed Wasp data." $ liftIO $ removeWaspPaths waspPathsToRemove
+      runTaskC "Removing Wasp data" $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"

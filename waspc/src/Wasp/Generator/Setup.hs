@@ -122,19 +122,19 @@ formatPrismaSchema generatedAppDir = do
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
 generatePrismaClient spec generatedAppDir reporter writeOutput =
-  runTaskWithStatusReport reporter "Generating Prisma client..." "Prisma client is up to date." $ do
+  runTaskWithStatusReport reporter "Generating Prisma client" $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
 buildSdk generatedAppDir reporter writeOutput =
-  runTaskWithStatusReport reporter "Building SDK..." "SDK built successfully." $ do
+  runTaskWithStatusReport reporter "Building SDK" $ do
     result <- liftIO $ SdkGenerator.buildSdk writeOutput generatedAppDir
     either (throwError . pure . GenericGeneratorError) return result
 
 typeCheckUserCode :: AppSpec -> Reporter -> WriteOutput -> Setup ()
 typeCheckUserCode spec reporter writeOutput =
-  runTaskWithStatusReport reporter "Type-checking user code..." "User code type-checked successfully." $ do
+  runTaskWithStatusReport reporter "Type-checking user code" $ do
     exitCode <- liftIO $ J.run writeOutput $ J.prefixWith J.Wasp typeCheck
     case exitCode of
       ExitSuccess -> return ()

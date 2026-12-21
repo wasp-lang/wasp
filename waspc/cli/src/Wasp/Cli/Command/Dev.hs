@@ -143,7 +143,7 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     setWatcherStatus projectLock Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
-      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
+      $ runTaskWithStatusReport console.reporter "Recompiling on file change"
       $ recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
