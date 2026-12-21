@@ -1,7 +1,9 @@
 module Wasp.Cli.ShellTest where
 
+import Control.Concurrent.Async (wait, withAsync)
 import Control.Exception (bracket)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
+import Control.Monad (replicateM)
+import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
@@ -67,11 +69,12 @@ spec_ask :: Spec
 spec_ask = do
   describe "ask" $ do
     it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal user -> do
-      user.typeLine "my-app"
-      ask terminal "Enter the project name: " `shouldReturn` "my-app"
-      -- The text has no line end of its own, so we end the line to read it.
-      displayLine terminal ""
-      user.readWrittenLine Stdout `shouldReturn` Just "Enter the project name: "
+      let question = "Enter the project name: " :: String
+      withAsync (ask terminal question) $ \answer -> do
+        -- The person has to see the question before they can answer it.
+        user.readWrittenText Stdout (length question) `shouldReturn` Just question
+        user.typeLine "my-app"
+        wait answer `shouldReturn` "my-app"
 
     it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
@@ -83,7 +86,10 @@ data ShellUser = ShellUser
     endInput :: IO (),
     -- | Reads the next line that the shell wrote to the given output. Gives
     -- 'Nothing' if no line arrives within a second.
-    readWrittenLine :: OutputStream -> IO (Maybe String)
+    readWrittenLine :: OutputStream -> IO (Maybe String),
+    -- | Like 'readWrittenLine', for a text of the given length that doesn't
+    -- end its line (e.g. a question that waits for its answer).
+    readWrittenText :: OutputStream -> Int -> IO (Maybe String)
   }
 
 -- | Runs a test with a shell whose streams are pipes.
@@ -102,6 +108,9 @@ withNonTerminalShell test =
         -- A pipe is block-buffered by default. We set it anyway so that the
         -- tests don't depend on a default.
         mapM_ (`hSetBuffering` BlockBuffering Nothing) [output, errorOutput]
+        let getWritten outputStream = case outputStream of
+              Stdout -> writtenOutput
+              Stderr -> writtenErrorOutput
         test
           Shell
             { input = Stream input (Just False),
@@ -111,9 +120,8 @@ withNonTerminalShell test =
           ShellUser
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
               endInput = hClose typedInput,
-              readWrittenLine = \outputStream -> readLineOrGiveUp $ case outputStream of
-                Stdout -> writtenOutput
-                Stderr -> writtenErrorOutput
+              readWrittenLine = readLineOrGiveUp . getWritten,
+              readWrittenText = readTextOrGiveUp . getWritten
             }
 
 -- | Like 'withNonTerminalShell', with a shell that takes all its streams to be terminals.
@@ -148,7 +156,13 @@ withInteractiveTerminal test =
 -- because the shell didn't flush it) would make a test wait forever. This
 -- gives up after a second instead, so that the test can fail.
 readLineOrGiveUp :: Handle -> IO (Maybe String)
-readLineOrGiveUp handle = timeout oneSecondInMicroseconds $ hGetLine handle
+readLineOrGiveUp handle = giveUpAfterASecond $ hGetLine handle
+
+readTextOrGiveUp :: Handle -> Int -> IO (Maybe String)
+readTextOrGiveUp handle textLength = giveUpAfterASecond $ replicateM textLength (hGetChar handle)
+
+giveUpAfterASecond :: IO a -> IO (Maybe a)
+giveUpAfterASecond = timeout oneSecondInMicroseconds
   where
     oneSecondInMicroseconds = 1000000
 
