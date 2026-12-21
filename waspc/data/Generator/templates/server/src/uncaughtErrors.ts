@@ -11,4 +11,7 @@ import type { ServerOnErrorFn } from "wasp/server";
 registerServerOnErrorFn({= onErrorFn.importIdentifier =} satisfies ServerOnErrorFn);
 
 {=/ onErrorFn.isDefined =}
-listenForUncaughtServerErrors();
+listenForUncaughtServerErrors({
+  // In development, the server's process keeps running when the code changes.
+  exitOnUncaughtException: import.meta.env.PROD,
+});

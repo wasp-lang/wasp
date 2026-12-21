@@ -25,12 +25,12 @@
     "rootDir": ".",
     // Enable source map for debugging
     "sourceMap": true,
-    // We are using rollup and extensionless imports, our module and module
-    // resolution reflect that.
+    // Vite bundles the server, and we use extensionless imports. Our module and
+    // module resolution reflect that.
     "module": "preserve",
     "moduleResolution": "bundler",
-    // `isolatedModules` rejects code that single-file transpilers (like esbuild)
-    // can't handle. Rollup bundles the server with esbuild, so it must not rely on such code.
+    // `isolatedModules` rejects code that single-file transpilers (like the one
+    // in Vite) can't handle.
     "isolatedModules": true,
     // `verbatimModuleSyntax` makes type-only imports explicit, so single-file
     // transpilers can drop them without having to know what they refer to.
@@ -47,9 +47,8 @@
   },
   "include": [
     "src",
-    "rollup.config.js",
-    "rollup.dbSeed.config.js",
-    "prepareProduction.ts"
+    "startProduction.mts",
+    "dbSeed.vite.config.ts"
   ],
   "references": [
     { "path": "{= srcTsConfigPath =}" }

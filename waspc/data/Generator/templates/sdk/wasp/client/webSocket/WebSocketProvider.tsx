@@ -2,9 +2,9 @@
 import { createContext, useState, useEffect, type Context, type ReactNode } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { apiEventsEmitter } from '@wasp/lib-client'
+import { stripTrailingSlash } from '@wasp/lib-sdk-core'
 
 import { getSessionId } from '../../api/index.js'
-import { config } from '../index.js'
 
 import type { ClientToServerEvents, ServerToClientEvents } from '../../server/webSocket/index.js';
 
@@ -17,8 +17,11 @@ export type WebSocketContextValue = {
 // TODO: In the future, it would be nice if users could pass more
 // options to `io`, likely via some `configFn`.
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  config.apiUrl,
+  // Socket.IO treats the path in this URL as the name of a namespace, so the
+  // path of the server goes in `path`.
+  typeof window === 'undefined' ? '' : window.location.origin,
   {
+    path: stripTrailingSlash(import.meta.env.BASE_URL) + '{= webSocketPath =}',
     transports: ['websocket'],
     autoConnect: {= autoConnect =} && !import.meta.env.SSR,
   }

@@ -11,24 +11,20 @@ import apis from './apis/index.js'
 {=# isMcpEnabled =}
 import { mcpRouter, mcpAppRouter } from '../mcp/router.js'
 {=/ isMcpEnabled =}
-{=# isDevelopment =}
-import { config } from 'wasp/server'
-import { makeWrongPortPage } from '../views/wrong-port.js'
-{=/ isDevelopment =}
 
 
 const router = express.Router()
 const middleware = globalMiddlewareConfigForExpress()
 
 {=# isAuthEnabled =}
-router.use('/auth', middleware, auth)
+router.use('{= authPath =}', middleware, auth)
 {=/ isAuthEnabled =}
 {=# isMcpEnabled =}
 router.use(mcpRouter)
-router.use('/{= mcpAppRouteInRootRouter =}', middleware, mcpAppRouter)
+router.use('{= mcpAppPath =}', middleware, mcpAppRouter)
 {=/ isMcpEnabled =}
-router.use('/{= operationsRouteInRootRouter =}', middleware, operations)
-router.get('/{= upRouteInRootRouter =}', middleware, function (_req, res) {
+router.use('{= operationsPath =}', middleware, operations)
+router.get('{= upPath =}', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })
 
@@ -38,19 +34,5 @@ router.get('/{= upRouteInRootRouter =}', middleware, function (_req, res) {
 // it later to allow for middleware customization.
 router.use(apis)
 {=/ areThereAnyCustomApiRoutes =}
-
-{=# isDevelopment =}
-// A page for people who open the server's URL in the browser by mistake.
-// Registered last, so an `api` at `/` answers instead of it, and without the
-// global middleware, since it's only ever read by a human in a browser.
-router.get('/', function (_req, res) {
-  const data = {
-    appName: "{= appName =}",
-    frontendUrl: config.frontendUrl
-  };
-  const wrongPortPage = makeWrongPortPage(data);
-  res.status(200).type('html').send(wrongPortPage);
-})
-{=/ isDevelopment =}
 
 export default router

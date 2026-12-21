@@ -3,4 +3,6 @@ node_modules
 npm-debug.log
 *.log
 
-.env
+dev.env
+.nitro
+bundle

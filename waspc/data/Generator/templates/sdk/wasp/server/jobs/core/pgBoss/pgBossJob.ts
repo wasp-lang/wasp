@@ -7,7 +7,7 @@ import PgBoss from 'pg-boss';
 import type { JSONObject, JSONValue } from '../../../../core/serialization/index.js';
 import type { PrismaDelegate } from '../../../_types/index.js';
 import { Job, SubmittedJob } from '@wasp/lib-sdk-core';
-import { pgBossStarted, queueJobSetup } from './pgBoss.js';
+import { getStartedPgBoss, runAsActiveJob, type JobSetup } from './pgBoss.js';
 import type { JobFn } from './types.js';
 
 type JobSchedule = {
@@ -50,25 +50,18 @@ export function createJobDefinition<
 
 // PRIVATE API
 /**
- * Uses the info about a job in PgBossJob to register a user defined job handler with pg-boss.
- * We expect this to be called once per job name. If called multiple times with the same name and different
- * functions, we will override the previous calls.
+ * Uses the info about a job in PgBossJob to make the setup that registers a user defined job handler with pg-boss.
+ * It runs every time pg-boss starts.
  */
-export function registerJob<
+export function makeJobSetup<
   Input extends JSONObject,
   Output extends JSONValue | void,
   Entities extends Partial<PrismaDelegate>
 >({ job, jobFn }: {
   job: PgBossJob<Input, Output, Entities>,
   jobFn: JobFn<Input, Output, Entities>,
-}) {
-  // Jobs are registered while their modules load, before pg-boss starts, so
-  // we queue the setup to run when it starts.
-  queueJobSetup(job.jobName, async (boss) => {
-    // As a safety precaution against undefined behavior of registering different
-    // functions for the same job name, remove all registered functions first.
-    await boss.offWork(job.jobName)
-
+}): JobSetup {
+  const setUp: JobSetup['setUp'] = async (boss) => {
     // This tells pg-boss to run given worker function when job with that name is submitted.
     // Ref: https://github.com/timgit/pg-boss/blob/master/docs/readme.md#work
     await boss.work<Input, Output>(
@@ -91,7 +84,9 @@ export function registerJob<
         options
       )
     }
-  })
+  }
+
+  return { jobName: job.jobName, setUp }
 }
 
 /**
@@ -132,7 +127,7 @@ export class PgBossJob<
     )
   }
   async submit(jobArgs: Input, jobOptions: Parameters<PgBoss['send']>[2] = {}) {
-    const boss = await pgBossStarted
+    const boss = await getStartedPgBoss()
     const jobId = await (boss.send as any)(this.jobName, jobArgs, {
       ...this.defaultJobOptions,
       ...(this.startAfter && { startAfter: this.startAfter }),
@@ -190,7 +185,7 @@ function pgBossCallbackWrapper<
   return async (args: { data: Input }) => {
     const context = { entities }
     try {
-      return await jobFn(args.data, context);
+      return await runAsActiveJob(async () => jobFn(args.data, context));
     } catch (error: unknown) {
       void reportUnexpectedServerError(error, { source: "job", jobName });
       // pg-boss marks the job as failed and retries it if configured to.
