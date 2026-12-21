@@ -15,8 +15,6 @@ import {
 import { exchangeToken, revokeToken } from "./token";
 
 export const OAUTH_PATHS = {
-  token: "/mcp/oauth/token",
-  revoke: "/mcp/oauth/revoke",
   protectedResource: "/.well-known/oauth-protected-resource",
   authorizationServer: "/.well-known/oauth-authorization-server",
 } as const;
@@ -52,14 +50,14 @@ export function registerOAuthRoutes(
 
   registerOAuthPostRoute(
     router,
-    OAUTH_PATHS.token,
+    runtime.urls.tokenPath,
     mcpCors,
     handleOAuthBodyError,
     (req, res) => handleTokenPost(runtime, req, res),
   );
   registerOAuthPostRoute(
     router,
-    OAUTH_PATHS.revoke,
+    runtime.urls.revokePath,
     mcpCors,
     handleRevokeBodyError,
     (req, res) => handleRevokePost(runtime, req, res),

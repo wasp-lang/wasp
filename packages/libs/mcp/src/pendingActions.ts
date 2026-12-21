@@ -8,8 +8,6 @@ export type PendingActionSummary = PendingActionSummaryBase &
     | { status: "expired" }
   );
 
-export type PendingActionStatus = PendingActionSummary["status"];
-
 export type PendingActionSummaryBase = {
   id: string;
   toolName: string;
