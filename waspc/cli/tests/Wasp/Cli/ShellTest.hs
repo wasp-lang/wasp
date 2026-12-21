@@ -171,7 +171,7 @@ withNonTerminalInput :: Shell -> Shell
 withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
 
 withNonTerminalOutput :: Shell -> Shell
-withNonTerminalOutput shell = shell {output = (output shell) {isATerminal = Just False}}
+withNonTerminalOutput shell = shell {output = shell.output {isATerminal = Just False}}
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
