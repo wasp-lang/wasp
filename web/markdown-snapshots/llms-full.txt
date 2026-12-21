@@ -308,7 +308,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 You must have Node.js (and NPM) installed on your machine and available in `PATH`.
 
-A version of Node.js must be >= 26.13.1.
+A version of Node.js must be >= 26.15.1.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -13000,8 +13000,8 @@ Running Wasp doctor...
 
 [✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
 [✓] System: darwin 25.5.0 aarch64
-[✓] Node.js: 26.13.1
-[✓] npm: 11.20.0
+[✓] Node.js: 26.15.1
+[✓] npm: 11.21.3
 [✓] Docker: running
 ```
 
@@ -14257,7 +14257,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14301,7 +14301,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14796,17 +14796,17 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ### How to migrate?
 
-#### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+#### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -20404,7 +20404,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -20775,7 +20775,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -21846,7 +21846,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22087,7 +22087,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22282,7 +22282,7 @@ Install Node.js using nvm:
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 26.13.1
+nvm install 26.15.1
 ```
 
 #### Step 8: Install Wasp CLI
