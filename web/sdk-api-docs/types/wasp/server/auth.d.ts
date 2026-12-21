@@ -692,7 +692,7 @@ export declare function isEmailResendAllowed<
  *
  * @see {@link "@wasp/spec"!EmailFlowConfig | EmailFlowConfig}
  */
-export type { GetVerificationEmailContentFn } from "@wasp/lib-sdk-core/node";
+export type { GetVerificationEmailContentFn } from "@wasp/lib-server";
 
 /**
  * The type of the function that creates the content of the password reset
@@ -720,7 +720,7 @@ export type { GetVerificationEmailContentFn } from "@wasp/lib-sdk-core/node";
  *
  * @see {@link "@wasp/spec"!EmailFlowConfig | EmailFlowConfig}
  */
-export type { GetPasswordResetEmailContentFn } from "@wasp/lib-sdk-core/node";
+export type { GetPasswordResetEmailContentFn } from "@wasp/lib-server";
 
 // Hooks
 
