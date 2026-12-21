@@ -8,8 +8,8 @@ where
 import Control.Arrow (left)
 import Data.Maybe (maybeToList)
 import Text.Megaparsec (choice, errorBundlePretty, many, optional, some, try)
-import qualified Text.Megaparsec as Megaparsec
-import qualified Wasp.Psl.Ast.Model as Psl.Model
+import Text.Megaparsec qualified as Megaparsec
+import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Parser.Attribute (attribute, blockAttribute)
 import Wasp.Psl.Parser.Common
   ( Parser,

@@ -14,7 +14,5 @@ declare module "wasp/types" {
       'deleteTask': typeof import("../../../../../src/tasks/operations").deleteTask
       'createTask': typeof import("../../../../../src/tasks/operations").createTask
     }
-    crudOverrides: {
-    }
   }
 }

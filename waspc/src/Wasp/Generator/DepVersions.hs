@@ -16,7 +16,7 @@ module Wasp.Generator.DepVersions
   )
 where
 
-import qualified Wasp.SemanticVersion as SV
+import Wasp.SemanticVersion qualified as SV
 
 -- Also ensure `data/Generator/templates/sdk/wasp/prisma-runtime-library.d.ts` is up to date.
 prismaVersionRange :: SV.Range

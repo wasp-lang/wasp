@@ -1,4 +1,4 @@
-import { clsx, FormMessageError } from "@wasp/lib-sdk-core/browser";
+import { clsx, FormMessageError } from "@wasp/lib-client";
 import type { PendingActionSummary } from "../../pendingActions";
 import type { McpHooks, SubmissionState } from "../hooks";
 import styles from "../McpComponents.module.css";

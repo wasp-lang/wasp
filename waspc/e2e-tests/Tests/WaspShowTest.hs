@@ -1,6 +1,6 @@
 module Tests.WaspShowTest (waspShowTest) where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands (ShellCommand, createTestWaspProject, inTestWaspProjectDir, replaceMainWaspTsFile, waspCliShowBuild, waspCliShowBuildJson, waspCliShowSpec, waspCliShowSpecJson, (~&&))
 import Test (Test (..), TestCase (..))

@@ -9,13 +9,13 @@ module Wasp.Project.Waspignore
 where
 
 import StrongPath (Abs, Dir, File', Path', Rel)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import StrongPath.TH (relfile)
 import System.FilePath.Glob (Pattern, compile, match)
 import System.IO.Error (isDoesNotExistError)
 import UnliftIO.Exception (catch, throwIO)
 import Wasp.Project.Common
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 class AffectedByWaspignoreFile a
 

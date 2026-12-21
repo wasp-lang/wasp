@@ -4,8 +4,8 @@ module Wasp.Generator.EmailSenders
 where
 
 import Data.Aeson (KeyValue ((.=)), object)
-import qualified Data.Aeson as Aeson
-import qualified Wasp.AppSpec.App.EmailSender as AS.App.EmailSender
+import Data.Aeson qualified as Aeson
+import Wasp.AppSpec.App.EmailSender qualified as AS.App.EmailSender
 
 getEnabledEmailProvidersJson :: AS.App.EmailSender.EmailSender -> Aeson.Value
 getEnabledEmailProvidersJson emailSender =

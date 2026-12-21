@@ -10,14 +10,14 @@ description: The Wasp CLI sends anonymized usage data over HTTPS, no more than t
 
 The term **telemetry** refers to the collection of certain usage data to help improve the quality of a piece of software (in this case, Wasp).
 
-Our telemetry implementation is anonymized and very limited in its scope, focused on answering following questions:
+Our telemetry implementation is anonymized and very limited in its scope, focused on answering the following questions:
 
 - How many people and how often: tried to install Wasp, use Wasp, have built a Wasp app, or have deployed one?
 - How many projects are created with Wasp?
 
 ## When and what is sent?
 
-- Information is sent via HTTPS request when `wasp` CLI command is invoked.
+- Information is sent via an HTTPS request when a `wasp` CLI command is invoked.
   Information is sent no more than three times in a period of 12 hours (sending is paused for 12 hours after the last attempt to send it, separately for `wasp build` command, for `wasp deploy` command, and for all other commands). Exact information as it is sent:
 
   ```json
@@ -40,7 +40,7 @@ Our telemetry implementation is anonymized and very limited in its scope, focuse
   }
   ```
 
-- Information is also sent once via HTTPS request when wasp is installed via `install.sh` script. Exact information as it is sent:
+- Information is also sent once via an HTTPS request when wasp is installed via the `install.sh` script. Exact information as it is sent:
   ```json
   {
     // Randomly generated id.
@@ -53,7 +53,7 @@ Our telemetry implementation is anonymized and very limited in its scope, focuse
 
 You sharing the telemetry data with us means a lot to us, since it helps us understand how popular Wasp is, how it is being used, how the changes we are doing affect usage, how many new vs old users there are, and just in general how Wasp is doing. We look at these numbers every morning and they drive us to make Wasp better.
 
-However, if you wish to opt-out of telemetry, we understand!
+However, if you wish to opt out of telemetry, we understand!
 You can do so by setting the `WASP_TELEMETRY_DISABLE` environment variable to any value, e.g.:
 
 ```
@@ -62,4 +62,4 @@ export WASP_TELEMETRY_DISABLE=1
 
 ## Future plans
 
-We don't have this implemented yet, but the next step will be to make telemetry go in two directions -> instead of just sending usage data to us, it will also at the same time check for any messages from our side (e.g. notification about new version of Wasp, or a security notice). [Link to corresponding github issue](https://github.com/wasp-lang/wasp/issues/163).
+We don't have this implemented yet, but the next step will be to make telemetry go in two directions -> instead of just sending usage data to us, it will also at the same time check for any messages from our side (e.g. notification about a new version of Wasp, or a security notice). [Link to corresponding github issue](https://github.com/wasp-lang/wasp/issues/163).

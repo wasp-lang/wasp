@@ -7,8 +7,8 @@ where
 import Data.Either (fromRight)
 import Data.Set (Set, fromList)
 import StrongPath (Dir, Path', Rel, (</>))
-import qualified StrongPath as SP
-import qualified System.FilePath.Posix as FP
+import StrongPath qualified as SP
+import System.FilePath.Posix qualified as FP
 import Wasp.Generator.SdkGenerator.Common (sdkRootDirInGeneratedAppDir)
 import Wasp.Project.Common
   ( WaspProjectDir,

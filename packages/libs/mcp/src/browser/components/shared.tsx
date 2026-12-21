@@ -6,7 +6,7 @@ import {
   SubmitButton,
   tokenObjToCSSVars,
   type CustomizationOptions,
-} from "@wasp/lib-sdk-core/browser";
+} from "@wasp/lib-client";
 import * as React from "react";
 import { toggleScope, type ScopeOption } from "../../scopes";
 import styles from "../McpComponents.module.css";

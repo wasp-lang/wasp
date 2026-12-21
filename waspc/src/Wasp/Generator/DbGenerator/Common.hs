@@ -23,7 +23,7 @@ module Wasp.Generator.DbGenerator.Common
 where
 
 import StrongPath (Dir, File, File', Path', Rel, reldir, relfile, (</>))
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.Common (DbRootDir, GeneratedAppComponentDir, GeneratedAppDir)
 import Wasp.Generator.Monad
   ( Generator,
@@ -33,9 +33,9 @@ import Wasp.Generator.Monad
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Project.Common (waspProjectDirFromGeneratedAppDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
-import qualified Wasp.Psl.Parser.Model as Psl.Parser.Model
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Parser.Model qualified as Psl.Parser.Model
 
 data DbTemplatesDir
 

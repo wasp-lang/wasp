@@ -5,20 +5,20 @@ where
 
 import Data.Char (isAsciiLower, isDigit)
 import Data.Maybe (fromMaybe, isJust, isNothing)
-import qualified Data.Set as Set
+import Data.Set qualified as Set
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App (App)
-import qualified Wasp.AppSpec.App as App
+import Wasp.AppSpec.App qualified as App
 import Wasp.AppSpec.App.Mcp (Mcp)
-import qualified Wasp.AppSpec.App.Mcp as Mcp
+import Wasp.AppSpec.App.Mcp qualified as Mcp
 import Wasp.AppSpec.Core.Ref (Ref)
-import qualified Wasp.AppSpec.Entity as Entity
+import Wasp.AppSpec.Entity qualified as Entity
 import Wasp.AppSpec.Expose.McpTool (McpTool)
-import qualified Wasp.AppSpec.Expose.McpTool as McpTool
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Page as Page
-import qualified Wasp.AppSpec.Route as Route
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Page qualified as Page
+import Wasp.AppSpec.Route qualified as Route
 import Wasp.Util (findDuplicateElems, isBlank)
 import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))

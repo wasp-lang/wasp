@@ -1,7 +1,7 @@
 ---
 title: "Quick start: install Wasp and create your first app"
 sidebar_label: Quick start
-description: Install Wasp with npm, create an app with wasp new and run it with wasp dev. Then add the Wasp agent plugin to Claude Code or another coding agent.
+description: Install Wasp with npm, create an app with `wasp new` and run it with `wasp dev`. Then add the Wasp agent plugin to Claude Code or another coding agent.
 slug: /quick-start
 ---
 
@@ -26,7 +26,9 @@ Let's create and run our first Wasp app in 3 short steps:
 
    </Trackable>
 
-   ℹ️ Wasp requires Node.js and npm, which are usually installed together: check below for [more details](#requirements).
+   :::info
+   Wasp requires Node.js and npm, which are usually installed together: [check below](#requirements) for more details.
+   :::
 
 2. **Then, create a new app by running:**
 
@@ -49,11 +51,11 @@ Let's create and run our first Wasp app in 3 short steps:
 
    </Trackable>
 
-That's it 🎉 You have successfully created a new full-stack web app and Wasp is serving both frontend and backend for you. Open the client URL that Wasp printed on startup (usually [http://localhost:3000](http://localhost:3000), unless it's taken) to see it.
+That's it 🎉! You have successfully created a new full-stack web app, and Wasp is serving both frontend and backend for you. Open the client URL that Wasp printed on startup (usually [http://localhost:3000](http://localhost:3000), unless it's taken) to see it.
 
-But don't stop there! Turn your coding agent into a Wasp framework expert in the next step.
+But don't stop there! Turn your coding agent into a Wasp framework expert in the next step:
 
-4. **Install Agent Plugin / Skills:**
+4. **Install Agent Plugin/Skills:**
 
    **Claude Code:**
 
@@ -76,8 +78,8 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
     </Trackable>
 
-    **Initialize the plugin / skills:**
-    Invoke the `/wasp-plugin-init` skill to add Wasp knowledge to your agent's memory file (e.g. `CLAUDE.md`, `AGENTS.md`):
+    **Initialize the plugin/skills:**
+    Invoke the `/wasp-plugin-init` skill to add Wasp knowledge to your agent's memory file (e.g., `CLAUDE.md`, `AGENTS.md`):
 
     <Trackable event="Agent Plugin: Copy" kind="plugin_prompt">
 
@@ -87,22 +89,24 @@ But don't stop there! Turn your coding agent into a Wasp framework expert in the
 
     </Trackable>
 
-   For more info check out the [Wasp Agent Plugin / Skills](./agent-integration.md) page.
+   For more info, check out the [Wasp Agent Plugin/Skills](./agent-integration.md) page.
 
 :::note Something Unclear?
-Check [More Details](#more-details) section below if anything went wrong with the installation, or if you have additional questions.
+Check the [More Details](#more-details) section below if anything went wrong with the installation, or if you have additional questions.
 :::
 
 :::tip Having trouble running Wasp?
-  If you get stuck with a weird error while developing with Wasp, try running `wasp clean` - this is the Wasp equivalent of "turning it off and on again"!
-  Do however let us know about the issue on our GitHub repo or Discord server.
+If you get stuck with a weird error while developing with Wasp, try running `wasp clean` - this is the Wasp equivalent of "turning it off and on again"!
+
+Do, however, let us know about the issue on our [GitHub repo](https://github.com/wasp-lang/wasp/issues) or [Discord server](https://discord.gg/rzdnErX).
 :::
 
 ### What next?
 
 - [ ] 👉 **Check out the [Todo App tutorial](../tutorial/01-create.md), which will take you through all the core features of Wasp!** 👈
-- [ ] Join us on [Discord](https://discord.gg/rzdnErX)! Any feedback or questions you have, we are there for you.
-- [ ] Follow Wasp development by subscribing to our newsletter: https://wasp.sh/#signup . We usually send 1 per month, and [Matija](https://github.com/matijaSos) does his best to unleash his creativity to make them engaging and fun to read :D!
+- [ ] Join us on [Discord](https://discord.gg/rzdnErX)! If you have any feedback or questions, we are here for you.
+- [ ] Follow Wasp development by subscribing to our newsletter: https://wasp.sh/#signup.
+      We usually send 1 per month, and [Matija](https://github.com/matijaSos) does his best to unleash his creativity to make them engaging and fun to read :D!
 
 ---
 
@@ -120,7 +124,7 @@ A version of Node.js must be >= 26.13.1.
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
 <details>
-  <summary style={{cursor: 'pointer', 'textDecoration': 'underline'}}>
+  <summary>
     A quick guide on installing/using nvm
   </summary>
 
@@ -130,13 +134,13 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
     Then, install a version of Node.js that you need:
 
     ```shell
-    nvm install 24
+    nvm install 26
     ```
 
     Finally, whenever you need to ensure a specific version of Node.js is used, run:
 
     ```shell
-    nvm use 24
+    nvm use 26
     ```
 
     to set the Node.js version for the current shell session.
@@ -149,7 +153,7 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
 
     to check the version of Node.js currently being used in this shell session.
 
-    Check NVM repo for more details: https://github.com/nvm-sh/nvm.
+    Check the NVM repo for more details: https://github.com/nvm-sh/nvm.
   </div>
 </details>
 
@@ -182,19 +186,19 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
   </TabItem>
 
   <TabItem value="win">
-    With Wasp for Windows, we are almost there: Wasp is successfully compiling and running on Windows but there is a bug or two stopping it from fully working. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
+    With Wasp for Windows, we are almost there: Wasp compiles and runs on Windows, but a bug or two is stopping it from working fully. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
 
-    In the meantime, the best way to start using Wasp on Windows is by using [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, just follow Linux instructions for installing Wasp. If you prefer a step by step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
+    In the meantime, the best way to start using Wasp on Windows is by using [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, follow the Linux instructions to install Wasp. If you prefer a step-by-step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
     :::caution
-    If you are using WSL2, make sure that your Wasp project is not on the Windows file system, but instead on the Linux file system. Otherwise, Wasp won't be able to detect file changes, due to the [issue in WSL2](https://github.com/microsoft/WSL/issues/4739).
+    If you are using WSL2, make sure your Wasp project is on the Linux file system, not the Windows file system. Otherwise, Wasp won't be able to detect file changes, due to the [issue in WSL2](https://github.com/microsoft/WSL/issues/4739).
     If you use VS Code, install the [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl) and open the project from inside WSL (run `code .` in the project directory). Without it, TypeScript support in VS Code won't work on WSL2.
     :::
   </TabItem>
 
   <TabItem value="source">
-    If the other methods are not working for you or your OS is not supported, you can try building Wasp from the source.
+    If the other methods don't work for you or your OS isn't supported, you can try building Wasp from source.
 
-    To build from source, you need to clone the [wasp repo](https://github.com/wasp-lang/wasp), install [mise](https://mise.jdx.dev/getting-started.html) on your machine and then run these commands from the repo:
+    To build from source, you need to clone the [wasp repo](https://github.com/wasp-lang/wasp), install [mise](https://mise.jdx.dev/getting-started.html) on your machine, and then run these commands from the repo:
 
     ```shell
     mise install

@@ -21,7 +21,7 @@ During the build process, client env vars are injected into the client Javascrip
 When building for production, the `.env.client` file will be ignored, since it is meant to be used only during development.
 Instead, you should provide the production client env vars directly to the build command that turns client code into static files.
 
-Make sure to check the [required client env vars](../advanced/env-vars.md#client-general-configuration) and set them when building for production, the build will fail if any required env vars are missing.
+Make sure to check the [required client env vars](../advanced/env-vars.md#client-general-configuration) and set them when building for production. The build will fail if any required env vars are missing.
 
 ```shell
 REACT_APP_API_URL=<url_to_wasp_backend> REACT_APP_SOME_OTHER_VAR_NAME=someothervalue npx vite build
@@ -37,7 +37,7 @@ Read more about it in [Vite's guide to env variables and modes](https://vitejs.d
 
 ### Server Env Vars
 
-When building your Wasp app for production `.env.server` will be ignored, since it is meant to be used only during development.
+When building your Wasp app for production, `.env.server` will be ignored, since it is meant to be used only during development.
 
 You can provide production env vars to your server code in production by defining them and making them available on the server where your server code is running.
 

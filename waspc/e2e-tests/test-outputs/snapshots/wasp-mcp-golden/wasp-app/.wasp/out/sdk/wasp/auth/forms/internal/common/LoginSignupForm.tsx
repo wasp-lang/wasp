@@ -15,17 +15,17 @@ import {
   type AdditionalSignupField,
   type AdditionalSignupFieldRenderFn,
   type FormState,
-} from '@wasp/lib-sdk-core/browser'
+} from '@wasp/lib-client'
 
 import { useAuthContext } from '@wasp/lib-auth/browser'
 import { useNavigate } from 'react-router'
-import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/lib-sdk-core/browser'
+import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '@wasp/lib-client'
 import { passwordValidationSchema } from '../../../validation.js'
-import { usernameFieldRules } from '@wasp/lib-sdk-core/browser'
+import { usernameFieldRules } from '@wasp/lib-client'
 import { useUsernameAndPassword } from '../usernameAndPassword/useUsernameAndPassword'
 
 
-import type { LoginSignupFormFields } from '@wasp/lib-sdk-core/browser'
+import type { LoginSignupFormFields } from '@wasp/lib-client'
 
 
 // PRIVATE API
