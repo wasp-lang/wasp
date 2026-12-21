@@ -46,6 +46,28 @@ waspProjectLockTest =
             ]
         ),
       TestCase
+        "succeed-after-lock-holder-is-killed-while-its-child-keeps-running"
+        -- The lock holder starts a child process (`npm install`, stalled by the
+        -- preinstall hook). If the holder is killed with `kill -9`, it can't
+        -- clean up, so the child keeps running as an orphan. The child must not
+        -- have inherited the lock file descriptor, otherwise it would keep
+        -- holding the lock and block other Wasp commands.
+        ( sequence
+            [ createTestWaspProject minimalStarterTemplate,
+              inTestWaspProjectDir
+                [ return addBlockingNpmPreinstallHook,
+                  startWaspInstallInBackground,
+                  return waitForLockToBeHeld,
+                  return $ "kill -9 " ++ lockOwnerPid,
+                  return $ waitUntil $ "! kill -0 \"$WASP_E2E_LOCK_HOLDER_PID\"",
+                  -- The orphaned hook is still running, but the lock died with its holder.
+                  waspCliClean,
+                  -- Let the orphaned hook exit.
+                  return $ "touch " ++ releaseLockSignalFile
+                ]
+            ]
+        ),
+      TestCase
         "succeed-with-leftover-lock-file"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,

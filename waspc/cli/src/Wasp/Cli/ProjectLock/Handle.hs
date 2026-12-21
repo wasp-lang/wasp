@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 module Wasp.Cli.ProjectLock.Handle
   ( ProjectLock,
     acquireProjectLock,
@@ -18,17 +16,12 @@ import Lukko qualified
 import StrongPath (Abs, Dir, File, Path', Rel, relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as Directory
-import System.IO (Handle, SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize)
+import System.File.OsPath.Internal (openFileWithCloseOnExec)
+import System.IO (Handle, IOMode (ReadWriteMode), SeekMode (AbsoluteSeek), hClose, hFlush, hSeek, hSetFileSize)
+import System.OsPath qualified as OsPath
 import System.Process (getCurrentPid)
 import Wasp.Cli.ProjectLock.Data (ProjectLockData (..), WatcherStatus)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
-#if defined(mingw32_HOST_OS)
-import System.IO (IOMode (ReadWriteMode), openFile)
-#else
-import Control.Exception (bracketOnError)
-import System.Posix.Files qualified as PosixFiles
-import System.Posix.IO qualified as PosixIO
-#endif
 
 -- | This file has some information about any process currently running in the
 -- project, and is protected by a OS advisory lock to avoid multiple processes
@@ -64,7 +57,10 @@ acquireProjectLock ::
   IO (Either (Maybe ProjectLockData) ProjectLock)
 acquireProjectLock waspProjectDir initialWatcherStatus = do
   Directory.createDirectoryIfMissing True $ SP.fromAbsDir $ SP.parent lockFilePath
-  lockFileHandle <- openLockFile (SP.fromAbsFile lockFilePath)
+  -- Open with close-on-exec so child processes (e.g. `npm install`) don't
+  -- inherit the descriptor and keep holding the lock if we are killed with SIGKILL.
+  lockFileOsPath <- OsPath.encodeFS $ SP.fromAbsFile lockFilePath
+  lockFileHandle <- openFileWithCloseOnExec lockFileOsPath ReadWriteMode
   Lukko.hTryLock lockFileHandle Lukko.ExclusiveLock >>= \case
     True -> do
       let projectLock = ProjectLock lockFileHandle
@@ -84,26 +80,6 @@ acquireProjectLock waspProjectDir initialWatcherStatus = do
       try (B.readFile $ SP.fromAbsFile lockFilePath) >>= \case
         Left (_ :: IOException) -> return Nothing
         Right contents -> return $ Aeson.decodeStrict contents
-
--- | Opens the lock file for reading and writing, creating it if needed.
--- On POSIX, sets @O_CLOEXEC@ so child processes do not inherit the descriptor
--- and keep the advisory lock held if the parent is killed with @SIGKILL@.
-openLockFile :: FilePath -> IO Handle
-#if defined(mingw32_HOST_OS)
-openLockFile path = openFile path ReadWriteMode
-#else
-openLockFile path =
-  bracketOnError
-    (PosixIO.openFd path PosixIO.ReadWrite openFileFlags)
-    PosixIO.closeFd
-    PosixIO.fdToHandle
-  where
-    openFileFlags =
-      PosixIO.defaultFileFlags
-        { PosixIO.creat = Just PosixFiles.stdFileMode,
-          PosixIO.cloexec = True
-        }
-#endif
 
 -- | Tells other processes about the state of the generated app right now, by
 -- rewriting our info in the lock file.
