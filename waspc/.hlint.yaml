@@ -92,7 +92,6 @@
         - Wasp.Cli.Console
         - Wasp.Cli.Console.Internal.TerminalPrompter
         - Wasp.Cli.Console.Internal.TerminalReporter
-        - Wasp.Cli.ShellTest
       message: "Use the console (see Wasp.Cli.Console)."
     - name: Wasp.Cli.Shell.Internal
       within:

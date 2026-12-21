@@ -1,5 +1,6 @@
 module Wasp.Generator.ServerGenerator.Auth.OAuthAuthG
   ( genOAuthAuth,
+    waspLibsRequiredByOAuth,
   )
 where
 
@@ -19,7 +20,9 @@ import StrongPath
   )
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.Valid qualified as AS.Valid
 import Wasp.Generator.AuthProviders
   ( discordAuthProvider,
     gitHubAuthProvider,
@@ -37,6 +40,8 @@ import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.ServerGenerator.Common (ServerTemplatesSrcDir)
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
+import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Util ((<++>))
 import Wasp.Util qualified as Util
 
@@ -51,6 +56,12 @@ genOAuthAuth auth
         <++> genOAuthProvider gitHubAuthProvider auth.methods.gitHub
         <++> genOAuthProvider microsoftAuthProvider auth.methods.microsoft
   | otherwise = return []
+
+waspLibsRequiredByOAuth :: AS.AppSpec -> [WaspLib]
+waspLibsRequiredByOAuth spec =
+  [WaspLibs.authLib | any AS.Auth.isExternalAuthEnabled maybeAuth]
+  where
+    maybeAuth = (AS.Valid.getApp spec).auth
 
 genOAuthHelpers :: AS.Auth.Auth -> Generator [FileDraft]
 genOAuthHelpers auth =

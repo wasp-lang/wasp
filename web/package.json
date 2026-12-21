@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.1"
   },
   "scripts": {
     "//": "Remark scripts based on https://github.com/facebook/docusaurus/issues/3321#issuecomment-1477543749",
@@ -17,7 +17,7 @@
     "markdown-snapshots:update": "node ./scripts/markdown-snapshots.mts update",
     "remark": "remark",
     "remark:once": "pnpm run remark --quiet --frail --use remark-validate-links docs/",
-    "remove-version": "node ./scripts/remove-version.mjs",
+    "remove-version": "node ./scripts/remove-version.mts",
     "serve": "docusaurus serve",
     "start": "pnpm run build:api-packages && DOCS_INCLUDE_CURRENT_VERSION=true docusaurus start --port 3002",
     "swizzle": "docusaurus swizzle",
@@ -50,7 +50,6 @@
     "react-feather": "^2.0.10",
     "react-modal": "^3.14.3",
     "react-player": "^2.16.0",
-    "react-tooltip": "^4.5.1",
     "react-transition-group": "^4.4.5",
     "remotion": "^4.0.441",
     "tailwind-merge": "^2.6.1",
@@ -66,7 +65,9 @@
     "@types/marked": "^5.0.2",
     "@types/mdast": "^4.0.4",
     "@types/node": "catalog:",
+    "@types/prismjs": "^1.26.6",
     "@types/react": "^19.1.0",
+    "@types/react-transition-group": "^4.4.12",
     "@wasp/spec": "workspace:*",
     "docusaurus-plugin-typedoc": "^1.4.2",
     "github-slugger": "^1.5.0",

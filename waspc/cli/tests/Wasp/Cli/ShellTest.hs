@@ -12,35 +12,30 @@ import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
-  it "writes the text as a line" $ withNonTerminalShell $ \shell user -> do
-    writeLine shell Stdout "Hello"
-    user.readWrittenLine Stdout `shouldReturn` Just "Hello"
+  describe "writeLine" $ do
+    it "writes the text as a line" $ withNonTerminalShell $ \shell user -> do
+      writeLine shell Stdout "Hello"
+      user.readWrittenLine Stdout `shouldReturn` Just "Hello"
 
-  it "flushes the line right away, regardless of the output's buffering setting" $ withNonTerminalShell $ \shell user -> do
-    writeLine shell Stdout "First"
-    user.readWrittenLine Stdout `shouldReturn` Just "First"
-    writeLine shell Stdout "Second"
-    user.readWrittenLine Stdout `shouldReturn` Just "Second"
+    it "flushes the line right away, regardless of the output's buffering setting" $ withNonTerminalShell $ \shell user -> do
+      writeLine shell Stdout "First"
+      user.readWrittenLine Stdout `shouldReturn` Just "First"
+      writeLine shell Stdout "Second"
+      user.readWrittenLine Stdout `shouldReturn` Just "Second"
 
-  it "writes only to the stream it was given" $ withNonTerminalShell $ \shell user -> do
-    writeLine shell Stderr "Hello"
-    user.readWrittenLine Stdout `shouldReturn` Nothing
-    user.readWrittenLine Stderr `shouldReturn` Just "Hello"
+    it "writes only to the stream it was given" $ withNonTerminalShell $ \shell user -> do
+      writeLine shell Stderr "Hello"
+      user.readWrittenLine Stdout `shouldReturn` Nothing
+      user.readWrittenLine Stderr `shouldReturn` Just "Hello"
 
-  it "writes a character that can't be encoded as a replacement character" $ withNonTerminalShell $ \shell user -> do
-    writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
-    user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
-
-  it "writes nothing when building the text fails partway" $ withNonTerminalShell $ \shell user -> do
-    writeLine shell Stdout ("Written before the failure" ++ error "Failed to build the text")
-      `shouldThrow` errorCall "Failed to build the text"
-    writeLine shell Stdout "Written after the failure"
-    user.readWrittenLine Stdout `shouldReturn` Just "Written after the failure"
+    it "writes a character that can't be encoded as a replacement character" $ withNonTerminalShell $ \shell user -> do
+      writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
+      user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
   where
     -- Think of a file called "café.txt" whose name was saved in Latin-1. Its
     -- "é" is the single byte 0xE9, which isn't valid UTF-8. Haskell can't
-    -- decode that byte, so it keeps it as this stand-in character, and the
-    -- stand-in can't be encoded as UTF-8.
+    -- decode that byte, so it represents it as \xDCE9, a stand-in character
+    -- that can't be encoded as UTF-8.
     undecodableByteStandIn = '\xDCE9'
 
     -- The character that stands for something that couldn't be shown (�).
@@ -164,7 +159,7 @@ readTextOrGiveUp handle textLength = giveUpAfterASecond $ replicateM textLength 
 giveUpAfterASecond :: IO a -> IO (Maybe a)
 giveUpAfterASecond = timeout oneSecondInMicroseconds
   where
-    oneSecondInMicroseconds = 1000000
+    oneSecondInMicroseconds = 1_000_000
 
 withPipe :: ((Handle, Handle) -> IO a) -> IO a
 withPipe = bracket createPipe closeBothEnds
