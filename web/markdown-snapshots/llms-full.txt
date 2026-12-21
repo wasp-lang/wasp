@@ -308,7 +308,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 You must have Node.js (and NPM) installed on your machine and available in `PATH`.
 
-A version of Node.js must be >= 26.13.1.
+A version of Node.js must be >= 26.15.1.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -13357,8 +13357,8 @@ Running Wasp doctor...
 
 [✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
 [✓] System: darwin 25.5.0 aarch64
-[✓] Node.js: 26.13.1
-[✓] npm: 11.20.0
+[✓] Node.js: 26.15.1
+[✓] npm: 11.21.3
 [✓] Docker: running
 ```
 
@@ -13526,7 +13526,7 @@ In this section, we'll discuss what happens with the database when your app goes
 
 The server app that Wasp generates uses a PostgreSQL database. The only requirement from Wasp's point of view is that the database is accessible from the server via the `DATABASE_URL` server env variable.
 
-It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://fly.io/docs/postgres/), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
+It can be a PostgreSQL database running on the same server as the server app, or it can be a managed PostgreSQL database service like [Fly Postgres](https://docs.fly.io/postgres), [AWS RDS](https://aws.amazon.com/rds/), [Prisma Postgres](https://www.prisma.io/postgres?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration), or some other service. PostgreSQL can behave differently across major versions, so development and production work best when they use the same major version.
 
 If your provider gives you a pooled and a direct connection string, read [Connection poolers](#connection-poolers) to choose which one to use.
 
@@ -13884,7 +13884,7 @@ To deploy to Fly.io using Wasp CLI:
 
 2. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
 
-3. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
+3. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ### Deploying
 
@@ -14037,7 +14037,7 @@ Then you can run `npm run deploy` to deploy your app.
 
 > Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
 
-Read more on [Fly.io regions in the Fly docs](https://fly.io/docs/reference/regions/).
+Read more on [Fly.io regions in the Fly docs](https://docs.fly.io/reference/regions).
 
 You can find the list of all available Fly regions by running:
 
@@ -14122,9 +14122,9 @@ All database options are optional.
 
 Some apps need more database memory than Fly provides by default. If yours does, use `--db-vm-memory` when you create the database.
 
-See Fly.io's [`postgres create` reference](https://fly.io/docs/flyctl/postgres-create/) for details and its [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for available machine sizes.
+See Fly.io's [`postgres create` reference](https://docs.fly.io/flyctl/cmd/fly_postgres_create) for details and its [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for available machine sizes.
 
-Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://fly.io/docs/machines/guides-examples/machine-sizing/).
+Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://docs.fly.io/machines/guides-examples/machine-sizing).
 
 ##### Environment Variables {#fly-launch-environment-variables}
 
@@ -14212,9 +14212,9 @@ All database options are optional.
 
 Some apps need more database memory than Fly provides by default. If yours does, use `--db-vm-memory` when you create the database.
 
-See Fly.io's [`postgres create` reference](https://fly.io/docs/flyctl/postgres-create/) for details and its [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for available machine sizes.
+See Fly.io's [`postgres create` reference](https://docs.fly.io/flyctl/cmd/fly_postgres_create) for details and its [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for available machine sizes.
 
-Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://fly.io/docs/machines/guides-examples/machine-sizing/).
+Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://docs.fly.io/machines/guides-examples/machine-sizing).
 
 :::caution[Execute Only Once]
 You should only run `create-db` once per app. If you run it multiple times, it creates multiple databases, but your app needs only one.
@@ -14594,7 +14594,7 @@ Let's take a look at an example CI/CD workflow for Github Actions for each of th
 
 **Fly.io**
 
-You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://fly.io/docs/security/tokens/#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
+You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://docs.fly.io/security/tokens#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
 
 ```yaml title=".github/workflows/deploy.yml"
 name: Wasp Deploy
@@ -14616,7 +14616,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14660,7 +14660,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -15155,17 +15155,17 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ### How to migrate?
 
-#### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+#### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -20763,7 +20763,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -20816,7 +20816,7 @@ This guide shows you how to deploy your Wasp app's server and provision a databa
 To get started, follow these steps:
 
 1. Create a [Fly.io](https://fly.io/) account,
-2. Install the [`fly` CLI](https://fly.io/docs/flyctl/install/),
+2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install),
 3. Log in with the `fly` CLI.
 
 You can check if you are logged in with `fly auth whoami`, and if you are not, you can log in with `fly auth login`.
@@ -20849,7 +20849,7 @@ This will ask you a series of questions, such as asking you to choose a region a
 
   We still need to set up several environment variables.
 
-Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for the available options.
+Some apps need more database memory than the **Development** preset provides. If yours does, choose a database setup with more memory. See Fly.io's [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for the available options.
 
 :::info[What if the database setup fails?]
 If your attempts to initiate a new app fail for whatever reason, then you should run `fly apps destroy <app-name>` before trying again. Fly does not allow you to create multiple apps with the same name.
@@ -21134,7 +21134,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -22205,7 +22205,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22446,7 +22446,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22641,7 +22641,7 @@ Install Node.js using nvm:
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 26.13.1
+nvm install 26.15.1
 ```
 
 #### Step 8: Install Wasp CLI
