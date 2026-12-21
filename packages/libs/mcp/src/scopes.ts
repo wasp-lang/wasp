@@ -41,6 +41,17 @@ export function expandScopes(
   return normalizeScopes(definitions, expanded);
 }
 
+export function capScopes(
+  definitions: ScopeDefinitions,
+  chosen: Iterable<string>,
+  ceiling: Iterable<string>,
+): string[] {
+  const allowed = new Set(expandScopes(definitions, ceiling));
+  return expandScopes(definitions, chosen).filter((scope) =>
+    allowed.has(scope),
+  );
+}
+
 export function toggleScope(
   definitions: ScopeDefinitions,
   selected: readonly string[],

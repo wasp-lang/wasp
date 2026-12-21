@@ -14,6 +14,12 @@ import {
   describeAuthorizeRequest,
   parseAuthorizeParams,
 } from "./oauth/authorize";
+import {
+  listConnections,
+  listScopeOptions,
+  revokeConnection,
+  updateConnection,
+} from "./oauth/connections";
 import type { McpRuntimeBase } from "./runtime";
 
 export type CreateAppRouterOptions = {
@@ -53,6 +59,16 @@ export function createAppRouter(
       denyAuthorization(runtime, {
         params: parseAuthorizeParams(body.query),
       }),
+    "connections/list": async (userId) => ({
+      connections: await listConnections(runtime, userId),
+      scopes: listScopeOptions(runtime),
+    }),
+    "connections/update": (userId, body) =>
+      updateConnection(runtime, userId, body),
+    "connections/revoke": async (userId, body) => {
+      await revokeConnection(runtime, userId, body);
+      return {};
+    },
   };
 
   for (const endpoint of Object.keys(handlers) as McpAppEndpoint[]) {

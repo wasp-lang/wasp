@@ -33,6 +33,7 @@ spec_GeneratorMcpInjectionTest = do
                      "requestedScopes",
                      "refreshGeneration",
                      "createdAt",
+                     "lastUsedAt",
                      "revokedAt"
                    ]
       Psl.Model._type (fieldNamed "authId" (entityNamed "McpConnection" entities)) `shouldBe` Psl.Model.String

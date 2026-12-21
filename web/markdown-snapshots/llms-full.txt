@@ -12201,6 +12201,8 @@ query(getTasks, {
   },
   ```
 
+- Users can narrow a connection's scopes later on `<McpConnections />`, or restore ones they removed, but never grant more than the agent asked for. Changes apply on the agent's next request.
+
 - Scope names can't contain spaces, quotes or backslashes. A `resource:action` pattern like `tasks:read` is common.
 
 Inside an operation, `context.mcp.scopes` lists what the connection was granted, with implied scopes included. Use it for finer checks, like leaving out fields a connection wasn't allowed to see:
@@ -12212,6 +12214,22 @@ const canSeeNotes = !context.mcp || context.mcp.scopes.includes("notes:read");
 Scopes only limit agents. Calls from your web app keep the user's full access, and `context.mcp` is `undefined` for them.
 
 If you add scopes to an app whose users already connected agents, those connections have no scopes. Their agents ask for the scopes they need through step-up, as above.
+
+### Letting users manage connections
+
+`<McpConnections />` lists the user's connected agents, with a button to disconnect each one, and shows the URL to connect a new one. If your app declares [scopes](#scopes-what-users-allow), users can also change what each agent is allowed. A disconnected agent loses access on its next request.
+
+Each time a user allows an agent, that's a new connection with its own tokens, so the same agent on two machines, or one that asked for more scopes, has several. `<McpConnections />` shows each agent once, and changes apply to all of its connections.
+
+```tsx title="src/mcp/ConnectionsPage.tsx"
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
 ### Connecting an agent
 
@@ -12256,7 +12274,7 @@ See the [server env vars](https://wasp.sh/docs/advanced/env-vars#mcp-server) for
 
 While MCP support is experimental:
 
-- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error. Set `insufficientScope: "hide"` so those tools aren't listed.
+- **Not every agent supports step-up yet.** Agents that don't treat a `403` as a request for more scopes show it as an error: the user can allow the scope on `<McpConnections />`, or set `insufficientScope: "hide"` so those tools aren't listed.
 - **Only tools.** MCP resources and prompts aren't supported.
 - **CRUD operations can't be exposed.** Write a normal operation instead.
 - **Logged-out users connect twice.** A user who isn't logged in when the consent page opens lands on `onAuthSucceededRedirectTo` after logging in, not back on the consent page. Their agent's connection attempt fails, and connecting again works.
@@ -31916,6 +31934,64 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 ### Type Aliases
 
+#### McpConnectionsData
+
+> **McpConnectionsData** = [`McpAppEndpoints`](#mcpappendpoints)\[`"connections/list"`]\[`"result"`]
+
+---
+
+#### McpConnectionsState
+
+> **McpConnectionsState** = `object`
+
+##### Properties
+
+###### busyClientIds
+
+> **busyClientIds**: `ReadonlySet`<`string`>
+
+###### changeError
+
+> **changeError**: `Error` | `null`
+
+###### connections
+
+> **connections**: `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`>
+
+###### revoke
+
+> **revoke**: (`clientId`) => `Promise`<`void`>
+
+###### Parameters
+
+###### clientId
+
+`string`
+
+###### Returns
+
+`Promise`<`void`>
+
+###### updateScopes
+
+> **updateScopes**: (`clientId`, `scopes`) => `Promise`<`void`>
+
+###### Parameters
+
+###### clientId
+
+`string`
+
+###### scopes
+
+`string`\[]
+
+###### Returns
+
+`Promise`<`void`>
+
+---
+
 #### McpConsentState
 
 > **McpConsentState** = `object`
@@ -31946,6 +32022,24 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 > **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
 
+###### selectedScopes
+
+> **selectedScopes**: `string`\[]
+
+###### setSelectedScopes
+
+> **setSelectedScopes**: (`scopes`) => `void`
+
+###### Parameters
+
+###### scopes
+
+`string`\[]
+
+###### Returns
+
+`void`
+
 ###### submission
 
 > **submission**: [`SubmissionState`](#submissionstate)
@@ -31956,7 +32050,47 @@ Only available if your app sets `app.mcp`. Each page comes as a ready-made compo
 
 > **McpCustomizationOptions** = `Pick`<[`CustomizationOptions`](https://wasp.sh/docs/api/wasp/client/auth#customizationoptions), `"logo"` | `"appearance"`>
 
+### Variables
+
+#### mcpServerUrl
+
+> `const` **mcpServerUrl**: `string`
+
+The URL users add to their agent to connect it to your app.
+
 ### Functions
+
+#### McpConnections()
+
+> **McpConnections**(`props`): `Element`
+
+The user's connected agents, each with a Disconnect button and, if the app declares scopes, what it's allowed. It also shows [mcpServerUrl](#mcpserverurl), to connect a new one. Render it on a page with `authRequired: true`.
+
+##### Parameters
+
+###### props
+
+`Pick`<[`McpCustomizationOptions`](#mcpcustomizationoptions), `"appearance"`>
+
+##### Returns
+
+`Element`
+
+##### Example
+
+```tsx
+import { McpConnections } from "wasp/client/mcp";
+
+export function ConnectionsPage() {
+  return <McpConnections />;
+}
+```
+
+##### See
+
+[Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+
+---
 
 #### McpConsentForm()
 
@@ -31994,6 +32128,22 @@ export function ConsentPage() {
 
 ---
 
+#### useMcpConnections()
+
+> **useMcpConnections**(): [`McpConnectionsState`](#mcpconnectionsstate)
+
+The logic of [McpConnections](#mcpconnections), to build your own connections page: the user's connections, and ways to change what each agent may do or disconnect it.
+
+##### Returns
+
+[`McpConnectionsState`](#mcpconnectionsstate)
+
+##### See
+
+[Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+
+---
+
 #### useMcpConsent()
 
 > **useMcpConsent**(): [`McpConsentState`](#mcpconsentstate)
@@ -32010,6 +32160,42 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 ### Referenced Types
 
+#### ApproveAuthorizationBody
+
+> **ApproveAuthorizationBody** = `z.input`<*typeof* [`approveAuthorizationBodySchema`](#approveauthorizationbodyschema)>
+
+---
+
+#### AuthorizeDescribeResult
+
+> **AuthorizeDescribeResult** = [`AuthorizeRequest`](#authorizerequest) | [`RedirectableAuthorizeError`](#redirectableauthorizeerror)
+
+---
+
+#### AuthorizeErrorCode
+
+> **AuthorizeErrorCode** = `"invalid_request"` | `"unsupported_response_type"` | `"invalid_scope"` | `"invalid_target"` | `"access_denied"`
+
+---
+
+#### AuthorizeQueryBody
+
+> **AuthorizeQueryBody** = `z.input`<*typeof* [`authorizeQueryBodySchema`](#authorizequerybodyschema)>
+
+---
+
+#### AuthorizeRedirect
+
+> **AuthorizeRedirect** = `object`
+
+##### Properties
+
+###### redirectTo
+
+> **redirectTo**: `string`
+
+---
+
 #### AuthorizeRequest
 
 > **AuthorizeRequest** = `object`
@@ -32020,7 +32206,7 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 > **clientHost**: `string`
 
-###### clientId
+###### clientId {#clientid}
 
 > **clientId**: `string`
 
@@ -32028,15 +32214,275 @@ The logic of [McpConsentForm](#mcpconsentform), to build your own consent page. 
 
 > **clientName**: `string`
 
+###### existingConnection
+
+> **existingConnection**: { `scopes`: `string`\[]; } | `null`
+
 ###### ok
 
 > **ok**: `true`
+
+###### requestedScopes
+
+> **requestedScopes**: `string`\[]
+
+###### scopes {#scopes}
+
+> **scopes**: [`ScopeOption`](#scopeoption)\[]
+
+---
+
+#### Brand
+
+> **Brand**<`B`> = `object`
+
+##### Type Parameters
+
+###### B
+
+`B`
+
+##### Properties
+
+###### \[\_\_\_brand]
+
+> `readonly` **\[\_\_\_brand]**: `B`
+
+---
+
+#### Branded
+
+> **Branded**<`T`, `B`> = `T` & [`Brand`](#brand)<`B`>
+
+##### Type Parameters
+
+###### T
+
+`T`
+
+###### B
+
+`B`
+
+---
+
+#### ClientId {#clientid-1}
+
+> **ClientId** = [`Branded`](#branded)<`string`, `"ClientId"`>
+
+---
+
+#### ConnectionSummary
+
+> **ConnectionSummary** = `object`
+
+##### Properties
+
+###### clientHost
+
+> **clientHost**: `string`
+
+###### clientId {#clientid-2}
+
+> **clientId**: `string`
+
+###### clientName
+
+> **clientName**: `string`
+
+###### createdAt
+
+> **createdAt**: `string`
+
+###### lastUsedAt
+
+> **lastUsedAt**: `string` | `null`
+
+###### requestedScopes
+
+> **requestedScopes**: `string`\[]
+
+###### scopes {#scopes-1}
+
+> **scopes**: `string`\[]
+
+---
+
+#### McpAppEndpoints
+
+> **McpAppEndpoints** = `object`
+
+##### Properties
+
+###### authorize/approve
+
+> **authorize/approve**: `object`
+
+###### body
+
+> **body**: [`ApproveAuthorizationBody`](#approveauthorizationbody)
+
+###### result
+
+> **result**: [`AuthorizeRedirect`](#authorizeredirect)
+
+###### authorize/deny
+
+> **authorize/deny**: `object`
+
+###### body
+
+> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
+
+###### result
+
+> **result**: [`AuthorizeRedirect`](#authorizeredirect)
+
+###### authorize/describe
+
+> **authorize/describe**: `object`
+
+###### body
+
+> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
+
+###### result
+
+> **result**: [`AuthorizeDescribeResult`](#authorizedescriberesult)
+
+###### connections/list
+
+> **connections/list**: `object`
+
+###### body
+
+> **body**: `Record`<`string`, `never`>
+
+###### result
+
+> **result**: `object`
+
+###### result.connections
+
+> **connections**: [`ConnectionSummary`](#connectionsummary)\[]
+
+###### result.scopes
+
+> **scopes**: [`ScopeOption`](#scopeoption)\[]
+
+###### connections/revoke
+
+> **connections/revoke**: `object`
+
+###### body
+
+> **body**: [`RevokeConnectionBody`](#revokeconnectionbody)
+
+###### result
+
+> **result**: `Record`<`string`, `never`>
+
+###### connections/update
+
+> **connections/update**: `object`
+
+###### body
+
+> **body**: [`UpdateConnectionBody`](#updateconnectionbody)
+
+###### result
+
+> **result**: [`ConnectionSummary`](#connectionsummary)
+
+---
+
+#### RedirectableAuthorizeError
+
+> **RedirectableAuthorizeError** = `object`
+
+##### Properties
+
+###### error
+
+> **error**: [`AuthorizeErrorCode`](#authorizeerrorcode)
+
+###### errorDescription
+
+> **errorDescription**: `string`
+
+###### ok
+
+> **ok**: `false`
+
+###### redirectTo
+
+> **redirectTo**: `string`
+
+---
+
+#### RevokeConnectionBody
+
+> **RevokeConnectionBody** = `z.input`<*typeof* [`revokeConnectionBodySchema`](#revokeconnectionbodyschema)>
+
+---
+
+#### ScopeOption
+
+> **ScopeOption** = `object`
+
+##### Properties
+
+###### description?
+
+> `optional` **description?**: `string`
+
+###### implies
+
+> **implies**: `string`\[]
+
+###### label
+
+> **label**: `string`
+
+###### scope
+
+> **scope**: `string`
 
 ---
 
 #### SubmissionState
 
 > **SubmissionState** = { `status`: `"idle"`; } | { `status`: `"submitting"`; } | { `error`: `Error`; `status`: `"error"`; }
+
+---
+
+#### UpdateConnectionBody
+
+> **UpdateConnectionBody** = `z.input`<*typeof* [`updateConnectionBodySchema`](#updateconnectionbodyschema)>
+
+---
+
+#### approveAuthorizationBodySchema
+
+> `const` **approveAuthorizationBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; `scopes`: `z.ZodArray`<`z.ZodString`>; }, `z.core.$strip`>
+
+---
+
+#### authorizeQueryBodySchema
+
+> `const` **authorizeQueryBodySchema**: `z.ZodObject`<{ `query`: `z.ZodString`; }, `z.core.$strip`>
+
+---
+
+#### revokeConnectionBodySchema
+
+> `const` **revokeConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; }, `z.core.$strip`>
+
+---
+
+#### updateConnectionBodySchema
+
+> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
 
 
 ## wasp/client/operations

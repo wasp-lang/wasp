@@ -53,7 +53,10 @@ export function createMcpConsentForm(
                 legend="Allow it to:"
               />
             )}
-            <p className={styles.muted}>Only allow agents you trust.</p>
+            <p className={styles.muted}>
+              Only allow agents you trust. You can change this or disconnect it
+              at any time.
+            </p>
             {consent.submission.status === "error" && (
               <FormMessageError role="alert">
                 {consent.submission.error.message}

@@ -6,11 +6,12 @@ import type {
   AuthorizeRedirect,
   RedirectableAuthorizeError,
 } from "../../authorize";
-import { expandScopes, normalizeScopes, type ScopeOption } from "../../scopes";
+import { expandScopes, normalizeScopes } from "../../scopes";
 import { makeConnectionId, type ClientId, type UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
 import { MINUTE_MS } from "../time";
 import { doesRedirectUriMatch, resolveClient } from "./cimd";
+import { listScopeOptions } from "./connections";
 import type { AuthCodePayload } from "./tokenCipher";
 
 const AUTHORIZE_PARAM_KEYS = [
@@ -172,22 +173,10 @@ async function validateAuthorizeRequest(
   runtime: McpRuntimeBase,
   params: AuthorizeParams,
 ): Promise<ValidateAuthorizeResult> {
-  // Per OAuth RFC 6749 section 4.1.2.1, never redirect when client_id or redirect_uri is invalid.
-  if (!params.client_id) {
-    throw new HttpError(400, "The request is missing client_id.");
-  }
-  const client = await resolveClient(runtime, params.client_id);
-  if (!params.redirect_uri) {
-    throw new HttpError(400, "The request is missing redirect_uri.");
-  }
-  if (!doesRedirectUriMatch(params.redirect_uri, client.redirectUris)) {
-    throw new HttpError(
-      400,
-      "redirect_uri isn't one of the redirect URIs in the client's metadata document.",
-    );
-  }
-
-  const redirectUri = params.redirect_uri;
+  const { client, redirectUri } = await validateClientAndRedirectUri(
+    runtime,
+    params,
+  );
   const createRedirectError = (
     error: AuthorizeErrorCode,
     errorDescription: string,
@@ -209,21 +198,9 @@ async function validateAuthorizeRequest(
     );
   }
 
-  const pkceChallengePattern = /^[A-Za-z0-9_-]{43,128}$/;
-  if (
-    !params.code_challenge ||
-    !pkceChallengePattern.test(params.code_challenge)
-  ) {
-    return createRedirectError(
-      "invalid_request",
-      "PKCE is required: send a valid code_challenge (43-128 base64url characters).",
-    );
-  }
-  if (params.code_challenge_method !== "S256") {
-    return createRedirectError(
-      "invalid_request",
-      "code_challenge_method must be S256.",
-    );
+  const pkceResult = validatePkceParams(params);
+  if (!pkceResult.ok) {
+    return createRedirectError(pkceResult.error, pkceResult.errorDescription);
   }
 
   const parsedScopes = parseRequestedScopes(runtime, params.scope);
@@ -234,13 +211,11 @@ async function validateAuthorizeRequest(
     );
   }
 
-  const resource = params.resource
-    ? stripTrailingSlash(params.resource)
-    : runtime.urls.mcpResource;
-  if (resource !== runtime.urls.mcpResource) {
+  const resourceResult = validateTargetResource(runtime, params.resource);
+  if (!resourceResult.ok) {
     return createRedirectError(
-      "invalid_target",
-      `resource must be ${runtime.urls.mcpResource}.`,
+      resourceResult.error,
+      resourceResult.errorDescription,
     );
   }
 
@@ -250,11 +225,80 @@ async function validateAuthorizeRequest(
     clientName: client.clientName,
     clientHost: client.clientHost,
     redirectUri,
-    codeChallenge: params.code_challenge,
+    codeChallenge: pkceResult.codeChallenge,
     state: params.state,
-    resource,
+    resource: resourceResult.resource,
     requestedScopes: parsedScopes.scopes,
   };
+}
+
+async function validateClientAndRedirectUri(
+  runtime: McpRuntimeBase,
+  params: AuthorizeParams,
+) {
+  // Per OAuth RFC 6749 section 4.1.2.1, never redirect when client_id or redirect_uri is invalid.
+  if (!params.client_id) {
+    throw new HttpError(400, "The request is missing client_id.");
+  }
+  const client = await resolveClient(runtime, params.client_id);
+  if (!params.redirect_uri) {
+    throw new HttpError(400, "The request is missing redirect_uri.");
+  }
+  if (!doesRedirectUriMatch(params.redirect_uri, client.redirectUris)) {
+    throw new HttpError(
+      400,
+      "redirect_uri isn't one of the redirect URIs in the client's metadata document.",
+    );
+  }
+  return { client, redirectUri: params.redirect_uri };
+}
+
+type AuthorizeValidationError = {
+  ok: false;
+  error: AuthorizeErrorCode;
+  errorDescription: string;
+};
+
+function validatePkceParams(
+  params: AuthorizeParams,
+): { ok: true; codeChallenge: string } | AuthorizeValidationError {
+  const pkceChallengePattern = /^[A-Za-z0-9_-]{43,128}$/;
+  if (
+    !params.code_challenge ||
+    !pkceChallengePattern.test(params.code_challenge)
+  ) {
+    return {
+      ok: false,
+      error: "invalid_request",
+      errorDescription:
+        "PKCE is required: send a valid code_challenge (43-128 base64url characters).",
+    };
+  }
+  if (params.code_challenge_method !== "S256") {
+    return {
+      ok: false,
+      error: "invalid_request",
+      errorDescription: "code_challenge_method must be S256.",
+    };
+  }
+  return { ok: true, codeChallenge: params.code_challenge };
+}
+
+function validateTargetResource(
+  runtime: McpRuntimeBase,
+  rawResource: string | undefined,
+): { ok: true; resource: string } | AuthorizeValidationError {
+  const resource = rawResource
+    ? stripTrailingSlash(rawResource)
+    : runtime.urls.mcpResource;
+  if (resource !== runtime.urls.mcpResource) {
+    return {
+      ok: false,
+      error: "invalid_target",
+      errorDescription: `resource must be ${runtime.urls.mcpResource}.`,
+    };
+  }
+  return { ok: true, resource };
 }
 
 function parseRequestedScopes(
@@ -271,13 +315,4 @@ function parseRequestedScopes(
     return { ok: false, unknownScopes };
   }
   return { ok: true, scopes: expandScopes(runtime.scopes, requested) };
-}
-
-function listScopeOptions(runtime: McpRuntimeBase): ScopeOption[] {
-  return Object.entries(runtime.scopes).map(([scope, definition]) => ({
-    scope,
-    label: definition.label,
-    description: definition.description,
-    implies: [...(definition.implies ?? [])],
-  }));
 }

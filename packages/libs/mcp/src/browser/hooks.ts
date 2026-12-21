@@ -1,6 +1,7 @@
 import {
   useMutation,
   useQuery,
+  useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
 import * as React from "react";
@@ -86,7 +87,70 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
     };
   }
 
-  return { useMcpConsent };
+  function useMcpConnections(): McpConnectionsState {
+    const queryClient = useQueryClient();
+    const queryKey = ["wasp-mcp", "connections", "list"] as const;
+    const [busyClientIds, setBusyClientIds] = React.useState<
+      ReadonlySet<string>
+    >(new Set());
+
+    const connections = useQuery<McpConnectionsData, Error>({
+      ...MCP_QUERY_OPTIONS,
+      queryKey,
+      queryFn: () => guardedCallEndpoint("connections/list", {}),
+    });
+
+    const updateMutation = useMutation<
+      McpAppEndpoints["connections/update"]["result"],
+      Error,
+      McpAppEndpoints["connections/update"]["body"]
+    >({
+      mutationFn: (body) => guardedCallEndpoint("connections/update", body),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    });
+
+    const revokeMutation = useMutation<
+      McpAppEndpoints["connections/revoke"]["result"],
+      Error,
+      string
+    >({
+      mutationFn: (clientId) =>
+        guardedCallEndpoint("connections/revoke", { clientId }),
+      onSuccess: () => queryClient.invalidateQueries({ queryKey }),
+    });
+
+    async function runClientAction(
+      clientId: string,
+      action: () => Promise<unknown>,
+    ) {
+      setBusyClientIds((previous) => new Set(previous).add(clientId));
+      try {
+        await action();
+      } catch {
+        // Error state is exposed via updateMutation.error / revokeMutation.error.
+      } finally {
+        setBusyClientIds((previous) => {
+          const next = new Set(previous);
+          next.delete(clientId);
+          return next;
+        });
+      }
+    }
+
+    return {
+      connections,
+      busyClientIds,
+      changeError: updateMutation.error ?? revokeMutation.error ?? null,
+      updateScopes: (clientId, scopes) =>
+        runClientAction(clientId, () =>
+          updateMutation.mutateAsync({ clientId, scopes }),
+        ),
+      revoke: (clientId) =>
+        runClientAction(clientId, () => revokeMutation.mutateAsync(clientId)),
+    };
+  }
+
+  return { useMcpConsent, useMcpConnections };
 }
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;
@@ -104,6 +168,16 @@ export type McpConsentState = {
   approve: () => void;
   deny: () => void;
 };
+
+export type McpConnectionsState = {
+  connections: UseQueryResult<McpConnectionsData, Error>;
+  busyClientIds: ReadonlySet<string>;
+  changeError: Error | null;
+  updateScopes: (clientId: string, scopes: string[]) => Promise<void>;
+  revoke: (clientId: string) => Promise<void>;
+};
+
+export type McpConnectionsData = McpAppEndpoints["connections/list"]["result"];
 
 export type SubmissionState =
   | { status: "idle" }

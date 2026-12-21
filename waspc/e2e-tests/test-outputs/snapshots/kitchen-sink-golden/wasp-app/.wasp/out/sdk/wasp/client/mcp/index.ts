@@ -1,6 +1,11 @@
 import type { McpAppCall } from '@wasp/lib-mcp'
 import { createMcpComponents, createMcpHooks } from '@wasp/lib-mcp/browser'
 import { api, handleApiError } from '../../api/index.js'
+import { config } from '../config.js'
+
+// PUBLIC API
+/** @experimental */
+export const mcpServerUrl = `${config.apiUrl}/mcp`
 
 const callEndpoint: McpAppCall = async (endpoint, body) => {
   try {
@@ -13,6 +18,7 @@ const callEndpoint: McpAppCall = async (endpoint, body) => {
 const mcpHooks = createMcpHooks({ callEndpoint })
 const mcpComponents = createMcpComponents(mcpHooks, {
   defaultAppName: "Wasp Kitchen Sink",
+  mcpServerUrl,
 })
 
 // PUBLIC API
@@ -21,7 +27,20 @@ export const useMcpConsent = mcpHooks.useMcpConsent
 
 // PUBLIC API
 /** @experimental */
+export const useMcpConnections = mcpHooks.useMcpConnections
+
+// PUBLIC API
+/** @experimental */
 export const McpConsentForm = mcpComponents.McpConsentForm
 
 // PUBLIC API
-export type { McpConsentState, McpCustomizationOptions } from '@wasp/lib-mcp/browser'
+/** @experimental */
+export const McpConnections = mcpComponents.McpConnections
+
+// PUBLIC API
+export type {
+  McpConnectionsData,
+  McpConnectionsState,
+  McpConsentState,
+  McpCustomizationOptions,
+} from '@wasp/lib-mcp/browser'

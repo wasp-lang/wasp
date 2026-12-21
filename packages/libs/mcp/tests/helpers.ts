@@ -89,16 +89,19 @@ async function createTestApp(
   const send = (path: string, init?: RequestInit) =>
     fetch(`${listenUrl}${path}`, init);
 
+  const rawAppCall = (userId: string, endpoint: string, body: unknown) =>
+    send(`/mcp-app/${endpoint}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-test-user-id": userId,
+      },
+      body: JSON.stringify(body),
+    });
+
   const callAs = (userId: string): McpAppCall =>
     (async (endpoint, body) => {
-      const response = await send(`/mcp-app/${endpoint}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-test-user-id": userId,
-        },
-        body: JSON.stringify(body),
-      });
+      const response = await rawAppCall(userId, endpoint, body);
       const data = await response.json();
       if (!response.ok) {
         throw new HttpError(
@@ -108,6 +111,9 @@ async function createTestApp(
       }
       return data;
     }) as McpAppCall;
+
+  const listConnections = async (userId: string) =>
+    (await callAs(userId)("connections/list", {})).connections;
 
   async function approve(userId: string, options: AuthorizeOptions = {}) {
     const verifier = randomBytes(32).toString("base64url");
@@ -223,7 +229,9 @@ async function createTestApp(
     store,
     notes,
     send,
+    rawAppCall,
     callAs,
+    listConnections,
     approve,
     authorize,
     connect,

@@ -28,6 +28,7 @@ waspMcpSnapshotTest =
           createFileInWaspProjectDir [relfile|src/tasks/schemas.ts|] tasksSchemasFile,
           createFileInWaspProjectDir [relfile|src/tasks/operations.ts|] tasksOperationsFile,
           createFileInWaspProjectDir [relfile|src/mcp/ConnectPage.tsx|] connectPageFile,
+          createFileInWaspProjectDir [relfile|src/mcp/ConnectionsPage.tsx|] connectionsPageFile,
           createFileInWaspProjectDir [relfile|src/auth/AuthPages.tsx|] authPagesFile,
           waspCliCompile
         ]
@@ -38,6 +39,7 @@ waspMcpSnapshotTest =
       [trimming|
         import { action, app, page, query, route } from "@wasp/spec";
         import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" };
+        import { ConnectionsPage } from "./src/mcp/ConnectionsPage" with { type: "ref" };
         import { LoginPage, SignupPage } from "./src/auth/AuthPages" with { type: "ref" };
         import { MainPage } from "./src/MainPage" with { type: "ref" };
         import {
@@ -99,6 +101,11 @@ waspMcpSnapshotTest =
                 },
               },
             }),
+            route(
+              "ConnectionsRoute",
+              "/connections",
+              page(ConnectionsPage, { authRequired: true }),
+            ),
             query(getTasks, {
               entities: ["Task"],
               expose: {
@@ -278,6 +285,16 @@ waspMcpSnapshotTest =
 
         export function ConnectPage() {
           return <McpConsentForm appName="wasp-app" />;
+        }
+      |]
+
+    connectionsPageFile :: T.Text
+    connectionsPageFile =
+      [trimming|
+        import { McpConnections } from "wasp/client/mcp";
+
+        export function ConnectionsPage() {
+          return <McpConnections />;
         }
       |]
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CLIENT_ID,
+  createTestUrls,
   createTokenRequest,
   FRONTEND_URL,
   REDIRECT_URI,
@@ -293,6 +294,7 @@ describe("tokens", () => {
         "clientName",
         "createdAt",
         "id",
+        "lastUsedAt",
         "refreshGeneration",
         "requestedScopes",
         "revokedAt",
@@ -391,16 +393,16 @@ describe("tokens", () => {
 
   it("gives connections made before any scopes were declared no scopes", async () => {
     const store = createMemoryStore();
-    let accessToken = "";
-    let sharedServerUrl = "";
-    await withTestApp(
+    const { accessToken, sharedServerUrl } = await withTestApp(
       async (before) => {
-        sharedServerUrl = before.serverUrl;
         const result = await before.authorize("u1", { scopes: [] });
-        accessToken = result.access_token;
         expect([...store.records.connections.values()]).toMatchObject([
           { scopes: [], requestedScopes: [] },
         ]);
+        return {
+          accessToken: result.access_token,
+          sharedServerUrl: before.serverUrl,
+        };
       },
       { store, scopes: {}, tools: [] },
     );
@@ -415,13 +417,104 @@ describe("tokens", () => {
       {
         store,
         insufficientScope: "hide",
-        urls: {
-          serverUrl: sharedServerUrl,
-          frontendUrl: FRONTEND_URL,
-          consentPath: "/mcp/connect",
-        },
+        urls: createTestUrls(sharedServerUrl),
       },
     );
+  });
+
+  it("merges scopes across multiple authorizations for the same user and client", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1", { scopes: ["notes:read"] });
+      await app.authorize("u1", { scopes: ["notes:write"] });
+      expect(await app.listConnections("u1")).toMatchObject([
+        { scopes: ["notes:read", "notes:write"] },
+      ]);
+    });
+  });
+});
+
+describe("connections", () => {
+  it("applies narrowed scopes and revocation on the next call", async () => {
+    await withTestApp(async (app) => {
+      const { access_token } = await app.authorize("u1", {
+        scopes: ["notes:write"],
+      });
+      const [connection] = await app.listConnections("u1");
+
+      await app.callAs("u1")("connections/update", {
+        clientId: connection!.clientId,
+        scopes: ["notes:read"],
+      });
+      expect(
+        (await app.rawCall(access_token, "create_note", { text: "hi" })).status,
+      ).toBe(403);
+
+      await app.callAs("u1")("connections/revoke", {
+        clientId: connection!.clientId,
+      });
+      expect((await app.rawCall(access_token, "list_notes")).status).toBe(401);
+    });
+  });
+
+  it("never grants more than the client asked for", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1", {
+        scopes: ["notes:read"],
+        requested: ["notes:read"],
+      });
+      const [connection] = await app.listConnections("u1");
+      const updated = await app.callAs("u1")("connections/update", {
+        clientId: connection!.clientId,
+        scopes: ["notes:write"],
+      });
+      expect(updated.scopes).toEqual(["notes:read"]);
+    });
+  });
+
+  it("validates app endpoint bodies and returns 404 for unknown endpoints", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1");
+      const listed = await app.callAs("u1")("connections/list", {});
+      expect(listed.connections).toHaveLength(1);
+
+      const invalidResponse = await app.rawAppCall("u1", "connections/update", {
+        clientId: 42,
+      });
+      expect(invalidResponse.status).toBe(400);
+
+      const unknownResponse = await app.rawAppCall("u1", "nope", {});
+      expect(unknownResponse.status).toBe(404);
+    });
+  });
+
+  it("hides other users' connections", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1");
+      const [connection] = await app.listConnections("u1");
+      await expect(
+        app.callAs("u2")("connections/revoke", {
+          clientId: connection!.clientId,
+        }),
+      ).rejects.toThrow(/not found/);
+    });
+  });
+
+  it("groups multiple installs of one client and revokes all of them together", async () => {
+    await withTestApp(async (app) => {
+      const laptop = await app.authorize("u1");
+      const desktop = await app.authorize("u1");
+      const listed = await app.listConnections("u1");
+      expect(listed).toHaveLength(1);
+
+      await app.callAs("u1")("connections/revoke", {
+        clientId: listed[0]!.clientId,
+      });
+      for (const install of [laptop, desktop]) {
+        expect(
+          (await app.rawCall(install.access_token, "list_notes")).status,
+        ).toBe(401);
+      }
+    });
   });
 });
 

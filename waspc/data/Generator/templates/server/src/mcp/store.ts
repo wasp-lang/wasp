@@ -1,5 +1,10 @@
 import { Prisma, type McpConnection } from '@prisma/client'
-import type { ConnectionRecord, McpStore } from '@wasp/lib-mcp/node'
+import type {
+  ActiveConnectionRecord,
+  ConnectionBase,
+  ConnectionRecord,
+  McpStore,
+} from '@wasp/lib-mcp/node'
 import { prisma } from 'wasp/server'
 
 export function createMcpStore(): McpStore {
@@ -14,7 +19,14 @@ export function createMcpStore(): McpStore {
           where: { authId: userId, clientId, revokedAt: null },
           orderBy: { createdAt: 'desc' },
         })
-        return row ? mapConnectionRecord(row) : null
+        return row ? mapActiveConnectionRecord(row) : null
+      },
+      async listActiveConnections(userId) {
+        const rows = await prisma.mcpConnection.findMany({
+          where: { authId: userId, revokedAt: null },
+          orderBy: { createdAt: 'desc' },
+        })
+        return rows.map(mapActiveConnectionRecord)
       },
       async createConnection(record) {
         try {
@@ -29,13 +41,29 @@ export function createMcpStore(): McpStore {
               createdAt: record.createdAt,
             },
           })
-          return { status: 'created', connection: mapConnectionRecord(row) }
+          return {
+            status: 'created',
+            connection: mapActiveConnectionRecord(row),
+          }
         } catch (e) {
           if (isPrismaUniqueConstraintError(e)) {
             return { status: 'already_exists' }
           }
           throw e
         }
+      },
+      async updateConnection(id, patch) {
+        const { scopes, requestedScopes, ...rest } = patch
+        await prisma.mcpConnection.update({
+          where: { id },
+          data: {
+            ...rest,
+            ...(scopes && { scopes: serializeScopeList(scopes) }),
+            ...(requestedScopes && {
+              requestedScopes: serializeScopeList(requestedScopes),
+            }),
+          },
+        })
       },
       async advanceGeneration(id, expectedGeneration) {
         const { count } = await prisma.mcpConnection.updateMany({
@@ -57,7 +85,21 @@ export function createMcpStore(): McpStore {
   }
 }
 
+function mapActiveConnectionRecord(row: McpConnection): ActiveConnectionRecord {
+  return {
+    ...mapConnectionBase(row),
+    revokedAt: null,
+  }
+}
+
 function mapConnectionRecord(row: McpConnection): ConnectionRecord {
+  const base = mapConnectionBase(row)
+  return row.revokedAt
+    ? { ...base, revokedAt: row.revokedAt }
+    : { ...base, revokedAt: null }
+}
+
+function mapConnectionBase(row: McpConnection): ConnectionBase {
   return {
     id: row.id,
     userId: row.authId,
@@ -67,7 +109,7 @@ function mapConnectionRecord(row: McpConnection): ConnectionRecord {
     requestedScopes: parseScopeList(row.requestedScopes),
     refreshGeneration: row.refreshGeneration,
     createdAt: row.createdAt,
-    revokedAt: row.revokedAt,
+    lastUsedAt: row.lastUsedAt,
   }
 }
 

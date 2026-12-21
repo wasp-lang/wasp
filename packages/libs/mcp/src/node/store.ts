@@ -7,10 +7,12 @@ export interface ConnectionStore {
   findActiveConnection(
     userId: string,
     clientId: string,
-  ): Promise<ConnectionRecord | null>;
+  ): Promise<ActiveConnectionRecord | null>;
+  listActiveConnections(userId: string): Promise<ActiveConnectionRecord[]>;
   createConnection(
     record: NewConnectionRecord,
   ): Promise<CreateConnectionResult>;
+  updateConnection(id: string, patch: ConnectionPatch): Promise<void>;
   advanceGeneration(
     id: string,
     expectedGeneration: number,
@@ -18,7 +20,7 @@ export interface ConnectionStore {
   revokeConnection(id: string, now: Date): Promise<void>;
 }
 
-export type ConnectionRecord = {
+export type ConnectionBase = {
   id: string;
   userId: string;
   clientId: string;
@@ -27,16 +29,33 @@ export type ConnectionRecord = {
   requestedScopes: string[];
   refreshGeneration: number;
   createdAt: Date;
-  revokedAt: Date | null;
+  lastUsedAt: Date | null;
 };
 
+export type ActiveConnectionRecord = ConnectionBase & {
+  revokedAt: null;
+};
+
+export type RevokedConnectionRecord = ConnectionBase & {
+  revokedAt: Date;
+};
+
+export type ConnectionRecord = ActiveConnectionRecord | RevokedConnectionRecord;
+
 export type NewConnectionRecord = Omit<
-  ConnectionRecord,
-  "revokedAt" | "refreshGeneration"
+  ConnectionBase,
+  "lastUsedAt" | "refreshGeneration"
+>;
+
+export type ConnectionPatch = Partial<
+  Pick<
+    ConnectionBase,
+    "clientName" | "scopes" | "requestedScopes" | "lastUsedAt"
+  >
 >;
 
 export type CreateConnectionResult =
-  | { status: "created"; connection: ConnectionRecord }
+  | { status: "created"; connection: ActiveConnectionRecord }
   | { status: "already_exists" };
 
 export type AdvanceGenerationResult =

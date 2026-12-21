@@ -1,4 +1,9 @@
-import type { ConnectionRecord, ConnectionStore, McpStore } from "../src/node";
+import type {
+  ActiveConnectionRecord,
+  ConnectionRecord,
+  ConnectionStore,
+  McpStore,
+} from "../src/node";
 
 export function createMemoryStore(): McpStore & {
   records: { connections: Map<string, ConnectionRecord> };
@@ -10,27 +15,38 @@ export function createMemoryStore(): McpStore & {
       return connectionMap.get(id) ?? null;
     },
     async findActiveConnection(userId, clientId) {
-      const newest = [...connectionMap.values()]
+      const active = await connections.listActiveConnections(userId);
+      return (
+        active.find((connection) => connection.clientId === clientId) ?? null
+      );
+    },
+    async listActiveConnections(userId) {
+      return [...connectionMap.values()]
         .filter(
-          (connection) =>
-            connection.userId === userId &&
-            connection.clientId === clientId &&
-            !connection.revokedAt,
+          (connection): connection is ActiveConnectionRecord =>
+            connection.userId === userId && connection.revokedAt === null,
         )
-        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
-      return newest ?? null;
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((connection) => ({ ...connection }));
     },
     async createConnection(record) {
       if (connectionMap.has(record.id)) {
         return { status: "already_exists" };
       }
-      const created: ConnectionRecord = {
+      const created: ActiveConnectionRecord = {
         ...record,
         refreshGeneration: 0,
+        lastUsedAt: null,
         revokedAt: null,
       };
       connectionMap.set(created.id, created);
       return { status: "created", connection: created };
+    },
+    async updateConnection(id, patch) {
+      const existing = connectionMap.get(id);
+      if (existing) {
+        Object.assign(existing, patch);
+      }
     },
     async advanceGeneration(id, expectedGeneration) {
       const existing = connectionMap.get(id);
@@ -48,7 +64,7 @@ export function createMemoryStore(): McpStore & {
     async revokeConnection(id, now) {
       const existing = connectionMap.get(id);
       if (existing && !existing.revokedAt) {
-        existing.revokedAt = now;
+        connectionMap.set(id, { ...existing, revokedAt: now });
       }
     },
   };

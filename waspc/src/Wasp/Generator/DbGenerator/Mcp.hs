@@ -44,6 +44,7 @@ connectionPslBody =
       requestedScopes     String    @default("[]")
       refreshGeneration   Int       @default(0)
       createdAt           DateTime  @default(now())
+      lastUsedAt          DateTime?
       revokedAt           DateTime?
 
       @@index([authId, clientId])

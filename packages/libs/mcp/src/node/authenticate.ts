@@ -2,6 +2,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import type { McpPrincipal } from "./config";
 import type { McpRuntimeBase } from "./runtime";
 import type { ConnectionRecord } from "./store";
+import { MINUTE_MS } from "./time";
 
 export async function getPrincipalFromBearerToken(
   runtime: McpRuntimeBase,
@@ -11,21 +12,30 @@ export async function getPrincipalFromBearerToken(
   if (!rawToken) {
     return null;
   }
-  const token = await runtime.cipher.decryptToken(
-    "access",
-    rawToken,
-    runtime.now(),
-  );
+  const now = runtime.now();
+  const token = await runtime.cipher.decryptToken("access", rawToken, now);
   if (!token || token.resource !== runtime.urls.mcpResource) {
     return null;
   }
-  // Load the connection on every request so revocation takes effect immediately.
+  // Load the connection on every request so revocation and scope edits take effect immediately.
   const connection = await runtime.connections.getConnection(
     token.connectionId,
   );
   if (!connection || connection.revokedAt) {
     return null;
   }
+
+  const lastUsedThrottleMs = MINUTE_MS;
+  if (
+    !connection.lastUsedAt ||
+    now.getTime() - connection.lastUsedAt.getTime() > lastUsedThrottleMs
+  ) {
+    // Fire and forget so usage tracking never delays or fails an MCP tool call.
+    runtime.connections
+      .updateConnection(connection.id, { lastUsedAt: now })
+      .catch(() => {});
+  }
+
   return createPrincipalFromConnection(connection);
 }
 

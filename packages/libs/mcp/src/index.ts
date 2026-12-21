@@ -1,4 +1,5 @@
 export {
+  capScopes,
   expandScopes,
   normalizeScopes,
   toggleScope,
@@ -19,4 +20,5 @@ export type {
   AuthorizeRequest,
   RedirectableAuthorizeError,
 } from "./authorize";
+export type { ConnectionSummary } from "./connections";
 export type { ToolError, ToolErrorCode } from "./toolErrors";

@@ -1,8 +1,12 @@
 import type { AuthorizeDescribeResult, AuthorizeRedirect } from "./authorize";
+import type { ConnectionSummary } from "./connections";
 import type {
   ApproveAuthorizationBody,
   AuthorizeQueryBody,
+  RevokeConnectionBody,
+  UpdateConnectionBody,
 } from "./node/appEndpointSchemas";
+import type { ScopeOption } from "./scopes";
 
 export type McpAppEndpoints = {
   "authorize/describe": {
@@ -16,6 +20,18 @@ export type McpAppEndpoints = {
   "authorize/deny": {
     body: AuthorizeQueryBody;
     result: AuthorizeRedirect;
+  };
+  "connections/list": {
+    body: Record<string, never>;
+    result: { connections: ConnectionSummary[]; scopes: ScopeOption[] };
+  };
+  "connections/update": {
+    body: UpdateConnectionBody;
+    result: ConnectionSummary;
+  };
+  "connections/revoke": {
+    body: RevokeConnectionBody;
+    result: Record<string, never>;
   };
 };
 

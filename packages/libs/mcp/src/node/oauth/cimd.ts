@@ -47,6 +47,14 @@ export async function resolveClient(
   return metadata;
 }
 
+export function extractClientHost(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url;
+  }
+}
+
 export function doesRedirectUriMatch(
   requestedUri: string,
   registeredUris: URL[],
