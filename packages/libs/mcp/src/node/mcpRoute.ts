@@ -1,7 +1,7 @@
 import type {
   Request as ExpressRequest,
-  RequestHandler,
   Response as ExpressResponse,
+  RequestHandler,
   Router,
 } from "express";
 import { toNodeHandler } from "srvx/node";
