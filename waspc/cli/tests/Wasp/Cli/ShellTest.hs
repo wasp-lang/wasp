@@ -70,7 +70,7 @@ spec_writingStyledText = do
       user.readWrittenLine Stdout `shouldReturn` Just styledText
   where
     styledText = "Run " ++ styleCode "wasp install"
-    plainText = "Run wasp install"
+    plainText = "Run `wasp install`"
 
 spec_getInteractiveTerminal :: Spec
 spec_getInteractiveTerminal = do
