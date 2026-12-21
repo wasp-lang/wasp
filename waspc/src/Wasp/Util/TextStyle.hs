@@ -9,6 +9,7 @@ module Wasp.Util.TextStyle
     styleTitle,
     styleStrong,
     styleSubtle,
+    styleInfo,
     styleSuccess,
     styleError,
     styleWarning,
@@ -39,6 +40,9 @@ styleStrong = applyStyles [Bold]
 -- | For text that matters less than the text around it.
 styleSubtle :: String -> String
 styleSubtle = applyStyles [Grey]
+
+styleInfo :: String -> String
+styleInfo = applyStyles [Yellow]
 
 styleSuccess :: String -> String
 styleSuccess = applyStyles [Green]

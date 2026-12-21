@@ -114,7 +114,5 @@ prompt :: InteractiveTerminal -> String -> IO String
 prompt terminal leadingText =
   T.unpack . T.strip . T.pack <$> ask terminal (leadingText ++ stylePromptMark " ▸ ")
 
--- | For the small marks around a prompt's text: an option's index, the tag of
--- the default option and the arrow before the answer.
 stylePromptMark :: String -> String
 stylePromptMark = TextStyle.applyStyles [TextStyle.Yellow]
