@@ -81,6 +81,9 @@ spec_getInteractiveTerminal = do
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
+    it "gives none when Wasp couldn't tell whether the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withUncheckableInput shell) Stdout `shouldBe` Nothing
+
     it "gives none when the output isn't a terminal (e.g. `wasp new > log.txt`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalOutput shell) Stdout `shouldBe` Nothing
 
@@ -104,6 +107,9 @@ spec_ask = do
         user.readWrittenText Stdout (length question) `shouldReturn` Just question
         user.typeLine "my-app"
         wait answer `shouldReturn` "my-app"
+        -- Wasp must print nothing after the question, not even a line break.
+        -- A line break would move the person's answer to the next line.
+        user.readWrittenText Stdout 1 `shouldReturn` Nothing
 
     it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
