@@ -9,4 +9,11 @@ module Wasp.Message (Message (..)) where
 -- This protocol is for sending messages for display in a UI.
 -- If you need success or failure another purpose use return values.
 
-data Message = Info String | Start String | Success String | Failure String String | Warning String String
+data Message
+  = Info String
+  | Start String
+  | -- | A task succeeded and has nothing to add to what it said at its start.
+    Done String
+  | Success String
+  | Failure String String
+  | Warning String String
