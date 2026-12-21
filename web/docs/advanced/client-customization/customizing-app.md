@@ -65,6 +65,11 @@ export default app({
 })
 ```
 
+Wasp adds the lines to every page as you wrote them. In particular:
+
+- Vite doesn't process them in production, so they can't load files from your `src` folder or use `%REACT_APP_...%` placeholders. To run your own code on every page, use the client's [`setupFn`](./client-config.md#setup-function) instead.
+- To load your own files, put them in the [`public` directory](./static-assets.md#the-public-directory).
+
 ## API Reference
 
 <CardLink

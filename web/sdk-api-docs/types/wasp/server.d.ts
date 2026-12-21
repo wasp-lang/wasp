@@ -7,6 +7,8 @@
  * @module
  */
 
+import type { Application } from "express";
+
 /**
  * The server's configuration, which Wasp computes from the
  * {@link env | environment variables}.
@@ -35,13 +37,14 @@ type ServerConfig = {
   /** The URL of the database, from the `DATABASE_URL` env var. */
   databaseUrl: string;
   /**
-   * The URL of your app's client, without a trailing slash, from the
+   * The URL of your app, without a trailing slash, from the
    * `WASP_WEB_CLIENT_URL` env var.
    */
   frontendUrl: string;
   /**
-   * The URL of your app's server, without a trailing slash, from the
-   * `WASP_SERVER_URL` env var.
+   * The URL of your app, without a trailing slash, from the `WASP_SERVER_URL`
+   * env var. It's on the same address as
+   * {@linkcode ServerConfig.frontendUrl | frontendUrl}.
    */
   serverUrl: string;
   /**
@@ -116,18 +119,24 @@ type ServerEnv = {
    */
   DATABASE_URL: string;
   /**
-   * The URL of your app's client. The server uses it in various features,
-   * e.g. linking to your app in emails.
+   * The URL of your app. The server uses it in various features, e.g. linking
+   * to your app in emails.
    *
-   * Wasp sets this in development, but your deployed app requires it.
+   * Wasp sets this in development. Your deployed app requires this or
+   * {@linkcode ServerEnv.WASP_SERVER_URL | WASP_SERVER_URL}.
+   *
+   * @default The value of `WASP_SERVER_URL`.
    */
   WASP_WEB_CLIENT_URL: string;
   /**
-   * The URL of your app's server. The server uses it in various features,
-   * e.g. to redirect users when logging in with OAuth providers like Google
-   * or GitHub.
+   * The URL of your app. The server uses it in various features, e.g. to
+   * redirect users when logging in with OAuth providers like Google or GitHub.
+   * If you set both URLs, they must have the same origin.
    *
-   * Wasp sets this in development, but your deployed app requires it.
+   * Wasp sets this in development. Your deployed app requires this or
+   * {@linkcode ServerEnv.WASP_WEB_CLIENT_URL | WASP_WEB_CLIENT_URL}.
+   *
+   * @default The value of `WASP_WEB_CLIENT_URL`.
    */
   WASP_SERVER_URL: string;
   /**
@@ -259,14 +268,15 @@ export type PrismaClient = {
 
 /**
  * The type of the function you pass to the `server.setupFn` field of the app
- * spec. Wasp runs it on server start, before the server starts listening for
- * requests.
+ * spec. Wasp runs it on server start, before your app answers any requests. In
+ * development, Wasp also runs it every time you change your server code.
  *
- * It receives an object with:
+ * It receives an object with the Express `app`. Use it to add custom routes. To
+ * change the global middleware, use {@link MiddlewareConfigFn}.
  *
- * - `app`: The Express `Application`. Use it to add custom routes. To change
- *   the middleware of Operations and APIs, use {@link MiddlewareConfigFn}.
- * - `server`: The Node.js `http.Server`.
+ * It can return a cleanup function, which Wasp calls when the server stops, and
+ * before it runs `setupFn` again in development. Use it to stop anything your
+ * function started, like timers or connections.
  *
  * You can also use the function to store values for later use, e.g. a resource
  * your Operations read.
@@ -289,10 +299,30 @@ export type PrismaClient = {
  * }
  * ```
  *
+ * @example
+ * Returning a cleanup function:
+ *
+ * ```ts
+ * import type { ServerSetupFn } from "wasp/server";
+ *
+ * export const mySetupFunction: ServerSetupFn = () => {
+ *   const timer = setInterval(refreshCache, 60_000);
+ *
+ *   return () => clearInterval(timer);
+ * };
+ * ```
+ *
  * @see [Server config](https://wasp.sh/docs/advanced/server-customization/server-config)
  * @see [Storing some values for later use](https://wasp.sh/docs/advanced/server-customization/server-config#storing-some-values-for-later-use)
+ * @see [Cleaning up](https://wasp.sh/docs/advanced/server-customization/server-config#cleaning-up)
  */
-export type { ServerSetupFn } from "@wasp/lib-server";
+export type ServerSetupFn = (context: {
+  /** The Express app that handles your APIs. */
+  app: Application;
+}) => ServerSetupFnResult | Promise<ServerSetupFnResult>;
+
+/** What a {@link ServerSetupFn} returns: nothing, or a cleanup function. */
+type ServerSetupFnResult = void | (() => void | Promise<void>);
 
 export type { ServerErrorContext, ServerOnErrorFn } from "@wasp/lib-server";
 
@@ -301,7 +331,7 @@ export type { ServerErrorContext, ServerOnErrorFn } from "@wasp/lib-server";
  * to:
  *
  * - The `server.middlewareConfigFn` field of the app spec, to customize the
- *   global middleware of all Operations and APIs.
+ *   global middleware of all Operations, APIs, and requests for your pages.
  * - The `middlewareConfigFn` option of an `api`, to customize the middleware
  *   of a single API.
  * - The `middlewareConfigFn` option of an `apiNamespace`, to customize the
@@ -315,7 +345,7 @@ export type { ServerErrorContext, ServerOnErrorFn } from "@wasp/lib-server";
  * `"express.json"`, `"express.urlencoded"`, and `"cookieParser"`.
  *
  * Treat modifications to global middleware with extreme care, as they affect
- * all Operations and APIs. If you're unsure, use one of the other two options.
+ * all Operations, APIs, and pages. If you're unsure, use one of the other two options.
  *
  * @example
  * ```ts

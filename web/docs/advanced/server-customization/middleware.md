@@ -17,9 +17,7 @@ Wasp's Express server has the following middleware by default:
 - [Helmet](https://helmetjs.github.io/): Helmet helps you secure your Express apps by setting various HTTP headers. _It's not a silver bullet, but it's a good start._
 - [CORS](https://github.com/expressjs/cors#readme): CORS is a package for providing a middleware that can be used to enable [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) with various options.
 
-  :::note
-  CORS middleware is required for the frontend to communicate with the backend.
-  :::
+  Your own client is on the same address as your server, so it doesn't need CORS. It's there for the other websites that you allow to call your server. By default, no other website can call it in production.
 - [Morgan](https://github.com/expressjs/morgan#readme): HTTP request logger middleware.
 - [express.json](https://expressjs.com/en/api.html#express.json) (which uses [body-parser](https://github.com/expressjs/body-parser#bodyparserjsonoptions)): parses incoming request bodies in a middleware before your handlers, making the result available under the `req.body` property.
 
@@ -199,9 +197,9 @@ router.post("/webhook/callback", webhookCallbackMiddleware, ...)
 
 :::
 
-## 3. Customize Per-Path Middleware
+## 3. Customize Per-Path Middleware {#3-customize-per-path-middleware}
 
-If you would like to modify the middleware for all API routes under some common path, you can define a `middlewareConfigFn` on an `apiNamespace`:
+If you would like to modify the middleware for all API routes under some common path, you can define a `middlewareConfigFn` on an `apiNamespace`. If your app has pages under that path, the middleware runs for them too:
 
 ```ts title="main.wasp.ts"
 import { apiNamespace, app } from "@wasp/spec"

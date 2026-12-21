@@ -1,14 +1,13 @@
 ---
 title: "Railway: deploy a Wasp app with a single command"
 sidebar_label: Railway
-description: Deploy a Wasp app to Railway with wasp deploy railway launch, which sets up client, server and Postgres services. Then add a custom domain and env vars.
+description: Deploy a Wasp app to Railway with wasp deploy railway launch, which sets up your app and a Postgres database. Then add a custom domain and env vars.
 ---
 
 import { Required } from '@site/src/components/Tag';
 import LaunchCommandEnvVars from './_launch-command-env-vars.md'
 import CustomPostgresOption from './_railway-custom-postgres-option.md'
 import CiCdMention from './_ci-cd-mention.md'
-import CustomServerUrlOption from './_custom-server-url-option.md'
 
 # Railway
 
@@ -40,12 +39,14 @@ Keep in mind that:
 
 1. If you are a member of multiple Railway organizations, the CLI will prompt you to select the organization under which you want to deploy your app.
 
-The project name is used as a base for your server and client service names on Railway:
+Wasp creates two services in your Railway project:
 
-- `my-wasp-app-client`
-- `my-wasp-app-server`
+- `my-wasp-app-server`, which serves your whole app, both the client and the server.
+- `Postgres`, the database. It always has this name, regardless of the project name.
 
-The database service is always named `Postgres`, regardless of the project name.
+:::note
+If you deployed your app with Wasp 0.26 or older, you have separate services for the client and the server. Follow [the migration guide](../../../migration-guide.md#one-service) before you deploy again.
+:::
 
 <LaunchCommandEnvVars />
 
@@ -57,25 +58,23 @@ If you have any additional environment variables that your app needs, read how t
 
 Setting up a custom domain is a three-step process:
 
-1. Add your domain to the Railway client service:
+1. Add your domain to your app's service on Railway:
 
     - Go into the [Railway dashboard](https://railway.com/dashboard).
     - Select your project (for example `my-wasp-app`).
-    - Click on the client service (for example `my-wasp-app-client`).
+    - Click on your app's service (for example `my-wasp-app-server`).
     - Go to the **Settings** tab and click **Custom Domain**.
     - Enter your domain name (for example `mycoolapp.com`) and port `8080`.
     - Click **Add Domain**.
 
 2. Update the DNS records for your domain, adding a CNAME record at the domain or subdomain you want, pointing to the address you've been given in the previous step. _This step depends on your domain provider, consult their documentation in case of doubt._
 
-3. To avoid [CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS) errors, you need to set your new client URL as the `WASP_WEB_CLIENT_URL` environment variable (for example `https://mycoolapp.com`) for your **server service** in the Railway dashboard.
+3. Set your new domain as [the address of your app](../../env-vars.md#app-address):
 
-    - Go into the [Railway dashboard](https://railway.com/dashboard).
-    - Select your project (for example `my-wasp-app`).
-    - Click on the server service (for example `my-wasp-app-server`).
-    - Go to the **Variables** tab.
+    - Go to the **Variables** tab of the same service.
+    - Set both `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` to your domain (for example `https://mycoolapp.com`).
 
-    Update the `WASP_WEB_CLIENT_URL` variable with the new domain for your client.
+    Wasp uses this address for the links in your emails and for social login. If your app has social login, also update the callback URLs in your providers' settings.
 
 That's it, your app should be available at `https://mycoolapp.com`!
 
@@ -138,13 +137,11 @@ If you've added any [client-side environment variables](../../../advanced/env-va
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 ```
 
-<CustomServerUrlOption provider="railway" command="launch" example="my-wasp-app" />
-
 ### The `deploy` command
 
-The `deploy` command deploys your client and server apps to Railway.
+The `deploy` command builds your app and deploys it to Railway.
 
-It expects the existing services to be named `<project-name>-client` and `<project-name>-server`. If you originally deployed these services manually, rename them in Railway to match before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service names.
+It expects the existing service to be named `<project-name>-server`. If you originally deployed your app manually, rename its service in Railway to match, and add the variable `WASP_DEPLOY_LAYOUT=one-service` to it, before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service name.
 
 ```shell
 wasp deploy railway deploy <project-name>
@@ -172,10 +169,7 @@ If you are deploying your Railway app in the CI, you can pass the `--existing-pr
 wasp deploy railway deploy <project-name> --existing-project-id <railway-project-id>
 ```
 
-#### Other Available Options
-
-- `--skip-client` - do not deploy the web client
-- `--skip-server` - do not deploy the server
+#### Client Environment Variables {#railway-deploy-client-environment-variables}
 
 If you've added any [client-side environment variables](../../../advanced/env-vars.md#client-env-vars) to your app, pass them to the terminal session before running the `deploy` command, for example:
 
@@ -183,13 +177,11 @@ If you've added any [client-side environment variables](../../../advanced/env-va
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy <project-name>
 ```
 
-You must specify your client-side environment variables every time you redeploy with the above command [to ensure they are included in the build process](../../env-vars.md#client-env-vars).
-
-<CustomServerUrlOption provider="railway" command="deploy" example="my-wasp-app" />
+Wasp stores them in the `WASP_CLIENT_ENV` variable of your Railway service. If you don't pass any client-side environment variable the next time you deploy, Wasp uses the stored ones. If you pass at least one, the new ones replace all of the stored ones, so pass all of them.
 
 ### The `setup` command
 
-The `setup` command creates your client, server, and database services on Railway. It also configures environment variables. It does _not_ deploy the client or server services.
+The `setup` command creates the services for your app and its database on Railway. It also configures environment variables. It does _not_ deploy your app.
 
 ```shell
 wasp deploy railway setup <project-name>
@@ -201,12 +193,7 @@ It accepts the following arguments:
 
   The name of your project.
 
-The project name is used as a base for your server and client service names on Railway:
-
-- `<project-name>-client`
-- `<project-name>-server`
-
-Railway also creates a PostgreSQL database service named `Postgres`.
+Your app's service is named `<project-name>-server`, and the PostgreSQL database service is named `Postgres`.
 
 <CustomPostgresOption command="setup" />
 
@@ -237,7 +224,7 @@ You should only run `setup` once per app. Wasp CLI skips creating the services i
 If your app requires any other server-side environment variables (like social auth secrets), you can set them:
 
 1. Initially in the `launch` or `setup` commands with the [`--server-secret` option](#railway-launch-environment-variables)
-2. After the app has already been deployed, go into the Railway dashboard and set them in the **Variables** tab of your server service.
+2. After the app has already been deployed, go into the Railway dashboard and set them in the **Variables** tab of your app's service.
 
 #### Client Environment Variables
 
@@ -253,14 +240,4 @@ or
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy
 ```
 
-Please note that you should do this for **every deployment**, not just the first time you set up the variables. One way to make sure you don't forget to add them is to create a `deploy` script in your `package.json` file:
-
-```json title="package.json"
-{
-  "scripts": {
-    "deploy": "REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy"
-  }
-}
-```
-
-Then you can run `npm run deploy` to deploy your app.
+Wasp stores them in the `WASP_CLIENT_ENV` variable of your Railway service. If you don't pass any client-side environment variable the next time you deploy, Wasp uses the stored ones. If you pass at least one, the new ones replace all of the stored ones, so pass all of them.

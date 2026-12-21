@@ -1,29 +1,24 @@
 ---
 title: "Cloud providers: deploy Wasp by guide or by hand"
 sidebar_label: Cloud providers
-description: Deploy Wasp to any provider that runs Node.js, serves static files and hosts PostgreSQL. Follow a guide for Vercel, Fly.io and others, or deploy by hand.
+description: Deploy Wasp to any provider that runs Docker images and hosts PostgreSQL. Follow a guide for Fly.io, Railway and others, or deploy by hand.
 ---
 
-import BuildingTheWebClient from './_building-the-web-client.md'
 import { CardLink } from '@site/src/components/CardLink'
 
 # Cloud providers
 
-You can deploy the built Wasp app wherever and however you want, as long as your provider/server supports running a Node.js server, serving static files, and running a PostgreSQL database.
+You can deploy the built Wasp app wherever and however you want, as long as your provider/server supports running a Docker image (or a Node.js server) and a PostgreSQL database.
+
+The client and the server run together, as one app on one address. Wasp doesn't support hosting them separately, so you can't put the client on a static host.
 
 ## Guides
 
 We have step-by-step guides for deploying your Wasp app to some of the most popular providers:
 
-<CardLink to="../../guides/deployment/cloud-providers/vercel" kind="guide" title="Deploying Wasp to Vercel" description="Uses Vercel, Vercel CLI, Supabase integration" />
-
-<CardLink to="../../guides/deployment/cloud-providers/cloudflare" kind="guide" title="Deploying Wasp to Cloudflare Workers" description="Uses Cloudflare Workers, Wrangler CLI" />
-
 <CardLink to="../../guides/deployment/cloud-providers/flyio" kind="guide" title="Deploying Wasp to Fly.io" description="Uses Fly.io, fly CLI, Docker" />
 
 <CardLink to="../../guides/deployment/cloud-providers/heroku" kind="guide" title="Deploying Wasp to Heroku" description="Uses Heroku, heroku CLI, Docker" />
-
-<CardLink to="../../guides/deployment/cloud-providers/netlify" kind="guide" title="Deploying Wasp to Netlify" description="Uses Netlify, Netlify CLI" />
 
 <CardLink to="../../guides/deployment/cloud-providers/railway" kind="guide" title="Deploying Wasp to Railway" description="Uses Railway, Railway CLI" />
 
@@ -37,9 +32,8 @@ Check the community guides in [awesome-wasp](https://github.com/wasp-lang/awesom
 Deploying a Wasp app comes down to the following:
 
 1. Generating deployable code.
-2. Deploying the API server (backend).
-3. Deploying the web client (frontend).
-4. Deploying a PostgreSQL database and keeping it running.
+2. Deploying a PostgreSQL database and keeping it running.
+3. Building and deploying your app's Docker image.
 
 Let's go through each of these steps.
 
@@ -56,24 +50,49 @@ You won't be able to build the app if you are using SQLite as a database (which 
 You'll have to [switch to PostgreSQL](../../features/data/databases.md#migrating-from-sqlite-to-postgresql) before deploying to production.
 :::
 
-### 2. Deploying the API Server
+### 2. Deploying the Database
 
-There's a Dockerfile that defines an image for building the server in the `.wasp/out` directory.
+Any PostgreSQL database will do, as long as you provide your app with the correct `DATABASE_URL` env var and ensure that the database is accessible from it. If your database provider gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.
 
-To run the server in production, deploy this Docker image to a hosting provider and make sure the required env variables are correctly set up. Usually, you use the provider's dashboard UI or a CLI tool to set up these env variables.
+### 3. Building and Deploying the App
 
-Check the [required server env variables](../env-vars.md#server-env-vars) and make sure they are set up for your server.
+There's a `Dockerfile` in the `.wasp/out` directory that builds an image with your whole app, both the client and the server. When the image starts, it applies the pending database migrations and runs your app.
 
-While these are the general instructions on deploying the server anywhere, we also have more detailed instructions for chosen providers below, so check that out for more guidance if you are deploying to one of those providers.
+Build it with your [client env vars](../env-vars.md#client-env-vars), if you have any:
 
-### 3. Deploying the Web Client
+```shell
+docker build .wasp/out --tag myapp --build-arg WASP_CLIENT_ENV="$(cat .env.client.production)"
+```
 
-<BuildingTheWebClient />
+Then, deploy the image to a hosting provider and set the [required server env vars](../env-vars.md#server-env-vars). Usually, you use the provider's dashboard UI or a CLI tool for that. Many providers can also build the image for you from the `.wasp/out` directory.
 
-The command above will build the web client and put it in the `.wasp/out/web-app/build` directory, including the `200.html` file at the root that acts as the SPA fallback.
+Set the port your provider expects in the `PORT` env var. If the provider doesn't tell you which one to use, pick one, like `8080`, and tell the provider about it.
 
-Since the result of building is just a bunch of static files, you can now deploy your web client to any static hosting provider (e.g. Netlify, Cloudflare, ...) by deploying the contents of `.wasp/out/web-app/build/`.
+#### Without Docker
 
-### 4. Deploying the Database
+If your provider runs Node.js apps directly, build the app from your project's root and start it from there:
 
-Any PostgreSQL database will do, as long as you provide the server with the correct `DATABASE_URL` env var and ensure that the database is accessible from the server. If your database provider gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.
+```shell
+wasp install
+wasp build
+npx vite build
+node .wasp/out/server/startProduction.mts
+```
+
+Set your client env vars when you run `npx vite build`, and the server ones when you start the app. The last command also applies the pending database migrations.
+
+### 4. Setting Up Your Hosting Provider
+
+Your provider might have these settings too. They keep your app running while you deploy a new version.
+
+#### Health check {#health-check}
+
+Set the path of the health check to `/api/up`. It answers with a `200` status once your app is running. If you use [`client.baseDir`](../../advanced/client-customization/client-config.md#base-directory), add it to the start of the path.
+
+#### Time to stop {#time-to-stop}
+
+Give your app 30 seconds to stop before the provider kills it. Your app uses that time to finish the requests and [Jobs](../../features/jobs.md) in progress, and waits for them up to 25 seconds. If your provider gives it less time, set the `SERVER_SHUTDOWN_TIMEOUT` env var to a lower number of seconds. Providers might call this a grace period, a stop or kill timeout, or a draining time.
+
+#### WebSockets
+
+If you use [WebSockets](../../features/websockets.md) and your provider has a setting for them, turn it on.

@@ -1,7 +1,7 @@
 ---
 title: "Simple VPS: deploy Wasp with Docker and Caddy"
 sidebar_label: Simple VPS
-description: "Deploy a Wasp app to an Ubuntu VPS: run the server and PostgreSQL in Docker, serve the client and HTTPS with Caddy, and redeploy with a script."
+description: "Deploy a Wasp app to an Ubuntu VPS: run your app and PostgreSQL in Docker, handle HTTPS with Caddy, and redeploy with a script."
 comments: true
 ---
 
@@ -28,8 +28,7 @@ Our deployment setup includes:
 
 - **Ubuntu LTS** as the operating system
 - **Caddy** as a reverse proxy for HTTPS and domain handling
-- **Docker** for running the server and database
-- Serving the client with a static file server
+- **Docker** for running your app and its database
 
 ### Step 1: Connect to Your Server
 
@@ -170,21 +169,22 @@ Verify you are connected to the `myapp` database by typing `\conninfo`. You can 
 
 ### Step 11: Configure Your Domain
 
-Set up DNS A records pointing to your server IP:
+Set up a DNS A record pointing to your server IP:
 
 - `@` (root) → your server IP (for `myapp.com`)
-- `api` → your server IP (for `api.myapp.com`)
 
-### Step 12: Start the Server
+### Step 12: Start the App
 
-After you built the app with `wasp build`, build the server app Docker image:
+After you ran `wasp build`, build your app's Docker image from your project directory:
 
 ```bash
-# Navigate to the out directory
-cd .wasp/out
+docker build .wasp/out -t myapp
+```
 
-# Build the server Docker image
-docker build . -t myapp-server
+If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), write them in a `.env.client.production` file in your project directory and pass them to the build:
+
+```bash
+docker build .wasp/out -t myapp --build-arg WASP_CLIENT_ENV="$(cat .env.client.production)"
 ```
 
 Create an `.env.production` environment file in your project directory and add:
@@ -193,64 +193,42 @@ Create an `.env.production` environment file in your project directory and add:
 | --------------------- | ---------------------------------------------------------------------- |
 | `DATABASE_URL`        | `postgresql://postgres:mysecretpassword@myapp-db:5432/myapp`       |
 | `JWT_SECRET`          | Random string at least 32 characters long: <SecretGeneratorBlock />    |
-| `PORT`                | `3001`                                                                 |
+| `PORT`                | `3000`                                                                 |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                                                |
-| `WASP_SERVER_URL`     | `https://api.<your-domain>`                                            |
-
+| `WASP_SERVER_URL`     | `https://<your-domain>`                                                |
 
 Add any other environment variables your app needs (from `.env.server`).
 
-Start the server container:
+Start the app's container:
 
 ```bash
 docker run -d \
-  --name myapp-server \
+  --name myapp \
   --env-file .env.production \
-  -p 127.0.0.1:3001:3001 \
+  -p 127.0.0.1:3000:3000 \
   --network myapp-network \
-  myapp-server
+  --restart unless-stopped \
+  myapp
 ```
 
 :::note
-We bind the server to `127.0.0.1:3001` to ensure it is only accessible from the server itself, not directly from the internet.
+We bind the app to `127.0.0.1:3000` to ensure it is only accessible from the server itself, not directly from the internet.
 :::
 
 Verify it's running:
 
 ```bash
-curl -I http://localhost:3001
+curl -I http://localhost:3000/api/up
 ```
 
 You should see a `200 OK` HTTP status code.
 
-### Step 13: Build the Client
-
-In the project directory run:
-
-```bash
-REACT_APP_API_URL=https://api.myapp.com npx vite build
-```
-
-Copy the built files to a serving directory:
-```bash
-sudo mkdir -p /var/www
-sudo cp -R .wasp/out/web-app/build/* /var/www/
-sudo chown -R caddy:caddy /var/www
-```
-
-### Step 14: Configure Caddy
+### Step 13: Configure Caddy
 
 Edit the Caddyfile at `/etc/caddy/Caddyfile`:
 ```caddyfile
 myapp.com {
-    root * /var/www
-    encode gzip
-    try_files {path} /200.html
-    file_server
-}
-
-api.myapp.com {
-    reverse_proxy localhost:3001
+    reverse_proxy localhost:3000
 }
 ```
 
@@ -271,34 +249,27 @@ Create a deployment script:
 set -e
 
 APP_DIR="your-app-name"
-SERVER_APP_NAME="myapp-server"
-SERVER_APP_URL=https://api.myapp.com
+APP_NAME="myapp"
 
 echo "Pulling latest changes..."
 cd ~/"$APP_DIR"
 git pull
 
 echo "Building Wasp project..."
+wasp install
 wasp build
 
 echo "Building Docker image..."
-cd .wasp/out/
-docker build . -t $SERVER_APP_NAME
+# If you use client env vars, add:
+#   --build-arg WASP_CLIENT_ENV="$(cat .env.client.production)"
+docker build .wasp/out -t $APP_NAME
 
-echo "Stopping existing server..."
-docker container stop $SERVER_APP_NAME && docker container rm $SERVER_APP_NAME || true
+echo "Stopping the old version..."
+# It gets 30 seconds to finish the requests and Jobs in progress.
+docker stop -t 30 $APP_NAME && docker rm $APP_NAME || true
 
-echo "Starting new server..."
-cd ~/"$APP_DIR"
-docker run -d --name $SERVER_APP_NAME --env-file .env.production -p 127.0.0.1:3001:3001 --network myapp-network $SERVER_APP_NAME
-
-echo "Building client..."
-REACT_APP_API_URL=$SERVER_APP_URL npx vite build
-
-echo "Copying new client files..."
-sudo rm -rf /var/www/*
-sudo cp -R .wasp/out/web-app/build/* /var/www/
-sudo chown -R caddy:caddy /var/www
+echo "Starting the new version..."
+docker run -d --name $APP_NAME --env-file .env.production -p 127.0.0.1:3000:3000 --network myapp-network --restart unless-stopped $APP_NAME
 ```
 
 Make it executable and run:
@@ -313,12 +284,12 @@ chmod +x redeploy.sh
 Configure Caddy to retry connections during restarts:
 
 ```caddyfile
-api.myapp.com {
-    reverse_proxy localhost:3001 {
-        health_uri /up
-        lb_try_duration 15s
+myapp.com {
+    reverse_proxy localhost:3000 {
+        health_uri /api/up
+        lb_try_duration 30s
     }
 }
 ```
 
-This makes Caddy wait up to 15 seconds for the server to become available again.
+This makes Caddy wait up to 30 seconds for your app to become available again.

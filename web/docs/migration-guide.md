@@ -6,6 +6,23 @@ sidebar_label: From 0.26 to 0.27
 
 ## What's new in 0.27?
 
+### One app on one address {#one-app}
+
+The client and the server now run together, as a single app on a single address. In development, that's `http://localhost:3000`. In production, that's your app's domain.
+
+This makes your app simpler to run and to deploy:
+
+- `wasp dev` runs your whole app on one port, so there's one URL to open, share, or put behind a tunnel.
+- `wasp build` generates one Docker image with everything your app needs. You no longer build and host the client separately.
+- The client always knows where the server is, so you don't have to configure the server's URL, and your own client doesn't need CORS.
+- The routes that Wasp adds to your server now live under `/api`, like `/api/auth` and `/api/up`. Your own APIs keep their paths.
+
+[Nitro](https://nitro.build/) runs the app behind the scenes. You keep writing Operations, APIs, and middleware like before.
+
+### Clean restarts and shutdowns
+
+Your server now finishes the requests and Jobs in progress before it stops, so a new deployment doesn't cut them off. Your `setupFn` can also return a function that cleans up what it started, like timers and connections. Read more in the [server config docs](./advanced/server-customization/server-config.md#cleaning-up).
+
 ### Node.js 26
 
 Wasp now requires Node.js 26 or later, the [current LTS line](https://github.com/nodejs/release#release-schedule). It enables the [Temporal API](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Temporal) by default and removes some long-deprecated APIs. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) for the full list of changes.
@@ -32,7 +49,7 @@ The `wasp/client/test` helpers for rendering components and mocking queries and 
 
 ### Smaller Docker images
 
-The server's Docker image now contains only the files the server needs at runtime, instead of the whole `node_modules` folder. This makes the image about half the size.
+The app's Docker image now contains only the files your app needs at runtime, instead of the whole `node_modules` folder. This makes the image about half the size.
 
 Wasp finds those files by analyzing the server's imports. Some packages load their files in a non-standard way that this analysis can't follow, and you might need to list them in `server.traceDeps`.
 
@@ -59,6 +76,12 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
 
 ## How to migrate?
+
+Before you start, check if any of these affect you:
+
+- **Wasp 0.26 won't get any more fixes, including security fixes.** Plan to upgrade every app you have in production.
+- **Wasp 0.27 doesn't support hosting the client and the server on different addresses.** If that's how you host your app, read [Host the client and the server on one address](#separate-hosting) first.
+- **If you deploy with `wasp deploy` and don't have a custom domain, your app's address changes.** The server's address replaces the client's one. Your users have to log in again, and links to the old address stop working, without a redirect. Read [Move an app deployed with `wasp deploy` to one service](#one-service) first.
 
 ### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
@@ -354,11 +377,13 @@ RUN apk add --no-cache python3 openssl
 
 The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
 
-The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
+The `server-builder` stage now builds the whole app, and the final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has your built app and the packages it uses, in `/app/.wasp/out/build`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
 
 ```dockerfile title="Dockerfile"
 COPY --from=server-builder /app/node_modules /app/node_modules
 ```
+
+The final stage also runs from `/app` instead of `/app/.wasp/out/server`, and starts the app with `node .wasp/out/server/startProduction.mts` instead of `npm run start-production`. If you define your own `ENTRYPOINT` or `CMD`, update it. If you followed our [connection poolers guide](./guides/deployment/database/connection-poolers.md#with-a-generated-dockerfile), copy the new `ENTRYPOINT` from it.
 
 ### 12. Import `HttpError` from `wasp/errors`
 
@@ -522,7 +547,211 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update your Vitest setup
+### 17. Update the callback URLs of your login providers {#callback-urls}
+
+**If you don't use [social auth](./features/auth/social-auth/overview.md), you can skip this step.**
+
+Login providers now send your users back to your app's address, under `/api`:
+
+| Environment | Before                                               | After                                                |
+| ----------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| Development | `http://localhost:3001/auth/<provider>/callback`     | `http://localhost:3000/api/auth/<provider>/callback` |
+| Production  | `https://<server-domain>/auth/<provider>/callback`   | `https://<app-domain>/api/auth/<provider>/callback`  |
+
+Add the new URLs in the settings of each provider you use. Add the production one before you deploy the new version, and keep the old ones until you're sure you won't go back to the old version. On GitHub, also keep the old production URL first in the list until then, because the old version of your app uses the first one.
+
+If you use Slack, keep your tunnel's address, change the path, and point the tunnel to port `3000`. If you [wrote your own OAuth login](./guides/integrations/custom-oauth.md) with an `api`, its path stays the same and only the address changes.
+
+If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it goes before `/api`, for example `https://myapp.com/my-app/api/auth/google/callback`.
+
+### 18. Update everything that connects to your server {#server-address}
+
+Your server now has the same address as your client. Replace `localhost:3001` with `localhost:3000` wherever you use it, such as in tests, scripts, and webhook tunnels. If you use a tunnel, also add its domain to [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`, because Vite now checks the requests to your server too.
+
+The routes that Wasp adds to your server moved under `/api`:
+
+| Before         | After              |
+| -------------- | ------------------ |
+| `/up`          | `/api/up`          |
+| `/auth/*`      | `/api/auth/*`      |
+| `/operations/*`| `/api/operations/*`|
+| `/socket.io`   | `/api/socket.io`   |
+
+The paths of your own APIs don't change. Your client uses the new paths on its own, so you only need to update what calls Wasp's routes from elsewhere:
+
+- **Health checks:** Change `/up` to `/api/up` in your hosting provider's settings when you deploy the new version. Neither path works in both versions.
+- **Mobile apps and scripts:** Add `/api` to the calls to your Operations and Wasp's auth routes. If you have a mobile app, the versions already installed stop working until your users update them.
+- **Socket.IO clients you create yourself:** Set the `path` option to `"/api/socket.io"`.
+- **Proxy rules:** Update the ones that mention Wasp's routes, and check that your proxy forwards WebSocket connections on your app's domain.
+- **Tests that mock Wasp's routes:** Add `/api` to their paths. The `mockQuery` helper needs no changes.
+
+If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it now applies to the server too. Add it to every server URL, including the ones of your own APIs. For example, `/webhook` becomes `/my-app/webhook`.
+
+### 19. Update your server's `setupFn` {#setupfn}
+
+**If you don't use [`server.setupFn`](./advanced/server-customization/server-config.md#setup-function), you can skip this step.**
+
+#### Stop using `server`
+
+`setupFn` no longer receives the Node.js HTTP server, because your app doesn't create its own anymore. TypeScript reports an error if you use `server`. In JavaScript, it's `undefined`.
+
+There's no replacement for it. If you used it to add WebSockets, use [Wasp's WebSocket support](./features/websockets.md) instead. If your app needs the HTTP server for something else, like changing its timeouts, [tell us on Discord](https://discord.gg/rzdnErX). In your [WebSocket function](./features/websockets.md#websocketfn), don't use `io.httpServer` either, since it isn't the server that handles your requests.
+
+#### Clean up what you start
+
+When you change your server code, `wasp dev` now runs it again without stopping the old one first. If your `setupFn` starts something that keeps running, like a timer or a connection, return a function that stops it. Otherwise, you'd have one more of them after each change:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/serverSetup.ts"
+    import type { ServerSetupFn } from "wasp/server"
+
+    export const setupServer: ServerSetupFn = async () => {
+      setInterval(refreshExchangeRates, 60_000)
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/serverSetup.ts"
+    import type { ServerSetupFn } from "wasp/server"
+
+    export const setupServer: ServerSetupFn = async () => {
+      // highlight-start
+      const timer = setInterval(refreshExchangeRates, 60_000)
+      return () => clearInterval(timer)
+      // highlight-end
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If your server code starts any of these outside of a function, move them into `setupFn`, because Wasp can't stop them there.
+
+#### Check the middleware you add
+
+Your server now also answers the requests for your pages. The middleware you add with `app.use()` in `setupFn`, or with an [`apiNamespace`](./advanced/server-customization/middleware.md#3-customize-per-path-middleware), runs for the pages under its path too. Make sure it doesn't answer or reject those requests:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/serverSetup.ts"
+    import type { ServerSetupFn } from "wasp/server"
+
+    export const setupServer: ServerSetupFn = async ({ app }) => {
+      app.use(rejectRequestsWithoutApiKey)
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/serverSetup.ts"
+    import type { ServerSetupFn } from "wasp/server"
+
+    export const setupServer: ServerSetupFn = async ({ app }) => {
+      // highlight-next-line
+      app.use("/external-api", rejectRequestsWithoutApiKey)
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+### 20. Remove `REACT_APP_API_URL` {#remove-api-url}
+
+The client finds the server on its own now, so building your app with `REACT_APP_API_URL` set to any value fails. Remove it from `.env.client`, your CI, your scripts, and your hosting provider's settings.
+
+If your client code reads it, use `config.apiUrl` instead:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/avatar.ts"
+    import { env } from "wasp/client"
+
+    export const getAvatarUrl = (userId: string) =>
+      `${env.REACT_APP_API_URL}/avatars/${userId}`
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/avatar.ts"
+    // highlight-next-line
+    import { config } from "wasp/client"
+
+    export const getAvatarUrl = (userId: string) =>
+      // highlight-next-line
+      `${config.apiUrl}/avatars/${userId}`
+    ```
+  </TabItem>
+</Tabs>
+
+`config.apiUrl` is a full URL in the browser. While [prerendering](./advanced/prerendering.md), it only has the path, since Wasp doesn't know your app's domain at that point.
+
+### 21. Fix the paths that clash {#path-clashes}
+
+Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
+
+- An API uses a path that belongs to Wasp, like `/api/auth`, `/api/operations`, or `/api/up`. Other paths under `/api` are fine.
+- A page's path is under `/api`.
+- An API that answers `GET` requests hides a page completely.
+- Your app has an [MCP server](./advanced/mcp.md), and a page's path is `/mcp`.
+
+Rename the API or the page that the error mentions.
+
+Wasp doesn't check the files in `public/` or the routes you add in `setupFn`, so compare them with your APIs and pages yourself. A file in `public/` wins over an API at the same path. For example, `public/status` hides an API at `GET /status`.
+
+### 22. Update how you build your app {#build}
+
+**If you deploy with `wasp deploy` and don't build your app in any other way, you can skip this step.**
+
+The Docker image that `wasp build` generates now contains the whole app, so you don't need to build and host the client separately. Check your scripts, CI workflows, and Dockerfile for these:
+
+- **Client env vars:** Pass them to the Docker build, in the `WASP_CLIENT_ENV` build argument. It takes the contents of an `.env` file:
+
+  ```shell
+  docker build .wasp/out --build-arg WASP_CLIENT_ENV="$(cat .env.client.production)"
+  ```
+
+- **Building without Docker:** `npx vite build` now builds the whole app instead of only the client. Start it with `node .wasp/out/server/startProduction.mts`, which also applies the database migrations. The `bundle` and `start-production` npm scripts are gone.
+- **Paths of the built files:** They changed as follows:
+
+  | Before                        | After                      |
+  | ----------------------------- | -------------------------- |
+  | `.wasp/out/web-app/build`     | `.wasp/out/build/public`   |
+  | `.wasp/out/server/bundle`     | `.wasp/out/build/server`   |
+  | `/assets/*` (in the browser)  | `/_wasp/*`                 |
+
+- **Time to stop:** Give your app 30 seconds to stop, so it can finish the requests and Jobs in progress. In Docker, that's `docker stop -t 30`.
+
+The [cloud provider](./deployment/methods/cloud-providers.md) and [self-hosted](./deployment/methods/self-hosted.md) guides show the new setup for each host.
+
+### 23. Check the HTML your app serves {#html}
+
+- **HTML uploaded by your users:** If your server sends HTML or SVG files that your users uploaded, send them as downloads (with the `Content-Disposition: attachment` header) or serve them from another domain. On your app's address, a script in them can read your users' login sessions.
+- **`head` in your app spec:** Wasp now adds its contents to the page as is. If you relied on Vite to process them in production, for example to replace `%REACT_APP_SOME_VAR%` or to bundle a `<script type="module" src="/src/...">`, move that code into your client code, for example its [`setupFn`](./advanced/client-customization/client-config.md#setup-function). The same goes for Vite plugins that use `transformIndexHtml`.
+
+### 24. Host the client and the server on one address {#separate-hosting}
+
+**If you deploy with `wasp deploy`, skip this step and follow [Move an app deployed with `wasp deploy` to one service](#one-service) instead.**
+
+Wasp 0.27 doesn't support hosting the client and the server on different addresses, like `myapp.com` and `api.myapp.com`, or the client on a static host like Netlify. If you host your app like that, you have two options:
+
+- **Move to one address.** Deploy the app's Docker image to where your server runs now, and point the client's domain to it. Then remove the static host.
+- **Stay on Wasp 0.26.** Keep in mind that it doesn't get any more fixes, including security fixes.
+
+To move to one address:
+
+1. Set `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` to the address your users visit. If you set `client.baseDir`, include it in both.
+2. Remove `REACT_APP_API_URL`, as described in [step 20](#remove-api-url).
+3. If you set `deployment.mode` in your `main.wasp.ts`, remove it.
+4. Deploy the new version, and check that it works on your server's address.
+5. Point your client's domain to your server.
+6. Once you're sure you won't go back, remove the static host and the old callback URLs.
+
+To keep you from deploying a client that can't find its server, Wasp stops with an error if any of the first three is missing. The first one is checked when the app starts in production, before it applies the database migrations.
+
+:::caution
+Compare `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` before you deploy. If they point to different addresses, the new version doesn't start. Unless your host keeps the old version running until the new one works, your app is down until you fix them.
+:::
+
+Browser tabs that are open during the switch keep the old client, which can't reach the new server until your users reload the page.
+
+### 25. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -773,6 +1002,185 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enjoy your updated Wasp app
+### 26. Enjoy your updated Wasp app
 
 That's it!
+
+## Move an app deployed with `wasp deploy` to one service {#one-service}
+
+`wasp deploy` used to create one service for the client and another for the server. It now deploys the whole app as one service. If your app still has the two services, `wasp deploy` stops without changing anything and links to this guide.
+
+Moving to one service is a manual process. You keep the server's service, with its database, its secrets, and its address, and it takes over the client's domain. The client's service goes away at the end. After that, `wasp deploy` works like before.
+
+In this guide, `<name>` is the name you deployed your app with, so your services are called `<name>-client` and `<name>-server`.
+
+### What to expect
+
+- **Your app is down for a while**, from the moment you deploy the new version until your domain points to it. DNS changes and certificates decide how long that takes, so pick a quiet moment.
+- **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address.
+- **With a custom domain, your users stay logged in**, as long as the domain and `JWT_SECRET` don't change.
+- **Webhooks and mobile apps** that call your own APIs on the server's address keep working, unless you use `client.baseDir`. Calls to Wasp's own routes [need `/api` in their path](#server-address).
+
+:::danger Never delete the database
+On Fly, the database is a separate app called `<name>-db`. On Railway, it's part of the project, so never delete the project. You can only restore Railway's own backups inside the same project and environment.
+:::
+
+Also avoid creating a new service next to the old one, for example with `wasp deploy fly launch`. It creates a new and empty database, and if both servers used the same database, both would run your Jobs.
+
+### Before you deploy
+
+1. **Deploy your app one last time with Wasp 0.26**, if you have changes that aren't live yet. This also applies their database migrations.
+
+2. **Upgrade your code** by following the steps above. Make sure `migrations/` has no new files. The new version applies migrations before it starts, so a failed deployment could still change your database, and you couldn't go back.
+
+   If the upgrade created a migration (for example, because of [Prisma 6](#7-upgrade-to-prisma-6)), your database changes as soon as you deploy. From then on, you can only move forward.
+
+3. **Add the new [callback URLs](#callback-urls)** if you use social auth, and keep the old ones.
+
+4. **Pause your CI** and anything else that deploys your app.
+
+5. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
+
+   <Tabs groupId="deploy-provider">
+     <TabItem value="fly" label="Fly.io">
+       Fly doesn't show the values of secrets, so read them on the running server:
+
+       ```shell
+       fly ssh console --app <name>-server --command "printenv WASP_WEB_CLIENT_URL"
+       fly ssh console --app <name>-server --command "printenv WASP_SERVER_URL"
+       ```
+     </TabItem>
+     <TabItem value="railway" label="Railway">
+       Open the **Variables** tab of `<name>-server` in the [Railway dashboard](https://railway.com/dashboard), and copy the values as they are written. They can be references to other services, like `https://${{<name>-client.RAILWAY_PUBLIC_DOMAIN}}`.
+     </TabItem>
+   </Tabs>
+
+6. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
+
+   <Tabs groupId="deploy-provider">
+     <TabItem value="fly" label="Fly.io">
+       Open a connection to the database and keep it running:
+
+       ```shell
+       fly proxy 5433:5432 --app <name>-db
+       ```
+
+       In another terminal, run `pg_dump`. The user, password, and database name are in the server's `DATABASE_URL`, which you can read like the URLs in the previous step:
+
+       ```shell
+       pg_dump --format custom --file backup.dump "postgres://<user>:<password>@localhost:5433/<database>"
+       ```
+     </TabItem>
+     <TabItem value="railway" label="Railway">
+       Copy the database's public address from the `DATABASE_PUBLIC_URL` variable of the `Postgres` service. If it doesn't have one, [enable public access](https://docs.railway.com/databases/postgresql) first. Then run:
+
+       ```shell
+       pg_dump --format custom --file backup.dump "<DATABASE_PUBLIC_URL>"
+       ```
+     </TabItem>
+   </Tabs>
+
+### Deploy the app as one service
+
+Do these steps one after the other, without a long wait between them. If the old server restarts after the first one, it uses the new URLs, and your old client stops working.
+
+1. **Set both URLs to your app's final address, and mark the server as the only service.** The final address is your custom domain, or the server's address if you don't have one. If you use `client.baseDir`, include it (for example, `https://myapp.com/my-app`), even if the current values don't have it.
+
+   <Tabs groupId="deploy-provider">
+     <TabItem value="fly" label="Fly.io">
+       `--stage` saves the new values without restarting the old server:
+
+       ```shell
+       fly secrets set --stage --app <name>-server \
+         WASP_WEB_CLIENT_URL=https://myapp.com \
+         WASP_SERVER_URL=https://myapp.com
+       ```
+
+       Then rename `fly-server.toml` to `fly-app.toml`, and delete `fly-client.toml`:
+
+       ```shell
+       mv fly-server.toml fly-app.toml
+       rm fly-client.toml
+       ```
+
+       Add this line to `fly-app.toml`, next to `primary_region` at the top. It gives your app time to finish the requests and Jobs in progress when it stops:
+
+       ```toml title="fly-app.toml"
+       app = '<name>-server'
+       primary_region = 'iad'
+       # highlight-next-line
+       kill_timeout = '30s'
+       ```
+     </TabItem>
+     <TabItem value="railway" label="Railway">
+       `--skip-deploys` saves the new values without restarting the old server:
+
+       ```shell
+       railway variable set --skip-deploys --service <name>-server \
+         WASP_WEB_CLIENT_URL=https://myapp.com \
+         WASP_SERVER_URL=https://myapp.com \
+         WASP_DEPLOY_LAYOUT=one-service
+       ```
+
+       Wasp uses `WASP_DEPLOY_LAYOUT` to know that you moved your app.
+     </TabItem>
+   </Tabs>
+
+2. **Deploy the new version.** Your app is down from here. If you use [client env vars](./deployment/env-vars.md#client-env-vars), set them in the command like before, but without `REACT_APP_API_URL`:
+
+   <Tabs groupId="deploy-provider">
+     <TabItem value="fly" label="Fly.io">
+       ```shell
+       REACT_APP_SOME_VAR_NAME=somevalue wasp deploy fly deploy
+       ```
+     </TabItem>
+     <TabItem value="railway" label="Railway">
+       ```shell
+       REACT_APP_SOME_VAR_NAME=somevalue wasp deploy railway deploy <name>
+       ```
+     </TabItem>
+   </Tabs>
+
+3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. Social login only works once your domain points to the new version. `/api/up` should answer with JSON, not with a page.
+
+4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
+
+   <Tabs groupId="deploy-provider">
+     <TabItem value="fly" label="Fly.io">
+       Create a certificate for your domain on the server's app, and update your DNS records to the ones the command prints:
+
+       ```shell
+       wasp deploy fly cmd certs create myapp.com
+       ```
+     </TabItem>
+     <TabItem value="railway" label="Railway">
+       In the **Settings** tab of `<name>-client`, remove the domain. Then add it in the **Settings** tab of `<name>-server`, with port `8080`, and update your DNS records to the new values Railway shows you.
+     </TabItem>
+   </Tabs>
+
+   Your app is back once the DNS records and the certificate work.
+
+5. **Check social login and the links in the emails you send**, and turn your CI on again. If you use Fly, commit `fly-app.toml` and the deletion of the old files first.
+
+### Delete the client's service
+
+Keep the client's service and the old callback URLs for a few days, because you need them to go back. After that:
+
+1. On Railway, check that `WASP_WEB_CLIENT_URL` on `<name>-server` isn't a reference to the client's service. If it still is, your app might not start again once you delete the client.
+2. Delete `<name>-client`, and only that. On Fly, run `fly apps destroy <name>-client`. On Railway, use the service's **Settings** tab.
+3. Remove the old callback URLs from your login providers.
+
+### Going back
+
+What you can do depends on how far you got:
+
+| Situation                                                   | What to do                                                                                                                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The deployment failed, and the old server still runs        | Fix the problem and deploy again. Or restore both URLs and the old config files (on Railway, also remove `WASP_DEPLOY_LAYOUT`).                                     |
+| The new version runs, and it didn't change your database    | Restore both URLs and the old config files, put the old server back, and move the domain back to `<name>-client`. You keep the data your users created meanwhile. |
+| The new version changed your database                       | Don't go back. Fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since.                           |
+
+There are two ways to put the old server back:
+
+- **Use the image your provider kept.** It's faster, but it might be gone. On Railway, roll back in the dashboard. How long it keeps old images [depends on your plan](https://docs.railway.com/deployments/deployment-actions#rollback). On Fly, `fly releases --app <name>-server --image` lists them, and you deploy one with `fly deploy --app <name>-server --image <image>`.
+- **Deploy the old commit again** with Wasp 0.26. It's slower, but it doesn't depend on what your provider kept.

@@ -85,9 +85,11 @@ Create a module to manage the namespace connection on the client. Since you're c
 ```ts title="src/websocketHooks.ts" auto-js
 import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import { config } from "wasp/client";
 
-const messagesSocket: Socket = io(`${config.apiUrl}/messages`, {
+const messagesSocket: Socket = io("/messages", {
+  // The path of Wasp's Socket.IO server. If you use `client.baseDir`, add it
+  // to the start of the path.
+  path: "/api/socket.io",
   transports: ["websocket"],
   // Vite pre-bundles socket.io-client which breaks autoConnect: https://github.com/vitejs/vite/issues/4798
   autoConnect: false,

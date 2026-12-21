@@ -10,7 +10,7 @@ import { SecretGeneratorBlock } from '@site/src/components/SecretGeneratorBlock'
 
 `wasp build start` lets you test your production build locally before deployment, ensuring everything works correctly before going live.
 
-This command takes the output of `wasp build` and starts a local server to run it. That means that you can test using the same optimized code that would be deployed to production. You also configure it with the same environment variables you'd use in production, which helps you catch configuration issues before deploying.
+This command takes the output of `wasp build`, builds your app's Docker image, and runs it. That means that you can test using the same optimized code that would be deployed to production. You also configure it with the same environment variables you'd use in production, which helps you catch configuration issues before deploying.
 
 While it's not identical to a real production environment, it's the closest you can get to testing your deployed app without actually deploying it.
 
@@ -39,7 +39,8 @@ You might need to pass other environment variables as well, depending on your ap
 
 This command will:
 
-- Start a local server serving your production build (the output of `wasp build`).
+- Build your app's Docker image from the output of `wasp build`.
+- Start it at `http://localhost:3000`.
 - Use only the environment variables you set explicitly.
 - Use the same bundled assets that would be deployed.
 - Run in production mode with optimizations enabled.
@@ -62,8 +63,7 @@ You should treat this command as the last check before deploying your app, confi
 | ---------------------------------------- | ------------------- | ------------------------------------------------- |
 | Runs your app for general production use | **No**              | **No** (check our [deployment guide](./overview.md)) |
 | Intended for                             | Local development   | Local production testing                          |
-| Server environment                       | Node.js             | Node.js in a Docker container                     |
-| Client environment                       | Static server       | Static server                                     |
+| Runs in                                  | Node.js             | Node.js in a Docker container                     |
 | Assets                                   | Served individually | Bundled and minified                              |
 | React dev mode                           | Enabled             | Disabled                                          |
 | Hot reload                               | Enabled             | Disabled                                          |
@@ -77,7 +77,7 @@ You must manually specify any environment variables that your app needs to run i
 
 Environment variables include database URLs, API keys, and any other configuration settings necessary for your app to function correctly. You can usually check out your [`.env` files](../advanced/env-vars.md#dotenv-files) to see what environment variables your app expects. You can read more about environment variables in Wasp in the [environment variables guide](../advanced/env-vars.md).
 
-The only exception is the environment variables that configure your app's ports and URLs. Because `wasp build start` knows that it's running the app on your local workstation, it picks the ports and fills these out for you automatically. Setting them yourself makes `wasp build start` fail, so use [`--client-port` and `--server-port`](../advanced/cli.md#project-commands) if you need specific ports, and `--client-url` and `--server-url` if the app should be reachable at a different URL than `localhost`.
+The only exception is the environment variables that configure your app's port and URL. Because `wasp build start` knows that it's running the app on your local workstation, it picks the port and fills these out for you automatically. Setting them yourself makes `wasp build start` fail, so use [`--client-port`](../advanced/cli.md#project-commands) if you need a specific port, and `--client-url` if the app should be reachable at a different URL than `localhost`.
 
 ### Which values should I use when testing?
 

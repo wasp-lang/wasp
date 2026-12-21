@@ -92,7 +92,7 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 <img alt="Slack Applications Screenshot" src={useBaseUrl('img/docs/features/auth/social-auth/slack/integrations-slack-1.png')} width="400px" />
 
 4. Go to the **OAuth & Permissions** tab on the sidebar and click **Add New Redirect URL**.
-    - Enter the value `https://<subdomain>.loca.lt/auth/slack/callback`, where `<subdomain>` is your selected localtunnel subdomain.
+    - Enter the value `https://<subdomain>.loca.lt/api/auth/slack/callback`, where `<subdomain>` is your selected localtunnel subdomain.
     - Slack requires us to use HTTPS even when developing, [read below](#slack-https) how to set it up.
 
 4. Hit **Save URLs**.
@@ -103,7 +103,7 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 :::tip
 
 Be precise with your redirect URL. Slack’s redirect URLs are case-sensitive and sensitive to trailing slashes.
-For example, `https://your-app.loca.lt/auth/slack/callback` and `https://your-app.loca.lt/auth/slack/callback/` are **not** the same.
+For example, `https://your-app.loca.lt/api/auth/slack/callback` and `https://your-app.loca.lt/api/auth/slack/callback/` are **not** the same.
 :::
 
 ### 4. Adding Environment Variables
@@ -151,8 +151,8 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 ## Developing with Slack auth and HTTPS {#slack-https}
 
 Unlike most OAuth providers, Slack **requires HTTPS and a publicly accessible URL for the OAuth redirect URL**.
-This means that we can't simply use `localhost:3001` as a base host for redirect URLs. Instead, we need to configure
-the Wasp server to be publicly available under HTTPS, even in the local development environment.
+This means that we can't simply use `localhost:3000` as a base host for redirect URLs. Instead, we need to configure
+your app to be publicly available under HTTPS, even in the local development environment.
 
 Fortunately, there are quite a few free and convenient tools available to simplify the process, such as
 [localtunnel.me](https://localtunnel.me/) (free) and [ngrok.com](https://ngrok.com) (lots of features,
@@ -162,7 +162,7 @@ but the free tier is limited).
 
 Install localtunnel globally with `npm install -g localtunnel`.
 
-Start a tunnel with `lt --port 3001 -s <subdomain>`, where `<subdomain>` is a unique subdomain you would like to have.
+Start a tunnel with `lt --port 3000 -s <subdomain>`, where `<subdomain>` is a unique subdomain you would like to have.
 
 :::info Subdomain option
 
@@ -176,11 +176,28 @@ After starting the tunnel, you will see your tunnel URL in the terminal. Go to t
 in a field that appears on the page the first time you open it in the browser. This is a basic anti-abuse mechanism. If you're not sure
 what your IP is, you can find it by running `curl ifconfig.me` or going to [ifconfig.me](https://ifconfig.me).
 
-Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
+By default, Vite only answers requests for `localhost`. Allow the tunnel's domain in your `vite.config.ts`:
+
+```ts title="vite.config.ts" auto-js
+import { defineConfig } from "vite"
+import { wasp } from "wasp/client/vite"
+
+export default defineConfig({
+  plugins: [wasp()],
+  server: {
+    // highlight-next-line
+    allowedHosts: ["<subdomain>.loca.lt"],
+  },
+})
+```
+
+Now that the tunnel exposes your app to the public, tell Wasp to use the new public domain as your app's URL. Start your app with the `--client-url` option, and pin its port to the one the tunnel forwards to:
 
 ```bash
-wasp dev --server-port 3001 --server-url https://<subdomain>.loca.lt
+wasp dev --client-port 3000 --client-url https://<subdomain>.loca.lt
 ```
+
+Then open your app at `https://<subdomain>.loca.lt` instead of `localhost`.
 
 </Collapse>
 

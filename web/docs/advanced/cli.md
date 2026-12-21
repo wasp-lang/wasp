@@ -30,14 +30,14 @@ COMMANDS
     completion            Prints help on bash completion.
     uninstall [--force]   Removes Wasp from your system.
   IN PROJECT
-    dev [--client-port <port>] [--server-port <port>] [--client-url <url>] [--server-url <url>]
+    dev [--client-port <port>] [--client-url <url>]
         [--db-port <port>] [--db-image <image>] [--db-volume-mount-path <path>]
                           Runs Wasp app in development mode, watching for file changes.
                           Starts the managed development database if the app needs it and it isn't running.
-                          Optionally specify the ports the client and the server run on.
+                          Optionally specify the port the app runs on.
                           If not specified, Wasp picks the first free port when the default one is taken.
-                          Optionally specify the URLs the client and the server are reachable at,
-                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).
+                          Optionally specify the URL the app is reachable at,
+                          if it differs from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).
                           `wasp start` is a deprecated alias for this command.
     db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.
     install               Sets up all internal Wasp npm dependencies and runs npm install.
@@ -118,7 +118,7 @@ Check the README.md for additional guidance!
 ```
 
 ### Project Commands
-- `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
+- `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from your app and any database it started on stdout/stderr. Your whole app, both the client and the server, runs on port 3000 by default, and if that's taken Wasp picks the next free one. Wasp prints your app's URL when it starts. Use `--client-port <port>` to choose the port yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>`. Wasp uses it for OAuth redirects and links in emails. The URL doesn't change the port Wasp runs on, so a tunnel or a proxy can forward a different public address to it. You also need to allow its domain with [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). Wasp ignores the older `--server-port` and `--server-url` options, and warns you if you use them. `wasp start` is a deprecated alias for this command.
 - `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `wasp install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
@@ -139,7 +139,7 @@ $ wasp clean
 
 - `wasp build` generates the complete web app code, which is ready for [deployment](../deployment/overview.md). Use this command when you're deploying or ejecting. The generated code is stored in the `.wasp/out` folder.
 
-- `wasp build start` takes the output of `wasp build` and starts a local server to preview it. You can use it to test the production build of your app locally. It accepts `--server-env` and `--client-env` options to specify the environment variables for the server and client, respectively, and the same `--client-port`, `--server-port`, `--client-url` and `--server-url` options as `wasp dev`. This is useful for testing how your app behaves in production, and to check which environment variables the production build requires to work correctly. For comprehensive documentation and examples, see [Production Build Preview](../deployment/local-testing.md).
+- `wasp build start` takes the output of `wasp build`, builds its Docker image, and runs it locally. You can use it to test the production build of your app locally. It accepts `--server-env` and `--client-env` options to specify the environment variables for the server and client, respectively, and the same `--client-port` and `--client-url` options as `wasp dev`. This is useful for testing how your app behaves in production, and to check which environment variables the production build requires to work correctly. For comprehensive documentation and examples, see [Production Build Preview](../deployment/local-testing.md).
 
 - `wasp deploy` makes it easy to get your app hosted on the web.
 

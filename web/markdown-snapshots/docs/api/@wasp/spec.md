@@ -1952,11 +1952,7 @@ Deployment configuration for the app.
 
 How the client and server are deployed.
 
-###### Default
-
-```ts
-"split"
-```
+Leave it unset: the client and the server are always one app.
 
 ---
 
@@ -2505,7 +2501,7 @@ See [Env Vars](https://wasp.sh/docs/advanced/env-vars).
 
 > `optional` **middlewareConfigFn?**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
 
-Function that customizes the global Express middleware stack. Affects all operations and APIs.
+Function that customizes the global Express middleware stack. Affects all operations, APIs, and pages.
 
 See [Configuring Middleware](https://wasp.sh/docs/advanced/server-customization/middleware).
 
@@ -2533,7 +2529,9 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 
 > `optional` **setupFn?**: [`Reference`](#reference)<[`AnyFunction`](#anyfunction)>
 
-Async function called once on server start. Wasp awaits it before the server accepts requests. Receives a context containing the Express `app` and underlying `http.Server`, so you can register custom routes, set up additional databases or WebSockets, or kick off scheduled jobs.
+Async function called when the server starts, and in development also each time the server code changes. Wasp awaits it before the server accepts requests. Receives a context containing the Express `app`, so you can register custom routes, set up additional databases, or kick off scheduled jobs.
+
+It can return a cleanup function, which Wasp calls when the server stops and before each reload in development.
 
 In TypeScript, you can type the function with the `ServerSetupFn` type from `wasp/server`.
 
@@ -2825,7 +2823,9 @@ At most one local auth method ([LocalAuthMethods](#localauthmethods)) can be use
 
 > **DeploymentMode** = `"split"`
 
-Supported app deployment modes.
+App deployment modes.
+
+Wasp doesn't support `"split"` (the client and the server run separately), and reports an error if you use it.
 
 ---
 

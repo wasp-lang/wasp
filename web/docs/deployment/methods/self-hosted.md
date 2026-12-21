@@ -4,7 +4,6 @@ sidebar_label: Self-hosted
 description: Deploy a Wasp app to your own server with the CapRover, Coolify or Docker guides, or with manual steps for the build, database, reverse proxy and domain.
 ---
 
-import { ImgWithCaption } from '@site/blog/components/ImgWithCaption'
 import { CardLink } from '@site/src/components/CardLink'
 
 # Self-hosted
@@ -40,14 +39,24 @@ To successfully self-host your Wasp app, you need to have the following:
 
 To self-host your Wasp app, you'll follow these general steps:
 
-1. From your **app's code**, let Wasp build a **server app** and a **client app**.
+1. From your **source code**, let Wasp build a Docker image with your **app**.
 1. Set up the **server environment variables** on the server.
 1. Run a **database** on the server or use a managed database service.
-1. Run the **server app** on the server, with or without Docker.
-1. Serve the **client app** with a static file server.
+1. Run your **app** on the server, with or without Docker.
 1. Set up a **reverse proxy** on the server to be able to use a domain name with HTTPS for your app.
 
-<ImgWithCaption source="/img/docs/deployment/methods/self-hosted/self-hosting.png" alt="One of many possible self-hosting setups" caption="One possible self-hosting setup" />
+This is one possible self-hosting setup:
+
+```mermaid
+flowchart TB
+  users["Your users"] -- "https://myapp.com" --> proxy
+  subgraph host["Your server"]
+    proxy["Reverse proxy"] --> app
+    subgraph docker["Docker"]
+      app["Your app"] --> db[("Database")]
+    end
+  end
+```
 
 ### Steps
 
@@ -55,23 +64,22 @@ To self-host your Wasp app, you'll follow these general steps:
 2. Get your **app's source code**.
    - We recommend using Git to clone your app's repository and then pulling the latest changes when you want to deploy a new version. You can use any other method to get your app's code on the server.
 3. Install dependencies with **`wasp install`** and build your app with **`wasp build`**.
-4. Build and run the **server app**.
-   - Wasp gives you a `Dockerfile` in the `.wasp/out` directory that you can use to build and run the server app.
-   - We are using Docker to run the server app, but you can run it without Docker if you prefer - just make sure to replicate the setup in the `Dockerfile`.
-   - When you run the server app with Docker, you need to set up the server env variables. You can do this with a `.env` file or by passing the env variables directly to the `docker run` command.
+4. Build the Docker image of your **app** and run it.
+   - Wasp gives you a `Dockerfile` in the `.wasp/out` directory that builds your whole app, both the client and the server.
+   - If you use client env vars, [pass them when you build the image](../env-vars.md#client-env-vars).
+   - When you run the image, you need to set up the server env variables. You can do this with a `.env` file or by passing the env variables directly to the `docker run` command.
+   - You can also [run your app without Docker](./cloud-providers.md#without-docker) if you prefer.
 5. Start the **database** on the server or use a managed database service.
    - We usually run the database in Docker on the same server, but you can run the database directly on the server.
    - You can also use a managed database service which you can connect to from your server. This is a great option if you don't want to manage the database yourself, but it can be more expensive.
-6. Build the **client app** into static files.
-   - Wasp outputs the client app in the `.wasp/out/web-app` directory.
-   <!-- TODO: we should change this link to the new place where we talk about how the client is built -->
-   - You should [build the client app](./cloud-providers.md#3-deploying-the-web-client) into static files.
-7. Install and set up a **reverse proxy** to serve your client and server apps.
+6. Install and set up a **reverse proxy** that forwards requests to your app.
    - There are many great choices for reverse proxies, like [Nginx](https://www.nginx.com/), [Caddy](https://caddyserver.com/), and [Traefik](https://traefik.io/).
-   - Make sure to set up the reverse proxy to serve the client app's static files and to proxy requests to the server app.
-8. Point your **domain(s)** to your server's IP address.
-   - We recommend setting `myapp.com` for the client and `api.myapp.com` for the server.
-   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `api.myapp.com`. Make sure your [env variables](../env-vars.md) are using these client and server URLs.
+   - If you use [WebSockets](../../features/websockets.md), make sure that the proxy forwards them too. Caddy and Traefik do it by default.
+   - Make sure that the proxy sets the `X-Forwarded-Host` header, or keeps the original `Host` header. Wasp uses it to find out which domain a user is on when they log in with a provider like Google.
+7. Point your **domain** to your server's IP address.
+   - Set [`WASP_WEB_CLIENT_URL`](../env-vars.md#app-address) to it, for example `https://myapp.com`.
+
+When you stop your app to deploy a new version, give it 30 seconds to finish the requests and [Jobs](../../features/jobs.md) in progress, for example with `docker stop -t 30`.
 
 ## Database setup
 

@@ -165,7 +165,7 @@ export const testError: TestError = async (req, res) => {
 };
 ```
 
-Open `http://localhost:3001/test-error` and check that the error shows up in your Sentry server project with the `source: request` tag.
+Open `http://localhost:3000/test-error` and check that the error shows up in your Sentry server project with the `source: request` tag.
 
 ### Test Client Errors
 

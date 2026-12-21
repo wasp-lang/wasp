@@ -1,21 +1,20 @@
 ---
-title: "Heroku: deploy a Wasp app's server and database"
+title: "Heroku: deploy a Wasp app and its database"
 sidebar_label: Heroku
-description: Deploy the server of a Wasp app to Heroku as a Docker container, attach a PostgreSQL database on Heroku and set the env vars, with a note for pg-boss jobs.
+description: Deploy a Wasp app to Heroku as a Docker container, attach a PostgreSQL database on Heroku and set the env vars, with a note for pg-boss jobs.
 comments: true
 ---
 
 import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithVersionsNotice";
 import { SecretGeneratorBlock } from '@site/src/components/SecretGeneratorBlock'
-import { Server, Database } from '../DeploymentTag'
 
 # Heroku
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.24", Heroku: new Date("2026-04-06") }} />
 
-## Deploy Wasp to Heroku <Server /> <Database />
+## Deploy Wasp to Heroku
 
-This guide shows you how to deploy the server and provision a database for it on Heroku. You can check their [pricing page](https://www.heroku.com/pricing) for more information on their plans.
+This guide shows you how to deploy your Wasp app and provision a database for it on Heroku. You can check their [pricing page](https://www.heroku.com/pricing) for more information on their plans.
 
 ### Prerequisites
 
@@ -48,19 +47,15 @@ We are using the `essential-0` database instance. It's the cheapest database ins
 
 Heroku will also set the `DATABASE_URL` env var for us at this point. If you are using an external database, you will have to set it up yourself.
 
-The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET`, `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` env vars:
+The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET`, `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` env vars. You can find out your app's URL with `heroku info --app <app-name>`:
 
 ```
 heroku config:set --app <app-name> JWT_SECRET=<random_string_at_least_32_characters_long>
-heroku config:set --app <app-name> WASP_WEB_CLIENT_URL=<url_of_where_client_will_be_deployed>
-heroku config:set --app <app-name> WASP_SERVER_URL=<url_of_where_server_will_be_deployed>
+heroku config:set --app <app-name> WASP_WEB_CLIENT_URL=<url_of_your_app>
+heroku config:set --app <app-name> WASP_SERVER_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:<br/><SecretGeneratorBlock />
-
-:::note
-If you do not know what your client URL is yet, don't worry. You can set `WASP_WEB_CLIENT_URL` after you deploy your client.
-:::
 
 ### Deploy the Heroku app
 
@@ -90,6 +85,15 @@ Build the Docker image and push it to Heroku:
 heroku container:push --app <app-name> web
 ```
 
+If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), pass them every time you push the image:
+
+```shell
+heroku container:push --app <app-name> web \
+  --arg WASP_CLIENT_ENV="$(cat ../../.env.client.production)"
+```
+
+Heroku separates build arguments with commas, so the values of your client env vars can't contain any.
+
 The app is still not deployed at this point.
 This step might take some time, especially the very first time, since there are no cached Docker layers.
 
@@ -99,12 +103,10 @@ Deploy the pushed image and restart the app:
 heroku container:release --app <app-name> web
 ```
 
-This is it, the backend is deployed at `https://<app-name>.herokuapp.com` 🎉
-
-Find out the exact app URL with:
+This is it, your app is deployed 🎉 Open it with:
 
 ```shell
-heroku info --app <app-name>
+heroku open --app <app-name>
 ```
 
 Additionally, you can check out the logs with:

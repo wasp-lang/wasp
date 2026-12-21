@@ -1,26 +1,25 @@
 ---
 title: "Railway: deploy a Wasp app manually with the CLI"
 sidebar_label: Railway
-description: "Deploy a Wasp app to Railway by hand with the Railway CLI: create a project with PostgreSQL, deploy the server and the client, and redeploy after changes."
+description: "Deploy a Wasp app to Railway by hand with the Railway CLI: create a project with PostgreSQL, set the env vars, deploy your app, and redeploy after changes."
 comments: true
 ---
 
 import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithVersionsNotice";
 import AddExternalAuthEnvVarsReminder from './_addExternalAuthEnvVarsReminder.md'
 import { SecretGeneratorBlock } from '@site/src/components/SecretGeneratorBlock'
-import { Server, Client, Database } from '../DeploymentTag'
 
 # Railway
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.24", Railway: new Date("2026-04-06") }} />
 
-## Automatic Deployment <Server /> <Client /> <Database />
+## Automatic Deployment
 
-We recommend that you use [Wasp Deploy](../../../deployment/methods/wasp-deploy/railway.md) to deploy your Wasp app to Railway. Wasp CLI automates deploying the client, the server and the database with one command.
+We recommend that you use [Wasp Deploy](../../../deployment/methods/wasp-deploy/railway.md) to deploy your Wasp app to Railway. Wasp CLI automates deploying your app and its database with one command.
 
-## Manual Deployment <Server /> <Client /> <Database />
+## Manual Deployment
 
-This guide shows you how to deploy the client, the server, and provision a database on Railway.
+This guide shows you how to deploy your Wasp app and provision a database for it on Railway.
 
 ### Prerequisites
 
@@ -37,24 +36,40 @@ Let's create our Railway project:
 
 1. Go to your [Railway dashboard](https://railway.com/dashboard), click on **New Project**, and select **Deploy PostgreSQL** from the dropdown menu.
 1. Once the project is created, left-click on the **Create** button in the top right corner and select **Empty Service**.
-1. Click on the new service, and change the name to `server`.
-1. Create another empty service and name it `client`.
+1. Click on the new service, and change its name to `app`.
 1. Deploy the changes by pressing the **Deploy** button on top.
 
 ### Deploy Your App to Railway
 
-#### Set Up Domains
+#### Set Up a Domain
 
-We'll need the domains for both the `server` and `client` services:
-
-1. Go to the `server` instance's **Settings** tab, and click **Generate Domain**.
+1. Go to the `app` service's **Settings** tab, and click **Generate Domain**.
 1. Enter `8080` as the port and click **Generate Domain**.
-1. Do the same under the `client`'s **Settings**.
-1. Copy both domains, as we will need them later.
+1. Copy the domain, as you will need it in the next step.
 
-#### Deploying the Server
+#### Set the Environment Variables
 
-You'll deploy the server first:
+Go to the `app` service's **Variables** tab:
+
+1. Click **Variable reference** and select `DATABASE_URL` (it will populate it with the correct value).
+
+1. Add `PORT` with the value `8080`.
+
+1. Add `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`, both with the domain of your app (e.g. `https://app-production-XXXX.up.railway.app`). The `https://` prefix is required!
+
+1. Add `JWT_SECRET` with a random string at least 32 characters long<br /><SecretGeneratorBlock />
+
+1. Add `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` with the value `30`. It gives your app time to finish the requests and [Jobs](../../../features/jobs.md) in progress when you deploy a new version.
+
+1. If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), add `WASP_CLIENT_ENV` with one client env var per line, like in a `.env` file. Railway passes it to the build of your app.
+
+<AddExternalAuthEnvVarsReminder />
+
+#### Set Up a Health Check
+
+In the `app` service's **Settings** tab, add an HTTP healthcheck with the path `/api/up`. Railway then keeps the old version of your app running until the new one works.
+
+#### Deploying the App
 
 1. Move into the `.wasp/out` directory:
 
@@ -68,22 +83,9 @@ You'll deploy the server first:
     railway link
     ```
 
-    Select `server` when prompted to select a service.
+    Select `app` when prompted to select a service.
 
-3. Go into the Railway dashboard and set up the required env variables:
-
-   Click on the `server` service and go to the **Variables** tab:
-
-   1. Click **Variable reference** and select `DATABASE_URL` (it will populate it with the correct value)
-
-   1. Add `WASP_WEB_CLIENT_URL` with the `client` domain (e.g. `https://client-production-XXXX.up.railway.app`). The `https://` prefix is required!
-
-   1. Add `WASP_SERVER_URL` with the `server` domain (e.g. `https://server-production-XXXX.up.railway.app`). The `https://` prefix is required!
-   1. Add `JWT_SECRET` with a random string at least 32 characters long<br /><SecretGeneratorBlock />
-
-     <AddExternalAuthEnvVarsReminder />
-
-4. Push and deploy the project:
+3. Push and deploy the project:
 
     ```shell
     railway up --ci
@@ -94,137 +96,20 @@ You'll deploy the server first:
     We use the `--ci` flag to limit the log output to only the build process.
     </small>
 
-    Railway will locate the `Dockerfile` in `.wasp/out` and deploy your server.
-
-#### Deploying the Client
-
-1. Create the production build from the project root, using the `server` domain as the `REACT_APP_API_URL`:
-
-    ```shell
-    REACT_APP_API_URL=<url_to_wasp_backend> npx vite build
-    ```
-
-2. Create a `railway.json` file in `.wasp/out/web-app/build` to ensure Railway uses the correct builder for the static files:
-
-    <!--
-      NOTE: When updating this railway.json, make sure to also update it in the deployment package at:
-      packages/deploy/src/providers/railway/commands/deploy/client.ts
-    -->
-    ```json title=".wasp/out/web-app/build/railway.json"
-    {
-      "$schema": "https://railway.com/railway.schema.json",
-      "build": {
-        "builder": "RAILPACK"
-      }
-    }
-    ```
-
-3. Create a `Caddyfile` in `.wasp/out/web-app/build` to configure how Railway serves your static files:
-
-    <!--
-      NOTE: When updating this Caddyfile, make sure to also update it in the deployment package at:
-      packages/deploy/src/providers/railway/commands/deploy/client.ts
-    -->
-    ```caddyfile title=".wasp/out/web-app/build/Caddyfile"
-    {
-      admin off
-      persist_config off
-      auto_https off
-
-      log {
-        format json
-      }
-
-      servers {
-        trusted_proxies static private_ranges
-      }
-    }
-
-    :{$PORT:80} {
-      log {
-        format json
-      }
-
-      respond /health 200
-
-      # Security headers
-      header {
-        # Enable cross-site filter (XSS) and tell browsers to block detected attacks
-        X-XSS-Protection "1; mode=block"
-        # Prevent some browsers from MIME-sniffing a response away from the declared Content-Type
-        X-Content-Type-Options "nosniff"
-        # Keep referrer data off of HTTP connections
-        Referrer-Policy "strict-origin-when-cross-origin"
-        # Enable strict Content Security Policy
-        Content-Security-Policy "default-src 'self'; img-src 'self' data: https: *; style-src 'self' 'unsafe-inline' https: *; script-src 'self' 'unsafe-inline' https: *; font-src 'self' data: https: *; connect-src 'self' https: *; media-src 'self' https: *; object-src 'none'; frame-src 'self' https: *;"
-        # Remove Server header
-        -Server
-      }
-
-      root * .
-
-      # Handle static files
-      file_server {
-        hide .git
-        hide .env*
-      }
-
-      # Compression with more formats
-      encode {
-        gzip
-        zstd
-      }
-
-      # Try files with HTML extension and handle SPA routing
-      # This is where we diverge from the Railpacks's original Caddyfile
-      try_files {path} {path}/index.html /200.html
-
-      handle_errors {
-        rewrite * /{err.status_code}.html
-        file_server
-      }
-    }
-    ```
-
-    This overrides [Railway's default Caddyfile](https://github.com/railwayapp/railpack/blob/main/core/providers/staticfile/Caddyfile.template) so that prerendered pages are served correctly and non-prerendered routes fall back to the SPA shell (`200.html`).
-
-4. Link the client build directory to the `client` service:
-
-    ```shell
-    cd .wasp/out/web-app/build
-    railway link
-    ```
-
-5. Deploy the client build to Railway:
-
-    ```shell
-    railway up --ci
-    ```
-
-    Select `client` when prompted to select a service.
-
+    Railway will locate the `Dockerfile` in `.wasp/out` and deploy your app.
 
 And now your Wasp app should be deployed!
 
-Back in your [Railway dashboard](https://railway.com/dashboard), click on your project and you should see your newly deployed services: PostgreSQL, Server, and Client.
+Back in your [Railway dashboard](https://railway.com/dashboard), click on your project and you should see your newly deployed services: PostgreSQL and your app.
 
 ### Updates & Redeploying
 
 When you make updates and need to redeploy:
 
 1. Run `wasp build` to rebuild your app.
-1. Go into the `.wasp/out` directory and:
+1. Go into the `.wasp/out` directory and deploy it:
 
-    Deploy the server with:
     ```shell
-    railway up --ci
-    ```
-1. Rebuild the client from the project root:
-    ```shell
-    REACT_APP_API_URL=<url_to_wasp_backend> npx vite build
-    ```
-    And then deploy the client with:
-    ```shell
-    cd .wasp/out/web-app/build
+    cd .wasp/out
     railway up --ci
     ```

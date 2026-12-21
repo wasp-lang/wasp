@@ -1,7 +1,7 @@
 ---
 title: "Coolify: deploy a Wasp app to your own server"
 sidebar_label: Coolify
-description: "Deploy a Wasp app to Coolify on your own server: create the database, server and client resources, and build Docker images with a GitHub Action."
+description: "Deploy a Wasp app to Coolify on your own server: create the database and app resources, and build a Docker image with a GitHub Action."
 comments: true
 ---
 
@@ -26,16 +26,15 @@ This guide shows you how to deploy a Wasp application to [Coolify](https://cooli
 
 Deploying to Coolify involves:
 
-1. Creating Coolify apps (client, server, and database)
-2. Building Docker images using GitHub Actions
-3. Triggering Coolify to pull and deploy the images
+1. Creating your app and its database in Coolify
+2. Building a Docker image using GitHub Actions
+3. Triggering Coolify to pull and deploy the image
 
 ### Step 1: Set Up Your Domain
 
-Point your DNS A records to your server IP:
+Point your DNS A record to your server IP:
 
-- `@` (root) → server IP (for `myapp.com` - client)
-- `api` → server IP (for `api.myapp.com` - server)
+- `@` (root) → server IP (for `myapp.com`)
 
 ### Step 2: Create Coolify Resources
 
@@ -47,39 +46,29 @@ Point your DNS A records to your server IP:
 4. Click **Start** to set up the database
 5. Copy the **Postgres URL (internal)** - you'll need this later
 
-#### Create the Server App
+#### Create the App
 
 1. Create a new resource and select **Docker Image**
-2. Set the image name to `ghcr.io/<your-github-username>/myapp-server`
-3. Name it `myapp-server`
-4. Configure:
-   - **Domains**: `https://api.<your-domain>`
-   - **Docker Image Tag**: `main`
-   - **Port Exposes**: `3001`
-5. Click **Save**
-
-#### Create the Client App
-
-1. Create a new resource and select **Docker Image**
-2. Set the image name to `ghcr.io/<your-github-username>/myapp-client`
-3. Name it `myapp-client`
+2. Set the image name to `ghcr.io/<your-github-username>/myapp`
+3. Name it `myapp`
 4. Configure:
    - **Domains**: `https://<your-domain>`
    - **Docker Image Tag**: `main`
-   - **Port Exposes**: `8043`
+   - **Port Exposes**: `3000`
 5. Click **Save**
+6. Go to **Healthcheck**, set the path to `/api/up` and the port to `3000`, and enable it. Coolify then keeps the old version of your app running until the new one works.
 
 ### Step 3: Configure Server Environment Variables
 
-In the server app, go to **Environment Variables** and add:
+In your app, go to **Environment Variables** and add:
 
 | Variable              | Value                                               |
 | --------------------- | --------------------------------------------------- |
 | `DATABASE_URL`        | The Postgres URL (internal) from step 2             |
 | `JWT_SECRET`          | Random string at least 32 characters long: <SecretGeneratorBlock />    |
-| `PORT`                | `3001`                                              |
+| `PORT`                | `3000`                                              |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                             |
-| `WASP_SERVER_URL`     | `https://api.<your-domain>`                         |
+| `WASP_SERVER_URL`     | `https://<your-domain>`                             |
 
 Add any other environment variables your app needs (from `.env.server`).
 
@@ -101,12 +90,8 @@ concurrency:
 
 env:
   WASP_VERSION: "{pinnedLatestWaspVersion}"
-  SERVER_APP_NAME: "myapp-server"
-  SERVER_APP_URL: "https://api.myapp.com"
-  CLIENT_APP_NAME: "myapp-client"
-  DOCKER_REGISTRY: "ghcr.io"
-  DOCKER_REGISTRY_USERNAME: ${{ github.repository_owner }}
-  DOCKER_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+  # The image name has to be all lowercase.
+  DOCKER_IMAGE: "ghcr.io/<your-github-username>/myapp:main"
 
 jobs:
   build-and-push-images:
@@ -126,20 +111,8 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ env.DOCKER_REGISTRY_USERNAME }}
-          password: ${{ env.DOCKER_REGISTRY_PASSWORD }}
-
-      - name: (server) Extract metadata for Docker
-        id: meta-server
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_REGISTRY_USERNAME }}/${{ env.SERVER_APP_NAME }}
-
-      - name: (client) Extract metadata for Docker
-        id: meta-client
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.DOCKER_REGISTRY }}/${{ env.DOCKER_REGISTRY_USERNAME }}/${{ env.CLIENT_APP_NAME }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -156,59 +129,31 @@ jobs:
       - name: Build Wasp app
         run: wasp build
 
-      - name: (client) Build
-        run: REACT_APP_API_URL=${{ env.SERVER_APP_URL }} npx vite build
-
-      - name: (client) Prepare Dockerfile
-        run: |
-          cd ./.wasp/out/web-app
-          echo "FROM pierrezemb/gostatic" > Dockerfile
-          echo "CMD [\"-fallback\", \"200.html\", \"-enable-logging\"]" >> Dockerfile
-          echo "COPY ./build /srv/http" >> Dockerfile
-
-      - name: (server) Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          # Remove 'app/' if your app is at the repo root
-          context: ./app/.wasp/out
-          file: ./app/.wasp/out/Dockerfile
-          push: true
-          tags: ${{ steps.meta-server.outputs.tags }}
-          labels: ${{ steps.meta-server.outputs.labels }}
-
-      - name: (client) Build and push Docker image
-        uses: docker/build-push-action@v6
-        with:
-          # Remove 'app/' if your app is at the repo root
-          context: ./app/.wasp/out/web-app
-          file: ./app/.wasp/out/web-app/Dockerfile
-          push: true
-          tags: ${{ steps.meta-client.outputs.tags }}
-          labels: ${{ steps.meta-client.outputs.labels }}
-
-      - name: Trigger Deploy Webhooks
+      - name: Build Docker image
+        run: docker build .wasp/out --tag "$DOCKER_IMAGE" --build-arg WASP_CLIENT_ENV
         env:
-          CLIENT_COOLIFY_WEBHOOK: ${{ secrets.CLIENT_COOLIFY_WEBHOOK }}
-          SERVER_COOLIFY_WEBHOOK: ${{ secrets.SERVER_COOLIFY_WEBHOOK }}
-          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+          # Your client env vars, one per line. Remove it if you don't have any.
+          WASP_CLIENT_ENV: |
+            REACT_APP_SOME_VAR_NAME=somevalue
+
+      - name: Push Docker image
+        run: docker push "$DOCKER_IMAGE"
+
+      - name: Trigger Deploy Webhook
         run: |
-          curl "${{ env.CLIENT_COOLIFY_WEBHOOK }}" --header 'Authorization: Bearer ${{ env.COOLIFY_TOKEN }}'
-          curl "${{ env.SERVER_COOLIFY_WEBHOOK }}" --header 'Authorization: Bearer ${{ env.COOLIFY_TOKEN }}'
+          curl --fail "$COOLIFY_WEBHOOK" --header "Authorization: Bearer $COOLIFY_TOKEN"
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
 ```
 
 ### Step 5: Configure GitHub Secrets
 
 In your GitHub repository, go to **Settings > Secrets and variables > Actions** and add:
 
-#### `SERVER_COOLIFY_WEBHOOK`
+#### `COOLIFY_WEBHOOK`
 
-1. Go to your server app in Coolify
-2. Click **Webhooks**
-3. Copy the **Deploy Webhook** URL
-
-#### `CLIENT_COOLIFY_WEBHOOK`
-
-1. Go to your client app in Coolify
+1. Go to your app in Coolify
 2. Click **Webhooks**
 3. Copy the **Deploy Webhook** URL
 
@@ -224,6 +169,6 @@ In your GitHub repository, go to **Settings > Secrets and variables > Actions** 
 Push to the `main` branch and the GitHub Action will:
 
 1. Build your Wasp application
-2. Create Docker images for server and client
-3. Push images to GitHub Container Registry
-4. Trigger Coolify to deploy the new images
+2. Create a Docker image with your whole app
+3. Push the image to GitHub Container Registry
+4. Trigger Coolify to deploy the new image

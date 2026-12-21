@@ -45,23 +45,15 @@ You can read them from the client code like this:
   </TabItem>
 </Tabs>
 
-The `env` object only contains the [Wasp-defined client env vars](#wasp-client-env-vars) and the ones in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`, even if its name starts with `REACT_APP_`.
+The `env` object only contains the env vars in your [validation schema](#custom-env-var-validations). Any other env var is `undefined`, even if its name starts with `REACT_APP_`.
 
 Read more about the `env` object in the [API reference](#client-env-vars-api).
 
-### Wasp Client Env Vars
+### Wasp Client Env Vars {#wasp-client-env-vars}
 
-Here are the client env vars that Wasp defines:
+Wasp doesn't define any client env vars, so `env` only contains yours. The client finds the server on its own, because they share the same address. If you need the server's URL in your client code, use [`config.apiUrl`](./accessing-app-config.md#client-configuration-object).
 
-#### General Configuration {#client-general-configuration}
-
-These are some general env variables used for various Wasp features:
-
-<EnvVarsTable
-  envVars={[
-{ name: "REACT_APP_API_URL", type: "URL", isRequired: true, note: <>The client uses this as the server URL. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a> or <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> }
-]}
-/>
+Older versions of Wasp used `REACT_APP_API_URL` for the server's URL. It's no longer supported, and building your app with it set to any value fails.
 
 ## Server Env Vars
 
@@ -100,12 +92,14 @@ These are some general env variables used for various Wasp features:
 <EnvVarsTable
   envVars={[
 { name: "DATABASE_URL", type: "String", isRequired: true, note: <>The URL of the database you want your app to use. Wasp also uses it to apply migrations. If your provider gives you a pooled and a direct connection string, read <a href="../deployment/database#connection-poolers">Connection poolers</a>.</> },
-{ name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --client-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --client-url</code></a>.</> },
-{ name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> },
+{ name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Your app's public URL. The server uses it in various features, e.g. linking to your app in e-mails. If you use <code>client.baseDir</code>, include it. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --client-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --client-url</code></a>.</> },
+{ name: "WASP_SERVER_URL", type: "URL", isRequired: false, defaultValue: "WASP_WEB_CLIENT_URL", note: <>The URL of your server. The server uses it in various features, e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development.</> },
 { name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
-{ name: "PORT", type: "Integer", isRequired: true, note: <>This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>.</> }
+{ name: "PORT", type: "Integer", isRequired: true, note: <>The port your app listens on. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --client-port</code></a>.</> }
 ]}
 />
+
+The client and the server share the same address, so you can set only one of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`, and the other gets the same value. If you set both to different addresses, your app doesn't start in production.
 
 #### MCP Server {#mcp-server}
 

@@ -1,7 +1,7 @@
 ---
 title: "Deployment methods: Wasp Deploy or other hosts"
 sidebar_label: Overview
-description: Deploy the Node.js server, static client and PostgreSQL database of a Wasp app with Wasp Deploy or elsewhere, and add steps to the generated Dockerfile.
+description: Deploy a Wasp app and its PostgreSQL database with Wasp Deploy or elsewhere, and add steps to the generated Dockerfile.
 ---
 
 import { CardLink } from '@site/src/components/CardLink';
@@ -10,8 +10,7 @@ import { CardLink } from '@site/src/components/CardLink';
 
 Wasp apps are full-stack apps that consist of:
 
-- A Node.js server.
-- A static client.
+- A Docker image with your whole app, both the client and the server.
 - A PostgreSQL database.
 
 To make deploying as smooth as possible, Wasp also offers a single-command deployment called **Wasp Deploy**.
@@ -23,7 +22,7 @@ To make deploying as smooth as possible, Wasp also offers a single-command deplo
   description="One-command deployment & redeployment"
 />
 
-But even when not using Wasp Deploy, you can deploy each part **anywhere** where you can usually deploy Node.js apps or static apps. For example, you can deploy your client on [Netlify](https://www.netlify.com/), the server on [Fly.io](https://fly.io/), and the database on [Neon](https://neon.tech/) or [Prisma Postgres](https://www.prisma.io/postgres).
+But even when not using Wasp Deploy, you can deploy your app **anywhere** where you can run Docker images. For example, you can deploy your app on [Fly.io](https://fly.io/), and the database on [Neon](https://neon.tech/) or [Prisma Postgres](https://www.prisma.io/postgres).
 
 You can read our guides on how to deploy your Wasp app to different platforms, both from cloud providers and on your own infrastructure:
 
@@ -52,7 +51,7 @@ fill [this form](https://e44cy1h4s0q.typeform.com/to/EPJCwsMi) out and we'll mak
 
 ## Missing files in the Docker image
 
-The Docker image contains only the files the server needs at runtime, not the whole `node_modules` folder.
+The Docker image contains only the files your app needs at runtime, not the whole `node_modules` folder.
 Wasp finds those files by following the server's imports.
 
 A package that loads files in a non-standard way can end up without them in the image.
@@ -80,8 +79,8 @@ We use [nf3](https://github.com/unjs/nf3), which finds most of the files your de
 ## Customizing the Dockerfile
 
 By default, Wasp generates a multi-stage Dockerfile.
-This file is used to build and run a Docker image with the Wasp-generated server code.
-It also runs any pending migrations.
+This file is used to build and run a Docker image with your whole app, both the client and the server.
+The image also runs any pending migrations when it starts.
 
 You can **add extra steps to this multi-stage `Dockerfile`** by creating your own `Dockerfile` in the project's root directory.
 If Wasp finds a Dockerfile in the project's root, it appends its contents at the _bottom_ of the default multi-stage Dockerfile.
@@ -93,6 +92,8 @@ A few things to keep in mind:
 
 - If you override an intermediate build stage, no later build stages will be used unless you reproduce them below.
 - The generated Dockerfile's content is dynamic and depends on which features your app uses. The content can also change in future releases, so please verify it from time to time.
+- The build stage (`server-builder`) runs `npx vite build`, which writes your built app to `/app/.wasp/out/build`. The final stage (`server-production`) copies it from there.
+- Only your `src` and `public` folders, and the config files in your project's root (like `vite.config.ts`), are available when Docker builds the image.
 - Make sure to supply `ENTRYPOINT` in your final build stage. Your changes won't have any effect if you don't.
 
 Read more in the official Docker docs on [multi-stage builds](https://docs.docker.com/build/building/multi-stage/).

@@ -1,21 +1,20 @@
 ---
 title: "Render: deploy a Wasp app with a Blueprint"
 sidebar_label: Render
-description: "Deploy a Wasp app to Render, which builds it from source: define the server, client and database in a render.yaml Blueprint, then push to redeploy."
+description: "Deploy a Wasp app to Render, which builds it from source: define your app and its database in a render.yaml Blueprint, then push to redeploy."
 comments: true
 ---
 
 import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithVersionsNotice";
 import AddExternalAuthEnvVarsReminder from './_addExternalAuthEnvVarsReminder.md'
-import { Server, Client, Database } from '../DeploymentTag'
 
 # Render
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.24", Render: new Date("2026-04-15") }} />
 
-## Deploy Wasp on Render <Server /> <Client /> <Database />
+## Deploy Wasp on Render
 
-This guide shows you how to deploy the server, client, and provision a database on Render.
+This guide shows you how to deploy your Wasp app and provision a database for it on Render.
 
 Unlike the other providers listed here, Render builds your Wasp app from source on its servers, so you don't need to run `wasp build` locally before deploying. You'll define your entire deployment setup in a `render.yaml` file that Render uses as a [Blueprint](https://docs.render.com/infrastructure-as-code) to create and configure all services.
 
@@ -29,13 +28,13 @@ To get started, follow these steps:
 
 ### Create the render.yaml Blueprint
 
-Create a `render.yaml` file in the root of your repository. This defines all three services (database, server, and client):
+Create a `render.yaml` file in the root of your repository. This defines your app and its database:
 
 ```yaml title="render.yaml"
 services:
-  # Node.js server -- Render installs Wasp and builds from source
+  # Your app -- Render installs Wasp and builds from source
   - type: web
-    name: <app-name>-server
+    name: <app-name>
     runtime: node
     plan: <plan>
     region: <region>
@@ -45,11 +44,9 @@ services:
       export PATH="$(npm prefix -g)/bin:$PATH" &&
       wasp install &&
       wasp build &&
-      cd .wasp/out/server &&
-      npm install &&
-      npx prisma generate --schema=../db/schema.prisma &&
-      npm run bundle
-    startCommand: cd .wasp/out/server && npm run start-production
+      npx vite build
+    startCommand: node .wasp/out/server/startProduction.mts
+    healthCheckPath: /api/up
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -57,34 +54,12 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      - key: WASP_SERVER_URL
-        sync: false # you'll fill this in after the first deploy
       - key: WASP_WEB_CLIENT_URL
         sync: false # you'll fill this in after the first deploy
-      - key: NODE_VERSION
-        value: "26"
-
-  # React client -- static site built with Vite
-  - type: web
-    name: <app-name>-client
-    runtime: static
-    branch: main
-    buildCommand: >-
-      npm install -g @wasp/cli@<wasp-version> &&
-      export PATH="$(npm prefix -g)/bin:$PATH" &&
-      wasp install &&
-      wasp build &&
-      npx vite build
-    staticPublishPath: .wasp/out/web-app/build
-    envVars:
-      - key: REACT_APP_API_URL
+      - key: WASP_SERVER_URL
         sync: false # you'll fill this in after the first deploy
       - key: NODE_VERSION
         value: "26"
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /200.html
 
 databases:
   - name: <app-name>-db
@@ -98,7 +73,7 @@ You should replace the following values for your app:
 | Variable | Value | Example |
 |---|---|---|
 | `<app-name>` | A unique name for your app | `my-wasp-app` |
-| `<wasp-version>` | The Wasp CLI version you're using | `0.24` |
+| `<wasp-version>` | The Wasp CLI version you're using | `0.27` |
 | `<plan>` | The Render plan for your services | `free` |
 | `<region>` | The Render region closest to your users | `oregon` |
 
@@ -120,34 +95,22 @@ git push origin main
 2. Connect your Git repository and select the branch with the `render.yaml`.
 3. Render will parse the Blueprint and show the resources it will create. Do not fill out the environment variables form yet. Click **Apply**.
 
-This will try to create all three services. It will fail initially, as some environment variables are missing.
+This will try to create your app and its database. It will fail initially, as some environment variables are missing.
 
 #### Set the Environment Variables
 
-Wait until all services are created. Go to each one in the Render Dashboard and note its URL (usually `https://<app-name>-server.onrender.com` and `https://<app-name>-client.onrender.com`).
+Wait until your app is created. Go to it in the Render Dashboard and note its URL (usually `https://<app-name>.onrender.com`).
 
-On the **server** Web Service, go to **Settings > Environment** and set the following variables. When you're done, click **Save and rebuild**:
+Go to **Settings > Environment** and set the following variables. When you're done, click **Save and rebuild**:
 
 | Variable | Value |
 |---|---|
-| `WASP_SERVER_URL` | `https://<app-name>-server.onrender.com` |
-| `WASP_WEB_CLIENT_URL` | `https://<app-name>-client.onrender.com` |
+| `WASP_WEB_CLIENT_URL` | `https://<app-name>.onrender.com` |
+| `WASP_SERVER_URL` | `https://<app-name>.onrender.com` |
+
+If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), like `REACT_APP_SOME_VAR_NAME`, add each of them here too. They have to be set **before** the build runs, because it embeds their values into the client's files.
 
 <AddExternalAuthEnvVarsReminder />
-
-On the **client** Static Site, go to **Settings > Environment** and set the following variables. When you're done, click **Save and rebuild**:
-
-| Variable | Value |
-|---|---|
-| `REACT_APP_API_URL` | `https://<app-name>-server.onrender.com` |
-
-:::caution
-`REACT_APP_API_URL` must be set **before** the client build runs. Vite embeds it into the compiled JavaScript at build time. If it's missing, all API calls from the client will fail.
-:::
-
-:::tip Using a Render Environment Group
-Rather than setting variables on each service separately, you can create an [Environment Group](https://docs.render.com/configure-environment-variables#environment-groups) and link it to both services to manage shared variables in one place. This is a best practice on the Render platform.
-:::
 
 ### Redeploying After Changes
 
@@ -157,8 +120,8 @@ Render auto-deploys when it detects a new commit on the configured branch. Just 
 git push origin main
 ```
 
-If you have new database model changes, make sure to run `wasp db migrate-dev` locally first and commit the generated migration files along with your code changes. The server runs `prisma migrate deploy` on startup, so new migrations are applied automatically on each deploy.
+If you have new database model changes, make sure to run `wasp db migrate-dev` locally first and commit the generated migration files along with your code changes. Your app runs `prisma migrate deploy` on startup, so new migrations are applied automatically on each deploy.
 
 :::note Build time
-Both services install Wasp and compile the app from source on each deploy. On the free tier, this can take 10-15 minutes. If builds consistently time out, consider upgrading to the Starter plan.
+Render installs Wasp and compiles the app from source on each deploy. On the free tier, this can take 10-15 minutes. If builds consistently time out, consider upgrading to the Starter plan.
 :::

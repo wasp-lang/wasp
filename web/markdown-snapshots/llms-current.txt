@@ -111,13 +111,10 @@
 - [Local Network Testing](https://wasp.sh/docs/guides/debugging/local-network-testing.md)
 ### Deployment
 #### Cloud Providers
-- [Cloudflare](https://wasp.sh/docs/guides/deployment/cloud-providers/cloudflare.md)
 - [Fly.io](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio.md)
 - [Heroku](https://wasp.sh/docs/guides/deployment/cloud-providers/heroku.md)
-- [Netlify](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify.md)
 - [Railway](https://wasp.sh/docs/guides/deployment/cloud-providers/railway.md)
 - [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render.md)
-- [Vercel](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel.md)
 #### Database
 - [Connect to Production](https://wasp.sh/docs/guides/deployment/database/connect-to-production.md)
 - [Connection Poolers](https://wasp.sh/docs/guides/deployment/database/connection-poolers.md)

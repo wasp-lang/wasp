@@ -1,7 +1,7 @@
 ---
 title: "Local network testing: Wasp on phones and tablets"
 sidebar_label: Local Network Testing
-description: "Test a Wasp app on phones and tablets on your local network: pass network URLs to wasp dev, allow the nip.io host in Vite and update OAuth redirects."
+description: "Test a Wasp app on phones and tablets on your local network: pass a network URL to wasp dev, allow the nip.io host in Vite and update OAuth redirects."
 comments: true
 ---
 
@@ -31,34 +31,28 @@ wasp dev
 Look for the network URLs in Wasp's terminal output:
 
 ```
-[ Client ]   VITE v7.3.1  ready in 536 ms
-[ Client ]
-[ Client ]   ->  Local:   http://localhost:3000/
-[ Client ]   ->  Network: http://192.168.1.39:3000/
-[ Client ]   ->  Network: http://198.19.249.3:3000/
-[ Client ]   ->  Network: http://192.168.215.0:3000/
-[ Client ]   ->  press h + enter to show help
+[ App ]   VITE v8.4.0  ready in 536 ms
+[ App ]
+[ App ]   ->  Local:   http://localhost:3000/
+[ App ]   ->  Network: http://192.168.1.39:3000/
+[ App ]   ->  Network: http://198.19.249.3:3000/
+[ App ]   ->  Network: http://192.168.215.0:3000/
+[ App ]   ->  press h + enter to show help
 ```
 
 If you have multiple network interfaces, you'll see multiple Network URLs. Note one of these IPs (you may need to try a few to find the one that works).
 
-## Step 3: Tell Wasp the URLs Other Devices Will Use
+## Step 3: Tell Wasp the URL Other Devices Will Use
 
-By default, Wasp tells the client and the server that they live on `localhost`, which other devices can't reach. Stop the app and start it again with the URLs the other devices will use:
+By default, Wasp tells your app that it lives on `localhost`, which other devices can't reach. Stop the app and start it again with the URL the other devices will use:
 
 ```bash
-wasp dev \
-  --client-port 3000 --client-url http://192.168.1.39.nip.io:3000 \
-  --server-port 3001 --server-url http://192.168.1.39.nip.io:3001
+wasp dev --client-port 3000 --client-url http://192.168.1.39.nip.io:3000
 ```
 
-Replace `192.168.1.39` with your actual IP address from Step 2. The URLs don't change the ports Wasp runs on, so we pin the ports to match them.
+Replace `192.168.1.39` with your actual IP address from Step 2. The URL doesn't change the port Wasp runs on, so we pin the port to match it.
 
-:::note Why these URLs?
-
-- **Client URL**: Ensures CORS works correctly (Wasp passes it to the server as `WASP_WEB_CLIENT_URL`)
-- **Server URL**: Makes OAuth redirects work properly (Wasp passes it to the server as `WASP_SERVER_URL`), and tells the client where to find the server on the local network (Wasp passes it to the client as `REACT_APP_API_URL`)
-  :::
+Wasp uses this URL for the links in emails and for the redirects of OAuth providers.
 
 ## Step 4: Allow the Host in Vite Config
 
@@ -104,7 +98,7 @@ You can skip nip.io if you're not using features that require proper hostnames, 
 If you're using OAuth providers (Google, GitHub, etc.), remember to add your local network URLs to the allowed redirect URIs in each provider's configuration:
 
 ```
-http://192.168.1.39.nip.io:3001/auth/google/callback
+http://192.168.1.39.nip.io:3000/api/auth/google/callback
 ```
 
 ## Troubleshooting
@@ -112,17 +106,16 @@ http://192.168.1.39.nip.io:3001/auth/google/callback
 ### Can't access from other devices
 
 1. Make sure both devices are on the same network
-2. Check if your firewall is blocking incoming connections on ports 3000 and 3001
+2. Check if your firewall is blocking incoming connections on port 3000
 3. Try different Network URLs if you have multiple
 
 ### API calls failing
 
-1. Verify the server URL you passed to `wasp dev` is correct
-2. Make sure the server is accessible on port 3001
-3. Check the browser console for CORS errors
+1. Check the browser console and Wasp's output for errors
+2. Make sure `allowedHosts` includes the hostname you use. Vite answers requests for other hosts with a `403` status
 
 ### OAuth not working
 
 1. Update redirect URIs in your OAuth provider's settings
-2. Make sure the server URL uses the nip.io hostname
-3. Restart the app after changing URLs or environment variables
+2. Make sure the URL you passed to `wasp dev` uses the nip.io hostname
+3. Restart the app after changing the URL or environment variables

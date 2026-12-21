@@ -60,7 +60,7 @@ interface KyInstance {
  * A [ky](https://github.com/sindresorhus/ky) instance configured for your
  * app's server.
  *
- * It automatically prepends your server's URL to the paths you pass, adds the
+ * It automatically prepends your app's address to the paths you pass, adds the
  * logged-in user's authentication header, and clears the user's session from
  * the browser if the server responds with `401`. Since ky is built on `fetch`,
  * you can also consume streaming responses through `Response.body`.
@@ -73,12 +73,6 @@ interface KyInstance {
  * Non-2xx responses make ky throw an `HTTPError`, which you can pass through
  * {@link handleApiError}.
  *
- * Unless it's declared with the `"ALL"` method, a custom API gets the default
- * middleware, including CORS, only on its own HTTP method, not on `OPTIONS`.
- * Requests to such an API that need a CORS preflight (e.g. with the auth
- * header or a JSON body) fail unless you also apply the middleware to the path
- * with an `apiNamespace`.
- *
  * @example
  * ```ts
  * import { api } from "wasp/client/api";
@@ -87,7 +81,6 @@ interface KyInstance {
  * ```
  *
  * @see [Using the API from the client](https://wasp.sh/docs/features/apis#using-the-api-from-the-client)
- * @see [Making sure CORS works](https://wasp.sh/docs/features/apis#making-sure-cors-works)
  */
 export declare const api: KyInstance;
 

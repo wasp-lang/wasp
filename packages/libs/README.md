@@ -32,7 +32,7 @@ when generating the Wasp app.
 Libs can be used in different contexts:
 
 - Server,
-- Web app,
+- Client,
 - Wasp SDK.
 
 So each piece of code can be for different runtimes:
