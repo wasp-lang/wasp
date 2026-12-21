@@ -56,7 +56,7 @@ export function Layout({ children }: { children?: ReactNode }) {
 
 ### 3. Add Radix Themes to your root component
 
-In your root component, we'll wrap the `children` with Radix Theme's `Theme` component, and import their CSS stylesheet:
+In your root component, we'll wrap the `children` with Radix Themes' `Theme` component, and import their CSS stylesheet:
 
 ```tsx auto-js title="src/Layout.tsx"
 import type { ReactNode } from "react";

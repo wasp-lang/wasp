@@ -13,7 +13,7 @@ import Data.Aeson.Lens (key, _Object)
 import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (runTaskC, runTaskWithEndTextC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -56,17 +56,13 @@ build = ProjectLock.acquireExclusive $ do
 
   doesBuildDirExist <- liftIO $ doesDirectoryExist buildDir
   when doesBuildDirExist
-    $ runTaskC
-      ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
-      ("Successfully cleared the contents of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-      ("Failed to clear the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+    $ runTaskC ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
-  runTaskC
-    "Building wasp project..."
+  runTaskWithEndTextC
+    "Building wasp project"
     ("Your wasp project has been successfully built! Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-    "Build failed"
     $ do
       console <- getConsole
       (warnings, errors) <- liftIO $ buildIO console waspProjectDir buildDir

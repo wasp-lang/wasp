@@ -71,7 +71,7 @@ Let's say we enabled the [Username & password](https://wasp.sh/docs/features/aut
 
 We get an auth backend with signup and login endpoints. We also get the `user` object in our [Operations](https://wasp.sh/docs/features/data/operations/overview) and we can decide what to do based on whether the user is logged in or not.
 
-We would also get the [Auth UI](https://wasp.sh/docs/features/auth/ui) generated for us. We can set up our login and signup pages where our users can **create their account** and **login**. We can then protect certain pages by setting `authRequired: true` for them. This will make sure that only logged-in users can access them.
+We would also get the [Auth UI](https://wasp.sh/docs/features/auth/ui) generated for us. We can set up our login and signup pages where our users can **create their account** and **log in**. We can then protect certain pages by setting `authRequired: true` for them. This will make sure that only logged-in users can access them.
 
 We will also have access to the `user` object in our frontend code, so we can show different UI to logged-in and logged-out users. For example, we can show the user's name in the header alongside a **logout button** or a login button if the user is not logged in.
 
@@ -91,7 +91,7 @@ This is the fastest way to ship, with Wasp generating ready-made components for 
 
 #### Make your own UI {#custom-auth-ui}
 
-Wasp is flexible enough to let you completely customize your login and signup interface. We give you the auth related functions, and you decide how and when to call them. This allows for total customization of the look-and-feel, and the interaction, but it needs a bit more work.
+Wasp is flexible enough to let you completely customize your login and signup interface. We give you the auth-related functions, and you decide how and when to call them. This allows for total customization of the look-and-feel, and the interaction, but it needs a bit more work.
 
 ### [Email »](https://wasp.sh/docs/features/auth/email/create-your-own-ui)
 
@@ -442,7 +442,7 @@ If we want to **save** some extra fields in our signup process, we need to tell 
 
 We do that by defining an object where the keys represent the field name, and the values are functions that receive the data sent from the client\* and return the value of the field.
 
-\* We exclude the `password` field from this object to prevent it from being saved as plain-text in the database. The `password` field is handled by Wasp's auth backend.
+\* We exclude the `password` field from this object to prevent it from being saved as plain text in the database. The `password` field is handled by Wasp's auth backend.
 
 First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `main.wasp.ts` file. The `{authMethod}` depends on the auth method you are using.
 
@@ -496,7 +496,7 @@ export const userSignupFields = defineUserSignupFields({
 
 Read more about the `userSignupFields` object in the [API Reference](https://wasp.sh/docs/api/wasp/server/auth#defineusersignupfields).
 
-Keep in mind, that these field names need to exist on the `userEntity` you defined in your `main.wasp.ts` file e.g. `address` needs to be a field on the `User` entity you defined in the `schema.prisma` file.
+Keep in mind that these field names need to exist on the `userEntity` you defined in your `main.wasp.ts` file e.g. `address` needs to be a field on the `User` entity you defined in the `schema.prisma` file.
 
 The field function will receive the data sent from the client and it needs to return the value that will be saved into the database. If the field is invalid, the function should throw an error.
 
@@ -609,7 +609,7 @@ Read more about the extra fields in the [API Reference](#signupform-customizatio
 
 #### Using a Single Render Function
 
-Instead of passing in a list of extra fields, you can pass in a render function which will receive the `react-hook-form` object and the form state object as arguments. What ever the render function returns, will be rendered below the default fields.
+Instead of passing in a list of extra fields, you can pass in a render function which will receive the `react-hook-form` object and the form state object as arguments. Whatever the render function returns will be rendered below the default fields.
 
 ```tsx title="src/SignupPage.tsx"
 import { SignupForm, FormItemGroup } from "wasp/client/auth";
