@@ -1,11 +1,14 @@
 import path from "path";
 import type { Plugin } from "vite";
+import { NITRO_ENVIRONMENT_NAME } from "./environments.js";
 
 export function detectServerImports(srcDir: string): Plugin {
   let parsePathToUserCode!: ParsePathToUserCodeFn;
   return {
     name: "wasp:detect-server-imports",
     enforce: "pre",
+    applyToEnvironment: (environment) =>
+      environment.name !== NITRO_ENVIRONMENT_NAME,
     configResolved(config) {
       parsePathToUserCode = createPathToUserCodeParser(config.root, srcDir);
     },

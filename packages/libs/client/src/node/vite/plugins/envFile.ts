@@ -4,6 +4,15 @@ import { access, constants, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import type { Plugin, UserConfig } from "vite";
 
+/**
+ * Client env variables in the dotenv format. Lets a single Docker build
+ * argument carry all of them into the image build.
+ */
+const CLIENT_ENV_VAR_NAME = "WASP_CLIENT_ENV";
+
+/** Older Wasp versions used it for the URL of a server on another origin. */
+const REMOVED_API_URL_ENV_VAR_NAME = "REACT_APP_API_URL";
+
 export function envFile(envFileName: string): Plugin {
   let envFilePath!: string;
   return {
@@ -23,6 +32,7 @@ export function envFile(envFileName: string): Plugin {
         loadDotEnvFile: env.command === "serve",
       });
       envFilePath = resolve(rootDir, envFileName);
+      checkRemovedApiUrl(envVars, env.command);
 
       const prefixedVars = Object.entries(envVars).reduce(
         (acc, [key, value]) => {
@@ -55,6 +65,27 @@ export function envFile(envFileName: string): Plugin {
   };
 }
 
+function checkRemovedApiUrl(
+  envVars: Record<string, string>,
+  command: "build" | "serve",
+): void {
+  if (!envVars[REMOVED_API_URL_ENV_VAR_NAME]) {
+    return;
+  }
+
+  const message = [
+    `The ${REMOVED_API_URL_ENV_VAR_NAME} environment variable is set, but Wasp no longer supports it.`,
+    "The client and the server now share the same address, so the client doesn't need the server's URL.",
+    `Remove ${REMOVED_API_URL_ENV_VAR_NAME} from your environment, your .env.client file, and your CI and hosting settings. If your code reads it, use \`config.apiUrl\` from "wasp/client" instead.`,
+    "If you host the client and the server on different addresses, read https://wasp.sh/docs/migration-guide first.",
+  ].join("\n");
+
+  if (command === "build") {
+    throw new Error(message);
+  }
+  console.warn(message);
+}
+
 // Based on: https://github.com/vitejs/vite/blob/8bb32036792a6f522f5c947112f3d688add755a0/packages/vite/src/node/env.ts
 async function loadEnvVars({
   rootDir,
@@ -70,7 +101,16 @@ async function loadEnvVars({
   const envPrefixNormalized = Array.isArray(envPrefix)
     ? envPrefix
     : [envPrefix];
+  const hasEnvPrefix = (key: string) =>
+    envPrefixNormalized.some((prefix) => key.startsWith(prefix));
   const env: Record<string, string> = {};
+
+  const clientEnv = parseDotenv(process.env[CLIENT_ENV_VAR_NAME] ?? "");
+  for (const [key, value] of Object.entries(clientEnv)) {
+    if (hasEnvPrefix(key)) {
+      env[key] = value;
+    }
+  }
 
   if (loadDotEnvFile) {
     const envFilePath = resolve(rootDir, envFileName);
@@ -83,7 +123,7 @@ async function loadEnvVars({
 
     // Only keys that start with prefix are exposed to client.
     for (const [key, value] of Object.entries(parsed)) {
-      if (envPrefixNormalized.some((prefix) => key.startsWith(prefix))) {
+      if (hasEnvPrefix(key)) {
         env[key] = value;
       }
     }
@@ -92,7 +132,7 @@ async function loadEnvVars({
   // Make sure that inline env variables are prioritized over env file variables.
   // Follows the logic Vite uses for env variables.
   for (const key in process.env) {
-    if (envPrefixNormalized.some((prefix) => key.startsWith(prefix))) {
+    if (hasEnvPrefix(key)) {
       env[key] = process.env[key] as string;
     }
   }

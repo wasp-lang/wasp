@@ -38,9 +38,6 @@ export function waspConfig(config: WaspVitePluginConfig): PluginOption {
           port: forcedOptions["preview.port"],
         },
         envPrefix: forcedOptions["envPrefix"],
-        build: {
-          outDir: forcedOptions["build.outDir"],
-        },
         ssr: {
           noExternal: ["@wasp/lib-client", ...config.ssrNoExternal],
         },
@@ -64,7 +61,8 @@ function getForcedOptions(config: WaspVitePluginConfig) {
   return {
     base: config.baseDir,
     envPrefix: "REACT_APP_",
-    "build.outDir": config.buildDir,
+    // Nitro sets the output directory of each environment.
+    "build.outDir": undefined,
     // Heads up! The env referred to by `portEnvVarName` is empty during
     // `build`, so it's not persisted in the final output.
     "server.port": envVarAsNumber(config.portEnvVarName),
@@ -80,9 +78,9 @@ type ForcedOptions = ReturnType<typeof getForcedOptions>;
 const forcedOptionHints: Partial<Record<keyof ForcedOptions, string>> = {
   base: "To serve your app from a subdirectory, set `client.baseDir` in your Wasp config.",
   "server.port":
-    "To run the client on a different port, use `wasp dev --client-port <port>`.",
+    "To run the app on a different port, use `wasp dev --client-port <port>`.",
   "preview.port":
-    "To run the client on a different port, use `wasp build start --client-port <port>`.",
+    "To run the app on a different port, use `wasp build start --client-port <port>`.",
 };
 
 function useUserValue<T>(userValue: T | undefined, defaultValue: T): T {
@@ -99,7 +97,11 @@ function throwIfOverridingForcedOptions(
     if (userValue !== undefined && userValue !== forcedValue) {
       const hint = forcedOptionHints[path as keyof ForcedOptions];
       conflicts.push(
-        `  - "${path}" is set to ${JSON.stringify(userValue)}, but Wasp requires ${JSON.stringify(forcedValue)}` +
+        `  - "${path}" is set to ${JSON.stringify(userValue)}, but ${
+          forcedValue === undefined
+            ? "Wasp requires it to be unset"
+            : `Wasp requires ${JSON.stringify(forcedValue)}`
+        }` +
           (hint ? `\n    ${hint}` : ""),
       );
     }

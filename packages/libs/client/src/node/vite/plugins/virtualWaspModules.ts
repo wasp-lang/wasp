@@ -33,7 +33,13 @@ export function virtualWaspModules(
     configResolved(config) {
       virtualFiles = resolveVirtualFiles(config.root);
     },
-    resolveId: (id) => virtualFiles.ids.get(id),
+    resolveId(id) {
+      // Nitro adds queries to the IDs of modules (e.g. `?assets=client` for the
+      // URLs of the built files of a module).
+      const { baseId, query } = splitQuery(id);
+      const resolvedId = virtualFiles.ids.get(baseId);
+      return resolvedId && resolvedId + query;
+    },
     async load(id) {
       const file = virtualFiles.files.get(id);
       if (!file) return;
@@ -41,4 +47,11 @@ export function virtualWaspModules(
       return await file.getContent();
     },
   };
+}
+
+function splitQuery(id: string): { baseId: string; query: string } {
+  const queryStart = id.indexOf("?");
+  return queryStart === -1
+    ? { baseId: id, query: "" }
+    : { baseId: id.slice(0, queryStart), query: id.slice(queryStart) };
 }

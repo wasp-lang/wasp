@@ -1,9 +1,10 @@
 import react, { type Options as ReactOptions } from "@vitejs/plugin-react";
-import ssr from "@wasp/lib-vite-ssr";
 import type { PluginOption } from "vite";
-import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
+import { readWaspVitePluginConfig } from "../readWaspVitePluginConfig.js";
 import { detectServerImports } from "./detectServerImports.js";
+import { devRestart } from "./devRestart.js";
 import { envFile } from "./envFile.js";
+import { waspNitro } from "./nitro.js";
 import { typescriptCheck } from "./typescriptCheck.js";
 import { validateEnv } from "./validateEnv.js";
 import { virtualUserModules } from "./virtualUserModules.js";
@@ -15,10 +16,12 @@ export interface WaspPluginOptions {
 }
 
 export function makeWaspPlugin(
-  config: WaspVitePluginConfig,
+  configFilePath: string,
   virtualFilesAbsDir: string,
   options?: WaspPluginOptions,
 ): PluginOption {
+  const config = readWaspVitePluginConfig(configFilePath);
+
   return [
     /**
      * Plugins running before core plugins (enforce: 'pre').
@@ -26,24 +29,23 @@ export function makeWaspPlugin(
     // The `wasp:config` plugin must come first because
     // other plugins may depend on its configuration.
     waspConfig(config),
-    virtualUserModules(config.virtualUserModuleMap),
+    virtualUserModules({
+      client: config.virtualUserModuleMap,
+      server: config.server.virtualUserModuleMap,
+    }),
     virtualWaspModules(
       Object.values(config.virtualWaspModuleIds),
       virtualFilesAbsDir,
     ),
     envFile(config.env.fileName),
     detectServerImports(config.srcDir),
+    devRestart([configFilePath, ...config.server.devRestartFilePaths]),
     /**
      * Plugins running after core Vite plugins.
      */
-    typescriptCheck({ srcTsConfigPath: config.srcTsConfigPath }),
+    typescriptCheck({ serverRootDir: config.server.rootDir }),
     validateEnv(config.env.schemaValidationModulePath),
     react(options?.reactOptions),
-    ssr({
-      clientEntrySrc: config.virtualWaspModuleIds.clientEntry,
-      ssrEntrySrc: config.virtualWaspModuleIds.ssrEntry,
-      ssrPaths: config.prerender.paths,
-      spaFallbackFile: config.prerender.spaFallbackFile,
-    }),
+    waspNitro(config),
   ];
 }
