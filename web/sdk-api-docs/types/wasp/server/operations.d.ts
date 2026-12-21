@@ -364,10 +364,9 @@ type AuthenticatedOperationContext<Entities> = {
    */
   user: AuthUser | null;
   /**
-   * Set only when the Operation runs as a tool of your app's
-   * [MCP server](https://wasp.sh/docs/advanced/mcp): which agent called it.
-   * It's `undefined` on calls from your web app. Only in apps that set
-   * `app.mcp`.
+   * Information about the agent that called this Operation through your app's
+   * [MCP server](https://wasp.sh/docs/advanced/mcp). `undefined` on calls from
+   * your web app. Available when `app.mcp` is configured.
    */
   mcp?: McpCallContext;
 };

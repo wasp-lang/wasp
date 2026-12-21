@@ -81,7 +81,7 @@ spec_McpValidation = do
   it "checks scope names, labels and implies" $ do
     let withScopes scopes = validate defaultSetup {setupScopes = Just scopes}
     withScopes [scope "tasks read" "View"]
-      `shouldHaveErrorContaining` "can't be empty or contain spaces, quotes or backslashes."
+      `shouldHaveErrorContaining` "must be non-empty printable ASCII without spaces, quotes, or backslashes."
     withScopes [scope "tasks:read" "View", scope "tasks:read" "Read"]
       `shouldHaveErrorContaining` "The MCP scope 'tasks:read' is declared more than once"
     withScopes [scope "tasks:read" " "]
@@ -99,12 +99,6 @@ spec_McpValidation = do
     withInitial ["tasks:read"] `shouldBe` []
     withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
     withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has 'tasks:delete', which isn't declared"
-
-  it "requires a scope for a tool's insufficientScope" $ do
-    validate defaultSetup {setupTools = [tool {AS.McpTool.insufficientScope = Just AS.Mcp.Hide}]}
-      `shouldHaveErrorContaining` "sets insufficientScope, which only applies to a tool with a scope"
-    validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.McpTool.scope = Just "tasks:read", AS.McpTool.insufficientScope = Just AS.Mcp.Hide}]}
-      `shouldBe` []
 
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}

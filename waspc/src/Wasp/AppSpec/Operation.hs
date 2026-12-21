@@ -4,7 +4,6 @@ module Wasp.AppSpec.Operation
     getFn,
     getEntities,
     getAuth,
-    getExpose,
     getMcpTool,
     getMcpToolName,
     isExposedToClient,

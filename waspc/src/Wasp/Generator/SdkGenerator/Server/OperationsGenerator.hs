@@ -13,7 +13,7 @@ import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Action qualified as AS.Action
 import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Query qualified as AS.Query
-import Wasp.AppSpec.Valid (isAuthEnabled, isMcpEnabled)
+import Wasp.AppSpec.Valid (isAuthEnabled)
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -60,8 +60,7 @@ genWrappers spec =
   where
     tmplData =
       object
-        [ "isAuthEnabled" .= isAuthEnabled spec,
-          "isMcpEnabled" .= isMcpEnabled spec
+        [ "isAuthEnabled" .= isAuthEnabled spec
         ]
 
 genQueriesIndex :: AppSpec -> Generator FileDraft

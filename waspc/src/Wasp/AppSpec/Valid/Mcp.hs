@@ -4,7 +4,7 @@ module Wasp.AppSpec.Valid.Mcp
 where
 
 import Data.Char (isAsciiLower, isDigit)
-import Data.Maybe (fromMaybe, isJust, isNothing)
+import Data.Maybe (fromMaybe, isNothing)
 import Data.Set qualified as Set
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
@@ -66,10 +66,11 @@ validateConsentRoute spec mcp =
     spec
     "app.mcp.consentRoute"
     "it shows the consent form to a logged-in user, and it's the OAuth authorization endpoint"
+    "/connect"
     (Mcp.consentRoute mcp)
 
-validateLoggedInStaticRoute :: AppSpec -> String -> String -> Ref Route.Route -> [ValidationError]
-validateLoggedInStaticRoute spec fieldName reason routeRef =
+validateLoggedInStaticRoute :: AppSpec -> String -> String -> String -> Ref Route.Route -> [ValidationError]
+validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
   concat
     [ [ GenericValidationError $
           "The route '"
@@ -86,7 +87,9 @@ validateLoggedInStaticRoute spec fieldName reason routeRef =
             ++ Route.name route
             ++ "' ("
             ++ fieldName
-            ++ ") can't have parameters in its path, since Wasp links to it: use a static path like /connect."
+            ++ ") can't have parameters in its path, since Wasp links to it: use a static path like "
+            ++ examplePath
+            ++ "."
       | pathHasDynamicSegments (Route.path route)
       ]
     ]
@@ -110,7 +113,7 @@ validateScopes mcp =
 validateScopeNameFormat :: [String] -> [ValidationError]
 validateScopeNameFormat scopeNames =
   [ GenericValidationError $
-      "The MCP scope name " ++ show name ++ " (app.mcp.scopes) can't be empty or contain spaces, quotes or backslashes."
+      "The MCP scope name " ++ show name ++ " (app.mcp.scopes) must be non-empty printable ASCII without spaces, quotes, or backslashes."
   | name <- scopeNames,
     not (isValidScopeToken name)
   ]
@@ -191,7 +194,7 @@ validateToolNames mcp tools =
 validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNameFormat tools =
   [ GenericValidationError $
-      "MCP tool name '"
+      "The MCP tool name '"
         ++ toolName
         ++ "' ("
         ++ describeOperation operation
@@ -231,8 +234,7 @@ validateTool mcp operation tool =
   concat
     [ validateToolAuth operation,
       validateToolDescription operation tool,
-      validateToolScope mcp operation tool,
-      validateToolInsufficientScope operation tool
+      validateToolScope mcp operation tool
     ]
 
 validateToolAuth :: AS.Operation.Operation -> [ValidationError]
@@ -266,18 +268,6 @@ validateToolScope mcp operation tool =
   where
     toolName = AS.Operation.getMcpToolName operation tool
     declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
-
-validateToolInsufficientScope :: AS.Operation.Operation -> McpTool -> [ValidationError]
-validateToolInsufficientScope operation tool =
-  [ GenericValidationError $
-      "The MCP tool '"
-        ++ toolName
-        ++ "' sets insufficientScope, which only applies to a tool with a scope. Set expose.mcp.scope, or remove insufficientScope."
-  | isJust (McpTool.insufficientScope tool),
-    isNothing (McpTool.scope tool)
-  ]
-  where
-    toolName = AS.Operation.getMcpToolName operation tool
 
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =

@@ -89,6 +89,9 @@ export interface App {
   spec: Spec;
 }
 
+/**
+ * @experimental
+ */
 interface McpBase {
   /**
    * Given to agents when they connect. Describe what the app is, how its tools
@@ -113,6 +116,8 @@ interface McpBase {
 /**
  * Scope configuration on {@link Mcp}. `initialScopes` and `insufficientScope`
  * can only be set when `scopes` is declared.
+ *
+ * @experimental
  */
 export type McpScopesConfig =
   | {
