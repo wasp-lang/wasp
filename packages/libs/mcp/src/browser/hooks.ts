@@ -98,9 +98,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       McpAppEndpoints["connections/update"]["body"]
     >({
       mutationFn: (body) => guardedCallEndpoint("connections/update", body),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey });
-      },
+      onSuccess: () => queryClient.invalidateQueries({ queryKey }),
     });
 
     const revokeMutation = useMutation<
@@ -110,9 +108,7 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
     >({
       mutationFn: (clientId) =>
         guardedCallEndpoint("connections/revoke", { clientId }),
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey });
-      },
+      onSuccess: () => queryClient.invalidateQueries({ queryKey }),
     });
 
     async function runClientAction(

@@ -12405,7 +12405,8 @@ While MCP support is experimental:
 
 - **Tools only.** MCP resources and prompts aren't supported.
 - **In-memory rate limiting.** Rate limits are tracked per server instance, so running multiple instances multiplies the effective limit.
-- **Logged-out users connect twice.** A user who isn't logged in when the consent page opens is redirected to `onAuthSucceededRedirectTo` after logging in rather than back to the consent page. Their agent's first connection attempt fails, and connecting again succeeds.
+- **Logged-out users connect twice.** A user who isn't logged in when the consent or confirmation page opens is redirected to `onAuthSucceededRedirectTo` after logging in rather than back to the original URL. Their agent's first connection attempt fails, and connecting again (or reopening the confirmation link) succeeds.
+- **No custom server middleware on `/mcp`.** `server.middlewareConfigFn` does not apply to the `/mcp` endpoint or its OAuth routes.
 
 ### API reference
 
