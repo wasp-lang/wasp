@@ -33,7 +33,7 @@ type Check a = ExceptT String IO a
 -- process: each check just reports its own result.
 doctor :: Command ()
 doctor = do
-  cliWriteLineC $ TextStyle.applyStyles [TextStyle.Bold] "Checking your environment...\n"
+  cliWriteLineC $ TextStyle.styleStrong "Checking your environment...\n"
 
   forM_ checks $ \(title, check) -> do
     result <- liftIO $ runExceptT check

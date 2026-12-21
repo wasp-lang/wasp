@@ -93,7 +93,7 @@ To clone from a private repository, generate an SSH key on your server:
 ssh-keygen
 ```
 
-Get the public key (the filename might very depending on the key type):
+Get the public key (the filename might vary depending on the key type):
 
 ```bash
 cat ~/.ssh/id_ed25519.pub
@@ -123,18 +123,6 @@ Install the Wasp CLI:
 
 ```bash
 npm i -g @wasp/cli
-```
-
-Add Wasp to your PATH by adding this line to `~/.bashrc`:
-
-```bash
-export PATH=$PATH:~/.local/bin
-```
-
-Reload your shell:
-
-```bash
-source ~/.bashrc
 ```
 
 Confirm the Wasp CLI works by running:

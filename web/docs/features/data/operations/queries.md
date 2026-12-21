@@ -176,7 +176,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
       If you don't care about typing the Query's inputs and outputs, you can omit both type arguments. TypeScript will then infer the most general types (`never` for the input and `Payload`, any serializable value, for the output).
 
-      Specifying `Input` or `Output` is completely optional, but we highly recommended it. Doing so gives you:
+      Specifying `Input` or `Output` is completely optional, but we highly recommend it. Doing so gives you:
 
       - Type support for the arguments and the return value inside the implementation.
       - **Full-stack type safety**. We'll explore what this means when we discuss calling the Query from the client.
@@ -415,7 +415,7 @@ Here's an example of calling the Queries using the `useQuery` hook:
 When your Query's NodeJS implementation throws an error, Wasp checks what kind of error it is, in this order:
 
 1. If it is an `HttpError`, the client receives the error as is, with its status code, `message`, and `data`.
-2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throw, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
+2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throws, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
 3. If it is anything else, the client receives a generic `500 Internal Server Error`.
 
 In the last two cases, Wasp hides the error's details, so you don't leak sensitive information by accident. The exception is development, where the response also includes the error's message and stack to help you debug. Wasp also logs these errors on the server when their status code is `500` or above.
