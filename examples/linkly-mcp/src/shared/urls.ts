@@ -9,7 +9,7 @@ const env: Record<string, string | undefined> =
   typeof process !== "undefined" ? process.env : {};
 
 let bases = {
-  serverUrl: stripSlash(env.WASP_SERVER_URL ?? "http://localhost:3001"),
+  serverUrl: stripSlash(env.WASP_SERVER_URL ?? "http://localhost:3000"),
   frontendUrl: stripSlash(env.WASP_WEB_CLIENT_URL ?? "http://localhost:3000"),
 };
 

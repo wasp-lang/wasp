@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { SERVER_URL } from "../env";
+import { APP_URL } from "../env";
 
 export type TestUser = { userId: string; username: string; password: string };
 
 /** Creates a user through the test-only API (skipping the signup UI). */
 export async function createTestUser(): Promise<TestUser> {
-  const res = await fetch(`${SERVER_URL}/__test/users`, {
+  const res = await fetch(`${APP_URL}/__test/users`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({

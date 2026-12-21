@@ -16,7 +16,7 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL: TEST_DATABASE_URL,
-      WASP_SERVER_URL: "http://localhost:3001",
+      WASP_SERVER_URL: "http://localhost:3000",
       WASP_WEB_CLIENT_URL: "http://localhost:3000",
       MCP_SECRET: "test-only-mcp-secret-0123456789abcdef",
     },

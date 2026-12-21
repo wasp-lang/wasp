@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SERVER_URL } from "./env";
+import { APP_URL } from "./env";
 import { createTestUser, gotoReady, logIn } from "./fixtures/users";
 
 test("short URLs redirect, record clicks, and show in zero-filled stats", async ({
@@ -18,14 +18,14 @@ test("short URLs redirect, record clicks, and show in zero-filled stats", async 
 
   // Visiting the short URL redirects (302) and records a click.
   for (let i = 0; i < 2; i++) {
-    const res = await fetch(`${SERVER_URL}/r/${slug}`, {
+    const res = await fetch(`${APP_URL}/r/${slug}`, {
       redirect: "manual",
       headers: { Referer: "https://news.example.org/post" },
     });
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toBe("https://example.com/landing");
   }
-  const missing = await fetch(`${SERVER_URL}/r/does-not-exist-${Date.now()}`, {
+  const missing = await fetch(`${APP_URL}/r/does-not-exist-${Date.now()}`, {
     redirect: "manual",
   });
   expect(missing.status).toBe(404);

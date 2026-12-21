@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link as RouterLink, useParams } from "react-router";
-import { config } from "wasp/client";
 import { useOrigin } from "../../app/useOrigin";
 import { Badge } from "../../components/ui/badge";
 import {
@@ -14,9 +13,10 @@ import { Input } from "../../components/ui/input";
 import { DOCS } from "../content";
 import { fillTemplate, searchDocs } from "../service";
 
-/** Both pages are prerendered: dashboard links stay root-relative until the page hydrates. */
+/** Both pages are prerendered: links stay root-relative until the page hydrates. */
 function useDocUrls() {
-  return { serverUrl: config.apiUrl.replace(/\/+$/, ""), appUrl: useOrigin() };
+  const origin = useOrigin();
+  return { serverUrl: origin, appUrl: origin };
 }
 
 /** /docs: index with search. */
