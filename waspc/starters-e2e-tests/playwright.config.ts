@@ -58,7 +58,7 @@ export default defineConfig({
   webServer: {
     command: `${WASP_APP_RUNNER_CLI_CMD} ${WASP_RUN_MODE} --path-to-app=${WASP_APP_PATH} --wasp-cli-cmd=${WASP_CLI_CMD}`,
     // Wait for the server to start.
-    url: "http://localhost:3001/up",
+    url: "http://localhost:3000/api/up",
     reuseExistingServer: false,
     timeout: 240 * 1000,
     gracefulShutdown: { signal: "SIGTERM", timeout: 2000 },

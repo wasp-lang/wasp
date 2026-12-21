@@ -98,8 +98,7 @@ When using the `dev` mode:
 
 When using the `build` mode:
 
-- `run-wasp-app` will use the `.env.server` file when running the server container with Docker locally (which is not done usually by Wasp).
-- `.env.client` will not be used when building the client, the `REACT_APP_API_URL` is hard-coded to `http://localhost:3001`.
+- `run-wasp-app` will use the `.env.server` and `.env.client` files if they exist (which is not done usually by Wasp).
 
 ## Development
 

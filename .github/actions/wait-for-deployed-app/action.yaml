@@ -1,22 +1,18 @@
 name: Wait for deployed app
-description: Wait for the server health endpoint and client URL to respond successfully.
+description: Wait for the app's health endpoint and home page to respond successfully.
 
 inputs:
-  server-url:
-    description: Deployed server URL
-    required: true
-  client-url:
-    description: Deployed client URL
+  url:
+    description: Deployed app URL
     required: true
 
 runs:
   using: composite
   steps:
-    - name: Check server and client URLs
+    - name: Check app URLs
       shell: bash
       env:
-        SERVER_URL: ${{ inputs.server-url }}
-        CLIENT_URL: ${{ inputs.client-url }}
+        APP_URL: ${{ inputs.url }}
       run: |
         function wait_for_url() {
           url="$1"
@@ -31,5 +27,5 @@ runs:
           echo "Timed out waiting for $url"
           return 1
         }
-        wait_for_url "${SERVER_URL%/}/up"
-        wait_for_url "${CLIENT_URL%/}/"
+        wait_for_url "${APP_URL%/}/api/up"
+        wait_for_url "${APP_URL%/}/"

@@ -5,6 +5,7 @@
 
 app = 'websockets-voting-server'
 primary_region = 'cdg'
+kill_timeout = '30s'
 
 [build]
 

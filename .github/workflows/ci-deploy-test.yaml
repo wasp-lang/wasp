@@ -50,8 +50,8 @@ jobs:
       - name: Deploy app to Fly
         working-directory: ${{ env.APP_TO_DEPLOY }}
         run: |
-          # `fly launch` fails if Fly toml files already exist.
-          rm -f fly-server.toml fly-client.toml
+          # `fly launch` fails if the Fly toml file already exists.
+          rm -f fly-app.toml
 
           echo "Deploying with prefix: $APP_PREFIX"
           mapfile -d $'\0' -t ENV_VAR_ARGUMENTS < <(node ../../scripts/deploy-test/prepare-deploy-secrets.mjs .env.server.example)
@@ -65,31 +65,23 @@ jobs:
           # enough for our e2e test bursts.
           yes | wasp-cli deploy fly launch "$APP_PREFIX" "$FLY_REGION" --org "$FLY_ORG" --db-vm-memory 512 "${ENV_VAR_ARGUMENTS[@]}"
 
-      - name: Get deployed app hostnames
-        id: get-hostnames
+      - name: Get deployed app hostname
+        id: get-hostname
         working-directory: ${{ env.APP_TO_DEPLOY }}
         run: |
-          function get_fly_app_hostname() {
-            config_file="$1"
-            flyctl status -j -c "$config_file" | jq -r '.Hostname'
-          }
-          SERVER_HOSTNAME=$(get_fly_app_hostname fly-server.toml)
-          CLIENT_HOSTNAME=$(get_fly_app_hostname fly-client.toml)
-          echo "server=$SERVER_HOSTNAME" >> "$GITHUB_OUTPUT"
-          echo "client=$CLIENT_HOSTNAME" >> "$GITHUB_OUTPUT"
+          APP_HOSTNAME=$(flyctl status -j -c fly-app.toml | jq -r '.Hostname')
+          echo "app=$APP_HOSTNAME" >> "$GITHUB_OUTPUT"
 
       - name: Wait for deployed app to be reachable
         uses: $/.github/actions/wait-for-deployed-app
         with:
-          server-url: https://${{ steps.get-hostnames.outputs.server }}
-          client-url: https://${{ steps.get-hostnames.outputs.client }}
+          url: https://${{ steps.get-hostname.outputs.app }}
 
       - name: Run E2E tests against deployed app
         working-directory: ${{ env.APP_TO_DEPLOY }}
         env:
           WASP_RUN_MODE: deployed
-          PLAYWRIGHT_BASE_URL: "https://${{ steps.get-hostnames.outputs.client }}"
-          PLAYWRIGHT_SERVER_URL: "https://${{ steps.get-hostnames.outputs.server }}"
+          PLAYWRIGHT_BASE_URL: "https://${{ steps.get-hostname.outputs.app }}"
         run: npm run test:e2e
 
   cleanup_fly_deploy_test:
@@ -115,7 +107,6 @@ jobs:
           # failures). Apps it fails to destroy are destroyed by the
           # automation-fly-destroy-leftover-ci-apps.yaml workflow.
           flyctl apps destroy -y $APP_PREFIX-server || true
-          flyctl apps destroy -y $APP_PREFIX-client || true
           flyctl apps destroy -y $APP_PREFIX-db || true
 
   test_railway_deployment:
@@ -150,38 +141,28 @@ jobs:
           # instead of passing it as a single string value).
           wasp-cli deploy railway launch "$APP_PREFIX" --workspace $RAILWAY_WASP_WORKSPACE_ID "${ENV_VAR_ARGUMENTS[@]}"
 
-      - name: Get deployed app hostnames
-        id: get-hostnames
+      - name: Get deployed app hostname
+        id: get-hostname
         working-directory: ${{ env.APP_TO_DEPLOY }}
         run: |
-          function get_railway_service_hostname() {
-            service_name="$1"
-            railway status --json | jq -r --arg NAME "$service_name" '.environments.edges[].node.serviceInstances.edges[].node | select(.serviceName == $NAME) | .domains.serviceDomains[0].domain'
-          }
-          server_service_name="${APP_PREFIX}-server"
-          client_service_name="${APP_PREFIX}-client"
-          SERVER_HOSTNAME=$(get_railway_service_hostname "$server_service_name")
-          CLIENT_HOSTNAME=$(get_railway_service_hostname "$client_service_name")
-          echo "server=$SERVER_HOSTNAME" >> "$GITHUB_OUTPUT"
-          echo "client=$CLIENT_HOSTNAME" >> "$GITHUB_OUTPUT"
+          APP_HOSTNAME=$(railway status --json | jq -r --arg NAME "${APP_PREFIX}-server" '.environments.edges[].node.serviceInstances.edges[].node | select(.serviceName == $NAME) | .domains.serviceDomains[0].domain')
+          echo "app=$APP_HOSTNAME" >> "$GITHUB_OUTPUT"
 
       # NOTE: `railway up --ci` (used by `wasp-cli deploy railway launch`)
       # returns when the build finishes, not when the deployment serves
       # traffic, and freshly created Railway domains return 404 until the edge
-      # starts routing. Poll the deployed URLs so e2e tests start against a
+      # starts routing. Poll the deployed URL so e2e tests start against a
       # live app.
       - name: Wait for deployed app to be reachable
         uses: $/.github/actions/wait-for-deployed-app
         with:
-          server-url: https://${{ steps.get-hostnames.outputs.server }}
-          client-url: https://${{ steps.get-hostnames.outputs.client }}
+          url: https://${{ steps.get-hostname.outputs.app }}
 
       - name: Run E2E tests against deployed app
         working-directory: ${{ env.APP_TO_DEPLOY }}
         env:
           WASP_RUN_MODE: deployed
-          PLAYWRIGHT_BASE_URL: "https://${{ steps.get-hostnames.outputs.client }}"
-          PLAYWRIGHT_SERVER_URL: "https://${{ steps.get-hostnames.outputs.server }}"
+          PLAYWRIGHT_BASE_URL: "https://${{ steps.get-hostname.outputs.app }}"
         run: npm run test:e2e
 
   cleanup_railway_deploy_test:
