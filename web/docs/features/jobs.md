@@ -27,99 +27,102 @@ Wasp supports background jobs that can help you with this:
 
 Let's write an example Job that will print a message to the console and return a list of tasks from the database.
 
-1. Start by creating a Job spec in your Wasp file:
+1.  Start by creating a Job spec in your Wasp file:
 
-```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+    ```ts title="main.wasp.ts"
+    import { app, job } from "@wasp/spec"
+    import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
 
-export default app({
-  // ...
-  spec: [
-    job(mySpecialJob, {
-      executor: "PgBoss",
-      entities: ["Task"],
-    }),
-  ],
-})
-```
-
-<ReferencingCodeFromSrcNote />
-
-2. After declaring the Job, implement its worker function:
-
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="src/workers/bar.js"
-    export const mySpecialJob = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
+    export default app({
+      // ...
+      spec: [
+        job(mySpecialJob, {
+          executor: "PgBoss",
+          entities: ["Task"],
+        }),
+      ],
+    })
     ```
-  </TabItem>
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="src/workers/bar.ts"
-    import { type MySpecialJob } from "wasp/server/jobs"
-    import { type Task } from "wasp/entities"
+    <ReferencingCodeFromSrcNote />
 
-    type Input = { name: string; }
-    type Output = { tasks: Task[]; }
+2.  After declaring the Job, implement its worker function:
 
-    export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-      console.log(`Hello ${name}!`)
-      const tasks = await context.entities.Task.findMany({})
-      return { tasks }
-    }
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="src/workers/bar.js"
+        export const mySpecialJob = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
+      </TabItem>
 
-:::info The worker function
-The worker function must be an `async` function. The function's return value represents the Job's result.
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="src/workers/bar.ts"
+        import { type MySpecialJob } from "wasp/server/jobs"
+        import { type Task } from "wasp/entities"
 
-The worker function accepts two arguments:
+        type Input = { name: string; }
+        type Output = { tasks: Task[]; }
 
-- `args`: The data passed into the job when it's submitted.
-- `context: { entities }`: The context object containing entities you put in the Job spec.
-  :::
+        export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
+          console.log(`Hello ${name}!`)
+          const tasks = await context.entities.Task.findMany({})
+          return { tasks }
+        }
+        ```
 
-<ShowForTs>
-  `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
-</ShowForTs>
+      </TabItem>
+    </Tabs>
 
-3. After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
+    :::info The worker function
+    The worker function must be an `async` function. The function's return value represents the Job's result.
 
-<Tabs groupId="js-ts">
-  <TabItem value="js" label="JavaScript">
-    ```js title="someAction.js"
-    import { mySpecialJob } from "wasp/server/jobs"
+    The worker function accepts two arguments:
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+    - `args`: The data passed into the job when it's submitted.
+    - `context: { entities }`: The context object containing entities you put in the Job spec.
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
+    :::
 
-  <TabItem value="ts" label="TypeScript">
-    ```ts title="someAction.ts"
-    import { mySpecialJob } from "wasp/server/jobs"
+    <ShowForTs>
+      `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+    </ShowForTs>
 
-    const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+3.  After successfully defining the job, you can submit work to be done in your [Operations](./data/operations/overview) or [setupFn](../advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
-    // Or, if you'd prefer it to execute in the future, just add a .delay().
-    // It takes a number of seconds, Date, or ISO date string.
-    await mySpecialJob
-      .delay(10)
-      .submit({ name: "Johnny" })
-    ```
-  </TabItem>
-</Tabs>
+    <Tabs groupId="js-ts">
+      <TabItem value="js" label="JavaScript">
+        ```js title="someAction.js"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+      <TabItem value="ts" label="TypeScript">
+        ```ts title="someAction.ts"
+        import { mySpecialJob } from "wasp/server/jobs"
+
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+
+        // Or, if you'd prefer it to execute in the future, just add a .delay().
+        // It takes a number of seconds, Date, or ISO date string.
+        await mySpecialJob
+          .delay(10)
+          .submit({ name: "Johnny" })
+        ```
+
+      </TabItem>
+    </Tabs>
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
 
@@ -179,7 +182,7 @@ The `PgBoss` executor in Wasp does not (yet) support independent, horizontal sca
 
 If you need to customize the creation of the `PgBoss` instance, you can set an environment variable called `PG_BOSS_NEW_OPTIONS` to a stringified JSON object containing the initialization parameters. See the [pg-boss documentation](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions).
 
-Please note that setting `PG_BOSS_NEW_OPTIONS` environment variable overwrites all Wasp defaults, so you must include the `connectionString` parameter inside it as well.
+Please note that setting the `PG_BOSS_NEW_OPTIONS` environment variable overwrites all Wasp defaults, so you must include the `connectionString` parameter inside it as well.
 
 For example, to set the connection string and change the job archival and deletion settings, you can set the environment variable like this:
 
@@ -221,7 +224,7 @@ All job data will be stored in a separate database schema called `pgboss`. It ha
 
 #### Job data retention and cleanup
 
-By default, `PgBoss` keeps job data for 12 hours after completion or failure. After that, it moves the data to an archive table, where it is kept for 7 days before being deleted. If you want to change this behavior, you can configure the `PG_BOSS_NEW_OPTIONS` environment variable to set custom values for job archival ([`archivedCompletedAfterSeconds`/`archiveFailedAfterSeconds`](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=v1%22%20or%20%22v4%22-,archiveCompletedAfterSeconds,-Specifies%20how%20long)) and removal ([`deleteAfterSeconds`/`deleteAfterMinutes`/etc](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=the%20skew%20warnings.-,Archive%20options,-When%20jobs%20in)).
+By default, `PgBoss` keeps job data for 12 hours after completion or failure. After that, it moves the data to an archive table, where it is kept for 7 days before being deleted. If you want to change this behavior, you can configure the `PG_BOSS_NEW_OPTIONS` environment variable to set custom values for job archival ([`archiveCompletedAfterSeconds`/`archiveFailedAfterSeconds`](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=v1%22%20or%20%22v4%22-,archiveCompletedAfterSeconds,-Specifies%20how%20long)) and removal ([`deleteAfterSeconds`/`deleteAfterMinutes`/etc](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions:~:text=the%20skew%20warnings.-,Archive%20options,-When%20jobs%20in)).
 
 ```bash
 PG_BOSS_NEW_OPTIONS={"connectionString":"...your Postgres connection url...","archiveCompletedAfterSeconds":86400,"deleteAfterDays":30,"maintenanceIntervalMinutes":5}

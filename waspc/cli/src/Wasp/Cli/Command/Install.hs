@@ -15,7 +15,6 @@ import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Generator.NpmInstall (installProjectNpmDependencies)
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), ensurePackageIsAtInstallationPathInProject)
 import Wasp.Project.Common (WaspProjectDir)
-import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Standalone `wasp install` command: copies @wasp/spec and runs npm install.
 install :: Command ()
@@ -23,12 +22,12 @@ install = ProjectLock.acquireExclusive $ do
   ValidNodeAndProjectPackageManager <- require
   InWaspProject waspProjectDir <- require
   console <- getConsole
-  liftIO (installIO console.writeRawOutput waspProjectDir)
+  liftIO (installIO console waspProjectDir)
     >>= either
       (throwError . CommandError "Couldn't install npm dependencies")
       return
 
-installIO :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
-installIO writeOutput waspProjectDir = do
+installIO :: Console -> Path' Abs (Dir WaspProjectDir) -> IO (Either String ())
+installIO console waspProjectDir = do
   ensurePackageIsAtInstallationPathInProject waspProjectDir WaspSpecPackage
-  installProjectNpmDependencies writeOutput waspProjectDir
+  installProjectNpmDependencies console.reporter console.writeRawOutput waspProjectDir

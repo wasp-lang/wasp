@@ -5,7 +5,9 @@
 module Wasp.Generator.ServerGenerator
   ( genServer,
     operationsRouteInRootRouter,
+    npmDepsForServer,
     npmDepsFromWasp,
+    waspLibsUsedByServer,
 
     -- * Exported for testing only
     genDotEnv,
@@ -53,6 +55,7 @@ import Wasp.Generator.NpmDependencies (NpmDepsForPackage (peerDependencies))
 import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.NpmWorkspaces (serverPackageName)
 import Wasp.Generator.ServerGenerator.ApiRoutesG (genApis)
+import Wasp.Generator.ServerGenerator.Auth.OAuthAuthG (waspLibsRequiredByOAuth)
 import Wasp.Generator.ServerGenerator.AuthG (genAuth)
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
@@ -63,7 +66,7 @@ import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
 import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
-import Wasp.Generator.WaspLibs.AvailableLibs (waspLibs)
+import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
@@ -80,7 +83,7 @@ genServer spec =
       genPrepareProduction spec,
       genVirtualUserModulesPlugin spec,
       genTsConfigJson spec,
-      genPackageJson spec npmDeps,
+      genPackageJson spec,
       genGitignore
     ]
     <++> genNpmrc spec
@@ -90,7 +93,6 @@ genServer spec =
     <++> genApis spec
   where
     genFileCopy = return . C.mkTmplFd
-    npmDeps = npmDepsFromWasp spec
 
 genDotEnv :: AppSpec -> Generator [FileDraft]
 -- Don't generate .env if we are building for production, since .env is to be used only for
@@ -122,8 +124,8 @@ genTsConfigJson spec = do
     srcTsConfigPath :: Path' (Rel C.ServerRootDir) (File SrcTsConfigFile) =
       waspProjectDirFromGeneratedAppComponentDir </> spec.srcTsConfigPath
 
-genPackageJson :: AppSpec -> N.NpmDepsFromWasp -> Generator FileDraft
-genPackageJson spec waspDependencies =
+genPackageJson :: AppSpec -> Generator FileDraft
+genPackageJson spec =
   return $
     C.mkTmplFdWithDstAndData
       (C.asTmplFile [relfile|package.json|])
@@ -143,7 +145,7 @@ genPackageJson spec waspDependencies =
             ]
       )
   where
-    serverDeps = N.mergeWaspAndUserDeps waspDependencies $ N.getUserNpmDepsForPackage spec
+    serverDeps = npmDepsForServer spec
 
     -- npm scripts run from the server dir.
     serverBundleCommand =
@@ -152,6 +154,16 @@ genPackageJson spec waspDependencies =
       NodeCommand.toShellCommandFrom waspProjectDirFromServerDir ServerNodeCommands.runServer
     waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
       waspProjectDirFromGeneratedAppComponentDir
+
+npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
+npmDepsForServer spec =
+  registryNpmDeps {N.dependencies = registryNpmDeps.dependencies ++ waspLibsNpmDeps}
+  where
+    registryNpmDeps = N.mergeWaspAndUserDeps (npmDepsFromWasp spec) (N.getUserNpmDepsForPackage spec)
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromServerDir (waspLibsUsedByServer spec)
+
+waspLibsUsedByServer :: AppSpec -> [WaspLib]
+waspLibsUsedByServer = waspLibsRequiredByOAuth
 
 npmDepsFromWasp :: AppSpec -> N.NpmDepsFromWasp
 npmDepsFromWasp spec =
@@ -167,8 +179,7 @@ npmDepsFromWasp spec =
               ("helmet", "^6.0.0"),
               ("superjson", show superjsonVersionRange)
             ]
-            ++ depsRequiredByWebSockets spec
-            ++ waspLibsNpmDeps,
+            ++ depsRequiredByWebSockets spec,
         N.devDependencies =
           Npm.Dependency.fromList
             [ -- TODO: Allow users to choose whether they want to use TypeScript
@@ -189,8 +200,6 @@ npmDepsFromWasp spec =
       }
   where
     majorNodeVersionStr = show (getLowestNodeVersionUserAllows spec).major
-
-    waspLibsNpmDeps = map (WaspLib.makeLocalNpmDepFromWaspLib C.libsRootDirFromServerDir) waspLibs
 
 genNpmrc :: AppSpec -> Generator [FileDraft]
 genNpmrc spec
