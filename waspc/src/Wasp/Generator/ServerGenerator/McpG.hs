@@ -66,6 +66,7 @@ genMcpIndex spec mcp =
           "whoamiTool" .= AS.Mcp.isWhoamiToolEnabled mcp,
           "consentPath" .= makeJsStringLiteral (AS.Route.path consentRoute),
           "confirmPath" .= (makeJsStringLiteral . AS.Route.path . AS.resolveRef spec <$> AS.Mcp.confirmRoute mcp),
+          "rateLimitJson" .= (Aeson.Text.encodeToLazyText . rateLimitToJson <$> AS.Mcp.rateLimit mcp),
           "mcpSecretEnvVarName" .= mcpSecretEnvVarName
         ]
 
@@ -106,6 +107,13 @@ toolData (operation, tool) =
           (makeValueJsImport (RawImportName "wasp/server/operations") (JsImportField operationName))
     schemaImport suffix =
       extImportToAliasedImportJson ("_waspMcp" ++ suffix ++ "_" ++ operationName) relPathFromMcpDirToSrcDir
+
+rateLimitToJson :: AS.Mcp.McpRateLimit -> Aeson.Value
+rateLimitToJson AS.Mcp.RateLimitDisabled = Aeson.Bool False
+rateLimitToJson (AS.Mcp.RateLimitEnabled maxRequests windowSeconds) =
+  object $
+    ["maxRequests" .= maxRequestsValue | Just maxRequestsValue <- [maxRequests]]
+      ++ ["windowSeconds" .= windowSecondsValue | Just windowSecondsValue <- [windowSeconds]]
 
 relPathFromMcpDirToSrcDir :: Path Posix (Rel ()) (Dir C.ServerSrcDir)
 relPathFromMcpDirToSrcDir = [reldirP|..|]

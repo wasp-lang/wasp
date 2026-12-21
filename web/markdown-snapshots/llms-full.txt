@@ -12315,6 +12315,19 @@ export function ConnectionsPage() {
 
 Put it on a page with `authRequired: true`. It takes the same `appearance` prop as the consent form. If your app has [destructive tools](#confirming-destructive-actions), users can also turn approvals on or off for each connection. To build your own UI, use the `useMcpConnections` hook that `<McpConnections />` is built on, and `mcpServerUrl` from `wasp/client/mcp`, the URL users connect to.
 
+### Rate limiting
+
+Each connection can make 120 requests and 120 tool calls per minute by default, so one runaway agent can't overload your app. An agent over the request limit gets a `429` with `Retry-After`, and one over the tool call limit gets a `rate_limited` tool error. Change it, or turn it off with `rateLimit: false`:
+
+```ts title="main.wasp.ts"
+mcp: {
+  // ...
+  rateLimit: { maxRequests: 60, windowSeconds: 60 },
+},
+```
+
+Each server instance counts in memory, so with several instances a connection can make up to that many requests on each.
+
 ### Connecting an agent
 
 `wasp dev` prints the MCP server URL (`http://localhost:3001/mcp` by default). To connect Claude Code to your app in development:
@@ -29703,6 +29716,18 @@ Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/
 > **instructions**: `string`
 
 Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
+
+###### rateLimit?
+
+> `optional` **rateLimit?**: `false` | { `maxRequests?`: `number`; `windowSeconds?`: `number`; }
+
+Limits each connection's requests so one runaway agent can't overload the app. Each server instance counts in its own memory. Set to `false` to turn it off.
+
+###### Default
+
+```ts
+{ maxRequests: 120, windowSeconds: 60 }
+```
 
 ###### whoamiTool?
 

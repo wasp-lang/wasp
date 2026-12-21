@@ -118,6 +118,14 @@ interface McpBase {
    * @default true
    */
   whoamiTool?: boolean;
+  /**
+   * Limits each connection's requests so one runaway agent can't overload the
+   * app. Each server instance counts in its own memory. Set to `false` to turn
+   * it off.
+   *
+   * @default { maxRequests: 120, windowSeconds: 60 }
+   */
+  rateLimit?: { maxRequests?: number; windowSeconds?: number } | false;
 }
 
 /**

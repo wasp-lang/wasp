@@ -49,6 +49,7 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
     scopes,
     initialScopes,
     insufficientScope,
+    rateLimit,
   } = mcp;
   return {
     instructions,
@@ -61,6 +62,20 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
     scopes: scopes && mapMcpScopes(scopes),
     initialScopes,
     insufficientScope,
+    rateLimit: rateLimit !== undefined ? mapMcpRateLimit(rateLimit) : undefined,
+  };
+}
+
+function mapMcpRateLimit(
+  rateLimit: NonNullable<WaspSpec.Mcp["rateLimit"]>,
+): AppSpec.McpRateLimit {
+  if (rateLimit === false) {
+    return { kind: "disabled" };
+  }
+  return {
+    kind: "enabled",
+    maxRequests: rateLimit.maxRequests,
+    windowSeconds: rateLimit.windowSeconds,
   };
 }
 

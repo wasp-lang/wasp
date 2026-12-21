@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "98188902953252d91edde206955d7dc3a251d5467326718ac86e2cf4941cd0f7"
+        "73f5bbd0f44f894a806d58f561a9598a98aa52af1a4ff2115551219c293f1bc6"
     ],
     [
         [
@@ -795,7 +795,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "a8b212b013727a27e0254b876b516096d7ac4fa2ea354251ebd34c09e4675134"
+        "6fb271d8d44afa22356af0a8af13b0cc87be21dec3f1f35aeee56d83ca51f5c9"
     ],
     [
         [

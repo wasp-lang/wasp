@@ -10,6 +10,7 @@ import type {
 import type { ClientMetadata } from "./oauth/cimd";
 import { OAUTH_PATHS } from "./oauth/routes";
 import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
+import type { McpRateLimit } from "./rateLimit";
 import type { ConnectionStore, PendingActionStore } from "./store";
 import { DAY_MS } from "./time";
 import { createTtlCache, type TtlCache } from "./ttlCache";
@@ -20,6 +21,7 @@ export type McpRuntimeBase = {
   scopes: ScopeDefinitions;
   initialScopes: string[];
   insufficientScope: InsufficientScopeBehavior;
+  rateLimit: McpRateLimit | null;
   connections: ConnectionStore;
   pendingActions: PendingActionStore;
   cipher: TokenCipher;
@@ -84,6 +86,7 @@ export function createMcpRuntime<User>(
       config.initialScopes ?? Object.keys(config.scopes),
     ),
     insufficientScope: config.insufficientScope ?? "stepUp",
+    rateLimit: normalizeRateLimit(config.rateLimit),
     config,
     connections: config.store.connections,
     pendingActions: config.store.pendingActions,
@@ -116,6 +119,12 @@ export function createMcpRuntime<User>(
       },
     },
   };
+}
+
+function normalizeRateLimit(
+  rateLimit: McpRateLimit | false | undefined,
+): McpRateLimit | null {
+  return rateLimit === false ? null : (rateLimit ?? {});
 }
 
 function assertJsonSchemas<User>(tool: AnyMcpTool<User>): void {

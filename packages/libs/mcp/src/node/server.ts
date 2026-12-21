@@ -9,6 +9,7 @@ import { createWhoamiTool } from "./builtinTools/whoami";
 import type { AnyMcpTool, McpLogEntry, McpPrincipal } from "./config";
 import type { ConfirmationEnvelope, Confirmations } from "./confirmations";
 import { formatToolError, normalizeToolError } from "./errors";
+import { createOptionalRateLimiter, type RateLimiter } from "./rateLimit";
 import type { McpRuntime } from "./runtime";
 import {
   createDestructiveOutputSchema,
@@ -26,6 +27,7 @@ type ToolCallContext<User> = {
   runtime: McpRuntime<User>;
   confirmations: Confirmations<User>;
   tool: AnyMcpTool<User>;
+  toolCallLimiter: RateLimiter | null;
   principal: McpPrincipal;
   isDestructive: boolean;
   outputSchema: z.ZodType | undefined;
@@ -41,10 +43,18 @@ export function createMcpEndpoint<User>(
   confirmations: Confirmations<User>,
 ) {
   const tools = collectServerTools(runtime);
+  // One HTTP request can carry a JSON-RPC batch of tool calls, so limit tool calls separately.
+  const toolCallLimiter = createOptionalRateLimiter(runtime.rateLimit);
 
   return createMcpHandler(({ authInfo }) => {
     const principal = getPrincipalFromAuthInfo(authInfo);
-    return buildMcpServer(runtime, confirmations, tools, principal);
+    return buildMcpServer(
+      runtime,
+      confirmations,
+      tools,
+      toolCallLimiter,
+      principal,
+    );
   });
 }
 
@@ -62,6 +72,7 @@ function buildMcpServer<User>(
   runtime: McpRuntime<User>,
   confirmations: Confirmations<User>,
   tools: AnyMcpTool<User>[],
+  toolCallLimiter: RateLimiter | null,
   principal: McpPrincipal,
 ): McpServer {
   const server = new McpServer(
@@ -77,7 +88,14 @@ function buildMcpServer<User>(
 
   for (const tool of tools) {
     if (!isToolHidden(runtime, tool, principal)) {
-      registerTool(server, runtime, confirmations, tool, principal);
+      registerTool(
+        server,
+        runtime,
+        confirmations,
+        tool,
+        toolCallLimiter,
+        principal,
+      );
     }
   }
   return server;
@@ -101,6 +119,7 @@ function registerTool<User>(
   runtime: McpRuntime<User>,
   confirmations: Confirmations<User>,
   tool: AnyMcpTool<User>,
+  toolCallLimiter: RateLimiter | null,
   principal: McpPrincipal,
 ): void {
   const isDestructive = isDestructiveTool(tool);
@@ -111,6 +130,7 @@ function registerTool<User>(
     runtime,
     confirmations,
     tool,
+    toolCallLimiter,
     principal,
     isDestructive,
     outputSchema,
@@ -155,6 +175,14 @@ async function executeToolCall<User>(
   call: ToolCallContext<User>,
   args: Record<string, unknown>,
 ): Promise<CallToolResult> {
+  const rateLimitError = await checkToolCallRateLimit(
+    call.toolCallLimiter,
+    call.principal.connectionId,
+  );
+  if (rateLimitError) {
+    return rateLimitError;
+  }
+
   const startedAtMs = Date.now();
   const { response, outcome } = await invokeTool(call, args);
   call.runtime.config.log?.({
@@ -165,6 +193,24 @@ async function executeToolCall<User>(
     outcome,
   });
   return response;
+}
+
+async function checkToolCallRateLimit(
+  toolCallLimiter: RateLimiter | null,
+  connectionId: string,
+): Promise<CallToolResult | null> {
+  if (!toolCallLimiter) {
+    return null;
+  }
+  const rateLimitResult = await toolCallLimiter.consume(connectionId);
+  if (rateLimitResult.status !== "limited") {
+    return null;
+  }
+  return formatToolError({
+    code: "rate_limited",
+    message: "Too many tool calls.",
+    nextStep: `Wait ${rateLimitResult.retryAfterSeconds} seconds, then call it again.`,
+  });
 }
 
 async function invokeTool<User>(

@@ -21,6 +21,7 @@ export {
   type McpToolDefinition,
 } from "./config";
 export { McpToolError } from "./errors";
+export type { McpRateLimit } from "./rateLimit";
 export type {
   ActiveConnectionRecord,
   AdvanceGenerationResult,

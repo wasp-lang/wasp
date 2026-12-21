@@ -3203,6 +3203,18 @@ Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/
 
 Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
+##### rateLimit?
+
+> `optional` **rateLimit?**: `false` | { `maxRequests?`: `number`; `windowSeconds?`: `number`; }
+
+Limits each connection's requests so one runaway agent can't overload the app. Each server instance counts in its own memory. Set to `false` to turn it off.
+
+###### Default
+
+```ts
+{ maxRequests: 120, windowSeconds: 60 }
+```
+
 ##### whoamiTool?
 
 > `optional` **whoamiTool?**: `boolean`

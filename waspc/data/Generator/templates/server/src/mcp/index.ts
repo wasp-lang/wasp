@@ -90,6 +90,9 @@ export const mcp = createWaspMcp<AuthUser>({
     {=/ confirmPath =}
   },
   store: createMcpStore(),
+  {=# rateLimitJson =}
+  rateLimit: {=& rateLimitJson =},
+  {=/ rateLimitJson =}
   getUser: getUserByAuthId,
   describeUser,
   secret: env.{= mcpSecretEnvVarName =},

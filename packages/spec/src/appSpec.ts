@@ -142,9 +142,18 @@ export type Mcp = {
   scopes: Optional<McpScope[]>;
   initialScopes: Optional<string[]>;
   insufficientScope: Optional<McpInsufficientScope>;
+  rateLimit: Optional<McpRateLimit>;
 };
 
 export type McpInsufficientScope = "stepUp" | "hide";
+
+export type McpRateLimit =
+  | { kind: "disabled" }
+  | {
+      kind: "enabled";
+      maxRequests: Optional<number>;
+      windowSeconds: Optional<number>;
+    };
 
 export type McpScope = {
   name: string;

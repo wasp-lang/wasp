@@ -117,6 +117,10 @@ spec_McpValidation = do
     withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
     withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has 'tasks:delete', which isn't declared"
 
+  it "checks the rate limit" $ do
+    validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.RateLimitEnabled (Just 0) (Just 60))}}
+      `shouldHaveErrorContaining` "app.mcp.rateLimit.maxRequests must be a positive whole number."
+
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
       `shouldHaveErrorContaining` "The entity name 'McpConnection' is reserved"
@@ -235,7 +239,8 @@ makeSpec setup =
                     AS.Mcp.whoamiTool = setupWhoamiTool setup,
                     AS.Mcp.scopes = setupScopes setup,
                     AS.Mcp.initialScopes = Nothing,
-                    AS.Mcp.insufficientScope = Nothing
+                    AS.Mcp.insufficientScope = Nothing,
+                    AS.Mcp.rateLimit = Nothing
                   }
               )
               <$ setupMcp setup

@@ -423,3 +423,71 @@ describe("insufficient scope", () => {
     );
   });
 });
+
+describe("rate limiting", () => {
+  it("answers 429 with Retry-After per connection", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        const limited = await app.rawCall(access_token, "list_notes");
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+        const other = await app.authorize("u2");
+        expect(
+          (await app.rawCall(other.access_token, "list_notes")).status,
+        ).toBe(200);
+      },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
+    );
+  });
+
+  it("counts each tool call in a batch", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        const batch = [1, 2, 3].map((id) => ({
+          jsonrpc: "2.0",
+          id,
+          method: "tools/call",
+          params: { name: "list_notes", arguments: {} },
+        }));
+        const res = await app.send("/mcp", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-03-26",
+          },
+          body: JSON.stringify(batch),
+        });
+        expect(await res.text()).toContain("rate_limited");
+      },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
+    );
+  });
+
+  it("defaults windowSeconds to 60 seconds when omitted", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        const limited = await app.rawCall(access_token, "list_notes");
+        expect(limited.status).toBe(429);
+        const retryAfter = Number(limited.headers.get("Retry-After"));
+        expect(retryAfter).toBeGreaterThan(50);
+        expect(retryAfter).toBeLessThanOrEqual(60);
+      },
+      { rateLimit: { maxRequests: 1 } },
+    );
+  });
+});

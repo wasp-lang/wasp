@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { ActionDescription } from "../pendingActions";
 import type { ScopeDefinitions } from "../scopes";
+import type { McpRateLimit } from "./rateLimit";
 import type { McpStore } from "./store";
 
 export type McpServerConfig<User = unknown> = {
@@ -24,6 +25,7 @@ export type McpServerConfig<User = unknown> = {
   getUser: (userId: string) => Promise<User | null>;
   describeUser?: (user: User) => Record<string, unknown>;
   secret: string;
+  rateLimit?: McpRateLimit | false;
   allowLoopbackClients?: boolean;
   log?: (entry: McpLogEntry) => void;
 };

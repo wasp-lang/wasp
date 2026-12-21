@@ -33,6 +33,7 @@ validateMcp spec app = case App.mcp app of
         validateConsentRoute spec mcp,
         validateScopes mcp,
         validateInitialScopes mcp,
+        validateRateLimit mcp,
         validateConfirmations spec mcp exposedTools,
         validateToolNames mcp exposedTools,
         concatMap (uncurry (validateTool mcp)) exposedTools,
@@ -205,6 +206,14 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
     ]
   where
     declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
+
+validateRateLimit :: Mcp -> [ValidationError]
+validateRateLimit mcp =
+  [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
+  | Just (Mcp.RateLimitEnabled maxRequests windowSeconds) <- [Mcp.rateLimit mcp],
+    (field, Just value) <- [("maxRequests", maxRequests), ("windowSeconds", windowSeconds)],
+    value < 1
+  ]
 
 validateToolNames :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNames mcp tools =
