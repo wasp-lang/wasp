@@ -18,7 +18,7 @@ import CustomServerUrlOption from './_custom-server-url-option.md'
 
 To deploy to Railway using Wasp CLI:
 
-1. Create a [Railway](https://railway.com/) account,
+1. Create a [Railway](https://railway.com/) account.
 
 1. Install the [`railway` CLI](https://docs.railway.com/guides/cli#installing-the-cli) on your machine.
 
@@ -106,7 +106,7 @@ wasp deploy railway deploy <project-name>
 
 #### Explicitly providing the Railway project ID
 
-By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with `--existing-project-id` option:
+By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with the `--existing-project-id` option:
 
 ```shell
 wasp deploy railway launch <project-name> --existing-project-id <railway-project-id>
@@ -199,7 +199,7 @@ It accepts the following arguments:
 
 - `<project-name>`
 
-  the name of your project.
+  The name of your project.
 
 The project name is used as a base for your server and client service names on Railway:
 
@@ -212,7 +212,7 @@ Railway also creates a PostgreSQL database service named `Postgres`.
 
 #### Explicitly providing the Railway project ID
 
-By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with `--existing-project-id` option:
+By default, Wasp CLI tries to create a new Railway project named `<project-name>`. If you want to use an existing Railway project, pass its ID with the `--existing-project-id` option:
 
 ```shell
 wasp deploy railway setup <project-name> --existing-project-id <railway-project-id>

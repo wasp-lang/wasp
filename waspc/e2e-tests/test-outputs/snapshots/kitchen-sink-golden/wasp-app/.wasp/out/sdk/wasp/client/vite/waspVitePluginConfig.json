@@ -1,0 +1,33 @@
+{
+    "baseDir": "/",
+    "buildDir": ".wasp/out/web-app/build/",
+    "depsExcludedFromOptimization": [
+        "wasp"
+    ],
+    "env": {
+        "fileName": ".env.client",
+        "schemaValidationModulePath": ".wasp/out/sdk/wasp/client/env.ts"
+    },
+    "portEnvVarName": "PORT",
+    "prerender": {
+        "paths": [
+            "/",
+            "/prerender",
+            "/prerender-instances/martin",
+            "/prerender-instances/matija",
+            "/hydration-mismatch"
+        ],
+        "spaFallbackFile": "200.html"
+    },
+    "srcDir": "src/",
+    "srcTsConfigPath": "tsconfig.src.json",
+    "virtualUserModuleMap": {
+        "virtual:wasp/user/env": "./src/env",
+        "virtual:wasp/user/features/auth/password": "./src/features/auth/password"
+    },
+    "virtualWaspModuleIds": {
+        "clientEntry": "/@wasp/client-entry.tsx",
+        "routes": "/@wasp/routes.tsx",
+        "ssrEntry": "/@wasp/ssr-entry.tsx"
+    }
+}

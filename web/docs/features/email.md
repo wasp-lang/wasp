@@ -186,11 +186,10 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 
 1. Go to [SendGrid](https://sendgrid.com/) and create an account (paid plan required).
 2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
-
-```properties title=".env.server"
-SENDGRID_API_KEY=
-```
+3. Copy the API key and add it to your `.env.server` file:
+   ```properties title=".env.server"
+   SENDGRID_API_KEY=
+   ```
 
 ### Using the Resend Provider {#resend}
 
@@ -214,11 +213,10 @@ Then, get the Resend API key and add it to your `.env.server` file.
 
 1. Go to [Resend](https://resend.com/) and create an account.
 2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
-
-```properties title=".env.server"
-RESEND_API_KEY=
-```
+3. Copy the API key and add it to your `.env.server` file:
+   ```properties title=".env.server"
+   RESEND_API_KEY=
+   ```
 
 ## API Reference
 
