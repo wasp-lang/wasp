@@ -342,13 +342,16 @@ export interface Deployment {
   /**
    * How the client and server are deployed.
    *
-   * @default "split"
+   * Leave it unset: the client and the server are always one app.
    */
   mode?: DeploymentMode;
 }
 
 /**
- * Supported app deployment modes.
+ * App deployment modes.
+ *
+ * Wasp doesn't support `"split"` (the client and the server run separately), and
+ * reports an error if you use it.
  */
 export type DeploymentMode = "split";
 

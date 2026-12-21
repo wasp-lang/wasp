@@ -70,7 +70,7 @@ export async function startServer(): Promise<WaspServer> {
     {=# setupFn.isDefined =}
     // We removed `server` from the type in a way that shows an error message to
     // the users that still use it, so TypeScript would like us to include it.
-    const setupFnContext = { app } as ServerSetupFnContext
+    const setupFnContext = { app } as Partial<ServerSetupFnContext> as ServerSetupFnContext
     const setupFnResult: unknown = await ({= setupFn.importIdentifier =} as ServerSetupFn)(setupFnContext)
     // A setup function like `({ app }) => app.use(...)` returns the app, which
     // is a function too.

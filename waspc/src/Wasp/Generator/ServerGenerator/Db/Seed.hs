@@ -10,6 +10,7 @@ import Data.Aeson qualified as Aeson
 import StrongPath (Dir, File, Path, Path', Posix, Rel, reldirP, relfile, (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Db qualified as AS.Db
 import Wasp.AppSpec.App.Server qualified as AS.Server
@@ -27,8 +28,12 @@ genDbSeed spec =
   return $ case dbSeedData (getDbSeeds spec) maybeOnErrorJsFunction of
     Nothing -> []
     Just tmplData ->
-      [ C.mkTmplFdWithData (C.srcDirInServerTemplatesDir </> dbSeedScriptInServerTmplSrcDir) (Just tmplData),
-        C.mkTmplFd [relfile|src/dbSeedEntry.ts|],
+      -- Production builds only type-check the seeds.
+      C.mkTmplFdWithData (C.srcDirInServerTemplatesDir </> dbSeedScriptInServerTmplSrcDir) (Just tmplData)
+        : if AS.isProduction spec then [] else filesToRunSeeds
+  where
+    filesToRunSeeds =
+      [ C.mkTmplFd [relfile|src/dbSeedEntry.ts|],
         C.mkTmplFdWithData
           [relfile|dbSeed.vite.config.ts|]
           ( Just $
@@ -38,7 +43,7 @@ genDbSeed spec =
                 ]
           )
       ]
-  where
+
     maybeOnErrorJsFunction = AS.Server.onError =<< (getApp spec).server
 
 dbSeedScriptInServerTmplSrcDir :: Path' (Rel C.ServerTemplatesSrcDir) (File ())

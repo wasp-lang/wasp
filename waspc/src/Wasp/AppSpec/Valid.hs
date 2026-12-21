@@ -25,6 +25,7 @@ import Wasp.AppSpec.App qualified as App
 import Wasp.AppSpec.App.Auth qualified as Auth
 import Wasp.AppSpec.App.Client qualified as Client
 import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.App.Wasp qualified as Wasp
 import Wasp.AppSpec.Core.Decl (getDeclName, takeDecls)
@@ -38,6 +39,11 @@ import Wasp.AppSpec.Query qualified as AS.Query
 import Wasp.AppSpec.Route qualified as Route
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Valid.Mcp (validateMcp)
+import Wasp.AppSpec.Valid.Paths
+  ( validateApisDontHidePages,
+    validateApisDontUseWaspPaths,
+    validatePagesAreOutsideOfWaspApiPath,
+  )
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
 import Wasp.Node.Version qualified as V
 import Wasp.Psl.Ast.Model qualified as Psl.Model
@@ -68,6 +74,10 @@ validateAppSpec spec =
           validateDbIsPostgresIfPgBossUsed spec,
           validateApiRoutesAreUnique spec,
           validateApiNamespacePathsAreUnique spec,
+          validateApisDontUseWaspPaths spec,
+          validatePagesAreOutsideOfWaspApiPath spec,
+          validateApisDontHidePages spec,
+          validateDeploymentMode spec,
           validateOperationEntitiesAreUnique spec,
           validateUniqueDeclarationNames spec,
           validateDeclarationNames spec,
@@ -360,6 +370,14 @@ validateWebAppBaseDir spec = case maybeBaseDir of
     startsWithSlash :: String -> Bool
     startsWithSlash ('/' : _) = True
     startsWithSlash _ = False
+
+validateDeploymentMode :: AppSpec -> [ValidationError]
+validateDeploymentMode spec =
+  [ GenericValidationError $
+      "app.deployment.mode can't be \"split\": Wasp doesn't support running the client and the server separately."
+        ++ " Please remove it. If you host them separately, read https://wasp.sh/docs/0.27/migration-guide#separate-hosting first."
+  | Just Deployment.Split <- [(getApp spec).deployment >>= Deployment.mode]
+  ]
 
 validateUserNodeVersionRange :: AppSpec -> [ValidationError]
 validateUserNodeVersionRange spec =

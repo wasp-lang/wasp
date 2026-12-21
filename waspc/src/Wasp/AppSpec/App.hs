@@ -1,18 +1,16 @@
 {-# LANGUAGE DeriveAnyClass #-}
 
-module Wasp.AppSpec.App (App (..), getDeploymentMode) where
+module Wasp.AppSpec.App (App (..)) where
 
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
 import Data.List (intercalate)
-import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.App.Auth (Auth, enabledAuthMethodNames)
 import Wasp.AppSpec.App.Auth qualified as Auth
 import Wasp.AppSpec.App.Client (Client)
 import Wasp.AppSpec.App.Db (Db)
 import Wasp.AppSpec.App.Deployment (Deployment)
-import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender (EmailSender)
 import Wasp.AppSpec.App.Mcp (Mcp)
 import Wasp.AppSpec.App.Server (Server)
@@ -40,10 +38,6 @@ data App = App
 
 instance IsDecl App where
   declName = name
-
-getDeploymentMode :: App -> Deployment.DeploymentMode
-getDeploymentMode app =
-  fromMaybe Deployment.Split $ app.deployment >>= Deployment.mode
 
 instance Inspectable App where
   inspect app =

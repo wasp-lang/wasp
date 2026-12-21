@@ -188,6 +188,7 @@ library
     Wasp.AppSpec.Util
     Wasp.AppSpec.Valid
     Wasp.AppSpec.Valid.Mcp
+    Wasp.AppSpec.Valid.Paths
     Wasp.AppSpec.WaspRoutes
     Wasp.CompileOptions
     Wasp.Data
@@ -592,6 +593,7 @@ test-suite waspc-tests
     AppSpec.EntityTest
     AppSpec.FromJSONTest
     AppSpec.Valid.McpTest
+    AppSpec.Valid.PathsTest
     AppSpec.ValidTest
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
