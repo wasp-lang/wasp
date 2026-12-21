@@ -8,7 +8,7 @@ description: The Wasp team wants to make web development easy and enjoyable for 
 
 With Wasp, we want to make developing web apps easy and enjoyable, for novices and experts in web development alike.
 
-Ideal we are striving for is that programming in Wasp feels like describing an app using a human language - like writing a specification document where you describe primarily your requirements and as little implementation details as possible.
+The ideal we are striving for is that programming in Wasp feels like describing an app using a human language - like writing a specification document where you describe primarily your requirements and as few implementation details as possible.
 Creating a new production-ready web app should be easy and deploying it to production should be straightforward.
 
 That is why we believe Wasp needs to be a spec-driven framework and not just a library - we want to capture all parts of the web app into one integrated system that is perfectly tailored just for that purpose.\
@@ -26,7 +26,7 @@ This is what we imagine:
 - **Entity (data model) is a first-class citizen** - defined via custom Wasp syntax and it integrates very closely with the rest of the features, serving as one of the central concepts around which everything is built.
 - **"Smart" operations (queries and actions)** that in most cases automatically figure out when to update, and if not it is easy to define custom logic to compensate for that. User worries about client-server gap as little as possible.
 - Support, directly in Wasp, for **declaratively defining simple components and operations**.
-- Besides Wasp Spec, there will also be a **visual builder that generates/edits Wasp code**, allowing non-developers to participate in development. Since Wasp is declarative, we imagine such builder to naturally follow from the Wasp Spec.
+- Besides Wasp Spec, there will also be a **visual builder that generates/edits Wasp code**, allowing non-developers to participate in development. Since Wasp is declarative, we imagine such a builder to naturally follow from the Wasp Spec.
 - **Server side rendering, caching, packaging, security**, ... -> all those are taken care of by Wasp.
   You tell Wasp what you want, and Wasp figures out how to do it.
 - As **simple deployment to production/staging** as it gets.

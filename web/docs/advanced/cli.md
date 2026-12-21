@@ -89,15 +89,17 @@ Choose a starter template
 [3] saas
     Everything a SaaS needs! Comes with Auth, ChatGPT API, Tailwind, Stripe payments and more.
     Check out https://opensaas.sh/ for more details.
-▸ 1
+ ▸ 1
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
     cd MyFirstProject
     wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 - To skip the interactive mode and create a new Wasp project with the default template, use `wasp new <project-name>`.
@@ -107,16 +109,18 @@ $ wasp new MyFirstProject
 
 🐝 --- Creating your project from the "basic" template... -------------------------
 
-Created a new Wasp app in `./MyFirstProject`.
+✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
 To run your new app, do:
-cd MyFirstProject
-wasp dev
+    cd MyFirstProject
+    wasp dev
+
+Check the README.md for additional guidance!
 ```
 
 ### Project Commands
 - `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
-- `wasp clean` removes all generated code and other cached artifacts. If using SQlite, it also deletes the SQlite database. Think of this as the Wasp version of the classic "turn it off and on again" solution.
+- `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `wasp install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
@@ -160,7 +164,7 @@ Our telemetry is anonymized and very limited in its scope: check https://wasp.sh
 - `wasp show spec` prints an overview of your app as Wasp sees it: routes, pages, queries, actions, APIs, and jobs. It also supports the `--json` flag.
 - `wasp show build` prints information about your app's current build. It also supports the `--json` flag.
 - `wasp show status` prints the status of the `wasp dev` running for your project: its PID, the client and server URLs, whether the app is compiling, up to date, or failed to compile, whether the server is running, updating, or down, whether it runs the latest compile, and whether the database needs a migration. It fails if `wasp dev` isn't running. It also supports the `--json` flag.
-- `wasp studio` shows you an graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
+- `wasp studio` shows you a graphical overview of your application in a graph: pages, queries, actions, data model etc. Wasp picks a free port for it, or you can choose one with `--port <port>`.
 
 ### Database Commands
 Wasp provides a suite of commands for managing the database. These commands all begin with `db` and primarily execute [Prisma commands](https://www.prisma.io/docs/orm/v6/reference/prisma-cli-reference) behind the scenes.
@@ -226,13 +230,13 @@ Running Wasp doctor...
 ```
 $ wasp uninstall
 
-🐝 --- Removing Wasp data... ------------------------------------------------------
-
 We will remove the following files and directories:
   {home}/.local/share/wasp-lang/
   {home}/.cache/wasp/
 
 Are you sure you want to continue? [y/N] ▸ y
+
+🐝 --- Removing Wasp data... ------------------------------------------------------
 
 ✅ --- Removed Wasp data. ---------------------------------------------------------
 
@@ -261,7 +265,7 @@ Important
 Wasp also periodically checks for important news when you run `wasp dev`. This automatic check:
 - Only shows critical or important news you haven't seen before (e.g., vulnerabilities, version releases).
 - Runs at most once per day.
-If any of the news are critical, Wasp will ask you for confirmation before it continues with `wasp dev`.
+If any of the news is critical, Wasp will ask you for confirmation before it continues with `wasp dev`.
 
 To disable the automatic news check, set the `WASP_AUTO_NEWS_DISABLE` environment variable:
 
