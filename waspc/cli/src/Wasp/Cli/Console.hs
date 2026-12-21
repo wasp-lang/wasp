@@ -22,7 +22,7 @@ data Console = Console
     prompter :: Maybe Prompter,
     -- | Whether Wasp's messages end up in a terminal. 'Nothing' means that Wasp
     -- couldn't tell.
-    isOutputAttended :: Maybe Bool
+    isMessageOutputATerminal :: Maybe Bool
   }
 
 newConsoleViaShell :: Shell -> OutputStream -> Console
@@ -31,5 +31,5 @@ newConsoleViaShell shell messageStream =
     { reporter = makeTerminalReporter shell messageStream,
       writeRawOutput = Shell.write shell,
       prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
-      isOutputAttended = Shell.isTerminal shell messageStream
+      isMessageOutputATerminal = Shell.isTerminal shell messageStream
     }

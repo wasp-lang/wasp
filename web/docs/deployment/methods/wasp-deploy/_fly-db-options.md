@@ -10,6 +10,6 @@ All database options are optional.
 
 Some apps need more database memory than Fly provides by default. If yours does, use `--db-vm-memory` when you create the database.
 
-See Fly.io's [`postgres create` reference](https://fly.io/docs/flyctl/postgres-create/) for details and its [VM size documentation](https://fly.io/docs/flyctl/platform-vm-sizes/) for available machine sizes.
+See Fly.io's [`postgres create` reference](https://docs.fly.io/flyctl/cmd/fly_postgres_create) for details and its [VM size documentation](https://docs.fly.io/flyctl/cmd/fly_platform_vm-sizes) for available machine sizes.
 
-Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://fly.io/docs/machines/guides-examples/machine-sizing/).
+Fly accepts only certain combinations of CPU kind, CPU count, and memory. If you set `--db-vm-cpus` or `--db-vm-cpu-kind`, pick a `--db-vm-memory` value that fits Fly's [machine sizing rules](https://docs.fly.io/machines/guides-examples/machine-sizing).
