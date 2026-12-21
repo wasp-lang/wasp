@@ -26,7 +26,7 @@ getAllNpmDeps spec =
     { _userNpmDeps =
         N.getUserNpmDepsForPackage spec,
       _waspServerNpmDeps =
-        N.buildWaspServerNpmDeps spec (SG.npmDepsFromWasp spec),
+        SG.npmDepsForServer spec,
       _waspSdkNpmDeps =
         SdkGenerator.npmDepsForSdk spec
     }

@@ -157,7 +157,7 @@ For the full description of the `rootComponent` field, check the [`Client` API R
 
 ## Setup Function
 
-`setupFn` declares a <ShowForTs>Typescript</ShowForTs><ShowForJs>JavaScript</ShowForJs> function that Wasp executes on the client before everything else.
+`setupFn` declares a <ShowForTs>TypeScript</ShowForTs><ShowForJs>JavaScript</ShowForJs> function that Wasp executes on the client before everything else.
 
 :::caution The setup function can also run on the server
 The setup function can also run during server-side rendering, like when [prerendering](../prerendering.md) pages, where browser APIs like `window` are not available. See [Running Code Only on the Client](#running-code-only-on-the-client).

@@ -238,9 +238,8 @@ library
     Wasp.Generator.SdkGenerator.Client.OperationsGenerator
     Wasp.Generator.SdkGenerator.Client.RouterGenerator
     Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualUserModulesPluginG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG
     Wasp.Generator.SdkGenerator.Client.VitePluginG
     Wasp.Generator.SdkGenerator.Common
     Wasp.Generator.SdkGenerator.EmailSender.Providers
@@ -514,8 +513,6 @@ library cli-lib
     Wasp.Cli.Command.Uninstall
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Capabilities
-    Wasp.Cli.Console.Internal.OutputStyle
     Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
     Wasp.Cli.DevDb
@@ -530,6 +527,7 @@ library cli-lib
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
     Wasp.Cli.Shell
+    Wasp.Cli.Shell.Internal
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
@@ -665,6 +663,7 @@ test-suite waspc-tests
     Util.Network.URITest
     Util.Prisma
     Util.StrongPathTest
+    Util.TextStyleTest
     Util.WebRouterPathTest
     UtilTest
     ValidatorTest
@@ -678,11 +677,13 @@ test-suite wasp-cli-tests
     tasty-discover:tasty-discover
 
   build-depends:
+    async,
     base,
     cli-lib,
     hspec,
     network,
     network-uri,
+    process,
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
@@ -694,9 +695,9 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.CreateNewProject.ProjectDescriptionTest
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
-    Wasp.Cli.Console.CapabilitiesTest
     Wasp.Cli.Console.Internal.TerminalReporterTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ShellTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 

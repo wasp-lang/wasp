@@ -2,7 +2,7 @@ import { useAuthContext } from '@wasp/lib-auth/browser'
 import { useForm } from 'react-hook-form'
 
 import { requestPasswordReset } from '../../../email/actions/passwordReset.js'
-import { Form, FormItemGroup, FormLabel, FormInput, SubmitButton, FormError, emailFieldRules, emailInputProps, getAuthErrorMessage } from '@wasp/lib-sdk-core/browser'
+import { Form, FormItemGroup, FormLabel, FormInput, SubmitButton, FormError, emailFieldRules, emailInputProps, getAuthErrorMessage } from '@wasp/lib-client'
 
 type ForgotPasswordFormFields = { email: string };
 
