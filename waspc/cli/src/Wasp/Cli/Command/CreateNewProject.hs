@@ -53,10 +53,8 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   let absWaspProjectDir = getAbsWaspProjectDir newProjectDescription
       needsMigration = newProjectDescription.template.metadata.migratesDbOnCreation
 
-  runTaskC
-    ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template...")
-    ("Created a new Wasp app in `./" ++ getProjectDirName newProjectDescription ++ "`.")
-    $ createProjectOnDisk newProjectDescription
+  runTaskC ("Creating your project from the \"" ++ show newProjectDescription.template ++ "\" template") $
+    createProjectOnDisk newProjectDescription
   -- TODO consider removing if we start doing `wasp install` automatically
   console <- getConsole
   areDepsInstalled <- liftIO $ installDepsForNewProject console absWaspProjectDir
