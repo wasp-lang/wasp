@@ -29,19 +29,19 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
 - In the `wasp build` output, the generated Docker image has been upgraded from Alpine 3.23 to Alpine 3.24. ([#5793](https://github.com/wasp-lang/wasp/pull/5793))
-- The client and the server now run as one app on one address, powered by [Nitro](https://nitro.build/). In development, that's `http://localhost:3000`, and nothing listens on port 3001 anymore. (FIXME PR LINK)
-- The routes that Wasp adds to the server moved under `/api`: `/auth` to `/api/auth`, `/operations` to `/api/operations`, `/up` to `/api/up`, and `/socket.io` to `/api/socket.io`. If you use social auth, update the callback URLs in your providers' settings to `https://<your-app>/api/auth/<provider>/callback`. (FIXME PR LINK)
-- `client.baseDir` now applies to the server's routes too, including your own APIs. (FIXME PR LINK)
-- Removed the `REACT_APP_API_URL` env var, because the client now calls the server on its own address. Building an app that still sets it fails. (FIXME PR LINK)
-- `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` must now point to the same address, or the app doesn't start in production. You can also set only one of them, since each one defaults to the other. (FIXME PR LINK)
-- Hosting the client and the server on different addresses is no longer supported, and `deployment.mode: "split"` is now an error. (FIXME PR LINK)
-- `server.setupFn` no longer receives the HTTP `server`. In development, it now runs again each time you change your server code, in the same process. (FIXME PR LINK)
-- The global middleware from `server.middlewareConfigFn` now also runs for the requests to your app's pages. (FIXME PR LINK)
-- Wasp now reports an error when an API completely hides a page, when an API uses a path that belongs to Wasp, and when a page's path is under `/api` or is the one of the MCP server (`/mcp`). (FIXME PR LINK)
-- The contents of `head` in the Wasp Spec are now added to the page as is, without going through Vite. Vite plugins that use `transformIndexHtml` no longer change your app's pages in production. (FIXME PR LINK)
-- `npx vite build` now builds the whole app into `.wasp/out/build`, and the Docker image that `wasp build` generates contains the client too. Pass your client env vars to it in the `WASP_CLIENT_ENV` build argument. The `bundle`, `start` and `start-production` npm scripts of the generated server are gone, run `node .wasp/out/server/startProduction.mts` instead. (FIXME PR LINK)
-- `wasp deploy` now deploys the client and the server as one service. If you deployed your app with an older version, [move it to one service](https://wasp.sh/docs/0.27/migration-guide#one-service) before you deploy it again. The `--skip-client`, `--skip-server`, `--custom-server-url` and `--client-secret` options are gone. (FIXME PR LINK)
-- `wasp dev` and `wasp build start` now ignore the `--server-port` and `--server-url` options, and print a warning if you use them. (FIXME PR LINK)
+- The client and the server now run as one app on one address, powered by [Nitro](https://nitro.build/). In development, that's `http://localhost:3000`, and nothing listens on port 3001 anymore. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- The routes that Wasp adds to the server moved under `/api`: `/auth` to `/api/auth`, `/operations` to `/api/operations`, `/up` to `/api/up`, and `/socket.io` to `/api/socket.io`. If you use social auth, update the callback URLs in your providers' settings to `https://<your-app>/api/auth/<provider>/callback`. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `client.baseDir` now applies to the server's routes too, including your own APIs. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- Removed the `REACT_APP_API_URL` env var, because the client now calls the server on its own address. Building an app that still sets it fails. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` must now point to the same address, or the app doesn't start in production. You can also set only one of them, since each one defaults to the other. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- Hosting the client and the server on different addresses is no longer supported, and `deployment.mode: "split"` is now an error. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `server.setupFn` no longer receives the HTTP `server`. In development, it now runs again each time you change your server code, in the same process. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- The global middleware from `server.middlewareConfigFn` now also runs for the requests to your app's pages. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- Wasp now reports an error when an API completely hides a page, when an API uses a path that belongs to Wasp, and when a page's path is under `/api` or is the one of the MCP server (`/mcp`). ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- The contents of `head` in the Wasp Spec are now added to the page as is, without going through Vite. Vite plugins that use `transformIndexHtml` no longer change your app's pages in production. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `npx vite build` now builds the whole app into `.wasp/out/build`, and the Docker image that `wasp build` generates contains the client too. Pass your client env vars to it in the `WASP_CLIENT_ENV` build argument. The `bundle`, `start` and `start-production` npm scripts of the generated server are gone, run `node .wasp/out/server/startProduction.mts` instead. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `wasp deploy` now deploys the client and the server as one service. If you deployed your app with an older version, [move it to one service](https://wasp.sh/docs/0.27/migration-guide#one-service) before you deploy it again. The `--skip-client`, `--skip-server`, `--custom-server-url` and `--client-secret` options are gone. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- `wasp dev` and `wasp build start` now ignore the `--server-port` and `--server-url` options, and print a warning if you use them. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
 
 ### 🎉 New Features
 
@@ -68,8 +68,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
 - `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
-- `server.setupFn` can now return a cleanup function, which Wasp calls when the server stops and before it runs `setupFn` again in development. (FIXME PR LINK)
-- When the server stops, it now finishes the requests and Jobs in progress first, so a new deployment doesn't cut them off. Errors while it stops reach `server.onError` with `source: "shutdown"`. (FIXME PR LINK)
+- `server.setupFn` can now return a cleanup function, which Wasp calls when the server stops and before it runs `setupFn` again in development. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- When the server stops, it now finishes the requests and Jobs in progress first, so a new deployment doesn't cut them off. Errors while it stops reach `server.onError` with `source: "shutdown"`. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
 
 ### 🐞 Bug fixes
 
