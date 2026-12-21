@@ -70,7 +70,9 @@ export const ssrBuild = (
               entryChunk.fileName,
             );
 
-            prerenderApp = (await import(pathToFileURL(ssrPath).href)).default;
+            const ssrFileUrl = pathToFileURL(ssrPath).href;
+
+            prerenderApp = (await import(ssrFileUrl)).default;
 
             await builder.build(clientEnv);
           },
