@@ -1,6 +1,6 @@
 {{={= =}=}}
-import { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-sdk-core/node'
-export { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-sdk-core/node'
+import { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-server'
+export { type ProviderConfig, type RequestWithWasp } from '@wasp/lib-server'
 
 import type { Prisma } from '@prisma/client'
 import type { Exact, Expand, ProviderName } from '@wasp/lib-sdk-core'

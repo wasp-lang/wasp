@@ -3,7 +3,7 @@ index 3bcfa5a..788c52d 100644
 --- a/main.wasp.ts
 +++ b/main.wasp.ts
 @@ -8,6 +8,13 @@ export default app({
-   wasp: { version: "^0.26.0" },
+   wasp: { version: "^0.27.0" },
    title: "TodoApp",
    head: ["<link rel='icon' href='/favicon.ico' />"],
 +  auth: {

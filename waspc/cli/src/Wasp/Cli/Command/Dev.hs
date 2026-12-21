@@ -5,14 +5,15 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (throwError)
+import Control.Monad (void)
+import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportCompilationResult, reportWarningsAndErrorsIfAny)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, reportErrorsThenWarnings, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
@@ -40,7 +41,7 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Reporter (Reporter (..))
+import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 
 -- | Does initial compile of wasp code and then runs the generated project.
@@ -124,7 +125,7 @@ dev = withArguments devArgsParser $ \args ->
         Just ([], []) -> return ()
         Just (warnings, errors) -> do
           console.writeRawOutput Stdout "\n"
-          reportWarningsAndErrorsIfAny console.reporter (warnings, errors)
+          reportWarningsThenErrors console.reporter (warnings, errors)
           console.writeRawOutput Stdout "\n"
 
 keepAppInSyncWithProject ::
@@ -148,24 +149,23 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusHand
     setWatcherStatus projectLock Compiling
     DevStatus.recordGeneratedAppStatus devStatusHandle DevStatus.Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
-    recompileAndNotifyServer compileStartTime changedProjectFiles
+    void . runExceptT
+      $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
+      $ recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      console.reporter.send $ Msg.Start "Recompiling on file change..."
-      compileResult <- compileIO console waspProjectDir outDir
+      compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings statusMessage watcherStatus generatedAppStatus compileOutcome = do
-            reportCompilationResult console.reporter (warnings, errors)
-            console.reporter.send statusMessage
+          notifyRecompileOutcome warnings watcherStatus generatedAppStatus compileOutcome = liftIO $ do
             setWatcherStatus projectLock watcherStatus
             DevStatus.recordGeneratedAppStatus devStatusHandle generatedAppStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
-          dbWarnings <- warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-          projectRunConfig <- makeProjectRunConfig appSpec
-          DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+          dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+          projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
+          liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges
@@ -173,19 +173,22 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusHand
                     changedProjectFiles,
                     changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
                   }
+          liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
-            (Msg.Success "Recompilation on file change succeeded.")
             UpToDate
             DevStatus.UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-        Left _ ->
+        Left _ -> do
+          liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
+          liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
             compileWarnings
-            (Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found")
             CompilationFailed
             DevStatus.CompilationFailed
             ServerGenerator.Start.FailedCompile
+          -- Ends the task without its success text.
+          throwError ()
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =

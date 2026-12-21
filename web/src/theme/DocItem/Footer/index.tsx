@@ -1,7 +1,7 @@
 import { useDoc } from "@docusaurus/plugin-content-docs/client";
 import type { WrapperProps } from "@docusaurus/types";
 import DocComments from "@site/src/components/DocComments";
-import { trackPlacementAttributes } from "@site/src/lib/analytics";
+import { Placement, trackPlacementAttributes } from "@site/src/lib/analytics";
 import Footer from "@theme-original/DocItem/Footer";
 import type FooterType from "@theme/DocItem/Footer";
 import { type ReactNode } from "react";
@@ -18,7 +18,10 @@ export default function FooterWrapper(props: Props): ReactNode {
 
   return (
     <>
-      <div {...trackPlacementAttributes("doc_footer")} className="contents">
+      <div
+        {...trackPlacementAttributes(Placement.DocFooter)}
+        className="contents"
+      >
         <Footer {...props} />
       </div>
 
