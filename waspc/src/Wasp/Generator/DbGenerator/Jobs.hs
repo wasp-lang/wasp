@@ -190,10 +190,8 @@ generatePrismaClient generatedAppDir =
 
 prismaProc :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> [String] -> J.CreateJobProcess
 prismaProc envVars generatedAppDir cmdArgs =
+  -- Prisma also loads the user's server env vars, from the .env file that we
+  -- generate next to the schema.
   J.addEnvVarsOverride envVars . J.setCwd serverDir $ J.proc "prisma" cmdArgs
   where
-    -- We must run our Prisma commands from the server dir for Prisma
-    -- to pick up our .env file there like before.  In the future, we might want
-    -- to reconsider how Prisma and the server env vars interact and change
-    -- this. Text copied from: https://github.com/wasp-lang/wasp/pull/1662
     serverDir = generatedAppDir </> serverRootDirInGeneratedAppDir

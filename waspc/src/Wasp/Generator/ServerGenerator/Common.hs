@@ -19,7 +19,7 @@ module Wasp.Generator.ServerGenerator.Common
     serverUrlEnvVarName,
     serverPortEnvVarName,
     libsRootDirFromServerDir,
-    devDotEnvInServerRootDir,
+    devDotEnvInGeneratedAppDir,
   )
 where
 
@@ -32,6 +32,7 @@ import Wasp.Generator.Common
     GeneratedAppDir,
     ServerRootDir,
   )
+import Wasp.Generator.DbGenerator.Common (dbRootDirInGeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTemplateFileDraft)
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Generator.WaspLibs.Common qualified as WaspLibsC
@@ -130,7 +131,8 @@ libsRootDirFromServerDir = invertRelDir serverRootDirInGeneratedAppDir </> WaspL
 
 -- | The env vars for development. The server and the db seeds load them.
 --
--- It can't be named @.env@, because then Nitro would load it too, into the
--- process that also builds the client.
-devDotEnvInServerRootDir :: Path' (Rel ServerRootDir) File'
-devDotEnvInServerRootDir = [relfile|dev.env|]
+-- It's next to the Prisma schema because Prisma's CLI loads it from there. It
+-- can't be in the server's directory, because then Nitro would load it too, into
+-- the process that also builds the client.
+devDotEnvInGeneratedAppDir :: Path' (Rel GeneratedAppDir) File'
+devDotEnvInGeneratedAppDir = dbRootDirInGeneratedAppDir </> [relfile|.env|]

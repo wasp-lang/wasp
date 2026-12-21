@@ -113,7 +113,7 @@ makeServerConfigJson spec =
       "buildDir" .= SP.fromRelDir builtAppDirInWaspProjectDir,
       "sdkDir" .= SP.fromRelDir (generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir),
       "devRestartFilePaths"
-        .= [ SP.fromRelFile $ serverRootDir </> Server.devDotEnvInServerRootDir,
+        .= [ SP.fromRelFile $ generatedAppDirInWaspProjectDir </> Server.devDotEnvInGeneratedAppDir,
              SP.fromRelFile $ generatedAppDirInWaspProjectDir </> dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
              SP.fromRelFile $ generatedAppDirInWaspProjectDir </> installedNpmDepsLogFileInGeneratedAppDir
            ],

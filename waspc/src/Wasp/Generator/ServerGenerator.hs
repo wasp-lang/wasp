@@ -95,15 +95,12 @@ genDevEnv spec
   | otherwise =
       return
         [ createTextFileDraft
-            (C.serverRootDirInGeneratedAppDir </> C.devDotEnvInServerRootDir)
+            C.devDotEnvInGeneratedAppDir
             (envVarsToDotEnvContent spec.devEnvVarsServer),
           C.mkTmplFdWithData
             [relfile|src/loadDevEnv.ts|]
-            (Just $ object ["devDotEnvPath" .= makeJsStringLiteral (SP.fromRelFile devDotEnvInWaspProjectDir)])
+            (Just $ object ["devDotEnvPath" .= makeJsStringLiteral (SP.fromRelFile $ generatedAppDirInWaspProjectDir </> C.devDotEnvInGeneratedAppDir)])
         ]
-  where
-    devDotEnvInWaspProjectDir =
-      generatedAppDirInWaspProjectDir </> C.serverRootDirInGeneratedAppDir </> C.devDotEnvInServerRootDir
 
 genStartProduction :: AppSpec -> Generator [FileDraft]
 genStartProduction spec
