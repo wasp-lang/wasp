@@ -143,7 +143,7 @@ printExtraInstructionsForProject _ [] = return ()
 printExtraInstructionsForProject reporter steps =
   reporter.send $
     Msg.Warning
-      "Some setup steps were skipped"
+      "Manual setup required"
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
           ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
       )
