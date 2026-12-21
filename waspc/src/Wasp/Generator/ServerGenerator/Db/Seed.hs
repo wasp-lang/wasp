@@ -6,17 +6,17 @@ module Wasp.Generator.ServerGenerator.Db.Seed
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import StrongPath (Dir, File, Path, Path', Posix, Rel, reldirP, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.App.Server as AS.Server
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.App.Server qualified as AS.Server
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 
 genDbSeed :: AppSpec -> Generator [FileDraft]

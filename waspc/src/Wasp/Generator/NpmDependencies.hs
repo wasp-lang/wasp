@@ -8,7 +8,6 @@ module Wasp.Generator.NpmDependencies
     NpmDepsForPackage (..),
     NpmDepsFromWasp (..),
     NpmDepsFromUser (..),
-    buildWaspServerNpmDeps,
     getDependencyOverridesPackageJsonEntry,
     mergeWaspAndUserDeps,
   )
@@ -16,13 +15,13 @@ where
 
 import Data.Aeson
 import Data.List (intercalate, sort)
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Data.Maybe (isJust)
 import GHC.Generics
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Util (zipMaps)
 
 data NpmDepsForPackage = NpmDepsForPackage
@@ -38,11 +37,6 @@ newtype NpmDepsFromWasp = NpmDepsFromWasp {fromWasp :: NpmDepsForPackage}
 newtype NpmDepsFromUser = NpmDepsFromUser {fromUser :: NpmDepsForPackage}
   deriving stock (Show, Eq, Generic)
   deriving anyclass (ToJSON, FromJSON)
-
-buildWaspServerNpmDeps :: AppSpec -> NpmDepsFromWasp -> NpmDepsForPackage
-buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDeps
-  where
-    userDeps = getUserNpmDepsForPackage spec
 
 -- | Merges Wasp dependencies with user dependencies. When a package appears in
 -- both, the user's version takes precedence. User-only dependencies don't need

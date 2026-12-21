@@ -8,10 +8,10 @@ module Wasp.Cli.Command.CreateNewProject.AvailableTemplates
 where
 
 import StrongPath (reldir)
-import qualified System.FilePath as FP
+import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
-import qualified Wasp.Cli.GithubRepo as GhRepo
-import qualified Wasp.SemanticVersion as SV
+import Wasp.Cli.GithubRepo qualified as GhRepo
+import Wasp.SemanticVersion qualified as SV
 import Wasp.Util.TextStyle (styleCode, styleText)
 import Wasp.Version (waspVersion)
 

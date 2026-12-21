@@ -246,7 +246,7 @@ import { HomePage } from "./src/pages/Home" with { type: "ref" };
 export default app({
   name: "todoApp",
   title: "ToDo App",
-  wasp: { version: "^0.24.0" },
+  wasp: { version: "^0.27.0" },
   head: ["<link rel='icon' href='/favicon.ico' />"],
   auth: {
     userEntity: "User",
@@ -359,8 +359,7 @@ export const countTasks: CountTasks<void, number> =
       {
         head: "shell",
         language: "bash",
-        source: `$ wasp db start
-$ wasp db migrate-dev | wasp db studio | wasp db seed`,
+        source: `$ wasp db migrate-dev | wasp db studio | wasp db seed`,
       },
     ],
   },

@@ -2,7 +2,7 @@ module ExternalConfig.Npm.TarballTest where
 
 import Test.Hspec
 import Wasp.ExternalConfig.Npm.Tarball (TarballFilename (TarballFilename))
-import qualified Wasp.ExternalConfig.Npm.Tarball as Tarball
+import Wasp.ExternalConfig.Npm.Tarball qualified as Tarball
 
 spec_createTarballFilenamesCorrectly :: Spec
 spec_createTarballFilenamesCorrectly = do

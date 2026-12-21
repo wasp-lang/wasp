@@ -6,7 +6,7 @@ module Wasp.Cli.Command.Db.Studio
 where
 
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import StrongPath ((</>))
 import Wasp.Cli.Command (Command, getConsole, require)
 import Wasp.Cli.Command.Db (makeDbCommand)
@@ -19,10 +19,10 @@ import Wasp.Cli.Port (resolvePort)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Generator.DbGenerator.Jobs (runStudio)
-import qualified Wasp.Generator.ServerGenerator.RunConfig as ServerGenerator
+import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
 import Wasp.Generator.Setup (SetupGoal (PrismaCliReady))
-import qualified Wasp.Job as Job
-import qualified Wasp.Message as Msg
+import Wasp.Job qualified as Job
+import Wasp.Message qualified as Msg
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
 newtype StudioArgs = StudioArgs
