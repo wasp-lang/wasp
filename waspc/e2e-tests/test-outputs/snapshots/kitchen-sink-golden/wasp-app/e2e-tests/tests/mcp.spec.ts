@@ -6,11 +6,11 @@ import { expect, test } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { WASP_SERVER_URL } from "../playwright.config";
+import { WASP_APP_URL } from "../playwright.config";
 import { performLogin, setupTestUser } from "./auth";
 import { isRunningInDevMode } from "./helpers";
 
-const MCP_URL = `${WASP_SERVER_URL}/mcp`;
+const MCP_URL = `${WASP_APP_URL}/mcp`;
 
 test.describe("mcp", () => {
   // Wasp only accepts http://localhost client IDs in development.

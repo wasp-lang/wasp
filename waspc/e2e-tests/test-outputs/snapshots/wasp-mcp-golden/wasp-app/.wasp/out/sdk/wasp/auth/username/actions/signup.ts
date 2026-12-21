@@ -9,7 +9,7 @@ export type UsernameSignupData = {
 // PUBLIC API
 export async function signup(data: UsernameSignupData): Promise<void> {
   try {
-    await api.post('/auth/username/signup', {
+    await api.post('/api/auth/username/signup', {
       json: data,
     })
   } catch (error) {

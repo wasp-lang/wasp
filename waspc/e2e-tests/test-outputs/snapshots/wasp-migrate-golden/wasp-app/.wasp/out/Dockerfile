@@ -41,32 +41,41 @@ COPY --link libs .wasp/out/libs
 RUN npm ci --ignore-scripts
 COPY --link db/schema.prisma .wasp/out/db/
 # We mirror the same directory structure as the Wasp project.
-COPY --link tsconfig*.json ./
+COPY --link tsconfig*.json *.config.* ./
 COPY --link types .wasp/out/types
 COPY --link sdk .wasp/out/sdk
 COPY --link server .wasp/out/server
+COPY --link public ./public
 COPY --link src ./src
 RUN npm ci
-WORKDIR /app/.wasp/out/server
-RUN npx prisma generate --schema='../db/schema.prisma'
-# Building the server should come after Prisma generation.
-RUN npm run bundle && node prepareProduction.ts
+RUN npx prisma generate --schema='.wasp/out/db/schema.prisma'
+# The client's env vars end up in the files that browsers download, so the app
+# needs them when it's built. The argument has the format of a `.env` file.
+ARG WASP_CLIENT_ENV=""
+# Building the app should come after Prisma generation.
+#
+# The build puts the dependencies next to the server. We move them out so they
+# can have their own layer in the next stage.
+RUN npx vite build \
+  && mkdir -p .wasp/out/build/server/node_modules \
+  && mv .wasp/out/build/server/node_modules /app/production_node_modules
 
 
 # TODO: Use pm2?
 # TODO: Use non-root user (node).
 FROM base AS server-production
 ENV NODE_ENV=production
-WORKDIR /app/.wasp/out/server
-# `production/` already contains every package the server needs, so this
-# stage needs no `npm install`.
-# Dependencies and the bundle are separate layers, so a code change only ships
-# the small bundle layer.
-COPY --link --from=server-builder /app/.wasp/out/server/production/node_modules ./node_modules
-COPY --link server/package.json server/loadDotEnv.cjs ./
-COPY --link db/ /app/.wasp/out/db/
-COPY --link --from=server-builder /app/.wasp/out/server/production/bundle ./bundle
-ENTRYPOINT ["npm", "run", "start-production"]
+WORKDIR /app
+# The dependencies already have every package the server needs, so this stage
+# needs no `npm install`. They have their own layer, so a code change only ships
+# the small layer with the built app.
+COPY --link --from=server-builder /app/production_node_modules .wasp/out/build/server/node_modules
+COPY --link server/startProduction.mts .wasp/out/server/
+COPY --link db/ .wasp/out/db/
+COPY --link --from=server-builder /app/.wasp/out/build/ .wasp/out/build/
+# Runs Node.js directly because npm doesn't pass on the signals that stop the
+# container.
+ENTRYPOINT ["node", ".wasp/out/server/startProduction.mts"]
 
 
 # Any user-defined Dockerfile contents will be appended below.

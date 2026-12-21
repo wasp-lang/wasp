@@ -4,7 +4,7 @@ import { SocialButton } from '@wasp/lib-client'
 import * as SocialIcons from '@wasp/lib-client'
 
 // PUBLIC API
-export const signInUrl: string = `${config.apiUrl}/auth/github/login`
+export const signInUrl: string = `${config.apiUrl}/api/auth/github/login`
 
 // PUBLIC API
 export function SignInButton(): React.JSX.Element {

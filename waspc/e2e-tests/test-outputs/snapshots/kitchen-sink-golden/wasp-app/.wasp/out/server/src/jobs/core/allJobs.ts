@@ -1,7 +1,11 @@
+import type { JobSetup } from 'wasp/server/jobs/core/pgBoss'
+import { jobSetup as uppercaseTextJob } from '../uppercaseTextJob.js'
+import { jobSetup as mySpecialJob } from '../mySpecialJob.js'
+import { jobSetup as mySpecialScheduledJob } from '../mySpecialScheduledJob.js'
 
-// This module imports all jobs and is imported by the server to ensure
-// any schedules that are not referenced are still loaded by NodeJS.
-
-import '../uppercaseTextJob.js'
-import '../mySpecialJob.js'
-import '../mySpecialScheduledJob.js'
+/** Includes the jobs that no other code uses, because they can have a schedule. */
+export const allJobSetups: JobSetup[] = [
+  uppercaseTextJob,
+  mySpecialJob,
+  mySpecialScheduledJob,
+]

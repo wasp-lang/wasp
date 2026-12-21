@@ -1,6 +1,6 @@
 {
     "baseDir": "/",
-    "buildDir": ".wasp/out/web-app/build/",
+    "clientBuildDir": ".wasp/out/build/public/",
     "depsExcludedFromOptimization": [
         "wasp"
     ],
@@ -13,8 +13,26 @@
         "paths": [],
         "spaFallbackFile": "200.html"
     },
+    "server": {
+        "apiRoute": "/api",
+        "buildDir": ".wasp/out/build/",
+        "builtPageRendererPath": ".wasp/out/server/src/nitro/builtPageRenderer.ts",
+        "devRestartFilePaths": [
+            ".wasp/out/db/.env",
+            ".wasp/out/db/schema.prisma.wasp-generate-checksum",
+            ".wasp/out/installedNpmDepsLog.json"
+        ],
+        "expressHandlerPath": ".wasp/out/server/src/nitro/expressHandler.ts",
+        "notFoundHandlerPath": ".wasp/out/server/src/nitro/notFoundHandler.ts",
+        "rootDir": ".wasp/out/server/",
+        "sdkDir": ".wasp/out/sdk/wasp/",
+        "ssrPageRendererPath": ".wasp/out/server/src/nitro/ssrPageRenderer.ts",
+        "startupPluginPath": ".wasp/out/server/src/nitro/startup.ts",
+        "traceDeps": [],
+        "virtualUserModuleMap": {},
+        "webSocket": null
+    },
     "srcDir": "src/",
-    "srcTsConfigPath": "tsconfig.src.json",
     "ssrNoExternal": [],
     "virtualUserModuleMap": {},
     "virtualWaspModuleIds": {

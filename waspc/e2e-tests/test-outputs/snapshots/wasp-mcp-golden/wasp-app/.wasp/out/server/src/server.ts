@@ -1,53 +1,67 @@
-// This import has to stay first, so it also catches the errors thrown while
-// the rest of the server's code loads.
-import "./uncaughtErrors.js";
+import express, { type RequestHandler } from 'express'
 
-import http from 'http'
-import { once } from 'node:events'
+import { config, prisma } from 'wasp/server'
+import { makeErrorHandler, reportUnexpectedServerError } from 'wasp/server/errors'
 
-import app from './app.js'
-import { config } from 'wasp/server'
-import { makeErrorHandler, reportFatalServerError } from "wasp/server/errors";
+import { createApp } from './app.js'
+import { basePath } from './nitro/routes.js'
 
 
 
-
-const startServer = async () => {
-
-  const port = normalizePort(config.port)
-  app.set('port', port)
-
-  const server = http.createServer(app)
-
-
-  // Registered after `setupFn`, so:
-  // 1. It sees every error, including the ones from the routes `setupFn` adds.
-  // 2. The error handlers `setupFn` adds can override it.
-  // It never passes an error on, so it replaces Express's default one.
-  app.use(makeErrorHandler({ includeErrorDetails: config.isDevelopment }))
-
-
-  // `once` rejects when listening fails, e.g. because the port is already in
-  // use, which makes it a startup error.
-  server.listen(port)
-  await once(server, 'listening')
-
-  const addr = server.address()
-  const bind = typeof addr === 'string' ? 'pipe ' + addr : 'port ' + addr.port
-  console.log('Server listening on ' + bind)
-}
-
-startServer().catch(async (error: unknown) => {
-  await reportFatalServerError(error, { source: "startup" });
-  process.exit(1);
-});
 
 /**
- * Normalize a port into a number, string, or false.
+ * Everything of the app's server that isn't a page or a file. Nitro owns the
+ * HTTP server, and passes the requests and connections on to it.
  */
-function normalizePort (val) {
-  const port = parseInt(val, 10)
-  if (isNaN(port)) return val // named pipe
-  if (port >= 0) return port // port number
-  return false
+export type WaspServer = {
+  handleRequest: RequestHandler
+  /**
+   * Stops everything that runs in the background. Requests keep working, so
+   * the ones that already started can finish.
+   */
+  stop: () => Promise<void>
+  /** Closes the database connections. Call it last. */
+  disconnect: () => Promise<void>
+}
+
+export async function startServer(): Promise<WaspServer> {
+  const stopFns: (() => unknown)[] = []
+  const stop = async () => {
+    // Stops them in the reverse order of how they started. It removes them from
+    // the list, so they only run once.
+    for (let stopFn = stopFns.pop(); stopFn; stopFn = stopFns.pop()) {
+      await runAndReportError(stopFn)
+    }
+  }
+  const disconnect = async () => {
+    await runAndReportError(() => prisma.$disconnect())
+  }
+
+  try {
+    const app = createApp()
+
+    // Registered after `setupFn`, so:
+    // 1. It sees every error, including the ones from the routes `setupFn` adds.
+    // 2. The error handlers `setupFn` adds can override it.
+    // It never passes an error on, so it replaces Express's default one.
+    app.use(makeErrorHandler({ includeErrorDetails: config.isDevelopment }))
+
+    return {
+      handleRequest: express.Router().use(basePath || '/', app),
+      stop,
+      disconnect,
+    }
+  } catch (error: unknown) {
+    await stop()
+    await disconnect()
+    throw error
+  }
+}
+
+async function runAndReportError(fn: () => unknown): Promise<void> {
+  try {
+    await fn()
+  } catch (error: unknown) {
+    await reportUnexpectedServerError(error, { source: 'shutdown' })
+  }
 }

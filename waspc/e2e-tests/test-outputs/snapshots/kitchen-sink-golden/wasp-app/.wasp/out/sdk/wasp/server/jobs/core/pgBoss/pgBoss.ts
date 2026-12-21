@@ -2,75 +2,96 @@ import { reportUnexpectedServerError } from "@wasp/lib-server";
 import PgBoss from "pg-boss";
 import { config, env } from "../../../index.js";
 
-let resolvePgBossStarted: (boss: PgBoss) => void;
+// PRIVATE API
+export type JobSetup = {
+  jobName: string;
+  setUp: (boss: PgBoss) => Promise<void>;
+};
+
+const STOP_TIMEOUT_MS = {
+  // The server's shutdown timeout has to be longer than this.
+  production: 20_000,
+  // Changes to the server's code have to wait for this.
+  development: 5_000,
+};
+
+type PgBossStarted = {
+  promise: Promise<PgBoss>;
+  resolve: (boss: PgBoss) => void;
+};
+
+let pgBossStarted = makePgBossStarted();
+let activeJobCount = 0;
+
 // PRIVATE API
 /**
  * Resolves once pg-boss has started. Code that wants to access pg-boss must
  * wait for it. It stays pending if pg-boss fails to start.
  */
-export const pgBossStarted = new Promise<PgBoss>((resolve) => {
-  resolvePgBossStarted = resolve;
-});
-
-enum PgBossStatus {
-  Unstarted = "Unstarted",
-  Starting = "Starting",
-  Started = "Started",
-  Error = "Error",
+export function getStartedPgBoss(): Promise<PgBoss> {
+  return pgBossStarted.promise;
 }
-
-let pgBossStatus: PgBossStatus = PgBossStatus.Unstarted;
-
-type JobSetup = {
-  jobName: string;
-  setUp: (boss: PgBoss) => Promise<void>;
-};
-
-const jobSetups: JobSetup[] = [];
 
 // PRIVATE API
 /**
- * Prepares the target PostgreSQL database, begins job monitoring, and runs
- * every queued Job setup.
+ * Prepares the target PostgreSQL database, begins job monitoring, and sets up
+ * the Jobs.
  * If the required database objects do not exist in the specified database,
  * `boss.start()` will automatically create them.
  * Ref: https://github.com/timgit/pg-boss/blob/master/docs/readme.md#start
  *
  * After making this call, we can send pg-boss jobs and they will be persisted and acted upon.
- * This should only be called once.
+ * To start it again (e.g. when the server's code changes), stop it first.
  * It throws when pg-boss fails to start or a Job can't be set up.
  */
-export async function startPgBoss(): Promise<void> {
-  // Ensure pg-boss can only be started once.
-  if (pgBossStatus !== PgBossStatus.Unstarted) {
-    return;
-  }
-  pgBossStatus = PgBossStatus.Starting;
+export async function startPgBoss(
+  jobSetups: JobSetup[],
+): Promise<{ stop: () => Promise<void> }> {
   console.log("Starting pg-boss...");
 
+  const boss = await startNewPgBoss();
   try {
-    const boss = await startNewPgBoss();
-    await setUpJobs(boss);
-    resolvePgBossStarted(boss);
+    await setUpJobs(boss, jobSetups);
   } catch (error: unknown) {
-    pgBossStatus = PgBossStatus.Error;
+    await stopPgBoss(boss);
     throw error;
   }
+  pgBossStarted.resolve(boss);
 
   console.log("pg-boss started!");
-  pgBossStatus = PgBossStatus.Started;
+
+  return {
+    stop: async () => {
+      await stopPgBoss(boss);
+      pgBossStarted = makePgBossStarted();
+    },
+  };
 }
 
 // PRIVATE API
-/**
- * Queues the setup of a Job's worker and schedule, which runs when pg-boss
- * starts. Throws if pg-boss has already started.
- */
-export function queueJobSetup(jobName: string, setUp: JobSetup["setUp"]): void {
-  if (pgBossStatus !== PgBossStatus.Unstarted) {
-    throw new Error(`Can't set up the "${jobName}" Job after pg-boss started.`);
+/** Lets pg-boss know which Jobs it has to wait for when it stops. */
+export async function runAsActiveJob<T>(runJob: () => Promise<T>): Promise<T> {
+  activeJobCount++;
+  try {
+    return await runJob();
+  } finally {
+    activeJobCount--;
   }
-  jobSetups.push({ jobName, setUp });
+}
+
+/** Waits for the running Jobs, up to a limit. */
+async function stopPgBoss(boss: PgBoss): Promise<void> {
+  // `stop` can return before pg-boss has stopped.
+  const stopped = new Promise((resolve) => boss.once("stopped", resolve));
+  await boss.stop({
+    // Without it, pg-boss keeps its database connections open.
+    destroy: true,
+    // A graceful stop takes at least a second, even with no running Jobs.
+    // In development, that would slow down every change to the server.
+    graceful: !config.isDevelopment || activeJobCount > 0,
+    timeout: STOP_TIMEOUT_MS[config.env],
+  });
+  await stopped;
 }
 
 async function startNewPgBoss(): Promise<PgBoss> {
@@ -88,7 +109,7 @@ async function startNewPgBoss(): Promise<PgBoss> {
   }
 }
 
-async function setUpJobs(boss: PgBoss): Promise<void> {
+async function setUpJobs(boss: PgBoss, jobSetups: JobSetup[]): Promise<void> {
   await Promise.all(
     jobSetups.map(async ({ jobName, setUp }) => {
       try {
@@ -100,6 +121,14 @@ async function setUpJobs(boss: PgBoss): Promise<void> {
       }
     }),
   );
+}
+
+function makePgBossStarted(): PgBossStarted {
+  let resolve!: PgBossStarted["resolve"];
+  const promise = new Promise<PgBoss>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
 }
 
 function getPgBossOptions(): PgBoss.ConstructorOptions {

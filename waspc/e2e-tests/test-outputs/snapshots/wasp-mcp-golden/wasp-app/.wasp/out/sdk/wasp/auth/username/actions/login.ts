@@ -4,7 +4,7 @@ import { SessionResponseSchema } from '@wasp/lib-sdk-core'
 
 export async function login(data: { username: string, password: string }): Promise<void> {
   try {
-    const { sessionId } = await api.post('/auth/username/login', {
+    const { sessionId } = await api.post('/api/auth/username/login', {
       json: data,
     }).json(SessionResponseSchema)
     await initSession(sessionId)
