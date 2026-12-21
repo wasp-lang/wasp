@@ -18,7 +18,6 @@ module Wasp.AppSpec
     resolveRef,
     getApp,
     getApiNamespaces,
-    getCruds,
     userNodeVersionRange,
     isProduction,
     isDevelopment,
@@ -36,22 +35,21 @@ import Wasp.AppSpec.App (App)
 import Wasp.AppSpec.Core.Decl (Decl, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
-import Wasp.AppSpec.Crud (Crud)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Job (Job)
 import Wasp.AppSpec.Operation (Operation)
-import qualified Wasp.AppSpec.Operation as AS.Operation
+import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Page (Page)
 import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Route (Route)
 import Wasp.Env (EnvVar)
 import Wasp.ExternalConfig.Npm.PackageJson (PackageJson)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.SemanticVersion as SV
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.SemanticVersion qualified as SV
 
 -- | AppSpec is the main/central intermediate representation (IR) of the whole Wasp compiler,
 -- describing the web app specification with all the details needed to generate it.
@@ -109,9 +107,6 @@ getApis = getDecls
 
 getApiNamespaces :: AppSpec -> [ApiNamespace]
 getApiNamespaces = getDecls
-
-getCruds :: AppSpec -> [Crud]
-getCruds = getDecls
 
 getPages :: AppSpec -> [Page]
 getPages = getDecls

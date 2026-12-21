@@ -10,14 +10,14 @@ module Wasp.AppSpec.Operation
 where
 
 import Wasp.AppSpec.Action (Action)
-import qualified Wasp.AppSpec.Action as Action
+import Wasp.AppSpec.Action qualified as Action
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose (Expose)
 import qualified Wasp.AppSpec.Expose as Expose
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Query (Query)
-import qualified Wasp.AppSpec.Query as Query
+import Wasp.AppSpec.Query qualified as Query
 
 -- | Common "interface" for queries and actions.
 data Operation

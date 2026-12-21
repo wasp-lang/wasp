@@ -6,10 +6,10 @@ module Wasp.AppSpec.Util
 where
 
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.Core.Ref as AS.Ref
-import qualified Wasp.AppSpec.Job as Job
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Core.Ref qualified as AS.Ref
+import Wasp.AppSpec.Job qualified as Job
+import Wasp.AppSpec.Route qualified as AS.Route
 
 isPgBossJobExecutorUsed :: AppSpec -> Bool
 isPgBossJobExecutorUsed spec = any ((== Job.PgBoss) . Job.executor) (AS.getJobs spec)

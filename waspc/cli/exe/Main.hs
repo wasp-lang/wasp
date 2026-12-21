@@ -1,7 +1,7 @@
 module Main where
 
 import Control.Concurrent (threadDelay)
-import qualified Control.Concurrent.Async as Async
+import Control.Concurrent.Async qualified as Async
 import Control.Monad (void)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
@@ -9,21 +9,21 @@ import Data.Char (isSpace)
 import Data.List (intercalate)
 import Main.Utf8 (withUtf8)
 import System.Environment (getArgs)
-import qualified System.Environment as Env
+import System.Environment qualified as Env
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, runCommand, runCommandSilently)
 import Wasp.Cli.Command.BashCompletion (bashCompletion, printBashCompletionInstruction)
 import Wasp.Cli.Command.Build (build)
 import Wasp.Cli.Command.BuildStart (buildStart)
-import qualified Wasp.Cli.Command.Call as Command.Call
+import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Clean (clean)
 import Wasp.Cli.Command.Compile (compileCommand)
 import Wasp.Cli.Command.CreateNewProject (createNewProject)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (availableStarterTemplates)
-import qualified Wasp.Cli.Command.Db.Migrate as Command.Db.Migrate
-import qualified Wasp.Cli.Command.Db.Reset as Command.Db.Reset
-import qualified Wasp.Cli.Command.Db.Seed as Command.Db.Seed
-import qualified Wasp.Cli.Command.Db.Start as Command.Db.Start
-import qualified Wasp.Cli.Command.Db.Studio as Command.Db.Studio
+import Wasp.Cli.Command.Db.Migrate qualified as Command.Db.Migrate
+import Wasp.Cli.Command.Db.Reset qualified as Command.Db.Reset
+import Wasp.Cli.Command.Db.Seed qualified as Command.Db.Seed
+import Wasp.Cli.Command.Db.Start qualified as Command.Db.Start
+import Wasp.Cli.Command.Db.Studio qualified as Command.Db.Studio
 import Wasp.Cli.Command.Deploy (deploy)
 import Wasp.Cli.Command.Deps (deps)
 import Wasp.Cli.Command.Dev (dev)
@@ -34,23 +34,23 @@ import Wasp.Cli.Command.Message (cliSendMessageC, cliWriteLineC, cliWriteRawOutp
 import Wasp.Cli.Command.News (news)
 import Wasp.Cli.Command.Show (showCommand)
 import Wasp.Cli.Command.Studio (studio)
-import qualified Wasp.Cli.Command.Telemetry as Telemetry
+import Wasp.Cli.Command.Telemetry qualified as Telemetry
 import Wasp.Cli.Command.Uninstall (uninstall)
 import Wasp.Cli.Console (newConsoleViaShell)
 import Wasp.Cli.Shell (Shell, newStdShell)
 import Wasp.Cli.TerminationSignals (handleTerminationSignalsLikeInterrupt)
 import Wasp.Cli.Util.Parser (withArguments)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
-import qualified Wasp.Util.TextStyle as TextStyle
+import Wasp.Util.TextStyle qualified as TextStyle
 import Wasp.Version (waspVersion)
 
 main :: IO ()
 main = withUtf8 $ do
   shell <- newStdShell
-  console <- newConsoleViaShell shell Stdout
+  let console = newConsoleViaShell shell Stdout
   runCommand console $ runWaspCli shell
 
 runWaspCli :: Shell -> Command ()
@@ -117,7 +117,7 @@ runWaspCli shell = do
       -- FIXME: No other command does this. `newConsoleViaShell` takes a
       -- stream only because of it. Once we decide where the messages of
       -- every command go (stdout or stderr), remove the argument.
-      stderrConsole <- newConsoleViaShell shell Stderr
+      let stderrConsole = newConsoleViaShell shell Stderr
       runCommand stderrConsole $ showCommand showArgs
     Command.Call.News -> news
     Command.Call.PrintBashCompletionInstruction -> printBashCompletionInstruction
@@ -190,6 +190,7 @@ printUsage =
               "                          If not specified, Wasp picks the first free port when the default one is taken.",
               "                          Optionally specify the URLs the client and the server are reachable at,",
               "                          if they differ from http://localhost:<port> (e.g. a LAN hostname or an HTTPS tunnel).",
+              "                          `wasp start` is a deprecated alias for this command.",
         cmd   "    db <db-cmd> [args]    Executes a database command. Run 'wasp db help' for more info.",
         cmd   "    install               Sets up all internal Wasp npm dependencies and runs npm install.",
         cmd   "    clean                 Deletes the generated app, all cached artifacts, and the node_modules dir.",
@@ -197,6 +198,7 @@ printUsage =
         cmd   "    compile               Compiles your Wasp project and reports any errors, without running it.",
         cmd   "    build                 Generates the full web app, ready for deployment.",
         cmd   "    build start [args]    Previews the built production app locally.",
+              "                          Accepts the same port and URL options as 'dev'.",
         cmd   "    deploy                Deploys your Wasp app to cloud hosting providers.",
         cmd   "    telemetry             Prints telemetry status.",
         cmd   "    deps                  Prints the dependencies that Wasp uses in your project.",

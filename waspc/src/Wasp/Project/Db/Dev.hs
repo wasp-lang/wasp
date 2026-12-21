@@ -11,13 +11,13 @@ where
 import Data.Maybe (maybeToList)
 import System.Environment (lookupEnv)
 import Wasp.AppSpec (AppSpec (..))
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Db as AS.Db
-import qualified Wasp.AppSpec.Valid as ASV
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Db qualified as AS.Db
+import Wasp.AppSpec.Valid qualified as ASV
 import Wasp.Env (EnvVar)
 import Wasp.Project.Db (databaseUrlEnvVarName)
-import qualified Wasp.Project.Db.Dev.Postgres as DevPostgres
-import qualified Wasp.Project.Db.Dev.Sqlite as DevSqlite
+import Wasp.Project.Db.Dev.Postgres qualified as DevPostgres
+import Wasp.Project.Db.Dev.Sqlite qualified as DevSqlite
 
 -- | The database the app uses in development.
 data DevDatabase

@@ -14,16 +14,16 @@ where
 
 import Network.Socket (PortNumber)
 import StrongPath (Abs, Dir, Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode)
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), ResetArgs (..), dbSchemaFileInGeneratedAppDir)
-import qualified Wasp.Generator.NodeCommand as NodeCommand
+import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.ServerGenerator.Common (serverRootDirInGeneratedAppDir)
 import Wasp.Generator.ServerGenerator.Db.Seed (dbSeedNameEnvVarName)
-import qualified Wasp.Generator.ServerGenerator.NodeCommands as ServerNodeCommands
-import qualified Wasp.Job as J
+import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
+import Wasp.Job qualified as J
 import Wasp.Project.Common (waspProjectDirFromGeneratedAppDir)
 
 migrateDev :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> MigrateArgs -> J.Job ExitCode

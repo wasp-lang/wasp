@@ -5,15 +5,15 @@ where
 
 import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Text as T
-import qualified Options.Applicative as Opt
+import Data.Text qualified as T
+import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.Cli.Command (Command, getConsole)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.Console.Prompter (Prompter, requireConfirmation)
+import Wasp.Cli.Console.Prompter (requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
     getUserCacheDir,
@@ -23,7 +23,7 @@ import Wasp.Cli.FileSystem
   )
 import Wasp.Cli.Util.Parser (ArgsParser (..), requirePrompter, withArguments)
 import Wasp.Message (Message)
-import qualified Wasp.Message as Msg
+import Wasp.Message qualified as Msg
 import Wasp.Project.Db.Dev.Postgres (waspDevDbDockerVolumePrefix)
 import Wasp.Util (indent)
 import Wasp.Util.IO
@@ -47,10 +47,15 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
         if skipConfirmation
           then return Nothing
           else Just <$> requirePrompter uninstallArgsParser
-      cliSendMessageC $ Msg.Start "Removing Wasp data..."
       console <- getConsole
-      liftIO $ removeWaspPaths console confirmationPrompter waspPathsToRemove
-      cliSendMessageC $ Msg.Success "Removed Wasp data."
+      liftIO . console.writeRawOutput Stdout . T.pack $
+        unlines
+          [ "We will remove the following files and directories:",
+            indent 2 $ unlines $ toFilePaths waspPathsToRemove
+          ]
+      forM_ confirmationPrompter $ \prompter ->
+        liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
+      runTaskC "Removing Wasp data..." "Removed Wasp data." $ liftIO $ removeWaspPaths waspPathsToRemove
 
   cliSendMessageC $ Msg.Info ""
   cliSendMessageC $ Msg.Info "To uninstall the Wasp CLI, please run:"
@@ -100,19 +105,8 @@ findWaspPathsToRemove =
         [ homeDir </> waspExecutableInHomeDir
         ]
 
--- | Asks for confirmation on the given prompter before deleting anything.
--- Without one (`--force`), deletes right away.
-removeWaspPaths :: Console -> Maybe Prompter -> PathsToRemove -> IO ()
-removeWaspPaths console confirmationPrompter pathsToRemove = do
-  console.writeRawOutput Stdout . T.pack $
-    unlines
-      [ "We will remove the following files and directories:",
-        indent 2 $ unlines $ toFilePaths pathsToRemove
-      ]
-
-  forM_ confirmationPrompter $ \prompter ->
-    requireConfirmation prompter "Are you sure you want to continue?"
-
+removeWaspPaths :: PathsToRemove -> IO ()
+removeWaspPaths pathsToRemove = do
   mapM_ deleteDirectoryIfExists $ fst pathsToRemove
   mapM_ deleteFileIfExists $ snd pathsToRemove
 
