@@ -6,7 +6,7 @@ where
 
 import Control.Concurrent (threadDelay)
 import Control.Monad (forever, when)
-import Control.Monad.Except (MonadError (throwError), runExceptT)
+import Control.Monad.Except (ExceptT (ExceptT), MonadError (throwError), runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Data.Functor ((<&>))
 import Data.Text qualified as T
@@ -21,6 +21,7 @@ import Wasp.Generator.NpmInstall.Common (AllNpmDeps (..), getAllNpmDeps)
 import Wasp.Generator.NpmInstall.InstalledNpmDepsLog (forgetInstalledNpmDepsLog, loadInstalledNpmDepsLog, saveInstalledNpmDepsLog)
 import Wasp.Job qualified as Job
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
@@ -29,11 +30,12 @@ import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 -- Wasp SDK). Skips the install if `node_modules` exists and the installed npm deps log matches
 -- the current deps. Saves the log after a successful install.
 installNpmDependenciesWithInstallRecord ::
+  Reporter ->
   WriteOutput ->
   AppSpec ->
   Path' Abs (Dir GeneratedAppDir) ->
   IO (Either GeneratorError ())
-installNpmDependenciesWithInstallRecord writeOutput spec dstDir = runExceptT $ do
+installNpmDependenciesWithInstallRecord reporter writeOutput spec dstDir = runExceptT $ do
   let allNpmDeps = getAllNpmDeps spec
 
   shouldInstallNpmDeps <-
@@ -51,7 +53,7 @@ installNpmDependenciesWithInstallRecord writeOutput spec dstDir = runExceptT $ d
     -- a broken state, we remove the log of installed npm deps before we start npm install.
     liftIO $ forgetInstalledNpmDepsLog dstDir
 
-    liftIO (installProjectNpmDependencies writeOutput waspProjectDirPath)
+    liftIO (installProjectNpmDependencies reporter writeOutput waspProjectDirPath)
       >>= onLeftThrowError
 
     liftIO $ saveInstalledNpmDepsLog allNpmDeps dstDir
@@ -64,17 +66,18 @@ installNpmDependenciesWithInstallRecord writeOutput spec dstDir = runExceptT $ d
 -- Runs `npm install` in the user's Wasp project directory, which also installs the deps of all of
 -- its npm workspaces (the generated server and the Wasp SDK).
 installProjectNpmDependencies ::
-  WriteOutput -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either String ())
-installProjectNpmDependencies writeOutput projectDir =
-  Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
-    <&> checkExitSuccess "Project setup"
+  Reporter -> WriteOutput -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either String ())
+installProjectNpmDependencies reporter writeOutput projectDir =
+  runExceptT
+    $ runTaskWithStatusReport reporter "Installing npm dependencies..." "Successfully completed npm install."
+    $ ExceptT
+    $ Job.run writeOutput (Job.prefixWith Job.Wasp $ installNpmDependenciesAndReport projectDir)
+      <&> checkExitSuccess "Project setup"
 
 {- HLINT ignore installNpmDependenciesAndReport "Avoid npm and npx" -}
 
 installNpmDependenciesAndReport :: Path' Abs (Dir WaspProjectDir) -> Job.Job ExitCode
-installNpmDependenciesAndReport projectDir = do
-  Job.emitOutput Stdout "Starting npm install\n"
-
+installNpmDependenciesAndReport projectDir =
   either absurd id
     <$> Job.race
       reportInstallationProgress

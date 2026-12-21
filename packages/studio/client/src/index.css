@@ -5,7 +5,7 @@
 @import "@fontsource/jetbrains-mono/latin-800.css";
 @import "tailwindcss";
 
-/* Wasp brand tokens, kept in sync with wasp.sh (web/tailwind.config.js). */
+/* Wasp brand tokens, kept in sync with wasp.sh (web/tailwind.config.ts). */
 @theme {
   --font-sans: "IBM Plex Sans", sans-serif;
   --font-mono: "JetBrains Mono", monospace;

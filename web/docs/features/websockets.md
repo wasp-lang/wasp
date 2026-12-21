@@ -11,7 +11,7 @@ import { ShowForTs } from '@site/src/components/TsJsHelpers';
 
 Wasp provides a fully integrated WebSocket experience by utilizing [Socket.IO](https://socket.io/) on the client and server.
 
-We handle making sure your URLs are correctly setup, CORS is enabled, and provide a useful `useSocket` and `useSocketListener` abstractions for use in React components.
+We handle making sure your URLs are correctly set up, CORS is enabled, and provide useful `useSocket` and `useSocketListener` abstractions for use in React components.
 
 To get started, you need to:
 
@@ -52,9 +52,9 @@ Let's define the WebSockets server with all of the events and handler functions.
 
 ### `webSocketFn` Function {#websocketfn}
 
-On the server, you will get Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object give you access to all of the entities from your Wasp app.
+On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/).  Also, if a user is logged in, you will have a `socket.data.user` on the server.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). Also, if a user is logged in, you will have a `socket.data.user` on the server.
 
 This is how we can define our `webSocketFn` function:
 
@@ -125,6 +125,10 @@ This is how we can define our `webSocketFn` function:
     ```
   </TabItem>
 </Tabs>
+
+### Errors in Event Listeners
+
+Wasp logs an error in one of your event listeners and passes it to your [`server.onError`](../advanced/server-customization/server-config.md#handling-unexpected-errors) function with the `"process"` source. After an error in an `async` listener the server keeps running, but an error thrown in a regular listener stops it. To keep a failing listener from stopping the server, make it `async` or catch its errors.
 
 ## Using the WebSocket On The Client
 
