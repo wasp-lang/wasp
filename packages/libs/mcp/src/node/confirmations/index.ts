@@ -15,8 +15,8 @@ import { hashArgs, serializeCanonicalJson } from "./canonicalJson";
 import { describeAction, executeApprovedAction } from "./execution";
 import {
   createSettledEnvelope,
-  isSettledState,
   getPendingActionState,
+  isSettledState,
   summarizePendingAction,
   type ConfirmationEnvelope,
   type ConfirmationError,
