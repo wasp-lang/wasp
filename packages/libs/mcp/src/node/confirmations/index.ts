@@ -41,7 +41,7 @@ export type Confirmations<User = unknown> = ReturnType<
 
 const MAX_ARGS_BYTES = 16 * 1024;
 const MAX_UNDECIDED_PER_CONNECTION = 20;
-const PENDING_ACTION_TTL_MS = 15 * MINUTE_MS;
+export const PENDING_ACTION_TTL_MS = 15 * MINUTE_MS;
 // Keep expired actions for a day so late visits to the confirm page still show what happened.
 const EXPIRED_ACTION_RETENTION_MS = 1 * DAY_MS;
 const OUTCOME_COLLECTION_WINDOW_MS = 1 * HOUR_MS;

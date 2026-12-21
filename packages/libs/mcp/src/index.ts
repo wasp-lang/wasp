@@ -25,7 +25,6 @@ export type {
   ActionDescription,
   JsonValue,
   PendingActionOutcome,
-  PendingActionStatus,
   PendingActionSummary,
   PendingActionSummaryBase,
 } from "./pendingActions";

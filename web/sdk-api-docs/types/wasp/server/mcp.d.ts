@@ -17,6 +17,7 @@ import type { AuthUser } from "../auth";
  * Metadata about the active MCP connection and granted scopes, available on
  * `context.mcp` when an operation is invoked as an MCP tool.
  *
+ * @experimental
  * @see [Knowing who's calling](https://wasp.sh/docs/advanced/mcp#knowing-whos-calling)
  */
 export type { McpCallContext } from "@wasp/lib-mcp/node";
@@ -45,6 +46,7 @@ export type { McpCallContext } from "@wasp/lib-mcp/node";
  * };
  * ```
  *
+ * @experimental
  * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
  */
 export type McpDescribeFn<Args = unknown> = (

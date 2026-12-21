@@ -11,7 +11,8 @@ import type { AnyMcpTool, McpPrincipal } from "../config";
 import { McpToolError } from "../errors";
 import type { McpRuntime } from "../runtime";
 import type { PendingActionRecord } from "../store";
-import { MINUTE_MS, SECOND_MS } from "../time";
+import { SECOND_MS } from "../time";
+import { PENDING_ACTION_TTL_MS } from "./index";
 import {
   createPendingEnvelope,
   createSettledEnvelope,
@@ -21,7 +22,6 @@ import {
   type ConfirmationError,
 } from "./state";
 
-const PENDING_ACTION_TTL_MS = 15 * MINUTE_MS;
 const DEFAULT_WAIT_MS = 20 * SECOND_MS;
 const DEFAULT_POLL_MS = 1 * SECOND_MS;
 const DEFAULT_MAX_WAITS = 8;
@@ -213,14 +213,14 @@ async function findActionForPrincipal<User>(
 
 function sleepUntilAbort(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise<void>((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    signal.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer);
-        resolve();
-      },
-      { once: true },
-    );
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
   });
 }

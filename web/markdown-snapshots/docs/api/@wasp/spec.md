@@ -2921,6 +2921,8 @@ What agents see of a tool whose scope they were not granted. See Mcp.insufficien
 
 > **McpScopesConfig** = { `initialScopes?`: `never`; `insufficientScope?`: `never`; `scopes?`: `undefined`; } | { `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
 
+**`Experimental`**
+
 Scope configuration on [Mcp](#mcp-2). `initialScopes` and `insufficientScope` can only be set when `scopes` is declared.
 
 #### Union Members
@@ -3183,11 +3185,15 @@ export const userSignupFields = defineUserSignupFields({
 
 ### McpBase
 
+**`Experimental`**
+
 #### Properties
 
 ##### confirmRoute?
 
 > `optional` **confirmRoute?**: `string`
+
+**`Experimental`**
 
 Name of the route where the app renders `<McpConfirmAction />` (from `wasp/client/mcp`), where users approve or deny a destructive tool call. Its page must have `authRequired: true`. Required when any tool is [McpTool.destructive](#destructive).
 
@@ -3195,17 +3201,23 @@ Name of the route where the app renders `<McpConfirmAction />` (from `wasp/clien
 
 > **consentRoute**: `string`
 
+**`Experimental`**
+
 Name of the route where the app renders `<McpConsentForm />` (from `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its page must have `authRequired: true`.
 
 ##### instructions
 
 > **instructions**: `string`
 
+**`Experimental`**
+
 Given to agents when they connect. Describe what the app is, how its tools fit together, and which tool to start with.
 
 ##### rateLimit?
 
 > `optional` **rateLimit?**: `false` | { `maxRequests?`: `number`; `windowSeconds?`: `number`; }
+
+**`Experimental`**
 
 Limits each connection's requests so one runaway agent can't overload the app. Each server instance counts in its own memory. Set to `false` to turn it off.
 
@@ -3218,6 +3230,8 @@ Limits each connection's requests so one runaway agent can't overload the app. E
 ##### whoamiTool?
 
 > `optional` **whoamiTool?**: `boolean`
+
+**`Experimental`**
 
 Adds the built-in `whoami` tool, which tells agents whose account they are acting for.
 
