@@ -18,6 +18,7 @@ import {
   hasScope,
   isDestructiveTool,
   runTool,
+  serializeToolOutput,
 } from "./tools";
 
 export type McpFetchHandler = ReturnType<typeof createMcpEndpoint>;
@@ -275,10 +276,7 @@ function formatToolSuccess(
   outputSchema: z.ZodType | undefined,
 ): CallToolResult {
   try {
-    const jsonValue = serializeAsJson(result);
-    const validatedValue = outputSchema
-      ? parseToolOutput(jsonValue, outputSchema)
-      : jsonValue;
+    const validatedValue = serializeToolOutput(result, outputSchema);
     const includeStructuredContent =
       Boolean(outputSchema) || isPlainObject(validatedValue);
     const response: CallToolResult = {
@@ -297,20 +295,6 @@ function formatToolSuccess(
       nextStep: "Do not call it again. Tell the user it ran.",
     });
   }
-}
-
-function parseToolOutput(value: unknown, outputSchema: z.ZodType): unknown {
-  const parsed = outputSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new Error(
-      `The tool's result doesn't match its output schema: ${parsed.error.message}`,
-    );
-  }
-  return parsed.data;
-}
-
-function serializeAsJson(result: unknown): unknown {
-  return result === undefined ? null : JSON.parse(JSON.stringify(result));
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
