@@ -58,12 +58,16 @@ waspProjectLockTest =
                 [ return addBlockingNpmPreinstallHook,
                   startWaspInstallInBackground,
                   return waitForLockToBeHeld,
+                  return $ "WASP_E2E_ORPHAN_PID=$(pgrep -P " ++ lockOwnerPid ++ ")",
                   return $ "kill -9 " ++ lockOwnerPid,
-                  return $ waitUntil $ "! kill -0 \"$WASP_E2E_LOCK_HOLDER_PID\"",
-                  -- The orphaned hook is still running, but the lock died with its holder.
+                  return $ waitUntil "! kill -0 \"$WASP_E2E_LOCK_HOLDER_PID\"",
+                  -- The lock died with its holder, even though the orphan is still running.
                   waspCliClean,
-                  -- Let the orphaned hook exit.
-                  return $ "touch " ++ releaseLockSignalFile
+                  return "kill -0 \"$WASP_E2E_ORPHAN_PID\"",
+                  -- We wait for the orphan to exit, so it doesn't outlive the test
+                  -- or write to the test directory while it's being deleted.
+                  return $ "touch " ++ releaseLockSignalFile,
+                  return $ waitUntil "! kill -0 \"$WASP_E2E_ORPHAN_PID\""
                 ]
             ]
         ),
