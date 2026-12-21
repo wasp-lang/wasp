@@ -1,14 +1,14 @@
 module Psl.Generator.WithCtxTest where
 
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import Test.Hspec
-import qualified Wasp.Psl.Ast.Argument as Psl.Argument
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import Wasp.Psl.Ast.Argument qualified as Psl.Argument
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Ast.WithCtx (commentedNode)
-import qualified Wasp.Psl.Generator.Schema as Psl.Generator
+import Wasp.Psl.Generator.Schema qualified as Psl.Generator
 import Wasp.Util (trim)
 
 spec_generatePslWithCtx :: Spec

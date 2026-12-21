@@ -16,7 +16,7 @@ module Wasp.AppSpec.App.Mcp
 where
 
 import Data.Aeson (FromJSON (..), ToJSON (..), withText)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)

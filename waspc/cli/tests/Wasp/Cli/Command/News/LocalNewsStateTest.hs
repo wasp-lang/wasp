@@ -1,6 +1,6 @@
 module Wasp.Cli.Command.News.LocalNewsStateTest where
 
-import qualified Data.Time as T
+import Data.Time qualified as T
 import Test.Hspec
 import Wasp.Cli.Command.News.Core (NewsEntry (..), NewsLevel (..))
 import Wasp.Cli.Command.News.LocalNewsState

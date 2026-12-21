@@ -6,22 +6,22 @@ module Wasp.Generator.ServerGenerator.McpG
 where
 
 import Data.Aeson (object, (.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Text as Aeson.Text
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Text qualified as Aeson.Text
 import Data.Maybe (fromMaybe)
 import StrongPath (Dir, Path, Posix, Rel, reldirP, relfile)
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Mcp as AS.Mcp
-import qualified Wasp.AppSpec.Expose.McpTool as AS.McpTool
-import qualified Wasp.AppSpec.Operation as AS.Operation
-import qualified Wasp.AppSpec.Route as AS.Route
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Mcp qualified as AS.Mcp
+import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToAliasedImportJson)
 import Wasp.JsImport
   ( JsImportName (JsImportField),

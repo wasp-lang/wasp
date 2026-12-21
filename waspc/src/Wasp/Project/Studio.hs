@@ -6,7 +6,7 @@ where
 import Control.Monad.Except (ExceptT (ExceptT), liftEither, runExceptT)
 import Control.Monad.IO.Class (liftIO)
 import Network.Socket (PortNumber)
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.NodePackageFFI (RunnablePackage (WaspStudioPackage), getPackageProcessOptions)
 import Wasp.Util (checkExitSuccess)
 

@@ -50,30 +50,30 @@ module Wasp.Util
 where
 
 import Control.Monad (unless, when)
-import qualified Crypto.Hash.SHA256 as SHA256
-import qualified Data.Aeson as Aeson
-import qualified Data.Aeson.Key as Key
-import qualified Data.Aeson.KeyMap as KM
-import qualified Data.ByteString as B
-import qualified Data.ByteString.Lazy as BSL
-import qualified Data.ByteString.UTF8 as BSU
+import Crypto.Hash.SHA256 qualified as SHA256
+import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Key
+import Data.Aeson.KeyMap qualified as KM
+import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BSL
+import Data.ByteString.UTF8 qualified as BSU
 import Data.Char (isSpace, isUpper, toLower, toUpper)
 import Data.List (intercalate, sort, transpose)
-import qualified Data.List.NonEmpty as NE
+import Data.List.NonEmpty qualified as NE
 import Data.List.Split (splitOn, wordsBy)
 import Data.Map (Map)
-import qualified Data.Map.Merge.Lazy as Map.Merge
+import Data.Map.Merge.Lazy qualified as Map.Merge
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TextEncoding
-import qualified Data.Text.Lazy as TL
-import qualified Data.Text.Lazy.Encoding as TLE
-import qualified Data.Time as T
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TextEncoding
+import Data.Text.Lazy qualified as TL
+import Data.Text.Lazy.Encoding qualified as TLE
+import Data.Time qualified as T
 import Numeric.Natural (Natural)
 import StrongPath (File, Path')
-import qualified StrongPath as SP
-import qualified System.Environment as ENV
+import StrongPath qualified as SP
+import System.Environment qualified as ENV
 import System.Exit (ExitCode (..))
 import Text.Printf (printf)
 

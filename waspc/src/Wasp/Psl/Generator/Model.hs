@@ -4,7 +4,7 @@ module Wasp.Psl.Generator.Model
   )
 where
 
-import qualified Wasp.Psl.Ast.Model as Psl.Model
+import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Generator.Attribute (generateAttribute)
 import Wasp.Psl.Generator.Common (PslSource)
 import Wasp.Psl.Generator.WithCtx (generateWithCtx)

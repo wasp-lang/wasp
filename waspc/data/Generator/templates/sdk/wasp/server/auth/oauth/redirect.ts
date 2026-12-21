@@ -1,7 +1,7 @@
 {{={= =}=}}
 import { HttpError } from '@wasp/lib-sdk-core'
 import { config } from '../../index.js'
-import { reportUnexpectedServerError } from "@wasp/lib-sdk-core/node";
+import { reportUnexpectedServerError } from "@wasp/lib-server";
 
 // PRIVATE API (server)
 export const loginPath = '{= serverOAuthLoginHandlerPath =}'
@@ -21,13 +21,16 @@ export function getRedirectUriForOneTimeCode(oneTimeCode: string): URL {
 
 // PRIVATE API (server)
 export function handleOAuthErrorAndGetRedirectUri(error: unknown): URL {
+  const isUnexpected = !(error instanceof HttpError) || error.status >= 500;
+  if (isUnexpected) {
+    void reportUnexpectedServerError(error, { source: "oauth" });
+  }
   if (error instanceof HttpError) {
     const errorMessage = typeof error.data?.message === "string"
       ? `${error.message}: ${error.data.message}`
       : error.message;
     return getRedirectUriForError(errorMessage)
   }
-  void reportUnexpectedServerError(error, { source: "oauth" });
   return getRedirectUriForError("An unknown error occurred while trying to log in with the OAuth provider.");
 }
 

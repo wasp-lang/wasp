@@ -13,15 +13,15 @@ module Wasp.Generator.DbGenerator.Auth
 where
 
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
-import qualified Wasp.AppSpec.Entity as AS.Entity
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.DbGenerator.Common (addFieldToEntity, parseEntity)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
-import qualified Wasp.Psl.Ast.Model as Psl.Model
-import qualified Wasp.Psl.Generator.Attribute as Psl.Generator.Attribute
-import qualified Wasp.Util as Util
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Generator.Attribute qualified as Psl.Generator.Attribute
+import Wasp.Util qualified as Util
 
 {--
 

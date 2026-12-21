@@ -1,4 +1,4 @@
-import { clsx, FormMessageError } from "@wasp/lib-sdk-core/browser";
+import { clsx, FormMessageError } from "@wasp/lib-client";
 import type { ConnectionSummary } from "../../connections";
 import type { ScopeOption } from "../../scopes";
 import type { McpHooks } from "../hooks";
