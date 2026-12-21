@@ -9,4 +9,4 @@ export {
   registerServerOnErrorFn,
   reportFatalServerError,
   reportUnexpectedServerError,
-} from "@wasp/lib-sdk-core/node";
+} from "@wasp/lib-server";
