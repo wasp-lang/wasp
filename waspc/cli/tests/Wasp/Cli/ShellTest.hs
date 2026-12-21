@@ -1,32 +1,34 @@
 module Wasp.Cli.ShellTest where
 
+import Control.Concurrent.Async (wait, withAsync)
 import Control.Exception (bracket)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hGetLine, hSetBuffering, hSetEncoding, utf8)
+import Control.Monad (replicateM)
+import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
-import Wasp.Cli.Shell.Internal (Shell (..), Stream (..), writeLine)
+import Wasp.Cli.Shell.Internal (InteractiveTerminal (..), PromptInputEnded (..), Shell (..), Stream (..), ask, displayLine, getInteractiveTerminal, writeLine)
 import Wasp.Util.IO.Process (OutputStream (..))
 
 spec_writeLine :: Spec
 spec_writeLine = do
   describe "writeLine" $ do
-    it "writes the text as a line" $ withShell $ \shell user -> do
+    it "writes the text as a line" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stdout "Hello"
       user.readWrittenLine Stdout `shouldReturn` Just "Hello"
 
-    it "flushes the line right away, regardless of the output's buffering setting" $ withShell $ \shell user -> do
+    it "flushes the line right away, regardless of the output's buffering setting" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stdout "First"
       user.readWrittenLine Stdout `shouldReturn` Just "First"
       writeLine shell Stdout "Second"
       user.readWrittenLine Stdout `shouldReturn` Just "Second"
 
-    it "writes only to the stream it was given" $ withShell $ \shell user -> do
+    it "writes only to the stream it was given" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stderr "Hello"
       user.readWrittenLine Stdout `shouldReturn` Nothing
       user.readWrittenLine Stderr `shouldReturn` Just "Hello"
 
-    it "writes a character that can't be encoded as a replacement character" $ withShell $ \shell user -> do
+    it "writes a character that can't be encoded as a replacement character" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
       user.readWrittenLine Stdout `shouldReturn` Just ("caf" ++ [replacementCharacter] ++ ".txt")
   where
@@ -39,16 +41,58 @@ spec_writeLine = do
     -- The character that stands for something that couldn't be shown (�).
     replacementCharacter = '\xFFFD'
 
--- | Whoever is at a test shell: they read its output.
+spec_getInteractiveTerminal :: Spec
+spec_getInteractiveTerminal = do
+  describe "getInteractiveTerminal" $ do
+    it "gives one when the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal shell Stdout `shouldBe` Just (InteractiveTerminal shell Stdout)
+
+    it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
+
+    it "gives none when Wasp couldn't tell whether the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withUncheckableInput shell) Stdout `shouldBe` Nothing
+
+spec_displayLine :: Spec
+spec_displayLine = do
+  describe "displayLine" $ do
+    it "shows the line" $ withInteractiveTerminal $ \terminal user -> do
+      displayLine terminal "Choose a starter template"
+      user.readWrittenLine Stdout `shouldReturn` Just "Choose a starter template"
+
+spec_ask :: Spec
+spec_ask = do
+  describe "ask" $ do
+    it "shows the text and gives back what the person typed" $ withInteractiveTerminal $ \terminal user -> do
+      let question = "Enter the project name: " :: String
+      withAsync (ask terminal question) $ \answer -> do
+        -- The person has to see the question before they can answer it.
+        user.readWrittenText Stdout (length question) `shouldReturn` Just question
+        user.typeLine "my-app"
+        wait answer `shouldReturn` "my-app"
+        -- Wasp must print nothing after the question, not even a line break.
+        -- A line break would move the person's answer to the next line.
+        user.readWrittenText Stdout 1 `shouldReturn` Nothing
+
+    it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
+      user.endInput
+      ask terminal "Enter the project name: " `shouldThrow` (\PromptInputEnded -> True)
+
+-- | Whoever is at a test shell: they type into its input and read its output.
 data ShellUser = ShellUser
-  { -- | Reads the next line that the shell wrote to the given output. Gives
+  { typeLine :: String -> IO (),
+    endInput :: IO (),
+    -- | Reads the next line that the shell wrote to the given output. Gives
     -- 'Nothing' if no line arrives within a second.
-    readWrittenLine :: OutputStream -> IO (Maybe String)
+    readWrittenLine :: OutputStream -> IO (Maybe String),
+    -- | Like 'readWrittenLine', for a text of the given length that doesn't
+    -- end its line (e.g. a question that waits for its answer).
+    readWrittenText :: OutputStream -> Int -> IO (Maybe String)
   }
 
 -- | Runs a test with a shell whose streams are pipes.
-withShell :: (Shell -> ShellUser -> IO a) -> IO a
-withShell test =
+withNonTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withNonTerminalShell test =
   withPipe $ \(input, typedInput) ->
     withPipe $ \(writtenOutput, output) ->
       withPipe $ \(writtenErrorOutput, errorOutput) -> do
@@ -62,6 +106,9 @@ withShell test =
         -- A pipe is block-buffered by default. We set it anyway so that the
         -- tests don't depend on a default.
         mapM_ (`hSetBuffering` BlockBuffering Nothing) [output, errorOutput]
+        let getWritten outputStream = case outputStream of
+              Stdout -> writtenOutput
+              Stderr -> writtenErrorOutput
         test
           Shell
             { input = Stream input (Just False),
@@ -69,16 +116,51 @@ withShell test =
               errorOutput = Stream errorOutput (Just False)
             }
           ShellUser
-            { readWrittenLine = \outputStream -> readLineOrGiveUp $ case outputStream of
-                Stdout -> writtenOutput
-                Stderr -> writtenErrorOutput
+            { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
+              endInput = hClose typedInput,
+              readWrittenLine = readLineOrGiveUp . getWritten,
+              readWrittenText = readTextOrGiveUp . getWritten
             }
+
+-- | Like 'withNonTerminalShell', with a shell that takes all its streams to be terminals.
+-- The streams are still pipes. The shell never checks them itself, it only
+-- reads their 'isATerminal'.
+withTerminalShell :: (Shell -> ShellUser -> IO a) -> IO a
+withTerminalShell test = withNonTerminalShell $ \shell -> test (withAllStreamsAsTerminals shell)
+  where
+    withAllStreamsAsTerminals shell =
+      shell
+        { input = asTerminal shell.input,
+          output = asTerminal shell.output,
+          errorOutput = asTerminal shell.errorOutput
+        }
+
+    asTerminal stream = stream {isATerminal = Just True}
+
+withNonTerminalInput :: Shell -> Shell
+withNonTerminalInput shell = shell {input = shell.input {isATerminal = Just False}}
+
+withUncheckableInput :: Shell -> Shell
+withUncheckableInput shell = shell {input = shell.input {isATerminal = Nothing}}
+
+withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
+withInteractiveTerminal test =
+  withTerminalShell $ \shell user ->
+    case getInteractiveTerminal shell Stdout of
+      Nothing -> expectationFailure "Expected to get an interactive terminal"
+      Just terminal -> test terminal user
 
 -- | Reading waits until a line arrives, so a line that never comes (e.g.
 -- because the shell didn't flush it) would make a test wait forever. This
 -- gives up after a second instead, so that the test can fail.
 readLineOrGiveUp :: Handle -> IO (Maybe String)
-readLineOrGiveUp handle = timeout oneSecondInMicroseconds $ hGetLine handle
+readLineOrGiveUp handle = giveUpAfterASecond $ hGetLine handle
+
+readTextOrGiveUp :: Handle -> Int -> IO (Maybe String)
+readTextOrGiveUp handle textLength = giveUpAfterASecond $ replicateM textLength (hGetChar handle)
+
+giveUpAfterASecond :: IO a -> IO (Maybe a)
+giveUpAfterASecond = timeout oneSecondInMicroseconds
   where
     oneSecondInMicroseconds = 1_000_000
 
