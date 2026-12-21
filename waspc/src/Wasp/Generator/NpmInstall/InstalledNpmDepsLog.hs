@@ -8,11 +8,12 @@ where
 import Data.Aeson qualified as Aeson
 import Data.Aeson.Encode.Pretty qualified as AesonPretty
 import Data.ByteString.Lazy qualified as B
-import StrongPath (Abs, Dir, File', Path', Rel, relfile, (</>))
+import StrongPath (Abs, Dir, File', Path', (</>))
 import StrongPath qualified as SP
 import System.Directory (doesFileExist)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.NpmInstall.Common (AllNpmDeps)
+import Wasp.Project.Common (installedNpmDepsLogFileInGeneratedAppDir)
 import Wasp.Util.IO (deleteFileIfExists)
 
 -- Load the log of the npm dependencies we installed, from disk.
@@ -38,6 +39,3 @@ forgetInstalledNpmDepsLog dstDir =
 
 getInstalledNpmDepsLogFilePath :: Path' Abs (Dir GeneratedAppDir) -> Path' Abs File'
 getInstalledNpmDepsLogFilePath dstDir = dstDir </> installedNpmDepsLogFileInGeneratedAppDir
-
-installedNpmDepsLogFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) File'
-installedNpmDepsLogFileInGeneratedAppDir = [relfile|installedNpmDepsLog.json|]

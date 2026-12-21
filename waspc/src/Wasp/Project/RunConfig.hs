@@ -10,13 +10,11 @@ import StrongPath (Abs, Dir, Path, Posix)
 import StrongPath qualified as SP
 import Wasp.Util.Network.URI (escapeUriPath)
 
--- | URLs used to reach each component and ports on which they listen.
--- These can differ when a component runs behind a proxy.
 data ProjectRunConfig = ProjectRunConfig
-  { clientUrl :: URI,
-    serverUrl :: URI,
-    clientPort :: PortNumber,
-    serverPort :: PortNumber,
+  { -- | The URL used to reach the app: its pages and its server. Its port can
+    -- be different from the one the app listens on, e.g. behind a proxy.
+    appUrl :: URI,
+    port :: PortNumber,
     -- | Connection URL of the database Wasp provides to the app. 'Nothing'
     -- when the app is expected to get its database from its own environment.
     databaseUrl :: Maybe String

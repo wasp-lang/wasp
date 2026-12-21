@@ -11,7 +11,7 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
-import Wasp.Generator.AuthProviders.OAuth (clientOAuthCallbackPath)
+import Wasp.Generator.AuthProviders.OAuth (clientOAuthCallbackPath, serverExchangeCodeForTokenUrl)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Auth.Common (getOnAuthSucceededRedirectToOrDefault)
@@ -85,7 +85,11 @@ genOAuthCallbackPage auth =
   return $
     C.mkTmplFdWithData
       [relfile|client/app/pages/OAuthCallback.tsx|]
-      (object ["onAuthSucceededRedirectTo" .= makeJsStringLiteral (getOnAuthSucceededRedirectToOrDefault auth)])
+      ( object
+          [ "onAuthSucceededRedirectTo" .= makeJsStringLiteral (getOnAuthSucceededRedirectToOrDefault auth),
+            "exchangeCodeForTokenUrl" .= serverExchangeCodeForTokenUrl
+          ]
+      )
 
 genLayout :: AppSpec -> Generator [FileDraft]
 genLayout spec =

@@ -1,81 +1,83 @@
 module Wasp.Cli.ProjectRunConfig
-  ( defaultDevClientPort,
-    defaultDevServerPort,
+  ( defaultDevPort,
     makeDefaultDevProjectRunConfig,
     makeDevProjectRunConfig,
     makeProjectRunConfig,
     showRunConfigUrls,
+    warnAboutRemovedServerOptions,
   )
 where
 
-import Data.Maybe (fromMaybe, maybeToList)
+import Control.Monad (unless)
+import Data.Maybe (catMaybes, fromMaybe, maybeToList)
 import Network.Socket (PortNumber)
 import Network.URI (URI)
 import Wasp.AppSpec (AppSpec)
+import Wasp.Cli.Command (Command)
+import Wasp.Cli.Command.Message (cliSendMessageC)
 import Wasp.Generator.WebAppGenerator.Common qualified as WebAppG
+import Wasp.Message qualified as Msg
 import Wasp.Project.Db.Dev (findDevDatabaseUrl)
 import Wasp.Project.RunConfig (ProjectRunConfig (..), makeLocalUrl)
 import Wasp.Util.Network.URI (showUri)
 
-defaultDevClientPort :: PortNumber
-defaultDevClientPort = 3000
-
-defaultDevServerPort :: PortNumber
-defaultDevServerPort = 3001
+defaultDevPort :: PortNumber
+defaultDevPort = 3000
 
 makeDefaultDevProjectRunConfig :: AppSpec -> IO ProjectRunConfig
 makeDefaultDevProjectRunConfig appSpec =
-  makeDevProjectRunConfig appSpec (defaultDevClientPort, defaultDevServerPort) (Nothing, Nothing)
+  makeDevProjectRunConfig appSpec defaultDevPort Nothing
 
 -- | Run config for the app in development, which connects it to the dev
 -- database Wasp manages, if there is one.
-makeDevProjectRunConfig :: AppSpec -> (PortNumber, PortNumber) -> (Maybe URI, Maybe URI) -> IO ProjectRunConfig
-makeDevProjectRunConfig appSpec ports customUrls =
-  makeProjectRunConfig appSpec ports customUrls <$> findDevDatabaseUrl appSpec
+makeDevProjectRunConfig :: AppSpec -> PortNumber -> Maybe URI -> IO ProjectRunConfig
+makeDevProjectRunConfig appSpec port customUrl =
+  makeProjectRunConfig appSpec port customUrl <$> findDevDatabaseUrl appSpec
 
--- | Builds the run config from the ports the client and server listen on,
--- optionally, custom URLs to use instead of @http://localhost:<port>@, and
--- optionally, the database Wasp provides to the app.
-makeProjectRunConfig :: AppSpec -> (PortNumber, PortNumber) -> (Maybe URI, Maybe URI) -> Maybe String -> ProjectRunConfig
-makeProjectRunConfig appSpec ports@(clientPort, serverPort) (customClientUrl, customServerUrl) databaseUrl =
+-- | Builds the run config from the port the app listens on, optionally, a
+-- custom URL to use instead of @http://localhost:<port>@, and optionally, the
+-- database Wasp provides to the app.
+makeProjectRunConfig :: AppSpec -> PortNumber -> Maybe URI -> Maybe String -> ProjectRunConfig
+makeProjectRunConfig appSpec port customUrl databaseUrl =
   ProjectRunConfig
-    { clientUrl = fromMaybe localClientUrl customClientUrl,
-      serverUrl = fromMaybe localServerUrl customServerUrl,
-      clientPort,
-      serverPort,
+    { appUrl = fromMaybe (makeLocalAppUrl appSpec port) customUrl,
+      port,
       databaseUrl
     }
-  where
-    (localClientUrl, localServerUrl) = makeLocalUrls appSpec ports
 
 showRunConfigUrls :: AppSpec -> ProjectRunConfig -> String
 showRunConfigUrls appSpec config =
   unlines $
-    [ showUrls "Client" config.clientUrl localClientUrl,
-      showUrls "Server" config.serverUrl localServerUrl
-    ]
-      ++ maybeToList (showDatabaseUrl <$> config.databaseUrl)
+    showUrl config.appUrl localUrl
+      : maybeToList (showDatabaseUrl <$> config.databaseUrl)
   where
-    (localClientUrl, localServerUrl) = makeLocalUrls appSpec (config.clientPort, config.serverPort)
+    localUrl = makeLocalAppUrl appSpec config.port
 
-    showUrls name url localUrl =
+    showUrl url localUrl' =
       concat
-        [ " ℹ ",
-          name,
-          ": ",
-          showUrl url,
-          if url /= localUrl then " (local: " ++ showUrl localUrl ++ ")" else ""
+        [ " ℹ App: ",
+          showUri url,
+          if url /= localUrl' then " (local: " ++ showUri localUrl' ++ ")" else ""
         ]
 
     showDatabaseUrl url = " ℹ Managed dev database: " ++ url
 
-    -- The server and client URLs have different expectations for trailing
-    -- slashes, so for display consistency we just ensure they both have it.
-    showUrl url = ensureTrailingSlash $ showUri url
-    ensureTrailingSlash url = if not (null url) && last url == '/' then url else url ++ "/"
+makeLocalAppUrl :: AppSpec -> PortNumber -> URI
+makeLocalAppUrl appSpec port = makeLocalUrl port (Just $ WebAppG.getBaseDir appSpec)
 
-makeLocalUrls :: AppSpec -> (PortNumber, PortNumber) -> (URI, URI)
-makeLocalUrls appSpec (clientPort, serverPort) =
-  ( makeLocalUrl clientPort (Just $ WebAppG.getBaseDir appSpec),
-    makeLocalUrl serverPort Nothing
-  )
+-- | The server used to run on its own port and URL. Now the app has one of
+-- each, so we still accept the old options, but tell the user we ignore them.
+warnAboutRemovedServerOptions :: (Maybe PortNumber, Maybe URI) -> Command ()
+warnAboutRemovedServerOptions (serverPort, serverUrl) =
+  unless (null usedOptions)
+    $ cliSendMessageC
+    $ Msg.Warning "Ignoring the server's options"
+    $ "The client and the server now run together, on the client's port and URL, so Wasp ignores "
+      ++ unwords usedOptions
+      ++ ". Use --client-port and --client-url instead."
+  where
+    usedOptions =
+      catMaybes
+        [ "--server-port" <$ serverPort,
+          "--server-url" <$ serverUrl
+        ]

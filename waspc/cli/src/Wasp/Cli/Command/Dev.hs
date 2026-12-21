@@ -5,6 +5,7 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
+import Control.Concurrent.STM (TVar, atomically, newTVarIO, readTVar, writeTVar)
 import Control.Monad (void, when)
 import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
@@ -28,13 +29,11 @@ import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
 import Wasp.Cli.ProjectLock qualified as ProjectLock
 import Wasp.Cli.ProjectLock.Data (WatcherStatus (..))
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, setWatcherStatus)
-import Wasp.Cli.ProjectPorts (findProjectPorts)
-import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls)
+import Wasp.Cli.ProjectPorts (findProjectPort)
+import Wasp.Cli.ProjectRunConfig (makeDevProjectRunConfig, showRunConfigUrls, warnAboutRemovedServerOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator qualified
 import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
-import Wasp.Generator.ServerGenerator.Start qualified as ServerGenerator.Start
-import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
@@ -68,11 +67,13 @@ dev = withArguments devArgsParser $ \args ->
 
     (compileWarnings, appSpec) <- compile
 
+    warnAboutRemovedServerOptions (args.serverPort, args.serverUrl)
+
     withDevDbIfNeeded appSpec args.devDbOptions $ do
-      ports <- findProjectPorts (args.clientPort, args.serverPort)
-      -- The ports and custom URLs stay the same for the whole session, while the
+      port <- findProjectPort args.clientPort
+      -- The port and custom URL stay the same for the whole session, while the
       -- rest of the run config follows the latest compile.
-      let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
+      let makeProjectRunConfig spec = makeDevProjectRunConfig spec port args.clientUrl
       projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
       assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
@@ -86,20 +87,20 @@ dev = withArguments devArgsParser $ \args ->
       when (isMcpEnabled appSpec)
         $ cliSendMessageC
         $ Msg.Info
-        $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp"
+        $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.appUrl) ++ "/mcp"
 
       watchOrStartResult <- liftIO $ do
         -- This MVar is used to exchange information between the two processes below running in
         -- parallel, specifically to allow us to pass the results of re-compilation triggered by 'watch'
-        -- into the 'onJobsQuietDown' handler used by 'startWebApp'.
+        -- into the 'onJobsQuietDown' handler used by 'Wasp.Generator.start'.
         -- This way we can show newest Wasp compile warnings and errors (produced by recompilation triggered by
         -- 'watch') once jobs from 'start' quiet down a bit.
         ongoingCompilationResultMVar <- newMVar (warnings, [])
-        serverInbox <- ServerGenerator.Start.newServerInbox
+        runConfigVar <- newTVarIO projectRunConfig
         let watchWaspProjectSource =
               watch waspProjectDir $
-                keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox
-        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
+                keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig runConfigVar
+        let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput waspProjectDir (readTVar runConfigVar) (onJobsQuietDown console ongoingCompilationResultMVar)
         -- In parallel:
         -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
         --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -139,51 +140,39 @@ keepAppInSyncWithProject ::
   ProjectLock ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
-  ServerGenerator.Start.ServerInbox ->
+  TVar ProjectRunConfig ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompilationResultMVar makeProjectRunConfig runConfigVar = \case
   WatchStarted ->
     setWatcherStatus projectLock UpToDate
-  FileChanged changeTime ->
-    ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted ->
     setWatcherStatus projectLock Compiling
-  ChangesSettled compileStartTime changedProjectFiles ->
+  ChangesSettled ->
     void . runExceptT
       $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
-      $ recompileAndNotifyServer compileStartTime changedProjectFiles
+      $ recompile
   where
-    recompileAndNotifyServer compileStartTime changedProjectFiles = do
+    -- Vite picks up the changes in the generated code by itself. Only a new
+    -- run config needs the app to restart.
+    recompile = do
       compileResult <- liftIO $ compileIO console waspProjectDir outDir
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome warnings watcherStatus compileOutcome = liftIO $ do
+          reportRecompileOutcome warnings watcherStatus = liftIO $ do
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
-            ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
           let warnings = compileWarnings ++ dbWarnings
-              compileChanges =
-                ServerGenerator.Start.CompileChanges
-                  { compileStartTime,
-                    changedProjectFiles,
-                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
-                  }
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
-          notifyRecompileOutcome
-            warnings
-            UpToDate
-            (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
+          reportRecompileOutcome warnings UpToDate
+          liftIO $ atomically $ writeTVar runConfigVar projectRunConfig
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
-          notifyRecompileOutcome
-            compileWarnings
-            CompilationFailed
-            ServerGenerator.Start.FailedCompile
+          reportRecompileOutcome compileWarnings CompilationFailed
           -- Ends the task without its success text.
           throwError ()
 
@@ -199,26 +188,22 @@ updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, error
     >> tryPutMVar ongoingCompilationResultMVar (warnings, errors)
     >> return ()
 
--- | The web app and server have their own logic for reading environment
--- variables autonomously, so we don't need to merge the different sources of
--- environment variables ourselves
--- (https://github.com/wasp-lang/wasp/issues/4739). However, we should still
--- check that they do not conflict with the environment variables that Wasp
--- itself uses to tell these apps where to run.
+-- | The app has its own logic for reading environment variables autonomously,
+-- so we don't need to merge the different sources of environment variables
+-- ourselves (https://github.com/wasp-lang/wasp/issues/4739). However, we should
+-- still check that they do not conflict with the environment variables that
+-- Wasp itself uses to tell the app where to run.
 assertImplicitEnvVarsDontOverrideWaspEnvVars :: Path' Abs (Dir WaspProjectDir) -> ProjectRunConfig -> Command ()
 assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig = do
-  implicitClientEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvClient
   implicitServerEnvVars <- liftIO $ readImplicitEnvVars Env.dotEnvServer
 
   -- We only use this to check for env vars being overridden. We throw away the
-  -- merged env vars, because the generated apps will read the .env files and
-  -- inherited environment themselves.
-  _ <- implicitClientEnvVars `addEnvVarsUniqueC` waspClientEnvVars
+  -- merged env vars, because the app will read the .env files and inherited
+  -- environment itself.
   _ <- implicitServerEnvVars `addEnvVarsUniqueC` waspServerEnvVars
 
   return ()
   where
-    waspClientEnvVars = WebAppGenerator.makeEnvVars projectRunConfig
     waspServerEnvVars = ServerGenerator.makeEnvVars projectRunConfig
 
     readImplicitEnvVars dotEnvFile =

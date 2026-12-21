@@ -8,15 +8,15 @@ import Data.Maybe (fromMaybe)
 import Network.Socket (PortNumber)
 import Network.URI (URI)
 import Options.Applicative qualified as Opt
-import Wasp.Cli.ProjectRunConfig (defaultDevClientPort, defaultDevServerPort)
+import Wasp.Cli.Command.Dev.ArgumentsParser (clientUrlParser, ignoredServerPortParser, ignoredServerUrlParser)
+import Wasp.Cli.ProjectRunConfig (defaultDevPort)
 import Wasp.Cli.Util.EnvVarArgument (EnvVarArgument, envVarArgumentFileParser, envVarArgumentLiteralParser)
-import Wasp.Cli.Util.HttpUrlArgument (httpUrlParser)
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
 
 data BuildStartArgs = BuildStartArgs
   { clientPort :: PortNumber,
-    serverPort :: PortNumber,
+    serverPort :: Maybe PortNumber,
     clientUrl :: Maybe URI,
     serverUrl :: Maybe URI,
     clientEnvVars :: [EnvVarArgument],
@@ -27,23 +27,17 @@ buildStartArgsParser :: ArgsParser BuildStartArgs
 buildStartArgsParser =
   ArgsParser "wasp build start" $
     BuildStartArgs
-      <$> portParserForComponent "client" defaultDevClientPort
-      <*> portParserForComponent "server" defaultDevServerPort
-      <*> urlParserForComponent "client"
-      <*> urlParserForComponent "server"
+      <$> clientPortParser
+      <*> Opt.optional ignoredServerPortParser
+      <*> Opt.optional clientUrlParser
+      <*> Opt.optional ignoredServerUrlParser
       <*> environmentVariableParsersForComponent 'c' "client"
       <*> environmentVariableParsersForComponent 's' "server"
   where
-    portParserForComponent name defaultPort =
-      fromMaybe defaultPort
+    clientPortParser =
+      fromMaybe defaultDevPort
         <$> Opt.optional
-          ( portParser
-              (name ++ "-port")
-              ("Port to run the " ++ name ++ " on (default: " ++ show defaultPort ++ ")")
-          )
-
-    urlParserForComponent name =
-      Opt.optional $ httpUrlParser (name ++ "-url") ("URL at which the " ++ name ++ " is reachable")
+          (portParser "client-port" ("Port to run the app on (default: " ++ show defaultDevPort ++ ")"))
 
     environmentVariableParsersForComponent shortOptionName name =
       liftA2

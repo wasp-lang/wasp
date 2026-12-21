@@ -129,14 +129,10 @@ reset envVars generatedAppDir resetArgs =
 -- | Bundles the server's db seed script and runs the seed with the given name.
 seed :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> String -> J.Job ExitCode
 seed envVars generatedAppDir seedName =
-  runInServerDir ServerNodeCommands.typeCheckServer
-    `J.andThen` runInServerDir ServerNodeCommands.bundleDbSeed
+  J.fromProc (NodeCommand.proc serverDir ServerNodeCommands.typeCheckServer)
+    `J.andThen` J.fromProc (NodeCommand.proc waspProjectDir ServerNodeCommands.bundleDbSeed)
     `J.andThen` runSeed
   where
-    runInServerDir nodeCommand =
-      J.fromProc
-        . J.addEnvVarsOverride seedEnvVars
-        $ NodeCommand.proc serverDir nodeCommand
     runSeed =
       J.fromProc
         . J.addEnvVarsOverride seedEnvVars

@@ -24,7 +24,6 @@ import Wasp.CompileOptions (CompileOptions (reporter, setupGoals, writeJobOutput
 import Wasp.Generator qualified as Generator
 import Wasp.Generator.DbGenerator qualified as DbGenerator
 import Wasp.Generator.DockerGenerator qualified as DockerGenerator
-import Wasp.Generator.WriteFileDrafts (ChangedGeneratedAppPath)
 import Wasp.Project.Analyze (analyzeWaspProject)
 import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir)
 import Wasp.Project.Db.Dev (devDatabaseEnvVars, findDevDatabaseUrl)
@@ -33,8 +32,7 @@ import Wasp.Util.IO.Process (WriteOutput)
 
 data CompileResult = CompileResult
   { compileWarnings :: [CompileWarning],
-    compileOutcome :: Either [CompileError] AS.AppSpec,
-    compileChangedGeneratedAppPaths :: [ChangedGeneratedAppPath]
+    compileOutcome :: Either [CompileError] AS.AppSpec
   }
 
 compileResultWarningsAndErrors :: CompileResult -> ([CompileWarning], [CompileError])
@@ -52,8 +50,7 @@ compile waspDir outDir options = do
         return
           CompileResult
             { compileWarnings = analyzerWarnings,
-              compileOutcome = Left analyzerErrors,
-              compileChangedGeneratedAppPaths = []
+              compileOutcome = Left analyzerErrors
             }
       (Right appSpec, analyzerWarnings) -> do
         generateResult <- generateCode appSpec outDir options
@@ -70,13 +67,12 @@ generateCode ::
   CompileOptions ->
   IO CompileResult
 generateCode appSpec outDir options = do
-  (generatorWarnings, generatorErrors, changedGeneratedAppPaths) <-
+  (generatorWarnings, generatorErrors) <-
     Generator.writeWebAppCode appSpec outDir options.reporter options.writeJobOutput options.setupGoals
   return
     CompileResult
       { compileWarnings = show <$> generatorWarnings,
-        compileOutcome = if null generatorErrors then Right appSpec else Left $ show <$> generatorErrors,
-        compileChangedGeneratedAppPaths = changedGeneratedAppPaths
+        compileOutcome = if null generatorErrors then Right appSpec else Left $ show <$> generatorErrors
       }
 
 -- | Warns if the dev database needs a migration.

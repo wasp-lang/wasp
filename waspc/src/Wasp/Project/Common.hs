@@ -16,8 +16,10 @@ module Wasp.Project.Common
     waspProjectDirFromGeneratedAppDir,
     dotWaspRootFileInWaspProjectDir,
     dotWaspInfoFileInGeneratedAppDir,
+    installedNpmDepsLogFileInGeneratedAppDir,
     userPackageJsonInWaspProjectDir,
     packageLockJsonInWaspProjectDir,
+    publicDirInWaspProjectDir,
     nodeModulesDirInWaspProjectDir,
     srcDirInWaspProjectDir,
     prismaSchemaFileInWaspProjectDir,
@@ -77,6 +79,8 @@ data WaspTsConfigFile
 
 instance TsConfigFile WaspTsConfigFile
 
+data PublicDir
+
 data RootTsConfigFile
 
 instance TsConfigFile RootTsConfigFile
@@ -90,6 +94,10 @@ data TsConfigPaths = TsConfigPaths
 -- TODO: Should this be renamed to include word "root"?
 dotWaspDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir DotWaspDir)
 dotWaspDirInWaspProjectDir = [reldir|.wasp|]
+
+-- | Vite serves the files in it as they are.
+publicDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir PublicDir)
+publicDirInWaspProjectDir = [reldir|public|]
 
 nodeModulesDirInWaspProjectDir :: Path' (Rel WaspProjectDir) (Dir NodeModulesDir)
 nodeModulesDirInWaspProjectDir = [reldir|node_modules|]
@@ -114,6 +122,10 @@ dotWaspRootFileInWaspProjectDir = [relfile|.wasproot|]
 
 dotWaspInfoFileInGeneratedAppDir :: Path' (Rel G.Common.GeneratedAppDir) File'
 dotWaspInfoFileInGeneratedAppDir = [relfile|.waspinfo|]
+
+-- | Changes after every successful install of npm packages.
+installedNpmDepsLogFileInGeneratedAppDir :: Path' (Rel G.Common.GeneratedAppDir) File'
+installedNpmDepsLogFileInGeneratedAppDir = [relfile|installedNpmDepsLog.json|]
 
 userPackageJsonInWaspProjectDir :: Path' (Rel WaspProjectDir) (File UserPackageJsonFile)
 userPackageJsonInWaspProjectDir = [relfile|package.json|]

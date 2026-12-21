@@ -5,37 +5,57 @@ where
 
 import Control.Concurrent (MVar, newEmptyMVar, takeMVar, threadDelay, tryPutMVar)
 import Control.Concurrent.Async qualified as Async
+import Control.Concurrent.STM (STM, atomically, check)
 import Control.Monad (forever, void)
 import Control.Monad.IO.Class (liftIO)
 import Data.Void (Void, absurd)
 import StrongPath (Abs, Dir, Path')
-import Wasp.Generator.Common (GeneratedAppDir)
-import Wasp.Generator.ServerGenerator.Start (ServerInbox, startServer)
-import Wasp.Generator.WebAppGenerator.Start (startWebApp)
+import System.Exit (ExitCode)
+import Wasp.Generator.NodeCommand qualified as NodeCommand
+import Wasp.Generator.ServerGenerator.RunConfig (makeEnvVars)
+import Wasp.Generator.WebAppGenerator.NodeCommands qualified as WebAppNodeCommands
 import Wasp.Job qualified as J
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util (secondsToMicroSeconds)
-import Wasp.Util.IO.Process (WriteOutput)
+import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 
--- | This is a blocking action, that will start the processes that run web app and server.
---   It will run until the web app exits. The server is kept up to date with the events sent to the given inbox.
+-- | This is a blocking action, that will start the process that runs the app
+--   (Vite's dev server, with the server inside it), and will run until it exits.
+--   Vite reloads the changed code by itself. The app gets its URL, port and
+--   database from @readRunConfig@, so the process restarts whenever that changes.
 --   It also receives 'onJobsQuietDown' IO action, which it executes every time all the processes
 --   go quiet (don't produce any stdout/err) for some time (5s), after they have previously
 --   produced some output.
-start :: WriteOutput -> ProjectRunConfig -> Path' Abs (Dir WaspProjectDir) -> Path' Abs (Dir GeneratedAppDir) -> ServerInbox -> IO () -> IO (Either String ())
-start writeOutput projectRunConfig waspProjectDir outDir serverInbox onJobsQuietDown = do
-  -- `Left` (the server) is `Void`, because it always gets restarted and never
-  -- exits. Only web app can exit normally.
-  webAppExitCode <-
-    fmap (either absurd id)
-      $ J.run writeOutput
-      $ withJobsQuietDownListener onJobsQuietDown
-      $ J.race
-        (J.prefixWith J.Server $ startServer projectRunConfig outDir serverInbox)
-        (J.prefixWith J.WebApp $ startWebApp projectRunConfig waspProjectDir)
+start :: WriteOutput -> Path' Abs (Dir WaspProjectDir) -> STM ProjectRunConfig -> IO () -> IO (Either String ())
+start writeOutput waspProjectDir readRunConfig onJobsQuietDown = do
+  exitCode <-
+    J.run writeOutput $
+      withJobsQuietDownListener onJobsQuietDown $
+        J.prefixWith J.App runUntilExit
 
-  return $ Left $ "Web app failed with exit code " ++ show webAppExitCode ++ "."
+  return $ Left $ "The app failed with exit code " ++ show exitCode ++ "."
+  where
+    runUntilExit :: J.Job ExitCode
+    runUntilExit = do
+      runConfig <- liftIO $ atomically readRunConfig
+      J.race (runDevServer runConfig) (liftIO $ waitForRunConfigChange runConfig) >>= \case
+        Left exitCode -> return exitCode
+        Right () -> do
+          J.emitOutput Stdout "Restarting the app with its new settings...\n"
+          runUntilExit
+
+    waitForRunConfigChange :: ProjectRunConfig -> IO ()
+    waitForRunConfigChange runConfig =
+      atomically $ readRunConfig >>= check . (/= runConfig)
+
+    runDevServer :: ProjectRunConfig -> J.Job ExitCode
+    runDevServer runConfig =
+      J.fromProc
+        . J.addEnvVarsOverride (("NODE_ENV", "development") : makeEnvVars runConfig)
+        -- Vite only enables its keyboard shortcuts when its stdin is a TTY.
+        . J.markInteractive
+        $ NodeCommand.proc waspProjectDir WebAppNodeCommands.runDevServer
 
 -- | Calls 'onJobsQuietDown' every time the job goes quiet: it emits some
 -- output, and then nothing for 5 seconds. Stops listening once the job

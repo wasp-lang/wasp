@@ -9,13 +9,13 @@ import Wasp.Project.Db.Dev (devDatabaseEnvVars)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.Network.URI (showUri)
 
--- | The env vars that tell the server where to run, how to reach the other
--- components, and which database to use. The server also reads its own dotenv
--- files and the inherited environment: https://github.com/wasp-lang/wasp/issues/4739.
+-- | The env vars that tell the app where to run, how it's reached, and which
+-- database to use. The app also reads its own dotenv files and the inherited
+-- environment: https://github.com/wasp-lang/wasp/issues/4739.
 makeEnvVars :: ProjectRunConfig -> [EnvVar]
 makeEnvVars config =
-  [ (Common.clientUrlEnvVarName, showUri config.clientUrl),
-    (Common.serverUrlEnvVarName, showUri config.serverUrl),
-    (Common.serverPortEnvVarName, show config.serverPort)
+  [ (Common.clientUrlEnvVarName, showUri config.appUrl),
+    (Common.serverUrlEnvVarName, showUri config.appUrl),
+    (Common.serverPortEnvVarName, show config.port)
   ]
     ++ devDatabaseEnvVars config.databaseUrl

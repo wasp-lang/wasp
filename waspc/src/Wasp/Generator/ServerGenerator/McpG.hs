@@ -1,6 +1,5 @@
 module Wasp.Generator.ServerGenerator.McpG
   ( genMcp,
-    mcpAppRouteInRootRouter,
     mcpSecretEnvVarName,
   )
 where
@@ -30,9 +29,6 @@ import Wasp.JsImport
     makeValueJsImport,
   )
 import Wasp.Util.Js (makeJsStringLiteral)
-
-mcpAppRouteInRootRouter :: String
-mcpAppRouteInRootRouter = "mcp-app"
 
 mcpSecretEnvVarName :: String
 mcpSecretEnvVarName = "MCP_SECRET"

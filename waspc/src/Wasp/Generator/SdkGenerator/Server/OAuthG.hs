@@ -13,6 +13,7 @@ import Wasp.AppSpec.App.Auth qualified as AS.App.Auth
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid qualified as AS.Valid
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.AuthProviders (discordAuthProvider, getEnabledAuthProvidersJson, gitHubAuthProvider, googleAuthProvider, keycloakAuthProvider, microsoftAuthProvider, slackAuthProvider)
 import Wasp.Generator.AuthProviders.Common (fromProviderId)
 import Wasp.Generator.AuthProviders.OAuth
@@ -69,7 +70,8 @@ genRedirectHelper =
   where
     tmplData =
       object
-        [ "serverOAuthCallbackHandlerPath" .= serverOAuthCallbackHandlerPath,
+        [ "authPath" .= WaspRoutes.authPath,
+          "serverOAuthCallbackHandlerPath" .= serverOAuthCallbackHandlerPath,
           "clientOAuthCallbackPath" .= clientOAuthCallbackPath,
           "serverOAuthLoginHandlerPath" .= serverOAuthLoginHandlerPath,
           "serverExchangeCodeForTokenHandlerPath" .= serverExchangeCodeForTokenHandlerPath

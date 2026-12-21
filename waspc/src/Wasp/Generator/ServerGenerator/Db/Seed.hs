@@ -8,6 +8,7 @@ where
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
 import StrongPath (Dir, File, Path, Path', Posix, Rel, reldirP, relfile, (</>))
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Db qualified as AS.Db
@@ -16,8 +17,10 @@ import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
+import Wasp.Generator.SdkGenerator.Common qualified as SdkC
 import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
+import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 
 genDbSeed :: AppSpec -> Generator [FileDraft]
 genDbSeed spec =
@@ -25,7 +28,15 @@ genDbSeed spec =
     Nothing -> []
     Just tmplData ->
       [ C.mkTmplFdWithData (C.srcDirInServerTemplatesDir </> dbSeedScriptInServerTmplSrcDir) (Just tmplData),
-        C.mkTmplFd [relfile|rollup.dbSeed.config.js|]
+        C.mkTmplFd [relfile|src/dbSeedEntry.ts|],
+        C.mkTmplFdWithData
+          [relfile|dbSeed.vite.config.ts|]
+          ( Just $
+              object
+                [ "serverRootDir" .= SP.fromRelDir (generatedAppDirInWaspProjectDir </> C.serverRootDirInGeneratedAppDir),
+                  "vitePluginConfigPath" .= SP.fromRelFile (generatedAppDirInWaspProjectDir </> SdkC.vitePluginConfigFileInGeneratedAppDir)
+                ]
+          )
       ]
   where
     maybeOnErrorJsFunction = AS.Server.onError =<< (getApp spec).server

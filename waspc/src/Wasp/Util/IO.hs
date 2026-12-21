@@ -4,6 +4,7 @@ module Wasp.Util.IO
     deleteDirectoryIfExists,
     deleteFileIfExists,
     doesFileExist,
+    createDirectoryIfMissing,
     doesDirectoryExist,
     readFile,
     readFileStrict,
@@ -111,6 +112,9 @@ deleteFileIfExists filePath = whenM (doesFileExist filePath) $ removeFile filePa
 
 doesFileExist :: Path' Abs (File f) -> IO Bool
 doesFileExist = SD.doesFileExist . SP.fromAbsFile
+
+createDirectoryIfMissing :: Path' Abs (Dir d) -> IO ()
+createDirectoryIfMissing = SD.createDirectoryIfMissing True . SP.fromAbsDir
 
 doesDirectoryExist :: Path' Abs (Dir f) -> IO Bool
 doesDirectoryExist = SD.doesDirectoryExist . SP.fromAbsDir

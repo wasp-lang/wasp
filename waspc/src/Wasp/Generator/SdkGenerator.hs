@@ -70,10 +70,10 @@ import Wasp.Generator.SdkGenerator.WebSocketGenerator (depsRequiredByWebSockets,
 import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
 import Wasp.Generator.ServerGenerator.AuthG qualified as ServerAuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
+import Wasp.Generator.ServerGenerator.NitroG (nitroNpmDep)
 import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
-import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Job qualified as Job
 import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Db qualified as Db
@@ -109,7 +109,7 @@ genSdk spec =
       C.genFileCopy [relfile|client/index.ts|],
       C.genFileCopy [relfile|client/test/index.ts|],
       C.genFileCopy [relfile|test/index.ts|],
-      genClientConfigFile,
+      C.genFileCopy [relfile|client/config.ts|],
       genServerConfigFile spec,
       genTsConfigJson,
       genServerUtils spec,
@@ -201,6 +201,7 @@ npmDepsForSdk spec =
             ("superjson", show superjsonVersionRange),
             ("@vitejs/plugin-react", "^6.0.3")
           ]
+          ++ [nitroNpmDep]
           ++ depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
           ++ depsRequiredByEmail spec
@@ -234,19 +235,9 @@ waspLibsUsedBySdk spec =
     WaspLibs.clientLib,
     WaspLibs.sdkCoreLib,
     WaspLibs.serverLib,
-    WaspLibs.testUtilsLib,
-    WaspLibs.viteSsrLib
+    WaspLibs.testUtilsLib
   ]
     ++ [WaspLibs.mcpLib | AS.Valid.isMcpEnabled spec]
-
-genClientConfigFile :: Generator FileDraft
-genClientConfigFile =
-  return $ C.mkTmplFdWithData [relfile|client/config.ts|] tmplData
-  where
-    tmplData =
-      object
-        [ "serverUrlEnvVarName" .= WebApp.serverUrlEnvVarName
-        ]
 
 genCoreSerializationDir :: AppSpec -> Generator [FileDraft]
 genCoreSerializationDir spec =

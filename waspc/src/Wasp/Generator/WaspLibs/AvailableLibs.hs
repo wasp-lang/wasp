@@ -5,7 +5,6 @@ module Wasp.Generator.WaspLibs.AvailableLibs
     sdkCoreLib,
     serverLib,
     testUtilsLib,
-    viteSsrLib,
   )
 where
 
@@ -29,6 +28,3 @@ serverLib = makeWaspLib "@wasp/lib-server" [reldir|server|]
 
 testUtilsLib :: WaspLib
 testUtilsLib = makeWaspLib "@wasp/lib-test-utils" [reldir|test-utils|]
-
-viteSsrLib :: WaspLib
-viteSsrLib = makeWaspLib "@wasp/lib-vite-ssr" [reldir|vite-ssr|]

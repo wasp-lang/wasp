@@ -1,10 +1,11 @@
 module Wasp.Generator.WebAppGenerator.Common
   ( getBaseDir,
-    serverUrlEnvVarName,
+    getBasePath,
     clientPortEnvVarName,
   )
 where
 
+import Data.List (dropWhileEnd)
 import Data.Maybe (fromMaybe)
 import StrongPath (Abs, Dir, Path, Posix, absdirP)
 import StrongPath qualified as SP
@@ -18,8 +19,10 @@ getBaseDir spec = fromMaybe [absdirP|/|] maybeBaseDir
   where
     maybeBaseDir = SP.parseAbsDirP =<< (AS.App.Client.baseDir =<< (getApp spec).client)
 
-serverUrlEnvVarName :: String
-serverUrlEnvVarName = "REACT_APP_API_URL"
+-- | The base dir without the trailing slash, so it can go before a path. It's
+-- empty when the app is served from the root.
+getBasePath :: AppSpec -> String
+getBasePath = dropWhileEnd (== '/') . SP.fromAbsDirP . getBaseDir
 
 clientPortEnvVarName :: String
 clientPortEnvVarName =

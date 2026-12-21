@@ -19,11 +19,12 @@ module Wasp.Generator.ServerGenerator.Common
     serverUrlEnvVarName,
     serverPortEnvVarName,
     libsRootDirFromServerDir,
+    devDotEnvInServerRootDir,
   )
 where
 
 import Data.Aeson qualified as Aeson
-import StrongPath (Dir, File', Path', Rel, reldir, (</>))
+import StrongPath (Dir, File', Path', Rel, reldir, relfile, (</>))
 import StrongPath qualified as SP
 import System.FilePath (splitExtension)
 import Wasp.Generator.Common
@@ -126,3 +127,10 @@ serverPortEnvVarName =
 
 libsRootDirFromServerDir :: Path' (Rel ServerRootDir) (Dir WaspLibsC.LibsRootDir)
 libsRootDirFromServerDir = invertRelDir serverRootDirInGeneratedAppDir </> WaspLibsC.libsRootDirInGeneratedAppDir
+
+-- | The env vars for development. The server and the db seeds load them.
+--
+-- It can't be named @.env@, because then Nitro would load it too, into the
+-- process that also builds the client.
+devDotEnvInServerRootDir :: Path' (Rel ServerRootDir) File'
+devDotEnvInServerRootDir = [relfile|dev.env|]

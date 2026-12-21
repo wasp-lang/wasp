@@ -13,6 +13,7 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.WebSocket qualified as AS.App.WS
 import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
 import Wasp.Generator.Common (makeJsonWithEntityData)
 import Wasp.Generator.FileDraft (FileDraft)
@@ -47,7 +48,11 @@ genClientWebSocketProvider :: AppSpec -> Generator FileDraft
 genClientWebSocketProvider spec =
   return $ mkTmplFdWithData [relfile|client/webSocket/WebSocketProvider.tsx|] tmplData
   where
-    tmplData = object ["autoConnect" .= map toLower (show shouldAutoConnect)]
+    tmplData =
+      object
+        [ "autoConnect" .= map toLower (show shouldAutoConnect),
+          "webSocketPath" .= WaspRoutes.webSocketPath
+        ]
     shouldAutoConnect = (AS.App.WS.autoConnect <$> maybeWebSocket) /= Just (Just False)
     maybeWebSocket = (getApp spec).webSocket
 

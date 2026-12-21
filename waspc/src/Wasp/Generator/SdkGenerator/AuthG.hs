@@ -5,12 +5,13 @@ where
 
 import Data.Aeson (object, (.=))
 import Data.Maybe (isJust)
-import StrongPath (Dir', File', Path', Rel, Rel', reldir, relfile, (</>))
+import StrongPath (Dir', Path', Rel, reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.AuthProviders qualified as AuthProviders
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
@@ -22,7 +23,6 @@ import Wasp.Generator.SdkGenerator.Auth.OAuthAuthG (genOAuthAuth)
 import Wasp.Generator.SdkGenerator.Auth.UsernameAndPasswordAuthG (genUsernameAndPasswordAuth)
 import Wasp.Generator.SdkGenerator.Common
   ( SdkTemplatesDir,
-    genFileCopy,
     mkTmplFdWithData,
   )
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
@@ -43,7 +43,7 @@ genAuth spec =
         ]
         -- client stuff
         <++> sequence
-          [ genFileCopyInAuth [relfile|logout.ts|],
+          [ genLogout,
             genUseAuth auth
           ]
         <++> genAuthForms auth maybeEmailSender
@@ -71,8 +71,19 @@ genUseAuth auth =
       (authDirInSdkTemplatesDir </> [relfile|useAuth.ts|])
       tmplData
   where
-    tmplData = object ["entitiesGetMeDependsOn" .= makeJsArrayFromHaskellList [userEntityName]]
+    tmplData =
+      object
+        [ "getMePath" .= (WaspRoutes.authPath ++ "/me"),
+          "entitiesGetMeDependsOn" .= makeJsArrayFromHaskellList [userEntityName]
+        ]
     userEntityName = AS.refName auth.userEntity
+
+genLogout :: Generator FileDraft
+genLogout =
+  return $
+    mkTmplFdWithData
+      (authDirInSdkTemplatesDir </> [relfile|logout.ts|])
+      (object ["logoutPath" .= (WaspRoutes.authPath ++ "/logout")])
 
 genUserTs :: AS.Auth.Auth -> Generator FileDraft
 genUserTs auth =
@@ -143,7 +154,3 @@ genProvidersTypes auth =
 
 authDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 authDirInSdkTemplatesDir = [reldir|auth|]
-
-genFileCopyInAuth :: Path' Rel' File' -> Generator FileDraft
-genFileCopyInAuth =
-  genFileCopy . (authDirInSdkTemplatesDir </>)

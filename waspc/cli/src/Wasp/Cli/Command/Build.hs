@@ -4,13 +4,15 @@ module Wasp.Cli.Command.Build
 where
 
 import Control.Lens (at, (%~), (&), (.~))
-import Control.Monad (unless, when)
+import Control.Monad (forM_, unless, when)
 import Control.Monad.Except (ExceptT (ExceptT), runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import Data.Aeson (Value)
 import Data.Aeson.Key qualified as Key
 import Data.Aeson.Lens (key, _Object)
-import StrongPath (Abs, Dir, Path', castRel, fromRelDir, (</>))
+import Data.List (isSuffixOf)
+import StrongPath (Abs, Dir, File, Path', Rel, castRel, fromRelDir, fromRelFile, (</>))
+import System.FilePath (takeBaseName, takeExtension)
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, require)
 import Wasp.Cli.Command.Compile (compileIOWithOptions, reportErrorsThenWarnings)
 import Wasp.Cli.Command.Message (runTaskC)
@@ -31,12 +33,13 @@ import Wasp.Project.Common
     WaspProjectDir,
     generatedAppDirInWaspProjectDir,
     packageLockJsonInWaspProjectDir,
+    publicDirInWaspProjectDir,
     srcDirInWaspProjectDir,
     srcTsConfig,
     tsConfigPaths,
     userPackageJsonInWaspProjectDir,
   )
-import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
+import Wasp.Util.IO (copyDirectory, copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
 
 -- | Builds Wasp project that the current working directory is part of.
@@ -95,6 +98,21 @@ build = ProjectLock.acquireExclusive $ do
           (waspProjectDir </> srcDirInWaspProjectDir)
           (buildDir </> castRel srcDirInWaspProjectDir)
 
+      -- Docker can't copy a directory that doesn't exist, so we always create it.
+      let publicDirInBuildDir = buildDir </> castRel publicDirInWaspProjectDir
+      liftIO $ createDirectoryIfMissing publicDirInBuildDir
+      doesPublicDirExist <- liftIO $ doesDirectoryExist (waspProjectDir </> publicDirInWaspProjectDir)
+      when doesPublicDirExist $
+        liftIO $
+          copyDirectory (waspProjectDir </> publicDirInWaspProjectDir) publicDirInBuildDir
+
+      -- The build runs Vite, which needs its config, and the configs of the
+      -- tools it runs (e.g. PostCSS). We don't copy other files because they
+      -- could have secrets.
+      configFiles <- liftIO $ filter isJsConfigFile . fst <$> listDirectory waspProjectDir
+      forM_ configFiles $ \configFile ->
+        liftIO $ copyFile (waspProjectDir </> configFile) (buildDir </> castRel configFile)
+
       let packageJsonInBuildDir = buildDir </> castRel userPackageJsonInWaspProjectDir
       let packageLockJsonInBuildDir = buildDir </> castRel packageLockJsonInWaspProjectDir
       let tsconfigJsonInBuildDir = buildDir </> castRel srcTsConfigPath
@@ -132,6 +150,12 @@ build = ProjectLock.acquireExclusive $ do
       --   - Npm has become more strict about this over time and will possibly
       --   upgrade the warning into an error in future versions.
       ExceptT $ updateJsonFile (key "packages" . key "" %~ removeWaspSpecFromDevDependencies) packageLockJsonInBuildDir
+
+    -- E.g. `vite.config.ts` and `postcss.config.mjs`.
+    isJsConfigFile :: Path' (Rel WaspProjectDir) (File a) -> Bool
+    isJsConfigFile file =
+      ".config" `isSuffixOf` takeBaseName (fromRelFile file)
+        && takeExtension (fromRelFile file) `elem` [".js", ".cjs", ".mjs", ".ts", ".cts", ".mts", ".json"]
 
     removeWaspSpecFromDevDependencies :: Value -> Value
     removeWaspSpecFromDevDependencies original =
