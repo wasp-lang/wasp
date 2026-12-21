@@ -1,5 +1,6 @@
 {{={= =}=}}
 import { isEmailResendAllowed } from '@wasp/lib-sdk-core'
+import { reportUnexpectedServerError } from "@wasp/lib-sdk-core/node";
 // PUBLIC API
 export { isEmailResendAllowed } from '@wasp/lib-sdk-core'
 
@@ -82,7 +83,7 @@ async function sendEmailAndSaveMetadata(
   const providerData = getProviderDataWithPassword<'email'>(authIdentity.providerData);
   await updateAuthIdentityProviderData<'email'>(providerId, providerData, metadata);
 
-  emailSender.send(content).catch((e) => {
-    console.error('Failed to send email', e);
+  emailSender.send(content).catch((error: unknown) => {
+    void reportUnexpectedServerError(error, { source: "authEmail" });
   });
 }

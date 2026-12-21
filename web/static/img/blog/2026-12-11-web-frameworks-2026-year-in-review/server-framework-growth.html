@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Server frameworks grew up to 32x in 2026</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff;--ink:#111;--yel:#f5c842;--stip:#727272;--kick:#8a867e;--muted:#a8a49c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'JetBrains Mono','IBM Plex Mono',ui-monospace,monospace;text-transform:uppercase}
+.wrap{max-width:1280px;margin:0 auto;padding:24px 16px 32px}
+.kicker{font-weight:700;color:var(--kick);letter-spacing:.12em;font-size:clamp(16px,2.6vw,26px);line-height:1.25;margin:0 0 14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 6px}
+.bar button{font:inherit;font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:8px 12px;cursor:pointer;min-height:44px}
+.bar button[aria-pressed=true]{background:var(--yel)}
+.note{font-weight:700;font-size:13px;letter-spacing:.04em;line-height:1.5;margin:6px 0 0}
+.chart{position:relative}
+svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;background:var(--paper);border:3px solid var(--ink);padding:8px 10px;font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1.5;white-space:nowrap;display:none}
+.tip b{font-weight:800;font-size:14px;letter-spacing:.08em}
+.src{font-weight:500;color:var(--kick);font-size:13px;letter-spacing:0;line-height:1.5;margin-top:10px;text-transform:none}
+details{margin-top:10px;font-weight:700;font-size:12px;letter-spacing:.04em}
+summary{cursor:pointer;font-weight:800;min-height:32px}
+table{border-collapse:collapse;margin-top:8px}td,th{border:2px solid var(--ink);padding:4px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+.lab{cursor:pointer}
+.chips{flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips button{font:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:0;padding:6px 10px;min-height:44px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--yel)}
+.readout{font-weight:800;font-size:15px;letter-spacing:.06em;margin:10px 0 4px}
+</style></head>
+<body><div class="wrap">
+<p class="kicker">Server frameworks grew up to 32x in&nbsp;2026</p>
+<div class="bar" role="group" aria-label="View">
+  <button type="button" id="mRaw" aria-pressed="true">Growth since Nov 2025</button>
+  <button type="button" id="mRel" aria-pressed="false">Compared with the rest of npm</button>
+</div>
+<p class="note" id="how"></p>
+<p class="readout" id="readout" aria-live="polite"></p>
+<div class="chart" id="chart">
+<svg id="svg" viewBox="0 0 2048 1060" role="img" aria-label="Line chart of npm download growth for seven JavaScript server frameworks, Nov 2025 to Nov 2026, log scale. Hover or tap a line or a name to highlight it."></svg>
+<div class="tip" id="tip"></div>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Pick a framework"></div>
+<p class="src">Source: npm downloads. Hollow square: the framework without the MCP SDK’s downloads.</p>
+<details><summary>Show the numbers</summary><div id="tbl"></div></details>
+</div>
+<script>
+const D = {"months": ["NOV 2025", "DEC 2025", "JAN 2026", "FEB 2026", "MAR 2026", "APR 2026", "MAY 2026", "JUN 2026", "JUL 2026", "AUG 2026", "SEP 2026", "OCT 2026", "NOV 2026"], "series": [{"id": "hono", "name": "HONO", "v": [1.0, 1.8594, 3.3333, 5.5835, 9.1371, 10.3592, 11.018, 13.9031, 15.504, 17.1101, 21.8629, 28.8268, 32.3687], "dl": [14271605, 27421710, 49157653, 74373252, 134747242, 147842473, 162486697, 198419022, 228642548, 252328582, 312019092, 383977463, 461953725], "floor": 5.8428, "sdk": [null, null, 1.0222, 0.9635, 1.0532, 0.9476, 0.9426, 0.863, 0.8868, 0.8953, 0.8651, 0.8791, 0.8195], "event": {"i": 1, "text": "DEC 2025: MCP SDK STARTS INSTALLING HONO", "short": "MCP SDK ADDS HONO"}}, {"id": "h3", "name": "H3", "v": [1.0, 1.0016, 1.28, 1.6244, 2.0993, 3.4102, 6.8992, 11.9119, 15.0413, 15.5799, 17.2593, 16.8818, 14.3227], "dl": [11920123, 12337476, 15765997, 18072203, 25858140, 40650585, 84980874, 141991040, 185270446, 191904365, 205732816, 187817523, 170727780], "event": {"i": 11, "text": "OCT 2026: TANSTACK START DROPS H3", "short": "TANSTACK START DROPS H3"}}, {"id": "elysia", "name": "ELYSIA", "v": [1.0, 1.2711, 1.65, 2.0684, 2.6773, 2.943, 2.9557, 3.5954, 4.5982, 5.8911, 7.9261, 12.5065, 13.3148], "dl": [679818, 892912, 1159073, 1312402, 1880761, 2000676, 2076317, 2444225, 3230126, 4138380, 5388334, 7935315, 9051672]}, {"id": "fastify", "name": "FASTIFY", "v": [1.0, 0.9609, 1.2392, 1.6595, 1.8794, 2.0828, 2.3194, 2.7685, 3.2272, 3.7025, 4.8997, 6.5232, 7.3219], "dl": [13332354, 13238029, 17072111, 20649914, 25891753, 27768564, 31953490, 36910245, 44460308, 51009094, 65324164, 81171131, 97617955]}, {"id": "nestjs", "name": "NESTJS", "v": [1.0, 0.9655, 1.0787, 1.3074, 1.4994, 1.64, 1.7696, 2.1043, 2.2947, 2.4694, 2.5766, 3.9056, 4.3739], "dl": [23585094, 23531436, 26288145, 28780413, 36542046, 38679601, 43127342, 49629502, 55924322, 60181281, 60768397, 85972226, 103158423], "event": {"i": 9, "text": "AUG 2026: NESTJS 12", "short": "NESTJS 12"}}, {"id": "express", "name": "EXPRESS", "v": [1.0, 1.0165, 1.1237, 1.4288, 1.7972, 1.8691, 1.9864, 2.2335, 2.4186, 2.5533, 3.0829, 3.7783, 3.9818], "dl": [213462906, 224208727, 247862459, 284659358, 396418841, 398987997, 438149638, 476777723, 533499741, 563207285, 658093025, 752765054, 849975906], "floor": 2.6416, "sdk": [0.164, 0.1718, 0.2027, 0.2517, 0.358, 0.3511, 0.3496, 0.3591, 0.38, 0.4011, 0.4102, 0.4484, 0.4454]}, {"id": "koa", "name": "KOA", "v": [1.0, 0.9116, 1.007, 1.2251, 1.368, 1.4191, 1.5261, 1.622, 1.591, 1.579, 1.6912, 1.951, 1.8859], "dl": [21429013, 20184812, 22297429, 24503359, 30291577, 30410795, 33792807, 34758105, 35229535, 34964136, 36240223, 39021024, 40412891]}], "tide": {"name": "NPM TIDE (17 LONG-ESTABLISHED PACKAGES)", "v": [1.0, 0.9331, 1.0313, 1.2337, 1.4342, 1.4276, 1.4676, 1.6403, 1.7061, 1.7473, 2.0864, 2.4227, 2.523]}};
+const NS = "http://www.w3.org/2000/svg";
+// Line colours, checked for colour-blind contrast between neighbouring lines. Express and Hono match the Express vs Hono chart.
+const COL = {hono: "#f47230", h3: "#00b894", elysia: "#6a4ce2", fastify: "#f2a600", nestjs: "#ee7fac", express: "#257de0", koa: "#008a17"};
+const colOf = (s, fallback = "#c4c0b8") => COL[s.id] || fallback;
+const svg = document.getElementById("svg"), tip = document.getElementById("tip"), chart = document.getElementById("chart");
+let X0 = 230, X1 = 1500, Y0 = 940, YT = 60, LX = 1560, VW = 2048, VH = 1060, FS = 1, compact = false;
+let tier = "wide", sparse = false, LW = 470, LB = 25, LBON = 27, LSP = "0.08em";
+const chips = document.getElementById("chips"), readout = document.getElementById("readout");
+let mode = "raw", sel = "hono", hoverIdx = null;
+const T = D.tide.v;
+const val = (s, i) => mode === "raw" ? s.v[i] : s.v[i] / T[i];
+const floorVal = s => mode === "raw" ? s.floor : s.floor / T[12];
+const range = () => mode === "raw" ? [0.8, 45] : [0.5, 16];
+const X = i => X0 + 20 + i * (X1 - X0 - 20) / 12;
+function Y(v) { const [lo, hi] = range(); return Y0 - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (Y0 - YT); }
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; }
+function txt(x, y, s, size, attrs, parent) { const t = el("text", Object.assign({x, y, "font-size": size, "font-weight": 800, "letter-spacing": "0.08em", fill: "#111", "font-family": "'JetBrains Mono', monospace"}, attrs || {}), parent); t.textContent = s; return t; }
+const pts = arr => arr.map(([x, y]) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+const fmt = v => v >= 10 ? Math.round(v) + "x" : v >= 1 ? v.toFixed(1) + "x" : v.toFixed(2) + "x";
+const mil = n => n >= 1e8 ? Math.round(n / 1e6) + "M" : (n / 1e6).toFixed(1) + "M";
+const plain = s => s.name.charAt(0) + s.name.slice(1).toLowerCase();
+const label = s => s.id === "nestjs" ? "NestJS" : s.id === "h3" ? "h3" : plain(s);
+
+// Three layouts by container width. "wide" is the landscape chart. Below that the viewBox is
+// sized from the container, so text stays about 13px and the plot is a little taller:
+// "medium" keeps the label column, "compact" (phones) lists the frameworks as chips underneath.
+const PX = 0.62; // CSS px per viewBox unit in the medium and compact layouts
+function geom() {
+  const w = chart.clientWidth || 690;
+  tier = w >= 960 ? "wide" : w >= 600 ? "medium" : "compact";
+  compact = tier === "compact";
+  if (tier === "wide") { X0 = 230; X1 = 1500; Y0 = 940; YT = 60; LX = 1560; VW = 2048; VH = 1060; FS = 1; LW = 470; LB = 25; LBON = 27; LSP = "0.08em"; }
+  else {
+    VW = Math.round(w / PX); FS = 0.85; X0 = 92; YT = 54; LB = 21; LBON = 22; LSP = "0.04em";
+    const plotPx = tier === "medium" ? Math.min(400, Math.max(300, w * 0.5)) : Math.min(400, Math.max(230, w * 0.8));
+    Y0 = YT + Math.round(plotPx / PX); VH = Y0 + 84;
+    if (tier === "medium") {
+      const chars = Math.max(...D.series.map(s => (s.name + "  " + fmt(val(s, 12))).length));
+      LW = Math.ceil(chars * 0.64 * LBON) + 20; LX = VW - LW - 4; X1 = LX - 50;
+    } else { X1 = VW - 64; }
+  }
+  sparse = (X1 - X0) * (tier === "wide" ? w / VW : PX) < 340;
+  svg.setAttribute("viewBox", `0 0 ${VW} ${VH}`);
+}
+function render() {
+  geom();
+  svg.innerHTML = "";
+  const defs = el("defs", {});
+  const p = el("pattern", {id: "stip", width: 17, height: 17, patternUnits: "userSpaceOnUse"}, defs);
+  el("circle", {cx: 8.5, cy: 8.5, r: 1.5, fill: "#727272"}, p);
+  const m = el("marker", {id: "arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto"}, defs);
+  el("path", {d: "M0,0 L10,5 L0,10 z", fill: "#111"}, m);
+  const S = D.series.find(s => s.id === sel);
+  const fp = S.v.map((_, i) => [X(i), Y(val(S, i))]);
+  const base = mode === "raw" ? T.map((v, i) => [X(i), Y(v)]) : S.v.map((_, i) => [X(i), Y(1)]);
+  el("polygon", {points: pts(fp.concat(base.slice().reverse())), fill: colOf(S, "#8a867e"), "fill-opacity": 0.16});
+  el("line", {x1: X0, y1: Y0, x2: X1 + 40, y2: Y0, stroke: "#111", "stroke-width": 5, "marker-end": "url(#arr)"});
+  el("line", {x1: X0, y1: Y0, x2: X0, y2: YT - 30, stroke: "#111", "stroke-width": 5, "marker-end": "url(#arr)"});
+  const ticks = mode === "raw" ? [1, 2, 5, 10, 20, 40] : [0.5, 1, 2, 5, 10];
+  ticks.forEach(t => { const y = Y(t); el("line", {x1: X0 - 14, y1: y, x2: X0, y2: y, stroke: "#111", "stroke-width": 4}); txt(X0 - 24, y + 9 * FS, t + "x", 26 * FS, {"text-anchor": "end", "font-weight": 700, "letter-spacing": "0.02em"}); });
+  if (mode === "rel") el("line", {x1: X0, y1: Y(1), x2: X1, y2: Y(1), stroke: "#111", "stroke-width": 4});
+  (sparse ? [0, 6, 12] : [0, 3, 6, 9, 12]).forEach(i => txt(X(i), Y0 + 50 * FS, D.months[i], 26 * FS, {"text-anchor": "middle", "font-weight": 700, "letter-spacing": "0.04em"}));
+  if (mode === "raw") el("polyline", {points: pts(T.map((v, i) => [X(i), Y(v)])), fill: "none", stroke: "#a8a49c", "stroke-width": 4, "stroke-dasharray": "12 9"});
+  D.series.slice().sort((a, b) => !!COL[a.id] - !!COL[b.id]).forEach(s => { if (s.id === sel) return;
+    el("polyline", {points: pts(s.v.map((_, i) => [X(i), Y(val(s, i))])), fill: "none", stroke: colOf(s), "stroke-width": COL[s.id] ? 4 : 3, "stroke-linejoin": "round"}); });
+  if (S.event) { const ev = S.event, ex0 = X(ev.i), ey0 = Y(val(S, ev.i)), ty = YT + 6;
+    el("line", {x1: ex0, y1: ty + 12, x2: ex0, y2: ey0 - 10, stroke: "#111", "stroke-width": 2, "stroke-dasharray": "3 8", "stroke-linecap": "round"});
+    const right = ev.i > 6;
+    txt(right ? ex0 - 12 : ex0 + 12, ty + 24 * FS, ev.short, 24 * FS, {"text-anchor": right ? "end" : "start", "font-weight": 700, "letter-spacing": "0.06em"}); }
+  el("polyline", {points: pts(fp), fill: "none", stroke: "#fff", "stroke-width": 13, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  el("polyline", {points: pts(fp), fill: "none", stroke: colOf(S, "#111"), "stroke-width": 7, "stroke-linejoin": "round", "stroke-linecap": "round"});
+  const [ex, ey] = fp[12];
+  if (S.floor) { const fy = Y(floorVal(S));
+    el("line", {x1: ex, y1: ey + 18, x2: ex, y2: fy - 16, stroke: "#111", "stroke-width": 2, "stroke-dasharray": "3 8", "stroke-linecap": "round"});
+    el("rect", {x: ex - 12, y: fy - 12, width: 24, height: 24, fill: "#fff", stroke: "#111", "stroke-width": 4}); }
+  el("rect", {x: ex - 14, y: ey - 14, width: 28, height: 28, fill: colOf(S, "#f5c842"), stroke: "#111", "stroke-width": 4});
+  D.series.forEach(s => { const hl = el("polyline", {points: pts(s.v.map((_, i) => [X(i), Y(val(s, i))])), fill: "none", stroke: "transparent", "stroke-width": 26, style: "cursor:pointer"});
+    hl.addEventListener("mouseenter", () => { sel = s.id; render(); }); hl.addEventListener("click", () => { sel = s.id; render(); }); });
+  if (!compact) {
+  const labs = D.series.map(s => ({s, y: Y(val(s, 12)), v: val(s, 12)})).sort((a, b) => a.y - b.y);
+  const gap = tier === "wide" ? 34 : 30; for (let k = 1; k < labs.length; k++) labs[k].ly = Math.max(labs[k].y, (labs[k - 1].ly ?? labs[k - 1].y) + gap);
+  labs[0].ly = labs[0].ly ?? labs[0].y; labs.forEach(l => { if (l.ly === undefined) l.ly = l.y; });
+  const over = labs[labs.length - 1].ly - (Y0 - 4); if (over > 0) labs.forEach(l => l.ly -= over);
+  for (let k = labs.length - 2; k >= 0; k--) labs[k].ly = Math.min(labs[k].ly, labs[k + 1].ly - gap);
+  labs.forEach(l => { const on = l.s.id === sel;
+    el("polyline", {points: `${X(12) + 18},${l.y} ${LX - 14},${l.ly} ${LX - 4},${l.ly}`, fill: "none", stroke: COL[l.s.id] || (on ? "#111" : "#a8a49c"), "stroke-width": COL[l.s.id] ? 4 : 2});
+    const g = el("g", {class: "lab", tabindex: 0, role: "button", "aria-label": l.s.name + " " + fmt(l.v)});
+    el("rect", {x: LX, y: l.ly - 16, width: LW, height: 32, fill: on ? "#ebe7de" : "transparent"}, g);
+    txt(LX + 8, l.ly + (tier === "wide" ? 9 : 7.5), l.s.name + "  " + fmt(l.v), on ? LBON : LB, {fill: "#111", "font-weight": on ? 800 : 700, "letter-spacing": LSP}, g);
+    const pick = () => { sel = l.s.id; render(); };
+    g.addEventListener("mouseenter", pick); g.addEventListener("click", pick); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    if (on) { const bb = g.querySelector("text").getBBox(); const rr = g.querySelector("rect"); rr.setAttribute("x", bb.x - 8); rr.setAttribute("width", bb.width + 16); } });
+  }
+  chips.style.display = compact ? "flex" : "none"; readout.style.display = compact ? "block" : "none";
+  if (compact) {
+    chips.innerHTML = "";
+    D.series.forEach(s => { const b = document.createElement("button"); b.type = "button"; b.textContent = s.name + " " + fmt(val(s, 12));
+      b.setAttribute("aria-pressed", s.id === sel); if (COL[s.id]) b.style.boxShadow = "inset 10px 0 0 " + COL[s.id]; b.onclick = () => { sel = s.id; render(); }; chips.appendChild(b); });
+    readout.textContent = `${S.name}: ${fmt(S.v[12])} since Nov 2025 · ${fmt(S.v[12] / T[12])} the rest of npm`;
+  }
+  const hit = el("rect", {x: X0, y: YT, width: X1 - X0, height: Y0 - YT, fill: "transparent"});
+  svg.insertBefore(hit, svg.querySelector("polyline"));
+  if (hoverIdx !== null) el("line", {x1: X(hoverIdx), y1: YT, x2: X(hoverIdx), y2: Y0, stroke: "#111", "stroke-width": 2, "stroke-dasharray": "4 6"});
+  let how = mode === "raw"
+    ? "Shaded gap shows how far the framework outgrew the rest of npm"
+    : "Each framework's growth divided by the growth of the rest of npm";
+  document.getElementById("how").textContent = how;
+}
+function showTip(evt) {
+  const r = svg.getBoundingClientRect(), sx = VW / r.width;
+  const vx = (evt.clientX - r.left) * sx;
+  if (vx < X0 || vx > X1 + 20) { tip.style.display = "none"; if (hoverIdx !== null) { hoverIdx = null; render(); } return; }
+  const i = Math.max(0, Math.min(12, Math.round((vx - X0 - 20) / ((X1 - X0 - 20) / 12))));
+  if (i !== hoverIdx) { hoverIdx = i; render(); }
+  const S = D.series.find(s => s.id === sel);
+  let h = `<b>${S.name}</b><br>${D.months[i]} · ${mil(S.dl[i])} downloads<br>${fmt(S.v[i])} its Nov 2025 level<br>rest of npm: ${fmt(T[i])}<br>compared with it: ${fmt(S.v[i] / T[i])}`;
+  if (S.sdk && S.sdk[i] !== null) h += `<br>MCP SDK downloads = ${Math.round(S.sdk[i] * 100)}% of ${label(S)}'s`;
+  tip.innerHTML = h;
+  tip.style.display = "block";
+  const cr = chart.getBoundingClientRect(); let left = evt.clientX - cr.left + 16;
+  if (left + tip.offsetWidth > cr.width || evt.clientX - cr.left > cr.width * 0.5) left = evt.clientX - cr.left - tip.offsetWidth - 16;
+  if (left < 0) left = 4;
+  tip.style.left = left + "px"; tip.style.top = Math.max(0, evt.clientY - cr.top - tip.offsetHeight - 12) + "px";
+}
+svg.addEventListener("mousemove", showTip);
+svg.addEventListener("mouseleave", () => { tip.style.display = "none"; hoverIdx = null; render(); });
+svg.addEventListener("click", e => { if (e.target.tagName === "rect" && e.target.getAttribute("fill") === "transparent") showTip(e); });
+function setMode(m) { mode = m; document.getElementById("mRaw").setAttribute("aria-pressed", m === "raw"); document.getElementById("mRel").setAttribute("aria-pressed", m === "rel"); render(); }
+document.getElementById("mRaw").onclick = () => setMode("raw");
+document.getElementById("mRel").onclick = () => setMode("rel");
+(() => { let h = "<table><tr><th>Framework</th><th>Nov 2025</th><th>Nov 2026</th><th>Growth</th><th>Rest of registry</th><th>Compared</th><th>Without MCP SDK</th></tr>";
+  D.series.forEach(s => { h += `<tr><td>${s.name}</td><td>${mil(s.dl[0])}</td><td>${mil(s.dl[12])}</td><td>${fmt(s.v[12])}</td><td>${fmt(T[12])}</td><td>${fmt(s.v[12] / T[12])}</td><td>${s.floor ? "at least " + fmt(s.floor) : "–"}</td></tr>`; });
+  document.getElementById("tbl").innerHTML = h + "</table>"; })();
+render();
+window.addEventListener("resize", () => { tip.style.display = "none"; render(); });
+</script>
+</body></html>

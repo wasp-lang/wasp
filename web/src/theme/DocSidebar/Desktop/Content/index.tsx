@@ -19,7 +19,8 @@ export default function DocSidebarDesktopContent({
   sidebar,
   className,
 }: Props): ReactNode {
-  const showAnnouncementBar = useShowAnnouncementBar();
+  const { isActive: isAnnouncementBarActive } = useAnnouncementBar();
+  const isScrolledToTop = useIsScrolledToTop();
   const containerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -50,7 +51,12 @@ export default function DocSidebarDesktopContent({
       className={clsx(
         "menu thin-scrollbar",
         styles.menu,
-        showAnnouncementBar && styles.menuWithAnnouncementBar,
+        // At the top of the page, the bars above the navbar push the sticky
+        // sidebar down, so the menu leaves room for them at its bottom.
+        isScrolledToTop && styles.menuAtTop,
+        isScrolledToTop &&
+          isAnnouncementBarActive &&
+          styles.menuWithAnnouncementBar,
         className,
       )}
     >
@@ -61,20 +67,14 @@ export default function DocSidebarDesktopContent({
   );
 }
 
-function useShowAnnouncementBar() {
-  const { isActive } = useAnnouncementBar();
-  const [showAnnouncementBar, setShowAnnouncementBar] = useState(isActive);
+function useIsScrolledToTop() {
+  const [isScrolledToTop, setIsScrolledToTop] = useState(true);
 
-  useScrollPosition(
-    ({ scrollY }) => {
-      if (isActive) {
-        setShowAnnouncementBar(scrollY === 0);
-      }
-    },
-    [isActive],
-  );
+  useScrollPosition(({ scrollY }) => {
+    setIsScrolledToTop(scrollY === 0);
+  }, []);
 
-  return isActive && showAnnouncementBar;
+  return isScrolledToTop;
 }
 
 function scrollActiveLinkIntoView(container: HTMLElement): void {
