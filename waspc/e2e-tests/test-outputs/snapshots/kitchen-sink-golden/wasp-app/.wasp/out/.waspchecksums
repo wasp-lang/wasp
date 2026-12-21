@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "e5e025ba7cb87c986778827edcb92f93d2f796fc35016aeb0af90ebb5293df2a"
+        "8021cd5667d1711c9fa75dc9fee36aca9d69885423013e5c45b139d645a55777"
     ],
     [
         [
@@ -74,7 +74,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
+        "32026381065eb52b1876f26c1cccae643fb2823983d605468114f9c3808a7bf6"
     ],
     [
         [
@@ -1040,7 +1040,7 @@
             "file",
             "server/package.json"
         ],
-        "301a643d74e2820cd9dccd556982fa84efb8ea13e39fb7c6e4baf3f052e295f4"
+        "c56b2113bd1edda29e60449b6d700675a92e26caa4b100de7554e0f5bc43e44c"
     ],
     [
         [

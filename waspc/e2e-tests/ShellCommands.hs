@@ -462,7 +462,7 @@ assertCommandFailsWithoutInteractiveTerminal ::
 assertCommandFailsWithoutInteractiveTerminal commandName commandBuilder =
   assertCommandOutputContainsAll
     (assertCommandFails commandBuilder)
-    ["stdin is not an interactive terminal", "Usage: " ++ commandName]
+    ["it isn't running in an interactive terminal", "Usage: " ++ commandName]
 
 -- 'SnapshotTest' specific commands
 

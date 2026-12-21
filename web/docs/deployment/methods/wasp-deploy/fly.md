@@ -22,7 +22,7 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Fly requires you to add a payment method before you can deploy more than two Fly apps. To deploy Wasp apps, you need three Fly apps: the client, the server, and the database.
 
-2. Install the [`fly` CLI](https://fly.io/docs/hands-on/install-flyctl/) on your machine.
+2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ## Deploying
 
@@ -178,7 +178,7 @@ Then you can run `npm run deploy` to deploy your app.
 > Fly.io runs applications physically close to users: in datacenters around the world, on servers we run ourselves. You can currently deploy your apps in 34 regions, connected to a global Anycast network that makes sure your users hit our nearest server, whether they’re in Tokyo, São Paolo, or Frankfurt.
 
 <small>
-  Read more on [Fly.io regions in the Fly docs](https://fly.io/docs/reference/regions/).
+  Read more on [Fly.io regions in the Fly docs](https://docs.fly.io/reference/regions).
 </small>
 
 You can find the list of all available Fly regions by running:
