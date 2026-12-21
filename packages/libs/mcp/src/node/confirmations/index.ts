@@ -110,7 +110,7 @@ async function requestConfirmation<User>(
     actionId: action.id,
     expiresAt: action.expiresAt.toISOString(),
     message:
-      "Nothing has happened yet. Share confirmUrl with the user, this runs once they approve it.",
+      "Nothing has happened yet. Share confirmUrl with the user. Once they approve it, call this tool again with the same arguments to get the result.",
   };
 }
 

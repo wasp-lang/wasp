@@ -86,7 +86,7 @@ export function getToolDescription<User>(tool: AnyMcpTool<User>): string {
     return tool.description;
   }
   const destructiveDescriptionSuffix =
-    " This changes something that can't be undone, so the user may have to approve it in the app first: the result then has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve.";
+    " This changes something that can't be undone, so the user may have to approve it in the app first: the result then has status confirmation_required and a confirmUrl to share with the user. Nothing happens until they approve, after which calling this tool again with the same arguments returns the result.";
   return tool.description + destructiveDescriptionSuffix;
 }
 
