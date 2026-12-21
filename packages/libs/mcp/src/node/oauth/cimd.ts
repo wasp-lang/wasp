@@ -159,10 +159,13 @@ function validateMetadataDocument(
         "The client metadata document's client_id doesn't match the URL it was fetched from.",
       );
     }
-    throw new HttpError(
-      400,
-      "The client metadata document must list at least one redirect_uris entry.",
-    );
+    if (failedField === "redirect_uris") {
+      throw new HttpError(
+        400,
+        "The client metadata document must list at least one redirect_uris entry.",
+      );
+    }
+    throw new HttpError(400, "The client metadata document is invalid.");
   }
 
   const redirectUris = parsed.data.redirect_uris.map(parseRedirectUri);
