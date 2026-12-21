@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "ab640835c704543f252ab785c3e973983fada59502007a70ac9a82b9cd8b434f"
+        "b2e91ddddeea102f85caf3128b1f2dea12f51df8d328ce5754a8297243c805b0"
     ],
     [
         [
@@ -32,14 +32,14 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "6d81620e76dd187dfa52b94c0e41fa8a7ccbd0ec0e20856133e727ceac826242"
+        "a433edaab40326eb7a8c5ad909dd5f8b9269c3ebe8e74b422de331ebb6eb84fc"
     ],
     [
         [
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "160a967ad915e528148b37a968291776c7d4a3721510ce181b349a76a32baf82"
+        "29f2959badfcf4657dd5d7a7d310cc08947eb5a583a14fec110c89415d7c3d09"
     ],
     [
         [
@@ -60,7 +60,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
+        "32026381065eb52b1876f26c1cccae643fb2823983d605468114f9c3808a7bf6"
     ],
     [
         [
@@ -228,7 +228,7 @@
             "file",
             "sdk/wasp/client/vite/waspVitePluginConfig.json"
         ],
-        "fb5cb61d3a9feb8049fd08cc395072a56be1cbcedf2ada967c79c72a092f1dc7"
+        "2748f9dd91f57f1753cb91aa96b1cad52e41aa4deeea91f81d458d3e0704888d"
     ],
     [
         [
@@ -487,7 +487,7 @@
             "file",
             "server/package.json"
         ],
-        "94a7c5ff98fb222bbeef2ae2e1030af02eed5d6e7f5011b236a0d858bc9c1c05"
+        "ef31809fd540f4d22b39d5e64e5aff48bd16b5c076fbd28ce905db0c8bf438f7"
     ],
     [
         [
