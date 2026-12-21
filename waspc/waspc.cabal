@@ -173,6 +173,7 @@ library
     Wasp.AppSpec.Core.IsDecl
     Wasp.AppSpec.Core.Ref
     Wasp.AppSpec.Entity
+    Wasp.AppSpec.Expose
     Wasp.AppSpec.ExtImport
     Wasp.AppSpec.Identifier
     Wasp.AppSpec.Inspectable

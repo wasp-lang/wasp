@@ -4,6 +4,7 @@ module Wasp.AppSpec.Operation
     getFn,
     getEntities,
     getAuth,
+    isExposedToClient,
   )
 where
 
@@ -11,6 +12,8 @@ import Wasp.AppSpec.Action (Action)
 import Wasp.AppSpec.Action qualified as Action
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Entity (Entity)
+import Wasp.AppSpec.Expose (Expose)
+import Wasp.AppSpec.Expose qualified as Expose
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Query qualified as Query
@@ -36,3 +39,10 @@ getEntities (ActionOp action) = action.entities
 getAuth :: Operation -> Maybe Bool
 getAuth (QueryOp query) = query.auth
 getAuth (ActionOp action) = action.auth
+
+getExpose :: Operation -> Maybe Expose
+getExpose (QueryOp query) = query.expose
+getExpose (ActionOp action) = action.expose
+
+isExposedToClient :: Operation -> Bool
+isExposedToClient = Expose.isExposedToClient . getExpose

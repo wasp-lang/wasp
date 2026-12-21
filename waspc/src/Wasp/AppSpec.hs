@@ -7,6 +7,8 @@ module Wasp.AppSpec
     refName,
     getActions,
     getQueries,
+    getActionsExposedToClient,
+    getQueriesExposedToClient,
     getOperations,
     getApis,
     getEntities,
@@ -88,6 +90,12 @@ getQueries = getDecls
 
 getActions :: AppSpec -> [Action]
 getActions = getDecls
+
+getActionsExposedToClient :: AppSpec -> [Action]
+getActionsExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.ActionOp) . getActions
+
+getQueriesExposedToClient :: AppSpec -> [Query]
+getQueriesExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.QueryOp) . getQueries
 
 getOperations :: AppSpec -> [Operation]
 getOperations spec =
