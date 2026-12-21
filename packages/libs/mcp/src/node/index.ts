@@ -40,5 +40,3 @@ export function createWaspMcp<User>(
       createAppRouter(runtime, options),
   };
 }
-
-export type WaspMcp = ReturnType<typeof createWaspMcp>;

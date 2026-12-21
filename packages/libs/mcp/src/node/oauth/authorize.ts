@@ -199,7 +199,7 @@ async function validateAuthorizeRequest(
   ) {
     return createRedirectError(
       "invalid_request",
-      "PKCE is required: send a code_challenge.",
+      "PKCE is required: send a valid code_challenge (43-128 base64url characters).",
     );
   }
   if (params.code_challenge_method !== "S256") {
