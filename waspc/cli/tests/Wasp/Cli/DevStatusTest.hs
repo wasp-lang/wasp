@@ -1,33 +1,39 @@
-module Wasp.Cli.DevStatus.HandleTest where
+module Wasp.Cli.DevStatusTest where
 
 import Control.Exception (ErrorCall (..), try)
 import StrongPath qualified as SP
 import Test.Hspec
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus)
-import Wasp.Cli.DevStatus.Data qualified as Data
-import Wasp.Cli.DevStatus.File (readDevStatusFile, removeDevStatusFile, writeDevStatusFile)
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
-import Wasp.Cli.DevStatus.Handle (readDevStatus, recordGeneratedAppStatus, withDevStatusHandle)
+import Wasp.Cli.DevStatus.Internal
+  ( GeneratedAppStatus (..),
+    makeInitialDevStatus,
+    readDevStatusFile,
+    readDevStatusInDir,
+    recordGeneratedAppStatus,
+    removeDevStatusFile,
+    setGeneratedAppStatus,
+    withDevStatusReportingInDir,
+    writeDevStatusFile,
+  )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
 import Wasp.Project.Common (WaspProjectDir)
 
-spec_DevStatusHandle :: Spec
-spec_DevStatusHandle = do
-  describe "withDevStatusHandle" $ do
+spec_DevStatus :: Spec
+spec_DevStatus = do
+  describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
     it "removes the file once the action finishes" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        withDevStatusHandle projectLock waspProjectDir testPid $ \_ -> return ()
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> return ()
         readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
     it "removes the file when the action throws" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        result <- try $ withDevStatusHandle projectLock waspProjectDir testPid $ \_ -> error "boom"
+        result <- try $ withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ -> error "boom"
         case result of
           Left (ErrorCall _) -> return ()
           Right () -> expectationFailure "Expected action to throw"
@@ -35,30 +41,30 @@ spec_DevStatusHandle = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = Data.recordGeneratedAppStatus UpToDate $ makeInitialDevStatus 999
+        let staleStatus = setGeneratedAppStatus UpToDate $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
-        withDevStatusHandle projectLock waspProjectDir testPid $ \_ ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
   describe "recordGeneratedAppStatus" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusHandle -> do
           recordGeneratedAppStatus devStatusHandle UpToDate
-          readDevStatusFile waspProjectDir `shouldReturn` Just (Data.recordGeneratedAppStatus UpToDate initialDevStatus)
+          readDevStatusFile waspProjectDir `shouldReturn` Just (setGeneratedAppStatus UpToDate initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusHandle projectLock waspProjectDir testPid $ \devStatusHandle -> do
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusHandle -> do
           removeDevStatusFile waspProjectDir
           recordGeneratedAppStatus devStatusHandle Compiling
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
-  describe "readDevStatus" $ do
+  describe "readDevStatusInDir" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
-        readDevStatus waspProjectDir `shouldReturn` Nothing
+        readDevStatusInDir waspProjectDir `shouldReturn` Nothing
   where
     testPid = 42
     initialDevStatus = makeInitialDevStatus testPid

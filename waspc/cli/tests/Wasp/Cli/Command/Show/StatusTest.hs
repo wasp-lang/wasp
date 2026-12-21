@@ -5,13 +5,12 @@ import Data.Maybe (fromJust)
 import Network.URI (parseURI)
 import Test.Hspec
 import Wasp.Cli.Command.Show.Status (StatusReport (StatusReport))
-import Wasp.Cli.DevStatus.Data (makeInitialDevStatus, recordDevUrls)
-import Wasp.Cli.DevStatus.Urls (DevUrls (..))
+import Wasp.Cli.DevStatus.Internal (DevUrls (..), makeInitialDevStatus, setDevUrls)
 
 spec_ShowStatus :: Spec
 spec_ShowStatus = do
   it "encodes StatusReport to the JSON that `wasp show status --json` prints" $ do
-    let devStatus = recordDevUrls devUrls $ makeInitialDevStatus 42
+    let devStatus = setDevUrls devUrls $ makeInitialDevStatus 42
     toJSON (StatusReport devStatus)
       `shouldBe` object
         [ "pid" .= (42 :: Int),
