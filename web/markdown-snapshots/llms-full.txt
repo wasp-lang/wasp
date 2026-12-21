@@ -308,7 +308,7 @@ Do, however, let us know about the issue on our [GitHub repo](https://github.com
 
 You must have Node.js (and NPM) installed on your machine and available in `PATH`.
 
-A version of Node.js must be >= 26.13.1.
+A version of Node.js must be >= 26.15.1.
 
 If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for managing your Node.js installation version(s).
 
@@ -3497,11 +3497,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](https://wasp.sh/docs/advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](https://wasp.sh/docs/advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Run `wasp db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
@@ -9916,12 +9917,14 @@ Then, get the SendGrid API key and add it to your `.env.server` file.
 ##### Getting the API Key
 
 1. Go to [SendGrid](https://sendgrid.com/) and create an account (paid plan required).
-2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
 
-```properties title=".env.server"
-SENDGRID_API_KEY=
-```
+2. Go to [API Keys](https://app.sendgrid.com/settings/api_keys) and create a new API key.
+
+3. Copy the API key and add it to your `.env.server` file:
+
+   ```properties title=".env.server"
+   SENDGRID_API_KEY=
+   ```
 
 #### Using the Resend Provider {#resend}
 
@@ -9944,12 +9947,14 @@ Then, get the Resend API key and add it to your `.env.server` file.
 ##### Getting the API Key
 
 1. Go to [Resend](https://resend.com/) and create an account.
-2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
-3. Copy the API key and add it to your `.env.server` file.
 
-```properties title=".env.server"
-RESEND_API_KEY=
-```
+2. Go to [API Keys](https://resend.com/api-keys) and create a new API key.
+
+3. Copy the API key and add it to your `.env.server` file:
+
+   ```properties title=".env.server"
+   RESEND_API_KEY=
+   ```
 
 ### API Reference
 
@@ -9991,71 +9996,71 @@ Let's write an example Job that will print a message to the console and return a
 
 1. Start by creating a Job spec in your Wasp file:
 
-```ts title="main.wasp.ts"
-import { app, job } from "@wasp/spec"
-import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
+   ```ts title="main.wasp.ts"
+   import { app, job } from "@wasp/spec"
+   import { mySpecialJob } from "./src/workers/bar" with { type: "ref" }
 
-export default app({
-  // ...
-  spec: [
-    job(mySpecialJob, {
-      executor: "PgBoss",
-      entities: ["Task"],
-    }),
-  ],
-})
-```
+   export default app({
+     // ...
+     spec: [
+       job(mySpecialJob, {
+         executor: "PgBoss",
+         entities: ["Task"],
+       }),
+     ],
+   })
+   ```
 
-:::note
-When `main.wasp.ts` needs to point to your code, it uses imports like this:
+   :::note
+   When `main.wasp.ts` needs to point to your code, it uses imports like this:
 
-```ts
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-```
+   ```ts
+   import { MainPage } from "./src/MainPage" with { type: "ref" }
+   ```
 
-Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
-:::
+   Notice the `with { type: "ref" }` part at the end of the import statement. This tells Wasp to treat the import as a reference to your app's code, without running the imported code. For more details and examples, see [reference imports](https://wasp.sh/docs/features/spec#reference-imports).
+   :::
 
 2. After declaring the Job, implement its worker function:
 
-```ts title="src/workers/bar.ts"
-import { type MySpecialJob } from "wasp/server/jobs"
-import { type Task } from "wasp/entities"
+   ```ts title="src/workers/bar.ts"
+   import { type MySpecialJob } from "wasp/server/jobs"
+   import { type Task } from "wasp/entities"
 
-type Input = { name: string; }
-type Output = { tasks: Task[]; }
+   type Input = { name: string; }
+   type Output = { tasks: Task[]; }
 
-export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-  console.log(`Hello ${name}!`)
-  const tasks = await context.entities.Task.findMany({})
-  return { tasks }
-}
-```
+   export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
+     console.log(`Hello ${name}!`)
+     const tasks = await context.entities.Task.findMany({})
+     return { tasks }
+   }
+   ```
 
-:::info[The worker function]
-The worker function must be an `async` function. The function's return value represents the Job's result.
+   :::info[The worker function]
+   The worker function must be an `async` function. The function's return value represents the Job's result.
 
-The worker function accepts two arguments:
+   The worker function accepts two arguments:
 
-- `args`: The data passed into the job when it's submitted.
-- `context: { entities }`: The context object containing entities you put in the Job spec.
-:::
+   - `args`: The data passed into the job when it's submitted.
+   - `context: { entities }`: The context object containing entities you put in the Job spec.
+   :::
 
-`MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
+   `MySpecialJob` is a generic type Wasp generates to help you correctly type the Job's worker function, ensuring type information about the function's arguments and return value. Read more about type-safe jobs in the [JavaScript API section](#javascript-api).
 
 3. After successfully defining the job, you can submit work to be done in your [Operations](https://wasp.sh/docs/features/data/operations/overview) or [setupFn](https://wasp.sh/docs/advanced/server-customization/server-config#setup-function) (or any other NodeJS code):
 
-```ts title="someAction.ts"
-import { mySpecialJob } from "wasp/server/jobs"
+   ```ts title="someAction.ts"
+   import { mySpecialJob } from "wasp/server/jobs"
 
-const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+   const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
 
-// Or, if you'd prefer it to execute in the future, just add a .delay().
-// It takes a number of seconds, Date, or ISO date string.
-await mySpecialJob
-  .delay(10)
-  .submit({ name: "Johnny" })
-```
+   // Or, if you'd prefer it to execute in the future, just add a .delay().
+   // It takes a number of seconds, Date, or ISO date string.
+   await mySpecialJob
+     .delay(10)
+     .submit({ name: "Johnny" })
+   ```
 
 And that's it. Your job will be executed by `PgBoss` as if you called `mySpecialJob({ name: "Johnny" })`.
 
@@ -10799,7 +10804,7 @@ npm install date-fns
 
 This command will add the package in the `dependencies` section of your `package.json` file.
 
-You will notice that there are some other packages in the `dependencies` section, like `react` and `wasp`. These are the packages that Wasp uses internally, and you should not modify or remove them.
+You will notice that there are some other packages in the `dependencies` section, like `react` and `react-router`. These are the packages that Wasp uses internally, and you should not modify or remove them.
 
 #### Using Packages that are Already Used by Wasp Internally
 
@@ -10832,8 +10837,8 @@ To override a dependency, add the `wasp` field to your `package.json` with an `o
 ```json title="package.json"
 {
   "dependencies": {
-    "react": "19.2.1",
-    "react-dom": "19.2.1"
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1"
   }
 }
 ```
@@ -10843,13 +10848,13 @@ To override a dependency, add the `wasp` field to your `package.json` with an `o
 ```json title="package.json"
 {
   "dependencies": {
-    "react": "18.2.0",
-    "react-dom": "18.2.0"
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
   },
   "wasp": {
     "overriddenDeps": {
-      "react": "19.2.1",
-      "react-dom": "19.2.1"
+      "react": "^19.2.1",
+      "react-dom": "^19.2.1"
     }
   }
 }
@@ -10857,8 +10862,8 @@ To override a dependency, add the `wasp` field to your `package.json` with an `o
 
 In this example:
 
-- You want to use React 18.2.0 (specified in `dependencies`)
-- Wasp requires React 19.2.1 (specified in `overriddenDeps`)
+- You want to pin React to exactly 19.2.7 (specified in `dependencies`)
+- Wasp requires React `^19.2.1` (specified in `overriddenDeps`)
 - By declaring this, you acknowledge you're deviating from Wasp's tested version
 
 When Wasp updates its requirements in a new release, you'll need to update your `overriddenDeps` values to match. This ensures you consciously acknowledge each change.
@@ -12899,7 +12904,7 @@ Check the README.md for additional guidance!
 #### Project Commands
 
 - `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from the web app, the server, and any database it started on stdout/stderr. By default, the client runs on port 3000 and the server on 3001, and if those are taken Wasp picks the next free ones. Wasp prints the client and server URLs when it starts your app. Use `--client-port <port>` and `--server-port <port>` to choose the ports yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>` and `--server-url <url>`. Wasp passes these URLs to both the client and the server, so API requests, CORS, and OAuth redirects all use the same addresses. The URLs don't change the ports Wasp runs on, so a tunnel or a proxy can forward a different public address to them. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](https://wasp.sh/docs/features/data/databases#using-the-dev-database-provided-by-wasp). `wasp start` is a deprecated alias for this command.
-- `wasp clean` removes all generated code and other cached artifacts. If using SQLite, it also deletes the SQLite database. Think of this as the Wasp version of the classic "turn it off and on again" solution.
+- `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `wasp install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
@@ -12995,8 +13000,8 @@ Running Wasp doctor...
 
 [✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
 [✓] System: darwin 25.5.0 aarch64
-[✓] Node.js: 26.13.1
-[✓] npm: 11.20.0
+[✓] Node.js: 26.15.1
+[✓] npm: 11.21.3
 [✓] Docker: running
 ```
 
@@ -14252,7 +14257,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14296,7 +14301,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
@@ -14791,17 +14796,17 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ### How to migrate?
 
-#### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+#### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -20399,7 +20404,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -20770,7 +20775,7 @@ jobs:
         id: setup-node
         uses: actions/setup-node@v5
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         run: npm i -g @wasp/cli@^0.26 # Change to your Wasp version
@@ -21841,7 +21846,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22082,7 +22087,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: "26.13.1"
+          node-version: "26.15.1"
 
       - name: Install Wasp
         shell: bash
@@ -22277,7 +22282,7 @@ Install Node.js using nvm:
 ```bash
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 source ~/.bashrc
-nvm install 26.13.1
+nvm install 26.15.1
 ```
 
 #### Step 8: Install Wasp CLI
@@ -22286,18 +22291,6 @@ Install the Wasp CLI:
 
 ```bash
 npm i -g @wasp/cli
-```
-
-Add Wasp to your PATH by adding this line to `~/.bashrc`:
-
-```bash
-export PATH=$PATH:~/.local/bin
-```
-
-Reload your shell:
-
-```bash
-source ~/.bashrc
 ```
 
 Confirm the Wasp CLI works by running:
@@ -24088,7 +24081,7 @@ If you have already switched to npm installation but need to switch back to the 
 3. Remove the npm marker file from your system:
 
    ```shell
-   rm $HOME/.local/share/wasp-lang/.uses-npm
+   rm -f "$HOME/.local/share/wasp-lang/.uses-npm"
    ```
 
 4. Run the installer again with the version you need:

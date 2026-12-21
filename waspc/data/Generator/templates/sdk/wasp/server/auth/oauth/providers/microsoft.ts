@@ -2,7 +2,7 @@
 import { MicrosoftEntraId } from 'arctic';
 
 import { getRedirectUriForCallback } from '../redirect.js';
-import { defineProvider } from '@wasp/lib-sdk-core/node';
+import { defineProvider } from '@wasp/lib-server';
 import { env } from '../../../env.js';
 
 const id = '{= providerId =}';
