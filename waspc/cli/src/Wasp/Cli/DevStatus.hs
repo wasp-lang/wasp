@@ -3,7 +3,7 @@ module Wasp.Cli.DevStatus
     DevStatusHandle,
     GeneratedAppStatus (..),
     DevUrls (..),
-    withHandle,
+    withDevStatusReporting,
     readDevStatus,
     makeDevUrls,
     recordDevUrls,
@@ -15,25 +15,25 @@ import Control.Monad.IO.Class (liftIO)
 import System.Process (getCurrentPid)
 import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
-import Wasp.Cli.DevStatus.Data (DevStatus (..))
-import Wasp.Cli.DevStatus.GeneratedAppStatus (GeneratedAppStatus (..))
-import Wasp.Cli.DevStatus.Handle
-  ( DevStatusHandle,
+import Wasp.Cli.DevStatus.Internal
+  ( DevStatus (..),
+    DevStatusHandle,
+    DevUrls (..),
+    GeneratedAppStatus (..),
+    makeDevUrls,
     recordDevUrls,
     recordGeneratedAppStatus,
-    withDevStatusHandle,
   )
-import Wasp.Cli.DevStatus.Handle qualified as Handle
-import Wasp.Cli.DevStatus.Urls (DevUrls (..), makeDevUrls)
+import Wasp.Cli.DevStatus.Internal qualified as Internal
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 
-withHandle :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
-withHandle projectLock action = do
+withDevStatusReporting :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
+withDevStatusReporting projectLock action = do
   InWaspProject waspProjectDir <- require
   processId <- liftIO getCurrentPid
-  withDevStatusHandle projectLock waspProjectDir (fromIntegral processId) action
+  Internal.withDevStatusReportingInDir projectLock waspProjectDir (fromIntegral processId) action
 
 readDevStatus :: Command (Maybe DevStatus)
 readDevStatus = do
   InWaspProject waspProjectDir <- require
-  liftIO $ Handle.readDevStatus waspProjectDir
+  liftIO $ Internal.readDevStatusInDir waspProjectDir
