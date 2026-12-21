@@ -53,6 +53,9 @@ spec_getInteractiveTerminal = do
     it "gives none when the input isn't a terminal (e.g. `echo y | wasp uninstall`)" $ withTerminalShell $ \shell _ -> do
       getInteractiveTerminal (withNonTerminalInput shell) Stdout `shouldBe` Nothing
 
+    it "gives none when Wasp couldn't tell whether the input is a terminal" $ withTerminalShell $ \shell _ -> do
+      getInteractiveTerminal (withUncheckedInput shell) Stdout `shouldBe` Nothing
+
 spec_displayLine :: Spec
 spec_displayLine = do
   describe "displayLine" $ do
@@ -129,6 +132,9 @@ withTerminalShell test = withShell $ \shell -> test (withAllStreamsAsTerminals s
 
 withNonTerminalInput :: Shell -> Shell
 withNonTerminalInput shell = shell {input = (input shell) {isATerminal = Just False}}
+
+withUncheckedInput :: Shell -> Shell
+withUncheckedInput shell = shell {input = (input shell) {isATerminal = Nothing}}
 
 withInteractiveTerminal :: (InteractiveTerminal -> ShellUser -> Expectation) -> Expectation
 withInteractiveTerminal test =
