@@ -5,6 +5,7 @@ import { nitro } from "nitro/vite";
 import type { PluginOption, Plugin } from "vite";
 import type { WaspVitePluginConfig } from "../waspVitePluginConfig.js";
 import { nitroDevHtml } from "./nitroDevHtml.js";
+import { ssrReload } from "./ssrReload.js";
 
 // Pins the behavior of Nitro's presets, so a new Nitro version doesn't change
 // the built app. https://nitro.build/config#compatibilitydate
@@ -25,6 +26,7 @@ export function waspNitro(config: WaspVitePluginConfig): PluginOption {
   return [
     // Has to come before Nitro, so it can wrap the responses Nitro sends.
     nitroDevHtml(),
+    ssrReload(),
     // Has to come before Nitro, which reads the config when its own `config`
     // hook runs.
     nitroConfig(config),

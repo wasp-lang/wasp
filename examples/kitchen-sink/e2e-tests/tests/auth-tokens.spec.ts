@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { WASP_SERVER_URL } from "../playwright.config";
+import { WASP_APP_URL } from "../playwright.config";
 import { setupTestUser } from "./auth";
 import { isRunningInDeployedMode, isRunningInDevMode } from "./helpers";
 import { getMailCrabPasswordResetLink } from "./mailcrab";
@@ -20,7 +20,7 @@ test.describe("auth tokens", () => {
     const page = await browser.newPage();
 
     const response = await page.request.post(
-      `${WASP_SERVER_URL}/auth/email/request-password-reset`,
+      `${WASP_APP_URL}/api/auth/email/request-password-reset`,
       { data: { email: credentials.email } },
     );
     expect(response.ok()).toBe(true);
@@ -39,7 +39,7 @@ test.describe("auth tokens", () => {
     request,
   }) => {
     const response = await request.post(
-      `${WASP_SERVER_URL}/auth/exchange-code`,
+      `${WASP_APP_URL}/api/auth/exchange-code`,
       {
         data: { code: passwordResetToken },
       },
@@ -51,7 +51,7 @@ test.describe("auth tokens", () => {
 
   test("a password reset token can reset the password", async ({ request }) => {
     const response = await request.post(
-      `${WASP_SERVER_URL}/auth/email/reset-password`,
+      `${WASP_APP_URL}/api/auth/email/reset-password`,
       { data: { token: passwordResetToken, password: "87654321" } },
     );
 
