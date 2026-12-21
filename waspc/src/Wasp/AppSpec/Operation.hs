@@ -4,7 +4,10 @@ module Wasp.AppSpec.Operation
     getFn,
     getEntities,
     getAuth,
+    getMcpTool,
+    getMcpToolName,
     isExposedToClient,
+    isQuery,
   )
 where
 
@@ -14,6 +17,8 @@ import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose (Expose)
 import Wasp.AppSpec.Expose qualified as Expose
+import Wasp.AppSpec.Expose.McpTool (McpTool)
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
 import Wasp.AppSpec.ExtImport (ExtImport)
 import Wasp.AppSpec.Query (Query)
 import Wasp.AppSpec.Query qualified as Query
@@ -44,5 +49,15 @@ getExpose :: Operation -> Maybe Expose
 getExpose (QueryOp query) = query.expose
 getExpose (ActionOp action) = action.expose
 
+isQuery :: Operation -> Bool
+isQuery (QueryOp _) = True
+isQuery (ActionOp _) = False
+
+getMcpTool :: Operation -> Maybe McpTool
+getMcpTool = Expose.getMcpTool . getExpose
+
 isExposedToClient :: Operation -> Bool
 isExposedToClient = Expose.isExposedToClient . getExpose
+
+getMcpToolName :: Operation -> McpTool -> String
+getMcpToolName operation = McpTool.getName (getName operation)

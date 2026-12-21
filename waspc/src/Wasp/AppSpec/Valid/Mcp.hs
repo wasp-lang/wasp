@@ -1,0 +1,183 @@
+module Wasp.AppSpec.Valid.Mcp
+  ( validateMcp,
+  )
+where
+
+import Data.Char (isAsciiLower, isDigit)
+import Data.Maybe (isNothing)
+import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App (App)
+import Wasp.AppSpec.App qualified as App
+import Wasp.AppSpec.App.Mcp (Mcp)
+import Wasp.AppSpec.App.Mcp qualified as Mcp
+import Wasp.AppSpec.Core.Ref (Ref)
+import Wasp.AppSpec.Entity qualified as Entity
+import Wasp.AppSpec.Expose.McpTool (McpTool)
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
+import Wasp.AppSpec.Operation qualified as AS.Operation
+import Wasp.AppSpec.Page qualified as Page
+import Wasp.AppSpec.Route qualified as Route
+import Wasp.Util (findDuplicateElems, isBlank)
+import Wasp.Util.WebRouterPath (pathHasDynamicSegments)
+import Wasp.Valid (ValidationError (..))
+
+validateMcp :: AppSpec -> App -> [ValidationError]
+validateMcp spec app = case App.mcp app of
+  Nothing -> validateNoToolsWhenMcpDisabled exposedTools
+  Just mcp ->
+    concat
+      [ validateAuthEnabled app,
+        validateInstructions mcp,
+        validateConsentRoute spec mcp,
+        validateToolNames mcp exposedTools,
+        concatMap (uncurry validateTool) exposedTools,
+        validateReservedEntityNames spec
+      ]
+  where
+    exposedTools = AS.getMcpTools spec
+
+validateNoToolsWhenMcpDisabled :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateNoToolsWhenMcpDisabled exposedTools =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp, which requires app.mcp. Add app.mcp to your app, or remove expose.mcp."
+  | (operation, _) <- exposedTools
+  ]
+
+validateAuthEnabled :: App -> [ValidationError]
+validateAuthEnabled app =
+  [ GenericValidationError "app.mcp requires app.auth: every MCP tool runs as a logged-in user."
+  | isNothing (App.auth app)
+  ]
+
+validateInstructions :: Mcp -> [ValidationError]
+validateInstructions mcp =
+  [ GenericValidationError "app.mcp.instructions can't be empty: tell agents what the app is and which tool to start with."
+  | isBlank (Mcp.instructions mcp)
+  ]
+
+validateConsentRoute :: AppSpec -> Mcp -> [ValidationError]
+validateConsentRoute spec mcp =
+  validateLoggedInStaticRoute
+    spec
+    "app.mcp.consentRoute"
+    "it shows the consent form to a logged-in user, and it's the OAuth authorization endpoint"
+    "/connect"
+    (Mcp.consentRoute mcp)
+
+validateLoggedInStaticRoute :: AppSpec -> String -> String -> String -> Ref Route.Route -> [ValidationError]
+validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
+  concat
+    [ [ GenericValidationError $
+          "The route '"
+            ++ Route.name route
+            ++ "' ("
+            ++ fieldName
+            ++ ") must point to a page with authRequired: true, since "
+            ++ reason
+            ++ "."
+      | Page.authRequired page /= Just True
+      ],
+      [ GenericValidationError $
+          "The route '"
+            ++ Route.name route
+            ++ "' ("
+            ++ fieldName
+            ++ ") can't have parameters in its path, since Wasp links to it: use a static path like "
+            ++ examplePath
+            ++ "."
+      | pathHasDynamicSegments (Route.path route)
+      ]
+    ]
+  where
+    route = AS.resolveRef spec routeRef
+    page = AS.resolveRef spec (Route.to route)
+
+validateToolNames :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateToolNames mcp tools =
+  concat
+    [ validateToolNameFormat tools,
+      validateUniqueToolNames toolNames,
+      validateWhoamiToolNameCollision mcp toolNames
+    ]
+  where
+    toolNames = map (uncurry AS.Operation.getMcpToolName) tools
+
+validateToolNameFormat :: [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateToolNameFormat tools =
+  [ GenericValidationError $
+      "The MCP tool name '"
+        ++ toolName
+        ++ "' ("
+        ++ describeOperation operation
+        ++ ") must start with a lowercase letter, contain only lowercase letters, digits, or underscores, and be at most 64 characters long (e.g. list_tasks)."
+  | (operation, tool) <- tools,
+    let toolName = AS.Operation.getMcpToolName operation tool,
+    not (isValidMcpToolName toolName)
+  ]
+
+isValidMcpToolName :: String -> Bool
+isValidMcpToolName [] = False
+isValidMcpToolName toolName@(firstChar : restChars) =
+  length toolName <= maxToolNameLength
+    && isAsciiLower firstChar
+    && all isAllowedChar restChars
+  where
+    maxToolNameLength = 64
+    isAllowedChar c = isAsciiLower c || isDigit c || c == '_'
+
+validateUniqueToolNames :: [String] -> [ValidationError]
+validateUniqueToolNames toolNames =
+  [ GenericValidationError $
+      "More than one operation is exposed as the MCP tool '" ++ duplicate ++ "'. Tool names must be unique."
+  | duplicate <- findDuplicateElems toolNames
+  ]
+
+validateWhoamiToolNameCollision :: Mcp -> [String] -> [ValidationError]
+validateWhoamiToolNameCollision mcp toolNames =
+  [ GenericValidationError
+      "The MCP tool name 'whoami' is taken by the built-in tool. Rename your tool, or disable the built-in tool with app.mcp.whoamiTool: false."
+  | Mcp.isWhoamiToolEnabled mcp,
+    "whoami" `elem` toolNames
+  ]
+
+validateTool :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateTool operation tool =
+  concat
+    [ validateToolAuth operation,
+      validateToolDescription operation tool
+    ]
+
+validateToolAuth :: AS.Operation.Operation -> [ValidationError]
+validateToolAuth operation =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp but has auth: false. MCP tools always run as a logged-in user, so remove auth: false."
+  | AS.Operation.getAuth operation == Just False
+  ]
+
+validateToolDescription :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolDescription operation tool =
+  [ GenericValidationError $
+      "The MCP tool '" ++ toolName ++ "' needs a description written for agents: what it does, what it returns, and which tool to use next."
+  | isBlank (McpTool.description tool)
+  ]
+  where
+    toolName = AS.Operation.getMcpToolName operation tool
+
+validateReservedEntityNames :: AppSpec -> [ValidationError]
+validateReservedEntityNames spec =
+  [ GenericValidationError $
+      "The entity name '" ++ name ++ "' is reserved: Wasp adds an entity with this name for app.mcp. Rename your entity."
+  | name <- Mcp.mcpEntityNames,
+    name `elem` existingEntityNames
+  ]
+  where
+    existingEntityNames = map Entity.getName (AS.getEntities spec)
+
+describeOperation :: AS.Operation.Operation -> String
+describeOperation operation =
+  (if AS.Operation.isQuery operation then "The query '" else "The action '")
+    ++ AS.Operation.getName operation
+    ++ "'"

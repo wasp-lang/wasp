@@ -16,6 +16,7 @@ import Wasp.AppSpec.App.EmailSender qualified as EmailSender
 import Wasp.AppSpec.Core.Ref qualified as Ref
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose qualified as Expose
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
 import Wasp.AppSpec.ExtImport qualified as ExtImport
 import Wasp.AppSpec.Job qualified as Job
 import Wasp.AppSpec.Page (Page)
@@ -243,7 +244,13 @@ spec_AppSpecFromJSON = do
           "name": "foo",
           "fn": ${extNamedImportJson},
           "expose": {
-            "client": false
+            "client": false,
+            "mcp": {
+              "name": "list_foos",
+              "description": "Lists foos.",
+              "input": ${extNamedImportJson},
+              "idempotent": true
+            }
           }
         }
       |]
@@ -256,7 +263,18 @@ spec_AppSpecFromJSON = do
                 expose =
                   Just
                     Expose.Expose
-                      { Expose.client = Just False
+                      { Expose.client = Just False,
+                        Expose.mcp =
+                          Just
+                            McpTool.McpTool
+                              { McpTool.name = Just "list_foos",
+                                McpTool.title = Nothing,
+                                McpTool.description = "Lists foos.",
+                                McpTool.input = fromJust $ decodeJson extNamedImportJson,
+                                McpTool.output = Nothing,
+                                McpTool.idempotent = Just True,
+                                McpTool.openWorld = Nothing
+                              }
                       }
               }
           )

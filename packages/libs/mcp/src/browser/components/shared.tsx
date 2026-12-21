@@ -1,0 +1,107 @@
+import type { UseQueryResult } from "@tanstack/react-query";
+import {
+  clsx,
+  FormMessageError,
+  Message,
+  SubmitButton,
+  tokenObjToCSSVars,
+  type CustomizationOptions,
+} from "@wasp/lib-client";
+import * as React from "react";
+import styles from "../McpComponents.module.css";
+
+export type McpCustomizationOptions = Pick<
+  CustomizationOptions,
+  "logo" | "appearance"
+>;
+
+export function Shell<Data>({
+  className,
+  logo,
+  appearance,
+  query,
+  loadingText,
+  errorTitle,
+  children,
+}: McpCustomizationOptions & {
+  className: string;
+  query: UseQueryResult<Data, Error>;
+  loadingText: string;
+  errorTitle?: string;
+  children: (data: Data) => React.ReactNode;
+}) {
+  const appearanceStyle = React.useMemo(
+    () => ({
+      ...tokenObjToCSSVars("color", appearance?.colors ?? {}),
+      ...tokenObjToCSSVars("font-size", appearance?.fontSizes ?? {}),
+    }),
+    [appearance],
+  );
+  return (
+    <div className={clsx(className, styles.container)} style={appearanceStyle}>
+      {logo && <img className={styles.logo} src={logo} alt="" />}
+      {query.isLoading && <Message role="status">{loadingText}</Message>}
+      {query.isError && (
+        <>
+          {errorTitle && <h2 className={styles.title}>{errorTitle}</h2>}
+          <FormMessageError role="alert">
+            {query.error.message}
+          </FormMessageError>
+        </>
+      )}
+      {query.isSuccess && children(query.data)}
+    </div>
+  );
+}
+
+export function ClientPanel({
+  className,
+  name,
+  host,
+}: {
+  className: string;
+  name: string;
+  host: string;
+}) {
+  return (
+    <div className={clsx(className, styles.panel)}>
+      <strong>{name}</strong>
+      <span className={styles.muted}>{host}</span>
+    </div>
+  );
+}
+
+export function DecisionButtons({
+  classPrefix,
+  disabled,
+  isApproveDisabled = false,
+  onApprove,
+  onDeny,
+}: {
+  classPrefix: string;
+  disabled: boolean;
+  isApproveDisabled?: boolean;
+  onApprove: () => void;
+  onDeny: () => void;
+}) {
+  return (
+    <div className={clsx(`${classPrefix}-actions`, styles.actions)}>
+      <button
+        type="button"
+        className={clsx(`${classPrefix}-deny`, styles.secondaryButton)}
+        disabled={disabled}
+        onClick={onDeny}
+      >
+        Deny
+      </button>
+      <SubmitButton
+        type="button"
+        className={`${classPrefix}-approve`}
+        disabled={disabled || isApproveDisabled}
+        onClick={onApprove}
+      >
+        Allow
+      </SubmitButton>
+    </div>
+  );
+}

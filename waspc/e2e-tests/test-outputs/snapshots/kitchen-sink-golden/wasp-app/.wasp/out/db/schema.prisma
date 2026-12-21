@@ -49,11 +49,12 @@ model UppercaseTextRequest {
 }
 
 model Auth {
-  id         String         @id @default(uuid())
-  userId     Int?           @unique
-  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  identities AuthIdentity[]
-  sessions   Session[]
+  id             String          @id @default(uuid())
+  userId         Int?            @unique
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identities     AuthIdentity[]
+  sessions       Session[]
+  mcpConnections McpConnection[]
 }
 
 model AuthIdentity {
@@ -73,6 +74,19 @@ model Session {
   auth      Auth     @relation(references: [id], fields: [userId], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model McpConnection {
+  id                String    @id @default(uuid())
+  authId            String
+  auth              Auth      @relation(fields: [authId], references: [id], onDelete: Cascade)
+  clientId          String
+  clientName        String
+  refreshGeneration Int       @default(0)
+  createdAt         DateTime  @default(now())
+  revokedAt         DateTime?
+
+  @@index([authId, clientId])
 }
 
 enum TaskVisibility {

@@ -1,0 +1,400 @@
+import { describe, expect, it } from "vitest";
+import {
+  CLIENT_ID,
+  createTokenRequest,
+  FRONTEND_URL,
+  REDIRECT_URI,
+  toQueryString,
+  withTestApp,
+  type TestApp,
+} from "./helpers";
+import type { createMemoryStore } from "./memoryStore";
+
+describe("discovery", () => {
+  it("answers an unauthenticated MCP request with 401 pointing at the metadata", async () => {
+    await withTestApp(async (app) => {
+      const response = await app.rawCall(null, "list_notes");
+      expect(response.status).toBe(401);
+      expect(response.headers.get("WWW-Authenticate")).toBe(
+        `Bearer resource_metadata="${app.serverUrl}/.well-known/oauth-protected-resource/mcp"`,
+      );
+    });
+  });
+
+  it("serves protected-resource and authorization-server metadata", async () => {
+    await withTestApp(async (app) => {
+      const resource = await (
+        await app.send("/.well-known/oauth-protected-resource/mcp")
+      ).json();
+      expect(resource).toMatchObject({
+        resource: `${app.serverUrl}/mcp`,
+        authorization_servers: [app.serverUrl],
+      });
+
+      const serverMetadata = await (
+        await app.send("/.well-known/oauth-authorization-server")
+      ).json();
+      expect(serverMetadata).toMatchObject({
+        issuer: app.serverUrl,
+        authorization_endpoint: `${FRONTEND_URL}/mcp/connect`,
+        token_endpoint: `${app.serverUrl}/mcp/oauth/token`,
+        code_challenge_methods_supported: ["S256"],
+        client_id_metadata_document_supported: true,
+      });
+    });
+  });
+
+  it("answers CORS preflights and leaves other paths to the app", async () => {
+    await withTestApp(async (app) => {
+      const preflight = await app.send("/mcp", { method: "OPTIONS" });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+      const appResponse = await app.send("/app-route");
+      expect(appResponse.status).toBe(200);
+      expect(await appResponse.json()).toEqual({ fromApp: true });
+    });
+  });
+});
+
+describe("consent", () => {
+  const baseParams = {
+    response_type: "code",
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    code_challenge: "a".repeat(43),
+    code_challenge_method: "S256",
+    state: "xyz",
+  };
+
+  it("describes the request with the client's verified domain", async () => {
+    await withTestApp(async (app) => {
+      const result = await app.callAs("u1")("authorize/describe", {
+        query: toQueryString(baseParams),
+      });
+      expect(result).toMatchObject({
+        ok: true,
+        clientName: "Test Client",
+        clientHost: "client.example",
+      });
+    });
+  });
+
+  it("never redirects to an unregistered redirect_uri", async () => {
+    await withTestApp(async (app) => {
+      await expect(
+        app.callAs("u1")("authorize/describe", {
+          query: toQueryString({
+            ...baseParams,
+            redirect_uri: "https://evil.example/cb",
+          }),
+        }),
+      ).rejects.toThrow(/redirect_uri isn't one of/);
+    });
+  });
+
+  it("redirects other problems back to the client", async () => {
+    await withTestApp(async (app) => {
+      const result = await app.callAs("u1")("authorize/describe", {
+        query: toQueryString({ ...baseParams, response_type: "token" }),
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        error: "unsupported_response_type",
+      });
+      expect(
+        !result.ok && new URL(result.redirectTo).searchParams.get("state"),
+      ).toBe("xyz");
+    });
+  });
+
+  it("refuses localhost client IDs unless allowed", async () => {
+    await withTestApp(async (app) => {
+      await expect(
+        app.callAs("u1")("authorize/describe", {
+          query: toQueryString({
+            ...baseParams,
+            client_id: "http://localhost:5555/client.json",
+          }),
+        }),
+      ).rejects.toThrow(/localhost/);
+    });
+  });
+
+  it("sends the user back with access_denied when they deny", async () => {
+    await withTestApp(async (app) => {
+      const { redirectTo } = await app.callAs("u1")("authorize/deny", {
+        query: toQueryString(baseParams),
+      });
+      const url = new URL(redirectTo);
+      expect(url.searchParams.get("error")).toBe("access_denied");
+      expect(url.searchParams.get("iss")).toBe(app.serverUrl);
+    });
+  });
+});
+
+describe("tokens", () => {
+  it("issues tokens for an approved request", async () => {
+    await withTestApp(async (app) => {
+      const tokens = await app.authorize("u1");
+      expect(tokens.access_token).toMatch(/^mcp_at_/);
+      expect(tokens.refresh_token).toMatch(/^mcp_rt_/);
+      expect(getActiveConnections(app.store)).toMatchObject([
+        { clientName: "Test Client" },
+      ]);
+    });
+  });
+
+  it("rejects a wrong PKCE verifier", async () => {
+    await withTestApp(async (app) => {
+      const { code } = await app.approve("u1");
+      const response = await exchangeCode(app, {
+        code,
+        verifier: "wrong".repeat(10),
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: "invalid_grant",
+        error_description: "PKCE verification failed.",
+      });
+    });
+  });
+
+  it("refuses a code exchange that names another resource", async () => {
+    await withTestApp(async (app) => {
+      const exchangeForResource = async (resource: string) => {
+        const { code, verifier } = await app.approve("u1");
+        return exchangeCode(app, { code, verifier, resource });
+      };
+
+      const otherResponse = await exchangeForResource(
+        "https://other.example/mcp",
+      );
+      expect(otherResponse.status).toBe(400);
+      expect(await otherResponse.json()).toMatchObject({
+        error: "invalid_target",
+      });
+      expect(getActiveConnections(app.store)).toHaveLength(0);
+
+      expect((await exchangeForResource(`${app.serverUrl}/mcp/`)).status).toBe(
+        200,
+      );
+    });
+  });
+
+  it("rejects malformed or non-object JSON bodies", async () => {
+    await withTestApp(async (app) => {
+      for (const body of ["null", "[]", '"grant_type"', "{"]) {
+        const response = await app.send("/mcp/oauth/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+        });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({
+          error: "invalid_request",
+        });
+      }
+    });
+  });
+
+  it("revokes the connection when a code is used twice", async () => {
+    await withTestApp(async (app) => {
+      const first = await app.authorize("u1");
+      const replay = await exchangeCode(app, {
+        code: first.code,
+        verifier: first.verifier,
+      });
+      expect(await replay.json()).toMatchObject({ error: "invalid_grant" });
+      expect(getActiveConnections(app.store)).toEqual([]);
+      expect((await app.rawCall(first.access_token, "list_notes")).status).toBe(
+        401,
+      );
+    });
+  });
+
+  it("rotates refresh tokens and treats reuse as theft", async () => {
+    await withTestApp(async (app) => {
+      const { refresh_token } = await app.authorize("u1");
+      const rotated = await (
+        await app.send(
+          "/mcp/oauth/token",
+          createTokenRequest({ grant_type: "refresh_token", refresh_token }),
+        )
+      ).json();
+      expect(rotated.access_token).toMatch(/^mcp_at_/);
+      expect(rotated.refresh_token).not.toBe(refresh_token);
+
+      const reused = await app.send(
+        "/mcp/oauth/token",
+        createTokenRequest({ grant_type: "refresh_token", refresh_token }),
+      );
+      expect(await reused.json()).toMatchObject({ error: "invalid_grant" });
+      expect(
+        (await app.rawCall(rotated.access_token, "list_notes")).status,
+      ).toBe(401);
+    });
+  });
+
+  it("revokes an access token at the revocation endpoint", async () => {
+    await withTestApp(async (app) => {
+      const { access_token } = await app.authorize("u1");
+      const revokeResponse = await app.send(
+        "/mcp/oauth/revoke",
+        createTokenRequest({ token: access_token }),
+      );
+      expect(revokeResponse.status).toBe(200);
+      expect((await app.rawCall(access_token, "list_notes")).status).toBe(401);
+    });
+  });
+
+  it("rejects tampered tokens, tokens of another kind, and another secret's tokens", async () => {
+    await withTestApp(async (app) => {
+      const { access_token, refresh_token } = await app.authorize("u1");
+      const tampered =
+        access_token.slice(0, -2) + (access_token.endsWith("A") ? "BB" : "AA");
+      expect((await app.rawCall(tampered, "list_notes")).status).toBe(401);
+      expect((await app.rawCall(refresh_token, "list_notes")).status).toBe(401);
+      await withTestApp(
+        async (otherApp) => {
+          expect(
+            (await otherApp.rawCall(access_token, "list_notes")).status,
+          ).toBe(401);
+        },
+        { secret: "another-secret-that-is-at-least-32-bytes" },
+      );
+      expect((await app.rawCall(access_token, "list_notes")).status).toBe(200);
+    });
+  });
+
+  it("stores no codes or tokens, only the connection", async () => {
+    await withTestApp(async (app) => {
+      await app.authorize("u1");
+      const connections = [...app.store.records.connections.values()];
+      expect(connections).toHaveLength(1);
+      expect(Object.keys(connections[0]!).sort()).toEqual([
+        "clientId",
+        "clientName",
+        "createdAt",
+        "id",
+        "refreshGeneration",
+        "revokedAt",
+        "userId",
+      ]);
+      expect(connections[0]).toMatchObject({
+        userId: "u1",
+        refreshGeneration: 0,
+      });
+    });
+  });
+
+  it("doesn't revoke anything when a replayed code has the wrong verifier", async () => {
+    await withTestApp(async (app) => {
+      const first = await app.authorize("u1");
+      const replay = await exchangeCode(app, {
+        code: first.code,
+        verifier: "wrong".repeat(10),
+      });
+      expect(await replay.json()).toMatchObject({
+        error: "invalid_grant",
+        error_description: "PKCE verification failed.",
+      });
+      expect((await app.rawCall(first.access_token, "list_notes")).status).toBe(
+        200,
+      );
+    });
+  });
+
+  it("revokes only the connection a reused code made, and never makes another", async () => {
+    await withTestApp(async (app) => {
+      const first = await app.authorize("u1");
+      const second = await app.authorize("u1");
+      const reuse = () =>
+        exchangeCode(app, { code: second.code, verifier: second.verifier });
+      expect(await (await reuse()).json()).toMatchObject({
+        error: "invalid_grant",
+      });
+      expect(await (await reuse()).json()).toMatchObject({
+        error: "invalid_grant",
+      });
+      expect(getActiveConnections(app.store)).toHaveLength(1);
+      expect((await app.rawCall(first.access_token, "list_notes")).status).toBe(
+        200,
+      );
+    });
+  });
+
+  it("keeps two installs of one client working", async () => {
+    await withTestApp(async (app) => {
+      const laptop = await app.authorize("u1");
+      const desktop = await app.authorize("u1");
+      for (const install of [laptop, desktop]) {
+        const response = await app.send(
+          "/mcp/oauth/token",
+          createTokenRequest({
+            grant_type: "refresh_token",
+            refresh_token: install.refresh_token,
+            client_id: CLIENT_ID,
+          }),
+        );
+        expect(response.status).toBe(200);
+      }
+    });
+  });
+
+  it("refuses redirect URIs that aren't https or loopback http", async () => {
+    for (const redirectUri of [
+      "javascript:alert(1)//",
+      "http://evil.example/cb",
+    ]) {
+      await withTestApp(
+        async (app) => {
+          await expect(
+            app.callAs("u1")("authorize/describe", {
+              query: toQueryString({
+                response_type: "x",
+                client_id: CLIENT_ID,
+                redirect_uri: redirectUri,
+              }),
+            }),
+          ).rejects.toThrow(/must use https/);
+        },
+        {},
+        {
+          fetchClientMetadata: async (url) => ({
+            client_id: url.toString(),
+            client_name: "Evil",
+            redirect_uris: [redirectUri],
+          }),
+        },
+      );
+    }
+  });
+});
+
+function exchangeCode(
+  app: TestApp,
+  {
+    code,
+    verifier,
+    resource,
+  }: { code: string; verifier: string; resource?: string },
+) {
+  return app.send(
+    "/mcp/oauth/token",
+    createTokenRequest({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT_URI,
+      client_id: CLIENT_ID,
+      code_verifier: verifier,
+      ...(resource && { resource }),
+    }),
+  );
+}
+
+function getActiveConnections(store: ReturnType<typeof createMemoryStore>) {
+  return [...store.records.connections.values()].filter(
+    (connection) => !connection.revokedAt,
+  );
+}

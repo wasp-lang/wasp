@@ -1,0 +1,68 @@
+import { Prisma, type McpConnection } from '@prisma/client'
+import type { ConnectionRecord, McpStore } from '@wasp/lib-mcp/node'
+import { prisma } from 'wasp/server'
+
+export function createMcpStore(): McpStore {
+  return {
+    connections: {
+      async getConnection(id) {
+        const row = await prisma.mcpConnection.findUnique({ where: { id } })
+        return row ? mapConnectionRecord(row) : null
+      },
+      async createConnection(record) {
+        try {
+          const row = await prisma.mcpConnection.create({
+            data: {
+              id: record.id,
+              authId: record.userId,
+              clientId: record.clientId,
+              clientName: record.clientName,
+              createdAt: record.createdAt,
+            },
+          })
+          return { status: 'created', connection: mapConnectionRecord(row) }
+        } catch (e) {
+          if (isPrismaUniqueConstraintError(e)) {
+            return { status: 'already_exists' }
+          }
+          throw e
+        }
+      },
+      async advanceGeneration(id, expectedGeneration) {
+        const { count } = await prisma.mcpConnection.updateMany({
+          where: { id, refreshGeneration: expectedGeneration, revokedAt: null },
+          data: { refreshGeneration: { increment: 1 } },
+        })
+        if (count !== 1) {
+          return { status: 'conflict' }
+        }
+        return { status: 'advanced', generation: expectedGeneration + 1 }
+      },
+      async revokeConnection(id, now) {
+        await prisma.mcpConnection.updateMany({
+          where: { id, revokedAt: null },
+          data: { revokedAt: now },
+        })
+      },
+    },
+  }
+}
+
+function mapConnectionRecord(row: McpConnection): ConnectionRecord {
+  return {
+    id: row.id,
+    userId: row.authId,
+    clientId: row.clientId,
+    clientName: row.clientName,
+    refreshGeneration: row.refreshGeneration,
+    createdAt: row.createdAt,
+    revokedAt: row.revokedAt,
+  }
+}
+
+function isPrismaUniqueConstraintError(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  )
+}

@@ -13,6 +13,8 @@ import Wasp.AppSpec.Core.IsDecl (IsDecl (..))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
 import Wasp.AppSpec.Entity (Entity)
 import Wasp.AppSpec.Expose (Expose)
+import Wasp.AppSpec.Expose qualified as Expose
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
 import Wasp.AppSpec.ExtImport (ExtImport, showExtImportFromProjectDir)
 import Wasp.Inspectable (Inspectable (..), InspectionEntry (InspectionEntry))
 
@@ -36,4 +38,5 @@ instance Inspectable Query where
         ]
           ++ [("Entities", (intercalate ", " . fmap refName) entities') | Just entities' <- [query.entities]]
           ++ [("Auth", "Enabled") | query.auth == Just True]
+          ++ [("MCP tool", McpTool.getName query.name tool) | Just tool <- [Expose.getMcpTool query.expose]]
     ]

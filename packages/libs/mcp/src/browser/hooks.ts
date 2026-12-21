@@ -1,0 +1,150 @@
+import {
+  useMutation,
+  useQuery,
+  type UseQueryResult,
+} from "@tanstack/react-query";
+import * as React from "react";
+import type { McpAppCall, McpAppEndpoints } from "../appEndpoints";
+import type { AuthorizeRequest } from "../authorize";
+
+export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
+  const guardedCallEndpoint: McpAppCall = async (endpoint, body) => {
+    assertNotInIframe();
+    return callEndpoint(endpoint, body);
+  };
+
+  function useMcpConsent(): McpConsentState {
+    const authorizeQueryString = React.useMemo(
+      () => window.location.search,
+      [],
+    );
+
+    const request = useQuery<AuthorizeRequest, Error>({
+      ...MCP_QUERY_OPTIONS,
+      queryKey: ["wasp-mcp", "authorize", "describe", authorizeQueryString],
+      queryFn: async () => {
+        const described = await guardedCallEndpoint("authorize/describe", {
+          query: authorizeQueryString,
+        });
+        if (!described.ok) {
+          redirectToExternalUrl(described.redirectTo);
+          return new Promise<never>(() => {});
+        }
+        return described;
+      },
+    });
+
+    const isApproveReady = useShownLongEnough(request.isSuccess);
+
+    const decisionMutation = useMutation<
+      McpAppEndpoints["authorize/approve"]["result"],
+      Error,
+      Decision
+    >({
+      mutationFn: (decision) =>
+        decision === "approve"
+          ? guardedCallEndpoint("authorize/approve", {
+              query: authorizeQueryString,
+            })
+          : guardedCallEndpoint("authorize/deny", {
+              query: authorizeQueryString,
+            }),
+      onSuccess: ({ redirectTo }) => {
+        redirectToExternalUrl(redirectTo);
+      },
+    });
+
+    const submission: SubmissionState = decisionMutation.isLoading
+      ? { status: "submitting" }
+      : decisionMutation.error
+        ? { status: "error", error: decisionMutation.error }
+        : { status: "idle" };
+
+    return {
+      request,
+      isApproveReady,
+      submission,
+      approve: () => {
+        if (isApproveReady) {
+          decisionMutation.mutate("approve");
+        }
+      },
+      deny: () => decisionMutation.mutate("deny"),
+    };
+  }
+
+  return { useMcpConsent };
+}
+
+export type McpHooks = ReturnType<typeof createMcpHooks>;
+
+export type McpHooksOptions = {
+  callEndpoint: McpAppCall;
+};
+
+export type McpConsentState = {
+  request: UseQueryResult<AuthorizeRequest, Error>;
+  isApproveReady: boolean;
+  submission: SubmissionState;
+  approve: () => void;
+  deny: () => void;
+};
+
+export type SubmissionState =
+  | { status: "idle" }
+  | { status: "submitting" }
+  | { status: "error"; error: Error };
+
+type Decision = "approve" | "deny";
+
+const MCP_QUERY_OPTIONS = {
+  retry: false,
+  refetchOnWindowFocus: false,
+} as const;
+
+const IFRAME_ERROR_MESSAGE =
+  "This page can't be opened inside another site. Open it in its own tab.";
+
+function redirectToExternalUrl(url: string): void {
+  window.location.assign(url);
+}
+
+// Refuse to run inside an iframe to prevent clickjacking because Wasp does not control client host frame-ancestors / X-Frame-Options headers.
+function assertNotInIframe(): void {
+  if (window.top !== window.self) {
+    throw new Error(IFRAME_ERROR_MESSAGE);
+  }
+}
+
+// Require the page to stay visible briefly before approving to mitigate double-clickjacking.
+function useShownLongEnough(isShown: boolean): boolean {
+  const minShownMs = 500;
+  const [isReady, setIsReady] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!isShown) {
+      setIsReady(false);
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const armGuard = () => {
+      setIsReady(false);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(() => setIsReady(true), minShownMs);
+    };
+
+    armGuard();
+    window.addEventListener("focus", armGuard);
+    return () => {
+      window.removeEventListener("focus", armGuard);
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
+    };
+  }, [isShown]);
+
+  return isReady;
+}

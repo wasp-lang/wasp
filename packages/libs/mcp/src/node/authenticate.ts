@@ -1,0 +1,71 @@
+import type { AuthInfo } from "@modelcontextprotocol/server";
+import type { McpPrincipal } from "./config";
+import type { McpRuntimeBase } from "./runtime";
+import type { ConnectionRecord } from "./store";
+
+export async function getPrincipalFromBearerToken(
+  runtime: McpRuntimeBase,
+  authorizationHeader: string | null | undefined,
+): Promise<McpPrincipal | null> {
+  const rawToken = parseBearerToken(authorizationHeader);
+  if (!rawToken) {
+    return null;
+  }
+  const token = await runtime.cipher.decryptToken(
+    "access",
+    rawToken,
+    runtime.now(),
+  );
+  if (!token || token.resource !== runtime.urls.mcpResource) {
+    return null;
+  }
+  // Load the connection on every request so revocation takes effect immediately.
+  const connection = await runtime.connections.getConnection(
+    token.connectionId,
+  );
+  if (!connection || connection.revokedAt) {
+    return null;
+  }
+  return createPrincipalFromConnection(connection);
+}
+
+export function createAuthInfo(principal: McpPrincipal): AuthInfo {
+  return {
+    token: "",
+    clientId: principal.clientId,
+    scopes: [],
+    extra: { principal },
+  };
+}
+
+export function getPrincipalFromAuthInfo(
+  authInfo: AuthInfo | undefined,
+): McpPrincipal {
+  const principal = authInfo?.extra?.principal as McpPrincipal | undefined;
+  if (!principal) {
+    throw new Error(
+      "MCP requests must be authenticated before they reach the handler.",
+    );
+  }
+  return principal;
+}
+
+function createPrincipalFromConnection(
+  connection: ConnectionRecord,
+): McpPrincipal {
+  return {
+    userId: connection.userId,
+    connectionId: connection.id,
+    clientId: connection.clientId,
+    clientName: connection.clientName,
+  };
+}
+
+function parseBearerToken(
+  authorizationHeader: string | null | undefined,
+): string | null {
+  if (!authorizationHeader) {
+    return null;
+  }
+  return /^Bearer\s+(\S+)\s*$/i.exec(authorizationHeader)?.[1] ?? null;
+}
