@@ -34,6 +34,7 @@ export {
   exchangeCodeForTokenPath,
   handleOAuthErrorAndGetRedirectUri,
   getRedirectUriForOneTimeCode,
+  getLoginUrlIfOnOtherAddress,
 } from './redirect.js'
 
 // PRIVATE API

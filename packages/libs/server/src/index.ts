@@ -2,6 +2,7 @@ export {
   type GetPasswordResetEmailContentFn,
   type GetVerificationEmailContentFn,
 } from "./auth/email.js";
+export { getOAuthLoginUrlOnMainAddress } from "./auth/oauth/mainAddress.js";
 export { defineProvider } from "./auth/oauth/provider.js";
 export { type ProviderConfig, type RequestWithWasp } from "./auth/providers.js";
 export {

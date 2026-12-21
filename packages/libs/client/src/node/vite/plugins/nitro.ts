@@ -35,6 +35,11 @@ export function waspNitro(config: WaspVitePluginConfig): PluginOption {
 function nitroConfig(config: WaspVitePluginConfig): Plugin {
   return {
     name: "wasp:nitro-config",
+    configEnvironment(name) {
+      // Nitro copies the source maps of this build into the client's public
+      // files. We only use it to prerender.
+      return name === "ssr" ? { build: { sourcemap: false } } : undefined;
+    },
     config(userConfig, { command }) {
       const projectDir = path.resolve(userConfig.root ?? ".");
       const inProjectDir = (relPath: string) =>

@@ -4,6 +4,7 @@
  */
 {=# runsMigrations =}
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 {=/ runsMigrations =}
 
 const CLIENT_URL_ENV_VAR = "{= clientUrlEnvVarName =}";
@@ -13,7 +14,12 @@ assertClientAndServerShareAddress();
 {=# runsMigrations =}
 runMigrations();
 {=/ runsMigrations =}
-await import("../build/server/index.mjs");
+await import(getBuiltFile("index.mjs").href);
+
+// A function, because TypeScript checks this file before the build creates them.
+function getBuiltFile(relPath: string): URL {
+  return new URL(`../build/server/${relPath}`, import.meta.url);
+}
 
 /**
  * We only look at the settings, so we can stop before the migrations change
@@ -43,14 +49,11 @@ function getOriginFromEnv(name: string): string | undefined {
 function runMigrations(): void {
   // We run Prisma's file directly because the built app only has the files it
   // needs, without `node_modules/.bin`.
-  const prismaCli = new URL(
-    "../build/server/node_modules/prisma/build/index.js",
-    import.meta.url,
-  );
+  const prismaCli = getBuiltFile("node_modules/prisma/build/index.js");
   const { status } = spawnSync(
     process.execPath,
     [
-      prismaCli.pathname,
+      fileURLToPath(prismaCli),
       "migrate",
       "deploy",
       "--schema={= dbSchemaFile =}",

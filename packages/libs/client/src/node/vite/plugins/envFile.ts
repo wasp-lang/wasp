@@ -77,7 +77,7 @@ function checkRemovedApiUrl(
     `The ${REMOVED_API_URL_ENV_VAR_NAME} environment variable is set, but Wasp no longer supports it.`,
     "The client and the server now share the same address, so the client doesn't need the server's URL.",
     `Remove ${REMOVED_API_URL_ENV_VAR_NAME} from your environment, your .env.client file, and your CI and hosting settings. If your code reads it, use \`config.apiUrl\` from "wasp/client" instead.`,
-    "If you host the client and the server on different addresses, read https://wasp.sh/docs/migration-guide first.",
+    "If you host the client and the server on different addresses, read https://wasp.sh/docs/0.27/migration-guide#separate-hosting first.",
   ].join("\n");
 
   if (command === "build") {
