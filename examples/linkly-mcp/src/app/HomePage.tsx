@@ -1,6 +1,5 @@
 import { Link as RouterLink } from "react-router";
 import { useAuth } from "wasp/client/auth";
-import { mcpServerUrl } from "wasp/client/mcp";
 import { Button } from "../components/ui/button";
 import {
   Card,
@@ -10,6 +9,7 @@ import {
   CardTitle,
 } from "../components/ui/card";
 import { CopyField } from "./ui/CopyField";
+import { useOrigin } from "./useOrigin";
 
 // Prerendered (logged-out view), so the "For AI agents" card is in the HTML an
 // agent gets when it fetches the dashboard's address.
@@ -49,6 +49,7 @@ export function HomePage() {
 }
 
 function ForAgents() {
+  const origin = useOrigin();
   return (
     <Card>
       <CardHeader>
@@ -60,7 +61,7 @@ function ForAgents() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <CopyField label="MCP server" value={mcpServerUrl} />
+        <CopyField label="MCP server" value={`${origin}/mcp`} />
       </CardContent>
     </Card>
   );

@@ -32165,7 +32165,7 @@ export function ConsentPage() {
 
 The URL users add to their agent to connect it to your app.
 
-It starts with [`config.apiUrl`](https://wasp.sh/docs/api/wasp/client#apiurl), so it's only a path while Wasp renders your pages outside of the browser.
+It starts with [`config.apiUrl`](https://wasp.sh/docs/api/wasp/client#apiurl), so it's only a path while Wasp prerenders your pages. Don't render it on a prerendered page, because React would find different content in the browser.
 
 ##### Experimental
 

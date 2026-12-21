@@ -96,7 +96,8 @@ export declare function useMcpConnections(): McpConnectionsState;
  * The URL users add to their agent to connect it to your app.
  *
  * It starts with {@linkcode "client"!ClientConfig.apiUrl | config.apiUrl}, so
- * it's only a path while Wasp renders your pages outside of the browser.
+ * it's only a path while Wasp prerenders your pages. Don't render it on a
+ * prerendered page, because React would find different content in the browser.
  *
  * @experimental
  */
