@@ -14,7 +14,7 @@ The login and signup flows are pretty standard: they allow the user to sign up a
 Read more about the default username and password validation rules in the [auth overview docs](../overview.md#default-validations).
 :::
 
-Even though Wasp offers premade [Auth UI](../ui.md) for your authentication flows, there are times where you might want more customization, so we also give you the option to create your own UI and call Wasp's auth actions on your own code, similar to how Auth UI does it under the hood.
+Even though Wasp offers premade [Auth UI](../ui.md) for your authentication flows, there are times where you might want more customization, so we also give you the option to create your own UI and call Wasp's auth actions from your own code, similar to how Auth UI does it under the hood.
 
 ## Example code
 

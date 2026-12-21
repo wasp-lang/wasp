@@ -93,25 +93,17 @@ DATABASE_URL="postgresql://user:password@host:port/dbname?connection_limit=5"
 
 ## Connect to the production database
 
-**In development**, you can use the `wasp db studio` command to open a web-based database management tool that allows you to inspect the database.
-
-You can use the same tool to inspect the **production database**, but you'll need to set the `DATABASE_URL` env variable to point to the production database. Set the `DATABASE_URL` env variable in your terminal before running the `wasp db studio` command:
+**In development**, you can use `wasp db studio` to browse your database in a web interface. To use it on your **production database**, set `DATABASE_URL` in your terminal, just for that command:
 
 ```bash
-DATABASE_URL="postgresql://user:password@host:port/dbname" wasp db studio
+DATABASE_URL='<connection-string>' wasp db studio
 ```
 
-:::caution Be careful with the `DATABASE_URL` env variable
+Avoid putting the production URL in `.env.server`. It's easy to forget it there, and then run `wasp start` against production by accident.
 
-Setting the `DATABASE_URL` env variable in the `.env.server` file to point to your production database also works, but then you might forget to remove it and you could accidentally make changes to the production database when you run `wasp start` in development.
+To find your provider's connection string, open a SQL shell, or change production data safely, follow our guide:
 
-That's why we recommend setting the `DATABASE_URL` env variable in the terminal to avoid this.
-
-:::
-
-If you are looking how to connect to a Fly.io production database, we wrote a guide on how to do that:
-
-<CardLink to="../guides/debugging/db-studio-fly-io" kind="guide" title="Database Studio with Fly.io" description="Connect to your Fly.io production database and run wasp db studio" />
+<CardLink to="../guides/deployment/database/connect-to-production" kind="guide" title="Connect to your production database" description="Find your provider's connection string, open a SQL shell, and change data safely" />
 
 ## Troubleshooting
 

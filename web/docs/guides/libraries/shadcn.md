@@ -23,7 +23,7 @@ If you haven't added Tailwind CSS to your Wasp project yet, follow the instructi
 
 ### 2. Temporarily set up the `@` alias
 
-We need to temporarily setup the `@` alias to pass Shadcn's "Preflight checks". We'll remove it later.
+We need to temporarily set up the `@` alias to pass Shadcn's "Preflight checks". We'll remove it later.
 
 Add a top-level `compilerOptions` block to your `tsconfig.json`:
 
@@ -43,7 +43,7 @@ Add a top-level `compilerOptions` block to your `tsconfig.json`:
  }
 ```
 
-### 3. Setup Shadcn
+### 3. Set up Shadcn
 
 Go into your project directory and run:
 

@@ -3,7 +3,7 @@
     "target": "esnext",
     "lib": ["esnext", "dom", "DOM.Iterable"],
     "skipLibCheck": true,
-    "types": ["node", "vite/client"],
+    "types": ["node"],
     "moduleResolution": "bundler",
     "moduleDetection": "force",
     "verbatimModuleSyntax": true,
@@ -18,9 +18,7 @@
     "allowUnusedLabels": false,
     "declaration": true,
     "emitDeclarationOnly": true,
-    "isolatedModules": true,
-    "allowJs": true,
-    "jsx": "react-jsx"
+    "isolatedModules": true
   },
   "include": ["src", "tests"]
 }
