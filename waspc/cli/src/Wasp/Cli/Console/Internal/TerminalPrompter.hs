@@ -73,9 +73,9 @@ askToChoose terminal question options = do
               optionDescription
             ]
           where
-            indexPrefix = stylePromptMark (showIndex idx) <> " "
+            indexPrefix = stylePromptAccent (showIndex idx) <> " "
             optionName = TextStyle.styleStrong (showOption option)
-            tags = whenDefault (stylePromptMark " (default)")
+            tags = whenDefault (stylePromptAccent " (default)")
             optionDescription = showDescription (idx, option)
             whenDefault xs = if isDefaultOption option then xs else mempty
 
@@ -112,7 +112,7 @@ repeatUntil terminal predicate errorMessage action = do
 -- while waiting for an answer (Ctrl+D) throws 'PromptInputEnded'.
 prompt :: InteractiveTerminal -> String -> IO String
 prompt terminal leadingText =
-  T.unpack . T.strip . T.pack <$> ask terminal (leadingText ++ stylePromptMark " ▸ ")
+  T.unpack . T.strip . T.pack <$> ask terminal (leadingText ++ stylePromptAccent " ▸ ")
 
-stylePromptMark :: String -> String
-stylePromptMark = TextStyle.applyStyles [TextStyle.Yellow]
+stylePromptAccent :: String -> String
+stylePromptAccent = TextStyle.applyStyles [TextStyle.Yellow]
