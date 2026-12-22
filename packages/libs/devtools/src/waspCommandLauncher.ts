@@ -52,7 +52,15 @@ export function createWaspCommandLauncher({
       serve: {
         onReady: async (session) => {
           serverSession = session;
-          await waitForServer(serverUrl, () => session.status === "running");
+          try {
+            await waitForServer(serverUrl, () => session.status === "running");
+          } catch (error) {
+            // The launcher ignores new launches while the process is running, so
+            // we stop it to let the user retry. We don't wait for it to exit,
+            // because the launcher would then report the exit instead of `error`.
+            void session.terminate();
+            throw error;
+          }
           return serverUrl;
         },
       },
@@ -69,6 +77,7 @@ export function createWaspCommandLauncher({
 // Generous, since the server's first start can include installing its
 // dependencies.
 const WAIT_FOR_SERVER_TIMEOUT_MS = 60_000;
+const SERVER_REQUEST_TIMEOUT_MS = 5_000;
 
 /**
  * Waits until `url` responds. Throws if the server's process exits first, or if
@@ -84,12 +93,14 @@ async function waitForServer(
       throw new Error(`The server for ${url} exited before it was ready.`);
     }
     try {
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(SERVER_REQUEST_TIMEOUT_MS),
+      });
       if (response.ok) {
         return;
       }
     } catch {
-      // Not listening yet.
+      // Not listening or not responding yet.
     }
     await sleep(250);
   }
