@@ -21,8 +21,7 @@ renderMessage :: Msg.Message -> String
 renderMessage = \case
   Msg.Info text -> text
   Msg.Start text -> "▶ " ++ text
-  Msg.Done text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
-  Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
+  Msg.Success text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
   Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
   Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
   Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
