@@ -22,7 +22,11 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
+<<<<<<< HEAD
 import Wasp.Cli.DevStatus (CompileVersion (..), DevStatusHandle, GeneratedAppStatus (..))
+=======
+import Wasp.Cli.DevStatus (DevStatusReporter (..), GeneratedAppStatus (..))
+>>>>>>> miho/dev-status/04-emit-server-status
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -47,7 +51,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireExclusiveWithLock $ \projectLock ->
-    DevStatus.withDevStatusReporting projectLock $ \devStatusHandle -> do
+    DevStatus.withDevStatusReporting projectLock $ \devStatusReporter -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
@@ -73,12 +77,12 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
         dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
-        liftIO $ DevStatus.recordDbMigrationStatus devStatusHandle dbMigrationStatus
+        liftIO $ devStatusReporter.recordDbMigrationStatus dbMigrationStatus
         let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
 
         cliSendMessageC $ Msg.Start "Listening for file changes..."
@@ -95,8 +99,8 @@ dev = withArguments devArgsParser $ \args ->
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource =
                 watch waspProjectDir $
-                  keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox
-          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (DevStatus.recordServerStatus devStatusHandle) (onJobsQuietDown console ongoingCompilationResultMVar)
+                  keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+          let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox devStatusReporter.recordServerStatus (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
           --    code. On any change, Wasp is recompiled (and generated app is re-generated).
@@ -131,19 +135,19 @@ keepAppInSyncWithProject ::
   Console ->
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
-  DevStatusHandle ->
+  DevStatusReporter ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted ->
-    DevStatus.recordGeneratedAppStatus devStatusHandle $ UpToDate InitialCompile
+    devStatusReporter.recordGeneratedAppStatus $ UpToDate InitialCompile
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted ->
-    DevStatus.recordGeneratedAppStatus devStatusHandle Compiling
+    devStatusReporter.recordGeneratedAppStatus Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
       $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
@@ -160,7 +164,7 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
         Right appSpec -> do
           dbMigrationStatus <- liftIO $ checkDbMigrationStatus console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+          liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
           let warnings = compileWarnings ++ dbMigrationWarnings dbMigrationStatus
               compileChanges =
                 ServerGenerator.Start.CompileChanges
@@ -171,14 +175,14 @@ keepAppInSyncWithProject console waspProjectDir outDir devStatusHandle ongoingCo
           liftIO $ reportErrorsThenWarnings console.reporter (warnings, errors)
           notifyRecompileOutcome
             warnings
-            (DevStatus.recordCompileSucceeded devStatusHandle compileStartTime dbMigrationStatus)
+            (devStatusReporter.recordCompileSucceeded compileStartTime dbMigrationStatus)
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
         Left _ -> do
           liftIO $ reportErrorsThenWarnings console.reporter (compileWarnings, errors)
           liftIO $ console.reporter.send $ Msg.Failure "Recompilation on file change failed." $ show (length errors) ++ " errors found"
           notifyRecompileOutcome
             compileWarnings
-            (DevStatus.recordGeneratedAppStatus devStatusHandle CompilationFailed)
+            (devStatusReporter.recordGeneratedAppStatus CompilationFailed)
             ServerGenerator.Start.FailedCompile
           -- Ends the task without its success text.
           throwError ()
