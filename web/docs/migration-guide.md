@@ -528,7 +528,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`.
 
-In WebSockets, `socket.data.user` had the same wrong type, and its value was sometimes `null` and sometimes `undefined`. Now it's always `null` for logged-out users, and the type matches.
+In WebSockets, `socket.data.user` had the same wrong type, and its value was sometimes `null` and sometimes `undefined`. Now it's always `null` for logged-out users on the default namespace, and the type matches. Wasp still doesn't set it on namespaces you create with `io.of()`.
 
 Checks like `if (!context.user)` work the same as before. If you relied on `undefined`, update your code:
 
