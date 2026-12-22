@@ -481,8 +481,6 @@ Tool results are read directly by the model, so untrusted text returned by a too
 
 Set `MCP_SECRET` on your production server to a random string of at least 32 characters. Wasp uses it to sign and encrypt MCP OAuth codes and tokens, and the server will refuse to start without it in production. In development, it has a default value.
 
-`wasp deploy` sets `MCP_SECRET` when it first sets up your app. If you deployed your app with a Wasp version older than 0.27, set it yourself before you deploy the MCP server.
-
 Changing `MCP_SECRET` signs out all connected agents, though their connection records remain and users can reconnect them.
 
 If your server URL has a path prefix (like `https://example.com/api`), agents look for OAuth metadata outside it at `https://example.com/.well-known/oauth-authorization-server/api`. Make sure your proxy forwards that path to the server as well.
