@@ -1,19 +1,15 @@
 import fs from "fs";
 import path from "node:path";
 import toml from "toml";
-import { TwoServicesLayoutError } from "../../common/singleService.js";
 import {
   assertDirExists,
   assertDirPathIsAbsolute,
 } from "../../common/validation.js";
 import { CommonCmdOptions } from "./CommonCmdOptions.js";
 
-// The name differs from the ones in the two services layout, so we can tell
-// which layout an app has. It's also not `fly.toml`, so running `flyctl deploy`
-// in the project doesn't deploy the wrong directory.
+// It's not `fly.toml`, so running `flyctl deploy` in the project doesn't deploy
+// the wrong directory.
 const tomlFileName = "fly-app.toml";
-
-const twoServicesTomlFileNames = ["fly-server.toml", "fly-client.toml"];
 
 type TomlDirOptions = Pick<CommonCmdOptions, "flyTomlDir" | "waspProjectDir">;
 
@@ -22,20 +18,6 @@ export function getTomlFilePath({
   waspProjectDir,
 }: TomlDirOptions): string {
   return path.join(flyTomlDir || waspProjectDir, tomlFileName);
-}
-
-export function assertNoTwoServicesTomlFiles({
-  flyTomlDir,
-  waspProjectDir,
-}: TomlDirOptions): void {
-  const dirs = flyTomlDir ? [flyTomlDir, waspProjectDir] : [waspProjectDir];
-  const twoServicesTomlFile = dirs
-    .flatMap((dir) => twoServicesTomlFileNames.map((f) => path.join(dir, f)))
-    .find((tomlFile) => fs.existsSync(tomlFile));
-
-  if (twoServicesTomlFile !== undefined) {
-    throw new TwoServicesLayoutError(`Found ${twoServicesTomlFile}.`);
-  }
 }
 
 export function tomlExistsInProject(tomlFilePath: string): boolean {

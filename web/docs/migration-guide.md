@@ -1002,7 +1002,7 @@ That's it!
 
 ## Move an app deployed with `wasp deploy` to one service {#one-service}
 
-`wasp deploy` used to create one service for the client and another for the server. It now deploys the whole app as one service. If your app still has the two services, `wasp deploy` stops without changing anything and links to this guide.
+`wasp deploy` used to create one service for the client and another for the server. It now deploys the whole app as one service. This is a breaking change that `wasp deploy` doesn't detect, so move your app with this guide before you run any `wasp deploy` command with the new version.
 
 Moving to one service is a manual process. You keep the server's service, with its database, its secrets, and its address, and it takes over the client's domain. The client's service goes away at the end. After that, `wasp deploy` works like before.
 
@@ -1019,7 +1019,12 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 On Fly, the database is a separate app called `<name>-db`. On Railway, it's part of the project, so never delete the project. You can only restore Railway's own backups inside the same project and environment.
 :::
 
-Also avoid creating a new service next to the old one, for example with `wasp deploy fly launch`. It creates a new and empty database, and if both servers used the same database, both would run your Jobs.
+:::warning What happens if you run `wasp deploy` first
+- `wasp deploy fly deploy` stops and says that `fly-app.toml` is missing, and suggests running `wasp deploy fly setup`. Don't: follow this guide instead.
+- `wasp deploy fly setup` and `wasp deploy fly launch` stop if you use your app's current name. With any other name, they create a new app with a new and empty database, new secrets, and a new address. If both servers used the same database, both would run your Jobs.
+- `wasp deploy railway deploy` deploys the new version to `<name>-server` right away. Its URLs still point to two addresses, so it doesn't start, and your app is down until you set them as described below. `wasp deploy` still reports success.
+- `wasp deploy railway setup` and `wasp deploy railway launch` keep `<name>-server` and its variables. If your database service isn't called `Postgres`, they add a new and empty one, which your app doesn't use. `launch` then deploys like `wasp deploy railway deploy`.
+:::
 
 ### Before you deploy
 
@@ -1033,7 +1038,9 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
 4. **Pause your CI** and anything else that deploys your app.
 
-5. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
+5. **Set the env vars that the new version requires** and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](./advanced/mcp.md). Use `fly secrets set --stage` on Fly, or `railway variable set --skip-deploys` on Railway, so the old server doesn't restart.
+
+6. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
 
    <Tabs groupId="deploy-provider">
      <TabItem value="fly" label="Fly.io">
@@ -1049,7 +1056,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
      </TabItem>
    </Tabs>
 
-6. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
+7. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
 
    <Tabs groupId="deploy-provider">
      <TabItem value="fly" label="Fly.io">
@@ -1082,7 +1089,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
 Do these steps one after the other, without a long wait between them. If the old server restarts after the first one, it uses the new URLs, and your old client stops working.
 
-1. **Set both URLs to your app's final address, and mark the server as the only service.** The final address is your custom domain, or the server's address if you don't have one. If you use `client.baseDir`, include it (for example, `https://myapp.com/my-app`), even if the current values don't have it.
+1. **Set both URLs to your app's final address.** The final address is your custom domain, or the server's address if you don't have one. If you use `client.baseDir`, include it (for example, `https://myapp.com/my-app`), even if the current values don't have it.
 
    <Tabs groupId="deploy-provider">
      <TabItem value="fly" label="Fly.io">
@@ -1116,11 +1123,8 @@ Do these steps one after the other, without a long wait between them. If the old
        ```shell
        railway variable set --skip-deploys --service <name>-server \
          WASP_WEB_CLIENT_URL=https://myapp.com \
-         WASP_SERVER_URL=https://myapp.com \
-         WASP_DEPLOY_LAYOUT=one-service
+         WASP_SERVER_URL=https://myapp.com
        ```
-
-       Wasp uses `WASP_DEPLOY_LAYOUT` to know that you moved your app.
      </TabItem>
    </Tabs>
 
@@ -1139,7 +1143,7 @@ Do these steps one after the other, without a long wait between them. If the old
      </TabItem>
    </Tabs>
 
-3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. On Fly, `wasp deploy` reports success even if your app doesn't start, so if `/up` doesn't answer, look at `fly logs --app <name>-server`. A common cause is a required env var that the new version needs and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](./advanced/mcp.md).
+3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. `wasp deploy` can report success even if your app doesn't start, so if `/up` doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
 
 4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
@@ -1179,7 +1183,7 @@ What you can do depends on how far you got:
 
 | Situation                                                   | What to do                                                                                                                                                      |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The deployment failed, and the old server still runs        | Fix the problem and deploy again. Or restore both URLs and the old config files (on Railway, also remove `WASP_DEPLOY_LAYOUT`).                                     |
+| The deployment failed, and the old server still runs        | Fix the problem and deploy again. Or restore both URLs and the old config files.                                     |
 | The new version runs, and it didn't change your database    | Restore both URLs and the old config files, put the old server back, start `<name>-client` again if you stopped it, and move the domain back to it. You keep the data your users created meanwhile. |
 | The new version changed your database                       | If it only added tables or optional columns, go back like in the previous row. Otherwise, don't go back: fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since. |
 

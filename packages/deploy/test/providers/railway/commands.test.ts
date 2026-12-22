@@ -3,8 +3,6 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FakeClis, setupFakeClis } from "../../fakeClis/setupFakeClis.js";
 
-const newLayout = { WASP_DEPLOY_LAYOUT: "one-service" };
-
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(process.stderr, "write").mockReturnValue(true);
@@ -29,7 +27,6 @@ describe("wasp deploy railway", () => {
       [
         "add",
         ...["--service", "test-server"],
-        ...["--variables", "WASP_DEPLOY_LAYOUT=one-service"],
         ...["--variables", "PORT=8080"],
         ...["--variables", expect.stringMatching(/^JWT_SECRET=/)],
         ...["--variables", expect.stringMatching(/^MCP_SECRET=/)],
@@ -49,7 +46,6 @@ describe("wasp deploy railway", () => {
       {
         railway: makeRailway({
           services: ["Postgres", "test-server", "test-client"],
-          variables: newLayout,
         }),
       },
       { clientBaseDir: "/my-app" },
@@ -85,14 +81,12 @@ describe("wasp deploy railway", () => {
 
   test("deploy keeps the client env vars on the service if there are no new ones", async () => {
     const clis = setupFakeClis({
-      railway: makeRailway({ services: ["test-server"], variables: newLayout }),
+      railway: makeRailway({ services: ["test-server"] }),
     });
 
     await runRailway(clis, ["deploy", "test"]);
 
-    expect(getRailwayCalls(clis, "variable")).toEqual([
-      ["variable", "list", "--service", "test-server", "--json"],
-    ]);
+    expect(getRailwayCalls(clis, "variable")).toEqual([]);
     expect(getRailwayCalls(clis, "up")).toHaveLength(1);
   });
 
@@ -105,40 +99,9 @@ describe("wasp deploy railway", () => {
       /"test-server" does not exist.*railway setup/,
     );
   });
-
-  test.each(["setup", "deploy", "launch"])(
-    "%s refuses apps deployed as two services before doing anything",
-    async (command) => {
-      for (const variables of [{}, { WASP_DEPLOY_LAYOUT: "something-else" }]) {
-        const clis = setupFakeClis({
-          railway: makeRailway({
-            services: ["test-server", "test-client"],
-            variables,
-          }),
-        });
-
-        await expect(runRailway(clis, [command, "test"])).rejects.toThrow(
-          /two services[^]*Nothing was changed[^]*migration-guide#one-service/,
-        );
-        expect(clis.getCalls().map(([cli, cmd]) => `${cli} ${cmd}`)).toEqual([
-          "railway -V",
-          "railway whoami",
-          "wasp show",
-          "railway status",
-          "railway variable",
-        ]);
-      }
-    },
-  );
 });
 
-function makeRailway({
-  services,
-  variables = {},
-}: {
-  services: string[];
-  variables?: Record<string, string>;
-}): string {
+function makeRailway({ services }: { services: string[] }): string {
   const status = {
     id: "project-id",
     name: "test",
@@ -153,7 +116,6 @@ function makeRailway({
     if (args[0] === "-V") return "railway 5.28.0";
     if (args[0] === "status") return ${asPrintedJson(status)};
     if (args[0] === "service") return ${asPrintedJson(serviceList)};
-    if (args[0] === "variable" && args[1] === "list") return ${asPrintedJson(variables)};
     if (args[0] === "domain") return ${asPrintedJson({ domain: "https://test.up.railway.app" })};
   `;
 }

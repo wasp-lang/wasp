@@ -11,10 +11,7 @@ import { deploy as deployFn } from "./commands/deploy/deploy.js";
 import { launch as launchFn } from "./commands/launch/launch.js";
 import { setup as setupFn } from "./commands/setup/setup.js";
 import { assertRegionIsValid, ensureFlyReady } from "./flyCli.js";
-import {
-  assertFlyTomlDirIsAbsoluteAndPresent,
-  assertNoTwoServicesTomlFiles,
-} from "./tomlFile.js";
+import { assertFlyTomlDirIsAbsoluteAndPresent } from "./tomlFile.js";
 
 // Pinned to the same Postgres major as Wasp's dev database (keep in sync with
 // Wasp.Db.Postgres.defaultPostgresDockerImageSpec). Without an explicit image,
@@ -139,7 +136,6 @@ export function createFlyCommand(): Command {
         if (flyTomlDir !== undefined) {
           assertFlyTomlDirIsAbsoluteAndPresent(flyTomlDir);
         }
-        assertNoTwoServicesTomlFiles({ flyTomlDir, waspProjectDir });
 
         await ensureFlyReady();
         await assertValidWaspProject(waspProjectDir, waspExe);

@@ -33,7 +33,6 @@ import {
   ProjectStatus,
 } from "../../railwayProject/index.js";
 import { RailwayProject } from "../../railwayProject/RailwayProject.js";
-import { assertServiceHasWholeApp } from "../../railwayService/layout.js";
 import { generateServiceUrl } from "../../railwayService/url.js";
 import { setServiceVariable } from "../../railwayService/variables.js";
 import {
@@ -64,7 +63,6 @@ export async function deploy(
       `Railway service "${serverServiceName}" does not exist. Run "${getFullCommandName(railwaySetupCommand)}" first.`,
     );
   }
-  await assertServiceHasWholeApp(serverServiceName, options);
 
   waspSays("Deploying your Wasp app to Railway!");
 

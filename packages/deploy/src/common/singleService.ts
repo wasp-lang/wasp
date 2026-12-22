@@ -4,23 +4,6 @@ export const singleServiceGuideUrl =
   "https://wasp.sh/docs/0.27/migration-guide#one-service";
 
 /**
- * Wasp used to deploy the client and the server as two separate services. We
- * don't change these deployments, because moving them needs manual steps.
- */
-export class TwoServicesLayoutError extends Error {
-  constructor(reason: string) {
-    super(
-      [
-        "This app was deployed as two services, one for the client and one for the server.",
-        reason,
-        "Wasp now deploys the whole app as one service. Nothing was changed.",
-        `Follow this guide to move your app, it keeps your database: ${singleServiceGuideUrl}`,
-      ].join("\n"),
-    );
-  }
-}
-
-/**
  * Options that only made sense when the client and the server were separate
  * services. They stop the command, so nobody deploys something different from
  * what they asked for.

@@ -141,7 +141,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 
 The `deploy` command builds your app and deploys it to Railway.
 
-It expects the existing service to be named `<project-name>-server`. If you originally deployed your app manually, rename its service in Railway to match, and add the variable `WASP_DEPLOY_LAYOUT=one-service` to it, before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service name.
+It expects the existing service to be named `<project-name>-server`. If you originally deployed your app manually, rename its service in Railway to match before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service name.
 
 ```shell
 wasp deploy railway deploy <project-name>

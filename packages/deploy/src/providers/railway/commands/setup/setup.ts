@@ -34,10 +34,6 @@ import {
   createDatabaseService,
 } from "../../railwayService/database.js";
 import { waitForServiceDeploymentSuccess } from "../../railwayService/deployment.js";
-import {
-  assertServiceHasWholeApp,
-  layoutVariable,
-} from "../../railwayService/layout.js";
 import { generateServiceUrl } from "../../railwayService/url.js";
 import { SetupCmdOptions } from "./SetupCmdOptions.js";
 
@@ -60,16 +56,6 @@ export async function setup(
     workspace: options.workspace,
   });
 
-  const doesServerServiceExist = project.doesServiceExist(
-    deploymentInstructions.serverServiceName,
-  );
-  if (doesServerServiceExist) {
-    await assertServiceHasWholeApp(
-      deploymentInstructions.serverServiceName,
-      options,
-    );
-  }
-
   await ensureWaspProjectIsBuilt(options);
 
   const dbService = project.findService(deploymentInstructions.dbServiceName);
@@ -84,7 +70,7 @@ export async function setup(
     await setupDb(deploymentInstructions);
   }
 
-  if (doesServerServiceExist) {
+  if (project.doesServiceExist(deploymentInstructions.serverServiceName)) {
     waspSays("App service already exists. Skipping app setup.");
   } else {
     await setupApp(deploymentInstructions);
@@ -189,7 +175,6 @@ async function setupApp({
     [
       "add",
       ["--service", serverServiceName],
-      ["--variables", `${layoutVariable.name}=${layoutVariable.value}`],
       ["--variables", `PORT=${appPort}`],
       ["--variables", `JWT_SECRET=${jwtSecret}`],
       ["--variables", `MCP_SECRET=${mcpSecret}`],

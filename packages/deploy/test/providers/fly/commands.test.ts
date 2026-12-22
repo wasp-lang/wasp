@@ -99,39 +99,6 @@ describe("wasp deploy fly", () => {
   });
 
   test.each([
-    ["setup", "test", "ams"],
-    ["launch", "test", "ams"],
-    ["create-db", "ams"],
-    ["deploy"],
-    ["cmd", "status"],
-  ])(
-    "%s refuses apps deployed as two services before doing anything",
-    async (...args) => {
-      for (const tomlFileName of ["fly-server.toml", "fly-client.toml"]) {
-        const clis = setupFakeClis({ flyctl });
-        writeToml(clis, "fly-app.toml");
-        writeToml(clis, tomlFileName);
-
-        await expect(runFly(clis, args)).rejects.toThrow(
-          /two services[^]*Nothing was changed[^]*migration-guide#one-service/,
-        );
-        expect(clis.getCalls()).toEqual([]);
-      }
-    },
-  );
-
-  test("looks for apps deployed as two services in the TOML directory", async () => {
-    const clis = setupFakeClis({ flyctl });
-    const flyTomlDir = path.join(clis.waspProjectDir, "fly");
-    fs.mkdirSync(flyTomlDir);
-    writeToml(clis, "fly/fly-server.toml");
-
-    await expect(
-      runFly(clis, ["deploy", "--fly-toml-dir", flyTomlDir]),
-    ).rejects.toThrow("two services");
-  });
-
-  test.each([
     ["--skip-client"],
     ["--skip-server"],
     ["--custom-server-url", "https://api.example.com"],
