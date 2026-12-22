@@ -335,7 +335,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 ### 10. Install the system dependencies your app needs
@@ -367,13 +367,13 @@ The server and the client now use the same `HttpError` class, so it moved from `
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    import { HttpError } from "wasp/server"
+    import { HttpError } from "wasp/server";
     ```
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="src/queries.ts"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
     ```
   </TabItem>
 </Tabs>
@@ -389,10 +389,10 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="before" label="Before">
     ```ts title="src/SignupPage.tsx"
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: any) {
       if (error.statusCode === 422) {
-        setErrorMessage(error.data.data.message)
+        setErrorMessage(error.data.data.message);
       }
     }
     ```
@@ -400,15 +400,15 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="after" label="After">
     ```ts title="src/SignupPage.tsx"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: unknown) {
       // highlight-next-line
       if (error instanceof HttpError && error.status === 422) {
         // highlight-next-line
-        setErrorMessage(String(error.data?.message))
+        setErrorMessage(String(error.data?.message));
       }
     }
     ```
@@ -422,7 +422,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
+    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
     ```
   </TabItem>
   <TabItem value="after" label="After">
@@ -430,7 +430,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
     throw new HttpError(403, "Not allowed", {
       // highlight-next-line
       data: { reason: "NOT_OWNER" },
-    })
+    });
     ```
   </TabItem>
 </Tabs>

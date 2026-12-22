@@ -18,7 +18,7 @@ import { FromRegister } from "./register.js";
  *
  * export default app({
  *   name: "todoApp",
- *   wasp: { version: "^0.24.0" },
+ *   wasp: { version: "^0.27.0" },
  *   title: "ToDo App",
  *   head: ["<link rel='icon' href='/favicon.ico' />"],
  *   spec: [],
@@ -29,7 +29,8 @@ export interface App {
   /**
    * Internal app name.
    *
-   * Must not contain spaces.
+   * Must start with a letter or an underscore, and contain only letters,
+   * numbers, or underscores.
    */
   name: string;
   /**
@@ -359,7 +360,7 @@ export interface Wasp {
   /**
    * The Wasp version this app is built for, as an npm-compatible
    * [SemVer range](https://github.com/npm/node-semver#ranges)
-   * (e.g. `"^0.24.0"`).
+   * (e.g. `"^0.27.0"`).
    */
   version: string;
 }
@@ -402,7 +403,8 @@ export interface Auth extends AuthHooks {
    * your business logic.
    *
    * The user entity needs to have an ID field that uniquely identifies each
-   * user. It can be of any name and type, but it needs to be marked with `@id`:
+   * user. It can be of any name and type, but it needs to be marked with `@id`
+   * and have a default value:
    *
    * ```prisma title="schema.prisma"
    * model User {
@@ -431,9 +433,9 @@ export interface Auth extends AuthHooks {
   /**
    * Route that Wasp redirects users to after a successful login or signup.
    *
-   * Only takes effect when using Wasp's built-in Auth UI.
-   *
-   * See [Auth UI](https://wasp.sh/docs/features/auth/ui).
+   * Takes effect when using Wasp's built-in
+   * [Auth UI](https://wasp.sh/docs/features/auth/ui), and after every
+   * [social login](https://wasp.sh/docs/features/auth/social-auth/overview).
    *
    * @default "/"
    */
@@ -967,7 +969,7 @@ export interface Client {
    * `baseDir` option.
    *
    * If you set `baseDir` to `/my-app` for example, that will make Wasp set the
-   * `basename` prop of the `Router` to `/my-app`. It will also set the `base`
+   * `basename` option of the router to `/my-app`. It will also set the `base`
    * option of the Vite config to `/my-app`.
    *
    * This means that if you serve your app from `https://example.com/my-app`,
@@ -1034,8 +1036,8 @@ export interface Db {
    * Function that sets up and returns a configured Prisma Client instance.
    * Use this to add Prisma logging or client extensions.
    *
-   * See Prisma's [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging)
-   * and [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions)
+   * See Prisma's [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging)
+   * and [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions)
    * docs.
    *
    * @example
