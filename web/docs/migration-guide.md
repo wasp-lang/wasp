@@ -213,7 +213,7 @@ Wasp now also requires newer versions of some packages. Update these in your `pa
       },
       "devDependencies": {
         // highlight-next-line
-        "vite": "^8.4.0"
+        "vite": "^8.4.2"
       }
     }
     ```
@@ -579,7 +579,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
          "devDependencies": {
            // highlight-next-line
            "vitest": "^4.1.9",
-           "vite": "^8.4.0"
+           "vite": "^8.4.2"
          }
        }
        ```
@@ -588,7 +588,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
        ```json title="package.json"
        {
          "devDependencies": {
-           "vite": "^8.4.0"
+           "vite": "^8.4.2"
          }
        }
        ```
