@@ -370,7 +370,7 @@ waitUntilReportedDevDbIsReady :: FilePath -> ShellCommand
 waitUntilReportedDevDbIsReady outputFile =
   waitUntil
     180
-    ("grep -q 'DONE Starting a PostgreSQL dev database' " ++ outputFile)
+    ("grep -q 'DONE Getting the PostgreSQL dev database ready' " ++ outputFile)
     "The dev database didn't report that it's ready."
 
 -- | Waits until no container uses the dev database volume Wasp printed to the
