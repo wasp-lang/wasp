@@ -430,7 +430,7 @@ There are **Wasp-defined** and **user-defined** env vars. Wasp already comes wit
 />
 
 <CardLink
-  to="../api/wasp/server#env-1"
+  to="../api/wasp/server#env"
   kind="api"
   title="env (wasp/server)"
   description="The validated Wasp-defined and user-defined server env vars."

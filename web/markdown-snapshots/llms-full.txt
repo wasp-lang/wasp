@@ -11394,11 +11394,11 @@ There are **Wasp-defined** and **user-defined** env vars. Wasp already comes wit
 
 [The option of the server spec that sets your server env vars validation schema.](https://wasp.sh/docs/api/@wasp/spec#envvalidationschema-1)
 
-[API reference](https://wasp.sh/docs/api/wasp/server#env-1)
+[API reference](https://wasp.sh/docs/api/wasp/server#env)
 
-#### [env (wasp/server) »](https://wasp.sh/docs/api/wasp/server#env-1)
+#### [env (wasp/server) »](https://wasp.sh/docs/api/wasp/server#env)
 
-[The validated Wasp-defined and user-defined server env vars.](https://wasp.sh/docs/api/wasp/server#env-1)
+[The validated Wasp-defined and user-defined server env vars.](https://wasp.sh/docs/api/wasp/server#env)
 
 
 ## Advanced / Testing
@@ -28054,13 +28054,10 @@ To avoid depending on the `zod` package, Wasp structurally recognizes Zod 4 sche
 
 ##### Properties
 
-###### \_zod
-
-> `readonly` **\_zod**: `object`
-
-###### def
-
-> `readonly` **def**: `object`
+| Property                         | Modifier   | Type     |
+| -------------------------------- | ---------- | -------- |
+| <a id="property-_zod"></a>`_zod` | `readonly` | `object` |
+| `_zod.def`                       | `readonly` | `object` |
 
 ---
 
@@ -29639,51 +29636,11 @@ Scope configuration on [Mcp](#mcp-2). `initialScopes` and `insufficientScope` ca
 
 { `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
 
-###### initialScopes?
-
-> `optional` **initialScopes?**: `string`\[]
-
-The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it.
-
-###### Default
-
-```ts
-all declared scopes
-```
-
-###### insufficientScope?
-
-> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope)
-
-What agents see of tools whose scope they were not granted.
-
-- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
-- `"hide"`: the tool is not listed for that agent at all.
-
-A tool can override it with `scope: { name, insufficientScope }`.
-
-###### Default
-
-```ts
-"stepUp"
-```
-
-###### scopes
-
-> **scopes**: `Record`<`string`, [`McpScope`](#mcpscope)>
-
-Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection.
-
-Scopes only apply to MCP agents: your web app's calls keep the user's full access.
-
-###### Example
-
-```ts
-scopes: {
-  "tasks:read": { label: "View your tasks" },
-  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
-}
-```
+| Name                 | Type                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initialScopes?`     | `string`\[]                                     | The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it. **Default** `all declared scopes`                                                                                                                                                                                                                                                                                          |
+| `insufficientScope?` | [`McpInsufficientScope`](#mcpinsufficientscope) | What agents see of tools whose scope they were not granted. - `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization). - `"hide"`: the tool is not listed for that agent at all. A tool can override it with `scope: { name, insufficientScope }`. **Default** `"stepUp"`                                                                                                                                 |
+| `scopes`             | `Record`<`string`, [`McpScope`](#mcpscope)>     | Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection. Scopes only apply to MCP agents: your web app's calls keep the user's full access. **Example** `scopes: { "tasks:read": { label: "View your tasks" }, "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] }, }` |
 
 ---
 
@@ -29979,9 +29936,9 @@ true
 
 ##### Properties
 
-###### \[\_\_\_brand]
-
-> **\[\_\_\_brand]**: `B`
+| Property                                   | Type |
+| ------------------------------------------ | ---- |
+| <a id="property-___brand"></a>`[___brand]` | `B`  |
 
 ---
 
@@ -30092,21 +30049,10 @@ Its shape depends on your app: it has all the fields you defined on your user en
 
 ##### Type Declaration
 
-###### getFirstProviderUserId
-
-> **getFirstProviderUserId**: () => `string` | `null`
-
-Returns the first user ID that it finds for the user, or `null` if they don't have any. For example, if the user signed up with email, it returns their email. If they signed up with Google, it returns their Google ID.
-
-This is useful if you support multiple auth methods and you need *any* ID that identifies the user in your app.
-
-###### Returns
-
-`string` | `null`
-
-###### identities
-
-> **identities**: [`AuthUserIdentities`](#authuseridentities)
+| Name                       | Type                                        | Description                                                                                                                                                                                                                                                                                                                               |
+| -------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getFirstProviderUserId()` | () => `string` \| `null`                    | Returns the first user ID that it finds for the user, or `null` if they don't have any. For example, if the user signed up with email, it returns their email. If they signed up with Google, it returns their Google ID. This is useful if you support multiple auth methods and you need *any* ID that identifies the user in your app. |
+| `identities`               | [`AuthUserIdentities`](#authuseridentities) | -                                                                                                                                                                                                                                                                                                                                         |
 
 ##### Examples
 
@@ -30224,7 +30170,7 @@ const email = getEmail(task.user);
 
 ---
 
-#### getFirstProviderUserId() {#getfirstprovideruserid}
+#### getFirstProviderUserId()
 
 > **getFirstProviderUserId**(`user?`): `string` | `null`
 
@@ -30554,9 +30500,9 @@ const tasks = await context.entities.Task.findMany({
 
 ##### Type Declaration
 
-###### auth
-
-> **auth**: { `identities`: [`UserEntityAuthIdentity`](#userentityauthidentity)\[]; } | `null`
+| Name   | Type                                                                                |
+| ------ | ----------------------------------------------------------------------------------- |
+| `auth` | { `identities`: [`UserEntityAuthIdentity`](#userentityauthidentity)\[]; } \| `null` |
 
 ##### See
 
@@ -30573,7 +30519,7 @@ When you define `userSignupFields` for the Email or Username & password auth met
 
 #### UserEmailSignupFields
 
-> **UserEmailSignupFields** = `object`
+> **UserEmailSignupFields** = {\[`field`: `string`]: `unknown`; }
 
 The extra signup fields of the [Email](https://wasp.sh/docs/features/auth/email/overview) auth method.
 
@@ -30606,7 +30552,7 @@ export const userSignupFields = defineUserSignupFields({
 
 #### UserUsernameAndPasswordSignupFields
 
-> **UserUsernameAndPasswordSignupFields** = `object`
+> **UserUsernameAndPasswordSignupFields** = {\[`field`: `string`]: `unknown`; }
 
 The extra signup fields of the [Username & password](https://wasp.sh/docs/features/auth/username-and-pass/overview) auth method.
 
@@ -30665,11 +30611,9 @@ The type of the [config](#config) object.
 
 ##### Properties
 
-###### apiUrl
-
-> **apiUrl**: `string`
-
-The URL of your server (the app's backend), without a trailing slash, from the [`REACT_APP_API_URL`](#react_app_api_url) env var.
+| Property                             | Type     | Description                                                                                                                                |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| <a id="property-apiurl"></a>`apiUrl` | `string` | The URL of your server (the app's backend), without a trailing slash, from the [`REACT_APP_API_URL`](#property-react_app_api_url) env var. |
 
 ---
 
@@ -30748,13 +30692,10 @@ const route: Route = { method: HttpMethod.Get, path: "/foo/bar" };
 
 ##### Properties
 
-###### method
-
-> **method**: [`HttpMethod`](#httpmethod)
-
-###### path
-
-> **path**: `string`
+| Property                             | Type                        |
+| ------------------------------------ | --------------------------- |
+| <a id="property-method"></a>`method` | [`HttpMethod`](#httpmethod) |
+| <a id="property-path"></a>`path`     | `string`                    |
 
 ### Variables
 
@@ -30830,11 +30771,9 @@ The env vars from your `client.envValidationSchema`, with the types your Zod sch
 
 ##### Properties
 
-###### REACT_APP_API_URL
-
-> **REACT_APP_API_URL**: `string`
-
-The URL of your server, which the client uses to call it. Wasp sets it during development (`wasp dev`). Your deployed app requires it: set it to the URL of your server as the user's browser sees it (with the DNS and proxies considered).
+| Property                                                   | Type     | Description                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-react_app_api_url"></a>`REACT_APP_API_URL` | `string` | The URL of your server, which the client uses to call it. Wasp sets it during development (`wasp dev`). Your deployed app requires it: set it to the URL of your server as the user's browser sees it (with the DNS and proxies considered). |
 
 
 ## wasp/client/api
@@ -31179,93 +31118,30 @@ export function LoginPage() {
 
 ##### Properties
 
-###### appearance?
-
-> `optional` **appearance?**: `object`
-
-###### colors?
-
-> `optional` **colors?**: `object`
-
-###### colors.brand?
-
-> `optional` **brand?**: `string`
-
-###### colors.brandAccent?
-
-> `optional` **brandAccent?**: `string`
-
-###### colors.darkRed?
-
-> `optional` **darkRed?**: `string`
-
-###### colors.errorBackground?
-
-> `optional` **errorBackground?**: `string`
-
-###### colors.errorText?
-
-> `optional` **errorText?**: `string`
-
-###### colors.formErrorText?
-
-> `optional` **formErrorText?**: `string`
-
-###### colors.gray400?
-
-> `optional` **gray400?**: `string`
-
-###### colors.gray500?
-
-> `optional` **gray500?**: `string`
-
-###### colors.gray600?
-
-> `optional` **gray600?**: `string`
-
-###### colors.gray700?
-
-> `optional` **gray700?**: `string`
-
-###### colors.green?
-
-> `optional` **green?**: `string`
-
-###### colors.red?
-
-> `optional` **red?**: `string`
-
-###### colors.submitButtonText?
-
-> `optional` **submitButtonText?**: `string`
-
-###### colors.successBackground?
-
-> `optional` **successBackground?**: `string`
-
-###### colors.successText?
-
-> `optional` **successText?**: `string`
-
-###### colors.waspYellow?
-
-> `optional` **waspYellow?**: `string`
-
-###### fontSizes?
-
-> `optional` **fontSizes?**: `object`
-
-###### fontSizes.sm?
-
-> `optional` **sm?**: `string`
-
-###### logo?
-
-> `optional` **logo?**: `string`
-
-###### socialLayout?
-
-> `optional` **socialLayout?**: `"horizontal"` | `"vertical"`
+| Property                                          | Type                           |
+| ------------------------------------------------- | ------------------------------ |
+| <a id="property-appearance"></a>`appearance?`     | `object`                       |
+| `appearance.colors?`                              | `object`                       |
+| `appearance.colors.brand?`                        | `string`                       |
+| `appearance.colors.brandAccent?`                  | `string`                       |
+| `appearance.colors.darkRed?`                      | `string`                       |
+| `appearance.colors.errorBackground?`              | `string`                       |
+| `appearance.colors.errorText?`                    | `string`                       |
+| `appearance.colors.formErrorText?`                | `string`                       |
+| `appearance.colors.gray400?`                      | `string`                       |
+| `appearance.colors.gray500?`                      | `string`                       |
+| `appearance.colors.gray600?`                      | `string`                       |
+| `appearance.colors.gray700?`                      | `string`                       |
+| `appearance.colors.green?`                        | `string`                       |
+| `appearance.colors.red?`                          | `string`                       |
+| `appearance.colors.submitButtonText?`             | `string`                       |
+| `appearance.colors.successBackground?`            | `string`                       |
+| `appearance.colors.successText?`                  | `string`                       |
+| `appearance.colors.waspYellow?`                   | `string`                       |
+| `appearance.fontSizes?`                           | `object`                       |
+| `appearance.fontSizes.sm?`                        | `string`                       |
+| <a id="property-logo"></a>`logo?`                 | `string`                       |
+| <a id="property-sociallayout"></a>`socialLayout?` | `"horizontal"` \| `"vertical"` |
 
 ### Variables
 
@@ -32233,21 +32109,12 @@ export function VerifyEmailPage() {
 
 ##### Properties
 
-###### label
-
-> **label**: `string`
-
-###### name
-
-> **name**: `string`
-
-###### type
-
-> **type**: `"input"` | `"textarea"`
-
-###### validations?
-
-> `optional` **validations?**: `RegisterOptions`<[`LoginSignupFormFields`](#loginsignupformfields)>
+| Property                                        | Type                                                                 |
+| ----------------------------------------------- | -------------------------------------------------------------------- |
+| <a id="property-label"></a>`label`              | `string`                                                             |
+| <a id="property-name"></a>`name`                | `string`                                                             |
+| <a id="property-type"></a>`type`                | `"input"` \| `"textarea"`                                            |
+| <a id="property-validations"></a>`validations?` | `RegisterOptions`<[`LoginSignupFormFields`](#loginsignupformfields)> |
 
 ---
 
@@ -32315,9 +32182,9 @@ export function VerifyEmailPage() {
 
 ##### Properties
 
-###### isLoading
-
-> **isLoading**: `boolean`
+| Property                                   | Type      |
+| ------------------------------------------ | --------- |
+| <a id="property-isloading"></a>`isLoading` | `boolean` |
 
 ---
 
@@ -32343,7 +32210,7 @@ export function VerifyEmailPage() {
 
 #### LoginSignupFormFields
 
-> **LoginSignupFormFields** = `object`
+> **LoginSignupFormFields** = {\[`key`: `string`]: `string`; }
 
 The raw values of the form's inputs, including the ones users add through `additionalFields`.
 
@@ -32397,13 +32264,10 @@ All extra properties (metadata) found on a Query object type.
 
 ##### Properties
 
-###### queryCacheKey
-
-> **queryCacheKey**: `string`\[]
-
-###### route
-
-> **route**: [`Route`](https://wasp.sh/docs/api/wasp/client#route)
+| Property                                           | Type                                                  |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| <a id="property-querycachekey"></a>`queryCacheKey` | `string`\[]                                           |
+| <a id="property-route"></a>`route`                 | [`Route`](https://wasp.sh/docs/api/wasp/client#route) |
 
 
 ## wasp/client/mcp
@@ -32420,33 +32284,13 @@ Only available if your app enables `app.mcp`. Each UI comes as a ready-made comp
 
 ##### Properties
 
-###### action
-
-> **action**: `UseQueryResult`<[`PendingActionSummary`](#pendingactionsummary), `Error`>
-
-###### approve
-
-> **approve**: () => `void`
-
-###### Returns
-
-`void`
-
-###### deny
-
-> **deny**: () => `void`
-
-###### Returns
-
-`void`
-
-###### isApproveReady
-
-> **isApproveReady**: `boolean`
-
-###### submission
-
-> **submission**: [`SubmissionState`](#submissionstate)
+| Property                                             | Type                                                                       |
+| ---------------------------------------------------- | -------------------------------------------------------------------------- |
+| <a id="property-action"></a>`action`                 | `UseQueryResult`<[`PendingActionSummary`](#pendingactionsummary), `Error`> |
+| <a id="property-approve"></a>`approve`               | () => `void`                                                               |
+| <a id="property-deny"></a>`deny`                     | () => `void`                                                               |
+| <a id="property-isapproveready"></a>`isApproveReady` | `boolean`                                                                  |
+| <a id="property-submission"></a>`submission`         | [`SubmissionState`](#submissionstate)                                      |
 
 ---
 
@@ -32462,67 +32306,14 @@ Only available if your app enables `app.mcp`. Each UI comes as a ready-made comp
 
 ##### Properties
 
-###### busyClientIds
-
-> **busyClientIds**: `ReadonlySet`<`string`>
-
-###### changeError
-
-> **changeError**: `Error` | `null`
-
-###### connections
-
-> **connections**: `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`>
-
-###### revoke
-
-> **revoke**: (`clientId`) => `Promise`<`void`>
-
-###### Parameters
-
-###### clientId
-
-`string`
-
-###### Returns
-
-`Promise`<`void`>
-
-###### updateRequireConfirmation
-
-> **updateRequireConfirmation**: (`clientId`, `requireConfirmation`) => `Promise`<`void`>
-
-###### Parameters
-
-###### clientId
-
-`string`
-
-###### requireConfirmation
-
-`boolean`
-
-###### Returns
-
-`Promise`<`void`>
-
-###### updateScopes
-
-> **updateScopes**: (`clientId`, `scopes`) => `Promise`<`void`>
-
-###### Parameters
-
-###### clientId
-
-`string`
-
-###### scopes
-
-`string`\[]
-
-###### Returns
-
-`Promise`<`void`>
+| Property                                                                   | Type                                                                   |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| <a id="property-busyclientids"></a>`busyClientIds`                         | `ReadonlySet`<`string`>                                                |
+| <a id="property-changeerror"></a>`changeError`                             | `Error` \| `null`                                                      |
+| <a id="property-connections"></a>`connections`                             | `UseQueryResult`<[`McpConnectionsData`](#mcpconnectionsdata), `Error`> |
+| <a id="property-revoke"></a>`revoke`                                       | (`clientId`) => `Promise`<`void`>                                      |
+| <a id="property-updaterequireconfirmation"></a>`updateRequireConfirmation` | (`clientId`, `requireConfirmation`) => `Promise`<`void`>               |
+| <a id="property-updatescopes"></a>`updateScopes`                           | (`clientId`, `scopes`) => `Promise`<`void`>                            |
 
 ---
 
@@ -32532,69 +32323,17 @@ Only available if your app enables `app.mcp`. Each UI comes as a ready-made comp
 
 ##### Properties
 
-###### approve
-
-> **approve**: () => `void`
-
-###### Returns
-
-`void`
-
-###### deny
-
-> **deny**: () => `void`
-
-###### Returns
-
-`void`
-
-###### isApproveReady
-
-> **isApproveReady**: `boolean`
-
-###### request
-
-> **request**: `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`>
-
-###### requireConfirmation
-
-> **requireConfirmation**: `boolean`
-
-###### selectedScopes
-
-> **selectedScopes**: `string`\[]
-
-###### setRequireConfirmation
-
-> **setRequireConfirmation**: (`requireConfirmation`) => `void`
-
-###### Parameters
-
-###### requireConfirmation {#requireconfirmation-1}
-
-`boolean`
-
-###### Returns
-
-`void`
-
-###### setSelectedScopes
-
-> **setSelectedScopes**: (`scopes`) => `void`
-
-###### Parameters
-
-###### scopes
-
-`string`\[]
-
-###### Returns
-
-`void`
-
-###### submission
-
-> **submission**: [`SubmissionState`](#submissionstate)
+| Property                                                             | Type                                                               |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <a id="property-approve-1"></a>`approve`                             | () => `void`                                                       |
+| <a id="property-deny-1"></a>`deny`                                   | () => `void`                                                       |
+| <a id="property-isapproveready-1"></a>`isApproveReady`               | `boolean`                                                          |
+| <a id="property-request"></a>`request`                               | `UseQueryResult`<[`AuthorizeRequest`](#authorizerequest), `Error`> |
+| <a id="property-requireconfirmation-1"></a>`requireConfirmation`     | `boolean`                                                          |
+| <a id="property-selectedscopes"></a>`selectedScopes`                 | `string`\[]                                                        |
+| <a id="property-setrequireconfirmation"></a>`setRequireConfirmation` | (`requireConfirmation`) => `void`                                  |
+| <a id="property-setselectedscopes"></a>`setSelectedScopes`           | (`scopes`) => `void`                                               |
+| <a id="property-submission-1"></a>`submission`                       | [`SubmissionState`](#submissionstate)                              |
 
 ---
 
@@ -32822,13 +32561,10 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### details?
-
-> `optional` **details?**: `string`
-
-###### title
-
-> **title**: `string`
+| Property                                | Type     |
+| --------------------------------------- | -------- |
+| <a id="property-details"></a>`details?` | `string` |
+| <a id="property-title"></a>`title`      | `string` |
 
 ---
 
@@ -32874,9 +32610,9 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### redirectTo
-
-> **redirectTo**: `string`
+| Property                                     | Type     |
+| -------------------------------------------- | -------- |
+| <a id="property-redirectto"></a>`redirectTo` | `string` |
 
 ---
 
@@ -32886,33 +32622,15 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### clientHost
-
-> **clientHost**: `string`
-
-###### clientId {#clientid}
-
-> **clientId**: `string`
-
-###### clientName
-
-> **clientName**: `string`
-
-###### existingConnection
-
-> **existingConnection**: { `requireConfirmation`: `boolean`; `scopes`: `string`\[]; } | `null`
-
-###### ok
-
-> **ok**: `true`
-
-###### requestedScopes
-
-> **requestedScopes**: `string`\[]
-
-###### scopes {#scopes}
-
-> **scopes**: [`ScopeOption`](#scopeoption)\[]
+| Property                                                     | Type                                                                   |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| <a id="property-clienthost"></a>`clientHost`                 | `string`                                                               |
+| <a id="property-clientid"></a>`clientId`                     | `string`                                                               |
+| <a id="property-clientname"></a>`clientName`                 | `string`                                                               |
+| <a id="property-existingconnection"></a>`existingConnection` | { `requireConfirmation`: `boolean`; `scopes`: `string`\[]; } \| `null` |
+| <a id="property-ok"></a>`ok`                                 | `true`                                                                 |
+| <a id="property-requestedscopes"></a>`requestedScopes`       | `string`\[]                                                            |
+| <a id="property-scopes"></a>`scopes`                         | [`ScopeOption`](#scopeoption)\[]                                       |
 
 ---
 
@@ -32928,9 +32646,9 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### \[\_\_\_brand]
-
-> `readonly` **\[\_\_\_brand]**: `B`
+| Property                                   | Modifier   | Type |
+| ------------------------------------------ | ---------- | ---- |
+| <a id="property-___brand"></a>`[___brand]` | `readonly` | `B`  |
 
 ---
 
@@ -32950,7 +32668,7 @@ export function ConsentPage() {
 
 ---
 
-#### ClientId {#clientid-1}
+#### ClientId
 
 > **ClientId** = [`Branded`](#branded)<`string`, `"ClientId"`>
 
@@ -32962,37 +32680,16 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### clientHost
-
-> **clientHost**: `string`
-
-###### clientId {#clientid-2}
-
-> **clientId**: `string`
-
-###### clientName
-
-> **clientName**: `string`
-
-###### createdAt
-
-> **createdAt**: `string`
-
-###### lastUsedAt
-
-> **lastUsedAt**: `string` | `null`
-
-###### requestedScopes
-
-> **requestedScopes**: `string`\[]
-
-###### requireConfirmation {#requireconfirmation}
-
-> **requireConfirmation**: `boolean`
-
-###### scopes {#scopes-1}
-
-> **scopes**: `string`\[]
+| Property                                                       | Type               |
+| -------------------------------------------------------------- | ------------------ |
+| <a id="property-clienthost-1"></a>`clientHost`                 | `string`           |
+| <a id="property-clientid-1"></a>`clientId`                     | `string`           |
+| <a id="property-clientname-1"></a>`clientName`                 | `string`           |
+| <a id="property-createdat"></a>`createdAt`                     | `string`           |
+| <a id="property-lastusedat"></a>`lastUsedAt`                   | `string` \| `null` |
+| <a id="property-requestedscopes-1"></a>`requestedScopes`       | `string`\[]        |
+| <a id="property-requireconfirmation"></a>`requireConfirmation` | `boolean`          |
+| <a id="property-scopes-1"></a>`scopes`                         | `string`\[]        |
 
 ---
 
@@ -33008,121 +32705,37 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### actions/approve
-
-> **actions/approve**: `object`
-
-###### body
-
-> **body**: [`ActionIdBody`](#actionidbody)
-
-###### result
-
-> **result**: [`PendingActionSummary`](#pendingactionsummary)
-
-###### actions/deny
-
-> **actions/deny**: `object`
-
-###### body
-
-> **body**: [`ActionIdBody`](#actionidbody)
-
-###### result
-
-> **result**: [`PendingActionSummary`](#pendingactionsummary)
-
-###### actions/get
-
-> **actions/get**: `object`
-
-###### body
-
-> **body**: [`ActionIdBody`](#actionidbody)
-
-###### result
-
-> **result**: [`PendingActionSummary`](#pendingactionsummary)
-
-###### authorize/approve
-
-> **authorize/approve**: `object`
-
-###### body
-
-> **body**: [`ApproveAuthorizationBody`](#approveauthorizationbody)
-
-###### result
-
-> **result**: [`AuthorizeRedirect`](#authorizeredirect)
-
-###### authorize/deny
-
-> **authorize/deny**: `object`
-
-###### body
-
-> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
-
-###### result
-
-> **result**: [`AuthorizeRedirect`](#authorizeredirect)
-
-###### authorize/describe
-
-> **authorize/describe**: `object`
-
-###### body
-
-> **body**: [`AuthorizeQueryBody`](#authorizequerybody)
-
-###### result
-
-> **result**: [`AuthorizeDescribeResult`](#authorizedescriberesult)
-
-###### connections/list
-
-> **connections/list**: `object`
-
-###### body
-
-> **body**: `Record`<`string`, `never`>
-
-###### result
-
-> **result**: `object`
-
-###### result.connections
-
-> **connections**: [`ConnectionSummary`](#connectionsummary)\[]
-
-###### result.scopes
-
-> **scopes**: [`ScopeOption`](#scopeoption)\[]
-
-###### connections/revoke
-
-> **connections/revoke**: `object`
-
-###### body
-
-> **body**: [`RevokeConnectionBody`](#revokeconnectionbody)
-
-###### result
-
-> **result**: `Record`<`string`, `never`>
-
-###### connections/update
-
-> **connections/update**: `object`
-
-###### body
-
-> **body**: [`UpdateConnectionBody`](#updateconnectionbody)
-
-###### result
-
-> **result**: [`ConnectionSummary`](#connectionsummary)
+| Property                                                    | Type                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------- |
+| <a id="property-actionsapprove"></a>`actions/approve`       | `object`                                                |
+| `actions/approve.body`                                      | [`ActionIdBody`](#actionidbody)                         |
+| `actions/approve.result`                                    | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-actionsdeny"></a>`actions/deny`             | `object`                                                |
+| `actions/deny.body`                                         | [`ActionIdBody`](#actionidbody)                         |
+| `actions/deny.result`                                       | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-actionsget"></a>`actions/get`               | `object`                                                |
+| `actions/get.body`                                          | [`ActionIdBody`](#actionidbody)                         |
+| `actions/get.result`                                        | [`PendingActionSummary`](#pendingactionsummary)         |
+| <a id="property-authorizeapprove"></a>`authorize/approve`   | `object`                                                |
+| `authorize/approve.body`                                    | [`ApproveAuthorizationBody`](#approveauthorizationbody) |
+| `authorize/approve.result`                                  | [`AuthorizeRedirect`](#authorizeredirect)               |
+| <a id="property-authorizedeny"></a>`authorize/deny`         | `object`                                                |
+| `authorize/deny.body`                                       | [`AuthorizeQueryBody`](#authorizequerybody)             |
+| `authorize/deny.result`                                     | [`AuthorizeRedirect`](#authorizeredirect)               |
+| <a id="property-authorizedescribe"></a>`authorize/describe` | `object`                                                |
+| `authorize/describe.body`                                   | [`AuthorizeQueryBody`](#authorizequerybody)             |
+| `authorize/describe.result`                                 | [`AuthorizeDescribeResult`](#authorizedescriberesult)   |
+| <a id="property-connectionslist"></a>`connections/list`     | `object`                                                |
+| `connections/list.body`                                     | `Record`<`string`, `never`>                             |
+| `connections/list.result`                                   | `object`                                                |
+| `connections/list.result.connections`                       | [`ConnectionSummary`](#connectionsummary)\[]            |
+| `connections/list.result.scopes`                            | [`ScopeOption`](#scopeoption)\[]                        |
+| <a id="property-connectionsrevoke"></a>`connections/revoke` | `object`                                                |
+| `connections/revoke.body`                                   | [`RevokeConnectionBody`](#revokeconnectionbody)         |
+| `connections/revoke.result`                                 | `Record`<`string`, `never`>                             |
+| <a id="property-connectionsupdate"></a>`connections/update` | `object`                                                |
+| `connections/update.body`                                   | [`UpdateConnectionBody`](#updateconnectionbody)         |
+| `connections/update.result`                                 | [`ConnectionSummary`](#connectionsummary)               |
 
 ---
 
@@ -33144,37 +32757,16 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### args
-
-> **args**: [`JsonValue`](#jsonvalue)
-
-###### clientHost
-
-> **clientHost**: `string`
-
-###### clientName
-
-> **clientName**: `string`
-
-###### expiresAt
-
-> **expiresAt**: `string`
-
-###### id
-
-> **id**: `string`
-
-###### summary
-
-> **summary**: [`ActionDescription`](#actiondescription)
-
-###### toolName
-
-> **toolName**: `string`
-
-###### toolTitle
-
-> **toolTitle**: `string`
+| Property                                       | Type                                      |
+| ---------------------------------------------- | ----------------------------------------- |
+| <a id="property-args"></a>`args`               | [`JsonValue`](#jsonvalue)                 |
+| <a id="property-clienthost-2"></a>`clientHost` | `string`                                  |
+| <a id="property-clientname-2"></a>`clientName` | `string`                                  |
+| <a id="property-expiresat"></a>`expiresAt`     | `string`                                  |
+| <a id="property-id"></a>`id`                   | `string`                                  |
+| <a id="property-summary"></a>`summary`         | [`ActionDescription`](#actiondescription) |
+| <a id="property-toolname"></a>`toolName`       | `string`                                  |
+| <a id="property-tooltitle"></a>`toolTitle`     | `string`                                  |
 
 ---
 
@@ -33184,21 +32776,12 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### error
-
-> **error**: [`AuthorizeErrorCode`](#authorizeerrorcode)
-
-###### errorDescription
-
-> **errorDescription**: `string`
-
-###### ok
-
-> **ok**: `false`
-
-###### redirectTo
-
-> **redirectTo**: `string`
+| Property                                                 | Type                                        |
+| -------------------------------------------------------- | ------------------------------------------- |
+| <a id="property-error"></a>`error`                       | [`AuthorizeErrorCode`](#authorizeerrorcode) |
+| <a id="property-errordescription"></a>`errorDescription` | `string`                                    |
+| <a id="property-ok-1"></a>`ok`                           | `false`                                     |
+| <a id="property-redirectto-1"></a>`redirectTo`           | `string`                                    |
 
 ---
 
@@ -33214,21 +32797,12 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### description?
-
-> `optional` **description?**: `string`
-
-###### implies
-
-> **implies**: `string`\[]
-
-###### label
-
-> **label**: `string`
-
-###### scope
-
-> **scope**: `string`
+| Property                                        | Type        |
+| ----------------------------------------------- | ----------- |
+| <a id="property-description"></a>`description?` | `string`    |
+| <a id="property-implies"></a>`implies`          | `string`\[] |
+| <a id="property-label"></a>`label`              | `string`    |
+| <a id="property-scope"></a>`scope`              | `string`    |
 
 ---
 
@@ -33244,21 +32818,15 @@ export function ConsentPage() {
 
 ##### Properties
 
-###### code
-
-> **code**: [`ToolErrorCode`](#toolerrorcode-1)
-
-###### message
-
-> **message**: `string`
-
-###### nextStep?
-
-> `optional` **nextStep?**: `string`
+| Property                                  | Type                              |
+| ----------------------------------------- | --------------------------------- |
+| <a id="property-code"></a>`code`          | [`ToolErrorCode`](#toolerrorcode) |
+| <a id="property-message"></a>`message`    | `string`                          |
+| <a id="property-nextstep"></a>`nextStep?` | `string`                          |
 
 ---
 
-#### ToolErrorCode {#toolerrorcode-1}
+#### ToolErrorCode
 
 > **ToolErrorCode** = `"invalid_input"` | `"unauthorized"` | `"forbidden"` | `"not_found"` | `"conflict"` | `"rate_limited"` | `"unknown_outcome"` | `"internal"` | `"error"`
 
@@ -33290,13 +32858,13 @@ export function ConsentPage() {
 
 #### revokeConnectionBodySchema
 
-> `const` **revokeConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; }, `z.core.$strip`>
+> `const` **revokeConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid), `string`>>; }, `z.core.$strip`>
 
 ---
 
 #### updateConnectionBodySchema
 
-> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid-1), `string`>>; `requireConfirmation`: `z.ZodOptional`<`z.ZodBoolean`>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
+> `const` **updateConnectionBodySchema**: `z.ZodObject`<{ `clientId`: `z.ZodPipe`<`z.ZodString`, `z.ZodTransform`<[`ClientId`](#clientid), `string`>>; `requireConfirmation`: `z.ZodOptional`<`z.ZodBoolean`>; `scopes`: `z.ZodOptional`<`z.ZodArray`<`z.ZodString`>>; }, `z.core.$strip`>
 
 
 ## wasp/client/operations
@@ -33341,49 +32909,10 @@ The type of the Query's cached data.
 
 ##### Properties
 
-###### getQuerySpecifier
-
-> **getQuerySpecifier**: (`item`) => [`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
-
-A function returning the [QuerySpecifier](#queryspecifier) of the Query you want to update.
-
-For example, to optimistically update the Query used with `useQuery(getFilteredTasks, { isDone: true })`, your `getQuerySpecifier` function would have to return the array `[getFilteredTasks, { isDone: true }]`.
-
-###### Parameters
-
-###### item
-
-`ActionInput`
-
-The argument you pass into the decorated Action. You can use the properties of the added/changed item to address the Query.
-
-###### Returns
-
-[`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`>
-
-###### updateQuery
-
-> **updateQuery**: (`item`, `oldData`) => `CachedData`
-
-The function used to perform the optimistic update. It should return the desired state of the cache.
-
-###### Parameters
-
-###### item
-
-`ActionInput`
-
-The argument you pass into the decorated Action.
-
-###### oldData
-
-`CachedData` | `undefined`
-
-The currently cached value for the Query identified by the specifier.
-
-###### Returns
-
-`CachedData`
+| Property                                                   | Type                                                                     | Description                                                                                                                                                                                                                                                                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-getqueryspecifier"></a>`getQuerySpecifier` | (`item`) => [`QuerySpecifier`](#queryspecifier)<`unknown`, `CachedData`> | A function returning the [QuerySpecifier](#queryspecifier) of the Query you want to update. For example, to optimistically update the Query used with `useQuery(getFilteredTasks, { isDone: true })`, your `getQuerySpecifier` function would have to return the array `[getFilteredTasks, { isDone: true }]`. |
+| <a id="property-updatequery"></a>`updateQuery`             | (`item`, `oldData`) => `CachedData`                                      | The function used to perform the optimistic update. It should return the desired state of the cache.                                                                                                                                                                                                           |
 
 ---
 
@@ -33395,27 +32924,10 @@ The extra properties (metadata) found on every [Query](#query).
 
 ##### Properties
 
-###### queryCacheKey
-
-> **queryCacheKey**: `string`\[]
-
-The base of the key *react-query* uses for caching the Query's results. When you call the Query with a payload, the full key is `[...queryCacheKey, payload]`. Without a payload, the full key is `queryCacheKey` itself.
-
-Wasp uses it internally but abstracts it from you. You need it if you use *react-query*'s API directly (e.g. its `useMutation` hook for optimistic updates that [useAction](#useaction) doesn't support).
-
-###### Example
-
-```ts
-import { getTasks } from "wasp/client/operations";
-
-const queryKey = getTasks.queryCacheKey;
-```
-
-###### route
-
-> **route**: [`Route`](https://wasp.sh/docs/api/wasp/client#route)
-
-The HTTP route of the Query's API endpoint.
+| Property                                           | Type                                                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-querycachekey"></a>`queryCacheKey` | `string`\[]                                           | The base of the key *react-query* uses for caching the Query's results. When you call the Query with a payload, the full key is `[...queryCacheKey, payload]`. Without a payload, the full key is `queryCacheKey` itself. Wasp uses it internally but abstracts it from you. You need it if you use *react-query*'s API directly (e.g. its `useMutation` hook for optimistic updates that [useAction](#useaction) doesn't support). **Example** `import { getTasks } from "wasp/client/operations"; const queryKey = getTasks.queryCacheKey;` |
+| <a id="property-route"></a>`route`                 | [`Route`](https://wasp.sh/docs/api/wasp/client#route) | The HTTP route of the Query's API endpoint.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### Functions
 
@@ -33750,11 +33262,9 @@ The type of the Action's input payload.
 
 ##### Properties
 
-###### optimisticUpdates
-
-> **optimisticUpdates**: [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[]
-
-An array of objects where each object defines an optimistic update to perform on the Query cache.
+| Property                                                   | Type                                                                                 | Description                                                                                       |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| <a id="property-optimisticupdates"></a>`optimisticUpdates` | [`OptimisticUpdateDefinition`](#optimisticupdatedefinition)<`ActionInput`, `any`>\[] | An array of objects where each object defines an optimistic update to perform on the Query cache. |
 
 ---
 
@@ -33847,7 +33357,7 @@ Use this type to build your own component on top of `NavLink` while keeping its 
 
 #### routes
 
-> `const` **routes**: `object`
+> `const` **routes**: {\[`routeName`: `string`]: [`RouteEntry`](#routeentry); }
 
 One [RouteEntry](#routeentry) for each route in your Wasp Spec, under the route's name.
 
@@ -34015,7 +33525,7 @@ export function Navigation() {
 
 #### Params
 
-> **Params** = `object`
+> **Params** = {\[`name`: `string`]: [`ParamValue`](#paramvalue); }
 
 ##### Index Signature
 
@@ -34037,29 +33547,12 @@ The options for building the URL of a route with [RouteEntry.build](#build).
 
 ##### Properties
 
-###### hash?
-
-> `optional` **hash?**: `string`
-
-The hash (fragment) of the URL.
-
-###### params?
-
-> `optional` **params?**: [`Params`](#params)
-
-The values for the params in the route's path, in the same form as [RouteLinkProps.params](#params-2). Required if the path contains params.
-
-###### path?
-
-> `optional` **path?**: `string`
-
-Which variant of the path to build. Required (and only accepted) if the route's path has optional static segments. See [RouteLinkProps.to](#to-1) for the values it takes.
-
-###### search?
-
-> `optional` **search?**: [`Search`](#search-2)
-
-The search params (query string), in the same shapes as [RouteLinkProps.search](#search-1).
+| Property                              | Type                | Description                                                                                                                                                                         |
+| ------------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-hash"></a>`hash?`     | `string`            | The hash (fragment) of the URL.                                                                                                                                                     |
+| <a id="property-params"></a>`params?` | [`Params`](#params) | The values for the params in the route's path, in the same form as [RouteLinkProps.params](#property-params-1). Required if the path contains params.                               |
+| <a id="property-path"></a>`path?`     | `string`            | Which variant of the path to build. Required (and only accepted) if the route's path has optional static segments. See [RouteLinkProps.to](#property-to-1) for the values it takes. |
+| <a id="property-search"></a>`search?` | [`Search`](#search) | The search params (query string), in the same shapes as [RouteLinkProps.search](#property-search-1).                                                                                |
 
 ---
 
@@ -34071,11 +33564,9 @@ The entry that Wasp generates in [routes](#routes) for each route in your Wasp S
 
 ##### Properties
 
-###### to
-
-> `readonly` **to**: `string`
-
-The route's path, as declared in your Wasp Spec, e.g. `"/task/:id"`.
+| Property                     | Modifier   | Type     | Description                                                          |
+| ---------------------------- | ---------- | -------- | -------------------------------------------------------------------- |
+| <a id="property-to"></a>`to` | `readonly` | `string` | The route's path, as declared in your Wasp Spec, e.g. `"/task/:id"`. |
 
 ##### Methods
 
@@ -34109,33 +33600,12 @@ The props that pick which route a [Link](#link) or [NavLink](#navlink) points to
 
 ##### Properties
 
-###### hash?
-
-> `optional` **hash?**: `string`
-
-The hash (fragment) of the URL, e.g. `"comments"` becomes `#comments`.
-
-###### params?
-
-> `optional` **params?**: [`Params`](#params)
-
-The values for the params in the path, e.g. `{ id: 1 }` for `/task/:id`. Required if the path contains params. You can leave out optional params (`:userId?`).
-
-For a splat path like `/pages/*`, pass the matched rest of the path as `{ "*": "some/path" }`.
-
-###### search?
-
-> `optional` **search?**: [`Search`](#search-2)
-
-The search params (query string), in any shape the [`URLSearchParams`](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/URLSearchParams) constructor accepts. For example, `{ sortBy: "date" }` becomes `?sortBy=date`.
-
-###### to
-
-> **to**: `string`
-
-The path of one of the routes in your Wasp Spec, exactly as you declared it, e.g. `"/task/:id"`.
-
-If the path has optional static segments, pass one of the paths that include or exclude them. For example, if the path is `/task/:id/details?`, pass either `/task/:id/details` or `/task/:id`.
+| Property                                | Type                | Description                                                                                                                                                                                                                                                                                      |
+| --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <a id="property-hash-1"></a>`hash?`     | `string`            | The hash (fragment) of the URL, e.g. `"comments"` becomes `#comments`.                                                                                                                                                                                                                           |
+| <a id="property-params-1"></a>`params?` | [`Params`](#params) | The values for the params in the path, e.g. `{ id: 1 }` for `/task/:id`. Required if the path contains params. You can leave out optional params (`:userId?`). For a splat path like `/pages/*`, pass the matched rest of the path as `{ "*": "some/path" }`.                                    |
+| <a id="property-search-1"></a>`search?` | [`Search`](#search) | The search params (query string), in any shape the [`URLSearchParams`](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams/URLSearchParams) constructor accepts. For example, `{ sortBy: "date" }` becomes `?sortBy=date`.                                                          |
+| <a id="property-to-1"></a>`to`          | `string`            | The path of one of the routes in your Wasp Spec, exactly as you declared it, e.g. `"/task/:id"`. If the path has optional static segments, pass one of the paths that include or exclude them. For example, if the path is `/task/:id/details?`, pass either `/task/:id/details` or `/task/:id`. |
 
 ---
 
@@ -34338,19 +33808,11 @@ The helpers that [mockServer](#mockserver-1) returns.
 
 ##### Properties
 
-###### mockApi
-
-> **mockApi**: [`MockApi`](#mockapi)
-
-###### mockQuery
-
-> **mockQuery**: [`MockQuery`](#mockquery)
-
-###### server
-
-> **server**: [`SetupServer`](#setupserver)
-
-The underlying [MSW](https://mswjs.io/) server, for mocking requests that `mockQuery` and `mockApi` don't cover.
+| Property                                   | Type                          | Description                                                                                                      |
+| ------------------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| <a id="property-mockapi"></a>`mockApi`     | [`MockApi`](#mockapi)         | -                                                                                                                |
+| <a id="property-mockquery"></a>`mockQuery` | [`MockQuery`](#mockquery)     | -                                                                                                                |
+| <a id="property-server"></a>`server`       | [`SetupServer`](#setupserver) | The underlying [MSW](https://mswjs.io/) server, for mocking requests that `mockQuery` and `mockApi` don't cover. |
 
 ---
 
@@ -34364,23 +33826,11 @@ This is a simplified version of Testing Library's `RenderOptions` type; see its 
 
 ##### Properties
 
-###### baseElement?
-
-> `optional` **baseElement?**: `HTMLElement`
-
-The element the queries are bound to. Defaults to `container` if you specify it, or to `document.body` otherwise.
-
-###### container?
-
-> `optional` **container?**: `HTMLElement`
-
-The DOM element to render into. Defaults to a new `div` in `baseElement`.
-
-###### hydrate?
-
-> `optional` **hydrate?**: `boolean`
-
-Whether to hydrate the `container` instead of rendering into it.
+| Property                                        | Type          | Description                                                                                                       |
+| ----------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| <a id="property-baseelement"></a>`baseElement?` | `HTMLElement` | The element the queries are bound to. Defaults to `container` if you specify it, or to `document.body` otherwise. |
+| <a id="property-container"></a>`container?`     | `HTMLElement` | The DOM element to render into. Defaults to a new `div` in `baseElement`.                                         |
+| <a id="property-hydrate"></a>`hydrate?`         | `boolean`     | Whether to hydrate the `container` instead of rendering into it.                                                  |
 
 ---
 
@@ -34394,17 +33844,10 @@ This is a simplified version of Testing Library's `RenderResult` type; it also c
 
 ##### Properties
 
-###### baseElement
-
-> **baseElement**: `HTMLElement`
-
-The element the queries are bound to.
-
-###### container
-
-> **container**: `HTMLElement`
-
-The DOM element your component was rendered into.
+| Property                                         | Type          | Description                                       |
+| ------------------------------------------------ | ------------- | ------------------------------------------------- |
+| <a id="property-baseelement-1"></a>`baseElement` | `HTMLElement` | The element the queries are bound to.             |
+| <a id="property-container-1"></a>`container`     | `HTMLElement` | The DOM element your component was rendered into. |
 
 ##### Methods
 
@@ -34649,17 +34092,10 @@ All components using `useSocket` share the same underlying `socket`. When the us
 
 ##### Returns
 
-###### isConnected
-
-> **isConnected**: `boolean`
-
-Whether the socket is connected. Useful for showing the connection status.
-
-###### socket
-
-> **socket**: `Socket`<[`ServerToClientEvents`](#servertoclientevents), [`ClientToServerEvents`](#clienttoserverevents)>
-
-The [Socket.IO client `Socket`](https://socket.io/docs/v4/client-api/#socket), for sending and receiving events.
+| Name          | Type                                                                                                       | Description                                                                                                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `isConnected` | `boolean`                                                                                                  | Whether the socket is connected. Useful for showing the connection status.                                       |
+| `socket`      | `Socket`<[`ServerToClientEvents`](#servertoclientevents), [`ClientToServerEvents`](#clienttoserverevents)> | The [Socket.IO client `Socket`](https://socket.io/docs/v4/client-api/#socket), for sending and receiving events. |
 
 ##### Example
 
@@ -34820,7 +34256,7 @@ Defines a Zod schema to validate your client or server env vars.
 
 It returns the schema unchanged, and only exists to make sure the schema is type-checked. Export the schema from a file in `src/` and pass it to the `client.envValidationSchema` or `server.envValidationSchema` field of the app spec.
 
-Wasp merges your schema with the built-in validation schema of the Wasp-defined env vars, and exposes the validated result as the `env` object from [`wasp/client`](https://wasp.sh/docs/api/wasp/client#env) and [`wasp/server`](https://wasp.sh/docs/api/wasp/server#env-1).
+Wasp merges your schema with the built-in validation schema of the Wasp-defined env vars, and exposes the validated result as the `env` object from [`wasp/client`](https://wasp.sh/docs/api/wasp/client#env) and [`wasp/server`](https://wasp.sh/docs/api/wasp/server#env).
 
 ##### Type Parameters
 
@@ -35142,7 +34578,7 @@ const headers: HeadersInit = [
 
 #### HttpErrorData {#httperrordata-2}
 
-> **HttpErrorData** = `object`
+> **HttpErrorData** = {\[`fieldName`: `string`]: `unknown`; }
 
 The extra information an [HttpError](#httperror) carries in its `data`. It is an object with any fields you choose.
 
@@ -35406,7 +34842,7 @@ function addCustomRoute(app: Application) {
 
 > `const` **config**: [`ServerConfig`](#serverconfig)
 
-The server's configuration, which Wasp computes from the [environment variables](#env-1).
+The server's configuration, which Wasp computes from the [environment variables](#env).
 
 ##### Example
 
@@ -35422,7 +34858,7 @@ console.log(config.frontendUrl);
 
 ---
 
-#### env {#env-1}
+#### env
 
 > `const` **env**: [`ServerEnv`](#serverenv)
 
@@ -35493,65 +34929,17 @@ The type of [config](#config).
 
 ##### Properties
 
-###### allowedCORSOrigins
-
-> **allowedCORSOrigins**: (`string` | `RegExp`)\[]
-
-The origins the default CORS middleware allows.
-
-In development, it allows every origin. In production, it only allows the origin of [`frontendUrl`](#frontendurl).
-
-###### See
-
-[Middleware](https://wasp.sh/docs/advanced/server-customization/middleware)
-
-###### auth?
-
-> `optional` **auth?**: `object`
-
-Auth settings. Only present if your app uses [auth](https://wasp.sh/docs/features/auth/overview).
-
-###### jwtSecret
-
-> **jwtSecret**: `string`
-
-The secret for signing tokens, from the `JWT_SECRET` env var.
-
-###### databaseUrl
-
-> **databaseUrl**: `string`
-
-The URL of the database, from the `DATABASE_URL` env var.
-
-###### env {#env}
-
-> **env**: `"development"` | `"production"`
-
-The environment the server runs in, from the `NODE_ENV` env var.
-
-###### frontendUrl
-
-> **frontendUrl**: `string`
-
-The URL of your app's client, without a trailing slash, from the `WASP_WEB_CLIENT_URL` env var.
-
-###### isDevelopment
-
-> **isDevelopment**: `boolean`
-
-Whether the server runs in development (`wasp dev`).
-
-###### port
-
-> **port**: `number`
-
-The port the server listens on, from the `PORT` env var.
-
-###### serverUrl
-
-> **serverUrl**: `string`
-
-The URL of your app's server, without a trailing slash, from the `WASP_SERVER_URL` env var.
+| Property                                                     | Type                              | Description                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-allowedcorsorigins"></a>`allowedCORSOrigins` | (`string` \| `RegExp`)\[]         | The origins the default CORS middleware allows. In development, it allows every origin. In production, it only allows the origin of [`frontendUrl`](#property-frontendurl). **See** [Middleware](https://wasp.sh/docs/advanced/server-customization/middleware) |
+| <a id="property-auth"></a>`auth?`                            | `object`                          | Auth settings. Only present if your app uses [auth](https://wasp.sh/docs/features/auth/overview).                                                                                                                                                               |
+| `auth.jwtSecret`                                             | `string`                          | The secret for signing tokens, from the `JWT_SECRET` env var.                                                                                                                                                                                                   |
+| <a id="property-databaseurl"></a>`databaseUrl`               | `string`                          | The URL of the database, from the `DATABASE_URL` env var.                                                                                                                                                                                                       |
+| <a id="property-env"></a>`env`                               | `"development"` \| `"production"` | The environment the server runs in, from the `NODE_ENV` env var.                                                                                                                                                                                                |
+| <a id="property-frontendurl"></a>`frontendUrl`               | `string`                          | The URL of your app's client, without a trailing slash, from the `WASP_WEB_CLIENT_URL` env var.                                                                                                                                                                 |
+| <a id="property-isdevelopment"></a>`isDevelopment`           | `boolean`                         | Whether the server runs in development (`wasp dev`).                                                                                                                                                                                                            |
+| <a id="property-port"></a>`port`                             | `number`                          | The port the server listens on, from the `PORT` env var.                                                                                                                                                                                                        |
+| <a id="property-serverurl"></a>`serverUrl`                   | `string`                          | The URL of your app's server, without a trailing slash, from the `WASP_SERVER_URL` env var.                                                                                                                                                                     |
 
 ---
 
@@ -35559,7 +34947,7 @@ The URL of your app's server, without a trailing slash, from the `WASP_SERVER_UR
 
 > **ServerEnv** = `object`
 
-The Wasp-defined env vars in [env](#env-1).
+The Wasp-defined env vars in [env](#env).
 
 Wasp only includes the env vars of the features your app uses (e.g. the `SMTP_*` ones only if you use the SMTP email sender).
 
@@ -35569,225 +34957,40 @@ Wasp only includes the env vars of the features your app uses (e.g. the `SMTP_*`
 
 ##### Properties
 
-###### DATABASE_URL
-
-> **DATABASE_URL**: `string`
-
-The URL of the database you want your app to use.
-
-###### DISCORD_CLIENT_ID?
-
-> `optional` **DISCORD_CLIENT_ID?**: `string`
-
-The Discord OAuth client ID. Only present if you use Discord auth.
-
-###### DISCORD_CLIENT_SECRET?
-
-> `optional` **DISCORD_CLIENT_SECRET?**: `string`
-
-The Discord OAuth client secret. Only present if you use Discord auth.
-
-###### GITHUB_CLIENT_ID?
-
-> `optional` **GITHUB_CLIENT_ID?**: `string`
-
-The GitHub OAuth client ID. Only present if you use GitHub auth.
-
-###### GITHUB_CLIENT_SECRET?
-
-> `optional` **GITHUB_CLIENT_SECRET?**: `string`
-
-The GitHub OAuth client secret. Only present if you use GitHub auth.
-
-###### GOOGLE_CLIENT_ID?
-
-> `optional` **GOOGLE_CLIENT_ID?**: `string`
-
-The Google OAuth client ID. Only present if you use Google auth.
-
-###### GOOGLE_CLIENT_SECRET?
-
-> `optional` **GOOGLE_CLIENT_SECRET?**: `string`
-
-The Google OAuth client secret. Only present if you use Google auth.
-
-###### JWT_SECRET?
-
-> `optional` **JWT_SECRET?**: `string`
-
-A random string of at least 32 characters, used to generate secure tokens. Only present if your app uses auth.
-
-Defaults to `DEVJWTSECRET` in development.
-
-###### KEYCLOAK_CLIENT_ID?
-
-> `optional` **KEYCLOAK_CLIENT_ID?**: `string`
-
-The Keycloak OAuth client ID. Only present if you use Keycloak auth.
-
-###### KEYCLOAK_CLIENT_SECRET?
-
-> `optional` **KEYCLOAK_CLIENT_SECRET?**: `string`
-
-The Keycloak OAuth client secret. Only present if you use Keycloak auth.
-
-###### KEYCLOAK_REALM_URL?
-
-> `optional` **KEYCLOAK_REALM_URL?**: `string`
-
-The URL of the Keycloak realm. Only present if you use Keycloak auth.
-
-###### MAILGUN_API_KEY?
-
-> `optional` **MAILGUN_API_KEY?**: `string`
-
-The Mailgun API key. Only present if you use the Mailgun email sender.
-
-###### MAILGUN_API_URL?
-
-> `optional` **MAILGUN_API_URL?**: `string`
-
-The Mailgun API URL. Only present if you use the Mailgun email sender and set it.
-
-Useful if you want to use the EU API endpoint (`https://api.eu.mailgun.net`).
-
-###### MAILGUN_DOMAIN?
-
-> `optional` **MAILGUN_DOMAIN?**: `string`
-
-The Mailgun domain. Only present if you use the Mailgun email sender.
-
-###### MCP_SECRET?
-
-> `optional` **MCP_SECRET?**: `string`
-
-A random string of at least 32 characters, used to sign and encrypt MCP OAuth codes and tokens. Only present if your app has an [MCP server](https://wasp.sh/docs/advanced/mcp).
-
-Has a default value in development.
-
-###### MICROSOFT_CLIENT_ID?
-
-> `optional` **MICROSOFT_CLIENT_ID?**: `string`
-
-The Microsoft OAuth client ID. Only present if you use Microsoft auth.
-
-###### MICROSOFT_CLIENT_SECRET?
-
-> `optional` **MICROSOFT_CLIENT_SECRET?**: `string`
-
-The Microsoft OAuth client secret. Only present if you use Microsoft auth.
-
-###### MICROSOFT_TENANT_ID?
-
-> `optional` **MICROSOFT_TENANT_ID?**: `string`
-
-The Microsoft tenant ID. Only present if you use Microsoft auth.
-
-###### NODE_ENV
-
-> **NODE_ENV**: `"development"` | `"production"`
-
-The environment the server runs in.
-
-###### Default
-
-```ts
-"development"
-```
-
-###### PG_BOSS_NEW_OPTIONS?
-
-> `optional` **PG_BOSS_NEW_OPTIONS?**: `string`
-
-Custom config for PgBoss, as a [JSON env var](https://wasp.sh/docs/advanced/env-vars#json-env-vars).
-
-###### See
-
-[Customizing PgBoss](https://wasp.sh/docs/features/jobs#pg_boss_new_options)
-
-###### PORT
-
-> **PORT**: `number`
-
-The port the server listens on for requests.
-
-Wasp sets this in development, but your deployed app requires it.
-
-###### RESEND_API_KEY?
-
-> `optional` **RESEND_API_KEY?**: `string`
-
-The Resend API key. Only present if you use the Resend email sender.
-
-###### SENDGRID_API_KEY?
-
-> `optional` **SENDGRID_API_KEY?**: `string`
-
-The SendGrid API key. Only present if you use the SendGrid email sender.
-
-###### SKIP_EMAIL_VERIFICATION_IN_DEV
-
-> **SKIP_EMAIL_VERIFICATION_IN_DEV**: `boolean`
-
-If `true`, Wasp automatically sets user emails as verified in development. Set it to the string `"true"` or `"false"`.
-
-###### Default
-
-```ts
-false
-```
-
-###### SLACK_CLIENT_ID?
-
-> `optional` **SLACK_CLIENT_ID?**: `string`
-
-The Slack OAuth client ID. Only present if you use Slack auth.
-
-###### SLACK_CLIENT_SECRET?
-
-> `optional` **SLACK_CLIENT_SECRET?**: `string`
-
-The Slack OAuth client secret. Only present if you use Slack auth.
-
-###### SMTP_HOST?
-
-> `optional` **SMTP_HOST?**: `string`
-
-The SMTP server host. Only present if you use the SMTP email sender.
-
-###### SMTP_PASSWORD?
-
-> `optional` **SMTP_PASSWORD?**: `string`
-
-The SMTP server password. Only present if you use the SMTP email sender.
-
-###### SMTP_PORT?
-
-> `optional` **SMTP_PORT?**: `number`
-
-The SMTP server port. Only present if you use the SMTP email sender.
-
-###### SMTP_USERNAME?
-
-> `optional` **SMTP_USERNAME?**: `string`
-
-The SMTP server username. Only present if you use the SMTP email sender.
-
-###### WASP_SERVER_URL
-
-> **WASP_SERVER_URL**: `string`
-
-The URL of your app's server. The server uses it in various features, e.g. to redirect users when logging in with OAuth providers like Google or GitHub.
-
-Wasp sets this in development, but your deployed app requires it.
-
-###### WASP_WEB_CLIENT_URL
-
-> **WASP_WEB_CLIENT_URL**: `string`
-
-The URL of your app's client. The server uses it in various features, e.g. linking to your app in emails.
-
-Wasp sets this in development, but your deployed app requires it.
+| Property                                                                             | Type                              | Description                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-database_url"></a>`DATABASE_URL`                                     | `string`                          | The URL of the database you want your app to use.                                                                                                                                                                          |
+| <a id="property-discord_client_id"></a>`DISCORD_CLIENT_ID?`                          | `string`                          | The Discord OAuth client ID. Only present if you use Discord auth.                                                                                                                                                         |
+| <a id="property-discord_client_secret"></a>`DISCORD_CLIENT_SECRET?`                  | `string`                          | The Discord OAuth client secret. Only present if you use Discord auth.                                                                                                                                                     |
+| <a id="property-github_client_id"></a>`GITHUB_CLIENT_ID?`                            | `string`                          | The GitHub OAuth client ID. Only present if you use GitHub auth.                                                                                                                                                           |
+| <a id="property-github_client_secret"></a>`GITHUB_CLIENT_SECRET?`                    | `string`                          | The GitHub OAuth client secret. Only present if you use GitHub auth.                                                                                                                                                       |
+| <a id="property-google_client_id"></a>`GOOGLE_CLIENT_ID?`                            | `string`                          | The Google OAuth client ID. Only present if you use Google auth.                                                                                                                                                           |
+| <a id="property-google_client_secret"></a>`GOOGLE_CLIENT_SECRET?`                    | `string`                          | The Google OAuth client secret. Only present if you use Google auth.                                                                                                                                                       |
+| <a id="property-jwt_secret"></a>`JWT_SECRET?`                                        | `string`                          | A random string of at least 32 characters, used to generate secure tokens. Only present if your app uses auth. Defaults to `DEVJWTSECRET` in development.                                                                  |
+| <a id="property-keycloak_client_id"></a>`KEYCLOAK_CLIENT_ID?`                        | `string`                          | The Keycloak OAuth client ID. Only present if you use Keycloak auth.                                                                                                                                                       |
+| <a id="property-keycloak_client_secret"></a>`KEYCLOAK_CLIENT_SECRET?`                | `string`                          | The Keycloak OAuth client secret. Only present if you use Keycloak auth.                                                                                                                                                   |
+| <a id="property-keycloak_realm_url"></a>`KEYCLOAK_REALM_URL?`                        | `string`                          | The URL of the Keycloak realm. Only present if you use Keycloak auth.                                                                                                                                                      |
+| <a id="property-mailgun_api_key"></a>`MAILGUN_API_KEY?`                              | `string`                          | The Mailgun API key. Only present if you use the Mailgun email sender.                                                                                                                                                     |
+| <a id="property-mailgun_api_url"></a>`MAILGUN_API_URL?`                              | `string`                          | The Mailgun API URL. Only present if you use the Mailgun email sender and set it. Useful if you want to use the EU API endpoint (`https://api.eu.mailgun.net`).                                                            |
+| <a id="property-mailgun_domain"></a>`MAILGUN_DOMAIN?`                                | `string`                          | The Mailgun domain. Only present if you use the Mailgun email sender.                                                                                                                                                      |
+| <a id="property-mcp_secret"></a>`MCP_SECRET?`                                        | `string`                          | A random string of at least 32 characters, used to sign and encrypt MCP OAuth codes and tokens. Only present if your app has an [MCP server](https://wasp.sh/docs/advanced/mcp). Has a default value in development.       |
+| <a id="property-microsoft_client_id"></a>`MICROSOFT_CLIENT_ID?`                      | `string`                          | The Microsoft OAuth client ID. Only present if you use Microsoft auth.                                                                                                                                                     |
+| <a id="property-microsoft_client_secret"></a>`MICROSOFT_CLIENT_SECRET?`              | `string`                          | The Microsoft OAuth client secret. Only present if you use Microsoft auth.                                                                                                                                                 |
+| <a id="property-microsoft_tenant_id"></a>`MICROSOFT_TENANT_ID?`                      | `string`                          | The Microsoft tenant ID. Only present if you use Microsoft auth.                                                                                                                                                           |
+| <a id="property-node_env"></a>`NODE_ENV`                                             | `"development"` \| `"production"` | The environment the server runs in. **Default** `"development"`                                                                                                                                                            |
+| <a id="property-pg_boss_new_options"></a>`PG_BOSS_NEW_OPTIONS?`                      | `string`                          | Custom config for PgBoss, as a [JSON env var](https://wasp.sh/docs/advanced/env-vars#json-env-vars). **See** [Customizing PgBoss](https://wasp.sh/docs/features/jobs#pg_boss_new_options)                                  |
+| <a id="property-port-1"></a>`PORT`                                                   | `number`                          | The port the server listens on for requests. Wasp sets this in development, but your deployed app requires it.                                                                                                             |
+| <a id="property-resend_api_key"></a>`RESEND_API_KEY?`                                | `string`                          | The Resend API key. Only present if you use the Resend email sender.                                                                                                                                                       |
+| <a id="property-sendgrid_api_key"></a>`SENDGRID_API_KEY?`                            | `string`                          | The SendGrid API key. Only present if you use the SendGrid email sender.                                                                                                                                                   |
+| <a id="property-skip_email_verification_in_dev"></a>`SKIP_EMAIL_VERIFICATION_IN_DEV` | `boolean`                         | If `true`, Wasp automatically sets user emails as verified in development. Set it to the string `"true"` or `"false"`. **Default** `false`                                                                                 |
+| <a id="property-slack_client_id"></a>`SLACK_CLIENT_ID?`                              | `string`                          | The Slack OAuth client ID. Only present if you use Slack auth.                                                                                                                                                             |
+| <a id="property-slack_client_secret"></a>`SLACK_CLIENT_SECRET?`                      | `string`                          | The Slack OAuth client secret. Only present if you use Slack auth.                                                                                                                                                         |
+| <a id="property-smtp_host"></a>`SMTP_HOST?`                                          | `string`                          | The SMTP server host. Only present if you use the SMTP email sender.                                                                                                                                                       |
+| <a id="property-smtp_password"></a>`SMTP_PASSWORD?`                                  | `string`                          | The SMTP server password. Only present if you use the SMTP email sender.                                                                                                                                                   |
+| <a id="property-smtp_port"></a>`SMTP_PORT?`                                          | `number`                          | The SMTP server port. Only present if you use the SMTP email sender.                                                                                                                                                       |
+| <a id="property-smtp_username"></a>`SMTP_USERNAME?`                                  | `string`                          | The SMTP server username. Only present if you use the SMTP email sender.                                                                                                                                                   |
+| <a id="property-wasp_server_url"></a>`WASP_SERVER_URL`                               | `string`                          | The URL of your app's server. The server uses it in various features, e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. |
+| <a id="property-wasp_web_client_url"></a>`WASP_WEB_CLIENT_URL`                       | `string`                          | The URL of your app's client. The server uses it in various features, e.g. linking to your app in emails. Wasp sets this in development, but your deployed app requires it.                                                |
 
 ---
 
@@ -35797,13 +35000,10 @@ Wasp sets this in development, but your deployed app requires it.
 
 ##### Properties
 
-###### app
-
-> **app**: `Application`
-
-###### server
-
-> **server**: `Server`
+| Property                             | Type          |
+| ------------------------------------ | ------------- |
+| <a id="property-app"></a>`app`       | `Application` |
+| <a id="property-server"></a>`server` | `Server`      |
 
 
 ## wasp/server/api
@@ -35888,11 +35088,11 @@ The generated type (e.g. `FooBar`) takes every type argument except `Entities`, 
 
 ##### Type Parameters
 
-###### Entities {#entities-3}
+###### Entities {#entities-2}
 
 `Entities`
 
-The type of [`context.entities`](#entities-5). The generated type fills it in with the Entities from the API's spec.
+The type of [`context.entities`](#property-entities-1). The generated type fills it in with the Entities from the API's spec.
 
 ###### Params
 
@@ -36008,11 +35208,9 @@ The `context` Wasp passes to the implementation of an API that doesn't use auth.
 
 ##### Properties
 
-###### entities {#entities-2}
-
-> **entities**: `Entities`
-
-The same as [`entities`](#entities-5) in an API that uses auth.
+| Property                                 | Type       | Description                                                              |
+| ---------------------------------------- | ---------- | ------------------------------------------------------------------------ |
+| <a id="property-entities"></a>`entities` | `Entities` | The same as [`entities`](#property-entities-1) in an API that uses auth. |
 
 ---
 
@@ -36030,25 +35228,10 @@ The `context` Wasp passes to the implementation of an API that uses auth.
 
 ##### Properties
 
-###### entities
-
-> **entities**: `Entities`
-
-The Prisma API for each Entity in the API's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
-
-###### See
-
-[Using Entities in APIs](https://wasp.sh/docs/features/apis#using-entities-in-apis)
-
-###### user
-
-> **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
-
-The logged-in user, or `null` if the request has no `Authorization` header. Check it with `if (!context.user)`. Requests with an invalid session get an error response before reaching your API.
-
-###### See
-
-[Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
+| Property                                   | Type                                                                | Description                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-entities-1"></a>`entities` | `Entities`                                                          | The Prisma API for each Entity in the API's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). **See** [Using Entities in APIs](https://wasp.sh/docs/features/apis#using-entities-in-apis) |
+| <a id="property-user"></a>`user`           | [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) \| `null` | The logged-in user, or `null` if the request has no `Authorization` header. Check it with `if (!context.user)`. Requests with an invalid session get an error response before reaching your API. **See** [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)                                                                         |
 
 
 ## wasp/server/auth
@@ -36069,11 +35252,9 @@ The user that [createUser](#createuser) creates: your user entity, with its `aut
 
 ##### Type Declaration
 
-###### auth
-
-> **auth**: [`AuthEntity`](#authentity) | `null`
-
-The user's `Auth` entity.
+| Name   | Type                                  | Description               |
+| ------ | ------------------------------------- | ------------------------- |
+| `auth` | [`AuthEntity`](#authentity) \| `null` | The user's `Auth` entity. |
 
 ---
 
@@ -36089,21 +35270,12 @@ The data Wasp stores for a user's [Email](https://wasp.sh/docs/features/auth/ema
 
 ##### Properties
 
-###### emailVerificationSentAt
-
-> **emailVerificationSentAt**: `string` | `null`
-
-###### hashedPassword
-
-> **hashedPassword**: `string`
-
-###### isEmailVerified
-
-> **isEmailVerified**: `boolean`
-
-###### passwordResetSentAt
-
-> **passwordResetSentAt**: `string` | `null`
+| Property                                                               | Type               |
+| ---------------------------------------------------------------------- | ------------------ |
+| <a id="property-emailverificationsentat"></a>`emailVerificationSentAt` | `string` \| `null` |
+| <a id="property-hashedpassword"></a>`hashedPassword`                   | `string`           |
+| <a id="property-isemailverified"></a>`isEmailVerified`                 | `boolean`          |
+| <a id="property-passwordresetsentat"></a>`passwordResetSentAt`         | `string` \| `null` |
 
 ---
 
@@ -36206,11 +35378,9 @@ Besides `uniqueRequestId`, it has the following fields:
 
 ##### Type Declaration
 
-###### uniqueRequestId
-
-> **uniqueRequestId**: `string`
-
-The unique request ID of the OAuth flow (you might know it as the `state` parameter in OAuth). You can use it to get the data you saved in the `onBeforeOAuthRedirect` hook.
+| Name              | Type     | Description                                                                                                                                                                  |
+| ----------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uniqueRequestId` | `string` | The unique request ID of the OAuth flow (you might know it as the `state` parameter in OAuth). You can use it to get the data you saved in the `onBeforeOAuthRedirect` hook. |
 
 ##### Example
 
@@ -36537,21 +35707,14 @@ Wasp passes it to the `onBeforeSignup`, `onAfterSignup`, `onBeforeLogin`, and `o
 
 ##### Properties
 
-###### providerName {#providername-1}
-
-> **providerName**: [`ProviderName`](#providername-2)
-
-The auth method's name (e.g. `"email"`, `"google"`, `"github"`).
-
-###### providerUserId {#provideruserid-1}
-
-> **providerUserId**: `string`
-
-The user's unique ID in the provider's system (e.g. their email, Google ID, or GitHub ID).
+| Property                                             | Type                              | Description                                                                                |
+| ---------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------ |
+| <a id="property-providername"></a>`providerName`     | [`ProviderName`](#providername-1) | The auth method's name (e.g. `"email"`, `"google"`, `"github"`).                           |
+| <a id="property-provideruserid"></a>`providerUserId` | `string`                          | The user's unique ID in the provider's system (e.g. their email, Google ID, or GitHub ID). |
 
 ---
 
-#### ProviderName {#providername-2}
+#### ProviderName {#providername-1}
 
 > **ProviderName** = keyof [`PossibleProviderData`](#possibleproviderdata)
 
@@ -36571,13 +35734,13 @@ The data Wasp stores for a user's [Username & password](https://wasp.sh/docs/fea
 
 ##### Properties
 
-###### hashedPassword
-
-> **hashedPassword**: `string`
+| Property                                               | Type     |
+| ------------------------------------------------------ | -------- |
+| <a id="property-hashedpassword-1"></a>`hashedPassword` | `string` |
 
 ### Variables
 
-#### discord {#discord-1}
+#### discord
 
 > `const` **discord**: [`OAuthProvider`](#oauthprovider)<`"discord"`, [`DiscordOAuthClient`](#discordoauthclient)>
 
@@ -36587,7 +35750,7 @@ Only available with Discord auth.
 
 ---
 
-#### github {#github-1}
+#### github
 
 > `const` **github**: [`OAuthProvider`](#oauthprovider)<`"github"`, [`GitHubOAuthClient`](#githuboauthclient)>
 
@@ -36597,7 +35760,7 @@ Only available with GitHub auth.
 
 ---
 
-#### google {#google-1}
+#### google
 
 > `const` **google**: [`OAuthProvider`](#oauthprovider)<`"google"`, [`GoogleOAuthClient`](#googleoauthclient)>
 
@@ -36633,7 +35796,7 @@ export const onAfterLogin: OnAfterLoginHook = async ({ oauth }) => {
 
 ---
 
-#### keycloak {#keycloak-1}
+#### keycloak
 
 > `const` **keycloak**: [`OAuthProvider`](#oauthprovider)<`"keycloak"`, [`KeycloakOAuthClient`](#keycloakoauthclient)>
 
@@ -36643,7 +35806,7 @@ Only available with Keycloak auth.
 
 ---
 
-#### microsoft {#microsoft-1}
+#### microsoft
 
 > `const` **microsoft**: [`OAuthProvider`](#oauthprovider)<`"microsoft"`, [`MicrosoftEntraIdOAuthClient`](#microsoftentraidoauthclient)>
 
@@ -36653,7 +35816,7 @@ Only available with Microsoft auth.
 
 ---
 
-#### slack {#slack-1}
+#### slack
 
 > `const` **slack**: [`OAuthProvider`](#oauthprovider)<`"slack"`, [`SlackOAuthClient`](#slackoauthclient)>
 
@@ -36770,7 +35933,7 @@ keyof [`PossibleProviderData`](#possibleproviderdata)
 
 The auth method's name, e.g. `"email"`.
 
-###### providerUserId {#provideruserid}
+###### providerUserId
 
 `string`
 
@@ -37248,13 +36411,10 @@ The minimum time between emails, in milliseconds. Defaults to 1 minute.
 
 Whether you can resend the email (`isResendAllowed`), and if not, how many seconds are left until you can (`timeLeft`).
 
-###### isResendAllowed
-
-> **isResendAllowed**: `boolean`
-
-###### timeLeft
-
-> **timeLeft**: `number`
+| Name              | Type      |
+| ----------------- | --------- |
+| `isResendAllowed` | `boolean` |
+| `timeLeft`        | `number`  |
 
 ##### Example
 
@@ -38340,17 +37500,11 @@ Wasp generates the real type from your Prisma schema, so it has the fields you d
 
 ##### Properties
 
-###### html
-
-> **html**: `string`
-
-###### subject
-
-> **subject**: `string`
-
-###### text
-
-> **text**: `string`
+| Property                               | Type     |
+| -------------------------------------- | -------- |
+| <a id="property-html"></a>`html`       | `string` |
+| <a id="property-subject"></a>`subject` | `string` |
+| <a id="property-text"></a>`text`       | `string` |
 
 ---
 
@@ -38364,37 +37518,16 @@ The keys of this type are the names of the providers and the values are the type
 
 ##### Properties
 
-###### discord {#discord}
-
-> **discord**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### email {#email-1}
-
-> **email**: [`EmailProviderData`](#emailproviderdata)
-
-###### github {#github}
-
-> **github**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### google {#google}
-
-> **google**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### keycloak {#keycloak}
-
-> **keycloak**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### microsoft {#microsoft}
-
-> **microsoft**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### slack {#slack}
-
-> **slack**: [`OAuthProviderData`](#oauthproviderdata)
-
-###### username
-
-> **username**: [`UsernameProviderData`](#usernameproviderdata)
+| Property                                   | Type                                            |
+| ------------------------------------------ | ----------------------------------------------- |
+| <a id="property-discord"></a>`discord`     | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-email"></a>`email`         | [`EmailProviderData`](#emailproviderdata)       |
+| <a id="property-github"></a>`github`       | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-google"></a>`google`       | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-keycloak"></a>`keycloak`   | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-microsoft"></a>`microsoft` | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-slack"></a>`slack`         | [`OAuthProviderData`](#oauthproviderdata)       |
+| <a id="property-username"></a>`username`   | [`UsernameProviderData`](#usernameproviderdata) |
 
 ---
 
@@ -38418,7 +37551,7 @@ A function that computes the value of an extra signup field. See [defineUserSign
 
 #### UserSignupFields
 
-> **UserSignupFields** = `object`
+> **UserSignupFields** = {\[`field`: `string`]: [`UserSignupFieldFn`](#usersignupfieldfn); }
 
 The object [defineUserSignupFields](#defineusersignupfields) receives.
 
@@ -38443,37 +37576,13 @@ An email to send with [`emailSender.send`](#send).
 
 ##### Properties
 
-###### from?
-
-> `optional` **from?**: [`EmailFromField`](#emailfromfield)
-
-The sender's details.
-
-It's optional if you set up the `defaultFrom` field of `emailSender` in the app spec, and required otherwise.
-
-###### html
-
-> **html**: `string`
-
-The HTML version of the email.
-
-###### subject
-
-> **subject**: `string`
-
-The subject of the email.
-
-###### text
-
-> **text**: `string`
-
-The text version of the email.
-
-###### to
-
-> **to**: `string`
-
-The recipient's email address.
+| Property                               | Type                                | Description                                                                                                                         |
+| -------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-from"></a>`from?`      | [`EmailFromField`](#emailfromfield) | The sender's details. It's optional if you set up the `defaultFrom` field of `emailSender` in the app spec, and required otherwise. |
+| <a id="property-html"></a>`html`       | `string`                            | The HTML version of the email.                                                                                                      |
+| <a id="property-subject"></a>`subject` | `string`                            | The subject of the email.                                                                                                           |
+| <a id="property-text"></a>`text`       | `string`                            | The text version of the email.                                                                                                      |
+| <a id="property-to"></a>`to`           | `string`                            | The recipient's email address.                                                                                                      |
 
 ---
 
@@ -38487,13 +37596,10 @@ It has the sender's `email` address, and optionally their `name`.
 
 ##### Properties
 
-###### email
-
-> **email**: `string`
-
-###### name?
-
-> `optional` **name?**: `string`
+| Property                           | Type     |
+| ---------------------------------- | -------- |
+| <a id="property-email"></a>`email` | `string` |
+| <a id="property-name"></a>`name?`  | `string` |
 
 ---
 
@@ -38968,63 +38074,17 @@ This lists the most common fields. See all of them in [pg-boss's `getJobById` do
 
 ##### Properties
 
-###### completedon
-
-> **completedon**: `Date` | `null`
-
-When the Job completed, if it did.
-
-###### createdon
-
-> **createdon**: `Date`
-
-When the Job was created.
-
-###### data
-
-> **data**: `Input`
-
-The data the Job was submitted with.
-
-###### id
-
-> **id**: `string`
-
-The ID of the Job in pg-boss.
-
-###### name
-
-> **name**: `string`
-
-The name of the Job.
-
-###### output
-
-> **output**: `object` | `null`
-
-The Job's result:
-
-- When `state` is `"completed"`, the worker function's return value. pg-boss wraps primitives and arrays in an object with a `value` property (e.g. `{ value: 42 }`), and stores `null` if it returned nothing.
-- When `state` is `"failed"`, the error. A Job that failed and is waiting to be retried also has the error here.
-- Otherwise, usually `null`.
-
-###### retrycount
-
-> **retrycount**: `number`
-
-How many times pg-boss has retried the Job.
-
-###### startedon
-
-> **startedon**: `Date` | `null`
-
-When the Job started, or `null` if it hasn't started yet.
-
-###### state
-
-> **state**: `"created"` | `"retry"` | `"active"` | `"completed"` | `"expired"` | `"cancelled"` | `"failed"`
-
-The Job's state.
+| Property                                       | Type                                                                                                  | Description                                                                                                                                                                                                                                                                                                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-completedon"></a>`completedon` | `Date` \| `null`                                                                                      | When the Job completed, if it did.                                                                                                                                                                                                                                                                                                                                              |
+| <a id="property-createdon"></a>`createdon`     | `Date`                                                                                                | When the Job was created.                                                                                                                                                                                                                                                                                                                                                       |
+| <a id="property-data"></a>`data`               | `Input`                                                                                               | The data the Job was submitted with.                                                                                                                                                                                                                                                                                                                                            |
+| <a id="property-id"></a>`id`                   | `string`                                                                                              | The ID of the Job in pg-boss.                                                                                                                                                                                                                                                                                                                                                   |
+| <a id="property-name"></a>`name`               | `string`                                                                                              | The name of the Job.                                                                                                                                                                                                                                                                                                                                                            |
+| <a id="property-output"></a>`output`           | `object` \| `null`                                                                                    | The Job's result: - When `state` is `"completed"`, the worker function's return value. pg-boss wraps primitives and arrays in an object with a `value` property (e.g. `{ value: 42 }`), and stores `null` if it returned nothing. - When `state` is `"failed"`, the error. A Job that failed and is waiting to be retried also has the error here. - Otherwise, usually `null`. |
+| <a id="property-retrycount"></a>`retrycount`   | `number`                                                                                              | How many times pg-boss has retried the Job.                                                                                                                                                                                                                                                                                                                                     |
+| <a id="property-startedon"></a>`startedon`     | `Date` \| `null`                                                                                      | When the Job started, or `null` if it hasn't started yet.                                                                                                                                                                                                                                                                                                                       |
+| <a id="property-state"></a>`state`             | `"created"` \| `"retry"` \| `"active"` \| `"completed"` \| `"expired"` \| `"cancelled"` \| `"failed"` | The Job's state.                                                                                                                                                                                                                                                                                                                                                                |
 
 ---
 
@@ -39038,53 +38098,16 @@ This lists the most common ones. See all of them in [pg-boss's `send` docs](http
 
 ##### Properties
 
-###### expireInSeconds?
-
-> `optional` **expireInSeconds?**: `number`
-
-How many seconds the Job can run before it expires.
-
-###### priority?
-
-> `optional` **priority?**: `number`
-
-Higher numbers have higher priority.
-
-###### retentionSeconds?
-
-> `optional` **retentionSeconds?**: `number`
-
-How many seconds to keep the Job in the queue before archiving it.
-
-###### retryBackoff?
-
-> `optional` **retryBackoff?**: `boolean`
-
-Whether to use exponential backoff between retries.
-
-###### retryDelay?
-
-> `optional` **retryDelay?**: `number`
-
-How many seconds to wait between retries.
-
-###### retryLimit?
-
-> `optional` **retryLimit?**: `number`
-
-How many times to retry the Job if it fails.
-
-###### singletonKey?
-
-> `optional` **singletonKey?**: `string`
-
-Only allows one queued or active submission of this Job with this key at a time. If there already is one, pg-boss doesn't create a new one, and the submitted Job's `jobId` is `null`.
-
-###### startAfter? {#startafter}
-
-> `optional` **startAfter?**: `number` | `string` | `Date`
-
-Delays the Job like [PgBossJob.delay](#delay). (Default `0`)
+| Property                                                  | Type                           | Description                                                                                                                                                                            |
+| --------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-expireinseconds"></a>`expireInSeconds?`   | `number`                       | How many seconds the Job can run before it expires.                                                                                                                                    |
+| <a id="property-priority"></a>`priority?`                 | `number`                       | Higher numbers have higher priority.                                                                                                                                                   |
+| <a id="property-retentionseconds"></a>`retentionSeconds?` | `number`                       | How many seconds to keep the Job in the queue before archiving it.                                                                                                                     |
+| <a id="property-retrybackoff"></a>`retryBackoff?`         | `boolean`                      | Whether to use exponential backoff between retries.                                                                                                                                    |
+| <a id="property-retrydelay"></a>`retryDelay?`             | `number`                       | How many seconds to wait between retries.                                                                                                                                              |
+| <a id="property-retrylimit"></a>`retryLimit?`             | `number`                       | How many times to retry the Job if it fails.                                                                                                                                           |
+| <a id="property-singletonkey"></a>`singletonKey?`         | `string`                       | Only allows one queued or active submission of this Job with this key at a time. If there already is one, pg-boss doesn't create a new one, and the submitted Job's `jobId` is `null`. |
+| <a id="property-startafter"></a>`startAfter?`             | `number` \| `string` \| `Date` | Delays the Job like [PgBossJob.delay](#delay). (Default `0`)                                                                                                                           |
 
 ---
 
@@ -39096,23 +38119,11 @@ pg-boss's result of attempting to cancel or resume a Job.
 
 ##### Properties
 
-###### jobs
-
-> **jobs**: `string`\[]
-
-The IDs of the Jobs pg-boss tried to update: only the submitted Job's.
-
-###### requested
-
-> **requested**: `number`
-
-How many Jobs pg-boss tried to update: always `1`.
-
-###### updated
-
-> **updated**: `number`
-
-How many Jobs pg-boss updated. It's `0` if pg-boss didn't change the Job (e.g. when you try to cancel a Job that already finished).
+| Property                                   | Type        | Description                                                                                                                         |
+| ------------------------------------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-jobs"></a>`jobs`           | `string`\[] | The IDs of the Jobs pg-boss tried to update: only the submitted Job's.                                                              |
+| <a id="property-requested"></a>`requested` | `number`    | How many Jobs pg-boss tried to update: always `1`.                                                                                  |
+| <a id="property-updated"></a>`updated`     | `number`    | How many Jobs pg-boss updated. It's `0` if pg-boss didn't change the Job (e.g. when you try to cancel a Job that already finished). |
 
 ---
 
@@ -39143,29 +38154,14 @@ Metadata about the active MCP connection and granted scopes, available on `conte
 
 ##### Properties
 
-###### connection
-
-> **connection**: `object`
-
-###### clientId
-
-> **clientId**: `string`
-
-###### clientName
-
-> **clientName**: `string`
-
-###### id
-
-> **id**: `string`
-
-###### requireConfirmation
-
-> **requireConfirmation**: `boolean`
-
-###### scopes
-
-> **scopes**: `string`\[]
+| Property                                     | Type        |
+| -------------------------------------------- | ----------- |
+| <a id="property-connection"></a>`connection` | `object`    |
+| `connection.clientId`                        | `string`    |
+| `connection.clientName`                      | `string`    |
+| `connection.id`                              | `string`    |
+| `connection.requireConfirmation`             | `boolean`   |
+| <a id="property-scopes"></a>`scopes`         | `string`\[] |
 
 ---
 
@@ -39228,13 +38224,10 @@ export const describeDeleteTask: McpDescribeFn<{ id: string }> = async (
 
 ##### Properties
 
-###### details?
-
-> `optional` **details?**: `string`
-
-###### title
-
-> **title**: `string`
+| Property                                | Type     |
+| --------------------------------------- | -------- |
+| <a id="property-details"></a>`details?` | `string` |
+| <a id="property-title"></a>`title`      | `string` |
 
 ---
 
@@ -39256,13 +38249,10 @@ export const describeDeleteTask: McpDescribeFn<{ id: string }> = async (
 
 ##### Properties
 
-###### mcp
-
-> **mcp**: [`McpCallContext`](#mcpcallcontext)
-
-###### user
-
-> **user**: `User`
+| Property                         | Type                                |
+| -------------------------------- | ----------------------------------- |
+| <a id="property-mcp"></a>`mcp`   | [`McpCallContext`](#mcpcallcontext) |
+| <a id="property-user"></a>`user` | `User`                              |
 
 
 ## wasp/server/operations
@@ -39422,7 +38412,7 @@ The implementation is a Node.js function, and it can be `async`. Both arguments 
 
 ##### Type Parameters
 
-###### Entities {#entities-3}
+###### Entities {#entities-2}
 
 `Entities`
 
@@ -39526,7 +38516,7 @@ It's the same as [AuthenticatedActionDefinition](#authenticatedactiondefinition)
 
 ##### Type Parameters
 
-###### Entities {#entities-6}
+###### Entities {#entities-4}
 
 `Entities`
 
@@ -39628,7 +38618,7 @@ It's the same as [AuthenticatedQueryDefinition](#authenticatedquerydefinition), 
 
 ##### Type Parameters
 
-###### Entities {#entities-7}
+###### Entities {#entities-5}
 
 `Entities`
 
@@ -39710,27 +38700,11 @@ The `context` Wasp passes to the implementation of a Query or Action that uses a
 
 ##### Properties
 
-###### entities {#entities-2}
-
-> **entities**: `Entities`
-
-The Prisma API for each Entity in the Operation's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
-
-###### mcp?
-
-> `optional` **mcp?**: [`McpCallContext`](https://wasp.sh/docs/api/wasp/server/mcp#mcpcallcontext)
-
-Information about the agent that called this Operation through your app's [MCP server](https://wasp.sh/docs/advanced/mcp). `undefined` on calls from your web app. Available when `app.mcp` is configured.
-
-###### user
-
-> **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
-
-The logged-in user, or `null` if the request isn't authenticated. Check it with `if (!context.user)`.
-
-###### See
-
-[Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
+| Property                                 | Type                                                                        | Description                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <a id="property-entities"></a>`entities` | `Entities`                                                                  | The Prisma API for each Entity in the Operation's spec, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). |
+| <a id="property-mcp"></a>`mcp?`          | [`McpCallContext`](https://wasp.sh/docs/api/wasp/server/mcp#mcpcallcontext) | Information about the agent that called this Operation through your app's [MCP server](https://wasp.sh/docs/advanced/mcp). `undefined` on calls from your web app. Available when `app.mcp` is configured.                                                                                             |
+| <a id="property-user"></a>`user`         | [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) \| `null`         | The logged-in user, or `null` if the request isn't authenticated. Check it with `if (!context.user)`. **See** [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)                                                                              |
 
 ---
 
@@ -39748,17 +38722,15 @@ The `context` Wasp passes to the implementation of a Query or Action that doesn'
 
 ##### Type Parameters
 
-###### Entities {#entities-4}
+###### Entities {#entities-3}
 
 `Entities`
 
 ##### Properties
 
-###### entities {#entities-5}
-
-> **entities**: `Entities`
-
-The Prisma API for each Entity in the Operation's spec, as in [AuthenticatedOperationContext](#authenticatedoperationcontext).
+| Property                                   | Type       | Description                                                                                                                    |
+| ------------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| <a id="property-entities-1"></a>`entities` | `Entities` | The Prisma API for each Entity in the Operation's spec, as in [AuthenticatedOperationContext](#authenticatedoperationcontext). |
 
 ---
 
@@ -39916,15 +38888,9 @@ The `context` Wasp passes to your [WebSocketDefinition](#websocketdefinition) fu
 
 ##### Properties
 
-###### entities
-
-> **entities**: `object`
-
-The Prisma API for each Entity in your app, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration).
-
-###### Index Signature
-
-\[`EntityName`: `string`]: `any`
+| Property                                 | Type                                 | Description                                                                                                                                                                                                                                                                                |
+| ---------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <a id="property-entities"></a>`entities` | {\[`EntityName`: `string`]: `any`; } | The Prisma API for each Entity in your app, keyed by the Entity's name. For example, `context.entities.Task` exposes `prisma.task` from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration). |
 
 
 ## wasp/test

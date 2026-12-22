@@ -1350,13 +1350,10 @@ To avoid depending on the `zod` package, Wasp structurally recognizes Zod 4 sche
 
 #### Properties
 
-##### \_zod
-
-> `readonly` **\_zod**: `object`
-
-###### def
-
-> `readonly` **def**: `object`
+| Property                         | Modifier   | Type     |
+| -------------------------------- | ---------- | -------- |
+| <a id="property-_zod"></a>`_zod` | `readonly` | `object` |
+| `_zod.def`                       | `readonly` | `object` |
 
 ---
 
@@ -2935,51 +2932,11 @@ Scope configuration on [Mcp](#mcp-2). `initialScopes` and `insufficientScope` ca
 
 { `initialScopes?`: `string`\[]; `insufficientScope?`: [`McpInsufficientScope`](#mcpinsufficientscope); `scopes`: `Record`<`string`, [`McpScope`](#mcpscope)>; }
 
-###### initialScopes?
-
-> `optional` **initialScopes?**: `string`\[]
-
-The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it.
-
-###### Default
-
-```ts
-all declared scopes
-```
-
-###### insufficientScope?
-
-> `optional` **insufficientScope?**: [`McpInsufficientScope`](#mcpinsufficientscope)
-
-What agents see of tools whose scope they were not granted.
-
-- `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization).
-- `"hide"`: the tool is not listed for that agent at all.
-
-A tool can override it with `scope: { name, insufficientScope }`.
-
-###### Default
-
-```ts
-"stepUp"
-```
-
-###### scopes
-
-> **scopes**: `Record`<`string`, [`McpScope`](#mcpscope)>
-
-Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection.
-
-Scopes only apply to MCP agents: your web app's calls keep the user's full access.
-
-###### Example
-
-```ts
-scopes: {
-  "tasks:read": { label: "View your tasks" },
-  "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
-}
-```
+| Name                 | Type                                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| -------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `initialScopes?`     | `string`\[]                                     | The scopes agents request when they first connect. Start with read scopes, and with `insufficientScope: "stepUp"` agents ask for more when they first need it. **Default** `all declared scopes`                                                                                                                                                                                                                                                                                          |
+| `insufficientScope?` | [`McpInsufficientScope`](#mcpinsufficientscope) | What agents see of tools whose scope they were not granted. - `"stepUp"`: the tool is listed, and calling it sends the user back to the consent screen to allow its scope (MCP step-up authorization). - `"hide"`: the tool is not listed for that agent at all. A tool can override it with `scope: { name, insufficientScope }`. **Default** `"stepUp"`                                                                                                                                 |
+| `scopes`             | `Record`<`string`, [`McpScope`](#mcpscope)>     | Permissions users can grant an agent, one checkbox each on the consent screen. A tool that names one with [McpTool.scope](#scope-1) can only be called by agents that were granted it. Tools without a scope are available to every connection. Scopes only apply to MCP agents: your web app's calls keep the user's full access. **Example** `scopes: { "tasks:read": { label: "View your tasks" }, "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] }, }` |
 
 ---
 
@@ -3275,9 +3232,9 @@ true
 
 #### Properties
 
-##### \[\_\_\_brand]
-
-> **\[\_\_\_brand]**: `B`
+| Property                                   | Type |
+| ------------------------------------------ | ---- |
+| <a id="property-___brand"></a>`[___brand]` | `B`  |
 
 ---
 
