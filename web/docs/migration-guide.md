@@ -943,7 +943,7 @@ On Fly, the database is a separate app called `<name>-db`. On Railway, it's part
 :::warning What happens if you run `wasp deploy` first
 - `wasp deploy fly deploy` stops and says that `fly-app.toml` is missing, and suggests running `wasp deploy fly setup`. Don't: follow this guide instead.
 - `wasp deploy fly setup` and `wasp deploy fly launch` stop if you use your app's current name. With any other name, they create a new app with a new and empty database, new secrets, and a new address. If both servers used the same database, both would run your Jobs.
-- `wasp deploy railway deploy` deploys the new version to `<name>-server` right away. Its URLs still point to two addresses, so it doesn't start, and your app is down until you set them as described below. `wasp deploy` still reports success.
+- `wasp deploy railway deploy` deploys the new version to `<name>-server` right away. Its URLs still point to two addresses, so it doesn't start. Your existing service has no health check, so Railway replaces the old version anyway, and your app is down until you set the URLs as described below. `wasp deploy` still reports success.
 - `wasp deploy railway setup` and `wasp deploy railway launch` keep `<name>-server` and its variables. If your database service isn't called `Postgres`, they add a new and empty one, which your app doesn't use. `launch` then deploys like `wasp deploy railway deploy`.
 :::
 
@@ -1082,7 +1082,7 @@ Do these steps one after the other, without a long wait between them. If the old
      </TabItem>
    </Tabs>
 
-4. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. `wasp deploy` can report success even if your app doesn't start, so if `/up` doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
+4. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. If the new version doesn't start, `wasp deploy` fails. On Railway, the health check from step 2 keeps the old version running. On Fly, your app is down until you fix the problem. To find it, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
 
 5. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
