@@ -9,6 +9,8 @@ module Wasp.Cli.DevStatus.Internal
     DevUrls (..),
     DevStatusFile,
     DevStatusReporter (..),
+    withDevStatusReportingInDir,
+    readDevStatusInDir,
     makeInitialDevStatus,
     initialGeneratedAppStatus,
     makeDevUrls,
@@ -17,8 +19,6 @@ module Wasp.Cli.DevStatus.Internal
     setGeneratedAppStatus,
     setCompileSucceeded,
     setServerStatus,
-    withDevStatusReportingInDir,
-    readDevStatusInDir,
     -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
@@ -72,6 +72,56 @@ data DevUrls = DevUrls
     server :: URI
   }
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
+
+data DevStatusReporter = DevStatusReporter
+  { recordDevUrls :: DevUrls -> IO (),
+    recordGeneratedAppStatus :: GeneratedAppStatus -> IO (),
+    recordCompileSucceeded :: CompileStartTime -> IO (),
+    recordServerStatus :: ServerStatus -> IO ()
+  }
+
+-- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
+-- `wasp dev` session for the duration of the action, and clears the dev lock
+-- before removing the status file on exit.
+withDevStatusReportingInDir ::
+  (MonadIO m, MonadMask m) =>
+  ProjectLock ->
+  Path' Abs (Dir WaspProjectDir) ->
+  WaspProcessId ->
+  (DevStatusReporter -> m a) ->
+  m a
+withDevStatusReportingInDir projectLock waspProjectDir pid action =
+  withStatusFile $
+    ProjectLock.Handle.withDevLock projectLock $ do
+      devStatusMVar <- liftIO $ newMVar initialDevStatus
+      let updateDevStatus updateStatus =
+            -- Holding the 'MVar' while writing the file keeps concurrent updates from
+            -- overwriting each other's changes, in the value and in the file.
+            modifyMVar_ devStatusMVar $ \devStatus -> do
+              let updatedDevStatus = updateStatus devStatus
+              when (updatedDevStatus /= devStatus) $
+                writeDevStatusFile waspProjectDir updatedDevStatus
+              return updatedDevStatus
+      action
+        DevStatusReporter
+          { recordDevUrls = updateDevStatus . setDevUrls,
+            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus,
+            recordCompileSucceeded = updateDevStatus . setCompileSucceeded,
+            recordServerStatus = updateDevStatus . setServerStatus
+          }
+  where
+    initialDevStatus = makeInitialDevStatus pid
+    withStatusFile =
+      bracket_
+        (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
+        (liftIO $ removeDevStatusFile waspProjectDir)
+
+readDevStatusInDir :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
+readDevStatusInDir waspProjectDir = do
+  isWaspDevRunning <- ProjectLock.Handle.isDevLockHeld waspProjectDir
+  if isWaspDevRunning
+    then readDevStatusFile waspProjectDir
+    else return Nothing
 
 makeInitialDevStatus :: WaspProcessId -> DevStatus
 makeInitialDevStatus pid =
@@ -137,53 +187,3 @@ readDevStatusFile waspProjectDir =
 removeDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO ()
 removeDevStatusFile waspProjectDir =
   IOUtil.deleteFileIfExists $ waspProjectDir </> devStatusFileInWaspProjectDir
-
-data DevStatusReporter = DevStatusReporter
-  { recordDevUrls :: DevUrls -> IO (),
-    recordGeneratedAppStatus :: GeneratedAppStatus -> IO (),
-    recordCompileSucceeded :: CompileStartTime -> IO (),
-    recordServerStatus :: ServerStatus -> IO ()
-  }
-
--- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
--- `wasp dev` session for the duration of the action, and clears the dev lock
--- before removing the status file on exit.
-withDevStatusReportingInDir ::
-  (MonadIO m, MonadMask m) =>
-  ProjectLock ->
-  Path' Abs (Dir WaspProjectDir) ->
-  WaspProcessId ->
-  (DevStatusReporter -> m a) ->
-  m a
-withDevStatusReportingInDir projectLock waspProjectDir pid action =
-  withStatusFile $
-    ProjectLock.Handle.withDevLock projectLock $ do
-      devStatusMVar <- liftIO $ newMVar initialDevStatus
-      let updateDevStatus updateStatus =
-            -- Holding the 'MVar' while writing the file keeps concurrent updates from
-            -- overwriting each other's changes, in the value and in the file.
-            modifyMVar_ devStatusMVar $ \devStatus -> do
-              let updatedDevStatus = updateStatus devStatus
-              when (updatedDevStatus /= devStatus) $
-                writeDevStatusFile waspProjectDir updatedDevStatus
-              return updatedDevStatus
-      action
-        DevStatusReporter
-          { recordDevUrls = updateDevStatus . setDevUrls,
-            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus,
-            recordCompileSucceeded = updateDevStatus . setCompileSucceeded,
-            recordServerStatus = updateDevStatus . setServerStatus
-          }
-  where
-    initialDevStatus = makeInitialDevStatus pid
-    withStatusFile =
-      bracket_
-        (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
-        (liftIO $ removeDevStatusFile waspProjectDir)
-
-readDevStatusInDir :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
-readDevStatusInDir waspProjectDir = do
-  isWaspDevRunning <- ProjectLock.Handle.isDevLockHeld waspProjectDir
-  if isWaspDevRunning
-    then readDevStatusFile waspProjectDir
-    else return Nothing
