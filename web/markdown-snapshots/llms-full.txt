@@ -12874,6 +12874,29 @@ export default defineConfig({
 });
 ```
 
+### Vite DevTools, Wasp Studio, and Prisma Studio {#vite-devtools}
+
+[Vite DevTools](https://devtools.vite.dev/) add a panel to your app during `wasp dev`. New Wasp projects enable them in the Vite config with `waspDevTools()`. If yours doesn't, add it:
+
+```ts title="vite.config.ts"
+import { wasp, waspDevTools } from "wasp/client/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  devtools: waspDevTools(),
+  plugins: [wasp()],
+});
+```
+
+Open them from the floating button at the bottom of the page. The first time, they ask for the pairing code that `wasp dev` prints in the terminal. Next to the built-in Vite DevTools panels, Wasp adds:
+
+- **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running `wasp studio`.
+- **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running `wasp db studio`.
+
+![Wasp Studio open inside an app](https://wasp.sh/assets/images/wasp-devtools-a9ea6a65e915780b54c72d9745e7dda3.png)
+
+Other Vite plugins might offer their own devtools and panels. You can also use `devtools: true` to get the default Vite panel, without Wasp customizations.
+
 ### Examples
 
 Below are some examples of how you can customize the Vite config.
@@ -15326,6 +15349,10 @@ Queries, Actions, and the `api` instance from `wasp/client/api` no longer time o
 
 Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](https://wasp.sh/docs/features/data/operations/queries) and [Actions](https://wasp.sh/docs/features/data/operations/actions), so we decided to remove it.
 
+#### Wasp DevTools
+
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. Read more in the [Vite DevTools docs](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools).
+
 ### How to migrate?
 
 #### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
@@ -15971,7 +15998,34 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](https://wasp.sh/docs/advanced/testing).
 
-#### 18. Enjoy your updated Wasp app
+#### 18. Enable Wasp DevTools
+
+This step is optional. New Wasp projects come with [Wasp DevTools](https://wasp.sh/docs/advanced/client-customization/custom-vite-config#vite-devtools) enabled. To enable them in your project, add `waspDevTools()` to your Vite config:
+
+**Before**
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { wasp } from "wasp/client/vite";
+
+export default defineConfig({
+  plugins: [wasp()],
+});
+```
+
+**After**
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { wasp, waspDevTools } from "wasp/client/vite";
+
+export default defineConfig({
+  devtools: waspDevTools(),
+  plugins: [wasp()],
+});
+```
+
+#### 19. Enjoy your updated Wasp app
 
 That's it!
 
