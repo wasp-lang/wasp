@@ -1,0 +1,347 @@
+/* Styles of the components that we reuse from `web/`, copied from its `custom.css`. */
+
+/****** WASP-STYLED SCROLLBAR *******/
+.wasp-scrollbar {
+  &::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--wasp-k);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--wasp-y);
+    border-radius: 0;
+    border: 2px solid var(--wasp-k);
+
+    &:hover {
+      background: var(--wasp-yd);
+    }
+  }
+
+  /* No up/down (or left/right) arrow buttons. */
+  &::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  &::-webkit-scrollbar-corner {
+    background: var(--wasp-k);
+  }
+}
+/* For browsers that don't support ::-webkit-scrollbar (e.g. Firefox),
+   use the simpler scrollbar-* properties. */
+@supports not selector(::-webkit-scrollbar) {
+  .wasp-scrollbar {
+    scrollbar-color: var(--wasp-k) var(--wasp-y);
+  }
+}
+
+.video-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  margin-bottom: 1.5rem;
+}
+
+.video-container iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+/******* CODE SNIPPET COMPONENTS ********/
+
+.code-snippet {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #333;
+  background: #1e1e1e;
+  margin: 1rem 0;
+}
+
+.code-snippet__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: #2a2a2a;
+  border-bottom: 1px solid #333;
+}
+
+.code-snippet__dots {
+  display: flex;
+  gap: 7px;
+}
+
+.code-snippet__dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #555;
+}
+
+.code-snippet__title {
+  font-size: 0.82rem;
+  color: #999;
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.code-snippet__body pre {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: #1e1e1e !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+
+.code-snippet__body .prism-code {
+  background: #1e1e1e !important;
+}
+
+/* Terminal output (blog/components/Terminal.tsx): a window-like frame that
+   follows the site theme, with ANSI colors readable on each background. */
+.terminal {
+  --terminal-bg: var(--wasp-code-bg);
+  --terminal-header-bg: var(--wasp-g2);
+  --terminal-border: var(--wasp-g3);
+  --terminal-dot: var(--wasp-g5);
+  --terminal-title: var(--wasp-g5);
+  --terminal-fg: var(--ifm-heading-color);
+  --terminal-prompt: var(--wasp-g5);
+  /* ANSI colors have no site equivalent, so they are hard-coded. */
+  --terminal-red: #cf222e;
+  --terminal-green: #116329;
+  --terminal-yellow: #9a6700;
+  --terminal-blue: #0969da;
+  --terminal-magenta: #8250df;
+  --terminal-cyan: #1b7c83;
+
+  /* Square corners, like the site's code blocks. */
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--terminal-border);
+  background: var(--terminal-bg);
+  margin: 1rem 0;
+}
+
+.dark .terminal {
+  /* The frame variables already switch with the theme, so only the ANSI
+     colors need dark values. */
+  --terminal-red: #ff7b72;
+  --terminal-green: #3fb950;
+  --terminal-yellow: #d29922;
+  --terminal-blue: #58a6ff;
+  --terminal-magenta: #bc8cff;
+  --terminal-cyan: #39c5cf;
+}
+
+.terminal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--terminal-header-bg);
+  border-bottom: 1px solid var(--terminal-border);
+}
+
+.terminal__dots {
+  display: flex;
+  gap: 7px;
+}
+
+.terminal__dots span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--terminal-dot);
+}
+
+.terminal__title {
+  font-size: 0.82rem;
+  color: var(--terminal-title);
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.markdown .terminal__body {
+  margin: 0;
+  padding: 16px;
+  border-radius: 0;
+  border: none;
+  background: var(--terminal-bg);
+  color: var(--terminal-fg);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal__ansi-prompt {
+  color: var(--terminal-prompt);
+}
+.terminal__ansi-red {
+  color: var(--terminal-red);
+}
+.terminal__ansi-green {
+  color: var(--terminal-green);
+}
+.terminal__ansi-yellow {
+  color: var(--terminal-yellow);
+}
+.terminal__ansi-blue {
+  color: var(--terminal-blue);
+}
+.terminal__ansi-magenta {
+  color: var(--terminal-magenta);
+}
+.terminal__ansi-cyan {
+  color: var(--terminal-cyan);
+}
+
+/* Tabbed code snippets wrapper */
+.code-sbs {
+  margin: 1rem 0;
+}
+
+.code-sbs__tabs {
+  display: flex;
+}
+
+.code-sbs__tab {
+  flex: 1;
+  padding: 8px 16px;
+  border: 1px solid #333;
+  border-bottom: none;
+  background: #2a2a2a;
+  color: #777;
+  font-size: 0.85rem;
+  font-family: var(--ifm-font-family-monospace);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.code-sbs__tab:first-child {
+  border-radius: 10px 0 0 0;
+}
+
+.code-sbs__tab:last-child {
+  border-radius: 0 10px 0 0;
+}
+
+.code-sbs__tab--active {
+  background: #8f8f8f;
+  color: #343434;
+  border: 1px solid rgba(221, 221, 221, 0.715);
+}
+
+.code-sbs__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+
+.code-sbs__grid .code-snippet {
+  margin: 0;
+}
+
+.code-sbs__cell {
+  display: none;
+}
+
+.code-sbs__cell--active {
+  display: block;
+}
+
+.code-sbs__cell .code-snippet {
+  border-radius: 0 0 10px 10px;
+}
+
+/* Dark syntax highlighting inside code-snippet components */
+.code-snippet code[class*="language-"],
+.code-snippet pre[class*="language-"],
+.code-snippet pre > code[class*="language-"] {
+  color: #e0e0e0 !important;
+}
+
+.code-snippet .token.comment,
+.code-snippet .token.prolog,
+.code-snippet .token.doctype,
+.code-snippet .token.cdata {
+  color: #6a9955 !important;
+}
+
+.code-snippet .token.punctuation {
+  color: #c8c8c8 !important;
+}
+
+.code-snippet .token.property,
+.code-snippet .token.tag,
+.code-snippet .token.boolean,
+.code-snippet .token.number,
+.code-snippet .token.constant,
+.code-snippet .token.symbol {
+  color: #b5cea8 !important;
+}
+
+.code-snippet .token.selector,
+.code-snippet .token.attr-name,
+.code-snippet .token.string,
+.code-snippet .token.char,
+.code-snippet .token.builtin {
+  color: #ce9178 !important;
+}
+
+.code-snippet .token.operator,
+.code-snippet .token.entity,
+.code-snippet .token.url,
+.code-snippet .language-css .token.string,
+.code-snippet .style .token.string {
+  color: #c8c8c8 !important;
+}
+
+.code-snippet .token.atrule,
+.code-snippet .token.attr-value,
+.code-snippet .token.keyword {
+  color: #569cd6 !important;
+}
+
+.code-snippet .token.function,
+.code-snippet .token.class-name {
+  color: #dcdcaa !important;
+}
+
+.code-snippet .token.regex,
+.code-snippet .token.important,
+.code-snippet .token.variable {
+  color: #d16969 !important;
+}
+
+.code-snippet .token.plain {
+  color: #b0b0b0 !important;
+}
+
+/* The "Wasp 1.0 is coming" strip above everything (components/WaspV1Strip).
+   Its height is here because the docs sidebar needs it too, and its colors
+   because they change in dark mode: the landing page stays light. */
+:root,
+.landing-page {
+  --wasp-v1-strip-height: 30px;
+  --wasp-v1-strip-bg: #f7f5f0;
+  --wasp-v1-strip-fg: #111;
+  --wasp-v1-strip-box-bg: #fafafa;
+  --wasp-v1-strip-box-border: #111;
+}
+
+.dark {
+  --wasp-v1-strip-bg: #1a1a1a;
+  --wasp-v1-strip-fg: #eee;
+  --wasp-v1-strip-box-bg: #111;
+  --wasp-v1-strip-box-border: #555;
+}

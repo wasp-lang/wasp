@@ -1,0 +1,5 @@
+{
+  "title": "Operations",
+  "pagesIndex": "overview",
+  "pages": ["queries", "actions"]
+}

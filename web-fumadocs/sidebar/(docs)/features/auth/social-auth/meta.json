@@ -1,0 +1,13 @@
+{
+  "title": "Social auth",
+  "pagesIndex": "overview",
+  "pages": [
+    "github",
+    "google",
+    "keycloak",
+    "slack",
+    "discord",
+    "microsoft",
+    "create-your-own-ui"
+  ]
+}

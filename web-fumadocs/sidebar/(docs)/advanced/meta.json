@@ -1,0 +1,16 @@
+{
+  "title": "Advanced",
+  "pages": [
+    "dependencies",
+    "git-worktrees",
+    "env-vars",
+    "testing",
+    "accessing-app-config",
+    "prerendering",
+    "seo",
+    "mcp",
+    "client-customization",
+    "server-customization",
+    "cli"
+  ]
+}

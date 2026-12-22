@@ -1,0 +1,12 @@
+{
+  "title": "Tutorial",
+  "pages": [
+    "create",
+    "project-structure",
+    "pages",
+    "entities",
+    "queries",
+    "actions",
+    "auth"
+  ]
+}

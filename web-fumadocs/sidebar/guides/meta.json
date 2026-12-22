@@ -1,0 +1,5 @@
+{
+  "title": "Guides",
+  "root": true,
+  "pages": ["index", "..."]
+}

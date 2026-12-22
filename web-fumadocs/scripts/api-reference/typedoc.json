@@ -1,0 +1,11 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "name": "API Reference",
+  "readme": "none",
+  "entryPointStrategy": "packages",
+  "entryPoints": ["../../../packages/spec", "../../../web/sdk-api-docs"],
+  "plugin": [
+    "typedoc-plugin-missing-exports",
+    "../../../web/src/plugins/typedoc-wasp-theme.ts"
+  ]
+}

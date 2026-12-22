@@ -1,0 +1,7 @@
+.next/
+.source/
+content/
+next-env.d.ts
+out/
+.wrangler/
+*.tsbuildinfo

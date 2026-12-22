@@ -11,6 +11,7 @@ packages:
   - packages/libs/*
   - packages/wasp-app-runner
   - web
+  - web-fumadocs
   - web/sdk-api-docs
   - web/tutorial-actions-executor
   - packages/cli/scripts/make-cli-npm-packages
@@ -34,6 +35,11 @@ catalog:
 
 # Same as `min-release-age=7` in .npmrc, in minutes.
 minimumReleaseAge: 10080
+# Newer than 7 days. Can go away once they age past the limit.
+minimumReleaseAgeExclude:
+  - fumadocs-core@17.0.4
+  - fumadocs-ui@17.0.4
+  - fumadocs-mdx@16.1.6
 
 # Install scripts we do not need: messages, or binaries that are optional
 # dependencies anyway.

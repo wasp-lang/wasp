@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@import "./web-components.css";
+@import "./api-reference.css";
+
+@source "../../web/src/components";
+@source "../../web/src/pages";
+@source "../../web/blog";
+@source "../../web/docs";
+
+/* The landing page and the footer are always light. */
+:root,
+.landing-page {
+  --wasp-y: #f5c842;
+  --wasp-yl: #fff3cc;
+  --wasp-yd: #d4a930;
+  --wasp-k: #111;
+  --wasp-g7: #333;
+  --wasp-g6: #555;
+  --wasp-g5: #777;
+  --wasp-g4: #999;
+  --wasp-g3: #bbb;
+  --wasp-g2: #ddd;
+  --wasp-g1: #eee;
+  --wasp-bg: #f7f5f0;
+  --wasp-code-bg: #f0ede6;
+  --wasp-link: #866b00;
+
+  --wasp-font-heading: "IBM Plex Mono", monospace;
+
+  /* Names that the components from `web/` still use. */
+  --ifm-heading-color: var(--color-fd-foreground);
+  --ifm-color-primary: var(--color-fd-primary);
+  --ifm-background-color: var(--color-fd-background);
+  --ifm-font-family-monospace: var(--font-mono);
+  --ifm-heading-font-family: var(--wasp-font-heading);
+  --ifm-global-radius: 0;
+  --ifm-font-size-base: 1rem;
+}
+
+.dark {
+  --wasp-yl: #3d3520;
+  --wasp-g3: #444;
+  --wasp-g2: #333;
+  --wasp-g1: #2a2a2a;
+  --wasp-code-bg: #1e1e1e;
+  --wasp-link: var(--wasp-y);
+}
+
+/* `static` because the CSS modules from `web/` use the colors as variables. */
+@theme static {
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --font-body: "IBM Plex Mono", monospace;
+
+  --color-wasp-yellow: #f5c842;
+  --color-wasp-yellow-somewhat-light: #f8d670;
+  --color-wasp-yellow-quite-light: #fce59e;
+  --color-wasp-yellow-light: #fff3cc;
+  --color-wasp-yellow-dark: #d4a930;
+  --color-wasp-purple: #7b42f5;
+  --color-wasp-purple-somewhat-light: #a172f8;
+  --color-wasp-purple-quite-light: #c2a2fb;
+  --color-wasp-purple-light: #e0ccff;
+  --color-wasp-purple-dark: #5a30d4;
+  --color-wasp-code-bg-purple-dark: #292435;
+  --color-wasp-black: #111;
+  --color-wasp-bg: #f7f5f0;
+  --color-wasp-white: #fafafa;
+  --color-wasp-g1: #eee;
+  --color-wasp-g2: #ddd;
+  --color-wasp-g3: #bbb;
+  --color-wasp-g4: #999;
+  --color-wasp-g5: #777;
+  --color-wasp-g6: #555;
+  --color-wasp-g7: #333;
+
+  --color-fd-background: var(--wasp-bg);
+  --color-fd-foreground: var(--wasp-k);
+  --color-fd-muted: var(--wasp-code-bg);
+  --color-fd-muted-foreground: var(--wasp-g6);
+  --color-fd-card: var(--wasp-code-bg);
+  --color-fd-popover: var(--wasp-bg);
+  --color-fd-secondary: var(--wasp-code-bg);
+  --color-fd-border: var(--wasp-g2);
+  --color-fd-primary: var(--wasp-link);
+  --color-fd-ring: var(--wasp-yd);
+}
+
+.dark {
+  --color-fd-background: #1a1a1a;
+  --color-fd-foreground: #e0e0e0;
+  --color-fd-muted-foreground: #b0b0b0;
+  --color-fd-popover: #222;
+  --color-fd-primary: var(--wasp-link);
+  --color-fd-ring: var(--wasp-yd);
+}
+
+/* Tailwind 3 capped the container at 1400px in `web/`. */
+@utility container {
+  @variant 2xl {
+    max-width: 1400px;
+  }
+}
+
+.landing-page {
+  background: var(--wasp-bg);
+  color: var(--wasp-k);
+  font-family: var(--font-body);
+}
+
+.prose :is(h1, h2, h3, h4),
+#nd-page h1 {
+  font-family: var(--wasp-font-heading);
+}
+
+/* TypeDoc renders signatures as quotes. */
+.prose blockquote {
+  font-style: normal;
+  quotes: none;
+}
+
+.figure-container {
+  margin-block: 1.6em;
+
+  & figure,
+  & img {
+    margin: 0;
+  }
+}
+
+.prose img {
+  border-radius: 0.5rem;
+}
+
+.tutorial-image {
+  border: 1px solid var(--color-fd-border);
+}
+
+.prose a:not([data-card]) {
+  font-weight: inherit;
+  text-decoration-thickness: 1px;
+}
+
+.prose small code {
+  font-size: 0.95em;
+}
+
+.prose details {
+  & > summary {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    width: fit-content;
+    color: var(--color-fd-muted-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::before {
+      width: 0.375rem;
+      height: 0.375rem;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      rotate: -45deg;
+      content: "";
+    }
+
+    &:hover {
+      color: var(--color-fd-foreground);
+    }
+
+    & > p {
+      margin: 0;
+    }
+  }
+
+  &[open] > summary::before {
+    rotate: 45deg;
+  }
+
+  &:not(.api-nested) {
+    margin-block: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-fd-border);
+    border-radius: 0.75rem;
+
+    & > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--tag-color) 14%, transparent);
+  color: color-mix(in oklab, var(--tag-color) 60%, var(--color-fd-foreground));
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+}

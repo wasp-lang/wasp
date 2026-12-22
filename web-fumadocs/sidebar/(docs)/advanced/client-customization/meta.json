@@ -1,0 +1,9 @@
+{
+  "title": "Client customization",
+  "pages": [
+    "customizing-app",
+    "client-config",
+    "static-assets",
+    "custom-vite-config"
+  ]
+}

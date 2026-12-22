@@ -1,0 +1,49 @@
+{
+  "name": "web-fumadocs",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=26.15.1"
+  },
+  "scripts": {
+    "build": "pnpm run content && next build && cp -R out/llms.mdx/. out/ && rm -r out/llms.mdx",
+    "content": "node ./scripts/import-content.mts",
+    "dev": "pnpm run content && next dev --port 3003",
+    "start": "wrangler pages dev out --port 3003",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@giscus/react": "^3.1.0",
+    "fumadocs-core": "17.0.4",
+    "fumadocs-mdx": "16.1.6",
+    "fumadocs-ui": "17.0.4",
+    "lucide-react": "^1.92.0",
+    "mdast-util-directive": "^3.1.1",
+    "next": "^16.5.1",
+    "prettier": "catalog:",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-player": "^2.16.0",
+    "remark-directive": "^4.0.0",
+    "typedoc": "^0.28.19",
+    "typedoc-plugin-markdown": "^4.11.0",
+    "typedoc-plugin-missing-exports": "^4.1.4",
+    "typescript": "catalog:",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.1.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdast": "^4.0.4",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "catalog:",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "postcss": "^8.4.19",
+    "tailwindcss": "^4.3.5",
+    "wrangler": "^4.161.0"
+  }
+}

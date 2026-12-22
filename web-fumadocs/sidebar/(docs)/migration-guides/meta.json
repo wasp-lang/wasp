@@ -1,0 +1,21 @@
+{
+  "title": "Migration guides",
+  "pages": [
+    "../migration-guide",
+    "[From 0.25 to 0.26](https://wasp.sh/docs/0.26/migration-guide)",
+    "[From 0.24 to 0.25](https://wasp.sh/docs/0.25/migration-guide)",
+    "[From 0.23 to 0.24](https://wasp.sh/docs/0.24/migration-guide)",
+    "[From 0.22 to 0.23](https://wasp.sh/docs/0.23/migration-guide)",
+    "[From 0.21 to 0.22](https://wasp.sh/docs/0.22/migration-guide)",
+    "[From 0.20 to 0.21](https://wasp.sh/docs/0.21/migration-guide)",
+    "[From 0.19 to 0.20](https://wasp.sh/docs/0.20/migration-guide)",
+    "[From 0.18 to 0.19](https://wasp.sh/docs/0.19/migration-guide)",
+    "[From 0.17 to 0.18](https://wasp.sh/docs/0.18/migration-guide)",
+    "[From 0.16 to 0.17](https://wasp.sh/docs/0.17/migration-guide)",
+    "[From 0.15 to 0.16](https://wasp.sh/docs/0.16/migration-guide)",
+    "[From 0.14 to 0.15](https://wasp.sh/docs/0.15/migration-guide)",
+    "[From 0.13 to 0.14](https://wasp.sh/docs/0.14/migration-guide)",
+    "[From 0.12 to 0.13](https://wasp.sh/docs/0.13/migration-guide)",
+    "[From 0.11 to 0.12](https://wasp.sh/docs/0.12/migration-guide)"
+  ]
+}

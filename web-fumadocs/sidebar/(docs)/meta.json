@@ -1,0 +1,24 @@
+{
+  "title": "Docs",
+  "root": true,
+  "pages": [
+    "---Getting started---",
+    "index",
+    "quick-start",
+    "getting-started/starter-templates",
+    "getting-started/agent-integration",
+    "---Learn---",
+    "tutorial",
+    "features",
+    "advanced",
+    "deployment",
+    "---More---",
+    "migration-guides",
+    "[Examples](https://github.com/wasp-lang/wasp/tree/release/examples)",
+    "telemetry",
+    "contributing",
+    "vision",
+    "[Roadmap](https://github.com/orgs/wasp-lang/projects/5)",
+    "contact"
+  ]
+}

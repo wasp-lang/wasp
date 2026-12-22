@@ -1,0 +1,13 @@
+{
+  "title": "Auth",
+  "pagesIndex": "overview",
+  "pages": [
+    "ui",
+    "username-and-pass",
+    "email",
+    "social-auth",
+    "entities",
+    "hooks",
+    "advanced"
+  ]
+}

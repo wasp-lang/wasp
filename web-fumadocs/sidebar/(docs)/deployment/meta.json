@@ -1,0 +1,13 @@
+{
+  "title": "Deployment",
+  "defaultOpen": true,
+  "pagesIndex": "overview",
+  "pages": [
+    "env-vars",
+    "database",
+    "local-testing",
+    "methods",
+    "ci-cd",
+    "extras"
+  ]
+}

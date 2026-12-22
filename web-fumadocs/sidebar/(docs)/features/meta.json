@@ -1,0 +1,14 @@
+{
+  "title": "Features",
+  "defaultOpen": true,
+  "pages": [
+    "spec",
+    "pages-and-routes",
+    "data",
+    "auth",
+    "email",
+    "jobs",
+    "websockets",
+    "apis"
+  ]
+}
