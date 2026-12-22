@@ -88,7 +88,7 @@ Before you start, check if any of these affect you:
 
 - **Wasp 0.26 won't get any more fixes, including security fixes.** Plan to upgrade every app you have in production.
 - **Wasp 0.27 doesn't support hosting the client and the server on different addresses.** If that's how you host your app, read [Host the client and the server on one address](#separate-hosting) first.
-- **If you deploy with `wasp deploy` and don't have a custom domain, your app's address changes.** The server's address replaces the client's one. Your users have to log in again, and links to the old address stop working, without a redirect. Read [Move an app deployed with `wasp deploy` to one service](#one-service) first.
+- **If you deploy with `wasp deploy` and don't have a custom domain, your app's address changes.** The server's address replaces the client's one. Your users have to log in again, and links to the old address stop working, without a redirect. Read [Move an app deployed with `wasp deploy` to one service](#one-service) first, and don't run any `wasp deploy` command with the new version before you've followed it. Otherwise, it can take your app down, or create a new app with an empty database.
 
 ### Upgrade Wasp
 
@@ -891,10 +891,12 @@ The [cloud provider](./deployment/methods/cloud-providers.md) and [self-hosted](
 
 **If you deploy with `wasp deploy`, skip this step and follow [Move an app deployed with `wasp deploy` to one service](#one-service) instead.**
 
-Wasp 0.27 doesn't support hosting the client and the server on different addresses, like `myapp.com` and `api.myapp.com`, or the client on a static host like Netlify. If you host your app like that, you have two options:
+Wasp 0.27 doesn't support hosting the client and the server on different addresses, like `myapp.com` and `api.myapp.com`, or the client on a static host like Netlify or Cloudflare. If you host your app like that, you have two options:
 
 - **Move to one address.** Deploy the app's Docker image to where your server runs now, and point the client's domain to it. Then remove the static host.
 - **Stay on Wasp 0.26.** Keep in mind that it doesn't get any more fixes, including security fixes.
+
+Wasp's server can't run on Netlify or Cloudflare Workers yet. If your client is on one of them, you need another host for the whole app for now, like the ones in our [deployment guides](./deployment/methods/cloud-providers.md#guides). You can keep Cloudflare in front of it as a CDN.
 
 To move to one address:
 
@@ -959,9 +961,7 @@ On Fly, the database is a separate app called `<name>-db`. On Railway, it's part
 
 4. **Pause your CI** and anything else that deploys your app.
 
-5. **Set the env vars that the new version requires** and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](./advanced/mcp.md). Use `fly secrets set --stage` on Fly, or `railway variable set --skip-deploys` on Railway, so the old server doesn't restart.
-
-6. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
+5. **Write down what you need to go back:** the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`, and on Fly, the images and config files of both apps.
 
    <Tabs groupId="deploy-provider">
      <TabItem value="fly" label="Fly.io">
@@ -971,11 +971,22 @@ On Fly, the database is a separate app called `<name>-db`. On Railway, it's part
        fly ssh console --app <name>-server --command "printenv WASP_WEB_CLIENT_URL"
        fly ssh console --app <name>-server --command "printenv WASP_SERVER_URL"
        ```
+
+       Write down the image of the latest release of both apps. The commands list the releases, newest first:
+
+       ```shell
+       fly releases --app <name>-server --image
+       fly releases --app <name>-client --image
+       ```
+
+       Keep a copy of your current `fly-server.toml` and `fly-client.toml` outside your project, since you'll change them in the next steps. Stopping the client's service later deletes its machines, so these images and files are what you need to bring it back.
      </TabItem>
      <TabItem value="railway" label="Railway">
-       Open the **Variables** tab of `<name>-server` in the [Railway dashboard](https://railway.com/dashboard), and copy the values as they are written. They can be references to other services, like `https://${{<name>-client.RAILWAY_PUBLIC_DOMAIN}}`.
+       Open the **Variables** tab of `<name>-server` in the [Railway dashboard](https://railway.com/dashboard), and copy the values as they are written. They can be references to other services, like `https://${{<name>-client.RAILWAY_PUBLIC_DOMAIN}}`. Railway keeps your old deployments in each service's **Deployments** tab, for a time that depends on your plan.
      </TabItem>
    </Tabs>
+
+6. **Set the env vars that the new version requires** and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](./advanced/mcp.md). Use `fly secrets set --stage` on Fly, or `railway variable set --skip-deploys` on Railway, so the old server doesn't restart.
 
 7. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
 
@@ -987,7 +998,7 @@ On Fly, the database is a separate app called `<name>-db`. On Railway, it's part
        fly proxy 5433:5432 --app <name>-db
        ```
 
-       In another terminal, run `pg_dump`. The user, password, and database name are in the server's `DATABASE_URL`, which you can read like the URLs in the previous step:
+       In another terminal, run `pg_dump`. The user, password, and database name are in the server's `DATABASE_URL`, which you can read like the URLs in step 5:
 
        ```shell
        pg_dump --format custom --file backup.dump "postgres://<user>:<password>@localhost:5433/<database>"
@@ -1107,7 +1118,7 @@ Do these steps one after the other, without a long wait between them. If the old
 
 Once your app works on its final address, stop the client's service. Without a custom domain, this is when the old address stops answering, so your users don't end up on an old client that can't reach your server:
 
-- On Fly, run `fly scale count 0 --app <name>-client`. To start it again, run `fly deploy --app <name>-client --image <image>`, with the image from `fly releases --app <name>-client --image`.
+- On Fly, run `fly scale count 0 --app <name>-client`. To start it again, run `fly deploy --app <name>-client --config fly-client.toml --ha=false --image <image>`, with your old `fly-client.toml` and the image from `fly releases --app <name>-client --image`. Then check its memory with `fly scale show --app <name>-client`, since a new machine gets Fly's default size unless `fly-client.toml` sets one.
 - On Railway, run `railway down --service <name>-client`. To start it again, redeploy its last deployment in the service's **Deployments** tab.
 
 Keep the stopped service and the old callback URLs for a few days, because you need them to go back. After that:
@@ -1128,7 +1139,14 @@ What you can do depends on how far you got:
 
 There are two ways to put the old server back:
 
-- **Use the image your provider kept.** It's faster, but it might be gone. On Railway, roll back in the dashboard. How long it keeps old images [depends on your plan](https://docs.railway.com/deployments/deployment-actions#rollback). On Fly, `fly releases --app <name>-server --image` lists them, and you deploy one with `fly deploy --app <name>-server --image <image>`.
-- **Deploy the old commit again** with Wasp 0.26. It's slower, but it doesn't depend on what your provider kept.
+- **Use the image your provider kept.** It's faster, but it might be gone.
+  - On Railway, roll back the last deployment of the old version in the service's **Deployments** tab. How long Railway keeps old images [depends on your plan](https://docs.railway.com/deployments/deployment-actions#rollback). A rollback brings back that deployment's image and settings, but not the service's variables. So first set the URLs back with `railway variable set --skip-deploys`, and delete the variables you added for the new version.
+  - On Fly, put back the old files `fly-server.toml` and `fly-client.toml`, and set the old URLs with `fly secrets set --stage --app <name>-server`. Then deploy the images you wrote down, first the server's and then the client's:
 
-On Railway, if you use `client.baseDir`, change the health check's path of `<name>-server` back to `/up` first. The old server only answers there, so Railway wouldn't switch to it.
+    ```shell
+    fly deploy --app <name>-server --config fly-server.toml --image <server image>
+    fly deploy --app <name>-client --config fly-client.toml --ha=false --image <client image>
+    ```
+
+    If you stopped the client's service, the second command creates a new machine. It gets Fly's default size unless `fly-client.toml` sets one, so check it with `fly scale show --app <name>-client`.
+- **Deploy the old commit again** with Wasp 0.26. It's slower, but it doesn't depend on what your provider kept. On Railway, if you use `client.baseDir`, change the health check's path of `<name>-server` back to `/up` first. The old server only answers there, so Railway wouldn't switch to it.

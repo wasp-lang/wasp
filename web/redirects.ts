@@ -53,6 +53,9 @@ const legacyDocsRedirects: RedirectRule[] = [
   permanent("/docs/guides/auth-ui",                     "/docs/features/auth/ui"),
   permanent("/docs/guides/crud",                        "/docs/guides/legacy/crud"),
   permanent("/docs/guides/debugging/db-studio-fly-io",  "/docs/guides/deployment/database/connect-to-production#flyio"),
+  // Temporary, because we'll bring these guides back once a Wasp server can run there.
+  temporary("/docs/guides/deployment/cloud-providers/cloudflare", "/docs/deployment/methods/cloud-providers"),
+  temporary("/docs/guides/deployment/cloud-providers/netlify", "/docs/deployment/methods/cloud-providers"),
   permanent("/docs/guides/email-auth",                  "/docs/features/auth/email/overview"),
   permanent("/docs/guides/middleware-customization",    "/docs/advanced/server-customization/middleware"),
   permanent("/docs/guides/testing",                     "/docs/advanced/testing"),
