@@ -6593,11 +6593,11 @@ And the data from the `/user/emails` endpoint looks something like this:
 ]
 ```
 
-By default, you only receive the data from the `/user` endpoint. If you want to get the emails:
+By default, you only receive the data from the `/user` endpoint. To also get the emails, set up both GitHub and Wasp:
 
-1. In your GitHub App's settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. GitHub Apps use permissions instead of scopes, so without it GitHub won't return the emails and the login will fail.
+1. Allow your GitHub App to read the emails. In its settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**.
 
-2. Specify the `user` or `user:email` scope in the `configFn` function, so Wasp fetches the emails:
+2. Tell Wasp to fetch the emails by returning the `user:email` scope from the `configFn` function. If you do this without the permission from the first step, the login will fail.
 
    ```ts title="src/auth/github.ts"
    export function getConfig() {
