@@ -12,7 +12,7 @@ import System.FilePath qualified as FP
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate (..), TemplateMetadata (..))
 import Wasp.Cli.GithubRepo qualified as GhRepo
 import Wasp.SemanticVersion qualified as SV
-import Wasp.Util.TextStyle (styleCode, styleLiteral, styleText)
+import Wasp.Util.TextStyle (styleLiteral, styleText)
 import Wasp.Version (waspVersion)
 
 availableStarterTemplates :: [StarterTemplate]
@@ -62,7 +62,7 @@ basicStarterTemplate =
                   styleLiteral $ "    cd " <> projectDirName,
                   styleLiteral $ "    wasp dev",
                   styleText $ "",
-                  styleText $ "Check the " <> styleCode "README.md" <> " for additional guidance!"
+                  styleText $ "Check the " <> styleLiteral "README.md" <> " for additional guidance!"
                 ]
           }
     }
