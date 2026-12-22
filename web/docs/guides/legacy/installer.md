@@ -1,6 +1,6 @@
 ---
 title: "Legacy Wasp installer: migrate to npm installation"
-description: Migrate off the legacy Wasp installer script. Since Wasp 0.27, each project installs Wasp as an npm dependency, and a global Wasp CLI is optional.
+description: Migrate off the legacy Wasp installer script. Since Wasp 0.28, each project installs Wasp as an npm dependency, and a global Wasp CLI is optional.
 sidebar_label: "Wasp Installer"
 comments: true
 ---
@@ -10,9 +10,9 @@ import Trackable from "@site/src/components/Trackable";
 
 # Legacy Wasp installer
 
-<LastCheckedWithVersionsNotice versions={{ Wasp: "0.27" }} />
+<LastCheckedWithVersionsNotice versions={{ Wasp: "0.28" }} />
 
-Since Wasp 0.21, you install Wasp through npm, and since Wasp 0.27, each project installs its own Wasp as an npm dependency. The installer script is legacy, and we don't support it anymore. We'll keep it around for the foreseeable future to give you time to switch, but it can't install Wasp 0.21 or newer.
+Since Wasp 0.21, you install Wasp through npm, and since Wasp 0.28, each project installs its own Wasp as an npm dependency. The installer script is legacy, and we don't support it anymore. We'll keep it around for the foreseeable future to give you time to switch, but it can't install Wasp 0.21 or newer.
 
 ## How to migrate off the legacy installer {#migrate}
 
@@ -28,6 +28,10 @@ Since Wasp 0.21, you install Wasp through npm, and since Wasp 0.27, each project
 
     ```shell
     # Set x.y.z to your project's Wasp version.
+    # Wasp 0.27 and newer:
+    npm i -g @wasp/cli@x.y.z
+
+    # Wasp 0.20.2 to 0.26.x:
     npm i -g @wasp.sh/wasp-cli@x.y.z
     ```
 
@@ -37,12 +41,13 @@ Since Wasp 0.21, you install Wasp through npm, and since Wasp 0.27, each project
 
 3. Upgrade the project to the latest Wasp. Follow the [migration guides](../../migration-guide.md) one version at a time, starting with the one from your project's version.
 
-    <!-- TODO: Link `/docs/0.27/migration-guide` once Wasp 0.27 is released. The docs build fails on links to unreleased versions. -->
+    <!-- TODO: Link `/docs/0.27/migration-guide` and `/docs/0.28/migration-guide` once those versions are released. The docs build fails on links to unreleased versions. -->
 
     Notable releases on the way:
 
     - [Wasp 0.21](/docs/0.21/migration-guide): Wasp moved from the installer script to npm.
-    - [Wasp 0.27](../../migration-guide.md): each project installs its own Wasp as an npm dependency, and the global Wasp CLI is `@wasp/cli`. Read more in [Running Wasp commands](../../advanced/cli.md#running-wasp-commands).
+    - [Wasp 0.27](../../migration-guide.md): the global Wasp CLI moved from `@wasp.sh/wasp-cli` to `@wasp/cli`.
+    - [Wasp 0.28](../../migration-guide.md#whats-new-in-028): each project installs its own Wasp as an npm dependency. Read more in [Running Wasp commands](../../advanced/cli.md#running-wasp-commands).
 
 ## Keep using the legacy installer {#keep-using}
 
@@ -56,16 +61,16 @@ curl -sSL https://get.wasp.sh/installer.sh | sh -s -- -v x.y.z
 
 You should only use the legacy installer as a stopgap while migrating workstations and CI to npm installations, as it can cause conflicts with the new method. For that reason, the installer will not work in the following cases:
 
-- You have already installed Wasp 0.21 to 0.26 through npm (`@wasp.sh/wasp-cli`).
+- You have already installed Wasp 0.21 to 0.27 through npm.
 - You have already run the migration tool.
 - You are trying to install Wasp >= 0.21.
 - You are calling the installer without a version argument.
 
 In any of these cases, the installer will print an error message and exit without installing Wasp. You can still [switch back manually](#switch-back) if needed.
 
-### With Wasp 0.27 or newer installed through npm {#both-installed}
+### With Wasp 0.28 or newer installed through npm {#both-installed}
 
-Since Wasp 0.27, the npm Wasp CLI (`@wasp/cli`) and the installer don't check for each other, so you can end up with both. Your shell then runs whichever `wasp` comes first in your `PATH`, which might not be the one you expect. List them with:
+Since Wasp 0.28, the npm Wasp CLI (`@wasp/cli`) and the installer don't check for each other, so you can end up with both. Your shell then runs whichever `wasp` comes first in your `PATH`, which might not be the one you expect. List them with:
 
 ```shell
 type -a wasp
@@ -107,7 +112,7 @@ If you have already switched to npm installation but need to switch back to the 
 
     If Wasp was correctly uninstalled, the `type` command will output "not found". If Wasp has not been completely uninstalled, it will print the path of the `wasp` binary, and you can manually remove it.
 
-3. Remove the npm marker file from your system. Only Wasp 0.21 to 0.26 create it:
+3. Remove the npm marker file from your system. Only Wasp 0.21 to 0.27 create it:
 
     ```shell
     rm -f "$HOME/.local/share/wasp-lang/.uses-npm"
