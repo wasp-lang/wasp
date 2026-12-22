@@ -156,10 +156,10 @@ You can do that with a tunnel. We recommend [Cloudflare Quick Tunnels](https://d
 
 <Collapse title="Using Cloudflare Quick Tunnels">
 
-[Install `cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), and then start a tunnel to the server's port:
+Start a tunnel to the server's port:
 
 ```bash
-cloudflared tunnel --url http://localhost:3001
+npx cloudflared tunnel --url http://localhost:3001
 ```
 
 You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.

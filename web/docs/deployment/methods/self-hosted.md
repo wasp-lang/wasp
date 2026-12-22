@@ -69,8 +69,8 @@ To self-host your Wasp app, you'll follow these general steps:
    - There are many great choices for reverse proxies, like [Nginx](https://www.nginx.com/), [Caddy](https://caddyserver.com/), and [Traefik](https://traefik.io/).
    - Make sure to set up the reverse proxy to serve the client app's static files and to proxy requests to the server app.
 8. Point your **domain(s)** to your server's IP address.
-   - We recommend setting `myapp.com` for the client and `api.myapp.com` for the server.
-   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `api.myapp.com`. Make sure your [env variables](../env-vars.md) are using these client and server URLs.
+   - We recommend setting `myapp.com` for the client and `server.myapp.com` for the server.
+   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `server.myapp.com`. Make sure your [env variables](../env-vars.md) are using these client and server URLs.
 
 ## Database setup
 

@@ -21,9 +21,9 @@ This is what we imagine:
 
 - **Declarative, statically typed spec** with simple basic rules and **that understands a lot of web app concepts** - "horizontal language". Supports multiple files/modules, libraries.
 - **Integrates seamlessly with the most popular technologies** for building specific, more complex parts of the web app (React, CSS, JS, ...).
-  You use them in regular source files, and the spec references them.
+  They can be used inline (mixed with Wasp code) or provided via external files.
 - **Has hatches (escape mechanisms) that allow you to customize your web app** in all the right places, but remain hidden until you need them.
-- **Entity (data model) is a first-class citizen** - defined as a Prisma model and it integrates very closely with the rest of the features, serving as one of the central concepts around which everything is built.
+- **Entity (data model) is a first-class citizen** - defined via custom Wasp syntax and it integrates very closely with the rest of the features, serving as one of the central concepts around which everything is built.
 - **"Smart" operations (queries and actions)** that in most cases automatically figure out when to update, and if not it is easy to define custom logic to compensate for that. User worries about client-server gap as little as possible.
 - Support, directly in Wasp, for **declaratively defining simple components and operations**.
 - Besides Wasp Spec, there will also be a **visual builder that generates/edits Wasp code**, allowing non-developers to participate in development. Since Wasp is declarative, we imagine such a builder to naturally follow from the Wasp Spec.

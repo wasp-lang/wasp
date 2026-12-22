@@ -7565,10 +7565,10 @@ You can do that with a tunnel. We recommend [Cloudflare Quick Tunnels](https://d
 
 Using Cloudflare Quick Tunnels
 
-[Install `cloudflared`](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/), and then start a tunnel to the server's port:
+Start a tunnel to the server's port:
 
 ```bash
-cloudflared tunnel --url http://localhost:3001
+npx cloudflared tunnel --url http://localhost:3001
 ```
 
 You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.
@@ -13780,7 +13780,7 @@ Make sure to go through [all the required server env vars](https://wasp.sh/docs/
 
 Even though you don't set these variables in development, they are **required in production** and must be explicitly set. If any of them are missing, your server will fail to start.
 
-**If your app has an [MCP server](https://wasp.sh/docs/advanced/mcp)**, you also need to set [`MCP_SECRET`](https://wasp.sh/docs/advanced/env-vars#mcp-server) to a random string of at least 32 characters. `wasp deploy` sets it when it first sets up your app. If you deployed your app with a Wasp version older than 0.27, set it yourself.
+**If your app has an [MCP server](https://wasp.sh/docs/advanced/mcp)**, you also need to set [`MCP_SECRET`](https://wasp.sh/docs/advanced/env-vars#mcp-server) to a random string of at least 32 characters. `wasp deploy` sets it when it first sets up your app.
 
 **If you are using the [Wasp CLI](https://wasp.sh/docs/deployment/methods/wasp-deploy/overview)** deployment method, Wasp will set the general configuration env vars for you, but you will need to set the rest of the env vars yourself (like the ones for OAuth auth methods or any other custom env vars you might have defined).
 :::
@@ -14160,7 +14160,7 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-2. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan). The Free plan allows up to 3 machines. A Wasp app consists of three Fly apps (the client, the server, and the database), and Fly creates two machines for the client and two for the server by default.
+2. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
 
 3. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
@@ -14447,7 +14447,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
 ```shell
-wasp deploy fly launch my-wasp-app iad --custom-server-url https://api.myapp.com
+wasp deploy fly launch my-wasp-app iad --custom-server-url https://server.myapp.com
 ```
 
 #### `setup`
@@ -14545,7 +14545,7 @@ You must specify your client-side environment variables every time you redeploy 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
 ```shell
-wasp deploy fly deploy --custom-server-url https://api.myapp.com
+wasp deploy fly deploy --custom-server-url https://server.myapp.com
 ```
 
 #### `cmd`
@@ -14709,7 +14709,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
 ```shell
-wasp deploy railway launch my-wasp-app --custom-server-url https://api.myapp.com
+wasp deploy railway launch my-wasp-app --custom-server-url https://server.myapp.com
 ```
 
 #### The `deploy` command
@@ -14762,7 +14762,7 @@ You must specify your client-side environment variables every time you redeploy 
 If you want your client to connect to a different server URL (for example, if you're using a custom domain for your server), use the `--custom-server-url` option:
 
 ```shell
-wasp deploy railway deploy my-wasp-app --custom-server-url https://api.myapp.com
+wasp deploy railway deploy my-wasp-app --custom-server-url https://server.myapp.com
 ```
 
 #### The `setup` command
@@ -15179,8 +15179,8 @@ One possible self-hosting setup
 
 8. Point your **domain(s)** to your server's IP address.
 
-   - We recommend setting `myapp.com` for the client and `api.myapp.com` for the server.
-   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `api.myapp.com`. Make sure your [env variables](https://wasp.sh/docs/deployment/env-vars) are using these client and server URLs.
+   - We recommend setting `myapp.com` for the client and `server.myapp.com` for the server.
+   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `server.myapp.com`. Make sure your [env variables](https://wasp.sh/docs/deployment/env-vars) are using these client and server URLs.
 
 ### Database setup
 
@@ -15358,7 +15358,7 @@ Check out how to set up custom domains with [Fly.io](https://wasp.sh/docs/deploy
    When [building the client](https://wasp.sh/docs/deployment/env-vars#client-env-vars), set `REACT_APP_API_URL` to point to your server domain:
 
    ```bash
-   REACT_APP_API_URL=https://api.myapp.com
+   REACT_APP_API_URL=https://server.myapp.com
    ```
 
    Learn more about client configuration in the [env vars section](https://wasp.sh/docs/advanced/env-vars#client-general-configuration).
@@ -15372,7 +15372,7 @@ Check out how to set up custom domains with [Fly.io](https://wasp.sh/docs/deploy
 
    ```bash
    WASP_WEB_CLIENT_URL=https://myapp.com
-   WASP_SERVER_URL=https://api.myapp.com
+   WASP_SERVER_URL=https://server.myapp.com
    ```
 
    Learn more about server env variables in the [env vars section](https://wasp.sh/docs/advanced/env-vars#server-general-configuration).

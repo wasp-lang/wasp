@@ -93,7 +93,6 @@ Always assume that the reader is only reading one or the other.
 The guide doesn't need to explain everything about the feature, only the most important bits, but the API reference must be exhaustive.
 
 Make sure to feature each example in all languages Wasp supports (currently TypeScript and JavaScript) using tabs.
-Write the TypeScript version and add the `auto-js` attribute to the code block, which generates the JavaScript version and the tabs. Read [`WRITING-DOCS.md`](https://github.com/wasp-lang/wasp/blob/main/web/WRITING-DOCS.md#code-blocks) for its caveats and the other code block attributes.
 You should almost always use tabs, even when there's no difference between the example in TypeScript and the example in JavaScript.
 This might seem redundant, but it makes our examples future-proof and helps reassure the reader we haven't forgotten about their language.
 

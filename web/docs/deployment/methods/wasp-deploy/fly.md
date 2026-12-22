@@ -20,7 +20,7 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan). The Free plan allows up to 3 machines. A Wasp app consists of three Fly apps (the client, the server, and the database), and Fly creates two machines for the client and two for the server by default.
+1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
 
 2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 

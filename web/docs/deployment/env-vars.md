@@ -47,7 +47,7 @@ Make sure to go through [all the required server env vars](../advanced/env-vars.
 
 Even though you don't set these variables in development, they are **required in production** and must be explicitly set. If any of them are missing, your server will fail to start.
 
-**If your app has an [MCP server](../advanced/mcp.md)**, you also need to set [`MCP_SECRET`](../advanced/env-vars.md#mcp-server) to a random string of at least 32 characters. `wasp deploy` sets it when it first sets up your app. If you deployed your app with a Wasp version older than 0.27, set it yourself.
+**If your app has an [MCP server](../advanced/mcp.md)**, you also need to set [`MCP_SECRET`](../advanced/env-vars.md#mcp-server) to a random string of at least 32 characters. `wasp deploy` sets it when it first sets up your app.
 
 **If you are using the [Wasp CLI](./methods/wasp-deploy/overview.md)** deployment method, Wasp will set the general configuration env vars for you, but you will need to set the rest of the env vars yourself (like the ones for OAuth auth methods or any other custom env vars you might have defined).
 ::::
