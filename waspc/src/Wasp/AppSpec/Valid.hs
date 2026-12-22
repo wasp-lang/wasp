@@ -122,7 +122,7 @@ validateWaspVersion specWaspVersionStr = eitherUnitToErrorList $ do
             indent 2 $ getInstallationCommand $ Just "x.y.z",
             "where x.y.z is your desired version.",
             legacyVersionsNote,
-            "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions."
+            "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
           ]
 
     eitherUnitToErrorList :: Either e () -> [e]
@@ -171,7 +171,7 @@ validateOnlyEmailOrUsernameAndPasswordAuthIsUsed spec =
 validateDbIsPostgresIfPgBossUsed :: AppSpec -> [ValidationError]
 validateDbIsPostgresIfPgBossUsed spec =
   [ GenericValidationError
-      ("The database provider in the schema.prisma file must be \"" ++ Psl.Db.dbProviderPostgresqlStringLiteral ++ "\" since there are jobs with executor set to PgBoss.")
+      ("The database provider in the " ++ styleLiteral "schema.prisma" ++ " file must be " ++ styleLiteral Psl.Db.dbProviderPostgresqlStringLiteral ++ " since there are jobs with executor set to PgBoss.")
   | isPgBossJobExecutorUsed spec && not (isPostgresUsed spec)
   ]
 
