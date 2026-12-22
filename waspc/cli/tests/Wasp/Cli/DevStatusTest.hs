@@ -4,11 +4,11 @@ import Control.Exception (ErrorCall (..), bracket, try)
 import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
-  ( GeneratedAppStatus (..),
+  ( DevStatusReporter (..),
+    GeneratedAppStatus (..),
     makeInitialDevStatus,
     readDevStatusFile,
     readDevStatusInDir,
-    recordGeneratedAppStatus,
     removeDevStatusFile,
     setGeneratedAppStatus,
     withDevStatusReportingInDir,
@@ -50,15 +50,15 @@ spec_DevStatus = do
   describe "recordGeneratedAppStatus" $ do
     it "rewrites the file with the updated dev status" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusHandle -> do
-          recordGeneratedAppStatus devStatusHandle UpToDate
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+          devStatusReporter.recordGeneratedAppStatus UpToDate
           readDevStatusFile waspProjectDir `shouldReturn` Just (setGeneratedAppStatus UpToDate initialDevStatus)
 
     it "doesn't rewrite the file when the dev status doesn't change" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusHandle -> do
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
-          recordGeneratedAppStatus devStatusHandle Compiling
+          devStatusReporter.recordGeneratedAppStatus Compiling
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatusInDir" $ do

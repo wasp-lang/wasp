@@ -7,7 +7,7 @@ module Wasp.Cli.DevStatus.Internal
     GeneratedAppStatus (..),
     DevUrls (..),
     DevStatusFile,
-    DevStatusHandle,
+    DevStatusReporter (..),
 
     -- * Pure constructors & transitions
     makeInitialDevStatus,
@@ -16,11 +16,9 @@ module Wasp.Cli.DevStatus.Internal
     setDevUrls,
     setGeneratedAppStatus,
 
-    -- * Handle lifecycle & recording
+    -- * Reporting lifecycle & reading
     withDevStatusReportingInDir,
     readDevStatusInDir,
-    recordDevUrls,
-    recordGeneratedAppStatus,
 
     -- * Status file I/O (exported for tests)
     devStatusFileInWaspProjectDir,
@@ -30,7 +28,7 @@ module Wasp.Cli.DevStatus.Internal
   )
 where
 
-import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
+import Control.Concurrent.MVar (modifyMVar_, newMVar)
 import Control.Exception (IOException, try)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
@@ -118,9 +116,9 @@ removeDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO ()
 removeDevStatusFile waspProjectDir =
   IOUtil.deleteFileIfExists $ waspProjectDir </> devStatusFileInWaspProjectDir
 
-data DevStatusHandle = DevStatusHandle
-  { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
-    devStatusMVar :: MVar DevStatus
+data DevStatusReporter = DevStatusReporter
+  { recordDevUrls :: DevUrls -> IO (),
+    recordGeneratedAppStatus :: GeneratedAppStatus -> IO ()
   }
 
 -- | Writes the initial dev status file and removes it once the action finishes.
@@ -132,34 +130,30 @@ withDevStatusReportingInDir ::
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
   WaspProcessId ->
-  (DevStatusHandle -> m a) ->
+  (DevStatusReporter -> m a) ->
   m a
 withDevStatusReportingInDir _projectLock waspProjectDir pid action =
   withStatusFile $ do
     devStatusMVar <- liftIO $ newMVar initialDevStatus
-    action $ DevStatusHandle waspProjectDir devStatusMVar
+    let updateDevStatus updateStatus =
+          -- Holding the 'MVar' while writing the file keeps concurrent updates from
+          -- overwriting each other's changes, in the value and in the file.
+          modifyMVar_ devStatusMVar $ \devStatus -> do
+            let updatedDevStatus = updateStatus devStatus
+            when (updatedDevStatus /= devStatus) $
+              writeDevStatusFile waspProjectDir updatedDevStatus
+            return updatedDevStatus
+    action
+      DevStatusReporter
+        { recordDevUrls = updateDevStatus . setDevUrls,
+          recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus
+        }
   where
     initialDevStatus = makeInitialDevStatus pid
     withStatusFile =
       bracket_
         (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
         (liftIO $ removeDevStatusFile waspProjectDir)
-
-recordDevUrls :: DevStatusHandle -> DevUrls -> IO ()
-recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . setDevUrls
-
-recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
-recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . setGeneratedAppStatus
-
-updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
-updateDevStatus devStatusHandle updateStatus =
-  -- Holding the 'MVar' while writing the file keeps concurrent updates from
-  -- overwriting each other's changes, in the value and in the file.
-  modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
-    let updatedDevStatus = updateStatus devStatus
-    when (updatedDevStatus /= devStatus) $
-      writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
-    return updatedDevStatus
 
 readDevStatusInDir :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
 readDevStatusInDir waspProjectDir = do

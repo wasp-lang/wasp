@@ -22,7 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-import Wasp.Cli.DevStatus (DevStatusHandle)
+import Wasp.Cli.DevStatus (DevStatusReporter (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
@@ -49,7 +49,7 @@ import Wasp.Util.IO.Process (OutputStream (Stdout))
 dev :: Arguments -> Command ()
 dev = withArguments devArgsParser $ \args ->
   ProjectLock.acquireWatcher $ \projectLock ->
-    DevStatus.withDevStatusReporting projectLock $ \devStatusHandle -> do
+    DevStatus.withDevStatusReporting projectLock $ \devStatusReporter -> do
       -- We check for the news only in `wasp dev`, and only periodically,
       -- to avoid being too aggressive. Specifically:
       --   - We don't run it in other `wasp` commands because we don't want to
@@ -75,7 +75,7 @@ dev = withArguments devArgsParser $ \args ->
         -- rest of the run config follows the latest compile.
         let makeProjectRunConfig spec = makeDevProjectRunConfig spec ports (args.clientUrl, args.serverUrl)
         projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-        liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+        liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
         assertImplicitEnvVarsDontOverrideWaspEnvVars waspProjectDir projectRunConfig
 
         throwIfDbConnectionNotEstablished projectRunConfig
@@ -96,7 +96,7 @@ dev = withArguments devArgsParser $ \args ->
           serverInbox <- ServerGenerator.Start.newServerInbox
           let watchWaspProjectSource =
                 watch waspProjectDir $
-                  keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox
+                  keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox
           let startGeneratedWebApp = Wasp.Generator.start console.writeRawOutput projectRunConfig waspProjectDir outDir serverInbox (onJobsQuietDown console ongoingCompilationResultMVar)
           -- In parallel:
           -- 1. watch for any changes in the Wasp project, be it users wasp code or users JS/HTML/...
@@ -133,21 +133,21 @@ keepAppInSyncWithProject ::
   Path' Abs (Dir WaspProjectDir) ->
   Path' Abs (Dir Wasp.Generator.GeneratedAppDir) ->
   ProjectLock ->
-  DevStatusHandle ->
+  DevStatusReporter ->
   MVar ([CompileWarning], [CompileError]) ->
   (AppSpec -> IO ProjectRunConfig) ->
   ServerGenerator.Start.ServerInbox ->
   WatcherEvent ->
   IO ()
-keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusHandle ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
+keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusReporter ongoingCompilationResultMVar makeProjectRunConfig serverInbox = \case
   WatchStarted -> do
     setWatcherStatus projectLock UpToDate
-    DevStatus.recordGeneratedAppStatus devStatusHandle DevStatus.UpToDate
+    devStatusReporter.recordGeneratedAppStatus DevStatus.UpToDate
   FileChanged changeTime ->
     ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.FilesChanged changeTime
   ChangesStarted -> do
     setWatcherStatus projectLock Compiling
-    DevStatus.recordGeneratedAppStatus devStatusHandle DevStatus.Compiling
+    devStatusReporter.recordGeneratedAppStatus DevStatus.Compiling
   ChangesSettled compileStartTime changedProjectFiles ->
     void . runExceptT
       $ runTaskWithStatusReport console.reporter "Recompiling on file change..." "Recompilation on file change succeeded."
@@ -158,14 +158,14 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock devStatusHand
       let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
           notifyRecompileOutcome warnings watcherStatus generatedAppStatus compileOutcome = liftIO $ do
             setWatcherStatus projectLock watcherStatus
-            DevStatus.recordGeneratedAppStatus devStatusHandle generatedAppStatus
+            devStatusReporter.recordGeneratedAppStatus generatedAppStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
       case compileResult.compileOutcome of
         Right appSpec -> do
           dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
           projectRunConfig <- liftIO $ makeProjectRunConfig appSpec
-          liftIO $ DevStatus.recordDevUrls devStatusHandle $ DevStatus.makeDevUrls projectRunConfig
+          liftIO $ devStatusReporter.recordDevUrls $ DevStatus.makeDevUrls projectRunConfig
           let warnings = compileWarnings ++ dbWarnings
               compileChanges =
                 ServerGenerator.Start.CompileChanges
