@@ -146,7 +146,7 @@ waspNpmPackageAvailableTest =
     removeNodeModules :: ShellCommandBuilder WaspProjectContext ShellCommand
     removeNodeModules = return "rm -rf node_modules"
 
-    -- A project from before Wasp 0.27, which never declared @wasp/wasp.
+    -- A project from before Wasp 0.28, which never declared @wasp/wasp.
     removeWaspNpmPackageDependency :: ShellCommandBuilder WaspProjectContext ShellCommand
     removeWaspNpmPackageDependency = return "npm pkg delete dependencies.@wasp/wasp"
 

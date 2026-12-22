@@ -128,8 +128,8 @@ getDeclaredWaspNpmPackageVersion waspProjectDir cliVersion =
           ++ styleCode "package.json"
           ++ " and run "
           ++ styleCode "npm install"
-          ++ ". If you're upgrading from Wasp 0.26, follow the migration guide: "
-          ++ "https://wasp.sh/docs/0.27/migration-guide#depend-on-wasp"
+          ++ ". If you're upgrading from Wasp 0.27, follow the migration guide: "
+          ++ "https://wasp.sh/docs/0.28/migration-guide#depend-on-wasp"
 
     inDevDependenciesError :: CommandError
     inDevDependenciesError =
