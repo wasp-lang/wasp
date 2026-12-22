@@ -1002,7 +1002,7 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 ### What to expect
 
 - **Your app is down for a while**, from the moment you deploy the new version until your domain points to it. DNS changes and certificates decide how long that takes, so pick a quiet moment.
-- **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address. Until you delete it, the old address keeps showing your old client, which can no longer reach your server.
+- **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address. Until you stop the client's service, the old address keeps showing your old client, which can no longer reach your server. After that, the old address stops answering.
 - **With a custom domain, your users stay logged in**, as long as the domain and `JWT_SECRET` don't change.
 - **Webhooks and mobile apps** that call the server's address keep working, unless you use `client.baseDir`.
 
@@ -1151,9 +1151,14 @@ Do these steps one after the other, without a long wait between them. If the old
 
 5. **Check social login and the links in the emails you send**, and turn your CI on again. If you use Fly, commit `fly-app.toml` and the deletion of the old files first.
 
-### Delete the client's service
+### Stop and delete the client's service
 
-Keep the client's service and the old callback URLs for a few days, because you need them to go back. After that:
+Once your app works on its final address, stop the client's service. Without a custom domain, this is when the old address stops answering, so your users don't end up on an old client that can't reach your server:
+
+- On Fly, run `fly scale count 0 --app <name>-client`. To start it again, run `fly deploy --app <name>-client --image <image>`, with the image from `fly releases --app <name>-client --image`.
+- On Railway, run `railway down --service <name>-client`. To start it again, redeploy its last deployment in the service's **Deployments** tab.
+
+Keep the stopped service and the old callback URLs for a few days, because you need them to go back. After that:
 
 1. On Railway, check that `WASP_WEB_CLIENT_URL` on `<name>-server` isn't a reference to the client's service. If it still is, your app might not start again once you delete the client.
 2. Delete `<name>-client`, and only that. On Fly, run `fly apps destroy <name>-client`. On Railway, use the service's **Settings** tab.
@@ -1166,7 +1171,7 @@ What you can do depends on how far you got:
 | Situation                                                   | What to do                                                                                                                                                      |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The deployment failed, and the old server still runs        | Fix the problem and deploy again. Or restore both URLs and the old config files (on Railway, also remove `WASP_DEPLOY_LAYOUT`).                                     |
-| The new version runs, and it didn't change your database    | Restore both URLs and the old config files, put the old server back, and move the domain back to `<name>-client`. You keep the data your users created meanwhile. |
+| The new version runs, and it didn't change your database    | Restore both URLs and the old config files, put the old server back, start `<name>-client` again if you stopped it, and move the domain back to it. You keep the data your users created meanwhile. |
 | The new version changed your database                       | If it only added tables or optional columns, go back like in the previous row. Otherwise, don't go back: fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since. |
 
 There are two ways to put the old server back:
