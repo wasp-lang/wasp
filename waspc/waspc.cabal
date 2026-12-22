@@ -428,6 +428,7 @@ library cli-lib
     directory,
     exceptions,
     extra,
+    file-io ^>=0.1.6,
     filepath,
     fsnotify ^>=0.4.2,
     http-conduit,
