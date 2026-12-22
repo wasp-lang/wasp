@@ -2,6 +2,7 @@ module Wasp.AppSpec.Valid
   ( validateAppSpec,
     getApp,
     isAuthEnabled,
+    isMcpEnabled,
     doesUserEntityContainField,
     getLowestNodeVersionUserAllows,
     getValidDbSystem,
@@ -31,6 +32,7 @@ import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Query qualified as AS.Query
 import Wasp.AppSpec.Route qualified as Route
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
+import Wasp.AppSpec.Valid.Mcp (validateMcp)
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
 import Wasp.Node.Version qualified as V
 import Wasp.Psl.Ast.Model qualified as Psl.Model
@@ -40,7 +42,7 @@ import Wasp.Psl.Valid (getValidDbSystemFromPrismaSchema)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.SemanticVersion.VersionBound qualified as SVB
 import Wasp.Util (findDuplicateElems, indent, isCapitalized)
-import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern)
+import Wasp.Util.WebRouterPath (doesConcretePathMatchRoutePattern, pathHasDynamicSegments)
 import Wasp.Valid (ValidationError (..))
 
 validateAppSpec :: AppSpec -> [ValidationError]
@@ -64,7 +66,8 @@ validateAppSpec spec =
           validateWebAppBaseDir spec,
           validateUserNodeVersionRange spec,
           validateAtLeastOneRoute spec,
-          validatePrerenderRoutes spec
+          validatePrerenderRoutes spec,
+          validateMcp spec (getApp spec)
         ]
 
 validateExactlyOneAppExists :: AppSpec -> Maybe ValidationError
@@ -395,7 +398,6 @@ validatePrerenderRoutes spec =
       | otherwise = []
 
     prerenderPaths = Route.prerender
-    pathHasDynamicSegments path = any (`elem` path) [':', '*', '?']
     pageRequiresAuth page = page.authRequired == Just True
 
     getPage route = AS.resolveRef spec route.to
@@ -414,6 +416,10 @@ getApp spec = case takeDecls @App spec.decls of
 -- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
 isAuthEnabled :: AppSpec -> Bool
 isAuthEnabled spec = isJust (getApp spec).auth
+
+-- | This function assumes that @AppSpec@ it operates on was validated beforehand (with @validateAppSpec@ function).
+isMcpEnabled :: AppSpec -> Bool
+isMcpEnabled spec = isJust (getApp spec).mcp
 
 getValidDbSystem :: AppSpec -> AS.Db.DbSystem
 getValidDbSystem = getValidDbSystemFromPrismaSchema . AS.prismaSchema

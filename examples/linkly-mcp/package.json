@@ -1,0 +1,51 @@
+{
+  "name": "linkly-mcp",
+  "type": "module",
+  "workspaces": [
+    ".wasp/out/*",
+    ".wasp/out/sdk/wasp"
+  ],
+  "scripts": {
+    "build": "wasp build",
+    "dev": "wasp dev",
+    "preview": "wasp build start",
+    "test": "vitest run",
+    "test:all": "vitest run && playwright test",
+    "test:e2e": "playwright test",
+    "wasp": "wasp"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "@hookform/resolvers": "^5.9.1",
+    "@tailwindcss/typography": "^0.5.20",
+    "@wasp/wasp": "file:./.wasp-dev-wasp.tgz",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.3.0",
+    "lucide-react": "^1.47.0",
+    "next-themes": "^0.4.6",
+    "radix-ui": "^1.6.7",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-hook-form": "^7.88.0",
+    "react-markdown": "^10.1.0",
+    "react-router": "^8.5.3",
+    "recharts": "^3.8.0",
+    "shadcn": "^4.21.0",
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.3",
+    "tw-animate-css": "^1.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.0.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "prisma": "6.19.3",
+    "typescript": "6.0.3",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.9"
+  },
+  "//": "TODO(#2262): Depends on the unreleased Wasp in this repo through `file:` tarballs. Run `mise run build:dev-packages` and then `mise run reinstall-dev-wasp-app-deps`, which copies the tarballs here and installs them. Plain `npm install` fails on the tarballs' stale lockfile entries. Switch to `workspace:*` once the examples join the pnpm workspace."
+}

@@ -28,6 +28,7 @@
 
 import type { Payload } from "@wasp/lib-sdk-core";
 import type { AuthUser } from "../auth";
+import type { McpCallContext } from "./mcp";
 
 /**
  * The type of an authenticated Query's implementation.
@@ -352,7 +353,7 @@ type AuthenticatedOperationContext<Entities> = {
   /**
    * The Prisma API for each Entity in the Operation's spec, keyed by the
    * Entity's name. For example, `context.entities.Task` exposes `prisma.task`
-   * from [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud).
+   * from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
    */
   entities: Entities;
   /**
@@ -362,6 +363,12 @@ type AuthenticatedOperationContext<Entities> = {
    * @see [Using the `context.user` object](https://wasp.sh/docs/features/auth/overview#using-the-contextuser-object)
    */
   user: AuthUser | null;
+  /**
+   * Information about the agent that called this Operation through your app's
+   * [MCP server](https://wasp.sh/docs/advanced/mcp). `undefined` on calls from
+   * your web app. Available when `app.mcp` is configured.
+   */
+  mcp?: McpCallContext;
 };
 
 export {};

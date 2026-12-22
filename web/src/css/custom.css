@@ -328,6 +328,16 @@ details[class*="details_"] > summary::before {
 
 .docs-wrapper .markdown {
   font-size: 16px;
+  --ifm-blockquote-font-size: 16px;
+  --ifm-blockquote-border-color: var(--wasp-y);
+  --ifm-blockquote-border-left-width: 3px;
+}
+
+/* Tailwind's unlayered preflight removes the border that Infima sets in a
+   cascade layer, so we set it again. */
+.docs-wrapper .markdown blockquote {
+  border-left: var(--ifm-blockquote-border-left-width) solid
+    var(--ifm-blockquote-border-color);
 }
 
 .blog-wrapper .markdown {
@@ -385,9 +395,11 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
   margin-bottom: calc(0.6em * var(--lh));
 }
 
+/* Heading sizes are relative to the body text, so no level is smaller
+   than it. */
 .docs-wrapper .markdown h2,
 .blog-wrapper .markdown h2 {
-  font-size: 22px;
+  font-size: calc(1em + 6px);
   letter-spacing: -0.5px;
   margin-top: calc(1.5em * var(--lh));
   margin-bottom: calc(0.6em * var(--lh));
@@ -395,7 +407,7 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
 
 .docs-wrapper .markdown h3,
 .blog-wrapper .markdown h3 {
-  font-size: 18px;
+  font-size: calc(1em + 4px);
   margin-top: calc(1.2em * var(--lh));
   margin-bottom: calc(0.4em * var(--lh));
 }
@@ -406,8 +418,16 @@ html.blog-wrapper[data-theme="dark"] .markdown blockquote {
 .blog-wrapper .markdown h4,
 .blog-wrapper .markdown h5,
 .blog-wrapper .markdown h6 {
+  font-size: calc(1em + 2px);
   margin-top: calc(1em * var(--lh));
   margin-bottom: calc(0.4em * var(--lh));
+}
+
+.docs-wrapper .markdown h5,
+.docs-wrapper .markdown h6,
+.blog-wrapper .markdown h5,
+.blog-wrapper .markdown h6 {
+  font-size: 1em;
 }
 
 .docs-wrapper .markdown .figure-container,
@@ -1043,6 +1063,16 @@ html[class*="docs-doc-id-api/"] .markdown h6 {
 html[class*="docs-doc-id-api/"] .markdown p,
 html[class*="docs-doc-id-api/"] .markdown blockquote {
   margin-bottom: 0.6rem;
+}
+
+/* Keep table anchors and multi-line descriptions aligned at the top of the row
+   so jumping to a property clears the sticky navbar. */
+html[class*="docs-doc-id-api/"] .markdown td {
+  vertical-align: top;
+}
+
+html[class*="docs-doc-id-api/"] .markdown td a[id] {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
 }
 
 /* Properties of an inlined object parameter (wrapped by our TypeDoc theme in
