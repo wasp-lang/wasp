@@ -1,7 +1,6 @@
 module Wasp.Reporter
   ( Reporter (..),
     runTaskWithStatusReport,
-    runTaskWithEndText,
   )
 where
 
@@ -18,17 +17,8 @@ newtype Reporter = Reporter
 -- the step starts and again when it succeeds. A step that fails says nothing
 -- of its own, and its error passes on unchanged.
 runTaskWithStatusReport :: (MonadIO m) => Reporter -> String -> m a -> m a
-runTaskWithStatusReport reporter taskText = runTaskAndSendAtEnd reporter taskText (Msg.Done taskText)
-
--- | Like 'runTaskWithStatusReport', for a step that has more to say when it
--- succeeds than that it's done (e.g. where its result ended up). It takes that
--- text too.
-runTaskWithEndText :: (MonadIO m) => Reporter -> String -> String -> m a -> m a
-runTaskWithEndText reporter taskText endText = runTaskAndSendAtEnd reporter taskText (Msg.Success endText)
-
-runTaskAndSendAtEnd :: (MonadIO m) => Reporter -> String -> Msg.Message -> m a -> m a
-runTaskAndSendAtEnd reporter taskText endMessage task = do
+runTaskWithStatusReport reporter taskText task = do
   liftIO $ reporter.send $ Msg.Start taskText
   result <- task
-  liftIO $ reporter.send endMessage
+  liftIO $ reporter.send $ Msg.Success taskText
   return result
