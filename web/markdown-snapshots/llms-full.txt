@@ -16016,8 +16016,6 @@ If you have scripts, READMEs, or AI agent instructions that mention `wasp start`
 
 #### Update your deployment
 
-Skip the steps that don't match your setup.
-
 ##### 17. Upgrade Node.js where you build and deploy
 
 If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
