@@ -16492,7 +16492,7 @@ Do these steps one after the other, without a long wait between them. If the old
    REACT_APP_SOME_VAR_NAME=somevalue wasp deploy railway deploy <name>
    ```
 
-4. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. If the new version doesn't start, `wasp deploy` fails. On Railway, the health check from step 2 keeps the old version running. On Fly, your app is down until you fix the problem. To find it, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
+4. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. On Railway, if the new version doesn't start, the health check from step 2 keeps the old version running, and `wasp deploy` fails. On Fly, the new version replaces the old one, and `wasp deploy` might report success even if your app keeps crashing. So check `/up` even if the command succeeded. If it doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
 
 5. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
