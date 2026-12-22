@@ -14,9 +14,9 @@ import { ShowForTs, ShowForJs } from '@site/src/components/TsJsHelpers'
 You can configure the client using the `client` field inside the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
-import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
+import mySetupFunction from "./src/myClientSetupCode" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -25,7 +25,7 @@ export default app({
     setupFn: mySetupFunction,
   },
   // ...
-})
+});
 ```
 
 ## Root Component
@@ -42,8 +42,8 @@ It can be used for a variety of purposes, but the most common ones are:
 Let's define a common layout for your application:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -51,13 +51,13 @@ export default app({
     rootComponent: Root,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/Root.jsx"
-    import { Outlet } from "react-router"
+    import { Outlet } from "react-router";
 
     export default function Root() {
       return (
@@ -71,14 +71,14 @@ export default app({
             <p>My App footer</p>
           </footer>
         </div>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/Root.tsx"
-    import { Outlet } from "react-router"
+    import { Outlet } from "react-router";
 
     export default function Root() {
       return (
@@ -92,7 +92,7 @@ export default app({
             <p>My App footer</p>
           </footer>
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -105,8 +105,8 @@ Put React Router's [`Outlet`](https://reactrouter.com/8.5.3/api/components/Outle
 This is how to set up various providers that your application needs:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import Root from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import Root from "./src/Root" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -114,38 +114,38 @@ export default app({
     rootComponent: Root,
   },
   // ...
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/Root.jsx"
-    import { Outlet } from "react-router"
-    import store from "./store"
-    import { Provider } from "react-redux"
+    import { Outlet } from "react-router";
+    import store from "./store";
+    import { Provider } from "react-redux";
 
     export default function Root() {
       return (
         <Provider store={store}>
           <Outlet />
         </Provider>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/Root.tsx"
-    import { Outlet } from "react-router"
-    import store from "./store"
-    import { Provider } from "react-redux"
+    import { Outlet } from "react-router";
+    import store from "./store";
+    import { Provider } from "react-redux";
 
     export default function Root() {
       return (
         <Provider store={store}>
           <Outlet />
         </Provider>
-      )
+      );
     }
     ```
   </TabItem>
@@ -157,7 +157,7 @@ For the full description of the `rootComponent` field, check the [`Client` API R
 
 ## Setup Function
 
-`setupFn` declares a <ShowForTs>Typescript</ShowForTs><ShowForJs>JavaScript</ShowForJs> function that Wasp executes on the client before everything else.
+`setupFn` declares a <ShowForTs>TypeScript</ShowForTs><ShowForJs>JavaScript</ShowForJs> function that Wasp executes on the client before everything else.
 
 :::caution The setup function can also run on the server
 The setup function can also run during server-side rendering, like when [prerendering](../prerendering.md) pages, where browser APIs like `window` are not available. See [Running Code Only on the Client](#running-code-only-on-the-client).
@@ -173,11 +173,11 @@ For example, here's a setup function that logs a message every hour:
   <TabItem value="js" label="JavaScript">
     ```js title="src/myClientSetupCode.js"
     export default async function mySetupFunction() {
-      let count = 1
+      let count = 1;
       setInterval(
         () => console.log(`You have been online for ${count++} hours.`),
-        1000 * 60 * 60
-      )
+        1000 * 60 * 60,
+      );
     }
     ```
   </TabItem>
@@ -185,11 +185,11 @@ For example, here's a setup function that logs a message every hour:
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myClientSetupCode.ts"
     export default async function mySetupFunction(): Promise<void> {
-      let count = 1
+      let count = 1;
       setInterval(
         () => console.log(`You have been online for ${count++} hours.`),
-        1000 * 60 * 60
-      )
+        1000 * 60 * 60,
+      );
     }
     ```
   </TabItem>
@@ -205,10 +205,10 @@ To run some code only in the browser, check Vite's [`import.meta.env.SSR`](https
 export default async function mySetupFunction(): Promise<void> {
   if (import.meta.env.SSR) {
     // We're rendering on the server, skip the browser-only setup.
-    return
+    return;
   }
 
-  window.addEventListener("online", () => console.log("You are back online!"))
+  window.addEventListener("online", () => console.log("You are back online!"));
 }
 ```
 
@@ -227,7 +227,7 @@ Wasp exposes a `configureQueryClient` hook that lets you configure _react-query_
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/myClientSetupCode.js"
-    import { configureQueryClient } from "wasp/client/operations"
+    import { configureQueryClient } from "wasp/client/operations";
 
     export default async function mySetupFunction() {
       // ... some setup
@@ -237,7 +237,7 @@ Wasp exposes a `configureQueryClient` hook that lets you configure _react-query_
             staleTime: Infinity,
           },
         },
-      })
+      });
       // ... some more setup
     }
     ```
@@ -245,7 +245,7 @@ Wasp exposes a `configureQueryClient` hook that lets you configure _react-query_
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myClientSetupCode.ts"
-    import { configureQueryClient } from "wasp/client/operations"
+    import { configureQueryClient } from "wasp/client/operations";
 
     export default async function mySetupFunction(): Promise<void> {
       // ... some setup
@@ -255,7 +255,7 @@ Wasp exposes a `configureQueryClient` hook that lets you configure _react-query_
             staleTime: Infinity,
           },
         },
-      })
+      });
       // ... some more setup
     }
     ```
@@ -306,7 +306,7 @@ For the full description of the `onError` field, check the [`Client` API Referen
 If you need to serve the client from a subdirectory, you can use the `baseDir` option:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -314,7 +314,7 @@ export default app({
     baseDir: "/my-app",
   },
   // ...
-})
+});
 ```
 
 This means that if you serve your app from `https://example.com/my-app`, the

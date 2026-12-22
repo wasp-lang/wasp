@@ -6,7 +6,7 @@ import type { AuthUserData } from '../../auth/user.js';
 
 import { auth } from "./lucia.js";
 import type { Session } from "lucia";
-import { createInvalidCredentialsError } from "@wasp/lib-sdk-core/node";
+import { createInvalidCredentialsError } from "@wasp/lib-server";
 
 import { prisma } from '../index.js';
 import { createAuthUserData } from "../../auth/user.js";
@@ -57,7 +57,8 @@ export async function getSessionAndUserFromSessionId(sessionId: string): Promise
   }
 }
 
-async function getAuthUserData(userId: {= userEntityUpper =}['id']): Promise<AuthUserData> {
+// PRIVATE API
+export async function getAuthUserData(userId: {= userEntityUpper =}['id']): Promise<AuthUserData> {
   const user = await prisma.{= userEntityLower =}
     .findUnique({
       where: { id: userId },

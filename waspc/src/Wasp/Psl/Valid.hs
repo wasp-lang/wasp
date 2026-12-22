@@ -16,6 +16,7 @@ import Wasp.Psl.Ast.ConfigBlock qualified as Psl.ConfigBlock
 import Wasp.Psl.Ast.Schema as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Psl.Util (findPrismaConfigBlockKeyValuePair)
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Valid (ValidationError (..))
 import Wasp.Valid qualified as Valid
 
@@ -92,8 +93,10 @@ validateDbProvider = validate . getDbSystemFromPrismaSchema
       (Left (UnsupportedDbSystem unsupportedDbSystem)) =
         [ GenericValidationError $
             "Wasp doesn't support the database provider "
-              ++ unsupportedDbSystem
-              ++ " specified in the schema.prisma file."
+              ++ styleLiteral unsupportedDbSystem
+              ++ " specified in the "
+              ++ styleLiteral "schema.prisma"
+              ++ " file."
         ]
 
 validateDbUrl :: Psl.Schema.Schema -> [ValidationError]

@@ -28,7 +28,7 @@ import Wasp.Generator.NodeCommands qualified as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import Wasp.Generator.SdkGenerator qualified as SdkGenerator
 import Wasp.Job qualified as J
-import Wasp.Reporter (Reporter, runTaskWithFixedTexts)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 
 -- | Something a command needs from the generated app, after code generation.
 data SetupGoal
@@ -121,19 +121,19 @@ formatPrismaSchema generatedAppDir = do
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
 generatePrismaClient spec generatedAppDir reporter =
-  runTaskWithFixedTexts reporter "Generating the Prisma client" "The Prisma client is up to date" "Failed to generate the Prisma client" $ do
+  runTaskWithStatusReport reporter "Ensuring the Prisma client is up to date" $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
 buildSdk :: Path' Abs (Dir GeneratedAppDir) -> Reporter -> Setup ()
 buildSdk generatedAppDir reporter =
-  runTaskWithFixedTexts reporter "Building the SDK" "Built the SDK" "Failed to build the SDK" $ do
+  runTaskWithStatusReport reporter "Building the SDK" $ do
     result <- liftIO $ SdkGenerator.buildSdk generatedAppDir
     either (throwError . pure . GeneratorToolError "Building the SDK failed.") return result
 
 typeCheckUserCode :: AppSpec -> Reporter -> Setup ()
 typeCheckUserCode spec reporter =
-  runTaskWithFixedTexts reporter "Type-checking user code" "Type-checked user code" "Failed to type-check user code" $ do
+  runTaskWithStatusReport reporter "Type-checking user code" $ do
     result <- liftIO $ J.runCapturingToolOutput "tsc" typeCheck
     either (throwError . pure . GeneratorToolError "Your code has type errors.") return result
   where

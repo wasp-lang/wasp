@@ -59,6 +59,7 @@
 - [Accessing the configuration](https://wasp.sh/docs/advanced/accessing-app-config.md)
 - [Prerendering](https://wasp.sh/docs/advanced/prerendering.md)
 - [SEO & GEO](https://wasp.sh/docs/advanced/seo.md)
+- [MCP server](https://wasp.sh/docs/advanced/mcp.md)
 #### Client customization
 - [Customizing the app](https://wasp.sh/docs/advanced/client-customization/customizing-app.md)
 - [Client configuration](https://wasp.sh/docs/advanced/client-customization/client-config.md)
@@ -107,7 +108,6 @@
 ### Configuration
 - [Multiple Domains CORS](https://wasp.sh/docs/guides/configuration/cors-multiple-domains.md)
 ### Debugging
-- [Database Studio with Fly.io](https://wasp.sh/docs/guides/debugging/db-studio-fly-io.md)
 - [Local Network Testing](https://wasp.sh/docs/guides/debugging/local-network-testing.md)
 ### Deployment
 #### Cloud Providers
@@ -119,6 +119,7 @@
 - [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render.md)
 - [Vercel](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel.md)
 #### Database
+- [Connect to Production](https://wasp.sh/docs/guides/deployment/database/connect-to-production.md)
 - [Connection Poolers](https://wasp.sh/docs/guides/deployment/database/connection-poolers.md)
 #### Self-Hosted
 - [CapRover](https://wasp.sh/docs/guides/deployment/self-hosted/caprover.md)
@@ -142,6 +143,8 @@
 ### Optimization
 - [Meta tags](https://wasp.sh/docs/guides/optimization/meta-tags.md)
 - [SEO & GEO](https://wasp.sh/docs/guides/optimization/seo.md)
+### Security
+- [Responding to an incident](https://wasp.sh/docs/guides/security/responding-to-an-incident.md)
 
 ## API
 - [@wasp/spec](https://wasp.sh/docs/api/@wasp/spec.md)
@@ -151,6 +154,7 @@
 - [wasp/client](https://wasp.sh/docs/api/wasp/client.md)
 - [wasp/client/api](https://wasp.sh/docs/api/wasp/client/api.md)
 - [wasp/client/auth](https://wasp.sh/docs/api/wasp/client/auth.md)
+- [wasp/client/mcp](https://wasp.sh/docs/api/wasp/client/mcp.md)
 - [wasp/client/operations](https://wasp.sh/docs/api/wasp/client/operations.md)
 - [wasp/client/router](https://wasp.sh/docs/api/wasp/client/router.md)
 - [wasp/client/test](https://wasp.sh/docs/api/wasp/client/test.md)
@@ -164,6 +168,7 @@
 - [wasp/server/auth](https://wasp.sh/docs/api/wasp/server/auth.md)
 - [wasp/server/email](https://wasp.sh/docs/api/wasp/server/email.md)
 - [wasp/server/jobs](https://wasp.sh/docs/api/wasp/server/jobs.md)
+- [wasp/server/mcp](https://wasp.sh/docs/api/wasp/server/mcp.md)
 - [wasp/server/operations](https://wasp.sh/docs/api/wasp/server/operations.md)
 - [wasp/server/webSocket](https://wasp.sh/docs/api/wasp/server/webSocket.md)
 - [wasp/test](https://wasp.sh/docs/api/wasp/test.md)

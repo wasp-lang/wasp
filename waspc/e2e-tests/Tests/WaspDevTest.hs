@@ -178,7 +178,7 @@ waspDevTest =
     terminalHangupTestPorts = makeTestPorts 31050
 
     assertWaspStartedDevDb :: ShellCommand
-    assertWaspStartedDevDb = "grep -q 'Starting the dev database' " ++ waspDevLogFile
+    assertWaspStartedDevDb = "grep -q 'Getting the PostgreSQL dev database ready' " ++ waspDevLogFile
 
     -- Otherwise the server could pass the checks by using Wasp's own database
     -- instead of the one we move.

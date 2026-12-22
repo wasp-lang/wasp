@@ -44,7 +44,7 @@ seed (SeedArgs {seedName = maybeUserProvidedSeedName}, devDbOptions) = makeDbCom
   nameOfSeedToRun <- obtainNameOfExistingSeedToRun maybeUserProvidedSeedName appSpec
 
   console <- getConsole
-  runTaskC ("Running the " <> styleLiteral nameOfSeedToRun <> " seed") ("Ran the " <> styleLiteral nameOfSeedToRun <> " seed") ("Failed to run the " <> styleLiteral nameOfSeedToRun <> " seed") . handOverTerminalC $
+  runTaskC ("Running the " <> styleLiteral nameOfSeedToRun <> " seed") . handOverTerminalC $
     liftIO (dbSeed console.writeRawOutput (ServerGenerator.makeEnvVars projectRunConfig) genProjectDir nameOfSeedToRun)
       >>= either (E.throwError . singleProblemError "Failed to seed the database") return
 

@@ -58,7 +58,7 @@ waspDbMigrateDevTest =
                       ++ " > "
                       ++ migrateDevLogFile
                       ++ " 2>&1",
-                  return $ "grep -q 'Starting the dev database' " ++ migrateDevLogFile,
+                  return $ "grep -q 'Getting the PostgreSQL dev database ready' " ++ migrateDevLogFile,
                   return $
                     waitUntilReportedDevDbContainerIsRemoved
                       migrateDevLogFile

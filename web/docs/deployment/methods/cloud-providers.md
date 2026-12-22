@@ -29,7 +29,7 @@ We have step-by-step guides for deploying your Wasp app to some of the most popu
 
 <CardLink to="../../guides/deployment/cloud-providers/render" kind="guide" title="Deploying Wasp on Render" description="Uses Render, Blueprint (IaC)" />
 
-If your desired provider isn't on the list, no worries, you can still deploy your app  - it just means we don't yet have a step-by-step guide for you to follow.
+If your desired provider isn't on the list, no worries, you can still deploy your app - it just means we don't yet have a step-by-step guide for you to follow.
 Check the community guides in [awesome-wasp](https://github.com/wasp-lang/awesome-wasp), and feel free to add one there if you'd like to write it yourself :)
 
 ## Manual deployment
@@ -64,7 +64,7 @@ To run the server in production, deploy this Docker image to a hosting provider 
 
 Check the [required server env variables](../env-vars.md#server-env-vars) and make sure they are set up for your server.
 
-While these are the general instructions on deploying the server anywhere, we also have more detailed instructions for chosen providers below, so check that out for more guidance if you are deploying to one of those providers.
+While these are the general instructions on deploying the server anywhere, we also have more detailed [guides](#guides) for some providers, so check them out if you are deploying to one of those providers.
 
 ### 3. Deploying the Web Client
 
