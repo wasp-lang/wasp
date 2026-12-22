@@ -102,7 +102,7 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
-        runTaskC "Starting a PostgreSQL dev database (based on your Wasp config)" $ do
+        runTaskC "Getting the PostgreSQL dev database ready (based on your Wasp config)" $ do
           cliSendMessageC . Msg.Info . unlines $ additionalInfoLines devDbSpec <> dockerRunInfoLines
           liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
