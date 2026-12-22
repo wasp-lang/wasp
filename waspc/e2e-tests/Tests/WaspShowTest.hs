@@ -106,7 +106,7 @@ waspShowTest =
     writeStaleDevStatusFile =
       "mkdir -p .wasp"
         ~&& ( "printf %s '"
-                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile})
+                ++ BLC.unpack (Aeson.encode (makeInitialDevStatus 999999999) {generatedApp = UpToDate InitialCompile []})
                 ++ "' > .wasp/dev-status.json"
             )
 

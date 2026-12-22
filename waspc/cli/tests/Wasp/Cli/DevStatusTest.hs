@@ -16,15 +16,18 @@ import Wasp.Cli.DevStatus.Internal
     readDevStatusFile,
     readDevStatusInDir,
     removeDevStatusFile,
-    setCompileSucceeded,
+    setCompileFailed,
+    setDbMigrationStatus,
     setGeneratedAppStatus,
+    setInitialCompileSucceeded,
+    setRecompileSucceeded,
     setServerStatus,
     withDevStatusReportingInDir,
     writeDevStatusFile,
   )
 import Wasp.Cli.FileSystem (withTempDir)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock, tryWithProjectLock)
-import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus (..))
+import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Project.Common (WaspProjectDir)
 
@@ -46,15 +49,15 @@ spec_DevStatus = do
 
   describe "isServerUpToDate" $ do
     it "is true for a running server before the first recompile" $
-      isServerUpToDate (devStatusWith (UpToDate InitialCompile) $ ServerRunning compileTime) `shouldBe` True
+      isServerUpToDate (devStatusWith (UpToDate InitialCompile []) $ ServerRunning compileTime) `shouldBe` True
     it "is true for a running server built for the latest compile" $
-      isServerUpToDate (devStatusWith (UpToDate $ RecompiledAt compileTime) $ ServerRunning compileTime) `shouldBe` True
+      isServerUpToDate (devStatusWith (UpToDate (RecompiledAt compileTime) []) $ ServerRunning compileTime) `shouldBe` True
     it "is false for a running server built for an older compile" $
-      isServerUpToDate (devStatusWith (UpToDate $ RecompiledAt laterCompileTime) $ ServerRunning compileTime) `shouldBe` False
+      isServerUpToDate (devStatusWith (UpToDate (RecompiledAt laterCompileTime) []) $ ServerRunning compileTime) `shouldBe` False
     it "is false while the generated app isn't up to date" $
       isServerUpToDate (devStatusWith Compiling $ ServerRunning compileTime) `shouldBe` False
     it "is false while the server is updating" $
-      isServerUpToDate (devStatusWith (UpToDate InitialCompile) ServerUpdating) `shouldBe` False
+      isServerUpToDate (devStatusWith (UpToDate InitialCompile []) ServerUpdating) `shouldBe` False
 
   describe "withDevStatusReportingInDir" $ do
     it "writes the initial dev status file" $
@@ -77,31 +80,63 @@ spec_DevStatus = do
 
     it "overwrites a stale dev status file from a previous crashed session" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir -> do
-        let staleStatus = setGeneratedAppStatus (UpToDate InitialCompile) $ makeInitialDevStatus 999
+        let staleStatus = setGeneratedAppStatus (UpToDate InitialCompile []) $ makeInitialDevStatus 999
         writeDevStatusFile waspProjectDir staleStatus
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
           readDevStatusFile waspProjectDir `shouldReturn` Just initialDevStatus
 
-  describe "recordGeneratedAppStatus" $ do
-    it "rewrites the file with the updated dev status" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordGeneratedAppStatus (UpToDate InitialCompile)
-          readDevStatusFile waspProjectDir `shouldReturn` Just (setGeneratedAppStatus (UpToDate InitialCompile) initialDevStatus)
-
-    it "doesn't rewrite the file when the dev status doesn't change" $
+  describe "recordCompileStarted" $ do
+    it "doesn't rewrite the file when already Compiling" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
           removeDevStatusFile waspProjectDir
-          devStatusReporter.recordGeneratedAppStatus Compiling
+          devStatusReporter.recordCompileStarted
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
-  describe "recordCompileSucceeded" $ do
-    it "updates both generatedApp and database in one write" $
+  describe "recordRecompileSucceeded" $ do
+    it "updates generatedApp and database in one write" $
       withLockedWaspProjectDir $ \projectLock waspProjectDir ->
         withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
-          devStatusReporter.recordCompileSucceeded compileTime DbUpToDate
-          readDevStatusFile waspProjectDir `shouldReturn` Just (setCompileSucceeded compileTime DbUpToDate initialDevStatus)
+          devStatusReporter.recordRecompileSucceeded compileTime ["warn 1"] DbUpToDate
+          readDevStatusFile waspProjectDir `shouldReturn` Just (setRecompileSucceeded compileTime ["warn 1"] DbUpToDate initialDevStatus)
+
+  describe "claimDevStatus" $ do
+    it "returns Nothing before any compile result is recorded" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter ->
+          devStatusReporter.claimDevStatus `shouldReturn` Nothing
+
+    it "returns DevStatus once after initial compile, even after non-compile updates" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+          let dbStatus = DbNeedsMigration SchemaChanged
+          devStatusReporter.recordDbMigrationStatus dbStatus
+          devStatusReporter.recordInitialCompileSucceeded ["warn 1"]
+          devStatusReporter.recordServerStatus $ ServerRunning compileTime
+          let expectedStatus =
+                setServerStatus (ServerRunning compileTime)
+                  $ setInitialCompileSucceeded ["warn 1"]
+                  $ setDbMigrationStatus dbStatus initialDevStatus
+          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
+          devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
+          devStatusReporter.claimDevStatus `shouldReturn` Nothing
+
+    it "returns failure DevStatus once and keeps it on disk" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+          devStatusReporter.recordCompileFailed ["warn 2"] ["err 1"]
+          let expectedStatus = setCompileFailed ["warn 2"] ["err 1"] initialDevStatus
+          devStatusReporter.claimDevStatus `shouldReturn` Just expectedStatus
+          devStatusReporter.claimDevStatus `shouldReturn` Nothing
+          readDevStatusFile waspProjectDir `shouldReturn` Just expectedStatus
+
+    it "doesn't rewrite dev-status.json when claiming" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \devStatusReporter -> do
+          devStatusReporter.recordCompileFailed ["warn 1"] ["err 1"]
+          removeDevStatusFile waspProjectDir
+          devStatusReporter.claimDevStatus `shouldReturn` Just (setCompileFailed ["warn 1"] ["err 1"] initialDevStatus)
+          readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatusInDir" $ do
     it "returns Nothing when no lock is held, even if a stale status file exists" $

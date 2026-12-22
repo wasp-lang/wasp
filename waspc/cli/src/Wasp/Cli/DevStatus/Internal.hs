@@ -17,7 +17,9 @@ module Wasp.Cli.DevStatus.Internal
     isServerUpToDate,
     setDevUrls,
     setGeneratedAppStatus,
-    setCompileSucceeded,
+    setInitialCompileSucceeded,
+    setRecompileSucceeded,
+    setCompileFailed,
     setServerStatus,
     setDbMigrationStatus,
     -- Exported for tests
@@ -28,7 +30,7 @@ module Wasp.Cli.DevStatus.Internal
   )
 where
 
-import Control.Concurrent.MVar (modifyMVar_, newMVar)
+import Control.Concurrent.MVar (modifyMVar, modifyMVar_, newMVar)
 import Control.Exception (IOException, try)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
@@ -43,9 +45,10 @@ import System.Directory qualified as Directory
 import Wasp.Cli.ProjectLock.Data (WaspProcessId)
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 import Wasp.Cli.ProjectLock.Handle qualified as ProjectLock.Handle
+import Wasp.Cli.Util.Claimable (Claimable (..), claim, latest)
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationStatus)
 import Wasp.Generator.ServerGenerator.ServerStatus (CompileStartTime, ServerStatus (..), initialServerStatus)
-import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir)
+import Wasp.Project.Common (CompileError, CompileWarning, WaspProjectDir, dotWaspDirInWaspProjectDir)
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
 import Wasp.Util.IO qualified as IOUtil
 
@@ -61,8 +64,8 @@ data DevStatus = DevStatus
 
 data GeneratedAppStatus
   = Compiling
-  | UpToDate CompileVersion
-  | CompilationFailed
+  | UpToDate CompileVersion [CompileWarning]
+  | CompilationFailed [CompileWarning] [CompileError]
   deriving (Show, Eq, Generic, FromJSON, ToJSON)
 
 data CompileVersion
@@ -78,10 +81,13 @@ data DevUrls = DevUrls
 
 data DevStatusReporter = DevStatusReporter
   { recordDevUrls :: DevUrls -> IO (),
-    recordGeneratedAppStatus :: GeneratedAppStatus -> IO (),
-    recordCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> IO (),
+    recordDbMigrationStatus :: DbMigrationStatus -> IO (),
+    recordCompileStarted :: IO (),
+    recordInitialCompileSucceeded :: [CompileWarning] -> IO (),
+    recordRecompileSucceeded :: CompileStartTime -> [CompileWarning] -> DbMigrationStatus -> IO (),
+    recordCompileFailed :: [CompileWarning] -> [CompileError] -> IO (),
     recordServerStatus :: ServerStatus -> IO (),
-    recordDbMigrationStatus :: DbMigrationStatus -> IO ()
+    claimDevStatus :: IO (Maybe DevStatus)
   }
 
 -- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
@@ -97,22 +103,34 @@ withDevStatusReportingInDir ::
 withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
-      devStatusMVar <- liftIO $ newMVar initialDevStatus
-      let updateDevStatus updateStatus =
+      devStatusMVar <- liftIO $ newMVar $ Claimed initialDevStatus
+      let updateState update =
             -- Holding the 'MVar' while writing the file keeps concurrent updates from
             -- overwriting each other's changes, in the value and in the file.
-            modifyMVar_ devStatusMVar $ \devStatus -> do
-              let updatedDevStatus = updateStatus devStatus
-              when (updatedDevStatus /= devStatus) $
-                writeDevStatusFile waspProjectDir updatedDevStatus
-              return updatedDevStatus
+            modifyMVar_ devStatusMVar $ \state -> do
+              let updatedState = update state
+              when (latest updatedState /= latest state)
+                $ writeDevStatusFile waspProjectDir
+                $ latest updatedState
+              return updatedState
+          updateDevStatus updateStatus = updateState (fmap updateStatus)
+          recordCompileResult updateStatus = updateState (Unclaimed . updateStatus . latest)
+          claimStatus =
+            modifyMVar devStatusMVar $ \state ->
+              let (claimed, updatedState) = claim state
+               in return (updatedState, claimed)
       action
         DevStatusReporter
           { recordDevUrls = updateDevStatus . setDevUrls,
-            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus,
-            recordCompileSucceeded = \compileStartTime -> updateDevStatus . setCompileSucceeded compileStartTime,
+            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus,
+            recordCompileStarted = updateDevStatus $ setGeneratedAppStatus Compiling,
+            recordInitialCompileSucceeded = recordCompileResult . setInitialCompileSucceeded,
+            recordRecompileSucceeded = \compileStartTime warnings dbMigrationStatus ->
+              recordCompileResult $ setRecompileSucceeded compileStartTime warnings dbMigrationStatus,
+            recordCompileFailed = \warnings errors ->
+              recordCompileResult $ setCompileFailed warnings errors,
             recordServerStatus = updateDevStatus . setServerStatus,
-            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus
+            claimDevStatus = claimStatus
           }
   where
     initialDevStatus = makeInitialDevStatus pid
@@ -152,8 +170,8 @@ makeDevUrls projectRunConfig =
 
 isServerUpToDate :: DevStatus -> Bool
 isServerUpToDate devStatus = case (devStatus.generatedApp, devStatus.server) of
-  (UpToDate InitialCompile, ServerRunning _) -> True
-  (UpToDate (RecompiledAt compileStartTime), ServerRunning serverCompileStartTime) ->
+  (UpToDate InitialCompile _, ServerRunning _) -> True
+  (UpToDate (RecompiledAt compileStartTime) _, ServerRunning serverCompileStartTime) ->
     serverCompileStartTime >= compileStartTime
   _ -> False
 
@@ -163,12 +181,20 @@ setDevUrls devUrls devStatus = devStatus {urls = Just devUrls}
 setGeneratedAppStatus :: GeneratedAppStatus -> DevStatus -> DevStatus
 setGeneratedAppStatus generatedAppStatus devStatus = devStatus {generatedApp = generatedAppStatus}
 
-setCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> DevStatus -> DevStatus
-setCompileSucceeded compileStartTime dbMigrationStatus devStatus =
+setInitialCompileSucceeded :: [CompileWarning] -> DevStatus -> DevStatus
+setInitialCompileSucceeded warnings devStatus =
+  devStatus {generatedApp = UpToDate InitialCompile warnings}
+
+setRecompileSucceeded :: CompileStartTime -> [CompileWarning] -> DbMigrationStatus -> DevStatus -> DevStatus
+setRecompileSucceeded compileStartTime warnings dbMigrationStatus devStatus =
   devStatus
-    { generatedApp = UpToDate $ RecompiledAt compileStartTime,
+    { generatedApp = UpToDate (RecompiledAt compileStartTime) warnings,
       database = Just dbMigrationStatus
     }
+
+setCompileFailed :: [CompileWarning] -> [CompileError] -> DevStatus -> DevStatus
+setCompileFailed warnings errors devStatus =
+  devStatus {generatedApp = CompilationFailed warnings errors}
 
 setServerStatus :: ServerStatus -> DevStatus -> DevStatus
 setServerStatus serverStatus DevStatus {pid, urls, generatedApp, database} =

@@ -28,7 +28,7 @@ spec_ShowStatus = do
       let devStatus =
             setDbMigrationStatus DbUpToDate
               $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
+              $ setGeneratedAppStatus (UpToDate InitialCompile [])
               $ setDevUrls devUrls
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
@@ -59,7 +59,7 @@ spec_ShowStatus = do
       let devStatus =
             setDbMigrationStatus (DbNeedsMigration SchemaChanged)
               $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
+              $ setGeneratedAppStatus (UpToDate InitialCompile [])
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
@@ -74,7 +74,7 @@ spec_ShowStatus = do
       let devStatus =
             setDbMigrationStatus DbMigrationCheckFailed
               $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile)
+              $ setGeneratedAppStatus (UpToDate InitialCompile [])
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
         `shouldBe` object
@@ -90,7 +90,7 @@ spec_ShowStatus = do
         ( \(downReason, expectedServerJson) -> it (show downReason) $ do
             let devStatus =
                   setServerStatus (ServerDown downReason)
-                    $ setGeneratedAppStatus (UpToDate InitialCompile)
+                    $ setGeneratedAppStatus (UpToDate InitialCompile [])
                     $ makeInitialDevStatus 42
             toJSON (StatusReport devStatus)
               `shouldBe` object
