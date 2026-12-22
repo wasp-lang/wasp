@@ -1,5 +1,4 @@
 import { waspLogo } from "@wasp/lib-devtools/node";
-import { colorize } from "@wasp/lib-sdk-core";
 import type { UserConfig } from "vite";
 
 type DevToolsOptions = Exclude<UserConfig["devtools"], boolean | undefined>;
@@ -22,7 +21,6 @@ export function waspDevTools(options: DevToolsOptions = {}): DevToolsOptions {
   return {
     apply: "serve",
     enabled: !process.env["VITEST"],
-    banner: printSignInCode,
     ...options,
     builtinDevTools: withoutViteIntegrations(options.builtinDevTools),
     branding: {
@@ -38,20 +36,6 @@ export function waspDevTools(options: DevToolsOptions = {}): DevToolsOptions {
       ...options.branding,
     },
   };
-}
-
-/**
- * Replaces Vite DevTools' own boxed message, to match the style of `wasp dev`.
- */
-function printSignInCode({ code, url }: { code: string; url: string }): void {
-  console.log(
-    [
-      "",
-      ` ℹ Wasp DevTools sign-in code: ${colorize("yellow", code)}`,
-      ` ℹ Or open this link to sign in: ${colorize("yellow", url)}`,
-      "",
-    ].join("\n"),
-  );
 }
 
 type BuiltinDevToolsOptions = DevToolsOptions["builtinDevTools"];
