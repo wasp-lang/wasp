@@ -5,18 +5,20 @@ where
 
 import Control.Concurrent.Async (race)
 import Control.Concurrent.MVar (MVar, newMVar, tryPutMVar, tryTakeMVar)
-import Control.Monad.Except (throwError)
+import Control.Monad (when)
+import Control.Monad.Except (runExceptT, throwError)
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec.Valid (isMcpEnabled)
 import Wasp.Cli.Command (Command, getConsole, reportCommandError, require, singleProblemError)
 import Wasp.Cli.Command.Call (Arguments)
-import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeCompileEnd, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
+import Wasp.Cli.Command.Compile (CompileResult (..), compile, compileIO, describeWarningsCount, makeCompileError, reportWarningsIfAny, reportWarningsThenErrors)
 import Wasp.Cli.Command.Db (throwIfDbConnectionNotEstablished)
 import Wasp.Cli.Command.Dev.ArgumentsParser (DevArgs (..), devArgsParser)
 import Wasp.Cli.Command.Dev.Watch (WatcherEvent (..), watch)
-import Wasp.Cli.Command.Message (cliSendMessageC)
+import Wasp.Cli.Command.Message (cliSendMessageC, describeFailureProblemCounts)
 import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
@@ -37,9 +39,10 @@ import Wasp.Message qualified as Msg
 import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndErrors, warnIfDbNeedsMigration)
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
-import Wasp.Project.RunConfig (ProjectRunConfig)
-import Wasp.Reporter (runTaskWithStatusReport)
+import Wasp.Project.RunConfig (ProjectRunConfig (..))
+import Wasp.Reporter (TaskEnd (..), runTaskWithEndDescription)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
+import Wasp.Util.Network.URI (showUri)
 
 -- | Does initial compile of wasp code and then runs the generated project.
 -- It also listens for any file changes and recompiles and restarts generated project accordingly.
@@ -80,6 +83,10 @@ dev = withArguments devArgsParser $ \args ->
       cliSendMessageC $ Msg.Info "Listening for file changes..."
       cliSendMessageC $ Msg.Info "Starting up generated project..."
       cliSendMessageC $ Msg.Info $ showRunConfigUrls appSpec projectRunConfig
+      when (isMcpEnabled appSpec)
+        $ cliSendMessageC
+        $ Msg.Info
+        $ " ℹ MCP server: " ++ stripTrailingSlash (showUri projectRunConfig.serverUrl) ++ "/mcp"
 
       watchOrStartResult <- liftIO $ do
         -- This MVar is used to exchange information between the two processes below running in
@@ -107,6 +114,8 @@ dev = withArguments devArgsParser $ \args ->
           Left startError -> throwError $ singleProblemError "Start failed" startError
           Right () -> error "This should never happen, start should never end but it did."
   where
+    stripTrailingSlash = reverse . dropWhile (== '/') . reverse
+
     onJobsQuietDown :: Console -> MVar ([CompileWarning], [CompileError]) -> IO ()
     onJobsQuietDown console ongoingCompilationResultMVar = do
       -- Once jobs from generated web app quiet down a bit, we print any warnings / errors from the
@@ -144,49 +153,45 @@ keepAppInSyncWithProject console waspProjectDir outDir projectLock ongoingCompil
     recompileAndNotifyServer compileStartTime changedProjectFiles
   where
     recompileAndNotifyServer compileStartTime changedProjectFiles = do
-      compileResult <-
-        runTaskWithStatusReport
-          console.reporter
-          "Recompiling on file change..."
-          (describeCompileEnd "Recompilation on file change succeeded." recompilationFailedText)
-          recompilationFailedText
-          compileAndCheckDb
-      let (warnings, errors) = compileResultWarningsAndErrors compileResult
-          notifyRecompileOutcome watcherStatus compileOutcome = do
+      recompileResult <- runTaskWithEndDescription console.reporter "Recompiling on file change" describeRecompileEnd $ runExceptT $ do
+        compileResult <- liftIO $ compileIO console waspProjectDir outDir
+        let (compileWarnings, errors) = compileResultWarningsAndErrors compileResult
+        case compileResult.compileOutcome of
+          Right appSpec -> do
+            dbWarnings <- liftIO $ warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
+            return (appSpec, compileWarnings ++ dbWarnings, compileResult.compileChangedGeneratedAppPaths)
+          Left _ -> throwError (compileWarnings, errors)
+      let notifyRecompileOutcome warnings errors watcherStatus compileOutcome = do
             setWatcherStatus projectLock watcherStatus
             updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors)
             ServerGenerator.Start.notifyServer serverInbox $ ServerGenerator.Start.Compiled compileOutcome
-      case compileResult.compileOutcome of
-        Right appSpec -> do
+      case recompileResult of
+        Right (appSpec, warnings, changedGeneratedAppPaths) -> do
           projectRunConfig <- makeProjectRunConfig appSpec
           let compileChanges =
                 ServerGenerator.Start.CompileChanges
                   { compileStartTime,
                     changedProjectFiles,
-                    changedGeneratedAppPaths = compileResult.compileChangedGeneratedAppPaths
+                    changedGeneratedAppPaths
                   }
           reportWarningsIfAny console.reporter warnings
           notifyRecompileOutcome
+            warnings
+            []
             UpToDate
             (ServerGenerator.Start.SuccessfulCompile projectRunConfig compileChanges)
-        Left _ -> do
+        Left (warnings, errors) -> do
           -- The command carries on, so the error is reported here and not thrown.
           reportCommandError console.reporter $ makeCompileError errors warnings
           notifyRecompileOutcome
+            warnings
+            errors
             CompilationFailed
             ServerGenerator.Start.FailedCompile
 
-    recompilationFailedText = "Recompilation failed"
-
-    -- The check for database migrations is part of the task, because the
-    -- task's end line counts the warning it gives.
-    compileAndCheckDb :: IO CompileResult
-    compileAndCheckDb = do
-      compileResult <- compileIO console waspProjectDir outDir
-      dbWarnings <- case compileResult.compileOutcome of
-        Right appSpec -> warnIfDbNeedsMigration console.writeRawOutput appSpec outDir
-        Left _ -> return []
-      return compileResult {compileWarnings = compileResult.compileWarnings ++ dbWarnings}
+    describeRecompileEnd = \case
+      Right (_, warnings, _) -> TaskSucceeded $ describeWarningsCount warnings
+      Left (warnings, errors) -> TaskFailed $ describeFailureProblemCounts (length errors) (length warnings)
 
 updateOngoingCompilationResultMVar :: MVar ([CompileWarning], [CompileError]) -> ([CompileWarning], [CompileError]) -> IO ()
 updateOngoingCompilationResultMVar ongoingCompilationResultMVar (warnings, errors) =

@@ -92,7 +92,7 @@ If you have already switched to npm installation but need to switch back to the 
 3. Remove the npm marker file from your system:
 
    ```shell
-   rm $HOME/.local/share/wasp-lang/.uses-npm
+   rm -f "$HOME/.local/share/wasp-lang/.uses-npm"
    ```
 
 4. Run the installer again with the version you need:
@@ -111,7 +111,7 @@ You have two options to run Wasp on your Mac with Mx chip:
 
 2. Keep using the legacy installer, but install [Rosetta on your Mac](https://support.apple.com/en-us/HT211861) to enable running x86 binaries.
 
-   To install Rosetta, run the following command in your terminal
+   To install Rosetta, run the following command in your terminal:
 
    ```bash
    softwareupdate --install-rosetta

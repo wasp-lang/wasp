@@ -7,10 +7,10 @@ module Wasp.Cli.Command.Compile
     compileIOWithOptions,
     defaultCompileOptions,
     withSetupGoals,
-    reportWarningsThenErrors,
-    reportWarningsIfAny,
     makeCompileError,
-    describeCompileEnd,
+    describeWarningsCount,
+    reportWarningsIfAny,
+    reportWarningsThenErrors,
     analyze,
     analyzeWithOptions,
   )
@@ -19,13 +19,11 @@ where
 import Control.Monad (void, when)
 import Control.Monad.Except (throwError)
 import Control.Monad.IO.Class (liftIO)
-import Data.List (intercalate)
-import Data.Maybe (mapMaybe)
 import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
 import Wasp.AppSpec qualified as AS
 import Wasp.Cli.Command (Command, CommandError (..), getConsole, reportErrors, reportWarnings, require)
-import Wasp.Cli.Command.Message (runTaskC, runTaskWithResultC)
+import Wasp.Cli.Command.Message (describeProblemCounts, runTaskC, runTaskWithSuccessDetailsC)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
@@ -40,8 +38,9 @@ import Wasp.Project (CompileError, CompileResult (..), CompileWarning, WaspProje
 import Wasp.Project qualified
 import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
-import Wasp.Reporter (Reporter (..), TaskEnd (..))
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
@@ -79,26 +78,23 @@ compileWithOptions options = do
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
   when (outDirExists && not generatedAppIsCompatible)
-    $ runTaskC
-      ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory...")
-      ("Successfully cleared the contents of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory.")
-      ("Failed to clear the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+    $ runTaskC ("Clearing the content of the " ++ styleLiteral (SP.fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
     $ liftIO
     $ removeDirectory outDir
 
-  compileResult <-
-    runTaskWithResultC "Compiling wasp project..." (describeCompileEnd "Your wasp project has successfully compiled." compilationFailedText) compilationFailedText
-      $ liftIO
-      $ compileIOWithOptions options waspProjectDir outDir
-  let (warnings, errors) = compileResultWarningsAndErrors compileResult
-  case compileResult.compileOutcome of
-    Left _ -> throwError $ makeCompileError errors warnings
-    Right appSpec -> do
-      console <- getConsole
-      liftIO $ reportWarningsIfAny console.reporter warnings
-      return (warnings, appSpec)
-  where
-    compilationFailedText = "Compilation failed"
+  (warnings, appSpec) <-
+    runTaskWithSuccessDetailsC "Compiling wasp project" (describeWarningsCount . fst) $ do
+      compileResult <- liftIO $ compileIOWithOptions options waspProjectDir outDir
+      let (warnings, errors) = compileResultWarningsAndErrors compileResult
+      case compileResult.compileOutcome of
+        Right appSpec -> return (warnings, appSpec)
+        Left _ -> throwError $ makeCompileError errors warnings
+  console <- getConsole
+  liftIO $ reportWarningsIfAny console.reporter warnings
+  return (warnings, appSpec)
+
+describeWarningsCount :: [CompileWarning] -> String
+describeWarningsCount = describeProblemCounts 0 . length
 
 -- | A failed compile fails the command with all of its errors, and with its
 -- warnings next to them.
@@ -108,25 +104,6 @@ makeCompileError errors warnings =
     { errors = map problem errors,
       warnings = map problem warnings
     }
-
--- | Says how a compile ended on the line that ends its task, together with
--- the number of errors and warnings it had.
-describeCompileEnd :: String -> String -> CompileResult -> TaskEnd
-describeCompileEnd successText failedText compileResult = case compileResult.compileOutcome of
-  Right _ -> TaskSucceeded $ successText `withCountsOf` compileResult
-  Left _ -> TaskFailed $ failedText `withCountsOf` compileResult
-
-withCountsOf :: String -> CompileResult -> String
-withCountsOf text compileResult = case mapMaybe showCount [(length errors, "error"), (length warnings, "warning")] of
-  [] -> text
-  counts -> text ++ ": " ++ intercalate ", " counts
-  where
-    (warnings, errors) = compileResultWarningsAndErrors compileResult
-
-    showCount :: (Int, String) -> Maybe String
-    showCount (0, _) = Nothing
-    showCount (1, name) = Just $ "1 " ++ name
-    showCount (count, name) = Just $ show count ++ " " ++ name ++ "s"
 
 reportWarningsThenErrors :: Reporter -> ([CompileWarning], [CompileError]) -> IO ()
 reportWarningsThenErrors reporter (warns, errs) = do

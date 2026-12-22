@@ -35,7 +35,7 @@ This field tells Wasp which Entity represents the user.
 Here's what the full setup looks like:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -46,12 +46,12 @@ export default app({
     // highlight-next-line
     userEntity: "User",
     methods: {
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -77,11 +77,11 @@ You can create custom signup setups, such as allowing users to define a custom u
 
 If you want to modify the signup flow (e.g., let users choose their own usernames), you will need to go through three steps:
 
-1. The first step is adding a `isSignupComplete` property to your `User` Entity. This field will signal whether the user has completed the signup process.
+1. The first step is adding an `isSignupComplete` property to your `User` Entity. This field will signal whether the user has completed the signup process.
 2. The second step is overriding the default signup behavior.
 3. The third step is implementing the rest of your signup flow and redirecting users where appropriate.
 
-Let's go through both steps in more detail.
+Let's go through all steps in more detail.
 
 #### 1. Adding the `isSignupComplete` Field to the `User` Entity
 
@@ -99,8 +99,8 @@ model User {
 Declare an import under `auth.methods.google.userSignupFields` (the example assumes you're using Google):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { userSignupFields } from "./src/auth/google" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { userSignupFields } from "./src/auth/google" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -112,23 +112,23 @@ export default app({
     methods: {
       google: {
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 And implement the imported function:
 
 ```ts title="src/auth/google.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   isSignupComplete: () => false,
-})
+});
 ```
 
 <GetUserFieldsType />
@@ -136,7 +136,7 @@ export const userSignupFields = defineUserSignupFields({
 #### 3. Showing the Correct State on the Client
 
 You can check the `isSignupComplete` flag on the `user` object.
-Authenticated pages come with the [`user` prop](../overview#getting-the-user-in-authenticated-routes) which gives you access to the current user. If the `user` prop is out of reach, fetch the current user with the  [`useAuth()` hook](../overview#getting-the-user-in-non-authenticated-routes).
+Authenticated pages come with the [`user` prop](../overview#getting-the-user-in-authenticated-routes) which gives you access to the current user. If the `user` prop is out of reach, fetch the current user with the [`useAuth()` hook](../overview#getting-the-user-in-non-authenticated-routes).
 
 Depending on the flag's value, you can redirect users to the appropriate signup step.
 
@@ -146,12 +146,12 @@ For example:
 2. If it's `false`, it means the user has started the signup process but hasn't yet chosen their username. Therefore, you can redirect them to `EditUserDetailsPage` where they can edit the `username` property.
 
 ```tsx title="src/HomePage.tsx" auto-js
-import { Navigate } from "react-router"
-import type { AuthUser } from "wasp/auth"
+import { Navigate } from "react-router";
+import type { AuthUser } from "wasp/auth";
 
 export function HomePage({ user }: { user: AuthUser }) {
   if (user.isSignupComplete === false) {
-    return <Navigate to="/edit-user-details" />
+    return <Navigate to="/edit-user-details" />;
   }
 
   // ...

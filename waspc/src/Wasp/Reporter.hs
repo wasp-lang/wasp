@@ -1,8 +1,8 @@
 module Wasp.Reporter
   ( Reporter (..),
     runTaskWithStatusReport,
+    runTaskWithEndDescription,
     TaskEnd (..),
-    runTaskWithFixedTexts,
   )
 where
 
@@ -17,32 +17,37 @@ newtype Reporter = Reporter
   { send :: Msg.Message -> IO ()
   }
 
--- | Runs a step of work and tells the user how it goes. It takes the text to
--- show while the step runs, a function that says how the step ended from what
--- it returned, and the text to show if the step throws (in @m@ or as an
--- exception). The error of a step that throws passes on unchanged.
-runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> (a -> TaskEnd) -> String -> m a -> m a
-runTaskWithStatusReport reporter runningText describeTaskEnd failedText task =
+-- | Runs a step of work and tells the user how it goes. It takes the text
+-- that says what the step does (e.g. "Building the SDK"), and shows it when
+-- the step starts and again when it succeeds or fails. A failed step is one
+-- that throws, in @m@ or as an exception. Its error passes on unchanged.
+runTaskWithStatusReport :: (MonadIO m, MonadMask m) => Reporter -> String -> m a -> m a
+runTaskWithStatusReport reporter taskText = runTaskWithEndDescription reporter taskText (const $ TaskSucceeded "")
+
+-- | Like 'runTaskWithStatusReport', for a task whose result says how it ended.
+-- The details it gives go on the end line, after the task's text (e.g.
+-- "Compiling wasp project: 2 warnings").
+runTaskWithEndDescription :: forall m a. (MonadIO m, MonadMask m) => Reporter -> String -> (a -> TaskEnd) -> m a -> m a
+runTaskWithEndDescription reporter taskText describeTaskEnd task =
   fst
     <$> generalBracket
-      (liftIO $ reporter.send $ Msg.TaskStarted runningText)
+      (liftIO $ reporter.send $ Msg.TaskStarted taskText)
       (\_ taskExitCase -> liftIO $ reportTaskEnd taskExitCase)
       (const task)
   where
+    reportTaskEnd :: ExitCase a -> IO ()
     reportTaskEnd = \case
       ExitCaseSuccess taskResult -> case describeTaskEnd taskResult of
-        TaskSucceeded successText -> reporter.send $ Msg.TaskSucceeded successText
-        TaskFailed resultFailedText -> reporter.send $ Msg.TaskFailed resultFailedText
+        TaskSucceeded details -> reporter.send $ Msg.TaskSucceeded $ taskText `withDetails` details
+        TaskFailed details -> reporter.send $ Msg.TaskFailed $ taskText `withDetails` details
       ExitCaseException exception
         -- The task didn't fail, it was stopped from the outside (e.g. Ctrl+C).
         | isJust (fromException exception :: Maybe SomeAsyncException) -> reporter.send Msg.TaskInterrupted
-      _failed -> reporter.send $ Msg.TaskFailed failedText
+      _failed -> reporter.send $ Msg.TaskFailed taskText
 
--- | How a task ended, with the text to show for it.
+-- | How a task ended, with the details to show for it. They can be empty.
 data TaskEnd = TaskSucceeded String | TaskFailed String
 
--- | Runs a task that succeeds whenever it doesn't throw, so the text for its
--- success is known upfront.
-runTaskWithFixedTexts :: (MonadIO m, MonadMask m) => Reporter -> String -> String -> String -> m a -> m a
-runTaskWithFixedTexts reporter runningText successText =
-  runTaskWithStatusReport reporter runningText (const $ TaskSucceeded successText)
+withDetails :: String -> String -> String
+withDetails text "" = text
+withDetails text details = text ++ ": " ++ details

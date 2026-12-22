@@ -4,7 +4,6 @@ module Wasp.Cli.Command.Common
   )
 where
 
-import Control.Monad (when)
 import Control.Monad.Except qualified as E
 import Control.Monad.IO.Class (liftIO)
 import StrongPath (Abs, Dir, Path')
@@ -12,8 +11,10 @@ import StrongPath qualified as SP
 import StrongPath.Operations
 import System.Directory (findExecutable)
 import Wasp.Cli.Command (Command, singleProblemError)
-import Wasp.Cli.Command.Message (runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
+import Wasp.Message qualified as Msg
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 
 throwIfExeIsNotAvailable :: String -> String -> Command ()
 throwIfExeIsNotAvailable exeName explanationMsg = do
@@ -26,13 +27,8 @@ throwIfExeIsNotAvailable exeName explanationMsg = do
 deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do
   dirExist <- liftIO $ IOUtil.doesDirectoryExist dir
-  runTaskC ("Deleting the " ++ dirName ++ " directory...") (makeSuccessText dirExist) ("Failed to delete the " ++ dirName ++ " directory")
-    $ when dirExist
-    $ liftIO
-    $ IOUtil.removeDirectory dir
+  if dirExist
+    then runTaskC ("Deleting the " ++ styleLiteral dirName ++ " directory") $ liftIO $ IOUtil.removeDirectory dir
+    else cliSendMessageC $ Msg.Info $ "Nothing to delete: The " ++ styleLiteral dirName ++ " directory does not exist."
   where
-    makeSuccessText dirExist
-      | dirExist = "Deleted the " ++ dirName ++ " directory."
-      | otherwise = "Nothing to delete: The " ++ dirName ++ " directory does not exist."
-
     dirName = SP.toFilePath $ basename dir

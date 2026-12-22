@@ -17,7 +17,7 @@ Read more about the default email and password validation rules in the [auth ove
 Even though Wasp offers premade [Auth UI](../ui.md) for your authentication flows, there are times when you might want more customization, so we also give you the option to create your own UI and call Wasp's auth actions from your own code, similar to how Auth UI does it under the hood.
 
 :::note Handling the internationalized email input
-We use `type="text"` with `inputMode="email"` and `autoComplete="email"` because it allows Unicode / international characters, while `type=email` only allows ASCII / english letters.
+We use `type="text"` with `inputMode="email"` and `autoComplete="email"` because it allows Unicode / international characters, while `type=email` only allows ASCII / English letters.
 :::
 
 ## Example code
@@ -33,26 +33,26 @@ Below you can find a starting point for making your own UI in the client code. T
       resetPassword,
       signup,
       verifyEmail,
-    } from 'wasp/client/auth'
+    } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     // This will be shown when the user wants to log in
     export function LoginPage() {
-      const [email, setEmail] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState(null)
-      const navigate = useNavigate()
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await login({ email: email.trim(), password })
-          navigate('/')
+          await login({ email: email.trim(), password });
+          navigate("/");
         } catch (error) {
-          setError(error)
+          setError(error);
         }
       }
 
@@ -76,25 +76,25 @@ Below you can find a starting point for making your own UI in the client code. T
           />
           <button type="submit">Log In</button>
         </form>
-      )
+      );
     }
 
     // This will be shown when the user wants to sign up
     export function SignupPage() {
-      const [email, setEmail] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState(null)
-      const [needsConfirmation, setNeedsConfirmation] = useState(false)
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState(null);
+      const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await signup({ email: email.trim(), password })
-          setNeedsConfirmation(true)
+          await signup({ email: email.trim(), password });
+          setNeedsConfirmation(true);
         } catch (error) {
-          console.error('Error during signup:', error)
-          setError(error)
+          console.error("Error during signup:", error);
+          setError(error);
         }
       }
 
@@ -104,7 +104,7 @@ Below you can find a starting point for making your own UI in the client code. T
             Check your email for the confirmation link. If you don't see it, check
             spam/junk folder.
           </p>
-        )
+        );
       }
 
       return (
@@ -127,26 +127,26 @@ Below you can find a starting point for making your own UI in the client code. T
           />
           <button type="submit">Sign Up</button>
         </form>
-      )
+      );
     }
 
-    // This will be shown has clicked on the link in their
+    // This will be shown after the user has clicked on the link in their
     // email to verify their email address
     export function EmailVerificationPage() {
-      const [error, setError] = useState(null)
-      const navigate = useNavigate()
+      const [error, setError] = useState(null);
+      const navigate = useNavigate();
 
       async function handleClick() {
-        setError(null)
+        setError(null);
         try {
           // The token is passed as a query parameter
-          const token = new URLSearchParams(window.location.search).get('token')
-          if (!token) throw new Error('Token not found in URL')
-          await verifyEmail({ token })
-          navigate('/')
+          const token = new URLSearchParams(window.location.search).get("token");
+          if (!token) throw new Error("Token not found in URL");
+          await verifyEmail({ token });
+          navigate("/");
         } catch (error) {
-          console.error('Error during email verification:', error)
-          setError(error)
+          console.error("Error during email verification:", error);
+          setError(error);
         }
       }
 
@@ -156,24 +156,24 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button onClick={handleClick}>Verify email</button>
         </>
-      )
+      );
     }
 
     // This will be shown when the user wants to reset their password
     export function RequestPasswordResetPage() {
-      const [email, setEmail] = useState('')
-      const [error, setError] = useState(null)
-      const [needsConfirmation, setNeedsConfirmation] = useState(false)
+      const [email, setEmail] = useState("");
+      const [error, setError] = useState(null);
+      const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await requestPasswordReset({ email: email.trim() })
-          setNeedsConfirmation(true)
+          await requestPasswordReset({ email: email.trim() });
+          setNeedsConfirmation(true);
         } catch (error) {
-          console.error('Error during requesting reset:', error)
-          setError(error)
+          console.error("Error during requesting reset:", error);
+          setError(error);
         }
       }
 
@@ -183,7 +183,7 @@ Below you can find a starting point for making your own UI in the client code. T
             Check your email for the confirmation link. If you don't see it, check
             spam/junk folder.
           </p>
-        )
+        );
       }
 
       return (
@@ -201,28 +201,28 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button type="submit">Send password reset</button>
         </form>
-      )
+      );
     }
 
     // This will be shown when the user clicks on the link in their
     // email to reset their password
     export function PasswordResetPage() {
-      const [error, setError] = useState(null)
-      const [newPassword, setNewPassword] = useState('')
-      const navigate = useNavigate()
+      const [error, setError] = useState(null);
+      const [newPassword, setNewPassword] = useState("");
+      const navigate = useNavigate();
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
           // The token is passed as a query parameter
-          const token = new URLSearchParams(window.location.search).get('token')
-          if (!token) throw new Error('Token not found in URL')
-          await resetPassword({ token, password: newPassword })
-          navigate('/')
+          const token = new URLSearchParams(window.location.search).get("token");
+          if (!token) throw new Error("Token not found in URL");
+          await resetPassword({ token, password: newPassword });
+          navigate("/");
         } catch (error) {
-          console.error('Error during password reset:', error)
-          setError(error)
+          console.error("Error during password reset:", error);
+          setError(error);
         }
       }
 
@@ -240,7 +240,7 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button type="submit">Reset password</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>
@@ -253,26 +253,26 @@ Below you can find a starting point for making your own UI in the client code. T
       resetPassword,
       signup,
       verifyEmail,
-    } from 'wasp/client/auth'
+    } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     // This will be shown when the user wants to log in
     export function LoginPage() {
-      const [email, setEmail] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState<Error | null>(null)
-      const navigate = useNavigate()
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState<Error | null>(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await login({ email: email.trim(), password })
-          navigate('/')
+          await login({ email: email.trim(), password });
+          navigate("/");
         } catch (error: unknown) {
-          setError(error as Error)
+          setError(error as Error);
         }
       }
 
@@ -296,25 +296,25 @@ Below you can find a starting point for making your own UI in the client code. T
           />
           <button type="submit">Log In</button>
         </form>
-      )
+      );
     }
 
     // This will be shown when the user wants to sign up
     export function SignupPage() {
-      const [email, setEmail] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState<Error | null>(null)
-      const [needsConfirmation, setNeedsConfirmation] = useState(false)
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState<Error | null>(null);
+      const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await signup({ email: email.trim(), password })
-          setNeedsConfirmation(true)
+          await signup({ email: email.trim(), password });
+          setNeedsConfirmation(true);
         } catch (error: unknown) {
-          console.error('Error during signup:', error)
-          setError(error as Error)
+          console.error("Error during signup:", error);
+          setError(error as Error);
         }
       }
 
@@ -324,7 +324,7 @@ Below you can find a starting point for making your own UI in the client code. T
             Check your email for the confirmation link. If you don't see it, check
             spam/junk folder.
           </p>
-        )
+        );
       }
 
       return (
@@ -347,26 +347,26 @@ Below you can find a starting point for making your own UI in the client code. T
           />
           <button type="submit">Sign Up</button>
         </form>
-      )
+      );
     }
 
-    // This will be shown has clicked on the link in their
+    // This will be shown after the user has clicked on the link in their
     // email to verify their email address
     export function EmailVerificationPage() {
-      const [error, setError] = useState<Error | null>(null)
-      const navigate = useNavigate()
+      const [error, setError] = useState<Error | null>(null);
+      const navigate = useNavigate();
 
       async function handleClick() {
-        setError(null)
+        setError(null);
         try {
           // The token is passed as a query parameter
-          const token = new URLSearchParams(window.location.search).get('token')
-          if (!token) throw new Error('Token not found in URL')
-          await verifyEmail({ token })
-          navigate('/')
+          const token = new URLSearchParams(window.location.search).get("token");
+          if (!token) throw new Error("Token not found in URL");
+          await verifyEmail({ token });
+          navigate("/");
         } catch (error: unknown) {
-          console.error('Error during email verification:', error)
-          setError(error as Error)
+          console.error("Error during email verification:", error);
+          setError(error as Error);
         }
       }
 
@@ -376,24 +376,24 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button onClick={handleClick}>Verify email</button>
         </>
-      )
+      );
     }
 
     // This will be shown when the user wants to reset their password
     export function RequestPasswordResetPage() {
-      const [email, setEmail] = useState('')
-      const [error, setError] = useState<Error | null>(null)
-      const [needsConfirmation, setNeedsConfirmation] = useState(false)
+      const [email, setEmail] = useState("");
+      const [error, setError] = useState<Error | null>(null);
+      const [needsConfirmation, setNeedsConfirmation] = useState(false);
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await requestPasswordReset({ email: email.trim() })
-          setNeedsConfirmation(true)
+          await requestPasswordReset({ email: email.trim() });
+          setNeedsConfirmation(true);
         } catch (error: unknown) {
-          console.error('Error during requesting reset:', error)
-          setError(error as Error)
+          console.error("Error during requesting reset:", error);
+          setError(error as Error);
         }
       }
 
@@ -403,7 +403,7 @@ Below you can find a starting point for making your own UI in the client code. T
             Check your email for the confirmation link. If you don't see it, check
             spam/junk folder.
           </p>
-        )
+        );
       }
 
       return (
@@ -421,28 +421,28 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button type="submit">Send password reset</button>
         </form>
-      )
+      );
     }
 
     // This will be shown when the user clicks on the link in their
     // email to reset their password
     export function PasswordResetPage() {
-      const [error, setError] = useState<Error | null>(null)
-      const [newPassword, setNewPassword] = useState('')
-      const navigate = useNavigate()
+      const [error, setError] = useState<Error | null>(null);
+      const [newPassword, setNewPassword] = useState("");
+      const navigate = useNavigate();
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
           // The token is passed as a query parameter
-          const token = new URLSearchParams(window.location.search).get('token')
-          if (!token) throw new Error('Token not found in URL')
-          await resetPassword({ token, password: newPassword })
-          navigate('/')
+          const token = new URLSearchParams(window.location.search).get("token");
+          if (!token) throw new Error("Token not found in URL");
+          await resetPassword({ token, password: newPassword });
+          navigate("/");
         } catch (error: unknown) {
-          console.error('Error during password reset:', error)
-          setError(error as Error)
+          console.error("Error during password reset:", error);
+          setError(error as Error);
         }
       }
 
@@ -460,7 +460,7 @@ Below you can find a starting point for making your own UI in the client code. T
 
           <button type="submit">Reset password</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>

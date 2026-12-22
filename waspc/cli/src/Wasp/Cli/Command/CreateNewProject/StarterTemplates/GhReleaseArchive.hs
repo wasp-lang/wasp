@@ -19,6 +19,7 @@ import Wasp.Cli.GithubRepo
   )
 import Wasp.Util (indent)
 import Wasp.Util.InstallMethod (getInstallationCommand, legacyVersionsNote)
+import Wasp.Util.TextStyle (styleLiteral)
 
 createProjectOnDiskFromGhReleaseArchiveTemplate ::
   NewProjectDescription ->
@@ -47,7 +48,7 @@ createProjectOnDiskFromGhReleaseArchiveTemplate newProjectDescription ghRepoRef 
             "You can try again with an older Wasp version, or choose a different template.",
             "",
             "If you want to use an older Wasp version:",
-            "Visit " ++ releasesUrl ++ " to see available template releases,",
+            "Visit " ++ styleLiteral releasesUrl ++ " to see available template releases,",
             "and install the Wasp version that matches the latest release tag available by running:",
             "",
             indent 2 $ getInstallationCommand (Just "x.y.z"),

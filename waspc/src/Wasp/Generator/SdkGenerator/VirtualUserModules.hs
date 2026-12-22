@@ -5,6 +5,7 @@ module Wasp.Generator.SdkGenerator.VirtualUserModules
     getServerVirtualUserModules,
     extImportToVirtualUserModuleJsImportPath,
     mkVirtualUserModulePluginData,
+    mkVirtualUserModulePathMap,
     mkVirtualUserModulesDeclarationData,
     nubByModuleId, -- Exported for testing.
     nubByDeclaredExport, -- Exported for testing.
@@ -13,6 +14,7 @@ where
 
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
+import Data.Aeson.Key qualified as Aeson.Key
 import Data.Function (on)
 import Data.List (nubBy)
 import Data.Maybe (maybeToList)
@@ -29,7 +31,7 @@ import Wasp.AppSpec.ExtImport qualified as EI
 import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.Generator.SdkGenerator.Common (SdkRootDir, getRegisteredOperationTypeName)
-import Wasp.JsImport (JsImportPath (RawImportName, RelativeImportPath), defaultExportName, getJsImportPathStringFromPath)
+import Wasp.JsImport (JsImport, JsImportPath (RawImportName, RelativeImportPath), defaultExportName, getJsImportPathString, getJsImportPathStringFromPath)
 import Wasp.Util.Js (makeJsStringLiteral)
 
 {-
@@ -189,6 +191,14 @@ mkVirtualUserModulePluginData extImportToImportJson virtualUserModule =
   object
     [ "virtualModuleId" .= makeJsStringLiteral (getVirtualUserModuleId virtualUserModule),
       "importJson" .= extImportToImportJson virtualUserModule.extImport
+    ]
+
+mkVirtualUserModulePathMap :: (EI.ExtImport -> JsImport) -> [VirtualUserModule] -> Aeson.Value
+mkVirtualUserModulePathMap extImportToJsImport virtualUserModules =
+  object
+    [ Aeson.Key.fromString (getVirtualUserModuleId virtualUserModule)
+        .= getJsImportPathString (extImportToJsImport virtualUserModule.extImport)
+    | virtualUserModule <- virtualUserModules
     ]
 
 -- | Data for virtual user modules ambient module declaration.

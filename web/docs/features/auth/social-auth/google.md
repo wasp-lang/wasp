@@ -32,7 +32,7 @@ Enabling Google Authentication comes down to a series of steps:
 1. Enabling Google authentication in the Wasp file.
 2. Adding the `User` entity.
 3. Creating a Google OAuth app.
-4. Adding the necessary Routes and Pages
+4. Adding the necessary Routes and Pages.
 5. Using Auth UI components in our Pages.
 
 <WaspFileStructureNote />
@@ -42,7 +42,7 @@ Enabling Google Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -56,12 +56,12 @@ export default app({
     methods: {
       // 2. Enable Google Auth
       // highlight-next-line
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 `userEntity` is explained in [the social auth overview](./overview.md#user-entity).
@@ -97,7 +97,7 @@ To use Google as an authentication method, you'll first need to create a Google 
 
     ![Google Console Screenshot 4](/img/docs/features/auth/social-auth/google/integrations-google-v2-4.png)
 
-4. Fill out you app information. For the **Audience** field, we will go with **External**. When you're done, click **Create**.
+4. Fill out your app information. For the **Audience** field, we will go with **External**. When you're done, click **Create**.
 
     ![Google Console Screenshot 5](/img/docs/features/auth/social-auth/google/integrations-google-v2-5.png)
 
@@ -124,33 +124,25 @@ To use Google as an authentication method, you'll first need to create a Google 
 
     Then click on **Create** (4).
 
-7. You will see a box saying **OAuth client created**. Click on **OK**.
+7. You will see a box saying **OAuth client created**. **Copy the Client ID and the Client secret somewhere safe, or click on Download JSON, as you will need them for your app.** Then click on **OK**.
 
-    ![Google Console Screenshot 9](/img/docs/features/auth/social-auth/google/integrations-google-v2-9.png)
-
-8. Click on the name of your newly-created app.
-
-    ![Google Console Screenshot 10](/img/docs/features/auth/social-auth/google/integrations-google-v2-10.png)
-
-9. On the right-hand side, you will see your **Client ID** (1) and **Client secret** (2). **Copy them somewhere safe, as you will need them for your app.**
-
-    ![Google Console Screenshot 11](/img/docs/features/auth/social-auth/google/integrations-google-v2-11.png)
+    Google shows the client secret only this once. If you lose it, open your client in the **Clients** page and add a new secret.
 
     :::info
     These are the credentials your app will use to authenticate with Google. Do not share them anywhere publicly, as anyone with these credentials can impersonate your app and access user data.
     :::
 
-10. Click on **Data Access** (1) in the left-hand menu, then click on **Add or remove scopes** (2). You should select `userinfo.profile` (3), and optionally `userinfo.email` (4), or any other scopes you want to use. Remember to click **Update** and **Save** when done.
+8. Click on **Data Access** (1) in the left-hand menu, then click on **Add or remove scopes** (2). You should select `userinfo.profile` (4), and optionally `userinfo.email` (3), or any other scopes you want to use. Remember to click **Update** and **Save** when done.
 
     ![Google Console Screenshot 12](/img/docs/features/auth/social-auth/google/integrations-google-v2-12.png)
 
     ![Google Console Screenshot 13](/img/docs/features/auth/social-auth/google/integrations-google-v2-13.png)
 
-11. Go to **Audience** (1) in the left-hand menu, and add any test users you want (2). This is useful for testing your app before going live. You can add any email addresses you want to test with.
+9. Go to **Audience** (1) in the left-hand menu, and add any test users you want (2). This is useful for testing your app before going live. You can add any email addresses you want to test with.
 
     ![Google Console Screenshot 14](/img/docs/features/auth/social-auth/google/integrations-google-v2-14.png)
 
-12. Finally, you can go to **Branding** (1) in the left-hand menu, and customize your app's branding in the Google login page. _This is optional_, but recommended if you want to make your app look more professional.
+10. Finally, you can go to **Branding** (1) in the left-hand menu, and customize your app's branding in the Google login page. _This is optional_, but recommended if you want to make your app look more professional.
 
     ![Google Console Screenshot 15](/img/docs/features/auth/social-auth/google/integrations-google-v2-15.png)
 
@@ -170,15 +162,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -201,7 +191,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `google: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -212,12 +202,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      google: {}
+      google: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -252,7 +242,7 @@ The data received from Google is an object which can contain the following field
 The fields you receive depend on the scopes you request. The default scope is set to `profile` only. If you want to get the user's email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For an up to date info about the data received from Google, please refer to the [Google API documentation](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload).
+  For up-to-date info about the data received from Google, please refer to the [Google API documentation](https://developers.google.com/identity/openid-connect/openid-connect#an-id-tokens-payload).
 </small>
 
 ### Using the Data Received From Google
@@ -260,8 +250,11 @@ The fields you receive depend on the scopes you request. The default scope is se
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/google" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/google" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -275,13 +268,13 @@ export default app({
         // highlight-next-line
         configFn: getConfig,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -295,17 +288,17 @@ model User {
 ```
 
 ```ts title="src/auth/google.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   username: () => "hardcoded-username",
   displayName: (data: any) => data.profile.name,
-})
+});
 
 export function getConfig() {
   return {
     scopes: ["profile", "email"],
-  }
+  };
 }
 ```
 

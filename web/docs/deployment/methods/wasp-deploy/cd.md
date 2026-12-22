@@ -24,10 +24,11 @@ To automate deployment, you need to create a workflow file in your repository th
 
 The workflow needs to include the following steps:
 
-1. Checkout the code from the repository
+1. Check out the code from the repository
 2. Install Node.js and the Wasp CLI
-3. Install any provider-specific dependencies
-4. Deploy the application using `wasp deploy <provider> deploy`
+3. Install your app's dependencies with `wasp install`
+4. Install any provider-specific dependencies
+5. Deploy the application using `wasp deploy <provider> deploy`
 
 To be able to deploy your apps to the deployment providers, you need to set **provider-specific API keys** in the
 environment variables. How you set environment variables depends on the CI/CD platform you are using. We'll show you how to do this for [Github Actions](#github-actions-workflow) in the next section.
@@ -39,7 +40,7 @@ Let's take a look at an example CI/CD workflow for Github Actions for each of th
 <Tabs>
 <TabItem value="fly" label="Fly.io">
 
-You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://fly.io/docs/security/tokens/#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
+You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://docs.fly.io/security/tokens#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
 
 ```yaml title=".github/workflows/deploy.yml"
 name: Wasp Deploy
@@ -56,16 +57,19 @@ jobs:
       WASP_VERSION: "{pinnedLatestWaspVersion}"
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "{minimumNodeJsVersion}"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
         run: npm i -g @wasp/cli@$WASP_VERSION
+
+      - name: Install app dependencies
+        run: wasp install
 
       - name: Install Flyctl
         uses: superfly/flyctl-actions/setup-flyctl@master
@@ -101,16 +105,19 @@ jobs:
       RAILWAY_PROJECT_ID: MY_PROJECT_ID
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "{minimumNodeJsVersion}"
 
       - name: Install Wasp
         # We pin the Wasp CLI version to avoid issues when a new Wasp version is released.
         run: npm i -g @wasp/cli@$WASP_VERSION
+
+      - name: Install app dependencies
+        run: wasp install
 
       - name: Install Railway CLI
         run: npm install -g @railway/cli
