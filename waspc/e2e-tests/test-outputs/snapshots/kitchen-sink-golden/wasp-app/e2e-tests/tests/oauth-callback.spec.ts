@@ -73,10 +73,9 @@ test.describe("OAuth callback errors", () => {
  * Returns the `state` the server sent to Google.
  */
 async function startGoogleLogin(page: Page): Promise<string> {
-  const response = await page.request.get(
-    `${WASP_APP_URL}/auth/google/login`,
-    { maxRedirects: 0 },
-  );
+  const response = await page.request.get(`${WASP_APP_URL}/auth/google/login`, {
+    maxRedirects: 0,
+  });
 
   const googleUrl = new URL(response.headers()["location"]);
   const state = googleUrl.searchParams.get("state");
