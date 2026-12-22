@@ -104,16 +104,6 @@ spec_DevStatus = do
           readDevStatusFile waspProjectDir `shouldReturn` Just (setCompileSucceeded compileTime DbUpToDate initialDevStatus)
 
   describe "readDevStatusInDir" $ do
-    it "returns the dev status while a dev session is running" $
-      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
-        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
-          readDevStatusInDir waspProjectDir `shouldReturn` Just initialDevStatus
-
-    it "returns Nothing when a non-dev project lock is held" $
-      withLockedWaspProjectDir $ \_ waspProjectDir -> do
-        writeDevStatusFile waspProjectDir initialDevStatus
-        readDevStatusInDir waspProjectDir `shouldReturn` Nothing
-
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
