@@ -9,14 +9,6 @@ This is one of our bigger migration guides. We're picking up the pace now that [
 
 ## What's new in 0.27?
 
-### Wasp as a project dependency
-
-Your project now depends on Wasp through the `@wasp/wasp` npm package, which brings the Wasp CLI and the Wasp Spec.
-
-The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
-
-The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
-
 ### New npm organization
 
 Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp CLI is now published as `@wasp/cli`, and the Wasp Spec as `@wasp/spec`.
@@ -90,21 +82,18 @@ nvm install 26
 
 Node.js 26 is a new major version with breaking changes. Check out Node.js's [release notes](https://nodejs.org/en/blog/release/v26.0.0) to see if any of them affect your app.
 
-#### 2. Switch to the new global Wasp CLI package
+#### 2. Switch to the new Wasp CLI package
 
-The global Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package. It doesn't hand commands over to your project's Wasp, so it would keep running Wasp 0.26 on your migrated project:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`:
 
-<PackageManagerCommand npm="npm uninstall -g @wasp.sh/wasp-cli" />
+```sh
+npm uninstall -g @wasp.sh/wasp-cli
+npm i -g @wasp/cli@0.27
+```
 
-**If you don't want a global Wasp CLI, you can skip the rest of this step.** Your project's `@wasp/wasp` dependency brings the Wasp CLI, and you run it through npm (see [Running Wasp commands](./advanced/cli.md#running-wasp-commands)).
+#### 3. Update your `package.json`
 
-To keep typing `wasp <command>`, install the new package. If you skipped the uninstall above, npm fails here with an `EEXIST` error:
-
-<PackageManagerCommand npm="npm i -g @wasp/cli@0.27" />
-
-#### 3. Update your `package.json` {#depend-on-wasp}
-
-Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency, and update the packages that Wasp requires newer versions of. Also add the npm scripts that new projects come with. They run your project's Wasp without a global install, and the docs' npm commands use them, for example `npm run dev` or `npm run wasp -- db migrate-dev --name init`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands):
+The Wasp Spec package is now `@wasp/spec`, and Wasp requires newer versions of some packages:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -128,23 +117,14 @@ Replace the `@wasp.sh/spec` devDependency with an exact `@wasp/wasp` dependency,
   <TabItem value="after" label="After">
     ```json title="package.json"
     {
-      // highlight-start
-      "scripts": {
-        "wasp": "wasp",
-        "dev": "wasp dev",
-        "build": "wasp build",
-        "preview": "wasp build start"
-      },
-      // highlight-end
       "dependencies": {
-        // highlight-start
-        "@wasp/wasp": "0.27.0",
+        // highlight-next-line
         "react-router": "^8.5.3"
-        // highlight-end
       },
       "devDependencies": {
         // highlight-start
         "@types/node": "^26.0.0",
+        "@wasp/spec": "file:.wasp/spec",
         "prisma": "6.19.3",
         "vite": "^8.4.0"
         // highlight-end
@@ -195,85 +175,15 @@ If your `package.json` lists any of these packages, update them too:
   </TabItem>
 </Tabs>
 
-You'll install the packages in [step 6](#reinstall-dependencies).
-
-#### 4. Move your overrides of Wasp's dependencies to npm `overrides`
-
-> Skip this step if your `package.json` has no `wasp.overriddenDeps` field.
-
-If `wasp.overriddenDeps` lists React, Vite, Express, or another package that comes with `@wasp/wasp`, override it with npm's `overrides` field instead. Wasp reports such `overriddenDeps` entries as errors.
-
-The two fields take different versions. `wasp.overriddenDeps` lists the version Wasp requires, while `overrides` lists the version you want. So don't copy the value over. Set the override to the version from your `dependencies`, since npm fails with `EOVERRIDE` when the two don't match exactly:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        "react": "18.2.0",
-        "react-dom": "18.2.0"
-      },
-      // highlight-start
-      "wasp": {
-        "overriddenDeps": {
-          "react": "19.2.1",
-          "react-dom": "19.2.1"
-        }
-      }
-      // highlight-end
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        "react": "18.2.0",
-        "react-dom": "18.2.0"
-      },
-      // highlight-start
-      "overrides": {
-        "react": "18.2.0",
-        "react-dom": "18.2.0"
-      }
-      // highlight-end
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-Read more in [Overriding Wasp's dependencies](./advanced/dependencies.md#overriding-wasps-dependencies-advanced).
-
-#### 5. Check your `.npmrc`
-
-> Skip this step if your project has no `.npmrc` file.
-
-If your `.npmrc` sets `legacy-peer-deps=true` or `omit=peer`, remove that setting. `@wasp/wasp` brings React, Prisma and the other packages your app needs as peer dependencies, and npm skips peer dependencies with either setting.
-
-If your `.npmrc` sets `min-release-age`, npm won't install packages published in the last 7 days, and that includes a new Wasp release. Exclude Wasp's packages, so you can upgrade on the day a release comes out:
-
-```ini title=".npmrc"
-min-release-age=7
-# highlight-next-line
-min-release-age-exclude[]=@wasp/*
-```
-
-#### 6. Reinstall your dependencies {#reinstall-dependencies}
-
-:::caution Back up your SQLite development database
-If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
-:::
-
-Delete the old build output and `node_modules`, and install the dependencies:
+Then install the packages:
 
 ```sh
-rm -rf .wasp node_modules
-npm install
+wasp install
 ```
 
-#### 7. Update your `main.wasp.ts`
+#### 4. Update your `main.wasp.ts`
 
-Import from `@wasp/spec`, and remove the `wasp` field, because `package.json` now sets the Wasp version:
+Import from `@wasp/spec`, and set the Wasp version to `^0.27.0`:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -294,31 +204,33 @@ Import from `@wasp/spec`, and remove the `wasp` field, because `package.json` no
     import { app, page, route } from "@wasp/spec";
 
     export default app({
+      // highlight-next-line
+      wasp: { version: "^0.27.0" },
       // ...
     });
     ```
   </TabItem>
 </Tabs>
 
-Then replace `@wasp.sh/spec` with `@wasp/spec` in any other `*.wasp.ts` files.
+Then replace `@wasp.sh/spec` with `@wasp/spec` everywhere else in your project, like in other `*.wasp.ts` files, `AGENTS.md`, or `CLAUDE.md`.
 
-If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
-
-#### 8. Replace automatic CRUD with Operations {#replace-automatic-crud}
+#### 5. Replace automatic CRUD with Operations {#replace-automatic-crud}
 
 > Skip this step if you don't use `crud()` in your `main.wasp.ts`.
 
 Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
 
-#### 9. Migrate your database to Prisma 6
+#### 6. Migrate your database to Prisma 6
 
-<WaspCommand command="wasp db migrate-dev" />
+```sh
+wasp db migrate-dev
+```
 
-Prisma 6 changed how some things are stored in the database, so <InlineWaspCommand command="wasp db migrate-dev" /> creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
+Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
 
 ### Update your code
 
-#### 10. Update how you throw `HttpError`
+#### 7. Update how you throw `HttpError`
 
 The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`.
 
@@ -347,7 +259,7 @@ Additionally, its third argument is now an options object, and `data` is one of 
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
 
-#### 11. Update how you read errors on the client
+#### 8. Update how you read errors on the client
 
 On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
 
@@ -384,7 +296,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   </TabItem>
 </Tabs>
 
-#### 12. Check your custom error handlers in `setupFn`
+#### 9. Check your custom error handlers in `setupFn`
 
 Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
 
@@ -443,7 +355,7 @@ On the client, `client.onError` also receives the errors that an error tracker c
 
 If you use Sentry, follow the updated [Sentry guide](./guides/integrations/sentry.md) for the full setup on both sides.
 
-#### 13. Handle logged-out users as `null`
+#### 10. Handle logged-out users as `null`
 
 In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
 
@@ -474,14 +386,14 @@ Checks like `if (!context.user)` work the same as before. If you pass the user t
 
 If you have checks like `context.user === undefined`, replace them with `!context.user`.
 
-#### 14. Check your GitHub login settings
+#### 11. Check your GitHub login settings
 
 Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
 
 1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
 2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
 
-#### 15. Pass raw values as route params
+#### 12. Pass raw values as route params
 
 Wasp now keeps params that are `0` and encodes characters like `/`, `?`, and `#` in the params of `Link`, `NavLink`, and `routes.<name>.build()`. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
 
@@ -503,7 +415,7 @@ Wasp now keeps params that are `0` and encodes characters like `/`, `?`, and `#`
   </TabItem>
 </Tabs>
 
-#### 16. Check relative paths in your server code
+#### 13. Check relative paths in your server code
 
 The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
 
@@ -513,7 +425,7 @@ If your server code reads or writes files using relative paths, they now resolve
 
 Every app needs this step, even if it has no tests, because Wasp used to require `vitest` in your `package.json`.
 
-#### 17. Update your Vitest setup
+#### 14. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -603,7 +515,9 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
-   <PackageManagerCommand npm="npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom" />
+   ```bash
+   npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
+   ```
 
    Wasp's testing helpers need Vitest 5 and MSW 3. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
@@ -717,39 +631,41 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-   Your tests import the Wasp SDK, so you'll need to generate it first with <InlineWaspCommand command="wasp compile" />, or keep <InlineWaspCommand command="wasp dev" /> running in another terminal:
+   Your tests import the Wasp SDK, so you'll need to generate it first with `wasp compile`, or keep `wasp dev` running in another terminal:
 
-   <WaspCommand>{`
+   ```bash
    wasp compile
    npm test
-   `}</WaspCommand>
+   ```
 
 Read more in the [testing docs](./advanced/testing.md).
 
 ### Run your app
 
-#### 18. Use `wasp dev` instead of `wasp start`
+#### 15. Use `wasp dev` instead of `wasp start`
 
-Your app should compile now. Run it with <InlineWaspCommand command="wasp dev" /> to check that everything works:
+Your app should compile now. Run it with `wasp dev` to check that everything works:
 
-<WaspCommand command="wasp dev" />
+```sh
+wasp dev
+```
 
 If you have scripts, READMEs, or AI agent instructions that mention `wasp start`, update them too. `wasp start` keeps working for now, but it prints a deprecation warning.
 
 `wasp start db` no longer exists. You can usually drop it, since `wasp dev` starts the development database for you. If you still want to run the database on its own, use `wasp db start`.
 
-#### 19. Check your scripts and CI workflows
+#### 16. Check your scripts and CI workflows
 
 - Replace `npx prisma db seed` with `wasp db seed`. Running the Prisma command directly was never supported, and it no longer works.
 - Pass answers to `wasp new`, `wasp db seed`, and `wasp uninstall` as arguments. They no longer accept piped answers, like `echo my-app | wasp new`, and fail with their `--help` text instead. For example, if you have more than one seed function, run `wasp db seed <seed-name>`.
 
 ### Update your deployment
 
-#### 20. Upgrade Node.js where you build and deploy
+#### 17. Upgrade Node.js where you build and deploy
 
 If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
-#### 21. Check the packages your server loads at runtime
+#### 18. Check the packages your server loads at runtime
 
 The Docker image now contains only the files Wasp finds by following the server's imports. The packages Wasp uses work out of the box, but a package you added yourself can miss files if it loads them in a non-standard way. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
 
@@ -764,7 +680,7 @@ export default app({
 });
 ```
 
-#### 22. Install Python or OpenSSL if your server code runs them
+#### 19. Install Python or OpenSSL if your server code runs them
 
 The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](./deployment/methods/overview#customizing-the-dockerfile):
 
@@ -772,9 +688,9 @@ The generated Dockerfile no longer installs `python3` and `openssl` in the final
 RUN apk add --no-cache python3 openssl
 ```
 
-#### 23. Update your custom Dockerfile
+#### 20. Update your custom Dockerfile
 
-The generated Dockerfile changed. Run <InlineWaspCommand command="wasp dockerfile" /> to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
+The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
 
 The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
 
@@ -782,10 +698,196 @@ The final stage (`server-production`) no longer contains the `/app/node_modules`
 COPY --from=server-builder /app/node_modules /app/node_modules
 ```
 
-#### 24. Follow the security advisories if you skipped 0.26.2
+#### 21. Follow the security advisories if you skipped 0.26.2
 
 Wasp 0.27 includes the fixes for two security vulnerabilities from 0.26.2, [GHSA-xpfx-m9jf-3jp6](https://github.com/wasp-lang/wasp/security/advisories/GHSA-xpfx-m9jf-3jp6) (critical) and [GHSA-jrgr-h4w3-5jx5](https://github.com/wasp-lang/wasp/security/advisories/GHSA-jrgr-h4w3-5jx5) (high). If you're updating from 0.26.0 or 0.26.1, check in each advisory whether your app was affected.
 
 If it was, updating isn't enough, because it doesn't end sessions or remove login identities that an attacker already created. Once the new version is live in production, follow the rest of the steps in the advisory, together with our guide to [responding to a security incident](./guides/security/responding-to-an-incident.md).
+
+That's it! Enjoy your updated Wasp app.
+
+# Migration from 0.27 to 0.28
+
+## What's new in 0.28?
+
+### Wasp as a project dependency
+
+Your project now depends on Wasp through the `@wasp/wasp` npm package, which brings the Wasp CLI and the Wasp Spec.
+
+The `@wasp/wasp` version in `package.json` sets the project's Wasp version, so the `wasp: { version }` field in `main.wasp.ts` is gone. `npm install` installs Wasp and the packages it uses with the rest of your dependencies. So the `wasp install` and `wasp deps` commands are gone too, and you use `npm install` and `npm ls` instead.
+
+The global `wasp` command keeps working. Inside a project, it hands each command over to the project's own Wasp.
+
+## How to migrate to 0.28?
+
+#### 1. Upgrade the global Wasp CLI
+
+The global Wasp CLI from 0.27 doesn't hand commands over to your project's Wasp, so it would keep running Wasp 0.27 on your migrated project. Upgrade it:
+
+```sh
+npm i -g @wasp/cli@0.28
+```
+
+If you don't want a global Wasp CLI anymore, uninstall it with `npm uninstall -g @wasp/cli` instead. Your project's `@wasp/wasp` dependency brings the Wasp CLI, and you run it through npm (see [Running Wasp commands](./advanced/cli.md#running-wasp-commands)).
+
+#### 2. Update your `package.json` {#depend-on-wasp}
+
+Make these changes:
+
+- Replace the `@wasp/spec` devDependency with the `@wasp/wasp` dependency.
+- Add the npm scripts that new projects come with, for example `npm run dev`. See [Running Wasp commands](./advanced/cli.md#running-wasp-commands) for more details.
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        "react-router": "^8.5.3"
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "@wasp/spec": "file:.wasp/spec",
+        "prisma": "6.19.3"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      // highlight-start
+      "scripts": {
+        "wasp": "wasp",
+        "dev": "wasp dev",
+        "build": "wasp build",
+        "preview": "wasp build start"
+      },
+      // highlight-end
+      "dependencies": {
+        // highlight-next-line
+        "@wasp/wasp": "0.28.0",
+        "react-router": "^8.5.3"
+      },
+      "devDependencies": {
+        "prisma": "6.19.3"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+You'll install the packages in [step 7](#reinstall-dependencies).
+
+#### 3. Move your overrides of Wasp's dependencies to npm `overrides`
+
+> Skip this step if your `package.json` has no `wasp.overriddenDeps` field.
+
+If `wasp.overriddenDeps` lists React, Vite, Express, or another package that comes with `@wasp/wasp`, override it with npm's `overrides` field instead. Wasp reports such `overriddenDeps` entries as errors.
+
+The two fields take different versions. `wasp.overriddenDeps` lists the version Wasp requires, while `overrides` lists the version you want. So don't copy the value over. Set the override to the version from your `dependencies`, since npm fails with `EOVERRIDE` when the two don't match exactly:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        "react": "18.2.0",
+        "react-dom": "18.2.0"
+      },
+      // highlight-start
+      "wasp": {
+        "overriddenDeps": {
+          "react": "19.2.1",
+          "react-dom": "19.2.1"
+        }
+      }
+      // highlight-end
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        "react": "18.2.0",
+        "react-dom": "18.2.0"
+      },
+      // highlight-start
+      "overrides": {
+        "react": "18.2.0",
+        "react-dom": "18.2.0"
+      }
+      // highlight-end
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+Read more in [Overriding Wasp's dependencies](./advanced/dependencies.md#overriding-wasps-dependencies-advanced).
+
+#### 4. Check your `.npmrc`
+
+> Skip this step if your project has no `.npmrc` file.
+
+If your `.npmrc` sets `legacy-peer-deps=true` or `omit=peer`, remove that setting. `@wasp/wasp` brings React, Prisma and the other packages your app needs as peer dependencies, and npm skips peer dependencies with either setting.
+
+If your `.npmrc` sets `min-release-age`, npm won't install packages published in the last 7 days, and that includes a new Wasp release. Exclude Wasp's packages, so you can upgrade on the day a release comes out:
+
+```ini title=".npmrc"
+min-release-age=7
+# highlight-next-line
+min-release-age-exclude[]=@wasp/*
+```
+
+#### 5. Update your `main.wasp.ts`
+
+Remove the `wasp` field, because `package.json` now sets the Wasp version:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="main.wasp.ts"
+    import { app, page, route } from "@wasp/spec";
+
+    export default app({
+      // highlight-next-line
+      wasp: { version: "^0.27.0" },
+      // ...
+    });
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="main.wasp.ts"
+    import { app, page, route } from "@wasp/spec";
+
+    export default app({
+      // ...
+    });
+    ```
+  </TabItem>
+</Tabs>
+
+#### 6. Update your `AGENTS.md`
+
+If your project has an `AGENTS.md` or `CLAUDE.md` from a Wasp starter, replace it with the [`AGENTS.md` of the latest Wasp release](https://raw.githubusercontent.com/wasp-lang/wasp/refs/heads/release/waspc/data/Cli/starters/skeleton/AGENTS.md), so coding agents don't follow outdated instructions. Keep any lines you added yourself.
+
+#### 7. Reinstall your dependencies {#reinstall-dependencies}
+
+:::caution Back up your SQLite development database
+If your app uses SQLite in development, its database is `.wasp/out/db/dev.db`, so deleting `.wasp` deletes your development data too. Copy the file somewhere outside `.wasp` first if you want to keep it.
+:::
+
+Delete the old build output and `node_modules`, and install the dependencies:
+
+```sh
+rm -rf .wasp node_modules
+npm install
+```
+
+#### 8. Check your scripts, CI workflows, and custom Dockerfile
+
+- Replace `wasp install` with `npm install`, or with `npm ci` in CI workflows and deployment scripts.
+- Replace `wasp deps` with `npm ls`.
+- You can stop installing the Wasp CLI globally in CI workflows. Run your project's own Wasp through its npm scripts instead, for example `npm run build`.
+- If you have a custom Dockerfile, run <InlineWaspCommand command="wasp dockerfile" /> to print the generated one with yours appended at the bottom, and check that your steps still apply.
 
 That's it! Enjoy your updated Wasp app.

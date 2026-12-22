@@ -8,7 +8,7 @@ import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithV
 
 # Sentry
 
-<LastCheckedWithVersionsNotice versions={{ Wasp: "0.27", "@sentry/node": "11", "@sentry/react": "11" }} />
+<LastCheckedWithVersionsNotice versions={{ Wasp: "0.28", "@sentry/node": "11", "@sentry/react": "11" }} />
 
 This guide shows you how to integrate [Sentry](https://sentry.io/) into your Wasp application for error tracking on both the server and client.
 

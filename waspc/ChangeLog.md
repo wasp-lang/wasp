@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## Unreleased (0.28)
 
 ### ⚠️ Breaking Changes
 
-Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-guide) for step-by-step documentation on how to upgrade.
+Remember to check out the [migration guide](https://wasp.sh/docs/0.28/migration-guide) for step-by-step documentation on how to upgrade.
 
 - Wasp projects now depend on the `@wasp/wasp` npm package, which brings `@wasp/spec` and the Wasp CLI. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Removed the `wasp install` command. Run `npm install` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
@@ -12,6 +12,23 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `app()` in `main.wasp.ts` no longer takes a `wasp: { version }` field. The `@wasp/wasp` version in `package.json` decides which Wasp a project runs. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `wasp.overriddenDeps` no longer works for packages that come with `@wasp/wasp`, like React, Vite or Express. Use npm's `overrides` instead. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - React, Vite, Express and the other packages that come with `@wasp/wasp` are now peer dependencies, so Wasp projects no longer work with npm's `legacy-peer-deps` or `omit=peer` settings. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+
+### 🎉 New Features
+
+- A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- New Wasp projects come with `dev`, `build`, `preview` and `wasp` npm scripts, which run the project's own Wasp. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+- New Wasp projects exclude the `@wasp/*` packages from `min-release-age` in their `.npmrc`, so you can upgrade Wasp on the day a release comes out. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+
+### 🔧 Small improvements
+
+- The Wasp CLI no longer checks for a Wasp that the old installer script installed (Wasp <= 0.20). ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
+
+## Unreleased
+
+### ⚠️ Breaking Changes
+
+Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-guide) for step-by-step documentation on how to upgrade.
+
 - Wasp now requires Node.js >=26.15.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329), [#5793](https://github.com/wasp-lang/wasp/pull/5793))
 - The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))
@@ -39,7 +56,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 
 ### 🎉 New Features
 
-- A globally installed `wasp` now runs the Wasp version of the project you call it in, so each project keeps the version it installed. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - The server and the client now share one `HttpError` class, exported from `wasp/errors`. Client code can check for it with `instanceof`, and read the response's headers from its `response`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s status code is now available as `status`. `statusCode` still works, but is deprecated. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `wasp dev`, `wasp db migrate-dev`, `wasp db reset`, `wasp db seed` and `wasp db studio` now start the managed PostgreSQL dev database when your app needs it and it isn't running yet, and stop it when they finish. You no longer have to run `wasp db start` in a separate terminal first. They accept the same `--db-port`, `--db-image` and `--db-volume-mount-path` options as `wasp db start`. ([#4914](https://github.com/wasp-lang/wasp/pull/4914), [#5309](https://github.com/wasp-lang/wasp/pull/5309))
@@ -51,8 +67,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Queries, Actions and `api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it. ([#5539](https://github.com/wasp-lang/wasp/pull/5539))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#5132](https://github.com/wasp-lang/wasp/pull/5132))
-- New Wasp projects come with `dev`, `build`, `preview` and `wasp` npm scripts, which run the project's own Wasp. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
-- New Wasp projects exclude the `@wasp/*` packages from `min-release-age` in their `.npmrc`, so you can upgrade Wasp on the day a release comes out. ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - Queries and Actions can be kept on the server with `expose: { client: false }`: they get no HTTP route and no `wasp/client/operations` export, so only server code can call them. See [Keeping an operation on the server](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server). ([#5541](https://github.com/wasp-lang/wasp/pull/5541))
 - Experimental: MCP server. Your users can connect agents like Claude, ChatGPT or Cursor to their account in your app. See [MCP server](https://wasp.sh/docs/advanced/mcp).
   - Set `app.mcp` and add `expose: { mcp: { ... } }` to the queries and actions you want as tools. Wasp runs the MCP server and the OAuth consent flow (`<McpConsentForm />` or `useMcpConsent` in `wasp/client/mcp`), and adds the `McpConnection` model to your Prisma schema. ([#5542](https://github.com/wasp-lang/wasp/pull/5542))
@@ -115,7 +129,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - New projects approve the install scripts of Prisma, esbuild, and fsevents in their `package.json`, so `npm install` no longer warns about them and they keep running once npm starts skipping unapproved scripts. Existing projects can add the same `allowScripts` block. ([#5255](https://github.com/wasp-lang/wasp/pull/5255))
 - `wasp new` now creates and applies the initial database migration, so you can go straight to `wasp dev`. ([#5298](https://github.com/wasp-lang/wasp/pull/5298))
 - The Auth UI reset password form now shows a password mismatch under the confirmation field. ([#5303](https://github.com/wasp-lang/wasp/pull/5303))
-- The Wasp CLI no longer checks for a Wasp that the old installer script installed (Wasp <= 0.20). ([#5238](https://github.com/wasp-lang/wasp/pull/5238))
 - `wasp dev` no longer rebundles and restarts the server after a change to a spec file (`*.wasp.ts`) that doesn't affect the server's code, like editing a comment or adding a client route. ([#5576](https://github.com/wasp-lang/wasp/pull/5576))
 - `wasp dev` now starts recompiling 0.2 seconds after you save a file instead of 1 second. ([#5577](https://github.com/wasp-lang/wasp/pull/5577))
 - `wasp dev` restarts the server faster after a code change, because it no longer type-checks your code twice. ([#5578](https://github.com/wasp-lang/wasp/pull/5578))

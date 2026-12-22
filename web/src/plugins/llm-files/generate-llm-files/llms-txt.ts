@@ -48,7 +48,7 @@ Use the same URL pattern as the versioned documentation maps: ${context.baseUrl}
 }
 
 function buildLlmFilesIndexSection(context: LlmFilesContext): string {
-  let llmFilesIndexSection = `## Documentation Maps by Version\n*IMPORTANT:* Check the version of the \`@wasp/wasp\` dependency in the project's \`package.json\` before choosing the correct link. Projects older than Wasp 0.27 don't have it, so check the \`wasp.version\` field in their Wasp file.\n`;
+  let llmFilesIndexSection = `## Documentation Maps by Version\n*IMPORTANT:* Check the version of the \`@wasp/wasp\` dependency in the project's \`package.json\` before choosing the correct link. Projects older than Wasp 0.28 don't have it, so check the \`wasp.version\` field in their Wasp file.\n`;
   for (const version of context.loadedVersions) {
     const versionLinkText =
       version.versionName === context.latestWaspVersion.versionName
