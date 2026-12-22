@@ -42,7 +42,7 @@ Enabling GitHub Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -58,12 +58,12 @@ export default app({
       // highlight-next-line
       // 2. Enable GitHub Auth
       // highlight-next-line
-      gitHub: {}
+      gitHub: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ### 2. Add the User Entity
@@ -80,7 +80,7 @@ model User {
 }
 ```
 
-### 3. Creating a GitHub OAuth App
+### 3. Creating a GitHub App
 
 To use GitHub as an authentication method, you'll first need to create a GitHub App and provide Wasp with your client key and secret. Here's how you do it:
 
@@ -120,15 +120,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -151,7 +149,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `gitHub: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -162,12 +160,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      gitHub: {}
+      gitHub: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -184,7 +182,7 @@ We are using GitHub's API and its `/user` and `/user/emails` endpoints to get th
 
 You'll find the emails in the `emails` property in the object that you receive in `userSignupFields`.
 
-This is because we combine the data from the `/user` and `/user/emails` endpoints **if the `user` or `user:email` scope is requested.**
+This is because we combine the data from the `/user` and `/user/emails` endpoints **if you request the `user` or `user:email` scope in the `configFn` function.**
 
 :::
 
@@ -214,7 +212,10 @@ And the data from the `/user/emails` endpoint looks something like this:
 ]
 ```
 
-The fields you receive will depend on the scopes you requested. By default we don't specify any scopes. If you want to get the emails, you need to specify the `user` or `user:email` scope in the `configFn` function.
+By default, you only receive the data from the `/user` endpoint. If you want to get the emails:
+
+1. In your GitHub App's settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. GitHub Apps use permissions instead of scopes, so GitHub won't return the emails without it.
+2. Specify the `user` or `user:email` scope in the `configFn` function, so Wasp fetches the emails.
 
 <small>
   For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
@@ -226,8 +227,11 @@ The fields you receive will depend on the scopes you requested. By default we do
 
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/github" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/github" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -241,13 +245,13 @@ export default app({
         // highlight-next-line
         configFn: getConfig,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -261,17 +265,17 @@ model User {
 ```
 
 ```ts title="src/auth/github.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   username: () => "hardcoded-username",
   displayName: (data: any) => data.profile.name,
-})
+});
 
 export function getConfig() {
   return {
     scopes: ["user"],
-  }
+  };
 }
 ```
 

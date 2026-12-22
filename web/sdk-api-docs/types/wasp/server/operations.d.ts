@@ -353,7 +353,7 @@ type AuthenticatedOperationContext<Entities> = {
   /**
    * The Prisma API for each Entity in the Operation's spec, keyed by the
    * Entity's name. For example, `context.entities.Task` exposes `prisma.task`
-   * from [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud).
+   * from [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud).
    */
   entities: Entities;
   /**
