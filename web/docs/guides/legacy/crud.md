@@ -42,7 +42,7 @@ Declare each CRUD operation you used as a regular [Query](../../features/data/op
   <TabItem value="after" label="After">
     ```ts title="main.wasp.ts"
     // highlight-start
-    import { action, app, query } from "wasp/spec";
+    import { action, app, query } from "@wasp/spec";
     import {
       createTask,
       deleteTask,
