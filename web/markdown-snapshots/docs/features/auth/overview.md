@@ -8,7 +8,7 @@ Auth is an essential piece of any serious application. That's why Wasp provides 
 Enabling auth for your app is optional and can be done by configuring the `auth` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -26,7 +26,7 @@ export default app({
     onAuthFailedRedirectTo: "/someRoute",
   },
   // ...
-})
+});
 ```
 
 Read more about the `auth` field options in the [API Reference](#api-reference) section.
@@ -64,6 +64,10 @@ Wasp supports the following auth methods:
 ### [Discord »](https://wasp.sh/docs/features/auth/social-auth/discord)
 
 [Users sign in with their Discord account](https://wasp.sh/docs/features/auth/social-auth/discord)
+
+### [Microsoft »](https://wasp.sh/docs/features/auth/social-auth/microsoft)
+
+[Users sign in with their Microsoft account](https://wasp.sh/docs/features/auth/social-auth/microsoft)
 
 Click on each auth method for more details.
 
@@ -114,15 +118,13 @@ When declaring a page, you can set the `authRequired` property.
 If you set it to `true`, only authenticated users can access the page. Unauthenticated users are redirected to a route defined by the `auth.onAuthFailedRedirectTo` field.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Main from "./src/pages/Main" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Main from "./src/pages/Main" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("MainRoute", "/", page(Main, { authRequired: true })),
-  ],
-})
+  spec: [route("MainRoute", "/", page(Main, { authRequired: true }))],
+});
 ```
 
 :::caution[Requires auth method]
@@ -136,11 +138,11 @@ If `authRequired` is set to `true`, the page's React component (passed as the fi
 We provide an action for logging out the user. Here's how you can use it:
 
 ```tsx title="src/components/LogoutButton.tsx"
-import { logout } from "wasp/client/auth"
+import { logout } from "wasp/client/auth";
 
 const LogoutButton = () => {
-  return <button onClick={logout}>Logout</button>
-}
+  return <button onClick={logout}>Logout</button>;
+};
 ```
 
 ## Accessing the logged-in user
@@ -164,7 +166,7 @@ const user = {
       passwordResetSentAt: null,
     },
   },
-}
+};
 ```
 
 You can read more about how the `User` is connected to the rest of the auth system and how you can access the user data in the [Accessing user data](https://wasp.sh/docs/features/auth/entities) section of the docs.
@@ -181,17 +183,21 @@ There are two ways to access the `user` object on the client:
 If the page's spec sets `authRequired` to `true`, the page's React component receives the `user` object as a prop. This is the simplest way to access the user inside an authenticated page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Account from "./src/pages/Account" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Account from "./src/pages/Account" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("AccountRoute", "/account", page(Account, {
-      authRequired: true
-    })),
+    route(
+      "AccountRoute",
+      "/account",
+      page(Account, {
+        authRequired: true,
+      }),
+    ),
   ],
-})
+});
 ```
 
 ```tsx title="src/pages/Account.tsx"
@@ -282,7 +288,7 @@ When using WebSockets, the `user` object is also available on the `socket.data` 
 
 ## Sessions
 
-Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the excellent [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
+Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
 
 When users log in, Wasp creates a session for them and stores it in the database. The session is then sent to the client and stored in `localStorage`. When users log out, Wasp deletes the session from the database and from `localStorage`.
 
@@ -293,20 +299,19 @@ When users log in, Wasp creates a session for them and stores it in the database
 If you are saving a user's password in the database, you should **never** save it as plain text. You can use Wasp's helper functions for serializing and deserializing provider data which will automatically hash the password for you:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { updatePassword } from "./src/auth" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { updatePassword } from "./src/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(updatePassword),
-  ],
-})
+  spec: [action(updatePassword)],
+});
 ```
 
 ```ts title="src/auth.ts"
 import {
   createProviderId,
+  ensureValidPassword,
   findAuthIdentity,
   updateAuthIdentityProviderData,
   getProviderDataWithPassword,
@@ -315,10 +320,17 @@ import { HttpError } from "wasp/errors";
 import type { UpdatePassword } from "wasp/server/operations";
 
 export const updatePassword: UpdatePassword<
-  { email: string; password: string },
+  { password: string },
   void
 > = async (args, context) => {
-  const providerId = createProviderId("email", args.email);
+  const email = context.user?.identities.email?.id;
+  if (!email) {
+    throw new HttpError(401);
+  }
+
+  ensureValidPassword(args);
+
+  const providerId = createProviderId("email", email);
   const authIdentity = await findAuthIdentity(providerId);
   if (!authIdentity) {
     throw new HttpError(400, "Unknown user");
@@ -368,8 +380,8 @@ Since Wasp's definition of valid email addresses is wider than the HTML5 grammar
 You can replace the default password rules with your own [Zod](https://zod.dev) schema. Set the `passwordValidationSchema` field on the `email` or `usernameAndPassword` auth method:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -385,7 +397,7 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 Then define the schema in the `src/auth/password.ts` file:
@@ -407,9 +419,9 @@ Wasp checks new passwords against your schema on signup and password reset, on t
 To check passwords in your own forms, import the schema from `wasp/client/auth`:
 
 ```ts title="src/auth/SignupPage.tsx"
-import { passwordValidationSchema } from "wasp/client/auth"
+import { passwordValidationSchema } from "wasp/client/auth";
 
-const result = passwordValidationSchema.safeParse(password)
+const result = passwordValidationSchema.safeParse(password);
 ```
 
 It's your schema, or Wasp's default rules when you didn't set one.
@@ -449,8 +461,8 @@ First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `mai
 For example, if you are using [Username & Password](https://wasp.sh/docs/features/auth/username-and-pass/overview), you would add the `auth.methods.usernameAndPassword.userSignupFields` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { userSignupFields } from "./src/auth/signup" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { userSignupFields } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -465,7 +477,7 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"

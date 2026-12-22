@@ -49,11 +49,12 @@ model UppercaseTextRequest {
 }
 
 model Auth {
-  id         String         @id @default(uuid())
-  userId     Int?           @unique
-  user       User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  identities AuthIdentity[]
-  sessions   Session[]
+  id             String          @id @default(uuid())
+  userId         Int?            @unique
+  user           User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  identities     AuthIdentity[]
+  sessions       Session[]
+  mcpConnections McpConnection[]
 }
 
 model AuthIdentity {
@@ -73,6 +74,42 @@ model Session {
   auth      Auth     @relation(references: [id], fields: [userId], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model McpConnection {
+  id                  String             @id @default(uuid())
+  authId              String
+  auth                Auth               @relation(fields: [authId], references: [id], onDelete: Cascade)
+  clientId            String
+  clientName          String
+  scopes              String             @default("[]")
+  requestedScopes     String             @default("[]")
+  requireConfirmation Boolean            @default(true)
+  refreshGeneration   Int                @default(0)
+  createdAt           DateTime           @default(now())
+  lastUsedAt          DateTime?
+  revokedAt           DateTime?
+  pendingActions      McpPendingAction[]
+
+  @@index([authId, clientId])
+}
+
+model McpPendingAction {
+  id           String        @id @default(uuid())
+  connectionId String
+  connection   McpConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  toolName     String
+  args         String
+  argsHash     String
+  summary      String
+  outcome      String?
+  expiresAt    DateTime
+  approvedAt   DateTime?
+  deniedAt     DateTime?
+  reportedAt   DateTime?
+  createdAt    DateTime      @default(now())
+
+  @@index([connectionId, toolName, argsHash])
 }
 
 enum TaskVisibility {
