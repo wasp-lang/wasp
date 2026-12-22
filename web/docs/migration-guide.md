@@ -60,7 +60,7 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ### Wasp DevTools
 
-Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. Read more in the [Vite DevTools docs](./advanced/client-customization/custom-vite-config.md#vite-devtools).
+Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. New projects have them enabled. To enable them in an existing project, add `waspDevTools()` to your Vite config, as shown in the [Vite DevTools docs](./advanced/client-customization/custom-vite-config.md#vite-devtools).
 
 ## How to migrate?
 
@@ -777,36 +777,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enable Wasp DevTools
-
-This step is optional. New Wasp projects come with [Wasp DevTools](./advanced/client-customization/custom-vite-config.md#vite-devtools) enabled. To enable them in your project, add `waspDevTools()` to your Vite config:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="vite.config.ts"
-    import { defineConfig } from "vite";
-    import { wasp } from "wasp/client/vite";
-
-    export default defineConfig({
-      plugins: [wasp()],
-    });
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="vite.config.ts"
-    import { defineConfig } from "vite";
-    // highlight-next-line
-    import { wasp, waspDevTools } from "wasp/client/vite";
-
-    export default defineConfig({
-      // highlight-next-line
-      devtools: waspDevTools(),
-      plugins: [wasp()],
-    });
-    ```
-  </TabItem>
-</Tabs>
-
-### 19. Enjoy your updated Wasp app
+### 18. Enjoy your updated Wasp app
 
 That's it!

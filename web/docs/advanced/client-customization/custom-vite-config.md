@@ -93,7 +93,7 @@ export default defineConfig({
 
 ## Vite DevTools, Wasp Studio, and Prisma Studio {#vite-devtools}
 
-[Vite DevTools](https://devtools.vite.dev/) add a panel to your app during `wasp dev`. New Wasp projects enable them in the Vite config with `waspDevTools()`. If yours doesn't, add it:
+[Vite DevTools](https://devtools.vite.dev/) add a panel to your app during `wasp dev`. New Wasp projects enable them in the Vite config with `waspDevTools()`. To add it to your app, edit your `vite.config.ts`:
 
 ```ts title="vite.config.ts" auto-js
 import { wasp, waspDevTools } from 'wasp/client/vite'
