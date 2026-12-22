@@ -73,6 +73,10 @@
             ],
             "devDependencies": [
                 {
+                    "name": "@modelcontextprotocol/client",
+                    "version": "^2.4.0"
+                },
+                {
                     "name": "@playwright/test",
                     "version": "1.64.1"
                 },
@@ -243,8 +247,16 @@
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
             },
             {
+                "name": "@wasp/lib-client",
+                "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
+            },
+            {
                 "name": "@wasp/lib-sdk-core",
                 "version": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-server",
+                "version": "file:../../libs/server/wasp-lib-server-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-test-utils",
@@ -253,6 +265,10 @@
             {
                 "name": "@wasp/lib-vite-ssr",
                 "version": "file:../../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-mcp",
+                "version": "file:../../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],
         "devDependencies": [
@@ -295,22 +311,6 @@
                 "version": "^4.0.0"
             },
             {
-                "name": "@wasp/lib-auth",
-                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-sdk-core",
-                "version": "file:../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-test-utils",
-                "version": "file:../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-            },
-            {
                 "name": "cookie-parser",
                 "version": "~1.4.7"
             },
@@ -341,6 +341,14 @@
             {
                 "name": "superjson",
                 "version": "^2.2.3"
+            },
+            {
+                "name": "@wasp/lib-auth",
+                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-mcp",
+                "version": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz"
             }
         ],
         "devDependencies": [

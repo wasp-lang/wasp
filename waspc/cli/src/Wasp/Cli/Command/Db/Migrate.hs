@@ -43,7 +43,7 @@ migrateDev (migrateArgs, devDbOptions) = makeDbCommand devDbOptions [PrismaCliRe
 migrateDatabase :: [EnvVar] -> MigrateArgs -> Path' Abs (Dir GeneratedAppDir) -> Path' Abs (Dir DbMigrationsDir) -> Command ()
 migrateDatabase envVars migrateArgs generatedAppDir dbMigrationsDir = do
   console <- getConsole
-  runTaskC "Starting database migration..." "Database successfully migrated." "Failed to migrate the database" . handOverTerminalC $
+  runTaskC "Migrating the database" . handOverTerminalC $
     liftIO (DbOps.migrateDevAndCopyToSource console.writeRawOutput envVars dbMigrationsDir generatedAppDir migrateArgs)
       >>= either (throwError . singleProblemError "Migrate dev failed") return
 

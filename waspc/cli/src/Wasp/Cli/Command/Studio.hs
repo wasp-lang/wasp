@@ -10,7 +10,7 @@ import Data.Aeson (object, (.=))
 import Data.Aeson.Encode.Pretty (encodePretty)
 import Data.ByteString.Lazy qualified as BSL
 import Data.List (intercalate)
-import Data.Maybe (fromMaybe, isJust)
+import Data.Maybe (fromMaybe)
 import Network.Socket (PortNumber)
 import Options.Applicative qualified as Opt
 import StrongPath (relfile, (</>))
@@ -198,35 +198,7 @@ studio = withArguments studioArgsParser $ \args -> do
               .= object
                 [ "name" .= AS.Entity.getName (AS.resolveRef spec auth.userEntity)
                 ],
-            "methods"
-              .= let methods = auth.methods
-                  in -- TODO: Make this type safe, so it gives compile time error/warning if
-                     --   new field is added to AuthMethods and we haven't covered it here.
-                     --   Best to use TH here to generate this object from AuthMethods?
-                     concat
-                       [ [ "usernameAndPassword"
-                         | isJust methods.usernameAndPassword
-                         ],
-                         [ "slack"
-                         | isJust methods.slack
-                         ],
-                         [ "discord"
-                         | isJust methods.discord
-                         ],
-                         [ "google"
-                         | isJust methods.google
-                         ],
-                         [ "keycloak"
-                         | isJust methods.keycloak
-                         ],
-                         [ "gitHub"
-                         | isJust methods.gitHub
-                         ],
-                         [ "email"
-                         | isJust methods.email
-                         ]
-                       ] ::
-                       [String]
+            "methods" .= AS.App.Auth.enabledAuthMethodNames auth.methods
           ]
 
 -- | The port Wasp Studio runs on when it isn't given one.

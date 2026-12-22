@@ -21,7 +21,7 @@ We have step-by-step guides for deploying your Wasp app on your server with diff
 
 <CardLink to="../../guides/deployment/self-hosted/vps" kind="guide" title="Deploying Wasp with Docker on your server" description="Uses Ubuntu, Git, Caddy, Docker" />
 
-If your desired provider isn't on the list, no worries, you can still deploy your app  - it just means we don't yet have a step-by-step guide for you to follow.
+If your desired provider isn't on the list, no worries, you can still deploy your app - it just means we don't yet have a step-by-step guide for you to follow.
 Feel free to [open a PR](https://github.com/wasp-lang/wasp/new/release/web/docs/guides/deployment/self-hosted) if you'd like to write one yourself :)
 
 ## Manual deployment
@@ -58,23 +58,22 @@ To self-host your Wasp app, you'll follow these general steps:
 4. Build and run the **server app**.
    - Wasp gives you a `Dockerfile` in the `.wasp/out` directory that you can use to build and run the server app.
    - We are using Docker to run the server app, but you can run it without Docker if you prefer - just make sure to replicate the setup in the `Dockerfile`.
-   - When you run the server app with Docker, you need to setup the server env variables. You can do this with a `.env` file or by passing the env variables directly to the `docker run` command.
+   - When you run the server app with Docker, you need to set up the server env variables. You can do this with a `.env` file or by passing the env variables directly to the `docker run` command.
 5. Start the **database** on the server or use a managed database service.
    - We usually run the database in Docker on the same server, but you can run the database directly on the server.
    - You can also use a managed database service which you can connect to from your server. This is a great option if you don't want to manage the database yourself, but it can be more expensive.
 6. Build the **client app** into static files.
-   - Wasp outputs the client app in the `.wasp/out/web-app` directory.
    <!-- TODO: we should change this link to the new place where we talk about how the client is built -->
-   - You should [build the client app](./cloud-providers.md#3-deploying-the-web-client) into static files.
+   - You should [build the client app](./cloud-providers.md#3-deploying-the-web-client) into static files. The build output will be in the `.wasp/out/web-app/build` directory.
 7. Install and set up a **reverse proxy** to serve your client and server apps.
    - There are many great choices for reverse proxies, like [Nginx](https://www.nginx.com/), [Caddy](https://caddyserver.com/), and [Traefik](https://traefik.io/).
    - Make sure to set up the reverse proxy to serve the client app's static files and to proxy requests to the server app.
 8. Point your **domain(s)** to your server's IP address.
-   - We recommend setting `myapp.com` for the client and `api.myapp.com` for the server.
-   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `api.myapp.com`. Make sure your [env variables](../env-vars.md) are using these client and server URLs.
+   - We recommend setting `myapp.com` for the client and `server.myapp.com` for the server.
+   - The reverse proxy should serve the client app on `myapp.com` and proxy requests to the server app on `server.myapp.com`. Make sure your [env variables](../env-vars.md) are using these client and server URLs.
 
 ## Database setup
 
-By default, our self-hosted deployment methods run the **database on your server**. When you run the database on your server, you need to take care of backups, updates, and scaling. We suggest setting up [PostgreSQL periodic backups](https://tembo.io/docs/getting-started/postgres_guides/how-to-backup-and-restore-a-postgres-database) and/or taking snapshots of your server's disk. In case something bad happens to your server, you can restore your database from the backups.
+By default, our self-hosted deployment methods run the **database on your server**. When you run the database on your server, you need to take care of backups, updates, and scaling. We suggest setting up [PostgreSQL periodic backups](https://www.postgresql.org/docs/current/backup.html) and/or taking snapshots of your server's disk. In case something bad happens to your server, you can restore your database from the backups.
 
 If you prefer not to manage the database yourself, you can use a **managed database service**. The service provider takes care of backups, updates, and scaling for you but it can be more expensive than running the database on your server. Some popular managed database services are [AWS RDS](https://aws.amazon.com/rds/), [DigitalOcean Managed Databases](https://www.digitalocean.com/products/managed-databases/), and [Supabase](https://supabase.io/). If the service gives you a pooled and a direct connection string, read [Connection poolers](../database.md#connection-poolers) to choose which one to use.

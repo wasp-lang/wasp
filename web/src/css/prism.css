@@ -6,7 +6,7 @@
  *
  * Token colors and code-block background are set by the prism-react-renderer
  * theme prop (applied as inline styles, which override CSS):
- *   - LP: waspCodeTheme in src/components/CodeHighlight.jsx
+ *   - LP: waspCodeTheme in src/components/CodeHighlight.tsx
  *   - Docs: lightCodeTheme / darkCodeTheme in docusaurus.config.ts
  */
 

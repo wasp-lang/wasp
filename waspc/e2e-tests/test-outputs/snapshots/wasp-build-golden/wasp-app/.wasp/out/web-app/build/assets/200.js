@@ -6,6 +6,7 @@ import { RouterProvider } from "react-router/dom";
 import { jsx, jsxs } from "react/jsx-runtime";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import mitt from "mitt";
+import { HttpError, ensureEnvSchema, interpolatePath, stripTrailingSlash } from "@wasp/lib-sdk-core";
 import ky, { isHTTPError } from "ky";
 import * as z from "zod";
 import "superjson";
@@ -70,115 +71,6 @@ function useShouldRenderAppContent(isFallbackPage) {
 function emptySubscribe() {
 	const emptyUnsubscribe = () => {};
 	return emptyUnsubscribe;
-}
-// node_modules/@wasp/lib-sdk-core/dist/HttpError.mjs
-/**
-* An error for an HTTP error response, which has a status code in the range
-* `[400, 600)`.
-*
-* Its `status`, `message`, and `data` are part of the response, so only put
-* information in them that is safe to show to the user.
-*
-* @typeParam Data The type of the error's `data`. It defaults to
-* {@link HttpErrorData}, an object with any fields.
-*
-* @example
-* ```ts
-* import { HttpError } from "wasp/errors";
-*
-* export const getTask = async ({ id }, context) => {
-*   if (!context.user) {
-*     throw new HttpError(401, "You must be logged in.");
-*   }
-*   // ...
-* };
-* ```
-*
-* @example
-* Sending extra information and response headers:
-*
-* ```ts
-* import { HttpError } from "wasp/errors";
-*
-* throw new HttpError(429, "Too many requests", {
-*   data: { limitPerMinute: 60 },
-*   headers: { "Retry-After": "60" },
-* });
-* ```
-*
-* @example
-* Reading it on the client:
-*
-* ```ts
-* import { createTask } from "wasp/client/operations";
-* import { HttpError } from "wasp/errors";
-*
-* try {
-*   await createTask({ description: "Buy milk" });
-* } catch (error: unknown) {
-*   if (error instanceof HttpError && error.status === 429) {
-*     const retryAfter = error.response.headers.get("Retry-After");
-*   }
-* }
-* ```
-*
-* @see [Error handling](https://wasp.sh/docs/features/data/operations/queries#error-handling)
-*/
-var HttpError = class extends Error {
-	/**
-	* The HTTP response the error stands for. Read the status code and the
-	* headers from it.
-	*
-	* Don't read its body, since it may already be consumed. Use `message` and
-	* `data` instead.
-	*/
-	response;
-	/**
-	* Extra information about the error, e.g. which form field is invalid.
-	* It is `undefined` if the error was created without it.
-	*/
-	data;
-	/**
-	* The HTTP status code of the response, an integer in the range
-	* `[400, 600)`.
-	*/
-	get status() {
-		return this.response.status;
-	}
-	/**
-	* @deprecated Use {@link HttpError.status | status} instead.
-	*/
-	get statusCode() {
-		return this.status;
-	}
-	constructor(statusOrResponse, message, options = {}) {
-		super(message, options);
-		if (Error.captureStackTrace) Error.captureStackTrace(this, new.target);
-		this.name = "HttpError";
-		const status = typeof statusOrResponse === "number" ? statusOrResponse : statusOrResponse.status;
-		if (!isHttpErrorStatusCode(status)) throw new Error("The status of an HttpError has to be an integer in the range [400, 600).");
-		this.data = options.data;
-		this.response = typeof statusOrResponse === "number" ? Response.json(toHttpErrorBody(this), {
-			status,
-			headers: options.headers
-		}) : statusOrResponse;
-	}
-};
-/**
-* Checks that a value is a status code an {@link HttpError} accepts, which is
-* an integer in the range `[400, 600)`.
-*/
-function isHttpErrorStatusCode(value) {
-	return typeof value === "number" && Number.isInteger(value) && value >= 400 && value < 600;
-}
-/**
-* Builds the JSON body of the response of an {@link HttpError}.
-*/
-function toHttpErrorBody(error) {
-	return {
-		message: error.message,
-		data: error.data
-	};
 }
 var handledErrors = /* @__PURE__ */ new WeakSet();
 /**
@@ -248,7 +140,7 @@ async function callClientOnErrorFn(error, context) {
 		console.error("The `client.onError` function failed:", onErrorFnError);
 	}
 }
-// node_modules/@wasp/lib-sdk-core/dist/browser/app/FullPageWrapper.mjs
+// node_modules/@wasp/lib-client/dist/app/FullPageWrapper.mjs
 var wrapperStyles = {
 	display: "flex",
 	minHeight: "80vh",
@@ -262,7 +154,7 @@ function FullPageWrapper({ children, className }) {
 		children
 	});
 }
-// node_modules/@wasp/lib-sdk-core/dist/browser/app/DefaultRootErrorBoundary.mjs
+// node_modules/@wasp/lib-client/dist/app/DefaultRootErrorBoundary.mjs
 function DefaultRootErrorBoundary() {
 	const error = useRouteError();
 	useEffect(() => {
@@ -270,9 +162,9 @@ function DefaultRootErrorBoundary() {
 	}, [error]);
 	return /* @__PURE__ */ jsx(FullPageWrapper, { children: /* @__PURE__ */ jsxs("div", { children: ["There was an error rendering this page. Check the browser console for more information.", false] }) });
 }
-// node_modules/@wasp/lib-sdk-core/dist/browser/auth/events.mjs
+// node_modules/@wasp/lib-client/dist/auth/events.mjs
 var apiEventsEmitter = mitt();
-// node_modules/@wasp/lib-sdk-core/dist/browser/storage.mjs
+// node_modules/@wasp/lib-client/dist/storage.mjs
 var storage = (typeof window === "undefined" || !window.localStorage ? createMemoryDataStore : createLocalStorageDataStore)("wasp");
 function createMemoryDataStore(prefix) {
 	const store = /* @__PURE__ */ new Map();
@@ -323,7 +215,7 @@ function createLocalStorageDataStore(prefix) {
 		}
 	};
 }
-// node_modules/@wasp/lib-sdk-core/dist/browser/operations/queryClient.mjs
+// node_modules/@wasp/lib-client/dist/operations/queryClient.mjs
 var MAX_QUERY_RETRIES = 3;
 var RETRYABLE_CLIENT_ERROR_STATUS_CODES = /* @__PURE__ */ new Set([408, 429]);
 var resolveQueryClientInitialized;
@@ -350,7 +242,7 @@ function shouldRetryQuery(failureCount, error) {
 	if (failureCount >= MAX_QUERY_RETRIES) return false;
 	return !(error instanceof HttpError && error.status >= 400 && error.status < 500 && !RETRYABLE_CLIENT_ERROR_STATUS_CODES.has(error.status));
 }
-// node_modules/@wasp/lib-sdk-core/dist/browser/auth/session.mjs
+// node_modules/@wasp/lib-client/dist/auth/session.mjs
 var WASP_APP_AUTH_SESSION_ID_NAME = "sessionId";
 function getSessionId() {
 	return storage.get(WASP_APP_AUTH_SESSION_ID_NAME) ?? null;
@@ -363,110 +255,25 @@ if (typeof window !== "undefined") window.addEventListener("storage", (event) =>
 	if (event.key === storage.getPrefixedKey(WASP_APP_AUTH_SESSION_ID_NAME)) if (!!event.newValue) apiEventsEmitter.emit("sessionId.set");
 	else apiEventsEmitter.emit("sessionId.clear");
 });
-// node_modules/@wasp/lib-sdk-core/dist/utils/ansiColors.mjs
-/**
-* Wraps each line of text with ANSI color codes.
-* Only works in Node.js (server-side), not in the browser.
-*
-* Each line is individually wrapped because Wasp reads child process
-* output line-by-line and re-prints it with a prefix (e.g. `[ Server ]`).
-* A single color code spanning multiple lines would only color the first line.
-*
-* @example
-* ```typescript
-* console.log(colorize('red', 'This is red text'));
-* ```
-*/
-function colorize(color, text) {
-	if (!supportsAnsiFormatting()) return text;
-	const ansiColorCode = ansiColorCodes[color];
-	return text.split("\n").map((line) => `${ansiColorCode}${line}${ansiResetCode}`).join("\n");
-}
-function supportsAnsiFormatting() {
-	const isBrowser = !!globalThis.window;
-	const isNode = !!globalThis.process;
-	if (isBrowser && "chrome" in window) return true;
-	if (isNode) {
-		if ("NO_COLOR" in {}) return false;
-		return true;
-	}
-	return false;
-}
-var ansiColorCodes = {
-	red: "\x1B[31m",
-	yellow: "\x1B[33m"
-};
-var ansiResetCode = "\x1B[0m";
-// node_modules/@wasp/lib-sdk-core/dist/env/validation.mjs
-function ensureEnvSchema(data, schema) {
-	const result = getValidatedEnvOrError(data, schema);
-	if (result.success) return result.data;
-	else {
-		console.error(colorize("red", formatZodEnvError(result.error)));
-		throw new Error("Error parsing environment variables");
-	}
-}
-function getValidatedEnvOrError(env, schema) {
-	return schema.safeParse(env);
-}
-function formatZodEnvError(error) {
-	const flattenedIssues = z.flattenError(error);
-	return [
-		"══ Env vars validation failed ══",
-		"",
-		...flattenedIssues.formErrors,
-		"",
-		...Object.entries(flattenedIssues.fieldErrors).map(([prop, error]) => `${prop} - ${error}`),
-		"",
-		"════════════════════════════════"
-	].join("\n");
-}
-// node_modules/@wasp/lib-sdk-core/dist/router/interpolatePath.mjs
-function interpolatePath(path, params, search, hash) {
-	const interpolatedPath = params ? interpolatePathParams(path, params) : path;
-	const interpolatedSearch = search ? `?${new URLSearchParams(search).toString()}` : "";
-	const interpolatedHash = hash ? `#${hash}` : "";
-	return interpolatedPath + interpolatedSearch + interpolatedHash;
-}
-function interpolatePathParams(path, params) {
-	function mapPathPart(part) {
-		if (part === "*") return encodeSplatParam(params["*"]);
-		if (part.startsWith(":")) return encodePathParam(params[extractParamNameFromPathPart(part)]);
-		return part;
-	}
-	const interpolatedPath = path.split("/").map(mapPathPart).filter((part) => part !== "").join("/");
-	return path.startsWith("/") ? `/${interpolatedPath}` : interpolatedPath;
-}
-function encodePathParam(value) {
-	return encodeURIComponent(value ?? "");
-}
-function encodeSplatParam(value) {
-	return String(value ?? "").split("/").map(encodeURIComponent).join("/");
-}
-function extractParamNameFromPathPart(paramString) {
-	if (paramString.endsWith("?")) return paramString.slice(1, -1);
-	return paramString.slice(1);
-}
-// node_modules/@wasp/lib-sdk-core/dist/utils/url.mjs
-function stripTrailingSlash(url) {
-	return url?.replace(/\/$/, "");
-}
 // .wasp/out/sdk/wasp/dist/client/env/schema.js
 var userClientEnvSchema = z.object({});
 var serverUrlSchema = z.string({ error: "REACT_APP_API_URL is required" }).pipe(z.url({ error: "REACT_APP_API_URL must be a valid URL" }));
 z.object({ "REACT_APP_API_URL": serverUrlSchema });
 var waspClientEnvSchema = z.object({ "REACT_APP_API_URL": serverUrlSchema });
-var config = { apiUrl: stripTrailingSlash(ensureEnvSchema({
+var clientEnvSchema = z.object({
+	...userClientEnvSchema.shape,
+	...waspClientEnvSchema.shape
+});
+// .wasp/out/sdk/wasp/dist/client/env.js
+var env = ensureEnvSchema({
 	"BASE_URL": "/",
 	"DEV": false,
 	"MODE": "production",
 	"PROD": true,
 	"REACT_APP_API_URL": "http://localhost:3001",
 	"SSR": false
-}, z.object({
-	...userClientEnvSchema.shape,
-	...waspClientEnvSchema.shape
-}))["REACT_APP_API_URL"]) };
+}, clientEnvSchema);
+var config = { apiUrl: stripTrailingSlash(env["REACT_APP_API_URL"]) };
 ky.extend({
 	prefix: config.apiUrl,
 	timeout: false,

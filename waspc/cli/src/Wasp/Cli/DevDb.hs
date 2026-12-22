@@ -35,7 +35,7 @@ import Wasp.Project.Env (dotEnvServer)
 import Wasp.Util (checkExitSuccess, indent)
 import Wasp.Util.Docker qualified as Docker
 import Wasp.Util.IO.Process (WriteOutput)
-import Wasp.Util.TextStyle (styleLiteral)
+import Wasp.Util.TextStyle (styleCode, styleLiteral)
 
 startPostgresDevDb :: Path' Abs (Dir WaspProjectDir) -> String -> DevDbOptions -> Command ()
 startPostgresDevDb waspProjectDir appName devDbOptions =
@@ -104,7 +104,7 @@ withNewPostgresDevDbContainer waspProjectDir appName devDbOptions action = do
         let waitForDbExit = do
               exitCode <- liftIO $ wait dbJob
               throwIfDbFailed exitCode
-        runTaskC "Starting a PostgreSQL dev database (based on your Wasp config)..." "PostgreSQL dev database is ready." "Failed to start the PostgreSQL dev database" $ do
+        runTaskC "Getting the PostgreSQL dev database ready (based on your Wasp config)" $ do
           cliSendMessageC $ Msg.Info $ indent 2 $ showFacts $ connectionFacts devDbSpec ++ dockerRunFacts
           liftIO $ putMVar startMessageShown ()
           liftIO (race (wait dbJob) (Dev.Postgres.waitUntilDevDbAcceptsConnections devDbSpec)) >>= \case
@@ -146,7 +146,7 @@ throwIfDockerIsNotAvailable :: Command ()
 throwIfDockerIsNotAvailable = do
   throwIfExeIsNotAvailable
     "docker"
-    "To run PostgreSQL dev database, Wasp needs `docker` installed and in PATH."
+    ("To run PostgreSQL dev database, Wasp needs " ++ styleCode "docker" ++ " installed and in PATH.")
   throwIfDockerDaemonIsNotReachable
   where
     throwIfDockerDaemonIsNotReachable :: Command ()

@@ -6,20 +6,20 @@
 
 Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-guide) for step-by-step documentation on how to upgrade.
 
-- Wasp now requires Node.js >=26.13.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329))
+- Wasp now requires Node.js >=26.15.1 (previously >=24.22.1) and `@types/node` `^26.0.0`. ([#5329](https://github.com/wasp-lang/wasp/pull/5329), [#5793](https://github.com/wasp-lang/wasp/pull/5793))
 - The Wasp Spec package is now `@wasp/spec`. ([#5159](https://github.com/wasp-lang/wasp/pull/5159))
 - The Wasp CLI is now published as `@wasp/cli`. ([#5157](https://github.com/wasp-lang/wasp/pull/5157))
 - Wasp now uses Prisma 6. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
 - Running `npx prisma db seed` manually was unsupported and no longer works. Use `wasp db seed` instead. ([#5091](https://github.com/wasp-lang/wasp/pull/5091))
 - The Wasp server's Docker image now contains only the files the server needs at runtime, which makes it about half the size. Packages that need more files can be listed in `app.server.traceDeps`. ([#5115](https://github.com/wasp-lang/wasp/pull/5115))
 - The Wasp server's Docker image no longer includes `python3` and `openssl`. Apps whose server code needs them must install them in a custom Dockerfile. ([#5091](https://github.com/wasp-lang/wasp/pull/5091), [#5115](https://github.com/wasp-lang/wasp/pull/5115))
-- Piping answers into Wasp's prompts (e.g. `echo my-app | wasp new`) no longer works. When stdin isn't an interactive terminal, `wasp new`, `wasp db seed` and `wasp uninstall` now fail with their `--help` text instead of prompting. Pass the answers as arguments instead. The same happens when Wasp's output isn't shown in a terminal (e.g. it goes to a file), and on CI. `wasp deploy` is not affected. ([#5005](https://github.com/wasp-lang/wasp/pull/5005))
+- Piping answers into Wasp's prompts (e.g. `echo my-app | wasp new`) no longer works. When stdin isn't an interactive terminal, `wasp new`, `wasp db seed` and `wasp uninstall` now fail with their `--help` text instead of prompting. Pass the answers as arguments instead. The same happens when Wasp's output isn't shown in a terminal (e.g. it goes to a file), and on CI. `wasp deploy` is not affected. ([#5005](https://github.com/wasp-lang/wasp/pull/5005), [#5563](https://github.com/wasp-lang/wasp/pull/5563))
 - Removed the `wasp test` command and moved the Vitest setup into your project. You now install Vitest and the testing libraries yourself and configure them in your `vite.config.ts` with the new `waspTestConfig` helper, where Wasp used to set them up behind the scenes. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay and work the same. ([#5060](https://github.com/wasp-lang/wasp/pull/5060))
 - The server now runs with the project root as its working directory, both in development and in production, so relative paths in server code resolve from the project root instead of `.wasp/out/server`. ([#5145](https://github.com/wasp-lang/wasp/pull/5145))
 - `HttpError` moved from `wasp/server` to `wasp/errors`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - `HttpError`'s third argument is now an options object, so its data is passed as `new HttpError(403, "Not allowed", { data })`. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
 - On the client, failed requests now throw an `HttpError`, whose `data` is the `data` the error was thrown with on the server. Before, they threw an undocumented error whose `data` held the whole response body. ([#5379](https://github.com/wasp-lang/wasp/pull/5379))
-- Express error handlers added in `server.setupFn` (e.g. `Sentry.setupExpressErrorHandler(app)`) no longer receive errors from the routes Wasp generates, since the Wasp server now handles those itself. Use `server.onError` instead. ([#5019](https://github.com/wasp-lang/wasp/pull/5019), [#5361](https://github.com/wasp-lang/wasp/pull/5361))
+- Wasp's error handler now replaces Express's default one and runs after `server.setupFn`. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - `Link`, `NavLink`, and `routes.<name>.build()` now encode path params, so characters like `/`, `?`, and `#` stay inside the param. Make sure to pass the raw values now, otherwise params might get encoded twice. ([#5451](https://github.com/wasp-lang/wasp/pull/5451))
 - Removed `wasp start db`. Use `wasp db start` instead, or let `wasp dev` start the dev database for you. ([#5399](https://github.com/wasp-lang/wasp/pull/5399))
 - Wasp now requires Vite `^8.4.0` (previously `^8.1.0`). ([#5583](https://github.com/wasp-lang/wasp/pull/5583))
@@ -28,6 +28,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp now requires React Router `^8.5.3` (previously `^8.0.1`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
+- In the `wasp build` output, the generated Docker image has been upgraded from Alpine 3.23 to Alpine 3.24. ([#5793](https://github.com/wasp-lang/wasp/pull/5793))
+- The type of `context.user` in Operations and `api`s is now `AuthUser | null` instead of `AuthUser | undefined`, which matches its actual value for logged-out users. The type of `socket.data.user` in WebSockets now also includes `null`. ([#5813](https://github.com/wasp-lang/wasp/pull/5813))
 
 ### 🎉 New Features
 
@@ -42,6 +44,14 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Queries, Actions and `api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it. ([#5539](https://github.com/wasp-lang/wasp/pull/5539))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#5132](https://github.com/wasp-lang/wasp/pull/5132))
+- Queries and Actions can be kept on the server with `expose: { client: false }`: they get no HTTP route and no `wasp/client/operations` export, so only server code can call them. See [Keeping an operation on the server](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server). ([#5541](https://github.com/wasp-lang/wasp/pull/5541))
+- Experimental: MCP server. Your users can connect agents like Claude, ChatGPT or Cursor to their account in your app. See [MCP server](https://wasp.sh/docs/advanced/mcp).
+  - Set `app.mcp` and add `expose: { mcp: { ... } }` to the queries and actions you want as tools. Wasp runs the MCP server and the OAuth consent flow (`<McpConsentForm />` or `useMcpConsent` in `wasp/client/mcp`), and adds the `McpConnection` model to your Prisma schema. ([#5542](https://github.com/wasp-lang/wasp/pull/5542))
+  - Declare `app.mcp.scopes` to let users choose what each agent may do. Agents ask for more when they need it (step-up). ([#5543](https://github.com/wasp-lang/wasp/pull/5543))
+  - `<McpConnections />` or `useMcpConnections` in `wasp/client/mcp` lists the user's connected agents, where they can change or revoke what each one may do. ([#5544](https://github.com/wasp-lang/wasp/pull/5544))
+  - Mark tools `destructive: true` to make each call wait for the user's approval in your app (`<McpConfirmAction />` or `useMcpConfirmAction`). Wasp adds the `McpPendingAction` model to your Prisma schema. ([#5545](https://github.com/wasp-lang/wasp/pull/5545))
+  - Agents that support URL-mode elicitation open the approval page for the user and get the result as soon as they decide. ([#5680](https://github.com/wasp-lang/wasp/pull/5680))
+  - Each connection is rate limited, configurable with `app.mcp.rateLimit`. ([#5546](https://github.com/wasp-lang/wasp/pull/5546))
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
@@ -58,6 +68,8 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Wasp commands running at the same time in the same project (e.g. `wasp show spec` next to `wasp dev`) no longer fail or mix up each other's `main.wasp.ts` results. ([#5054](https://github.com/wasp-lang/wasp/pull/5054))
 - `wasp uninstall` no longer claims it removed Wasp data when there was nothing to remove. ([#5045](https://github.com/wasp-lang/wasp/pull/5045))
 - The Wasp server now exits with an error code when it fails to start. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- When pg-boss fails to start or a Job can't be set up (e.g. an invalid `cron`), the Wasp server now reports the real error and exits, instead of crashing with an unhandled `#<PgBoss>` rejection. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
+- The Wasp server now fails to start when `PG_BOSS_NEW_OPTIONS` isn't valid JSON, instead of ignoring it and starting pg-boss with the defaults. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - `routes.<name>.build()` no longer crashes at runtime when called without arguments on a route with an optional static segment (e.g. `/about/details?`). TypeScript now reports the missing `path` option instead. ([#5153](https://github.com/wasp-lang/wasp/pull/5153))
 - Wasp commands no longer crash with `hGetLine: end of file` when they need to ask a question but stdin isn't an interactive terminal (e.g. in CI, scripts, or AI agents). They now fail with the command's `--help` text telling you how to pass the arguments non-interactively. Pressing Ctrl+D at a prompt now prints `Aborted.` and exits. ([#5005](https://github.com/wasp-lang/wasp/pull/5005))
 - `wasp dev` now manages the development server process directly instead of through `nodemon`, reducing the likelihood of crashes and orphaned processes. ([#4976](https://github.com/wasp-lang/wasp/pull/4976))
@@ -69,19 +81,28 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp db seed` now type-checks your code like `wasp dev` does. Before, it could run a seed even though a change in your app spec had broken your code's types. ([#5599](https://github.com/wasp-lang/wasp/pull/5599))
 - `wasp dev` now picks up changes to routes, pages, and `client.onError` in `main.wasp.ts` without a restart. ([#5575](https://github.com/wasp-lang/wasp/pull/5575))
 - `wasp dev` now restarts the server when a change to the Wasp config changes the URLs, port, or database URL that Wasp gives it (e.g. changing `client.baseDir`). Before, the server kept the old ones until something else restarted it, so links in auth emails and OAuth redirects pointed to the old client URL. ([#5607](https://github.com/wasp-lang/wasp/pull/5607))
+- `wasp dev` no longer stops when a prerendered page throws. The page shows Vite's error overlay instead. ([#5076](https://github.com/wasp-lang/wasp/pull/5076))
+- The local client URL is now valid when `client.baseDir` contains spaces or special characters. ([#5726](https://github.com/wasp-lang/wasp/pull/5726))
+- Building the client with `npx vite build` no longer fails with `ERR_UNSUPPORTED_ESM_URL_SCHEME` on Windows, or when the project's path contains a `%` (by @Zotixxx). ([#5792](https://github.com/wasp-lang/wasp/pull/5792))
+- GitHub login now works when your GitHub App has multiple callback URLs. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
+- GitHub login now fails with a clear server error when Wasp can't get the emails you asked for. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
+- Wasp commands (e.g. `wasp clean`) are no longer blocked by a child process left running after the Wasp command holding the project lock was killed with `kill -9` (by @Burry071). ([#5791](https://github.com/wasp-lang/wasp/pull/5791))
 
 ### 🔧 Small improvements
 
 - When the Wasp CLI hits an internal error, it now tells you where to report it. Errors that asked for a bug report in their own words no longer do, so the request shows up once. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
 - When Wasp can't read a version from what `node --version` or `npm --version` prints, the error now says which command it ran and points you to your installation. ([#5560](https://github.com/wasp-lang/wasp/pull/5560))
-- The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), on CI, when `NO_COLOR` is set, or when `TERM` is `dumb`.
+- A step in the Wasp CLI's output now ends with the same text it started with, e.g. `Compiling wasp project` and then `Done: Compiling wasp project`. ([#5800](https://github.com/wasp-lang/wasp/pull/5800))
+- The warnings of `wasp new` and the removal list of `wasp uninstall` now look like the other Wasp messages. ([#5795](https://github.com/wasp-lang/wasp/pull/5795))
+- The Wasp CLI no longer prints colors when its output isn't shown in a terminal (e.g. it goes to a file or a pipe), when `NO_COLOR` is set to a non-empty value, or when `TERM` is `dumb`. ([#5563](https://github.com/wasp-lang/wasp/pull/5563))
+- When a step fails, the Wasp CLI now says so on a line of its own (e.g. `✖ FAILED Compiling wasp project`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
 - Every compile error and warning is now shown as a message of its own, and a failed compile no longer ends with a count of its errors.
-- The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow.
-- The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. In a terminal, a running step shows a spinner that turns into `✔` or `✖` once the step ends.
-- A compile now ends with one line that says how it went and counts its errors and warnings (e.g. `Compilation failed: 1 error, 2 warnings`). The errors follow it, then the warnings, and nothing is printed twice.
+- The Wasp CLI's messages have a new look: steps are marked with `▶` and `✔`, errors and warnings start with an `ERROR` or a `WARNING` label, and code is shown in yellow. In a terminal, a running step shows a spinner that turns into `✔ DONE` or `✖ FAILED` once the step ends.
+- A compile's last line now counts its errors and warnings (e.g. `✖ FAILED Compiling wasp project: 2 errors, 1 warning`). Other failed steps count theirs too, when they have more than one error or any warning.
 - The Wasp CLI no longer shows what the tools it runs while compiling print (`npm install`, Prisma, the type check, the analysis of `main.wasp.ts`). If a tool fails, its output is shown inside the error, together with its exit code. `wasp install` hides npm's output in the same way. This also hides what your `main.wasp.ts` prints (e.g. with `console.log`), unless its analysis fails.
 - `wasp db start` now reports an already running dev database as an error. ([#5564](https://github.com/wasp-lang/wasp/pull/5564))
 - The Wasp server now responds to unexpected errors with JSON instead of an HTML page, and logs errors thrown in jobs. ([#5019](https://github.com/wasp-lang/wasp/pull/5019))
+- Routes added in `server.setupFn` now also respond to unexpected errors with JSON, unless your own error handler answers first. ([#5734](https://github.com/wasp-lang/wasp/pull/5734))
 - The `rootComponent` now receives the current page as `children`, so rendering `children` instead of `<Outlet />` no longer shows a blank page. ([#5129](https://github.com/wasp-lang/wasp/pull/5129))
 - `useQuery` no longer retries Queries that fail with a `4xx` status code (other than `408` and `429`), so client errors show up right away. ([#5131](https://github.com/wasp-lang/wasp/pull/5131))
 - Added `wasp help` and `wasp db help` (also `--help` and `-h`) commands to explicitly print the CLI usage. ([#5134](https://github.com/wasp-lang/wasp/pull/5134))
@@ -109,7 +130,6 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp uninstall` now asks you to confirm before it says that it's removing anything. ([#5614](https://github.com/wasp-lang/wasp/pull/5614))
 - Every command that starts the PostgreSQL dev database now prints one line when it begins and another line when the database is ready. ([#5724](https://github.com/wasp-lang/wasp/pull/5724))
 - The file names, URLs and commands in the Wasp CLI's messages are now marked the same way as code. ([#5625](https://github.com/wasp-lang/wasp/pull/5625))
-- When a step fails, the Wasp CLI now says so on a line of its own, marked with `✖` (e.g. `✖ Compilation failed`). ([#5567](https://github.com/wasp-lang/wasp/pull/5567))
 - `wasp dev` now says once that a recompile succeeded. Before, it said it twice. ([#5627](https://github.com/wasp-lang/wasp/pull/5627))
 - The lists of facts that the Wasp CLI prints (e.g. the addresses that `wasp dev` shows) now follow the new look too. ([#5626](https://github.com/wasp-lang/wasp/pull/5626))
 

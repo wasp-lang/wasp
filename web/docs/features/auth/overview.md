@@ -16,7 +16,7 @@ Auth is an essential piece of any serious application. That's why Wasp provides 
 Enabling auth for your app is optional and can be done by configuring the `auth` field of your `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "MyApp",
@@ -34,7 +34,7 @@ export default app({
     onAuthFailedRedirectTo: "/someRoute",
   },
   // ...
-})
+});
 ```
 
 <small>
@@ -53,7 +53,7 @@ Let's say we enabled the [Username & password](./username-and-pass/overview) aut
 
 We get an auth backend with signup and login endpoints. We also get the `user` object in our [Operations](../data/operations/overview) and we can decide what to do based on whether the user is logged in or not.
 
-We would also get the [Auth UI](./ui) generated for us. We can set up our login and signup pages where our users can **create their account** and **login**. We can then protect certain pages by setting `authRequired: true` for them. This will make sure that only logged-in users can access them.
+We would also get the [Auth UI](./ui) generated for us. We can set up our login and signup pages where our users can **create their account** and **log in**. We can then protect certain pages by setting `authRequired: true` for them. This will make sure that only logged-in users can access them.
 
 We will also have access to the `user` object in our frontend code, so we can show different UI to logged-in and logged-out users. For example, we can show the user's name in the header alongside a **logout button** or a login button if the user is not logged in.
 
@@ -78,7 +78,7 @@ You don't need to implement any UI or logic, and they just work.
 #### Make your own UI {#custom-auth-ui}
 
 Wasp is flexible enough to let you completely customize your login and signup interface.
-We give you the auth related functions, and you decide how and when to call them.
+We give you the auth-related functions, and you decide how and when to call them.
 This allows for total customization of the look-and-feel, and the interaction, but it needs a bit more work.
 
 <LinkGrid
@@ -110,15 +110,13 @@ When declaring a page, you can set the `authRequired` property.
 If you set it to `true`, only authenticated users can access the page. Unauthenticated users are redirected to a route defined by the `auth.onAuthFailedRedirectTo` field.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Main from "./src/pages/Main" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Main from "./src/pages/Main" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("MainRoute", "/", page(Main, { authRequired: true })),
-  ],
-})
+  spec: [route("MainRoute", "/", page(Main, { authRequired: true }))],
+});
 ```
 
 :::caution Requires auth method
@@ -132,11 +130,11 @@ If `authRequired` is set to `true`, the page's React component (passed as the fi
 We provide an action for logging out the user. Here's how you can use it:
 
 ```tsx title="src/components/LogoutButton.tsx"
-import { logout } from "wasp/client/auth"
+import { logout } from "wasp/client/auth";
 
 const LogoutButton = () => {
-  return <button onClick={logout}>Logout</button>
-}
+  return <button onClick={logout}>Logout</button>;
+};
 ```
 
 ## Accessing the logged-in user
@@ -160,7 +158,7 @@ const user = {
       passwordResetSentAt: null,
     },
   },
-}
+};
 ```
 
 <ReadMoreAboutAuthEntities />
@@ -177,23 +175,27 @@ There are two ways to access the `user` object on the client:
 If the page's spec sets `authRequired` to `true`, the page's React component receives the `user` object as a prop. This is the simplest way to access the user inside an authenticated page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Account from "./src/pages/Account" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Account from "./src/pages/Account" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("AccountRoute", "/account", page(Account, {
-      authRequired: true
-    })),
+    route(
+      "AccountRoute",
+      "/account",
+      page(Account, {
+        authRequired: true,
+      }),
+    ),
   ],
-})
+});
 ```
 
 ```tsx title="src/pages/Account.tsx" auto-js
-import type { AuthUser } from "wasp/auth"
-import Button from "./Button"
-import { logout } from "wasp/client/auth"
+import type { AuthUser } from "wasp/auth";
+import Button from "./Button";
+import { logout } from "wasp/client/auth";
 
 const AccountPage = ({ user }: { user: AuthUser }) => {
   return (
@@ -201,10 +203,10 @@ const AccountPage = ({ user }: { user: AuthUser }) => {
       <Button onClick={logout}>Logout</Button>
       {JSON.stringify(user, null, 2)}
     </div>
-  )
-}
+  );
+};
 
-export default AccountPage
+export default AccountPage;
 ```
 
 #### Getting the `user` in non-authenticated routes
@@ -214,12 +216,12 @@ Wasp provides a React hook you can use in the client components - `useAuth`.
 This hook is a thin wrapper over Wasp's `useQuery` hook and returns data in the same format.
 
 ```tsx title="src/pages/MainPage.tsx" auto-js
-import { useAuth, logout } from "wasp/client/auth"
-import { Link } from "react-router"
-import Todo from "../Todo"
+import { useAuth, logout } from "wasp/client/auth";
+import { Link } from "react-router";
+import Todo from "../Todo";
 
 export function Main() {
-  const { data: user } = useAuth()
+  const { data: user } = useAuth();
 
   if (!user) {
     return (
@@ -227,14 +229,14 @@ export function Main() {
         Please <Link to="/login">login</Link> or{" "}
         <Link to="/signup">sign up</Link>.
       </span>
-    )
+    );
   } else {
     return (
       <>
         <button onClick={logout}>Logout</button>
         <Todo />
       </>
-    )
+    );
   }
 }
 ```
@@ -245,21 +247,21 @@ export function Main() {
 When authentication is enabled, all [queries and actions](../data/operations/overview) have access to the `user` object through the `context` argument. `context.user` contains all User entity's fields and the auth identities connected to the user. We strip out the `hashedPassword` field from the identities for security reasons.
 
 ```ts title="src/actions.ts" auto-js
-import type { Task } from "wasp/entities"
-import type { CreateTask } from "wasp/server/operations"
-import { HttpError } from "wasp/errors"
+import type { Task } from "wasp/entities";
+import type { CreateTask } from "wasp/server/operations";
+import { HttpError } from "wasp/errors";
 
-type CreateTaskPayload = Pick<Task, "description">
+type CreateTaskPayload = Pick<Task, "description">;
 
 export const createTask: CreateTask<CreateTaskPayload, Task> = async (
   args,
-  context
+  context,
 ) => {
   if (!context.user) {
-    throw new HttpError(403)
+    throw new HttpError(403);
   }
 
-  const Task = context.entities.Task
+  const Task = context.entities.Task;
   return Task.create({
     data: {
       description: args.description,
@@ -267,8 +269,8 @@ export const createTask: CreateTask<CreateTaskPayload, Task> = async (
         connect: { id: context.user.id },
       },
     },
-  })
-}
+  });
+};
 ```
 
 To implement access control in your app, each operation must check `context.user` and decide what to do. For example, if `context.user` is `null` inside a private operation, the user's access should be denied.
@@ -277,7 +279,7 @@ When using WebSockets, the `user` object is also available on the `socket.data` 
 
 ## Sessions
 
-Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the excellent [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
+Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
 
 When users log in, Wasp creates a session for them and stores it in the database. The session is then sent to the client and stored in `localStorage`. When users log out, Wasp deletes the session from the database and from `localStorage`.
 
@@ -288,46 +290,52 @@ When users log in, Wasp creates a session for them and stores it in the database
 If you are saving a user's password in the database, you should **never** save it as plain text. You can use Wasp's helper functions for serializing and deserializing provider data which will automatically hash the password for you:
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { updatePassword } from "./src/auth" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { updatePassword } from "./src/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(updatePassword),
-  ],
-})
+  spec: [action(updatePassword)],
+});
 ```
 
 ```ts title="src/auth.ts" auto-js
 import {
   createProviderId,
+  ensureValidPassword,
   findAuthIdentity,
   updateAuthIdentityProviderData,
   getProviderDataWithPassword,
-} from "wasp/server/auth"
-import { HttpError } from "wasp/errors"
-import type { UpdatePassword } from "wasp/server/operations"
+} from "wasp/server/auth";
+import { HttpError } from "wasp/errors";
+import type { UpdatePassword } from "wasp/server/operations";
 
 export const updatePassword: UpdatePassword<
-  { email: string; password: string },
+  { password: string },
   void
 > = async (args, context) => {
-  const providerId = createProviderId("email", args.email)
-  const authIdentity = await findAuthIdentity(providerId)
+  const email = context.user?.identities.email?.id;
+  if (!email) {
+    throw new HttpError(401);
+  }
+
+  ensureValidPassword(args);
+
+  const providerId = createProviderId("email", email);
+  const authIdentity = await findAuthIdentity(providerId);
   if (!authIdentity) {
-    throw new HttpError(400, "Unknown user")
+    throw new HttpError(400, "Unknown user");
   }
 
   const providerData = getProviderDataWithPassword<"email">(
-    authIdentity.providerData
-  )
+    authIdentity.providerData,
+  );
 
   // Updates the password and hashes it automatically.
   await updateAuthIdentityProviderData(providerId, providerData, {
     hashedPassword: args.password,
-  })
-}
+  });
+};
 ```
 
 ### Default Validations
@@ -365,8 +373,8 @@ Instead use `type="text"` with `inputMode="email"` and `autoComplete="email"`.
 You can replace the default password rules with your own [Zod](https://zod.dev) schema. Set the `passwordValidationSchema` field on the `email` or `usernameAndPassword` auth method:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { passwordValidationSchema } from "./src/auth/password" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -382,21 +390,21 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 Then define the schema in the `src/auth/password.{js,ts}` file:
 
 ```ts title="src/auth/password.ts" auto-js
-import { definePasswordValidationSchema } from "wasp/auth"
-import * as z from "zod"
+import { definePasswordValidationSchema } from "wasp/auth";
+import * as z from "zod";
 
 export const passwordValidationSchema = definePasswordValidationSchema(
   z
     .string()
     .min(12, "Password must be at least 12 characters")
     .regex(/\p{Lu}/u, "Password must contain an uppercase letter"),
-)
+);
 ```
 
 Wasp checks new passwords against your schema on signup and password reset, on the server and in the [Auth UI](./ui.md) forms before they submit. `ensureValidPassword` uses it too, so your [custom auth actions](./advanced/custom-auth-actions.md) follow the same rules. Logging in doesn't check the schema, so changing the rules doesn't lock out existing users.
@@ -404,9 +412,9 @@ Wasp checks new passwords against your schema on signup and password reset, on t
 To check passwords in your own forms, import the schema from `wasp/client/auth`:
 
 ```ts title="src/auth/SignupPage.tsx"
-import { passwordValidationSchema } from "wasp/client/auth"
+import { passwordValidationSchema } from "wasp/client/auth";
 
-const result = passwordValidationSchema.safeParse(password)
+const result = passwordValidationSchema.safeParse(password);
 ```
 
 It's your schema, or Wasp's default rules when you didn't set one.
@@ -440,7 +448,7 @@ If we want to **save** some extra fields in our signup process, we need to tell 
 We do that by defining an object where the keys represent the field name, and the values are functions that receive the data sent from the client\* and return the value of the field.
 
 <small>
-  \* We exclude the `password` field from this object to prevent it from being saved as plain-text in the database. The `password` field is handled by Wasp's auth backend.
+  \* We exclude the `password` field from this object to prevent it from being saved as plain text in the database. The `password` field is handled by Wasp's auth backend.
 </small>
 
 First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `main.wasp.ts` file. The `{authMethod}` depends on the auth method you are using.
@@ -448,8 +456,8 @@ First, we add the `auth.methods.{authMethod}.userSignupFields` field in our `mai
 For example, if you are using [Username & Password](./username-and-pass/overview), you would add the `auth.methods.usernameAndPassword.userSignupFields` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { userSignupFields } from "./src/auth/signup" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { userSignupFields } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -464,7 +472,7 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -477,27 +485,27 @@ model User {
 Then we'll define the `userSignupFields` object in the `src/auth/signup.{js,ts}` file:
 
 ```ts title="src/auth/signup.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   address: async (data) => {
-    const address = data.address
+    const address = data.address;
     if (typeof address !== "string") {
-      throw new Error("Address is required")
+      throw new Error("Address is required");
     }
     if (address.length < 5) {
-      throw new Error("Address must be at least 5 characters long")
+      throw new Error("Address must be at least 5 characters long");
     }
-    return address
+    return address;
   },
-})
+});
 ```
 
 <small>
   Read more about the `userSignupFields` object in the [API Reference](../../api/wasp/server/auth.md#defineusersignupfields).
 </small>
 
-Keep in mind, that these field names need to exist on the `userEntity` you defined in your `main.wasp.ts` file e.g. `address` needs to be a field on the `User` entity you defined in the `schema.prisma` file.
+Keep in mind that these field names need to exist on the `userEntity` you defined in your `main.wasp.ts` file e.g. `address` needs to be a field on the `User` entity you defined in the `schema.prisma` file.
 
 The field function will receive the data sent from the client and it needs to return the value that will be saved into the database. If the field is invalid, the function should throw an error.
 
@@ -509,8 +517,8 @@ You can use any validation library you want to validate the fields. For example,
   <summary>Click to see the code</summary>
 
   ```ts title="src/auth/signup.ts" auto-js
-  import { defineUserSignupFields } from "wasp/server/auth"
-  import * as z from "zod"
+  import { defineUserSignupFields } from "wasp/server/auth";
+  import * as z from "zod";
 
   export const userSignupFields = defineUserSignupFields({
     address: (data) => {
@@ -521,14 +529,14 @@ You can use any validation library you want to validate the fields. For example,
               ? "Address is required"
               : "Address must be a string",
         })
-        .min(10, "Address must be at least 10 characters long")
-      const result = AddressSchema.safeParse(data.address)
+        .min(10, "Address must be at least 10 characters long");
+      const result = AddressSchema.safeParse(data.address);
       if (result.success === false) {
-        throw new Error(result.error.issues[0].message)
+        throw new Error(result.error.issues[0].message);
       }
-      return result.data
+      return result.data;
     },
-  })
+  });
   ```
 </details>
 
@@ -571,7 +579,7 @@ import {
   FormInput,
   FormItemGroup,
   FormLabel,
-} from "wasp/client/auth"
+} from "wasp/client/auth";
 
 export const SignupPage = () => {
   return (
@@ -603,12 +611,12 @@ export const SignupPage = () => {
                 </FormError>
               )}
             </FormItemGroup>
-          )
+          );
         },
       ]}
     />
-  )
-}
+  );
+};
 ```
 
 <small>
@@ -617,27 +625,27 @@ export const SignupPage = () => {
 
 #### Using a Single Render Function
 
-Instead of passing in a list of extra fields, you can pass in a render function which will receive the `react-hook-form` object and the form state object as arguments. What ever the render function returns, will be rendered below the default fields.
+Instead of passing in a list of extra fields, you can pass in a render function which will receive the `react-hook-form` object and the form state object as arguments. Whatever the render function returns will be rendered below the default fields.
 
 ```tsx title="src/SignupPage.tsx" auto-js
-import { SignupForm, FormItemGroup } from "wasp/client/auth"
+import { SignupForm, FormItemGroup } from "wasp/client/auth";
 
 export const SignupPage = () => {
   return (
     <SignupForm
       additionalFields={(form, state) => {
-        const username = form.watch("username")
+        const username = form.watch("username");
         return (
           username && (
             <FormItemGroup>
               Hello there <strong>{username}</strong> 👋
             </FormItemGroup>
           )
-        )
+        );
       }}
     />
-  )
-}
+  );
+};
 ```
 
 <small>

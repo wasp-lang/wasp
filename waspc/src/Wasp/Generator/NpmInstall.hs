@@ -17,7 +17,7 @@ import Wasp.Generator.NpmInstall.InstalledNpmDepsLog (forgetInstalledNpmDepsLog,
 import Wasp.Job qualified as Job
 import Wasp.Problem (ToolOutput)
 import Wasp.Project.Common (WaspProjectDir, nodeModulesDirInWaspProjectDir)
-import Wasp.Reporter (Reporter, runTaskWithFixedTexts)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util.IO qualified as IOUtil
 
 -- Installs the npm deps of the user's project and its workspaces (the generated server and the
@@ -65,7 +65,7 @@ installProjectNpmDependencies ::
   Reporter -> SP.Path SP.System Abs (Dir WaspProjectDir) -> IO (Either ToolOutput ())
 installProjectNpmDependencies reporter projectDir =
   runExceptT
-    $ runTaskWithFixedTexts reporter "Installing npm dependencies..." "Successfully completed npm install." "Failed to install dependencies"
+    $ runTaskWithStatusReport reporter "Installing npm dependencies"
     $ ExceptT
     $ Job.runCapturingToolOutput "npm install"
     $ Job.fromProc

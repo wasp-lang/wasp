@@ -64,9 +64,8 @@ export function getRequestPasswordResetRoute({
                     ...getPasswordResetEmailContent({ passwordResetLink }),
                 },
             );
-        } catch (e: unknown) {
-            console.error("Failed to send password reset email:", e);
-            throw new HttpError(500, "Failed to send password reset email.");
+        } catch (error: unknown) {
+            throw new HttpError(500, "Failed to send password reset email.", { cause: error });
         }
     
         res.json({ success: true });
