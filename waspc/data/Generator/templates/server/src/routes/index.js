@@ -8,6 +8,9 @@ import auth from './auth/index.js'
 {=# areThereAnyCustomApiRoutes =}
 import apis from './apis/index.js'
 {=/ areThereAnyCustomApiRoutes =}
+{=# isMcpEnabled =}
+import { mcpRouter, mcpAppRouter } from '../mcp/router.js'
+{=/ isMcpEnabled =}
 {=# isDevelopment =}
 import { config } from 'wasp/server'
 import { makeWrongPortPage } from '../views/wrong-port.js'
@@ -20,6 +23,10 @@ const middleware = globalMiddlewareConfigForExpress()
 {=# isAuthEnabled =}
 router.use('/auth', middleware, auth)
 {=/ isAuthEnabled =}
+{=# isMcpEnabled =}
+router.use(mcpRouter)
+router.use('/{= mcpAppRouteInRootRouter =}', middleware, mcpAppRouter)
+{=/ isMcpEnabled =}
 router.use('/{= operationsRouteInRootRouter =}', middleware, operations)
 router.get('/{= upRouteInRootRouter =}', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })

@@ -7,7 +7,10 @@ module Wasp.AppSpec
     refName,
     getActions,
     getQueries,
+    getActionsExposedToClient,
+    getQueriesExposedToClient,
     getOperations,
+    getMcpTools,
     getApis,
     getEntities,
     getPages,
@@ -34,6 +37,7 @@ import Wasp.AppSpec.Core.Decl (Decl, takeDecls)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (declName))
 import Wasp.AppSpec.Core.Ref (Ref, refName)
 import Wasp.AppSpec.Entity (Entity)
+import Wasp.AppSpec.Expose.McpTool (McpTool)
 import Wasp.AppSpec.Job (Job)
 import Wasp.AppSpec.Operation (Operation)
 import Wasp.AppSpec.Operation qualified as AS.Operation
@@ -89,10 +93,21 @@ getQueries = getDecls
 getActions :: AppSpec -> [Action]
 getActions = getDecls
 
+getActionsExposedToClient :: AppSpec -> [Action]
+getActionsExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.ActionOp) . getActions
+
+getQueriesExposedToClient :: AppSpec -> [Query]
+getQueriesExposedToClient = filter (AS.Operation.isExposedToClient . AS.Operation.QueryOp) . getQueries
+
 getOperations :: AppSpec -> [Operation]
 getOperations spec =
   map AS.Operation.QueryOp (getQueries spec)
     <> map AS.Operation.ActionOp (getActions spec)
+
+-- | The operations exposed as MCP tools (`expose.mcp`), with their tool config.
+getMcpTools :: AppSpec -> [(Operation, McpTool)]
+getMcpTools spec =
+  [(op, tool) | op <- getOperations spec, Just tool <- [AS.Operation.getMcpTool op]]
 
 getApis :: AppSpec -> [Api]
 getApis = getDecls

@@ -15,9 +15,9 @@ A **page** is a React component that Wasp renders as a full screen of your app. 
 To show a page at a URL, call `route` with a unique name, the URL path, and the page to render. Wrap your React component with `page` to turn it into a page:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { AboutPage } from "./src/AboutPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { AboutPage } from "./src/AboutPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -25,7 +25,7 @@ export default app({
     route("RootRoute", "/", page(MainPage)),
     route("AboutRoute", "/about", page(AboutPage)),
   ],
-})
+});
 ```
 
 The component is a regular React component, and it doesn't need to be exported in any particular way:
@@ -37,7 +37,7 @@ export function AboutPage() {
       <h1>About us</h1>
       <p>We build things with Wasp.</p>
     </main>
-  )
+  );
 }
 ```
 
@@ -54,23 +54,21 @@ Most apps have pages whose content depends on the URL, like `/photo/42`. Instead
 Use `:paramName` in a route path to match any value in that segment. Access the matched value in your page component with the `useParams` hook from `react-router`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { PhotoPage } from "./src/PhotoPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("PhotoRoute", "/photo/:photoId", page(PhotoPage)),
-  ],
-})
+  spec: [route("PhotoRoute", "/photo/:photoId", page(PhotoPage))],
+});
 ```
 
 ```tsx title="src/PhotoPage.tsx" auto-js
-import { useParams } from "react-router"
+import { useParams } from "react-router";
 
 export function PhotoPage() {
-  const { photoId } = useParams<"photoId">()
-  return <div>Viewing photo {photoId}</div>
+  const { photoId } = useParams<"photoId">();
+  return <div>Viewing photo {photoId}</div>;
 }
 ```
 
@@ -81,25 +79,27 @@ Read more in the [React Router docs on dynamic segments](https://reactrouter.com
 Append `?` to a path segment to make it optional. The route matches whether or not the segment is present:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { PhotoPage } from "./src/PhotoPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { PhotoPage } from "./src/PhotoPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("PhotoRoute", "/photo/:photoId/edit?", page(PhotoPage)),
-  ],
-})
+  spec: [route("PhotoRoute", "/photo/:photoId/edit?", page(PhotoPage))],
+});
 ```
 
 ```tsx title="src/PhotoPage.tsx" auto-js
-import { useParams, useLocation } from "react-router"
+import { useParams, useLocation } from "react-router";
 
 export function PhotoPage() {
-  const { photoId } = useParams<"photoId">()
-  const { pathname } = useLocation()
-  const isEditing = pathname.endsWith("/edit")
-  return <div>{isEditing ? "Editing" : "Viewing"} photo {photoId}</div>
+  const { photoId } = useParams<"photoId">();
+  const { pathname } = useLocation();
+  const isEditing = pathname.endsWith("/edit");
+  return (
+    <div>
+      {isEditing ? "Editing" : "Viewing"} photo {photoId}
+    </div>
+  );
 }
 ```
 
@@ -110,24 +110,22 @@ Read more in the [React Router docs on optional segments](https://reactrouter.co
 Use `/*` at the end of a route path to match any remaining path segments. Access the matched portion with the `'*'` param:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { FilesPage } from "./src/FilesPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { FilesPage } from "./src/FilesPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("FilesRoute", "/files/*", page(FilesPage)),
-  ],
-})
+  spec: [route("FilesRoute", "/files/*", page(FilesPage))],
+});
 ```
 
 ```tsx title="src/FilesPage.tsx" auto-js
-import { useParams } from "react-router"
+import { useParams } from "react-router";
 
 export function FilesPage() {
-  const { "*": filePath } = useParams<"*">()
+  const { "*": filePath } = useParams<"*">();
   // Visiting /files/docs/report.txt → filePath = "docs/report.txt"
-  return <div>File: {filePath}</div>
+  return <div>File: {filePath}</div>;
 }
 ```
 
@@ -138,13 +136,13 @@ Read more in the [React Router docs on splats](https://reactrouter.com/8.5.3/sta
 You don't need to declare query strings (`?sortBy=date`) or hashes (`#comments`) in the route path. Any page can read them with the `useSearchParams` and `useLocation` hooks from `react-router`:
 
 ```tsx title="src/TasksPage.tsx" auto-js
-import { useSearchParams } from "react-router"
+import { useSearchParams } from "react-router";
 
 export function TasksPage() {
-  const [searchParams] = useSearchParams()
-  const sortBy = searchParams.get("sortBy") ?? "name"
+  const [searchParams] = useSearchParams();
+  const sortBy = searchParams.get("sortBy") ?? "name";
   // Visiting /tasks?sortBy=date → sortBy = "date"
-  return <div>Tasks sorted by {sortBy}</div>
+  return <div>Tasks sorted by {sortBy}</div>;
 }
 ```
 
@@ -153,39 +151,39 @@ export function TasksPage() {
 To link from one page to another, use the `Link` component from `wasp/client/router`. It behaves the same as [React Router's `Link`](https://reactrouter.com/8.5.3/api/components/Link), with added types for route paths and parameters. If you give it a route path that doesn't exist, or a route with wrong parameters, you'll get a type error.
 
 ```tsx title="src/components/PhotoCard.tsx" auto-js
-import { Link } from "wasp/client/router"
+import { Link } from "wasp/client/router";
 
 export function PhotoCard({ photoId }: { photoId: string }) {
   return (
     <Link to="/photo/:photoId" params={{ photoId }}>
       Photo {photoId}
     </Link>
-  )
+  );
 }
 ```
 
 To build your own component on top of `Link` and keep the type safety, use the `LinkProps` type:
 
 ```tsx title="src/components/ButtonLink.tsx" auto-js
-import { Link, type LinkProps } from "wasp/client/router"
+import { Link, type LinkProps } from "wasp/client/router";
 
 export function ButtonLink({ className, ...linkProps }: LinkProps) {
-  return <Link {...linkProps} className={`button ${className ?? ""}`} />
+  return <Link {...linkProps} className={`button ${className ?? ""}`} />;
 }
 ```
 
 When you need to navigate from your own code instead of as a link (for example after a form submits), build the URL with the `routes` object. `routes` has one entry per route name from your spec, and you can pass it to React Router's `useNavigate` hook:
 
 ```tsx title="src/NewPhotoForm.tsx" auto-js
-import { useNavigate } from "react-router"
-import { routes } from "wasp/client/router"
+import { useNavigate } from "react-router";
+import { routes } from "wasp/client/router";
 
 export function NewPhotoForm() {
-  const navigate = useNavigate()
+  const navigate = useNavigate();
 
   async function handleSubmit() {
-    const photoId = await uploadPhoto() // your upload logic
-    navigate(routes.PhotoRoute.build({ params: { photoId } }))
+    const photoId = await uploadPhoto(); // your upload logic
+    navigate(routes.PhotoRoute.build({ params: { photoId } }));
   }
 
   // ...
@@ -197,7 +195,7 @@ export function NewPhotoForm() {
 Use `NavLink` when the current page should be highlighted, or when you want to show a spinner during a pending transition. It behaves the same as [React Router's `NavLink`](https://reactrouter.com/8.5.3/api/components/NavLink), with added types for route paths and parameters. It is similar to [`Link`](#link-component), but `className`, `style`, and `children` can be render-prop functions that receive `{ isActive, isPending, isTransitioning }`.
 
 ```tsx title="src/Navigation.tsx" auto-js
-import { NavLink } from "wasp/client/router"
+import { NavLink } from "wasp/client/router";
 
 export function Navigation() {
   return (
@@ -211,7 +209,7 @@ export function Navigation() {
         Tasks
       </NavLink>
     </nav>
-  )
+  );
 }
 ```
 
@@ -220,8 +218,8 @@ export function Navigation() {
 If your app uses [authentication](./auth/overview.md), you can mark a page with `authRequired: true`. Wasp then shows the page only to logged-in users and redirects everyone else to the path defined in `auth.onAuthFailedRedirectTo`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -230,18 +228,22 @@ export default app({
     onAuthFailedRedirectTo: "/login",
   },
   spec: [
-    route("DashboardRoute", "/dashboard", page(DashboardPage, { authRequired: true })),
+    route(
+      "DashboardRoute",
+      "/dashboard",
+      page(DashboardPage, { authRequired: true }),
+    ),
   ],
-})
+});
 ```
 
 A page with `authRequired` receives the logged-in user as the `user` prop:
 
 ```tsx title="src/DashboardPage.tsx" auto-js
-import type { AuthUser } from "wasp/auth"
+import type { AuthUser } from "wasp/auth";
 
 export function DashboardPage({ user }: { user: AuthUser }) {
-  return <h1>Hello, user {user.id}</h1>
+  return <h1>Hello, user {user.id}</h1>;
 }
 ```
 
@@ -252,19 +254,19 @@ While Wasp checks whether the user is logged in, it shows a loading indicator in
 By default, Wasp renders each page on its own. To give every page a shared header, footer, or set of providers, declare a **root component** in the `client` config and render React Router's `Outlet` where the current page should go:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { Root } from "./src/Root" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { Root } from "./src/Root" with { type: "ref" };
 
 export default app({
   // ...
   client: {
     rootComponent: Root,
   },
-})
+});
 ```
 
 ```tsx title="src/Root.tsx" auto-js
-import { Outlet } from "react-router"
+import { Outlet } from "react-router";
 
 export function Root() {
   return (
@@ -273,7 +275,7 @@ export function Root() {
       <Outlet />
       <footer>Made with Wasp</footer>
     </div>
-  )
+  );
 }
 ```
 
@@ -286,16 +288,16 @@ The [`head` field of your `app` config](../advanced/client-customization/customi
 But if you want to add metadata for only one of your pages, you can render `<meta>` elements inside the component. React moves them into the document's `<head>` for you:
 
 ```tsx title="src/PhotoPage.tsx" auto-js
-import { useParams } from "react-router"
+import { useParams } from "react-router";
 
 export function PhotoPage() {
-  const { photoId } = useParams<"photoId">()
+  const { photoId } = useParams<"photoId">();
   return (
     <>
       <meta name="description" content="A photo from my collection" />
       <div>Viewing photo {photoId}</div>
     </>
-  )
+  );
 }
 ```
 
@@ -306,8 +308,8 @@ Read more in the [React docs on `<meta>`](https://react.dev/reference/react-dom/
 When a visitor opens a URL that no route matches, Wasp shows a generic error screen. To show your own "not found" page instead, add a route with a path of `/*`. The router picks the most specific matching route, so this route only renders when nothing else matches:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { NotFoundPage } from "./src/NotFoundPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { NotFoundPage } from "./src/NotFoundPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -315,7 +317,7 @@ export default app({
     // ... your other routes
     route("NotFoundRoute", "/*", page(NotFoundPage)),
   ],
-})
+});
 ```
 
 ## Lazy-loaded routes
@@ -325,8 +327,8 @@ By default, Wasp splits and lazy-loads all pages. This means that, for example, 
 In most apps, you won't notice lazy loading at all. The page's code is usually small and downloads quickly. But when a page has a lot of code, or your users are on slow connections, navigating to it can feel sluggish: the previous page stays on screen until the new page's code arrives. If a page needs to render instantly, like one users open right after landing on your app, set the `lazy: false` option on its `route` spec to include it in the initial bundle:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashboardPage } from "./src/DashboardPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashboardPage } from "./src/DashboardPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -334,7 +336,7 @@ export default app({
     // This route's page will be included in the initial bundle
     route("DashboardRoute", "/dashboard", page(DashboardPage), { lazy: false }),
   ],
-})
+});
 ```
 
 :::caution
@@ -346,15 +348,13 @@ Disabling lazy loading means that this page's code will always be downloaded by 
 You can prerender specific routes at build time by setting the `prerender` property. This generates static HTML that is served immediately, giving faster load times and better SEO.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LandingRoute", "/", page(LandingPage), { prerender: true }),
-  ],
-})
+  spec: [route("LandingRoute", "/", page(LandingPage), { prerender: true })],
+});
 ```
 
 See the [Prerendering](../advanced/prerendering.md) page for the full documentation.
