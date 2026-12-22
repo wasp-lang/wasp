@@ -110,7 +110,7 @@ waspShowTest =
                 ++ "' > .wasp/dev-status.json"
             )
 
-    -- Disjoint from port ranges in `Tests.WaspDevTest` (31020..31099).
+    -- Disjoint from port ranges in `Tests.WaspDevTest` (31000..31099).
     showStatusTestPorts :: TestPorts
     showStatusTestPorts = makeTestPorts 31100
 
