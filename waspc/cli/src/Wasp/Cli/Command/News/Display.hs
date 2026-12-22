@@ -21,10 +21,10 @@ showNewsEntry newsEntry =
     ${body}
   |]
   where
-    title = T.pack $ TextStyle.applyStyles [TextStyle.Bold] newsEntry.title
-    publishedAt = T.pack $ TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow] date
+    title = T.pack $ TextStyle.styleTitle newsEntry.title
+    publishedAt = T.pack $ styleNewsDate date
     level = T.pack $ showNewsLevel newsEntry.level
-    body = T.pack $ TextStyle.applyStyles [TextStyle.Grey] $ indent indentSize $ wrapString (maxColumns - indentSize) newsEntry.body
+    body = T.pack $ TextStyle.styleSubtle $ indent indentSize $ wrapString (maxColumns - indentSize) newsEntry.body
     separator =
       T.pack $
         " "
@@ -36,6 +36,8 @@ showNewsEntry newsEntry =
     minDotsCount = 5
     maxColumns = 80
     indentSize = 2
+
+    styleNewsDate = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
 
 showNewsLevel :: NewsLevel -> String
 showNewsLevel newsLevel = case newsLevel of

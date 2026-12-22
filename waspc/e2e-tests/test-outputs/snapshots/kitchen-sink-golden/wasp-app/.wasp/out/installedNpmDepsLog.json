@@ -154,7 +154,7 @@
                 },
                 {
                     "name": "vite",
-                    "version": "^8.4.0"
+                    "version": "^8.4.4"
                 },
                 {
                     "name": "vitest",
@@ -300,7 +300,7 @@
         "peerDependencies": [
             {
                 "name": "vite",
-                "version": "^8.4.0"
+                "version": "^8.4.4"
             }
         ]
     },
