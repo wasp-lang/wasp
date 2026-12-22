@@ -11,7 +11,7 @@ import { ShowForTs } from '@site/src/components/TsJsHelpers';
 
 Wasp provides a fully integrated WebSocket experience by utilizing [Socket.IO](https://socket.io/) on the client and server.
 
-We handle making sure your URLs are correctly set up, CORS is enabled, and provide useful `useSocket` and `useSocketListener` abstractions for use in React components.
+We handle making sure your URLs are correctly set up, and provide useful `useSocket` and `useSocketListener` abstractions for use in React components.
 
 To get started, you need to:
 
@@ -128,6 +128,8 @@ This is how we can define our `webSocketFn` function:
     ```
   </TabItem>
 </Tabs>
+
+If you use Socket.IO features that need the HTTP server, note that `io.httpServer` isn't the server that handles your app's requests.
 
 ### Errors in Event Listeners
 
@@ -286,6 +288,20 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
     ```
   </TabItem>
 </Tabs>
+
+## Connecting From Outside of Your App
+
+The Socket.IO server runs on your app's address, at Socket.IO's default `/socket.io` path. You can connect to it with your own Socket.IO client, for example from a mobile app:
+
+```ts
+import { io } from "socket.io-client"
+
+const socket = io("https://myapp.com")
+```
+
+If you use [`client.baseDir`](../advanced/client-customization/client-config.md#base-directory), set the `path` option to the base directory followed by `/socket.io`, like `{ path: "/my-app/socket.io" }`.
+
+If your app runs behind a reverse proxy, make sure it forwards WebSocket connections on your app's domain.
 
 ## API Reference
 

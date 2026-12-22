@@ -31,13 +31,14 @@ waspBuildSnapshotTest =
           waspCliBuild,
           buildAndRemoveWaspProjectDockerImage,
           wrapViteConfigForDeterministicBuild,
-          viteBuild
+          viteBuild,
+          removeServerBuild
         ]
     ]
 
 -- | Renames the generated vite.config.ts and wraps it with a config that adds
--- deterministic build options (no minification, no hashes, externalized deps),
--- so the snapshot output is stable and easy to diff.
+-- deterministic build options to the client (no minification, no hashes,
+-- externalized deps), so the snapshot output is stable and easy to diff.
 wrapViteConfigForDeterministicBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 wrapViteConfigForDeterministicBuild = do
   waspProjectDir <- asks (.waspProjectDir)
@@ -50,15 +51,19 @@ wrapViteConfigForDeterministicBuild = do
 
       export default mergeConfig(originalConfig, {
         plugins: [externalizeNodeModules()],
-        build: {
-          // Keep output readable for easier snapshot diffing.
-          minify: false,
-          rollupOptions: {
-            output: {
-              // Strip content hashes for deterministic filenames across runs.
-              entryFileNames: "assets/[name].js",
-              chunkFileNames: "assets/[name].js",
-              assetFileNames: "assets/[name].[ext]",
+        environments: {
+          client: {
+            build: {
+              // Keep output readable for easier snapshot diffing.
+              minify: false,
+              rolldownOptions: {
+                output: {
+                  // Strip content hashes for deterministic filenames across runs.
+                  entryFileNames: "_wasp/[name].js",
+                  chunkFileNames: "_wasp/[name].js",
+                  assetFileNames: "_wasp/[name].[ext]",
+                },
+              },
             },
           },
         },
@@ -70,6 +75,7 @@ wrapViteConfigForDeterministicBuild = do
           name: "externalize-node-modules",
           apply: "build",
           enforce: "pre",
+          applyToEnvironment: (environment) => environment.name === "client",
           async resolveId(source, importer, options) {
             if (!importer) return null;
             const resolved = await this.resolve(source, importer, {
@@ -99,13 +105,17 @@ viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
 viteBuild =
   return $
     unwords
-      [ "REACT_APP_API_URL=http://localhost:3001",
-        "npx",
+      [ "npx",
         "vite",
         "build",
         "--config",
         FP.fromRelFile wrapperViteFile
       ]
+
+-- | The server's build has the code of all its dependencies, and its date.
+removeServerBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
+removeServerBuild =
+  return "rm -r .wasp/out/build/server .wasp/out/build/nitro.json .wasp/out/server/.nitro"
 
 originalViteFile :: SP.Path' (SP.Rel WaspProjectDir) SP.File'
 originalViteFile = [relfile|vite.config.ts|]

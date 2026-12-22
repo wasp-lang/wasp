@@ -25,10 +25,10 @@ spec_prefixedOutput = do
   it "does not add a second newline when the job changes" $
     formatMessages
       [ dbOutput "first\n",
-        (Output J.Server Stdout, "second\n"),
+        (Output J.App Stdout, "second\n"),
         dbOutput "third\n"
       ]
-      `shouldBe` "\n" <> dbPrefix <> "first\n" <> serverPrefix <> "second\n" <> dbPrefix <> "third\n"
+      `shouldBe` "\n" <> dbPrefix <> "first\n" <> appPrefix <> "second\n" <> dbPrefix <> "third\n"
 
   it "preserves carriage-return labeling across separate writes" $
     formatMessages [dbOutput "one\r", dbOutput "\ntwo\n"]
@@ -41,7 +41,7 @@ dbOutput :: T.Text -> (Output, T.Text)
 dbOutput text = (Output J.Db Stdout, text)
 
 dbPrefix :: T.Text
-dbPrefix = T.pack $ TextStyle.applyStyles [TextStyle.Blue] "[" <> "   " <> TextStyle.applyStyles [TextStyle.Blue] "Db" <> "   " <> TextStyle.applyStyles [TextStyle.Blue] "]" <> " "
+dbPrefix = T.pack $ TextStyle.applyStyles [TextStyle.Blue] "[" <> "  " <> TextStyle.applyStyles [TextStyle.Blue] "Db" <> "  " <> TextStyle.applyStyles [TextStyle.Blue] "]" <> " "
 
-serverPrefix :: T.Text
-serverPrefix = T.pack $ TextStyle.applyStyles [TextStyle.Magenta] "[" <> " " <> TextStyle.applyStyles [TextStyle.Magenta] "Server" <> " " <> TextStyle.applyStyles [TextStyle.Magenta] "]" <> " "
+appPrefix :: T.Text
+appPrefix = T.pack $ TextStyle.applyStyles [TextStyle.Cyan] "[" <> " " <> TextStyle.applyStyles [TextStyle.Cyan] "App" <> "  " <> TextStyle.applyStyles [TextStyle.Cyan] "]" <> " "

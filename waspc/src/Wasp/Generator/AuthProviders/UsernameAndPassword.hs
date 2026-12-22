@@ -5,6 +5,7 @@ module Wasp.Generator.AuthProviders.UsernameAndPassword
   )
 where
 
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.AuthProviders.Common (ProviderId, fromProviderId)
 
 data UsernameAndPasswordAuthProvider = UsernameAndPasswordAuthProvider
@@ -15,7 +16,7 @@ data UsernameAndPasswordAuthProvider = UsernameAndPasswordAuthProvider
   }
 
 serverLoginUrl :: UsernameAndPasswordAuthProvider -> String
-serverLoginUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/login"
+serverLoginUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/login"
 
 serverSignupUrl :: UsernameAndPasswordAuthProvider -> String
-serverSignupUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/signup"
+serverSignupUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/signup"

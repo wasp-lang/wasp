@@ -38,12 +38,12 @@ data-files:
   Cli/starters/skeleton/npmrc
   Cli/starters/skeleton/public/favicon.ico
   Generator/libs/**/*.tgz
-  Generator/templates/**/*.cjs
   Generator/templates/**/*.css
   Generator/templates/**/*.js
   Generator/templates/**/*.json
   Generator/templates/**/*.jsx
   Generator/templates/**/*.md
+  Generator/templates/**/*.mts
   Generator/templates/**/*.prisma
   Generator/templates/**/*.ts
   Generator/templates/**/*.tsx
@@ -188,6 +188,8 @@ library
     Wasp.AppSpec.Util
     Wasp.AppSpec.Valid
     Wasp.AppSpec.Valid.Mcp
+    Wasp.AppSpec.Valid.Paths
+    Wasp.AppSpec.WaspRoutes
     Wasp.CompileOptions
     Wasp.Data
     Wasp.Db.Postgres
@@ -271,13 +273,11 @@ library
     Wasp.Generator.ServerGenerator.JobGenerator
     Wasp.Generator.ServerGenerator.JsImport
     Wasp.Generator.ServerGenerator.McpG
+    Wasp.Generator.ServerGenerator.NitroG
     Wasp.Generator.ServerGenerator.NodeCommands
     Wasp.Generator.ServerGenerator.OperationsG
     Wasp.Generator.ServerGenerator.OperationsRoutesG
     Wasp.Generator.ServerGenerator.RunConfig
-    Wasp.Generator.ServerGenerator.ServerEffect
-    Wasp.Generator.ServerGenerator.Start
-    Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG
     Wasp.Generator.ServerGenerator.WebSocketG
     Wasp.Generator.Setup
     Wasp.Generator.Start
@@ -304,8 +304,6 @@ library
     Wasp.Generator.WebAppGenerator
     Wasp.Generator.WebAppGenerator.Common
     Wasp.Generator.WebAppGenerator.NodeCommands
-    Wasp.Generator.WebAppGenerator.RunConfig
-    Wasp.Generator.WebAppGenerator.Start
     Wasp.Generator.WebSocket
     Wasp.Generator.WriteFileDrafts
     Wasp.Inspectable
@@ -444,6 +442,7 @@ library cli-lib
     optparse-applicative ^>=0.18.1,
     path-io,
     process,
+    stm,
     strong-path,
     tar ^>=0.6.3,
     temporary,
@@ -466,10 +465,9 @@ library cli-lib
     Wasp.Cli.Command.BashCompletion
     Wasp.Cli.Command.Build
     Wasp.Cli.Command.BuildStart
+    Wasp.Cli.Command.BuildStart.App
     Wasp.Cli.Command.BuildStart.ArgumentsParser
-    Wasp.Cli.Command.BuildStart.Client
     Wasp.Cli.Command.BuildStart.Config
-    Wasp.Cli.Command.BuildStart.Server
     Wasp.Cli.Command.Call
     Wasp.Cli.Command.Clean
     Wasp.Cli.Command.Common
@@ -596,6 +594,7 @@ test-suite waspc-tests
     AppSpec.EntityTest
     AppSpec.FromJSONTest
     AppSpec.Valid.McpTest
+    AppSpec.Valid.PathsTest
     AppSpec.ValidTest
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
@@ -614,8 +613,6 @@ test-suite waspc-tests
     Generator.JsImportTest
     Generator.McpInjectionTest
     Generator.MockWritableMonad
-    Generator.ServerGenerator.ServerEffectTest
-    Generator.ServerGenerator.StartTest
     Generator.ServerGeneratorTest
     Generator.SetupTest
     Generator.VirtualUserModulesTest

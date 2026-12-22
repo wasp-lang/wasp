@@ -6,23 +6,9 @@ type UserClientEnvSchema = RegisteredClientEnvValidationSchema;
 
 const userClientEnvSchema: UserClientEnvSchema = z.object({});
 
-const serverUrlSchema =
-  z.string({
-    error: 'REACT_APP_API_URL is required',
-  })
-  .pipe(
-    z.url({
-      error: 'REACT_APP_API_URL must be a valid URL',
-    })
-  )
+const waspDevClientEnvSchema = z.object({});
 
-const waspDevClientEnvSchema = z.object({
-  "REACT_APP_API_URL": serverUrlSchema,
-});
-
-const waspProdClientEnvSchema = z.object({
-  "REACT_APP_API_URL": serverUrlSchema,
-});
+const waspProdClientEnvSchema = z.object({});
 
 const waspClientEnvSchema = import.meta.env.MODE === "production"
   ? waspProdClientEnvSchema

@@ -1,9 +1,5 @@
 import { waspSays } from "../../../../common/terminal.js";
-import {
-  clientTomlExistsInProject,
-  getTomlFilePaths,
-  serverTomlExistsInProject,
-} from "../../tomlFile.js";
+import { getTomlFilePath, tomlExistsInProject } from "../../tomlFile.js";
 import { createDb } from "../createDb/createDb.js";
 import { deploy } from "../deploy/deploy.js";
 import { setup } from "../setup/setup.js";
@@ -16,13 +12,10 @@ export async function launch(
 ): Promise<void> {
   waspSays("Launching your Wasp app to Fly.io!");
 
-  const tomlFilePaths = getTomlFilePaths(cmdOptions);
-  if (
-    serverTomlExistsInProject(tomlFilePaths) ||
-    clientTomlExistsInProject(tomlFilePaths)
-  ) {
+  const tomlFilePath = getTomlFilePath(cmdOptions);
+  if (tomlExistsInProject(tomlFilePath)) {
     throw new Error(
-      "You already have Fly toml files. The launch command is intended to be run one time on a new Fly project. Please try a different command.",
+      `${tomlFilePath} already exists. The launch command is intended to be run one time on a new Fly project. Please try a different command.`,
     );
   }
 

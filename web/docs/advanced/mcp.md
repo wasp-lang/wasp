@@ -408,7 +408,7 @@ Each component is backed by a hook in `wasp/client/mcp`:
 | Page           | Component              | Hook                                  |
 | -------------- | ---------------------- | ------------------------------------- |
 | Consent        | `<McpConsentForm />`   | `useMcpConsent()`                     |
-| Connections    | `<McpConnections />`   | `useMcpConnections()`, `mcpServerUrl` |
+| Connections    | `<McpConnections />`   | `useMcpConnections()`, `useMcpServerUrl()` |
 | Confirm action | `<McpConfirmAction />` | `useMcpConfirmAction()`               |
 
 For example, here is a minimal custom consent page using `useMcpConsent`:
@@ -456,15 +456,15 @@ mcp: {
 
 ## Connecting an agent
 
-`wasp dev` prints the MCP server URL (`http://localhost:3001/mcp` by default). To connect Claude Code to your app in development:
+`wasp dev` prints the MCP server URL (`http://localhost:3000/mcp` by default). To connect Claude Code to your app in development:
 
 ```shell
-claude mcp add --transport http my-app http://localhost:3001/mcp
+claude mcp add --transport http my-app http://localhost:3000/mcp
 ```
 
 Claude Code opens your consent page in the browser. Click **Allow**, and the tools appear. If you weren't logged in, log in and connect again.
 
-Web-based agents like claude.ai and ChatGPT connect from their own servers, so your app needs a public HTTPS URL (for example, through a tunnel). Start Wasp with `wasp dev --server-url` and `--client-url`, and set a custom `MCP_SECRET` in `.env.server` instead of relying on the public development default.
+Web-based agents like claude.ai and ChatGPT connect from their own servers, so your app needs a public HTTPS URL (for example, through a tunnel). Start Wasp with `wasp dev --client-url <public-url>`, add the URL's domain to [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`, and set a custom `MCP_SECRET` in `.env.server` instead of relying on the public development default.
 
 In development, Wasp also accepts agents whose metadata is served from `localhost`, which is useful for testing. A deployed app only accepts `https` client metadata URLs on public hosts.
 
@@ -486,7 +486,7 @@ Set `MCP_SECRET` on your production server to a random string of at least 32 cha
 
 Changing `MCP_SECRET` signs out all connected agents, though their connection records remain and users can reconnect them.
 
-If your server URL has a path prefix (like `https://example.com/api`), agents look for OAuth metadata outside it at `https://example.com/.well-known/oauth-authorization-server/api`. Make sure your proxy forwards that path to the server as well.
+If you use [`client.baseDir`](./client-customization/client-config.md#base-directory) (like `/my-app`), agents look for OAuth metadata outside of it, at `https://example.com/.well-known/oauth-authorization-server/my-app`. If a proxy forwards only `/my-app` to your app, make sure it forwards that path as well.
 
 See the [MCP server env vars](./env-vars.md#mcp-server) section for details.
 

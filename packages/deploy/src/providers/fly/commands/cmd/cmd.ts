@@ -1,54 +1,43 @@
-import { $ } from "zx";
+import { $, cd } from "zx";
 
 import { waspSays } from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
-import { CommonOps, getCommonOps } from "../../CommonOps.js";
+import { getDeploymentDir } from "../../../../common/waspProject.js";
+import { CommonCmdOptions } from "../../CommonCmdOptions.js";
 import {
+  copyLocalTomlToProject,
+  copyProjectTomlLocally,
   deleteLocalToml,
-  getTomlFilePaths,
+  getTomlFilePath,
   localTomlExists,
+  tomlExistsInProject,
 } from "../../tomlFile.js";
-import { CmdCmdOptions } from "./CmdCmdOptions.js";
 
-// Runs a command by copying down the project toml files, executing it, and copying it back up (just in case).
+// Runs a command by copying down the project toml file, executing it, and copying it back up (just in case).
 // If the toml file does not exist, some commands will not run with additional args (e.g. -a <appname>).
 export async function cmd(
   flyctlArgs: string[],
-  cmdOptions: CmdCmdOptions,
+  cmdOptions: CommonCmdOptions,
 ): Promise<void> {
   if (cmdOptions.org) {
     flyctlArgs.push("--org", cmdOptions.org);
   }
 
-  waspSays(
-    `Running ${cmdOptions.context} command: flyctl ${flyctlArgs.join(" ")}`,
-  );
+  waspSays(`Running command: flyctl ${flyctlArgs.join(" ")}`);
 
   await ensureWaspProjectIsBuilt(cmdOptions);
 
-  const tomlFilePaths = getTomlFilePaths(cmdOptions);
-  const commonOps = getCommonOps(
-    cmdOptions.context,
-    cmdOptions.waspProjectDir,
-    tomlFilePaths,
-  );
+  const tomlFilePath = getTomlFilePath(cmdOptions);
 
-  await runFlyctlCommand(commonOps, flyctlArgs);
-}
-
-async function runFlyctlCommand(
-  commonOps: CommonOps,
-  flyctlArgs: string[],
-): Promise<void> {
-  commonOps.cdToDeploymentDir();
+  cd(getDeploymentDir(cmdOptions.waspProjectDir));
   deleteLocalToml();
-  if (commonOps.tomlExistsInProject()) {
-    commonOps.copyProjectTomlLocally();
+  if (tomlExistsInProject(tomlFilePath)) {
+    copyProjectTomlLocally(tomlFilePath);
   }
 
   await $`flyctl ${flyctlArgs}`;
 
   if (localTomlExists()) {
-    commonOps.copyLocalTomlToProject();
+    copyLocalTomlToProject(tomlFilePath);
   }
 }

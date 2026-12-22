@@ -11,7 +11,8 @@
  * - The function can be async. Wasp waits for it only when the server exits
  *   because of the error, and for at most 5 seconds. The server exits after
  *   a `"startup"` or `"dbSeed"` error, and after a `"process"` error whose
- *   `event` is `uncaughtException`.
+ *   `event` is `uncaughtException`. In development, only `"dbSeed"` errors
+ *   make it exit.
  * - If the function throws, Wasp logs that error and keeps running.
  *
  * @example
@@ -44,12 +45,13 @@ export type ServerOnErrorFn = (
  * - `"authEmail"`: While sending an auth email, e.g. to verify an email
  *   address or reset a password. Wasp sends these after it answers the
  *   request.
- * - `"startup"`: While starting the server, after your code has loaded, e.g.
- *   in `server.setupFn`, while setting up your Jobs, or when the server can't
- *   listen on its port.
+ * - `"startup"`: While starting the server, e.g. while your code loads, in
+ *   `server.setupFn`, or while setting up your Jobs.
+ * - `"shutdown"`: While stopping the server, e.g. in the cleanup function that
+ *   `server.setupFn` returns.
  * - `"dbSeed"`: In a database seed function, when running `wasp db seed`.
  * - `"process"`: Anywhere else in the server, as an uncaught error or an
- *   unhandled promise rejection, e.g. in a timer or while your code loads.
+ *   unhandled promise rejection, e.g. in a timer.
  *   `event` is the name of the Node.js process event.
  */
 export type ServerErrorContext =
@@ -60,6 +62,7 @@ export type ServerErrorContext =
   | { source: "oauth" }
   | { source: "authEmail" }
   | { source: "startup" }
+  | { source: "shutdown" }
   | { source: "dbSeed" }
   | { source: "process"; event: "uncaughtException" | "unhandledRejection" };
 

@@ -1,1 +1,2 @@
-`npm start` runs the already bundled server in development mode. Use `wasp dev` for automatic rebuilds and restarts while developing.
+The code of the app's server. Vite runs and builds it together with the client,
+through Nitro. Use `wasp dev` to run the app while developing.

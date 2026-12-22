@@ -15,6 +15,8 @@ export function validateEnv(
 
   return {
     name: PLUGIN_NAME,
+    // The client env variables are the same in all environments.
+    applyToEnvironment: (environment) => environment.name === "client",
     configResolved(config) {
       resolvedConfig = config;
     },
@@ -47,6 +49,10 @@ export function validateEnv(
           // Ignore `vite:`-prefixed plugins since Vite will recreate them for
           // the temporary server anyway.
           .filter((plugin) => !plugin.name.startsWith("vite:"))
+
+          // Ignore Nitro, which would start a second server for the app.
+          .filter((plugin) => !plugin.name.startsWith("nitro:"))
+          .filter((plugin) => !plugin.name.startsWith("wasp:nitro"))
 
           // Ignore Vitest plugins since validation doesn't need them, and some
           // of them keep the resolved config in a closure. Running their

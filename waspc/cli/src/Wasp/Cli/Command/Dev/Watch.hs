@@ -8,11 +8,9 @@ import Control.Concurrent (threadDelay)
 import Control.Concurrent.Async (race)
 import Control.Concurrent.Chan (Chan, newChan, readChan, writeChan)
 import Data.List (isPrefixOf, isSuffixOf)
-import Data.Maybe (mapMaybe)
 import Data.Time.Clock (UTCTime, getCurrentTime)
-import StrongPath (Abs, Dir, File', Path', Rel, (</>))
+import StrongPath (Abs, Dir, Path', (</>))
 import StrongPath qualified as SP
-import System.Directory (canonicalizePath)
 import System.FSNotify qualified as FSN
 import System.FilePath qualified as FP
 import Wasp.Project (WaspProjectDir)
@@ -20,16 +18,12 @@ import Wasp.Project.Common (srcDirInWaspProjectDir)
 
 data WatcherEvent
   = WatchStarted
-  | -- | Comes for every file change, also for the ones the watcher ignores.
-    FileChanged UTCTime
   | -- | Comes once per batch of changes, as soon as the first of them arrives.
     ChangesStarted
-  | -- | Comes once no new change has arrived for a short while, with the time
-    -- the changes settled and the changed files. The watcher waits for the
-    -- handler to return before it starts the next batch, and leaves changes
-    -- older than that time out of it. 'FileChanged' keeps coming in the
-    -- meantime.
-    ChangesSettled UTCTime [Path' (Rel WaspProjectDir) File']
+  | -- | Comes once no new change has arrived for a short while. The watcher
+    -- waits for the handler to return before it starts the next batch, and
+    -- leaves the changes from before this event out of it.
+    ChangesSettled
 
 -- TODO: Idea: Read .gitignore file, and ignore everything from it. This will then also cover the
 --   .wasp dir, and users can easily add any custom stuff they want ignored. But, we also have to
@@ -46,19 +40,16 @@ watch ::
   Path' Abs (Dir WaspProjectDir) ->
   (WatcherEvent -> IO ()) ->
   IO ()
-watch waspProjectDir reportEvent = do
-  -- fsnotify reports paths under the canonical path of the watched dirs, which
-  -- differs from the project dir's path if that goes through a symlink.
-  canonicalWaspProjectDir <- canonicalizePath $ SP.fromAbsDir waspProjectDir
+watch waspProjectDir reportEvent =
   FSN.withManager $ \mgr -> do
     chan <- newChan
     _ <- watchFilesAtTopLevelOfWaspProjectDir mgr chan
     _ <- watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan srcDirInWaspProjectDir
     reportEvent WatchStarted
-    listenForEvents canonicalWaspProjectDir chan =<< getCurrentTime
+    listenForEvents chan =<< getCurrentTime
   where
     watchFilesAtTopLevelOfWaspProjectDir mgr chan =
-      FSN.watchDir mgr (SP.fromAbsDir waspProjectDir) eventFilter (onEvent chan)
+      FSN.watchDir mgr (SP.fromAbsDir waspProjectDir) eventFilter (writeChan chan)
       where
         eventFilter event =
           isWatchedFile filename && filename /= "package-lock.json"
@@ -66,14 +57,9 @@ watch waspProjectDir reportEvent = do
             filename = FP.takeFileName $ FSN.eventPath event
 
     watchFilesAtAllLevelsOfDirInWaspProjectDir mgr chan dirInWaspProjectDir =
-      FSN.watchTree mgr (SP.fromAbsDir $ waspProjectDir </> dirInWaspProjectDir) eventFilter (onEvent chan)
+      FSN.watchTree mgr (SP.fromAbsDir $ waspProjectDir </> dirInWaspProjectDir) eventFilter (writeChan chan)
       where
         eventFilter = isWatchedFile . FP.takeFileName . FSN.eventPath
-
-    onEvent :: Chan FSN.Event -> FSN.Event -> IO ()
-    onEvent chan event = do
-      reportEvent $ FileChanged $ FSN.eventTime event
-      writeChan chan event
 
     -- TODO: Might be valuable to also filter out files from .gitignore.
     isWatchedFile :: String -> Bool
@@ -81,41 +67,33 @@ watch waspProjectDir reportEvent = do
       not (isEditorTmpFile filename)
         && filename /= ".DS_Store"
 
-    listenForEvents :: FilePath -> Chan FSN.Event -> UTCTime -> IO ()
-    listenForEvents canonicalWaspProjectDir chan lastSettleTime = do
+    listenForEvents :: Chan FSN.Event -> UTCTime -> IO ()
+    listenForEvents chan lastSettleTime = do
       event <- readChan chan
       if isStaleEvent event lastSettleTime
         then -- Ignore delayed/stale events older than the last time the changes settled.
-          listenForEvents canonicalWaspProjectDir chan lastSettleTime
+          listenForEvents chan lastSettleTime
         else do
           -- Even though we wait for a quiet period before saying that the changes
           -- settled, the app is already out of date, so we notify right away.
           reportEvent ChangesStarted
-          events <- collectEventsUntilQuiet chan lastSettleTime event
+          waitUntilNoNewEvents chan lastSettleTime
           currentTime <- getCurrentTime
-          reportEvent $ ChangesSettled currentTime $ mapMaybe (eventToProjectFile canonicalWaspProjectDir) events
-          listenForEvents canonicalWaspProjectDir chan currentTime
+          reportEvent ChangesSettled
+          listenForEvents chan currentTime
 
-    -- Collects events until no new events are received for
+    -- Blocks until no new events are received for
     -- 'quietPeriodBeforeChangesSettleInMicroseconds'. If a stale event arrives during an active
     -- timer window, we immediately return control to the caller.
-    collectEventsUntilQuiet :: Chan FSN.Event -> UTCTime -> FSN.Event -> IO [FSN.Event]
-    collectEventsUntilQuiet chan lastSettleTime firstEvent =
-      collectEvents [firstEvent]
-      where
-        collectEvents events = do
-          eventOrDelay <- race (readChan chan) (threadDelay quietPeriodBeforeChangesSettleInMicroseconds)
-          case eventOrDelay of
-            Left event
-              | isStaleEvent event lastSettleTime -> return events
-              | otherwise ->
-                  -- We have a new event, restart waiting process.
-                  collectEvents $ event : events
-            Right () -> return events
-
-    eventToProjectFile :: FilePath -> FSN.Event -> Maybe (Path' (Rel WaspProjectDir) File')
-    eventToProjectFile canonicalWaspProjectDir event =
-      SP.parseRelFile $ FP.normalise $ FP.makeRelative canonicalWaspProjectDir (FSN.eventPath event)
+    waitUntilNoNewEvents :: Chan FSN.Event -> UTCTime -> IO ()
+    waitUntilNoNewEvents chan lastSettleTime = do
+      eventOrDelay <- race (readChan chan) (threadDelay quietPeriodBeforeChangesSettleInMicroseconds)
+      case eventOrDelay of
+        Left event
+          | isStaleEvent event lastSettleTime -> return ()
+          -- We have a new event, restart waiting process.
+          | otherwise -> waitUntilNoNewEvents chan lastSettleTime
+        Right () -> return ()
 
     isStaleEvent :: FSN.Event -> UTCTime -> Bool
     isStaleEvent event lastSettleTime = FSN.eventTime event < lastSettleTime

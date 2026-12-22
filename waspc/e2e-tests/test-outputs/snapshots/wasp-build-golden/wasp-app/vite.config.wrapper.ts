@@ -3,15 +3,19 @@ import originalConfig from "./vite.config.ts";
 
 export default mergeConfig(originalConfig, {
   plugins: [externalizeNodeModules()],
-  build: {
-    // Keep output readable for easier snapshot diffing.
-    minify: false,
-    rollupOptions: {
-      output: {
-        // Strip content hashes for deterministic filenames across runs.
-        entryFileNames: "assets/[name].js",
-        chunkFileNames: "assets/[name].js",
-        assetFileNames: "assets/[name].[ext]",
+  environments: {
+    client: {
+      build: {
+        // Keep output readable for easier snapshot diffing.
+        minify: false,
+        rolldownOptions: {
+          output: {
+            // Strip content hashes for deterministic filenames across runs.
+            entryFileNames: "_wasp/[name].js",
+            chunkFileNames: "_wasp/[name].js",
+            assetFileNames: "_wasp/[name].[ext]",
+          },
+        },
       },
     },
   },
@@ -23,6 +27,7 @@ function externalizeNodeModules(): Plugin {
     name: "externalize-node-modules",
     apply: "build",
     enforce: "pre",
+    applyToEnvironment: (environment) => environment.name === "client",
     async resolveId(source, importer, options) {
       if (!importer) return null;
       const resolved = await this.resolve(source, importer, {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SERVER_URL } from "./env";
+import { APP_URL } from "./env";
 import { gotoReady } from "./fixtures/users";
 
 test("the docs pages search and render Markdown", async ({ page }) => {
@@ -16,5 +16,5 @@ test("the docs pages search and render Markdown", async ({ page }) => {
     page.getByRole("listitem").filter({ hasText: "Every redirect counts" }),
   ).toBeVisible();
   await gotoReady(page, "/docs/connecting-ai-clients");
-  await expect(page.locator("pre code")).toHaveText(`${SERVER_URL}/mcp`);
+  await expect(page.locator("pre code")).toHaveText(`${APP_URL}/mcp`);
 });

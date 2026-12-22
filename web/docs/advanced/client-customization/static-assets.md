@@ -34,7 +34,7 @@ Importing a static asset (e.g. an image) will return its URL. For example:
   </TabItem>
 </Tabs>
 
-For example, `imgUrl` will be `/src/img.png` during development, and become `/assets/img.2d8efhg.png` in the production build.
+For example, `imgUrl` will be `/src/img.png` during development, and become `/_wasp/img.2d8efhg.png` in the production build.
 
 This is what you want to use most of the time, as it ensures that the asset file exists and is included in the bundle.
 
@@ -60,6 +60,8 @@ Then you can place the asset in the `public` directory at the root of your proje
 Assets in this directory will be served at root path `/` during development and copied to the root of the dist directory as-is.
 
 For example, if you have a file `favicon.ico` in the `public` directory, and your app is hosted at `https://myapp.com`, it will be made available at `https://myapp.com/favicon.ico`.
+
+These files share your app's address with your pages and [APIs](../../features/apis.md), and they win when the paths match. For example, `public/status` hides an API at `GET /status`.
 
 :::info Usage in client code
 Note that:

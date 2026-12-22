@@ -14,13 +14,9 @@ describe("createDeploymentInstructions", () => {
         waspExe: "wasp" as WaspCliExe,
         waspProjectDir: "/path/to/project" as WaspProjectDir,
       },
-      tomlFilePaths: {
-        serverTomlPath: "/path/fly-server.toml",
-        clientTomlPath: "/path/fly-client.toml",
-      },
+      tomlFilePath: "/path/fly-app.toml",
     });
-    expect(result.clientFlyAppName).toBe(`${baseName}-client`);
-    expect(result.serverFlyAppName).toBe(`${baseName}-server`);
+    expect(result.flyAppName).toBe(`${baseName}-server`);
     expect(result.dbName).toBe(`${baseName}-db`);
   });
 });

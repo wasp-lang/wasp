@@ -1,6 +1,6 @@
 import { Link as RouterLink } from "react-router";
 import { useAuth } from "wasp/client/auth";
-import { mcpServerUrl } from "wasp/client/mcp";
+import { useMcpServerUrl } from "wasp/client/mcp";
 import { Button } from "../components/ui/button";
 import {
   Card,
@@ -49,6 +49,7 @@ export function HomePage() {
 }
 
 function ForAgents() {
+  const mcpServerUrl = useMcpServerUrl();
   return (
     <Card>
       <CardHeader>

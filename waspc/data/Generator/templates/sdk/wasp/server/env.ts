@@ -204,13 +204,19 @@ type CompleteServerEnvSchema = z.ZodIntersection<UserServerEnvSchema, typeof was
 const serverEnvSchema: CompleteServerEnvSchema = userServerEnvSchema.and(waspServerEnvSchema);
 
 const defaultNodeEnvValue = waspDevServerEnvSchema.shape.NODE_ENV.value;
-const { NODE_ENV: inputNodeEnvValue, ...restEnv } = process.env;
 
 // PUBLIC API
 export const env: z.infer<CompleteServerEnvSchema> = ensureEnvSchema(
   {
-    NODE_ENV: inputNodeEnvValue ?? defaultNodeEnvValue,
-    ...restEnv,
+    ...process.env,
+    // The client and the server share their address, so setting one is enough.
+    "{= serverUrlEnvVarName =}":
+      process.env["{= serverUrlEnvVarName =}"] ?? process.env["{= clientUrlEnvVarName =}"],
+    "{= clientUrlEnvVarName =}":
+      process.env["{= clientUrlEnvVarName =}"] ?? process.env["{= serverUrlEnvVarName =}"],
+    // The build replaces this expression with the mode of the build. A built
+    // server that runs without `NODE_ENV` must not use the development defaults.
+    NODE_ENV: process.env.NODE_ENV ?? defaultNodeEnvValue,
   },
   serverEnvSchema,
 );

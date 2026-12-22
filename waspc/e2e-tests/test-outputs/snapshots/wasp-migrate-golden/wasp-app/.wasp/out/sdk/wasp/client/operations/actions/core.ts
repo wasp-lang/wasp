@@ -13,10 +13,10 @@ import { callOperation } from '../internal/index.js'
 
 // PRIVATE API
 export function createAction<BackendAction extends GenericBackendOperation>(
-  relativeActionRoute: string,
+  actionPath: string,
   entitiesUsed: string[]
 ): ActionFor<BackendAction> {
-  const actionRoute = makeOperationRoute(relativeActionRoute)
+  const actionRoute = makeOperationRoute(actionPath)
 
   async function internalAction<CachedData>(
     args: unknown,

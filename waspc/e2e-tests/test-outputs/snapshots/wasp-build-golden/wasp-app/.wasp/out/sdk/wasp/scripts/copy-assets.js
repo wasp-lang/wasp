@@ -7,6 +7,7 @@ await copyAssets([
   "./auth/forms/**/*.css",
   "./client/app/components/**/*.css",
   "./client/vite/virtual-files/**/*.*",
+  "./client/vite/*.json",
 ])
 
 async function copyAssets(globs) {

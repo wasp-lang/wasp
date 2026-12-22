@@ -211,6 +211,10 @@
                 "version": "^6.0.3"
             },
             {
+                "name": "nitro",
+                "version": "3.0.261211-rc"
+            },
+            {
                 "name": "arctic",
                 "version": "^1.2.1"
             },
@@ -261,10 +265,6 @@
             {
                 "name": "@wasp/lib-test-utils",
                 "version": "file:../../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-vite-ssr",
-                "version": "file:../../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-mcp",
@@ -319,12 +319,20 @@
                 "version": "^2.8.5"
             },
             {
+                "name": "crossws",
+                "version": "0.4.17"
+            },
+            {
                 "name": "dotenv",
                 "version": "^16.6.1"
             },
             {
                 "name": "express",
                 "version": "~5.1.0"
+            },
+            {
+                "name": "h3",
+                "version": "2.1.1"
             },
             {
                 "name": "helmet",
@@ -335,8 +343,16 @@
                 "version": "~1.12.1"
             },
             {
+                "name": "nitro",
+                "version": "3.0.261211-rc"
+            },
+            {
                 "name": "socket.io",
                 "version": "^4.8.4"
+            },
+            {
+                "name": "srvx",
+                "version": "1.0.10"
             },
             {
                 "name": "superjson",
@@ -352,10 +368,6 @@
             }
         ],
         "devDependencies": [
-            {
-                "name": "@rollup/plugin-node-resolve",
-                "version": "^16.0.0"
-            },
             {
                 "name": "@tsconfig/node26",
                 "version": "latest"
@@ -377,20 +389,12 @@
                 "version": "^26.0.0"
             },
             {
-                "name": "nf3",
-                "version": "0.4.2"
-            },
-            {
-                "name": "rollup",
-                "version": "^4.69.3"
-            },
-            {
-                "name": "rollup-plugin-esbuild",
-                "version": "^6.1.1"
-            },
-            {
                 "name": "typescript",
                 "version": "6.0.3"
+            },
+            {
+                "name": "vite",
+                "version": "^8.4.4"
             }
         ],
         "peerDependencies": []

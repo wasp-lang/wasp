@@ -1,7 +1,5 @@
 import { Port } from "./brandedTypes.js";
 
-// Ports we decided to use for the server and client apps.
-// These are arbitrary values that are used internally by
-// Railway containers to run the apps.
-export const serverAppPort = 8080 as Port;
-export const clientAppPort = 8080 as Port;
+// Port we decided to use for the app. It's an arbitrary value that is used
+// internally by the Railway container that runs the app.
+export const appPort = 8080 as Port;

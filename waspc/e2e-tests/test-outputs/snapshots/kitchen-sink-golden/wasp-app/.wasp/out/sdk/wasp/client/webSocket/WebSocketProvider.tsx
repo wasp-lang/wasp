@@ -1,9 +1,9 @@
 import { createContext, useState, useEffect, type Context, type ReactNode } from 'react'
 import { io, type Socket } from 'socket.io-client'
 import { apiEventsEmitter } from '@wasp/lib-client'
+import { stripTrailingSlash } from '@wasp/lib-sdk-core'
 
 import { getSessionId } from '../../api/index.js'
-import { config } from '../index.js'
 
 import type { ClientToServerEvents, ServerToClientEvents } from '../../server/webSocket/index.js';
 
@@ -16,27 +16,36 @@ export type WebSocketContextValue = {
 // TODO: In the future, it would be nice if users could pass more
 // options to `io`, likely via some `configFn`.
 export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
-  config.apiUrl,
+  // Socket.IO treats the path in this URL as the name of a namespace, so the
+  // path of the server goes in `path`.
+  typeof window === 'undefined' ? '' : window.location.origin,
   {
+    path: stripTrailingSlash(import.meta.env.BASE_URL) + '/socket.io',
     transports: ['websocket'],
     autoConnect: true && !import.meta.env.SSR,
   }
 )
 
-function refreshAuthToken() {
+function setAuthToken() {
   // NOTE: When we figure out how `auth: true` works for Operations, we should
   // mirror that behavior here for WebSockets. Ref: https://github.com/wasp-lang/wasp/issues/1133
   socket.auth = {
     sessionId: getSessionId()
   }
+}
 
-  if (socket.connected) {
+function refreshAuthToken() {
+  setAuthToken()
+
+  // Also while the socket is still connecting: the server might have already
+  // received the old token.
+  if (socket.active) {
     socket.disconnect()
     socket.connect()
   }
 }
 
-refreshAuthToken()
+setAuthToken()
 apiEventsEmitter.on('sessionId.set', refreshAuthToken)
 apiEventsEmitter.on('sessionId.clear', refreshAuthToken)
 

@@ -23,7 +23,7 @@ This gives you:
 
 You can add the `prerender` option to a Route spec to enable prerendering. The only [limitation](#limitations) is that the route must **not** have the `authRequired` property turned on.
 
-Once `prerender` is enabled, Wasp will know to render this route's HTML on `wasp build`. The generated HTML is served directly to browsers and crawlers, then we [hydrate](https://react.dev/reference/react-dom/client/hydrateRoot) the page for full interactivity.
+Once `prerender` is enabled, Wasp will know to render this route's HTML when you build your app. The generated HTML is served directly to browsers and crawlers, then we [hydrate](https://react.dev/reference/react-dom/client/hydrateRoot) the page for full interactivity.
 
 ### Static routes
 
@@ -101,13 +101,13 @@ export default app({
 
 ## How it works
 
-By default, `wasp build` generates a single `200.html` file that serves as the entry point for all routes. When a request comes in, the server sends this HTML, and React renders the appropriate page on the client. This is called a Single-Page Application (SPA) architecture.
+By default, building your app generates a single HTML page that serves as the entry point for all routes. When a request comes in, the server sends this HTML, and React renders the appropriate page on the client. This is called a Single-Page Application (SPA) architecture.
 
-But for prerendered routes, Wasp will call them at build time, and render your page components as HTML, with special markers to allow for hydration. This HTML is then written to a file placed in the build output alongside the SPA file.
+But for prerendered routes, Wasp will call them at build time, and render your page components as HTML, with special markers to allow for hydration. This HTML is then written to a file placed in the build output alongside the rest of the client's files. Your server sends the files before it runs any other code, so a prerendered page wins over a `GET` API at the same path.
 
 When a request hits a prerendered route's path, the server sends the pre-built HTML directly. Once the browser loads the JavaScript bundle, React hydrates the static HTML into a fully interactive app, no second render needed.
 
-Routes that haven't enabled prerendering continue to work as before: the server sends the SPA file, and the client renders the page from scratch.
+Routes that haven't enabled prerendering continue to work as before: the server sends the SPA page, and the client renders the page from scratch.
 
 ## When to use prerendering
 
@@ -155,6 +155,10 @@ export default app({
 Wasp reports an error at compile time if you try to prerender an auth-required page.
 
 ## Troubleshooting
+
+### The server's URL is missing its domain
+
+Wasp doesn't know your app's domain while it prerenders, and [`config.apiUrl`](./accessing-app-config.md#client-configuration-object) is always a path. To render a full URL, use [`useApiUrl`](./accessing-app-config.md#full-url). It renders the `WASP_WEB_CLIENT_URL` you set when building your app, or the path if you didn't, and switches to the page's address after hydration. Don't read `window.location` while rendering a prerendered page, because the browser and the prerendered HTML [wouldn't match](#hydration-mismatches).
 
 ### Hydration mismatches
 

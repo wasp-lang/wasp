@@ -1,13 +1,12 @@
 ---
 title: "Fly.io: deploy a Wasp app with a single command"
 sidebar_label: Fly.io
-description: Deploy a Wasp app to Fly.io with wasp deploy fly launch, which creates client, server and database apps. Then add a custom domain and server secrets.
+description: Deploy a Wasp app to Fly.io with wasp deploy fly launch, which creates your app and its database. Then add a custom domain and server secrets.
 ---
 
 import { Required } from '@site/src/components/Tag';
 import LaunchCommandEnvVars from './_launch-command-env-vars.md'
 import CiCdMention from './_ci-cd-mention.md'
-import CustomServerUrlOption from './_custom-server-url-option.md'
 import FlyDbOptions from './_fly-db-options.md'
 
 # Fly.io
@@ -20,9 +19,9 @@ To deploy to Fly.io using Wasp CLI:
 
 1. Create a [Fly.io](https://fly.io/) account
 
-1. Add a payment method and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), since a Wasp app needs more machines than it allows.
+1. Add a payment method to your Fly.io account and [upgrade from Fly's Free plan](https://docs.fly.io/about/free-plan), if Fly asks you to. Wasp creates two Fly apps: one for your whole Wasp app, and one for its database.
 
-2. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
+1. Install the [`fly` CLI](https://docs.fly.io/flyctl/install) on your machine.
 
 ## Deploying
 
@@ -44,18 +43,16 @@ Two things to keep in mind:
 
 The `launch` command uses the app basename `my-wasp-app` and deploys it to the `iad` region (`iad` is short for _Ashburn, Virginia (US)_). Read more about [Fly.io regions](#flyio-regions).
 
-The basename is used to create all three app tiers, resulting in three separate apps in your Fly dashboard:
+The basename is used to create two apps in your Fly dashboard:
 
-- `my-wasp-app-client`
-- `my-wasp-app-server`
-- `my-wasp-app-db`
+- `my-wasp-app-server`, which serves your whole app, both the client and the server. Its address is `https://my-wasp-app-server.fly.dev`.
+- `my-wasp-app-db`, the database.
 
-You'll notice that Wasp creates two new files in your project root directory:
+You'll notice that Wasp creates a new file in your project root directory, `fly-app.toml`. You should include it in your version control so that you can deploy your app with a single command in the future.
 
-- `fly-server.toml`
-- `fly-client.toml`
-
-You should include these files in your version control so that you can deploy your app with a single command in the future.
+:::note
+If you deployed your app with Wasp 0.26 or older, you have separate Fly apps for the client and the server. Follow [the migration guide](../../../migration-guide.md#one-service) before you deploy again.
+:::
 
 <LaunchCommandEnvVars />
 
@@ -67,10 +64,10 @@ If your app requires any additional environment variables, use the `wasp deploy 
 
 Setting up a custom domain is a three-step process:
 
-1. You need to add your domain to your Fly client app. You can do this by running:
+1. You need to add your domain to your Fly app. You can do this by running:
 
 ```shell
-wasp deploy fly cmd --context client certs create mycoolapp.com
+wasp deploy fly cmd certs create mycoolapp.com
 ```
 
 :::note Use Your Domain
@@ -97,15 +94,22 @@ You can validate your ownership of mycoolapp.com by:
 
    _This will depend on your domain provider, but it should be a matter of adding an A record for `@` and an AAAA record for `@` with the values provided by the previous command._
 
-3. You need to set your domain as the `WASP_WEB_CLIENT_URL` environment variable for your server app:
+3. You need to set your domain as [the address of your app](../../env-vars.md#app-address):
 
 ```shell
-wasp deploy fly cmd --context server secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com
+wasp deploy fly cmd secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com WASP_SERVER_URL=https://mycoolapp.com
 ```
 
 <small>
-  We need to do this to keep our CORS configuration up to date.
+  Wasp uses this address for the links in your emails and for social login. If your app has social login, also update the callback URLs in your providers' settings.
 </small>
+
+4. If your app has [prerendered pages](../../../advanced/prerendering.md), add your domain to the `fly-app.toml` file in your project and deploy again, so those pages show it:
+
+```toml title="fly-app.toml"
+[build.args]
+  WASP_WEB_CLIENT_URL = "https://mycoolapp.com"
+```
 
 That's it, your app should be available at `https://mycoolapp.com`!
 
@@ -114,7 +118,7 @@ That's it, your app should be available at `https://mycoolapp.com`!
 If you'd also like to access your app at `https://www.mycoolapp.com`, you can generate certificates for the `www` subdomain.
 
 ```shell
-wasp deploy fly cmd --context client certs create www.mycoolapp.com
+wasp deploy fly cmd certs create www.mycoolapp.com
 ```
 
 Once you do that, you will need to add another DNS record for your domain. It should be a CNAME record for `www` with the value of your root domain.
@@ -128,10 +132,8 @@ With the CNAME record (Canonical name), you are assigning the `www` subdomain as
 
 Your app should now be available both at the root domain `https://mycoolapp.com` and the `www` sub-domain `https://www.mycoolapp.com`.
 
-:::caution CORS Configuration
-
-Using the `www` and `non-www` domains at the same time will require you to update your CORS configuration to allow both domains. You'll need to provide [custom CORS configuration](../../../guides/configuration/cors-multiple-domains.md) in your server app to allow requests from both domains.
-
+:::note
+The links in your emails and social login always use the domain from `WASP_WEB_CLIENT_URL`. Browsers also keep the sessions of each domain separate, so a user who logs in on one domain isn't logged in on the other.
 :::
 
 ## Environment Variables {#flyio-cli-environment-variables}
@@ -144,7 +146,7 @@ If your app requires any other server-side environment variables (like social au
 2. After the app has already been deployed by using the `secrets set` command:
 
     ```
-    wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...> --context=server
+    wasp deploy fly cmd secrets set GOOGLE_CLIENT_ID=<...> GOOGLE_CLIENT_SECRET=<...>
     ```
 
 ### Client Environment Variables
@@ -286,12 +288,10 @@ If you've added any [client-side environment variables](../../../advanced/env-va
 REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly launch my-wasp-app iad
 ```
 
-<CustomServerUrlOption provider="fly" command="launch" example="my-wasp-app iad" />
-
 ### `setup`
 
-The `setup` command registers your client and server apps on Fly, and sets up needed environment variables.
-It only needs to be run once, when initially creating the app. It does _not_ trigger a deploy for the client or server apps.
+The `setup` command registers your app on Fly, and sets up needed environment variables.
+It only needs to be run once, when initially creating the app. It does _not_ trigger a deploy.
 
 ```shell
 wasp deploy fly setup <app-name> <region>
@@ -307,15 +307,15 @@ It accepts the following arguments:
 
   The region where your app will be deployed. Read how to find [the available regions](#flyio-regions).
 
-After running `setup`, Wasp creates two new files in your project root directory: `fly-server.toml` and `fly-client.toml`.
-You should include these files in your version control.
+After running `setup`, Wasp creates a new file in your project root directory: `fly-app.toml`.
+You should include it in your version control.
 
-You **can edit the `fly-server.toml` and `fly-client.toml` files** to further configure your Fly deployments. Wasp will use the TOML files when you run `deploy`.
+You **can edit the `fly-app.toml` file** to further configure your Fly deployment. Wasp will use it when you run `deploy`.
 
 If you want to maintain multiple apps, you can add the `--fly-toml-dir <abs-path>` option to point to different directories, like "dev" or "staging".
 
 :::caution Execute Only Once
-You should only run `setup` once per app. If you run it multiple times, it creates unnecessary apps on Fly.
+You should only run `setup` once per app. Wasp CLI skips creating the app if `fly-app.toml` already exists.
 :::
 
 ### `create-db`
@@ -346,7 +346,7 @@ You should only run `create-db` once per app. If you run it multiple times, it c
 wasp deploy fly deploy
 ```
 
-The `deploy` command pushes your built client and server live.
+The `deploy` command builds your app and pushes it live.
 
 Run this command whenever you want to **update your deployed app** with the latest changes:
 
@@ -362,12 +362,17 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 
 You must specify your client-side environment variables every time you redeploy with the above command [to ensure they are included in the build process](../../env-vars.md#client-env-vars).
 
-<CustomServerUrlOption provider="fly" command="deploy" example="" />
+Your [prerendered pages](../../../advanced/prerendering.md) show your app's address wherever they use [`useApiUrl`](../../../advanced/accessing-app-config.md#full-url) or `useMcpServerUrl`. Wasp uses your app's `fly.dev` address for them. If your app has [its own domain](#custom-domain), set it in the `fly-app.toml` file in your project, because Fly doesn't show the values of secrets and Wasp can't read it from your app:
+
+```toml title="fly-app.toml"
+[build.args]
+  WASP_WEB_CLIENT_URL = "https://mycoolapp.com"
+```
 
 ### `cmd`
 
-If you want to run arbitrary Fly commands (for example `fly secrets list` for your server app), here's how to do it:
+If you want to run arbitrary Fly commands (for example `fly secrets list`) on your app, here's how to do it:
 
 ```shell
-wasp deploy fly cmd secrets list --context server
+wasp deploy fly cmd secrets list
 ```

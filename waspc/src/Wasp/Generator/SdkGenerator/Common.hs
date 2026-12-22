@@ -81,6 +81,10 @@ viteDirInSdkTemplatesDir = [reldir|client/vite|]
 viteDirInSdkRootDir :: Path' (Rel SdkRootDir) (Dir ViteDir)
 viteDirInSdkRootDir = SP.castRel viteDirInSdkTemplatesDir
 
+vitePluginConfigFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) File'
+vitePluginConfigFileInGeneratedAppDir =
+  sdkRootDirInGeneratedAppDir </> viteDirInSdkRootDir </> [relfile|waspVitePluginConfig.json|]
+
 sdkPackageName :: String
 sdkPackageName = "wasp"
 

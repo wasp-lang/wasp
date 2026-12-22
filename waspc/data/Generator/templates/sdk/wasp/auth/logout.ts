@@ -1,10 +1,11 @@
+{{={= =}=}}
 import { api, handleApiError, removeLocalUserData } from '../api/index.js'
 import { invalidateAndRemoveQueries } from '@wasp/lib-client'
 
 // PUBLIC API
 export default async function logout(): Promise<void> {
   try {
-    await api.post('/auth/logout')
+    await api.post('{= logoutPath =}')
   } catch (error: unknown) {
     throw handleApiError(error)
   } finally {

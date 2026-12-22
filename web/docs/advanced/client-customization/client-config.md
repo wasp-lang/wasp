@@ -303,7 +303,7 @@ For the full description of the `onError` field, check the [`Client` API Referen
 
 ## Base Directory
 
-If you need to serve the client from a subdirectory, you can use the `baseDir` option:
+If you need to serve your app from a subdirectory, you can use the `baseDir` option:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec";
@@ -320,6 +320,8 @@ export default app({
 This means that if you serve your app from `https://example.com/my-app`, the
 router will work correctly, and all the assets will be served from
 `https://example.com/my-app`.
+
+The server moves to the subdirectory too, including [your APIs](../../features/apis.md) and [Wasp's own routes](../../features/apis.md#wasp-routes). For example, an API at `/webhook` is available at `https://example.com/my-app/webhook`. If a proxy forwards requests to your app, it has to keep the `/my-app` part of the path.
 
 <BaseDirEnvNote />
 

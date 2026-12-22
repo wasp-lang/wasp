@@ -22,7 +22,6 @@ import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
 import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
 import Wasp.Generator.ServerGenerator.McpG qualified as McpG
-import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Project.Db qualified as Db
 import Wasp.Util ((<++>))
 
@@ -76,8 +75,7 @@ genClientEnvSchema spec = return $ mkTmplFdWithData tmplPath tmplData
     tmplPath = [relfile|client/env/schema.ts|]
     tmplData =
       object
-        [ "serverUrlEnvVarName" .= WebApp.serverUrlEnvVarName,
-          "envValidationSchema" .= extImportToImportJson maybeEnvValidationSchema
+        [ "envValidationSchema" .= extImportToImportJson maybeEnvValidationSchema
         ]
     maybeEnvValidationSchema = app.client >>= AS.App.Client.envValidationSchema
     app = getApp spec

@@ -41,7 +41,7 @@ describe("createLink", () => {
       deps,
     );
     expect(link.slug).toMatch(/^[a-z0-9]{7}$/);
-    expect(link.shortUrl).toBe(`http://localhost:3001/r/${link.slug}`);
+    expect(link.shortUrl).toBe(`http://localhost:3000/r/${link.slug}`);
     expect(link.dashboardUrl).toBe(`http://localhost:3000/links/${link.id}`);
   });
 

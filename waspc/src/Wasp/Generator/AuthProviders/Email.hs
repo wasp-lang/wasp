@@ -8,6 +8,7 @@ module Wasp.Generator.AuthProviders.Email
   )
 where
 
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.AuthProviders.Common (ProviderId, fromProviderId)
 
 data EmailAuthProvider = EmailAuthProvider
@@ -18,16 +19,16 @@ data EmailAuthProvider = EmailAuthProvider
   }
 
 serverLoginUrl :: EmailAuthProvider -> String
-serverLoginUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/login"
+serverLoginUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/login"
 
 serverSignupUrl :: EmailAuthProvider -> String
-serverSignupUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/signup"
+serverSignupUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/signup"
 
 serverRequestPasswordResetUrl :: EmailAuthProvider -> String
-serverRequestPasswordResetUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/request-password-reset"
+serverRequestPasswordResetUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/request-password-reset"
 
 serverResetPasswordUrl :: EmailAuthProvider -> String
-serverResetPasswordUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/reset-password"
+serverResetPasswordUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/reset-password"
 
 serverVerifyEmailUrl :: EmailAuthProvider -> String
-serverVerifyEmailUrl provider = "/auth/" ++ fromProviderId provider.providerId ++ "/verify-email"
+serverVerifyEmailUrl provider = WaspRoutes.authPath ++ "/" ++ fromProviderId provider.providerId ++ "/verify-email"

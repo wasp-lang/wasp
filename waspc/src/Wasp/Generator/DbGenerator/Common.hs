@@ -1,6 +1,5 @@
 module Wasp.Generator.DbGenerator.Common
   ( dbMigrationsDirInDbRootDir,
-    dbSchemaFileFromGeneratedAppComponentDir,
     dbRootDirInGeneratedAppDir,
     dbSchemaChecksumOnLastDbConcurrenceFileInGeneratedAppDir,
     dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
@@ -24,7 +23,7 @@ where
 
 import StrongPath (Dir, File, File', Path', Rel, reldir, relfile, (</>))
 import Wasp.AppSpec.Entity qualified as AS.Entity
-import Wasp.Generator.Common (DbRootDir, GeneratedAppComponentDir, GeneratedAppDir)
+import Wasp.Generator.Common (DbRootDir, GeneratedAppDir)
 import Wasp.Generator.Monad
   ( Generator,
     GeneratorError (GenericGeneratorError),
@@ -69,12 +68,6 @@ dbSchemaFileInDbTemplatesDir = [relfile|schema.prisma|]
 
 dbSchemaFileInDbRootDir :: Path' (Rel DbRootDir) (File PrismaDbSchema)
 dbSchemaFileInDbRootDir = [relfile|schema.prisma|]
-
-dbRootDirFromGeneratedAppComponentDir :: (GeneratedAppComponentDir d) => Path' (Rel d) (Dir DbRootDir)
-dbRootDirFromGeneratedAppComponentDir = [reldir|../db|]
-
-dbSchemaFileFromGeneratedAppComponentDir :: (GeneratedAppComponentDir d) => Path' (Rel d) (File PrismaDbSchema)
-dbSchemaFileFromGeneratedAppComponentDir = dbRootDirFromGeneratedAppComponentDir </> dbSchemaFileInDbRootDir
 
 dbSchemaFileInGeneratedAppDir :: Path' (Rel GeneratedAppDir) (File PrismaDbSchema)
 dbSchemaFileInGeneratedAppDir = dbRootDirInGeneratedAppDir </> dbSchemaFileInDbRootDir

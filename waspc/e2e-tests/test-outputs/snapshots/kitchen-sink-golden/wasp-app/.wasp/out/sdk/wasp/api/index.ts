@@ -13,7 +13,11 @@ export { getSessionId, setSessionId, clearSessionId, removeLocalUserData, handle
  * `handleApiError`.
  */
 export const api = ky.extend({
-  prefix: config.apiUrl,
+  // Browsers resolve paths against the page, but the `fetch` of Node.js (e.g.
+  // in tests that render components) needs full URLs.
+  prefix:
+    (typeof window === 'undefined' ? '' : window.location.origin) +
+    config.apiUrl,
   // Operations can legitimately take a long time, so we don't time out by
   // default. Callers can still pass `timeout`.
   timeout: false,

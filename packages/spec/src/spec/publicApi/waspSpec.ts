@@ -343,13 +343,16 @@ export interface Deployment {
   /**
    * How the client and server are deployed.
    *
-   * @default "split"
+   * Leave it unset: the client and the server are always one app.
    */
   mode?: DeploymentMode;
 }
 
 /**
- * Supported app deployment modes.
+ * App deployment modes.
+ *
+ * Wasp doesn't support `"split"` (the client and the server run separately), and
+ * reports an error if you use it.
  */
 export type DeploymentMode = "split";
 
@@ -771,10 +774,14 @@ export interface EmailFlowConfig {
  */
 export interface Server {
   /**
-   * Async function called once on server start. Wasp awaits it before the
-   * server accepts requests. Receives a context containing the Express `app`
-   * and underlying `http.Server`, so you can register custom routes, set up
-   * additional databases or WebSockets, or kick off scheduled jobs.
+   * Async function called when the server starts, and in development also
+   * each time the server code changes. Wasp awaits it before the server
+   * accepts requests. Receives a context containing the Express `app`, so you
+   * can register custom routes, set up additional databases, or kick off
+   * scheduled jobs.
+   *
+   * It can return a cleanup function, which Wasp calls when the server stops
+   * and before each reload in development.
    *
    * In TypeScript, you can type the function with the `ServerSetupFn` type
    * from `wasp/server`.
@@ -814,7 +821,7 @@ export interface Server {
   onError?: Reference<AnyFunction>;
   /**
    * Function that customizes the global Express middleware stack. Affects
-   * all operations and APIs.
+   * all operations, APIs, and pages.
    *
    * See [Configuring Middleware](https://wasp.sh/docs/advanced/server-customization/middleware).
    */

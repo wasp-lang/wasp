@@ -1,9 +1,8 @@
-import { stripTrailingSlash, type Query, type Route } from "@wasp/lib-sdk-core";
+import type { Query, Route } from "@wasp/lib-sdk-core";
 import { http, type HttpResponseResolver } from "msw";
 import { setupServer, type SetupServer } from "msw/node";
 import { serialize } from "superjson";
 import { afterAll, afterEach, beforeAll } from "vitest";
-import { apiUrlEnvVarName } from "./apiUrl.js";
 
 export type MockServerResult = {
   server: SetupServer;
@@ -24,9 +23,10 @@ export type MockApi = (route: Route, mockData: unknown) => void;
  *
  * Call it once, at the top level of a test file.
  *
+ * @param apiUrl The URL that the app's client sends its requests to.
  * @see https://mswjs.io/docs/api/setup-server
  */
-export function mockServer(): MockServerResult {
+export function mockServer(apiUrl: string): MockServerResult {
   const server = setupServer();
 
   beforeAll(() => server.listen());
@@ -35,7 +35,7 @@ export function mockServer(): MockServerResult {
 
   const mockRoute = (route: Route, resolver: HttpResponseResolver): void => {
     const createHandler = httpHandlerByMethod[route.method];
-    server.use(createHandler(`${getApiUrl()}${route.path}`, resolver));
+    server.use(createHandler(`${apiUrl}${route.path}`, resolver));
   };
 
   return {
@@ -47,17 +47,6 @@ export function mockServer(): MockServerResult {
     mockApi: (route, mockData) =>
       mockRoute(route, () => Response.json(mockData)),
   };
-}
-
-/** The server URL that the app's client sends its requests to in tests. */
-function getApiUrl(): string {
-  const apiUrl = process.env[apiUrlEnvVarName];
-  if (!apiUrl) {
-    throw new Error(
-      `${apiUrlEnvVarName} is not set. Set it with \`waspTestConfig\` from "wasp/test" in your Vitest config.`,
-    );
-  }
-  return stripTrailingSlash(apiUrl);
 }
 
 const httpHandlerByMethod = {

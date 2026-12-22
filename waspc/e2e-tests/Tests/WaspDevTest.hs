@@ -105,16 +105,16 @@ waspDevTest =
             ]
         ),
       TestCase
-        "fail-when-web-app-crashes"
+        "fail-when-app-crashes"
         ( sequence
             [ createTestWaspProject minimalStarterTemplate,
               inTestWaspProjectDir
                 [ startWaspInBackground crashTestPorts,
                   return $ waitUntilAppIsListening crashTestPorts,
-                  return crashWebApp,
-                  return $ waitUntilWaspExits "Wasp didn't stop after the web app crashed.",
+                  return crashApp,
+                  return $ waitUntilWaspExits "Wasp didn't stop after the app crashed.",
                   return "! wait \"$WASP_DEV_PID\"",
-                  return $ "grep -q 'Web app failed' " ++ waspDevLogFile,
+                  return $ "grep -q 'The app failed' " ++ waspDevLogFile,
                   return $ waitUntilAppStopsListening crashTestPorts
                 ]
             ]
@@ -193,7 +193,7 @@ waspDevTest =
       waitUntil
         120
         ( "curl -s http://localhost:"
-            ++ show specChangeTestPorts.clientPort
+            ++ show specChangeTestPorts.appPort
             ++ "/@wasp/routes.tsx | grep -q "
             ++ routeName
         )
@@ -246,7 +246,7 @@ waspDevTest =
     waitUntilServerQueriesDb =
       waitUntil
         120
-        ("curl -sf http://localhost:" ++ show movedDbTestPorts.serverPort ++ "/db-check > /dev/null")
+        ("curl -sf http://localhost:" ++ show movedDbTestPorts.appPort ++ "/db-check > /dev/null")
         "The server couldn't query the dev database."
 
     prismaTaskModel :: T.Text
@@ -297,13 +297,13 @@ waspDevTest =
     textWaspVersion :: T.Text
     textWaspVersion = T.pack . show $ waspVersion
 
-    -- Kills the Vite dev server of this test case's project.
-    crashWebApp :: ShellCommand
-    crashWebApp = "pkill -KILL -f \"$PWD/node_modules/.bin/vite\""
+    -- Kills the Vite dev server that runs the app of this test case's project.
+    crashApp :: ShellCommand
+    crashApp = "pkill -KILL -f \"$PWD/node_modules/.bin/vite\""
 
 -- | Runs `wasp dev` in the background until the app is up, and then stops
 -- it with the given signal (e.g. @INT@). Checks that Wasp stops the processes
--- it started, by checking that they stop listening on the app's ports
+-- it started, by checking that they stop listening on the app's port
 -- afterwards.
 --
 -- We send the signal only to Wasp, and not to its whole process group like
@@ -329,18 +329,16 @@ stopWaspWithSignal signal =
 -- | The ports of a test case. Each test case uses its own, so they can run in
 -- parallel.
 data TestPorts = TestPorts
-  { clientPort :: Int,
-    serverPort :: Int,
+  { appPort :: Int,
     dbPort :: Int
   }
 
--- | Gives a test case the three consecutive ports starting at the given one.
+-- | Gives a test case the two consecutive ports starting at the given one.
 makeTestPorts :: Int -> TestPorts
 makeTestPorts firstPort =
   TestPorts
-    { clientPort = firstPort,
-      serverPort = firstPort + 1,
-      dbPort = firstPort + 2
+    { appPort = firstPort,
+      dbPort = firstPort + 1
     }
 
 -- | Stores the PID of the background process in `$WASP_DEV_PID`.
@@ -371,9 +369,7 @@ waspCliDevWithPorts ports = do
     unwords
       [ devCommand,
         "--client-port",
-        show ports.clientPort,
-        "--server-port",
-        show ports.serverPort,
+        show ports.appPort,
         "--db-port",
         show ports.dbPort
       ]
@@ -388,7 +384,7 @@ stopAppOnExitTrap ports = do
         unwords
           [ "kill \"$WASP_DEV_PID\" 2>/dev/null;",
             "kill \"$(jq .pid " ++ projectLockFile ++ " 2>/dev/null)\" 2>/dev/null;",
-            "lsof -ti tcp:" ++ show ports.clientPort ++ "," ++ show ports.serverPort ++ " -sTCP:LISTEN | xargs kill 2>/dev/null"
+            "lsof -ti tcp:" ++ show ports.appPort ++ " -sTCP:LISTEN | xargs kill 2>/dev/null"
           ]
   return $ "trap '" ++ stopApp ++ "' EXIT"
 
@@ -404,17 +400,17 @@ waitUntilAppIsListening :: TestPorts -> ShellCommand
 waitUntilAppIsListening ports =
   waitUntil
     300
-    (isPortListening ports.clientPort ~&& isPortListening ports.serverPort)
-    "The app didn't start listening on its ports."
+    (isPortListening ports.appPort)
+    "The app didn't start listening on its port."
 
--- | Returns as soon as nothing listens on the app's ports anymore, and fails
+-- | Returns as soon as nothing listens on the app's port anymore, and fails
 -- if something still does after 30 seconds.
 waitUntilAppStopsListening :: TestPorts -> ShellCommand
 waitUntilAppStopsListening ports =
   waitUntil
     30
-    (("! " ++ isPortListening ports.clientPort) ~&& ("! " ++ isPortListening ports.serverPort))
-    "Something kept listening on the app's ports after Wasp stopped."
+    ("! " ++ isPortListening ports.appPort)
+    "Something kept listening on the app's port after Wasp stopped."
 
 -- | Checks for a listening socket instead of making a request, so that it
 -- can't hang on an app that accepts connections but doesn't respond.

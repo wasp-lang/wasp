@@ -1,7 +1,7 @@
 ---
 title: "Server config in Wasp: setupFn, onError, and middleware"
 sidebar_label: Server config
-description: "Configure the Wasp server in the app spec: a setupFn runs on start, for example to add a custom route, onError receives unexpected errors, and middlewareConfigFn changes global middleware."
+description: "Configure the Wasp server in the app spec: a setupFn runs on start, for example to add a custom route, and can clean up on stop, onError receives unexpected errors, and middlewareConfigFn changes global middleware."
 ---
 
 import { CardLink } from "@site/src/components/CardLink";
@@ -28,14 +28,14 @@ export default app({
 });
 ```
 
-## Setup Function
+## Setup Function {#setup-function}
 
 <ShowForTs>
-  `setupFn` declares a TypeScript function that will be executed on server start.
+  `setupFn` declares a TypeScript function that runs when the server starts, before it handles any request.
 </ShowForTs>
 
 <ShowForJs>
-  `setupFn` declares a JavaScript function that will be executed on server start.
+  `setupFn` declares a JavaScript function that runs when the server starts, before it handles any request.
 </ShowForJs>
 
 ### Adding a Custom Route
@@ -75,6 +75,35 @@ As an example, adding a custom route would look something like:
   </TabItem>
 </Tabs>
 
+Your app's pages, APIs, and files share one address, so pick a path that none of them uses. Wasp reports an error when an `api` and a page clash, but it can't check the routes you add here.
+
+The same goes for middleware. If you call `app.use()` without a path, your middleware runs for every request except the ones for files, including the requests for your pages. To run it only for some of your APIs, pass a path, like `app.use("/external-api", myMiddleware)`.
+
+### Cleaning Up What You Start {#cleaning-up}
+
+If your setup function starts something that keeps running, like a timer or a connection, return a function that stops it:
+
+```ts title="src/myServerSetupCode.ts" auto-js
+import type { ServerSetupFn } from "wasp/server"
+
+export const mySetupFunction: ServerSetupFn = async () => {
+  const timer = setInterval(refreshExchangeRates, 60_000)
+
+  return () => {
+    clearInterval(timer)
+  }
+}
+```
+
+Wasp calls it, and waits for it if it's `async`:
+
+- **When the server stops**, before it closes the database connections, so you can still use your entities. Keep it short, because hosting providers usually kill an app that takes more than 30 seconds to stop.
+- **In development, before it runs your changed code.** `wasp dev` runs your server code again in the same process, so without a cleanup function you'd have one more timer or connection after each change.
+
+Because of that, avoid starting timers and connections outside of `setupFn`. Wasp can't stop those, so they pile up until you restart `wasp dev`.
+
+If your cleanup function throws an error, Wasp logs it, passes it to your [`server.onError`](#handling-unexpected-errors) function with the `"shutdown"` source, and continues.
+
 ### Adding a Custom Error Handler
 
 Wasp's error handler runs after `setupFn`, so an Express error handler you add there receives every error first, including the ones from Wasp's routes. Pass the errors you don't handle on to Wasp with `next(error)`.
@@ -96,7 +125,12 @@ Dummy example of such a function and its usage:
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
       someResource = await setUpSomeResource();
-      startSomeCronJob();
+      const stopSomeCronJob = startSomeCronJob();
+
+      return async () => {
+        stopSomeCronJob();
+        await someResource.close();
+      };
     };
 
     export const getSomeResource = () => someResource;
@@ -124,7 +158,12 @@ Dummy example of such a function and its usage:
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
       someResource = await setUpSomeResource();
-      startSomeCronJob();
+      const stopSomeCronJob = startSomeCronJob();
+
+      return async () => {
+        stopSomeCronJob();
+        await someResource.close();
+      };
     };
 
     export const getSomeResource = () => someResource;
@@ -199,7 +238,7 @@ Read more in the [configuring middleware section](./middleware#1-customize-globa
 The server runs with your project's root directory as its working directory, both with `wasp dev` and in production. Relative paths in your server code, like `fs.readFile("src/data/countries.json")` or an `uploads/` folder for file uploads, resolve from the project root.
 
 :::caution Don't write files into `src/` at runtime
-`wasp dev` watches your project's `src/` folder and top-level files. If your server writes there, `wasp dev` restarts the server or rebuilds your app, and a server that writes into `src/` on startup gets stuck in a restart loop. Write files to a subfolder of the project root instead, like `uploads/`.
+`wasp dev` watches your project's `src/` folder and top-level files. If your server writes there, `wasp dev` runs your server code again or rebuilds your app, and a server that writes into `src/` on startup gets stuck in a loop. Write files to a subfolder of the project root instead, like `uploads/`.
 :::
 
 In the Docker image that `wasp build` generates, the project root is `/app`. The image doesn't include your project's files, so if your server reads any of them at runtime, keep them in `src/` and copy them into the image with a [custom Dockerfile](../../deployment/methods/overview.md#customizing-the-dockerfile):
@@ -210,7 +249,7 @@ COPY src/data/ /app/src/data/
 
 ## Trace Dependencies
 
-The server's Docker image contains only the files Wasp finds by following the server's imports. If a package loads files in a non-standard way, for example static assets it serves from a folder, list it in `traceDeps` so Wasp copies those files too.
+Your app's Docker image contains only the files Wasp finds by following the server's imports. If a package loads files in a non-standard way, for example static assets it serves from a folder, list it in `traceDeps` so Wasp copies those files too.
 
 Read more in the [deployment section](../../deployment/methods/overview#missing-files-in-the-docker-image).
 

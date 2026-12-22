@@ -30,11 +30,11 @@ spec_Job = do
       let recordOutput outputStream output = modifyIORef' writtenOutputs ((outputStream, output) :)
       Job.run recordOutput $ do
         Job.emitOutput Stdout "plain\n"
-        Job.prefixWith Job.Server $ Job.emitOutput Stderr "prefixed\n"
+        Job.prefixWith Job.App $ Job.emitOutput Stderr "prefixed\n"
       outputs <- reverse <$> readIORef writtenOutputs
       map fst outputs `shouldBe` [Stdout, Stderr]
       take 1 (map snd outputs) `shouldBe` ["plain\n"]
-      last (map snd outputs) `shouldSatisfy` \output -> "Server" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
+      last (map snd outputs) `shouldSatisfy` \output -> "App" `T.isInfixOf` output && "prefixed\n" `T.isSuffixOf` output
 
   describe "captureOutput" $ do
     it "collects stdout and stderr in the order they were emitted" $ do

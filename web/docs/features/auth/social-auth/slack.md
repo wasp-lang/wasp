@@ -149,30 +149,47 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 ## Developing with Slack auth and HTTPS {#slack-https}
 
 Unlike most OAuth providers, Slack **requires HTTPS and a publicly accessible URL for the OAuth redirect URL**.
-This means that we can't simply use `localhost:3001` as a base host for redirect URLs. Instead, we need to configure
-the Wasp server to be publicly available under HTTPS, even in the local development environment.
+This means that we can't simply use `localhost:3000` as a base host for redirect URLs. Instead, we need to configure
+your app to be publicly available under HTTPS, even in the local development environment.
 
 You can do that with a tunnel. We recommend [Cloudflare Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), which are free and don't require an account.
 
 <Collapse title="Using Cloudflare Quick Tunnels">
 
-Start a tunnel to the server's port:
+Start a tunnel to the port your app runs on:
 
 ```bash
-npx cloudflared tunnel --url http://localhost:3001
+npx cloudflared tunnel --url http://localhost:3000
 ```
 
 You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.
 
-Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
+By default, Vite only answers requests for `localhost`. Allow the tunnel's domain in your `vite.config.ts`:
+
+```ts title="vite.config.ts" auto-js
+import { defineConfig } from "vite";
+import { wasp } from "wasp/client/vite";
+
+export default defineConfig({
+  plugins: [wasp()],
+  server: {
+    // highlight-next-line
+    allowedHosts: ["<subdomain>.trycloudflare.com"],
+  },
+});
+```
+
+Now that the tunnel exposes your app to the public, tell Wasp to use the new public domain as your app's URL. Start your app with the `--client-url` option, and pin its port to the one the tunnel forwards to:
 
 ```bash
-wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
+wasp dev --client-port 3000 --client-url https://<subdomain>.trycloudflare.com
 ```
+
+Then open your app at `https://<subdomain>.trycloudflare.com` instead of `localhost`.
 
 :::info The URL changes
 
-Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings, and restart `wasp dev` with the new `--server-url`.
+Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings and the domain in `allowedHosts`, and restart `wasp dev` with the new `--client-url`.
 
 :::
 

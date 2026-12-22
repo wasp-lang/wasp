@@ -7,7 +7,7 @@ import {
   parseCliVersion,
 } from "../../common/cliVersion.js";
 import { RailwayCliExe, RailwayProjectName } from "./brandedTypes.js";
-import { serviceNameSuffixes } from "./railwayService/nameGenerator.js";
+import { serverServiceNameSuffix } from "./railwayService/nameGenerator.js";
 
 // Wasp relies on the `railway api` command added in Railway CLI 5.28.0.
 const minSupportedRailwayCliVersion = new SemVer("5.28.0");
@@ -100,11 +100,7 @@ function getMaximumProjectNameLength(): number {
   // https://docs.railway.com/reference/services#constraints
   const maximumServiceNameLength = 32;
 
-  // We construct service names by appending suffixes to the project name:
+  // We construct the service name by appending a suffix to the project name:
   // ServiceNameLength = ProjectNameLength + SuffixLength.
-  return maximumServiceNameLength - getMaximumServiceSuffixLength();
-}
-
-function getMaximumServiceSuffixLength(): number {
-  return Math.max(...Object.values(serviceNameSuffixes).map((s) => s.length));
+  return maximumServiceNameLength - serverServiceNameSuffix.length;
 }

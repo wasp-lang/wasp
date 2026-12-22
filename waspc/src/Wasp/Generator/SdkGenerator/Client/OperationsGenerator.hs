@@ -9,6 +9,7 @@ import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Action qualified as AS.Action
 import Wasp.AppSpec.Operation qualified as AS.Operation
 import Wasp.AppSpec.Query qualified as AS.Query
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -20,7 +21,6 @@ import Wasp.Generator.SdkGenerator.Common
     getRegisteredOperationTypeName,
     mkTmplFdWithData,
   )
-import Wasp.Generator.ServerGenerator qualified as ServerGenerator
 import Wasp.Generator.ServerGenerator.OperationsRoutesG qualified as ServerOperationsRoutesG
 import Wasp.Util ((<++>))
 
@@ -75,10 +75,7 @@ getQueryData :: AS.Query.Query -> Aeson.Value
 getQueryData query =
   object $
     [ "queryRoute"
-        .= ( ServerGenerator.operationsRouteInRootRouter
-               ++ "/"
-               ++ ServerOperationsRoutesG.operationRouteInOperationsRouter operation
-           ),
+        .= makeOperationPath operation,
       "entitiesArray" .= makeJsArrayOfEntityNames operation
     ]
       ++ getOperationTypeData operation
@@ -89,15 +86,16 @@ getActionData :: AS.Action.Action -> Aeson.Value
 getActionData action =
   object $
     [ "actionRoute"
-        .= ( ServerGenerator.operationsRouteInRootRouter
-               ++ "/"
-               ++ ServerOperationsRoutesG.operationRouteInOperationsRouter operation
-           ),
+        .= makeOperationPath operation,
       "entitiesArray" .= makeJsArrayOfEntityNames operation
     ]
       ++ getOperationTypeData operation
   where
     operation = AS.Operation.ActionOp action
+
+makeOperationPath :: AS.Operation.Operation -> String
+makeOperationPath operation =
+  WaspRoutes.operationsPath ++ "/" ++ ServerOperationsRoutesG.operationRouteInOperationsRouter operation
 
 -- | Generates string that is JS array containing names (as strings) of entities being used by given operation.
 --   E.g. "[\"Task\", \"Project\"]"

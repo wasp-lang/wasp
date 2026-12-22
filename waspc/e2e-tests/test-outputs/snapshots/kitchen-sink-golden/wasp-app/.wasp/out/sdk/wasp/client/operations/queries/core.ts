@@ -14,11 +14,11 @@ import { callOperation } from '../internal/index.js'
 
 // PRIVATE API (used in SDK)
 export function createQuery<BackendQuery extends GenericBackendOperation>(
-  relativeQueryPath: string,
+  queryPath: string,
   entitiesUsed: string[]
 ): QueryFor<BackendQuery> {
-  const queryRoute = makeOperationRoute(relativeQueryPath)
-  const queryCacheKey = [relativeQueryPath]
+  const queryRoute = makeOperationRoute(queryPath)
+  const queryCacheKey = [queryPath]
 
   const queryFn = (async (queryArgs: Parameters<BackendQuery>[0]) => {
     const serverResult = await callOperation(queryRoute, queryArgs)

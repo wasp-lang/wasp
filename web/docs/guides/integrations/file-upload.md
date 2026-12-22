@@ -76,6 +76,8 @@ export const uploadFile: UploadFile = (req, res) => {
 };
 ```
 
+If you later add an API that sends the uploaded files back, send them as downloads, for example with `res.download(path)`. Your app and its APIs share one address, so a script in an uploaded HTML or SVG file could read the login sessions of your users if the browser opened it as a page.
+
 ### 4. Create the upload form
 
 Create a form component to handle file uploads:

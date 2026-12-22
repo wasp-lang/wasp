@@ -10,6 +10,7 @@ import ShellCommands
     WaspProjectContext (..),
     appendToFile,
     assertCommandFails,
+    assertCommandFailsWith,
     createTestWaspProject,
     inTestWaspProjectDir,
     setWaspDbToPSQL,
@@ -28,15 +29,18 @@ viteBuildTest =
   Test
     "vite-build"
     [ TestCase
-        "fail-on-missing-required-env-vars"
-        (createViteBuildTestCase [assertCommandFails viteBuild]),
+        "success-without-env-vars"
+        (createViteBuildTestCase [viteBuild]),
       TestCase
-        "success-with-required-env-vars"
-        (createViteBuildTestCase [appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild]),
+        -- The variable was how the client found a server at another address.
+        "fail-on-api-url-env-var"
+        ( createViteBuildTestCase
+            [assertCommandFailsWith "REACT_APP_API_URL" $ appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild]
+        ),
       TestCase
         "fail-missing-inline-env-var"
         ( createViteBuildTestCase
-            [ appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild,
+            [ viteBuild,
               assertCommandFails (assertBuildOutputContains inlineEnvVarValue)
             ]
         ),
@@ -44,7 +48,7 @@ viteBuildTest =
         -- Based on https://github.com/wasp-lang/wasp/issues/3741
         "succeed-inline-env-var"
         ( createViteBuildTestCase
-            [ appendInlineEnvVars [apiUrlEnvVar, (testEnvVarKey, inlineEnvVarValue)] <$> viteBuild,
+            [ appendInlineEnvVars [(testEnvVarKey, inlineEnvVarValue)] <$> viteBuild,
               assertBuildOutputContains inlineEnvVarValue
             ]
         ),
@@ -52,7 +56,7 @@ viteBuildTest =
         "ignore-dotenv-client-file-in-build"
         ( createViteBuildTestCase
             [ writeDotEnvClientFile dotEnvFileValue,
-              appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild,
+              viteBuild,
               assertCommandFails (assertBuildOutputContains dotEnvFileValue)
             ]
         ),
@@ -60,7 +64,7 @@ viteBuildTest =
         "inline-env-vars-work-with-env-file-present"
         ( createViteBuildTestCase
             [ writeDotEnvClientFile dotEnvFileValue,
-              appendInlineEnvVars [apiUrlEnvVar, (testEnvVarKey, inlineEnvVarValue)] <$> viteBuild,
+              appendInlineEnvVars [(testEnvVarKey, inlineEnvVarValue)] <$> viteBuild,
               assertBuildOutputContains inlineEnvVarValue
             ]
         ),
@@ -68,21 +72,21 @@ viteBuildTest =
         "fail-on-user-code-type-error"
         ( createViteBuildTestCase
             [ addTypeErrorToSrcFile,
-              assertCommandFails viteBuildWithApiUrl
+              assertCommandFails viteBuild
             ]
         ),
       TestCase
         "ignore-wasp-ts-type-errors"
         ( createViteBuildTestCase
             [ addTypeErrorToWaspTsFile,
-              viteBuildWithApiUrl
+              viteBuild
             ]
         ),
       TestCase
         "fail-on-user-defined-client-port"
         ( createViteBuildTestCase
             [ writeViteConfigWithServerPort,
-              assertCommandFails viteBuildWithApiUrl
+              assertCommandFails viteBuild
             ]
         )
     ]
@@ -96,9 +100,6 @@ viteBuildTest =
 
     viteBuild :: ShellCommandBuilder WaspProjectContext ShellCommand
     viteBuild = return "npx vite build"
-
-    viteBuildWithApiUrl :: ShellCommandBuilder WaspProjectContext ShellCommand
-    viteBuildWithApiUrl = appendInlineEnvVars [apiUrlEnvVar] <$> viteBuild
 
     assertBuildOutputContains :: String -> ShellCommandBuilder WaspProjectContext ShellCommand
     assertBuildOutputContains value = return $ "grep -r '" ++ value ++ "' " ++ SP.fromRelDir viteBuildDirPath

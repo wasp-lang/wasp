@@ -2,7 +2,7 @@
 
 ![Ask The Documents Cover](./github.png)
 
-Live on [Fly](https://ask-the-documents-client.fly.dev/) and [Railway](https://ask-the-documents-client.up.railway.app/).
+Live on [Fly](https://ask-the-documents-server.fly.dev/) and [Railway](https://ask-the-documents-server.up.railway.app/).
 
 ## What does it do?
 

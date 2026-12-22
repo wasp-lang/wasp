@@ -17,6 +17,7 @@ import { finishOAuthFlowAndGetRedirectUri } from '../oauth/user.js'
 import {
   callbackPath,
   loginPath,
+  getLoginUrlIfOnOtherAddress,
   handleOAuthErrorAndGetRedirectUri,
 } from 'wasp/server/auth'
 import type { OAuthData } from 'wasp/server/auth'
@@ -66,6 +67,12 @@ export function createOAuthProviderRouter<OT extends OAuthType, Tokens extends O
   router.get(
     `/${loginPath}`,
     defineHandler(async (req, res) => {
+      const mainAddressUrl = getLoginUrlIfOnOtherAddress(req, provider.id)
+      if (mainAddressUrl) {
+        redirect(res, mainAddressUrl.toString())
+        return
+      }
+
       const oAuthState = generateAndStoreOAuthState({
         oAuthType,
         provider,

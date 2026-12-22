@@ -1,9 +1,9 @@
 {{={= =}=}}
-import { registerJob } from '{= jobExecutorImportPath =}'
+import { makeJobSetup } from '{= jobExecutorImportPath =}'
 {=& jobPerformFn.importStatement =}
 {=& jobDefinition.importStatement =}
 
-registerJob({
+export const jobSetup = makeJobSetup({
   job: {= jobDefinition.importIdentifier =},
   jobFn: {= jobPerformFn.importIdentifier =},
 })

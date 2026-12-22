@@ -177,6 +177,8 @@ Currently, Wasp only has support for one job executor, `PgBoss`.
 
 The `PgBoss` executor in Wasp does not (yet) support independent, horizontal scaling of pg-boss-only applications, nor starting them as separate workers/processes/threads. This means that your server must be running whenever you want to process jobs. If you need to scale your job processing, you will need to run multiple instances of your web server, each with its own `PgBoss` instance.
 
+When your server stops, for example because you deployed a new version, it doesn't start new jobs, and the running ones get up to 20 seconds to finish. For that to work, your hosting provider has to give your app about 30 seconds to stop. `wasp deploy` sets this up for you. If a job needs more time than that, split it into shorter jobs.
+
 #### Customization {#pg_boss_new_options}
 
 If you need to customize the creation of the `PgBoss` instance, you can set an environment variable called `PG_BOSS_NEW_OPTIONS` to a stringified JSON object containing the initialization parameters. See the [pg-boss documentation](https://github.com/timgit/pg-boss/tree/8.4.2/docs#newoptions).

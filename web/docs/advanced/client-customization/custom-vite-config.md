@@ -57,9 +57,9 @@ The `wasp()` plugin enforces certain Vite config values that Wasp needs to funct
 |---|---|---|
 | `base` | Based on the [`client.baseDir`](./client-config.md#base-directory) option | Wasp sets the React Router's `basename` to the same value. |
 | `envPrefix` | `"REACT_APP_"` | Wasp's environment variable validation depends on this prefix. |
-| `build.outDir` | `".wasp/out/web-app/build/"` | Build artifacts must go to the location Wasp expects for deployment. |
-| `server.port` | dynamically assigned | Wasp needs to manage the port so it can tell the server and client where to find each other. Use [`wasp dev --client-port`](#custom-dev-server-port) to control it. |
-| `server.strictPort` | `true` | Without it, Vite would silently move to another port when the one Wasp gave it is taken, and the server would then point at the wrong URL. |
+| `build.outDir` | `".wasp/out/build/public/"` | Build artifacts must go to the location Wasp expects for deployment. |
+| `server.port` | dynamically assigned | Wasp needs to manage the port so it can tell your app its own URL. Use [`wasp dev --client-port`](#custom-dev-server-port) to control it. |
+| `server.strictPort` | `true` | Without it, Vite would silently move to another port when the one Wasp gave it is taken, and your app would then use the wrong URL. |
 | `preview.port` | dynamically assigned | Same as `server.port`, but for the preview server that [`wasp build start`](../../deployment/local-testing.md) runs. Use [`wasp build start --client-port`](../cli.md#project-commands) to control it. |
 
 ## Customization
@@ -113,7 +113,7 @@ export default defineConfig({
 
 ### Custom Dev Server Port {#custom-dev-server-port}
 
-`wasp dev` automatically chooses a port for the client dev server. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
+`wasp dev` automatically chooses a port for your app. By default, it'll pick the first available port starting from `3000`. If you want to specify a custom port, you can do that with the `--client-port` option.
 
 ```bash
 wasp dev --client-port 4000

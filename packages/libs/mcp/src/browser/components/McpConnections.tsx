@@ -26,6 +26,7 @@ export function createMcpConnections(
       updateRequireConfirmation,
       revoke,
     } = useMcpConnections();
+    const mcpServerUrl = options.useMcpServerUrl();
 
     return (
       <Shell
@@ -43,7 +44,7 @@ export function createMcpConnections(
               <p className={styles.text}>
                 Add this URL as a custom connector (MCP server) in your agent:
               </p>
-              <code className={styles.code}>{options.mcpServerUrl}</code>
+              <code className={styles.code}>{mcpServerUrl}</code>
             </section>
             <section className={styles.container}>
               <h2 className={styles.sectionTitle}>Connected agents</h2>

@@ -89,7 +89,7 @@ andThen firstJob secondJob =
     ExitSuccess -> secondJob
     exitCode -> return exitCode
 
--- | Prints the job's output with the job kind's prefix, e.g. "[Server]". If
+-- | Prints the job's output with the job kind's prefix, e.g. "[App]". If
 -- 'prefixWith' calls are nested, the outermost one decides the prefix.
 prefixWith :: JobType -> Job a -> Job a
 prefixWith outerJobType = withSink $ \sink _innerJobType -> sink (Just outerJobType)

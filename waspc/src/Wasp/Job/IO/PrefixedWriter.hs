@@ -201,8 +201,7 @@ makeJobMessagePrefix output =
 
     getJobNameAndStyles = \case
       J.Wasp -> ("Wasp", [TextStyle.Yellow])
-      J.Server -> ("Server", [TextStyle.Magenta])
-      J.WebApp -> ("Client", [TextStyle.Cyan])
+      J.App -> ("App", [TextStyle.Cyan])
       J.Db -> ("Db", [TextStyle.Blue])
 
     unstyled = (,[])

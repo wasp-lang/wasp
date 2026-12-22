@@ -1,6 +1,6 @@
 module Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin) where
 
-import Data.Aeson (object, (.=))
+import Data.Aeson (Value, object, (.=))
 import Data.Maybe (fromJust)
 import StrongPath (relfile, (</>))
 import StrongPath qualified as SP
@@ -8,6 +8,8 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid (isMcpEnabled)
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
+import Wasp.Generator.DbGenerator.Common (dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir)
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
@@ -16,12 +18,16 @@ import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG (genVir
 import Wasp.Generator.SdkGenerator.Common (sdkPackageName)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
+import Wasp.Generator.ServerGenerator.Common qualified as Server
+import Wasp.Generator.ServerGenerator.NitroG qualified as NitroG
 import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
-import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
+import Wasp.Generator.WebAppGenerator (builtAppDirInWaspProjectDir, viteBuildDirPath)
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
+import Wasp.Generator.WebSocket (areWebSocketsUsed)
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
+    installedNpmDepsLogFileInGeneratedAppDir,
     srcDirInWaspProjectDir,
   )
 import Wasp.Project.Env (dotEnvClient)
@@ -48,7 +54,7 @@ genWaspVitePluginConfigJson :: AppSpec -> Generator FileDraft
 genWaspVitePluginConfigJson spec =
   return $
     createTextFileDraft
-      (C.sdkRootDirInGeneratedAppDir </> C.viteDirInSdkRootDir </> [relfile|waspVitePluginConfig.json|])
+      C.vitePluginConfigFileInGeneratedAppDir
       (encodePrettyToText config <> "\n")
   where
     config =
@@ -56,8 +62,7 @@ genWaspVitePluginConfigJson spec =
         [ "baseDir" .= SP.fromAbsDirP (WebApp.getBaseDir spec),
           "portEnvVarName" .= WebApp.clientPortEnvVarName,
           "srcDir" .= SP.fromRelDir srcDirInWaspProjectDir,
-          "buildDir" .= SP.fromRelDir viteBuildDirPath,
-          "srcTsConfigPath" .= SP.fromRelFile spec.srcTsConfigPath,
+          "clientBuildDir" .= SP.fromRelDir viteBuildDirPath,
           "env"
             .= object
               [ "fileName" .= SP.fromRelFile dotEnvClient,
@@ -79,7 +84,8 @@ genWaspVitePluginConfigJson spec =
           "virtualUserModuleMap"
             .= VUM.mkVirtualUserModulePathMap
               GJI.extImportToRelativeSrcImportFromViteExecution
-              (VUM.getClientVirtualUserModules spec)
+              (VUM.getClientVirtualUserModules spec),
+          "server" .= makeServerConfigJson spec
         ]
 
     envSchemaValidationModulePath =
@@ -98,3 +104,39 @@ genWaspVitePluginConfigJson spec =
       --   exclude it anyways - but we are keeping it here because we want to be explicit.
       --   Read more: https://vite.dev/guide/dep-pre-bundling#monorepos-and-linked-dependencies
       [sdkPackageName]
+
+-- | Keep in sync with the @WaspServerConfig@ type in \@wasp/lib-client.
+makeServerConfigJson :: AppSpec -> Value
+makeServerConfigJson spec =
+  object
+    [ "rootDir" .= SP.fromRelDir serverRootDir,
+      "buildDir" .= SP.fromRelDir builtAppDirInWaspProjectDir,
+      "sdkDir" .= SP.fromRelDir (generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir),
+      "devRestartFilePaths"
+        .= [ SP.fromRelFile $ generatedAppDirInWaspProjectDir </> Server.devDotEnvInGeneratedAppDir,
+             SP.fromRelFile $ generatedAppDirInWaspProjectDir </> dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
+             SP.fromRelFile $ generatedAppDirInWaspProjectDir </> installedNpmDepsLogFileInGeneratedAppDir
+           ],
+      "waspRoutes" .= WaspRoutes.allWaspRoutePaths,
+      "startupPluginPath" .= nitroFilePath NitroG.startupFile,
+      "expressHandlerPath" .= nitroFilePath NitroG.expressHandlerFile,
+      "notFoundHandlerPath" .= nitroFilePath NitroG.notFoundHandlerFile,
+      "ssrPageRendererPath" .= nitroFilePath NitroG.ssrPageRendererFile,
+      "builtPageRendererPath" .= nitroFilePath NitroG.builtPageRendererFile,
+      "webSocket" .= if areWebSocketsUsed spec then Just webSocketConfigJson else Nothing,
+      "traceDeps" .= NitroG.getTraceDeps spec,
+      "virtualUserModuleMap"
+        .= VUM.mkVirtualUserModulePathMap
+          GJI.extImportToRelativeSrcImportFromViteExecution
+          (VUM.getServerVirtualUserModules spec)
+    ]
+  where
+    serverRootDir = generatedAppDirInWaspProjectDir </> Server.serverRootDirInGeneratedAppDir
+    nitroFilePath nitroFile = SP.fromRelFile $ serverRootDir </> NitroG.nitroDirInServerRootDir </> nitroFile
+
+    webSocketConfigJson =
+      object
+        [ "route" .= WaspRoutes.webSocketPath,
+          "upgradeHandlerPath" .= nitroFilePath NitroG.webSocketUpgradeHandlerFile,
+          "pollingHandlerPath" .= nitroFilePath NitroG.webSocketPollingHandlerFile
+        ]

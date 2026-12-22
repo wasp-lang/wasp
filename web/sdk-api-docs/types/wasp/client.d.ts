@@ -21,25 +21,53 @@ export declare const config: ClientConfig;
 /** The type of the {@link config} object. */
 export type ClientConfig = {
   /**
-   * The URL of your server (the app's backend), without a trailing slash, from
-   * the {@linkcode ClientEnv.REACT_APP_API_URL | REACT_APP_API_URL} env var.
+   * The path of your server, without a trailing slash. Use it to call your
+   * server, e.g. `${config.apiUrl}/my-api`.
+   *
+   * It's your `client.baseDir` (e.g. `/my-app`), or an empty string if you
+   * don't set one, because the client and the server share the same address.
+   * For a full URL, use {@link useApiUrl}.
    */
   apiUrl: string;
 };
+
+/**
+ * Returns the full URL of your server, without a trailing slash (e.g.
+ * `https://example.com/my-app`). Use it to show the URL to your users, or to
+ * give it to other apps.
+ *
+ * In the browser, it's the origin of the current page plus your
+ * `client.baseDir`. Wasp only knows it in the browser, so while it
+ * [prerenders](https://wasp.sh/docs/advanced/prerendering) your pages, and
+ * until the page hydrates, it's the `WASP_WEB_CLIENT_URL` env var you set when
+ * building your app, or {@link ClientConfig.apiUrl | config.apiUrl} if you
+ * didn't. It updates after hydration, without a hydration error.
+ *
+ * @example
+ * ```tsx
+ * import { useApiUrl } from "wasp/client";
+ *
+ * export function ApiDocs() {
+ *   const apiUrl = useApiUrl();
+ *   return <code>curl {apiUrl}/api/tasks</code>;
+ * }
+ * ```
+ *
+ * @see [Accessing the configuration](https://wasp.sh/docs/advanced/accessing-app-config)
+ */
+export declare function useApiUrl(): string;
 
 export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/lib-client";
 
 /**
  * The client's validated environment variables.
  *
- * It contains the env vars that Wasp defines (like `REACT_APP_API_URL`) and the
- * ones you validate with the `client.envValidationSchema` field of the app
- * spec. It leaves out any other env var, even if its name starts with
- * `REACT_APP_`.
+ * It contains the env vars you validate with the `client.envValidationSchema`
+ * field of the app spec. It leaves out any other env var, even if its name
+ * starts with `REACT_APP_`.
  *
- * Wasp merges your validation schema with its own and validates
- * `import.meta.env` with it, both when Vite starts (in development and when
- * building) and when the client code loads.
+ * Wasp validates `import.meta.env` with your validation schema, both when Vite
+ * starts (in development and when building) and when the client code loads.
  *
  * Client env vars are embedded into the client code at build time, so anyone
  * can read them. Never store secrets in them. Their names must start with
@@ -53,10 +81,6 @@ export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/lib-client";
  * ```ts
  * import { env } from "wasp/client";
  *
- * // Wasp-defined
- * const apiUrl = env.REACT_APP_API_URL;
- *
- * // User-defined
  * const analyticsId = env.REACT_APP_ANALYTICS_ID;
  * ```
  *
@@ -66,19 +90,8 @@ export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/lib-client";
  */
 export declare const env: ClientEnv;
 
-/**
- * The type of {@link env}.
- *
- * @see [Wasp client env vars](https://wasp.sh/docs/advanced/env-vars#wasp-client-env-vars)
- */
+/** The type of {@link env}. */
 type ClientEnv = {
-  /**
-   * The URL of your server, which the client uses to call it. Wasp sets it
-   * during development (`wasp dev`). Your deployed app requires it: set it to
-   * the URL of your server as the user's browser sees it (with the DNS and
-   * proxies considered).
-   */
-  REACT_APP_API_URL: string;
   /**
    * The env vars from your `client.envValidationSchema`, with the types your
    * Zod schema outputs.

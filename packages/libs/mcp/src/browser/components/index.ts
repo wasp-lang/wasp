@@ -7,7 +7,8 @@ export type { McpCustomizationOptions } from "./shared";
 
 export type CreateMcpComponentsOptions = {
   defaultAppName?: string;
-  mcpServerUrl: string;
+  /** The URL of the app's MCP server, which can change after hydration. */
+  useMcpServerUrl: () => string;
   hasDestructiveTools: boolean;
 };
 

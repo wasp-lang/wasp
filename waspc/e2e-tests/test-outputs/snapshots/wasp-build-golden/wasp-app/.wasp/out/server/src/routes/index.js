@@ -12,5 +12,4 @@ router.get('/up', middleware, function (_req, res) {
 })
 
 
-
 export default router

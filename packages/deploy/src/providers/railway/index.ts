@@ -1,5 +1,6 @@
 import { Command, Option } from "commander";
 import { WaspCliExe, WaspProjectDir } from "../../common/brandedTypes.js";
+import { addTwoServicesOptions } from "../../common/singleService.js";
 import {
   assertValidWaspProject,
   assertWaspProjectDirIsAbsoluteAndPresent,
@@ -31,20 +32,9 @@ class RailwayCommand extends Command {
     }
     return this.option(
       "--server-secret <serverSecret>",
-      "secret to set on the server app (of form FOO=BAR)",
+      "secret to set on the app (of form FOO=BAR)",
       collect,
       [],
-    ).option(
-      "--client-secret <clientSecret>",
-      "secret to set on the client app (of form FOO=BAR)",
-      collect,
-      [],
-    );
-  }
-  addCustomServerUrlOption(): this {
-    return this.option(
-      "--custom-server-url <url>",
-      "URL of the server that the client will connect to",
     );
   }
   addDbOptions(): this {
@@ -120,6 +110,8 @@ export function createRailwayCommand(): Command {
       });
   });
 
+  railway.commands.forEach(addTwoServicesOptions);
+
   return railway;
 }
 
@@ -146,13 +138,10 @@ function makeRailwayDeployCommand(): Command {
   return new RailwayCommand("deploy")
     .description("Deploys the app to Railway")
     .addProjectNameArgument()
-    .option("--skip-client", "do not deploy the web client")
-    .option("--skip-server", "do not deploy the server")
     .option(
       "--existing-project-id [projectId]",
       "use existing project for deployment",
     )
-    .addCustomServerUrlOption()
     .action((...args: Parameters<typeof deployFn>) =>
       retryOnRailwayAPIError(() => deployFn(...args)),
     );
@@ -172,6 +161,5 @@ function makeRailwayLaunchCommand(): Command {
       "the Railway workspace to use if a new project needs to be created (if not provided, will ask interactively)",
     )
     .addDbOptions()
-    .addCustomServerUrlOption()
     .action(launchFn);
 }

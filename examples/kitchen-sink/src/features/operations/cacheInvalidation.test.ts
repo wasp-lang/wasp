@@ -34,9 +34,7 @@ type FakeTask = { id: number; description: string; isDone: boolean };
 
 let tasksOnServer: FakeTask[] = [];
 
-const apiUrlPattern = new RegExp(
-  "^" + config.apiUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
-);
+const anyOperationUrl = `${config.apiUrl}/operations/*`;
 
 beforeAll(async () => {
   // `mockServer()` (called above) already wires up server.listen/resetHandlers/
@@ -52,7 +50,7 @@ beforeEach(() => {
   // One handler for every operation POST. `getTasks` returns the current server
   // state; any other operation (i.e. `createTask`) just acknowledges.
   server.use(
-    http.post(apiUrlPattern, ({ request }) => {
+    http.post(anyOperationUrl, ({ request }) => {
       const { pathname } = new URL(request.url);
       if (pathname === getTasks.route.path) {
         return HttpResponse.json(serialize(tasksOnServer));

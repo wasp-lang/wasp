@@ -42,7 +42,7 @@ This command will create a new migration in the `migrations` directory. The migr
 
 :::note How it works
 
-In the built server app, there are two npm scripts: `start` and `start-production`. The `start` script is used in development, and the `start-production` script is used in production. The `start-production` script first applies any pending migrations before starting the server.
+The Docker image runs `node .wasp/out/server/startProduction.mts`, a script that Wasp generates. It checks your app's URLs, applies any pending migrations, and then starts your app.
 
 :::
 

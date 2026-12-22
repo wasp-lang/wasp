@@ -582,7 +582,7 @@ spec: [
         source: `$ wasp deploy fly launch my-todo-app
   → setup · create-db · deploy
   → registering apps · provisioning Postgres · setting env
-  ✔ live at https://my-todo-app-client.fly.dev  (2m 14s)
+  ✔ live at https://my-todo-app-server.fly.dev  (2m 14s)
 
 $ wasp deploy fly deploy
   ✔ redeployed  (38s)`,

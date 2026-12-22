@@ -8,7 +8,7 @@ export type {
 } from "@wasp/lib-client";
 
 // PUBLIC API
-export { config } from './config';
+export { config, useApiUrl } from './config';
 
 // PUBLIC API
 export { env } from './env';

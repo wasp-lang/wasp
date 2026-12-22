@@ -1,12 +1,14 @@
+import { getAppUrl } from "../../../../common/appUrl.js";
 import { WaspProjectDir } from "../../../../common/brandedTypes.js";
 import { generateRandomHexString } from "../../../../common/random.js";
 import { waspSays } from "../../../../common/terminal.js";
 import { ensureWaspProjectIsBuilt } from "../../../../common/waspBuild.js";
 import {
-  ensureClientDeploymentDir,
-  getServerDeploymentDir,
+  getClientBaseDir,
+  getDeploymentDir,
 } from "../../../../common/waspProject.js";
-import { createCommandWithCwd } from "../../../../common/zx.js";
+import { createCommandWithCwd, runJsonCommand } from "../../../../common/zx.js";
+import { getAppServiceSettings } from "../../appServiceSettings.js";
 import {
   RailwayCliExe,
   RailwayProjectId,
@@ -17,7 +19,8 @@ import {
   DeploymentInstructions,
 } from "../../DeploymentInstructions.js";
 import { getRailwayEnvVarValueReference } from "../../env.js";
-import { clientAppPort, serverAppPort } from "../../ports.js";
+import { RailwayCliServiceSchema } from "../../jsonOutputSchemas.js";
+import { appPort } from "../../ports.js";
 import { getLinkedEnvironmentId } from "../../railwayEnvironment/cli.js";
 import {
   initRailwayProject,
@@ -33,6 +36,7 @@ import {
   createDatabaseService,
 } from "../../railwayService/database.js";
 import { waitForServiceDeploymentSuccess } from "../../railwayService/deployment.js";
+import { setServiceInstanceDeploySettings } from "../../railwayService/serviceInstance.js";
 import { generateServiceUrl } from "../../railwayService/url.js";
 import { SetupCmdOptions } from "./SetupCmdOptions.js";
 
@@ -69,16 +73,10 @@ export async function setup(
     await setupDb(deploymentInstructions);
   }
 
-  if (project.doesServiceExist(deploymentInstructions.clientServiceName)) {
-    waspSays("Client service already exists. Skipping client setup.");
-  } else {
-    await setupClient(deploymentInstructions);
-  }
-
   if (project.doesServiceExist(deploymentInstructions.serverServiceName)) {
-    waspSays("Server service already exists. Skipping server setup.");
+    waspSays("App service already exists. Skipping app setup.");
   } else {
-    await setupServer(deploymentInstructions);
+    await setupApp(deploymentInstructions);
   }
 }
 
@@ -150,85 +148,63 @@ async function setupDb({
   });
 
   // The database service deploys asynchronously and `railway add` doesn't wait
-  // for it. The server service references the database's DATABASE_URL env
+  // for it. The app's service references the database's DATABASE_URL env
   // variable, and Railway references to a service that isn't fully set up
   // silently resolve to an empty string and never recover.
   await waitForServiceDeploymentSuccess(dbService, options);
 }
 
-async function setupServer({
+async function setupApp({
   cmdOptions: options,
   serverServiceName,
-  clientServiceName,
   dbServiceName,
 }: DeploymentInstructions<SetupCmdOptions>): Promise<void> {
-  waspSays(`Setting up server app with name ${serverServiceName}`);
+  waspSays(`Setting up app with name ${serverServiceName}`);
 
-  // The client service needs a URL so it can be referenced in the
-  // server service env variables.
-  await generateServiceUrl(clientServiceName, clientAppPort, options);
+  const deploymentDir = getDeploymentDir(options.waspProjectDir);
+  const railwayCli = createCommandWithCwd(options.railwayExe, deploymentDir);
 
-  const serverDeploymentDir = getServerDeploymentDir(options.waspProjectDir);
-  const railwayCli = createCommandWithCwd(
-    options.railwayExe,
-    serverDeploymentDir,
-  );
-
-  const clientUrl = `https://${getRailwayEnvVarValueReference(
-    "RAILWAY_PUBLIC_DOMAIN",
-    { serviceName: clientServiceName },
-  )}`;
   // If we reference the service URL in its OWN env variables, we don't prefix it with the service name.
-  const serverUrl = `https://${getRailwayEnvVarValueReference("RAILWAY_PUBLIC_DOMAIN")}`;
+  const clientBaseDir = await getClientBaseDir(options);
+  const appUrl = getAppUrl(
+    `https://${getRailwayEnvVarValueReference("RAILWAY_PUBLIC_DOMAIN")}`,
+    clientBaseDir,
+  );
   const databaseUrl = getRailwayEnvVarValueReference("DATABASE_URL", {
     serviceName: dbServiceName,
   });
   const jwtSecret = generateRandomHexString();
   const mcpSecret = generateRandomHexString();
-  await railwayCli(
+  const appService = await runJsonCommand(
+    railwayCli,
     [
       "add",
       ["--service", serverServiceName],
-      ["--variables", `PORT=${serverAppPort}`],
+      ["--variables", `PORT=${appPort}`],
       ["--variables", `JWT_SECRET=${jwtSecret}`],
       ["--variables", `MCP_SECRET=${mcpSecret}`],
-      ["--variables", `WASP_SERVER_URL=${serverUrl}`],
-      ["--variables", `WASP_WEB_CLIENT_URL=${clientUrl}`],
+      ["--variables", `WASP_SERVER_URL=${appUrl}`],
+      ["--variables", `WASP_WEB_CLIENT_URL=${appUrl}`],
       ["--variables", `DATABASE_URL=${databaseUrl}`],
       ...options.serverSecret.map((secret) => ["--variables", secret]),
+      "--json",
     ].flat(),
+    RailwayCliServiceSchema,
   );
 
-  // The server service needs a URL so it can be referenced in the
+  // Only set here, so later deploys keep what the user changes in Railway.
+  await setServiceInstanceDeploySettings(
+    {
+      serviceId: appService.id,
+      environmentId: await getLinkedEnvironmentId(options),
+    },
+    getAppServiceSettings(clientBaseDir),
+    options,
+  );
+
+  // The service needs a URL so it can be referenced in the
   // env variables, we can only generate it after the service is created.
-  await generateServiceUrl(serverServiceName, serverAppPort, options);
+  await generateServiceUrl(serverServiceName, appPort, options);
 
-  waspSays("Server setup complete!");
-}
-
-async function setupClient({
-  cmdOptions: options,
-  clientServiceName,
-}: DeploymentInstructions<SetupCmdOptions>): Promise<void> {
-  waspSays(`Setting up client app with name ${clientServiceName}`);
-
-  const clientDeploymentDir = ensureClientDeploymentDir(options.waspProjectDir);
-  const railwayCli = createCommandWithCwd(
-    options.railwayExe,
-    clientDeploymentDir,
-  );
-
-  await railwayCli(
-    [
-      "add",
-      ["--service", clientServiceName],
-      ["--variables", `PORT=${clientAppPort}`],
-      // So Railpack detects the output as static files even when there's not an
-      // `index.html`.
-      ["--variables", `RAILPACK_STATIC_FILE_ROOT=1`],
-      ...options.clientSecret.map((secret) => ["--variables", secret]),
-    ].flat(),
-  );
-
-  waspSays("Client setup complete!");
+  waspSays("App setup complete!");
 }

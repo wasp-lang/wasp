@@ -1,8 +1,12 @@
 {{={= =}=}}
-
-// This module imports all jobs and is imported by the server to ensure
-// any schedules that are not referenced are still loaded by NodeJS.
-
+import type { JobSetup } from 'wasp/server/jobs/core/pgBoss'
 {=# jobs =}
-import '../{= name =}.js'
+import { jobSetup as {= name =} } from '../{= name =}.js'
 {=/ jobs =}
+
+/** Includes the jobs that no other code uses, because they can have a schedule. */
+export const allJobSetups: JobSetup[] = [
+  {=# jobs =}
+  {= name =},
+  {=/ jobs =}
+]

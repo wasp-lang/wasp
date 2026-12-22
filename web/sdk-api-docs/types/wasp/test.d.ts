@@ -16,12 +16,14 @@ import type { TestConfig } from "@wasp/lib-test-utils/config";
  *   render.
  * - `include`: the test files in your `src` folder (e.g. `TaskList.test.tsx`
  *   or `helpers.spec.js`).
- * - `env`: a placeholder `REACT_APP_API_URL`, since your tests mock the
- *   server instead of running it.
+ * - `environmentOptions`: a placeholder address for the page, in both jsdom and
+ *   happy-dom, since your tests mock the server instead of running it. Requests
+ *   that you don't mock fail.
  *
  * @param options [Vitest options](https://vitest.dev/config/). They override
- * the defaults, except `env`: Wasp merges it with the default `env`, and your
- * variables take precedence.
+ * the defaults, except `environmentOptions`: Wasp merges it with the default
+ * one, and your options for an environment (e.g. `jsdom`) replace the default
+ * ones.
  *
  * @example
  * ```ts

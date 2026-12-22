@@ -1,7 +1,11 @@
 {{={= =}=}}
 import { HttpError } from '@wasp/lib-sdk-core'
 import { config } from '../../index.js'
-import { reportUnexpectedServerError } from "@wasp/lib-server";
+import {
+  getOAuthLoginUrlOnMainAddress,
+  reportUnexpectedServerError,
+} from "@wasp/lib-server";
+import type { Request } from "express";
 
 // PRIVATE API (server)
 export const loginPath = '{= serverOAuthLoginHandlerPath =}'
@@ -36,7 +40,18 @@ export function handleOAuthErrorAndGetRedirectUri(error: unknown): URL {
 
 // PRIVATE API (SDK)
 export function getRedirectUriForCallback(providerName: string): URL {
-  return new URL(`${config.serverUrl}/auth/${providerName}/${callbackPath}`);
+  return new URL(`${config.serverUrl}{= authPath =}/${providerName}/${callbackPath}`);
+}
+
+// PRIVATE API (server)
+export function getLoginUrlIfOnOtherAddress(
+  req: Request,
+  providerName: string,
+): URL | undefined {
+  return getOAuthLoginUrlOnMainAddress(
+    req,
+    new URL(`${config.serverUrl}{= authPath =}/${providerName}/${loginPath}`),
+  );
 }
 
 function getRedirectUriForError(error: string): URL {

@@ -1,26 +1,25 @@
 ---
-title: "Fly.io: deploy a Wasp server and database by hand"
+title: "Fly.io: deploy a Wasp app and database by hand"
 sidebar_label: Fly.io
-description: Deploy the server and database of a Wasp app to Fly.io by hand with the fly CLI. Wasp Deploy does the client, server and database with one command.
+description: Deploy a Wasp app and its database to Fly.io by hand with the fly CLI, or let Wasp Deploy do it with one command.
 comments: true
 ---
 
 import LastCheckedWithVersionsNotice from "@site/src/components/LastCheckedWithVersionsNotice";
 import AddExternalAuthEnvVarsReminder from './_addExternalAuthEnvVarsReminder.md'
 import { SecretGeneratorBlock } from '@site/src/components/SecretGeneratorBlock'
-import { Server, Client, Database } from '../DeploymentTag'
 
 # Fly.io
 
 <LastCheckedWithVersionsNotice versions={{ Wasp: "0.24", "Fly.io": new Date("2026-04-06") }} />
 
-## Automatic Deployment <Server /> <Client /> <Database />
+## Automatic Deployment
 
-We recommend that you use [Wasp Deploy](../../../deployment/methods/wasp-deploy/fly.md) to deploy your Wasp app to Fly.io. Wasp CLI automates deploying the client, the server and the database with one command.
+We recommend that you use [Wasp Deploy](../../../deployment/methods/wasp-deploy/fly.md) to deploy your Wasp app to Fly.io. Wasp CLI automates deploying your app and its database with one command.
 
-## Manual Deployment <Server /> <Database />
+## Manual Deployment
 
-This guide shows you how to deploy your Wasp app's server and provision a database on Fly.io.
+This guide shows you how to deploy your Wasp app and provision a database for it on Fly.io.
 
 ### Prerequisites
 
@@ -84,20 +83,42 @@ Next, let's copy the `fly.toml` file up to our Wasp project dir for safekeeping.
 cp fly.toml ../../
 ```
 
-Next, add a few more environment variables for the server code.
+Open the copied file and make these changes:
+
+```toml title="fly.toml"
+# ...
+# highlight-start
+# Gives your app time to finish the requests and Jobs in progress when it stops.
+# Put it at the top of the file, before the first section.
+kill_timeout = '30s'
+# highlight-end
+
+[http_service]
+  # highlight-next-line
+  internal_port = 8080
+  # ...
+  # highlight-start
+  # Keeps your app running when it gets no requests. Your Jobs need this.
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = '30s'
+    interval = '15s'
+    method = 'GET'
+    path = '/up'
+    timeout = '5s'
+  # highlight-end
+```
+
+Next, add a few more environment variables for the server code. Your app's URL is `https://<app-name>.fly.dev`, unless you use a [custom domain](../../../deployment/extras.md#custom-domain-setup).
 
 ```bash
 fly secrets set PORT=8080
 fly secrets set JWT_SECRET=<random_string_at_least_32_characters_long>
-fly secrets set WASP_WEB_CLIENT_URL=<url_of_where_client_will_be_deployed>
-fly secrets set WASP_SERVER_URL=<url_of_where_server_will_be_deployed>
+fly secrets set WASP_WEB_CLIENT_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:<br/><SecretGeneratorBlock />
-
-:::note
-If you do not know what your client URL is yet, don't worry. You can set `WASP_WEB_CLIENT_URL` after you deploy your client.
-:::
 
 <AddExternalAuthEnvVarsReminder />
 
@@ -111,9 +132,14 @@ While still in the `.wasp/out/` directory, run:
 fly deploy --remote-only --config ../../fly.toml
 ```
 
-This will build and deploy the backend of your Wasp app on Fly.io to `https://<app-name>.fly.dev` 🤘🎸
+This will build and deploy your whole Wasp app on Fly.io to `https://<app-name>.fly.dev` 🤘🎸
 
-Now, if you haven't, you can deploy your client and add the client URL by running `fly secrets set WASP_WEB_CLIENT_URL=<url_of_deployed_client>`. We suggest using [Netlify](./netlify.md) for your client, but you can use any static hosting provider.
+If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), pass them every time you deploy:
+
+```bash
+fly deploy --remote-only --config ../../fly.toml \
+  --build-arg WASP_CLIENT_ENV="$(cat ../../.env.client.production)"
+```
 
 Additionally, some useful `fly` commands:
 

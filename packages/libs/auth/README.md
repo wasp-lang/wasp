@@ -34,14 +34,14 @@ Develop code and write unit tests for it.
 
 ### Adding a new export
 
-When you need to add a new entry point e.g. `@wasp/lib-auth/web-app`:
+When you need to add a new entry point e.g. `@wasp/lib-auth/browser`:
 
 1. Add a new entry in `tsdown.config.ts` with the name and entry path.
 
    ```ts
    createNewEntry({
-     name: "web-app", // Name of the file in the dist directory i.e. web-app.js
-     entryPath: "./src/web-app/index.ts",
+     name: "browser", // Name of the file in the dist directory i.e. browser.js
+     entryPath: "./src/browser/index.ts",
      platform: "browser",
    }),
    ```
@@ -50,9 +50,9 @@ When you need to add a new entry point e.g. `@wasp/lib-auth/web-app`:
 
    ```json
    "exports": {
-     "./web-app": {
-       "types": "./dist/web-app.d.ts",
-       "import": "./dist/web-app.js"
+     "./browser": {
+       "types": "./dist/browser.d.ts",
+       "import": "./dist/browser.js"
      }
    }
    ```
@@ -97,7 +97,7 @@ pnpm run test:type-exports
 ```
 
 You want to see `🟢` for all ESM related tests since this library will be only imported using ESM. This means the library's
-types will resolve correctly when used in the SDK, the server and the web app.
+types will resolve correctly when used in the SDK, the server and the client.
 
 ## Building the library
 

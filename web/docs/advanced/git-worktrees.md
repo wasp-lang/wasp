@@ -89,7 +89,7 @@ wasp dev
 
 ## Running worktrees at the same time
 
-`wasp dev` picks free ports for your app automatically, starting from `3000` for the client and `3001` for the server, so apps from different worktrees can run at the same time. Wasp derives your app's dev URLs from those ports and sets them for you, so overriding them in `.env.server` or `.env.client` fails. If you need specific ports, use [`--client-port` and `--server-port`](./cli.md#project-commands).
+`wasp dev` picks a free port for your app automatically, starting from `3000`, so apps from different worktrees can run at the same time. Wasp derives your app's dev URL from that port and sets it for you, so overriding it in `.env.server` fails. If you need a specific port, use [`--client-port`](./cli.md#project-commands).
 
 `wasp dev` also starts the development database if needed, on port `5432` or the first free port after it. Each worktree gets its own database, so you can run them side by side. If you need a specific port, use [`--db-port`](./cli.md#project-commands).
 

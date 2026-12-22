@@ -10,6 +10,7 @@ module Wasp.Generator.AuthProviders.OAuth
   )
 where
 
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.AuthProviders.Common (ProviderId, fromProviderId)
 import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 
@@ -35,7 +36,7 @@ serverOAuthLoginHandlerPath :: String
 serverOAuthLoginHandlerPath = "login"
 
 serverLoginUrl :: OAuthAuthProvider -> String
-serverLoginUrl oai = "/auth/" ++ fromProviderId oai.providerId ++ "/" ++ serverOAuthLoginHandlerPath
+serverLoginUrl oai = WaspRoutes.authPath ++ "/" ++ fromProviderId oai.providerId ++ "/" ++ serverOAuthLoginHandlerPath
 
 serverOAuthCallbackHandlerPath :: String
 serverOAuthCallbackHandlerPath = "callback"
@@ -44,4 +45,4 @@ serverExchangeCodeForTokenHandlerPath :: String
 serverExchangeCodeForTokenHandlerPath = "exchange-code"
 
 serverExchangeCodeForTokenUrl :: String
-serverExchangeCodeForTokenUrl = "/auth/" ++ serverExchangeCodeForTokenHandlerPath
+serverExchangeCodeForTokenUrl = WaspRoutes.authPath ++ "/" ++ serverExchangeCodeForTokenHandlerPath

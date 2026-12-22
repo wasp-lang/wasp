@@ -25,7 +25,6 @@ import Wasp.Cli.Util.Parser (ArgsParser (..), getParserHelpMessage)
 import Wasp.Env (EnvVar)
 import Wasp.Generator.Common (GeneratedAppDir)
 import Wasp.Generator.ServerGenerator.RunConfig qualified as ServerGenerator
-import Wasp.Generator.WebAppGenerator.RunConfig qualified as WebAppGenerator
 import Wasp.Project.Common (WaspProjectDir, generatedAppDirInWaspProjectDir, makeAppUniqueId)
 import Wasp.Project.RunConfig (ProjectRunConfig)
 import Wasp.Util.TextStyle (styleCode)
@@ -33,7 +32,7 @@ import Wasp.Util.TextStyle (styleCode)
 data BuildStartConfig = BuildStartConfig
   { appUniqueId :: String,
     projectRunConfig :: ProjectRunConfig,
-    mergedClientEnvVars :: [EnvVar],
+    clientEnvVars :: [EnvVar],
     mergedServerEnvVars :: [EnvVar],
     buildDir :: SP.Path' SP.Abs (SP.Dir GeneratedAppDir),
     projectDir :: SP.Path' SP.Abs (SP.Dir WaspProjectDir)
@@ -54,15 +53,15 @@ makeBuildStartConfig appSpec args projectDir = do
   let projectRunConfig =
         makeProjectRunConfig
           appSpec
-          (args.clientPort, args.serverPort)
-          (args.clientUrl, args.serverUrl)
+          args.clientPort
+          args.clientUrl
           -- `wasp build start` doesn't use the dev database, the user passes
           -- `DATABASE_URL` through the server env vars.
           Nothing
-      waspClientEnvVars = WebAppGenerator.makeEnvVars projectRunConfig
       waspServerEnvVars = ServerGenerator.makeEnvVars projectRunConfig
 
-  mergedClientEnvVars <- userClientEnvVars `addEnvVarsUniqueC` waspClientEnvVars
+  -- Checks that the user doesn't define the same env var in two places.
+  clientEnvVars <- userClientEnvVars `addEnvVarsUniqueC` []
   mergedServerEnvVars <- userServerEnvVars `addEnvVarsUniqueC` waspServerEnvVars
 
   return $
@@ -72,7 +71,7 @@ makeBuildStartConfig appSpec args projectDir = do
         projectDir,
         projectRunConfig,
         mergedServerEnvVars,
-        mergedClientEnvVars
+        clientEnvVars
       }
   where
     appUniqueId = makeAppUniqueId projectDir app.name
@@ -85,7 +84,7 @@ makeBuildStartConfig appSpec args projectDir = do
         "No env vars specified"
         $ "You called "
           ++ styleCode buildStartArgsParser.commandName
-          ++ " without specifying any environment variables for the started apps (client and server). This is likely a mistake, as all apps require some env vars: https://wasp.sh/docs/advanced/env-vars.\n\n"
+          ++ " without specifying any environment variables for the started app. This is likely a mistake, as all apps require some env vars: https://wasp.sh/docs/advanced/env-vars.\n\n"
           ++ "To faithfully simulate the production environment, "
           ++ styleCode buildStartArgsParser.commandName
           ++ " won't automatically read your "

@@ -1,7 +1,7 @@
 ---
 title: "CI & CD: run tests and deploy your Wasp app"
 sidebar_label: CI & CD
-description: Run Playwright end-to-end tests and client unit tests in GitHub Actions, then deploy your Wasp app on each push with Docker images or static files.
+description: Run Playwright end-to-end tests and client unit tests in GitHub Actions, then deploy your Wasp app on each push with Docker images.
 ---
 
 # CI & CD
@@ -76,22 +76,15 @@ Wasp provides helpers for testing your client code with Vitest. The [testing doc
 
 ## Continuous deployment
 
-We'll look at two ways you can use the CI/CD pipeline to deploy your Wasp app:
+The most common way to package your app for deployment is using a Docker image. This way you can easily deploy the same image to different environments (staging, production, etc.).
 
-1. Package the server and client with Docker.
-2. Deploy the client as static files.
-
-### Package the server and client with Docker
-
-The most common way to package your app for deployment is using Docker images. This way you can easily deploy the same image to different environments (staging, production, etc.).
+If you deploy with `wasp deploy`, you don't need to build the image yourself. Follow the [continuous deployment guide for Wasp Deploy](./methods/wasp-deploy/cd.md) instead.
 
 **To build the app as a Docker image**, you'll need to:
 
 1. Install Docker in the CD environment.
 2. Install dependencies with `wasp install` and build the app with `wasp build`.
-3. Build the Docker image and push it to a Docker registry:
-   - for our server app
-   - for our client app
+3. Build the Docker image and push it to a Docker registry.
 4. For some providers: notify them to deploy the new app version.
 
 :::info What is a Docker Registry?
@@ -100,7 +93,7 @@ Docker Registry is a place where you can store your Docker images and then your 
 
 :::
 
-#### Example deployment
+### Example deployment
 
 We'll take a look at our Coolify deployment example in the [deployment](../guides/deployment/self-hosted/coolify.md) section. We are using Github Actions to build the Docker images and their Github Container Registry (GHCR) to store them.
 
@@ -110,36 +103,14 @@ Let's go through the [deploy.yml](../guides/deployment/self-hosted/coolify.md#st
 
    We are using the `docker/login-action` action to authenticate with the GHCR.
 
-2. Then, we **prepare the Docker image metadata** for later use.
+2. Next, we **install dependencies** with `wasp install` and **build the Wasp app** with `wasp build`.
 
-   We are using the `docker/metadata-action` action to prepare some extra info that we'll use later in the deployment process.
+   This generates the code of our app in the `.wasp/out` folder.
 
-3. Next, we **install dependencies** with `wasp install` and **build the Wasp app** with `wasp build`.
+3. Then, we **package the app** into a Docker image and **push it to the GHCR**.
 
-   This creates our server app in the `.wasp/out` folder.
+   We use the `Dockerfile` in the `.wasp/out` directory. We also pass our [client env vars](./env-vars.md#client-env-vars), because they end up in the client's files when the image is built.
 
-4. Then, we **package the server app** into a Docker image and **push it to the GHCR**.
-
-   We use the `Dockerfile` in the `.wasp/out` directory to build and push the server Docker image using the `docker/build-push-action` action.
-
-5. Next, we create a `Dockerfile` for our client and then **package the client app** into a Docker image and **push it to the GHCR**.
-
-   We create a `Dockerfile` that uses a simple Go static server to serve the client app. We again use the `docker/build-push-action` action to build and push the client Docker image.
-
-6. Finally, we notify Coolify using their Webhook API to **deploy our new app version**.
+4. Finally, we notify Coolify using their Webhook API to **deploy our new app version**.
 
    And now you can open the [deploy.yml](../guides/deployment/self-hosted/coolify.md#step-4-create-github-action) file in the Coolify guide and see the full deployment process.
-
-### Static build of the client
-
-Wasp's client app is a single page application (SPA) which you build into static HTML, CSS, and JS files that you can upload to any hosting provider that supports serving static files. This means that for the client app, you don't need to use Docker images if you don't want to. It's usually cheaper to host static files than to host Docker images.
-
-**To deploy the client app as static files**, you'll need to:
-
-1. Install dependencies with `wasp install` and build the app with `wasp build` in the CD environment.
-2. Build the client app with `npx vite build`.
-3. Upload the static files (from `.wasp/out/web-app/build`) to your hosting provider.
-
-<!-- TODO: update links below -->
-
-Check out our instructions for deploying the client app to [Netlify](../guides/deployment/cloud-providers/netlify.md) or [Cloudflare](../guides/deployment/cloud-providers/cloudflare.md) where you can check out the example deployment using Github Actions.

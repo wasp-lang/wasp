@@ -7,10 +7,9 @@ import Control.Monad.Except (throwError)
 import System.Exit (ExitCode)
 import Wasp.AppSpec (AppSpec)
 import Wasp.Cli.Command (Command, CommandError (CommandError), getConsole, require)
-import Wasp.Cli.Command.BuildStart.ArgumentsParser (buildStartArgsParser)
-import Wasp.Cli.Command.BuildStart.Client (buildClient, startClient)
+import Wasp.Cli.Command.BuildStart.App (buildApp, startApp)
+import Wasp.Cli.Command.BuildStart.ArgumentsParser (BuildStartArgs (..), buildStartArgsParser)
 import Wasp.Cli.Command.BuildStart.Config (BuildStartConfig (..), makeBuildStartConfig)
-import Wasp.Cli.Command.BuildStart.Server (buildServer, startServer)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Compile (analyze)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
@@ -19,7 +18,7 @@ import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndProjectPackageManager (ValidNodeAndProjectPackageManager))
 import Wasp.Cli.Command.Require.WaspSpecAvailable (WaspSpecAvailable (WaspSpecAvailable))
 import Wasp.Cli.Console (Console (..))
-import Wasp.Cli.ProjectRunConfig (showRunConfigUrls)
+import Wasp.Cli.ProjectRunConfig (showRunConfigUrls, warnAboutRemovedServerOptions)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Job qualified as Job
 import Wasp.Message qualified as Msg
@@ -41,39 +40,28 @@ buildStart = withArguments buildStartArgsParser $ \args -> do
   -- the server starts if the DB is not running anyway, and with a very clear
   -- error message that we print.
 
+  warnAboutRemovedServerOptions (args.serverPort, args.serverUrl)
+
   config <- makeBuildStartConfig appSpec args waspProjectDir
 
-  buildAndStartServerAndClient appSpec config
+  buildAndStartApp appSpec config
 
-buildAndStartServerAndClient :: AppSpec -> BuildStartConfig -> Command ()
-buildAndStartServerAndClient appSpec config = do
+buildAndStartApp :: AppSpec -> BuildStartConfig -> Command ()
+buildAndStartApp appSpec config = do
   console <- getConsole
 
-  runTaskC "Building client..." "Client built." $
-    Job.run console.writeRawOutput (Job.prefixWith Job.WebApp $ buildClient config)
-      >>= throwOnExitFailure "Building client failed." "Building the client"
+  runTaskC "Building the app..." "App built." $
+    Job.run console.writeRawOutput (Job.prefixWith Job.App $ buildApp config)
+      >>= throwOnExitFailure "Building the app failed." "Building the app"
 
-  runTaskC "Building server..." "Server built." $
-    Job.run console.writeRawOutput (Job.prefixWith Job.Server $ buildServer config)
-      >>= throwOnExitFailure "Building server failed." "Building the server"
-
-  cliSendMessageC $ Msg.Start "Starting client and server..."
+  cliSendMessageC $ Msg.Start "Starting the app..."
   cliSendMessageC
     $ Msg.Info
     $ showRunConfigUrls appSpec config.projectRunConfig
 
-  clientOrServerExitCode <-
-    Job.run console.writeRawOutput $
-      Job.race
-        (Job.prefixWith Job.WebApp $ startClient config)
-        (Job.prefixWith Job.Server $ startServer config)
-  either
-    (throwOnExitFailure startErrorTitle "Serving the client")
-    (throwOnExitFailure startErrorTitle "Running the server")
-    clientOrServerExitCode
+  Job.run console.writeRawOutput (Job.prefixWith Job.App $ startApp config)
+    >>= throwOnExitFailure "Starting the app failed." "Running the app"
   where
-    startErrorTitle = "Starting Wasp app failed."
-
     throwOnExitFailure :: String -> String -> ExitCode -> Command ()
     throwOnExitFailure errorTitle failedStep =
       either (throwError . CommandError errorTitle) return . checkExitSuccess failedStep

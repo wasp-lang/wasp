@@ -129,14 +129,10 @@ reset envVars generatedAppDir resetArgs =
 -- | Bundles the server's db seed script and runs the seed with the given name.
 seed :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> String -> J.Job ExitCode
 seed envVars generatedAppDir seedName =
-  runInServerDir ServerNodeCommands.typeCheckServer
-    `J.andThen` runInServerDir ServerNodeCommands.bundleDbSeed
+  J.fromProc (NodeCommand.proc serverDir ServerNodeCommands.typeCheckServer)
+    `J.andThen` J.fromProc (NodeCommand.proc waspProjectDir ServerNodeCommands.bundleDbSeed)
     `J.andThen` runSeed
   where
-    runInServerDir nodeCommand =
-      J.fromProc
-        . J.addEnvVarsOverride seedEnvVars
-        $ NodeCommand.proc serverDir nodeCommand
     runSeed =
       J.fromProc
         . J.addEnvVarsOverride seedEnvVars
@@ -194,10 +190,8 @@ generatePrismaClient generatedAppDir =
 
 prismaProc :: [EnvVar] -> Path' Abs (Dir GeneratedAppDir) -> [String] -> J.CreateJobProcess
 prismaProc envVars generatedAppDir cmdArgs =
+  -- Prisma also loads the user's server env vars, from the .env file that we
+  -- generate next to the schema.
   J.addEnvVarsOverride envVars . J.setCwd serverDir $ J.proc "prisma" cmdArgs
   where
-    -- We must run our Prisma commands from the server dir for Prisma
-    -- to pick up our .env file there like before.  In the future, we might want
-    -- to reconsider how Prisma and the server env vars interact and change
-    -- this. Text copied from: https://github.com/wasp-lang/wasp/pull/1662
     serverDir = generatedAppDir </> serverRootDirInGeneratedAppDir

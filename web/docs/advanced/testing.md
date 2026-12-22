@@ -55,7 +55,7 @@ export default defineConfig({
 
 - runs the test files in your `src` folder (e.g., `TaskList.test.tsx` or `helpers.spec.js`),
 - runs them in `jsdom`, a simulated browser, so your components can render,
-- gives your client code a placeholder server URL, since your tests mock the server instead of running it.
+- gives the simulated browser a placeholder address, since your tests mock the server instead of running it. A request you forget to mock fails.
 
 The options you pass to `waspTestConfig` are regular [Vitest options](https://vitest.dev/config/), and they override Wasp's. Here, `setupFiles` runs `src/test/setup.ts` before each test file. Create it:
 

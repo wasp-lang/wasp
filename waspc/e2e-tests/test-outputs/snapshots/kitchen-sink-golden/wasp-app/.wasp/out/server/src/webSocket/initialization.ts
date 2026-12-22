@@ -11,14 +11,17 @@ import { makeAuthUserIfPossible } from 'wasp/auth/user'
 
 import { chatWebSocket } from "../../../../../src/features/chat/webSocket"
 
+import { webSocketPath } from '../nitro/routes.js'
+
 // Initializes the WebSocket server and invokes the user's WebSocket function.
-export async function init(server: http.Server): Promise<void> {
+export async function init(server: http.Server): Promise<{ stop: () => Promise<void> }> {
   // TODO: In the future, we can consider allowing a clustering option.
   // Ref: https://github.com/wasp-lang/wasp/issues/1228
 
   // TODO: Uncomment the type annotation once we make sure that the types between different packages are aligned.
   // Ref: https://github.com/wasp-lang/wasp/issues/2726
   const io /* : ServerType */ = new Server(server, {
+    path: webSocketPath,
     cors: {
       origin: config.frontendUrl,
     }
@@ -36,6 +39,12 @@ export async function init(server: http.Server): Promise<void> {
   }
 
   await (chatWebSocket as any)(io, context)
+
+  return {
+    // Also disconnects the clients. They connect again on their own, e.g. to
+    // the server that runs the changed code in development.
+    stop: () => io.close(),
+  }
 }
 
 async function addUserToSocketDataIfAuthenticated(socket: Socket, next: (err?: Error) => void) {

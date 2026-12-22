@@ -4,24 +4,23 @@
 
 module Wasp.Generator.ServerGenerator
   ( genServer,
-    operationsRouteInRootRouter,
     npmDepsForServer,
     npmDepsFromWasp,
     waspLibsUsedByServer,
 
     -- * Exported for testing only
-    genDotEnv,
+    genDevEnv,
   )
 where
 
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
-import Data.Aeson.Text qualified as Aeson.Text
-import Data.Maybe (fromMaybe, isJust)
+import Data.Char (toLower)
+import Data.Containers.ListUtils (nubOrd)
+import Data.Maybe (isJust)
 import StrongPath
   ( Dir,
     File,
-    File',
     Path,
     Path',
     Posix,
@@ -35,22 +34,22 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
-import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
-import Wasp.AppSpec.Util qualified as AS.Util
+import Wasp.AppSpec.Util (hasEntities, isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Valid (getApp, getLowestNodeVersionUserAllows, isAuthEnabled, isMcpEnabled)
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Env (envVarsToDotEnvContent)
 import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
-import Wasp.Generator.Common (ServerRootDir)
+import Wasp.Generator.DbGenerator.Common (dbSchemaFileInGeneratedAppDir)
 import Wasp.Generator.DepVersions
   ( dotenvVersionRange,
     expressTypesVersionRange,
     expressVersionRange,
     superjsonVersionRange,
     typescriptVersionRange,
+    viteVersionRange,
   )
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.NodeCommand qualified as NodeCommand
 import Wasp.Generator.NpmDependencies (NpmDepsForPackage (peerDependencies))
 import Wasp.Generator.NpmDependencies qualified as N
 import Wasp.Generator.NpmWorkspaces (serverPackageName)
@@ -61,54 +60,72 @@ import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
-import Wasp.Generator.ServerGenerator.McpG (genMcp, mcpAppRouteInRootRouter)
-import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
+import Wasp.Generator.ServerGenerator.McpG (genMcp)
+import Wasp.Generator.ServerGenerator.NitroG (genNitro, npmDepsForNitro)
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
-import Wasp.Generator.ServerGenerator.VirtualUserModulesPluginG (genVirtualUserModulesPlugin)
 import Wasp.Generator.ServerGenerator.WebSocketG (depsRequiredByWebSockets, genWebSockets, mkWebSocketFnImport)
 import Wasp.Generator.WaspLibs.AvailableLibs qualified as WaspLibs
 import Wasp.Generator.WaspLibs.WaspLib (WaspLib)
 import Wasp.Generator.WaspLibs.WaspLib qualified as WaspLib
 import Wasp.Node.Version qualified as NodeVersion
-import Wasp.Project.Common (SrcTsConfigFile, WaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
+import Wasp.Project.Common (SrcTsConfigFile, generatedAppDirInWaspProjectDir, waspProjectDirFromGeneratedAppComponentDir)
 import Wasp.SemanticVersion qualified as SV
 import Wasp.Util ((<++>))
+import Wasp.Util.Js (makeJsStringLiteral)
 
 genServer :: AppSpec -> Generator [FileDraft]
 genServer spec =
   sequence
-    [ genFileCopy [relfile|README.md|],
-      genFileCopy [relfile|rollup.config.js|],
-      genFileCopy $ C.asTmplFile $ SP.castFile ServerNodeCommands.loadDotEnvFileInServerRootDir,
-      genFileCopy [relfile|src/createRollupBundle.js|],
-      genPrepareProduction spec,
-      genVirtualUserModulesPlugin spec,
+    [ return $ C.mkTmplFd [relfile|README.md|],
       genTsConfigJson spec,
       genPackageJson spec,
       genGitignore
     ]
     <++> genNpmrc spec
     <++> genSrcDir spec
-    <++> genDotEnv spec
+    <++> genDevEnv spec
+    <++> genStartProduction spec
     <++> genJobs spec
     <++> genApis spec
+
+-- | Don't generate it if we are building for production, since these env vars are
+-- to be used only for development.
+genDevEnv :: AppSpec -> Generator [FileDraft]
+genDevEnv spec
+  | AS.isProduction spec = return []
+  | otherwise =
+      return
+        [ createTextFileDraft
+            C.devDotEnvInGeneratedAppDir
+            (envVarsToDotEnvContent spec.devEnvVarsServer),
+          C.mkTmplFdWithData
+            [relfile|src/loadDevEnv.ts|]
+            (Just $ object ["devDotEnvPath" .= makeJsStringLiteral (SP.fromRelFile $ generatedAppDirInWaspProjectDir </> C.devDotEnvInGeneratedAppDir)])
+        ]
+
+genStartProduction :: AppSpec -> Generator [FileDraft]
+genStartProduction spec
+  | AS.isProduction spec =
+      return
+        [ C.mkTmplFdWithData
+            [relfile|startProduction.mts|]
+            ( Just $
+                object
+                  [ "clientUrlEnvVarName" .= C.clientUrlEnvVarName,
+                    "serverUrlEnvVarName" .= C.serverUrlEnvVarName,
+                    "shutdownTimeoutSeconds" .= shutdownTimeoutSeconds,
+                    -- The server runs DB migrations on start when the app has entities.
+                    "runsMigrations" .= hasEntities spec,
+                    "dbSchemaFile" .= SP.fromRelFile (generatedAppDirInWaspProjectDir </> dbSchemaFileInGeneratedAppDir)
+                  ]
+            )
+        ]
+  | otherwise = return []
   where
-    genFileCopy = return . C.mkTmplFd
-
-genDotEnv :: AppSpec -> Generator [FileDraft]
--- Don't generate .env if we are building for production, since .env is to be used only for
--- development.
-genDotEnv spec | AS.isProduction spec = return []
-genDotEnv spec =
-  return
-    [ createTextFileDraft
-        (C.serverRootDirInGeneratedAppDir </> dotEnvInServerRootDir)
-        (envVarsToDotEnvContent spec.devEnvVarsServer)
-    ]
-
-dotEnvInServerRootDir :: Path' (Rel ServerRootDir) File'
-dotEnvInServerRootDir = [relfile|.env|]
+    -- Longer than the 20 seconds that running jobs get to finish.
+    shutdownTimeoutSeconds :: Int
+    shutdownTimeoutSeconds = 25
 
 genTsConfigJson :: AppSpec -> Generator FileDraft
 genTsConfigJson spec = do
@@ -137,25 +154,11 @@ genPackageJson spec =
             [ "packageName" .= serverPackageName,
               "depsChunk" .= N.getDependenciesPackageJsonEntry serverDeps,
               "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry serverDeps,
-              "serverBundleCommand" .= serverBundleCommand,
-              "devServerStartCommand" .= devServerStartCommand,
-              "nodeVersionRange" .= (">=" <> show NodeVersion.oldestWaspSupportedNodeVersion),
-              "startProductionScript"
-                .= ( (if runsMigrationsOnStart spec then "npm run db-migrate-prod && " else "")
-                       ++ "NODE_ENV=production npm run start"
-                   )
+              "nodeVersionRange" .= (">=" <> show NodeVersion.oldestWaspSupportedNodeVersion)
             ]
       )
   where
     serverDeps = npmDepsForServer spec
-
-    -- npm scripts run from the server dir.
-    serverBundleCommand =
-      NodeCommand.toShellCommand ServerNodeCommands.typeCheckServer <> " && " <> NodeCommand.toShellCommand ServerNodeCommands.bundleServer
-    devServerStartCommand =
-      NodeCommand.toShellCommandFrom waspProjectDirFromServerDir ServerNodeCommands.runServer
-    waspProjectDirFromServerDir :: Path' (Rel C.ServerRootDir) (Dir WaspProjectDir) =
-      waspProjectDirFromGeneratedAppComponentDir
 
 npmDepsForServer :: AppSpec -> N.NpmDepsForPackage
 npmDepsForServer spec =
@@ -183,6 +186,7 @@ npmDepsFromWasp spec =
               ("helmet", "^6.0.0"),
               ("superjson", show superjsonVersionRange)
             ]
+            ++ npmDepsForNitro
             ++ depsRequiredByWebSockets spec,
         N.devDependencies =
           Npm.Dependency.fromList
@@ -194,11 +198,7 @@ npmDepsFromWasp spec =
               ("@types/node", show $ NodeVersion.nodeTypesVersionRangeMatchingNodeMajor $ getLowestNodeVersionUserAllows spec),
               ("@tsconfig/node" <> majorNodeVersionStr, "latest"),
               ("@types/cors", "^2.8.5"),
-              ("rollup", "^4.69.3"),
-              ("rollup-plugin-esbuild", "^6.1.1"),
-              ("@rollup/plugin-node-resolve", "^16.0.0"),
-              -- Used by `prepareProduction.ts` when building the Docker image.
-              ("nf3", "0.4.2")
+              ("vite", show viteVersionRange)
             ],
         peerDependencies = []
       }
@@ -232,33 +232,16 @@ genGitignore =
       (C.asServerFile [relfile|.gitignore|])
       Nothing
 
-genPrepareProduction :: AppSpec -> Generator FileDraft
-genPrepareProduction spec =
-  return $
-    C.mkTmplFdWithData
-      [relfile|prepareProduction.ts|]
-      ( Just $
-          object
-            [ "traceDeps" .= Aeson.Text.encodeToLazyText traceDeps,
-              "runsMigrations" .= Aeson.Text.encodeToLazyText (runsMigrationsOnStart spec)
-            ]
-      )
-  where
-    traceDeps = fromMaybe [] $ (getApp spec).server >>= AS.App.Server.traceDeps
-
--- | The server runs DB migrations on start when the app has entities.
-runsMigrationsOnStart :: AppSpec -> Bool
-runsMigrationsOnStart = AS.Util.hasEntities
-
 genSrcDir :: AppSpec -> Generator [FileDraft]
 genSrcDir spec =
   sequence
-    [ genFileCopy [relfile|app.js|],
+    [ genFileCopy [relfile|app.ts|],
+      genFileCopy [relfile|viteEnv.d.ts|],
       genUncaughtErrorsTs spec,
       genServerJs spec
     ]
     <++> genRoutesDir spec
-    <++> genViewsDir spec
+    <++> genNitro spec
     <++> genOperationsRoutes spec
     <++> genOperations spec
     <++> genAuth spec
@@ -292,6 +275,7 @@ genServerJs spec =
           object
             [ "setupFn" .= extImportToImportJson relPathToServerSrcDir maybeSetupJsFunction,
               "isPgBossJobExecutorUsed" .= isPgBossJobExecutorUsed spec,
+              "areThereAnyEntitiesDefined" .= hasEntities spec,
               "userWebSocketFn" .= mkWebSocketFnImport maybeWebSocket [reldirP|./|]
             ]
       )
@@ -318,37 +302,22 @@ genRoutesIndex spec =
   where
     tmplData =
       object
-        [ "operationsRouteInRootRouter" .= (operationsRouteInRootRouter :: String),
-          "upRouteInRootRouter" .= (upRouteInRootRouter :: String),
+        [ "operationsPath" .= WaspRoutes.operationsPath,
+          "upPath" .= WaspRoutes.upPath,
+          "authPath" .= WaspRoutes.authPath,
+          "mcpAppPath" .= WaspRoutes.mcpAppPath,
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
+          "authRoutes" .= authRoutesTmplData,
+          "authRoutePaths" .= nubOrd (snd <$> authRoutes),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
-          "isDevelopment" .= (AS.isDevelopment spec :: Bool),
-          "appName" .= (app.name :: String),
-          "isMcpEnabled" .= isMcpEnabled spec,
-          "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter
+          "isMcpEnabled" .= isMcpEnabled spec
         ]
-    app = getApp spec
 
-operationsRouteInRootRouter :: String
-operationsRouteInRootRouter = "operations"
-
--- | Since our health check is just a simple liveness check,
--- we use the same @/up@ route that Rails and Laravel use.
---
--- Health checks (@/health@ route) are much more complex,
--- so we let users handle it themselves.
-upRouteInRootRouter :: String
-upRouteInRootRouter = "up"
-
-genViewsDir :: AppSpec -> Generator [FileDraft]
-genViewsDir spec
-  | AS.isProduction spec = return []
-  | otherwise =
-      sequence
-        [ genFileCopy [relfile|views/wrong-port.ts|]
-        ]
-  where
-    genFileCopy = return . C.mkSrcTmplFd
+    authRoutes = maybe [] WaspRoutes.getAuthRoutes (getApp spec).auth
+    authRoutesTmplData =
+      [ object ["method" .= map toLower (show method), "path" .= path]
+      | (method, path) <- authRoutes
+      ]
 
 genMiddleware :: AppSpec -> Generator [FileDraft]
 genMiddleware spec =

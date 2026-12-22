@@ -1,7 +1,7 @@
 ---
 title: "Multiple domains CORS: allow extra origins in Wasp"
 sidebar_label: Multiple Domains CORS
-description: By default, Wasp allows CORS only from your client URL. Add more domains with custom global middleware, an env var or a function that checks each origin.
+description: By default, Wasp allows CORS only from your app's own URL. Add more domains with custom global middleware, an env var or a function that checks each origin.
 comments: true
 ---
 
@@ -23,9 +23,9 @@ Make sure you have a Wasp project set up. If you haven't, follow the [Quick star
 
 ## When You Need This
 
-By default, Wasp configures CORS in production to allow requests only from your client URL (defined by `WASP_WEB_CLIENT_URL`). In development, it allows requests from every origin, so you'll only see the effect of this guide in production. You might need to support multiple domains when:
+Your app's client and server share the same address, so your own client doesn't need CORS. By default, Wasp doesn't let any other website call your server in production. In development, it allows requests from every origin, so you'll only see the effect of this guide in production. You might need to allow more domains when:
 
-- You have multiple domains for the same client application
+- Another website or app of yours calls your server
 - You're building a public API
 - You're migrating from one domain to another
 

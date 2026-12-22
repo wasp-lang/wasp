@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { WASP_SERVER_URL } from "../playwright.config";
 import { performEmailVerification, performLogin, performSignup } from "./auth";
 import {
   generateRandomEmail,
@@ -12,9 +11,7 @@ test.describe("auth", () => {
   test("social button renders on signup page", async ({ page }) => {
     await page.goto("/signup");
 
-    await expect(
-      page.locator(`a[href='${WASP_SERVER_URL}/auth/google/login']`),
-    ).toBeVisible();
+    await expect(page.locator(`a[href='/auth/google/login']`)).toBeVisible();
   });
 
   test("password field can be toggled to show the password", async ({

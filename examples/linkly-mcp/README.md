@@ -22,22 +22,22 @@ Requirements: Node 26+, Docker (for Postgres), and the dev Wasp CLI (`mise run b
 cp .env.server.example .env.server
 mise run wasp-cli install
 mise run wasp-cli db migrate-dev
-mise run wasp-cli dev # client on :3000, server on :3001, MCP at :3001/mcp
+mise run wasp-cli dev # the app on :3000, MCP at :3000/mcp
 ```
 
 ## Connect an AI assistant
 
 ```bash
-claude mcp add --transport http linkly http://localhost:3001/mcp
+claude mcp add --transport http linkly http://localhost:3000/mcp
 ```
 
 Your browser opens Linkly's consent screen. Log in, pick permissions, and click Allow. Manage connections at `/settings/connections`.
 
-Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), started with `wasp dev --server-url` and `--client-url`.
+Web-hosted clients such as claude.ai and ChatGPT need Linkly on a public HTTPS URL (for example through a tunnel), started with `wasp dev --client-url`.
 
 ## Tests
 
-Stop `wasp dev` first (Playwright starts its own server on ports 3000 and 3001), then start the dev database in another terminal:
+Stop `wasp dev` first (Playwright starts its own server on port 3000), then start the dev database in another terminal:
 
 ```bash
 mise run wasp-cli db start

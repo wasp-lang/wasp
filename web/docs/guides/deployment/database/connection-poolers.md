@@ -54,39 +54,37 @@ Go to your production environment's settings or dashboard where you can set envi
 
 ## Server setup
 
-In production, Wasp applies pending migrations with its internal `db-migrate-prod` script. That script uses `DATABASE_URL`, so you need to run it with `DATABASE_URL` set to the direct connection string. How you do that depends on how you deploy your server:
+In production, your app applies pending migrations when it starts, using its own `DATABASE_URL`. You need to run the migrations with `DATABASE_URL` set to the direct connection string instead. How you do that depends on how you deploy your app:
 
 ### With a generated Dockerfile
 
-Most deployment methods, including Wasp Deploy and our self-hosted guides, use the [Dockerfile that Wasp generates](../../../deployment/methods/overview.md#customizing-the-dockerfile). Its server applies migrations every time it starts, using its own `DATABASE_URL`.
+Most deployment methods, including Wasp Deploy and our self-hosted guides, use the [Dockerfile that Wasp generates](../../../deployment/methods/overview.md#customizing-the-dockerfile). Your app then applies migrations every time it starts.
 
-To change that, **create a `Dockerfile` in your project's root directory with the following content**. Wasp appends it to the end of the generated Dockerfile, so it becomes part of the server's final build stage:
+To change that, **create a `Dockerfile` in your project's root directory with the following content**. Wasp appends it to the end of the generated Dockerfile, so it becomes part of the final build stage:
 
 ```dockerfile title="Dockerfile"
-ENTRYPOINT ["sh", "-c", "DATABASE_URL=$DIRECT_URL npm run db-migrate-prod && exec npm run start"]
+ENTRYPOINT ["sh", "-c", "DATABASE_URL=$DIRECT_URL node .wasp/out/build/server/node_modules/prisma/build/index.js migrate deploy --schema=.wasp/out/db/schema.prisma && exec node .wasp/out/build/server/index.mjs"]
 ```
 
-This replaces the command that starts the server. It overrides the `DATABASE_URL` for the migrations, and then starts the server with the regular URL. If `DIRECT_URL` isn't set, the migrations will fail and the server won't start.
+This replaces the command that starts your app. It overrides the `DATABASE_URL` for the migrations, and then starts your app with the regular URL. If `DIRECT_URL` isn't set, the migrations will fail and your app won't start.
 
 :::note
-The generated Dockerfile can change in future Wasp versions. After you upgrade Wasp, run `wasp dockerfile` to check that your `ENTRYPOINT` still matches the generated one, apart from the `DATABASE_URL` override.
+The generated Dockerfile can change in future Wasp versions. After you upgrade Wasp, check this guide again to see if the command changed.
 :::
 
 ### With a build or release command you control
 
-Some platforms let you run your own command when you deploy, for example a build or release step. Run the migrations there, with the direct connection string:
+Some platforms let you run your own command when you deploy, for example a build or release step. Run the migrations there, from your project's root and with the direct connection string:
 
 ```bash
-cd .wasp/out/server && DATABASE_URL=$DIRECT_URL npm run db-migrate-prod
+DATABASE_URL=$DIRECT_URL npx prisma migrate deploy --schema=.wasp/out/db/schema.prisma
 ```
 
-Then, if your platform has a start command, change it too. The usual one, `npm run start-production`, will try to apply migrations again. Instead, you should use this, which only starts the server:
+Then, if your platform has a start command, change it too. The usual one, `node .wasp/out/server/startProduction.mts`, will try to apply migrations again. Instead, you should use this, which only starts your app:
 
 ```bash
-cd .wasp/out/server && NODE_ENV=production npm run start
+node .wasp/out/build/server/index.mjs
 ```
-
-Our [Vercel guide](../cloud-providers/vercel.md) uses this approach, with `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler, which Vercel's Supabase integration provides) as the connection string for migrations.
 
 ## Troubleshooting
 

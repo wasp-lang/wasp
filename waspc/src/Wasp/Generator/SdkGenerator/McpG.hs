@@ -10,10 +10,10 @@ import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
 import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
+import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
-import Wasp.Generator.ServerGenerator.McpG (mcpAppRouteInRootRouter)
 import Wasp.Util.Js (makeJsStringLiteral)
 
 genMcp :: AppSpec -> Generator [FileDraft]
@@ -26,7 +26,7 @@ genMcp spec
             mkTmplFdWithData
               [relfile|client/mcp/index.ts|]
               ( object
-                  [ "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter,
+                  [ "mcpAppPath" .= WaspRoutes.mcpAppPath,
                     "appTitle" .= makeJsStringLiteral (AS.App.title app),
                     "hasDestructiveTools" .= any (AS.McpTool.isDestructive . snd) (AS.getMcpTools spec)
                   ]

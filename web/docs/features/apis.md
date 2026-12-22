@@ -41,6 +41,25 @@ export default app({
 
 Read more about the supported fields in the [API Reference](#api-reference).
 
+### Choosing a path {#wasp-routes}
+
+Your APIs, your pages, and the files in your [`public` directory](../advanced/client-customization/static-assets.md#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with a prefix that your pages don't use, like `/api/tasks`.
+
+Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them, or a path under them:
+
+- `/operations`
+- `/up`, which answers when your app is running. Use it for [health checks](../deployment/methods/cloud-providers.md#health-check).
+- `/socket.io`, for [WebSockets](./websockets.md)
+- `/mcp-app`, for the [MCP server](../advanced/mcp.md)
+
+The MCP server also uses `/mcp` and paths under `/.well-known`, so keep those free if you have one.
+
+Your pages and APIs can share `/auth` with Wasp's [auth](./auth/overview.md) routes, for example a page at `/auth/login`. Wasp only reports an error if one of its auth routes hides your page or API completely, for example a page at `/auth/me`, or a `POST` API at `/auth/username/login` if you use [username and password](./auth/username-and-pass/overview.md) auth. Wasp's global middleware doesn't run for your pages there.
+
+Wasp also reports an error if an API hides one of your pages completely, for example when both are at `/tasks` and the API answers `GET` requests.
+
+Wasp can't check the files in `public/`. A file wins over an API at the same path, so make sure they don't match.
+
 :::warning HEAD apis need extra care
 Express answers `HEAD` requests with the `GET` api on the same path, so a `HEAD` api only takes over if you declare it before the `GET` one.
 :::
@@ -142,13 +161,13 @@ There is no default timeout, so requests will wait for the server's response for
 const data = await api.get("/foo/bar", { timeout: 5_000 /* in ms */ }).json();
 ```
 
-#### Making Sure CORS Works
+### Using the API From Other Websites {#making-sure-cors-works}
 
-Each API gets the default middleware, including CORS (Cross-Origin Resource Sharing), but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, to use these APIs on the client side, you must ensure that CORS is also enabled for `OPTIONS` requests.
+Your client and your APIs share the same address, so your client can call them without any setup. When a different website calls your API from the browser, you need to allow it with CORS (Cross-Origin Resource Sharing).
 
-You can do this by defining custom middleware for your APIs in the Wasp file.
+Each API gets the default middleware, including CORS, but only on its own HTTP method. Browsers first send an `OPTIONS` preflight request for requests with the auth header or a JSON body, and that request doesn't go through the API's middleware (unless the API's method is `ALL`). As a result, you must ensure that CORS is also enabled for `OPTIONS` requests.
 
-For example, an `apiNamespace` is a simple spec used to apply some `middlewareConfigFn` to all APIs under some specific path:
+You can do this by defining custom middleware for all the APIs under some specific path, with an `apiNamespace`:
 
 ```ts title="main.wasp.ts"
 import { apiNamespace, app } from "@wasp/spec";
@@ -160,16 +179,22 @@ export default app({
 });
 ```
 
-And then in the implementation file (returning the default config):
+And then in the implementation file, allow the websites that can call your APIs:
 
 ```ts title="src/apis.ts" auto-js
-import type { MiddlewareConfigFn } from "wasp/server";
-export const apiMiddleware: MiddlewareConfigFn = (config) => {
-  return config;
+import cors from "cors";
+import { config, type MiddlewareConfigFn } from "wasp/server";
+
+export const apiMiddleware: MiddlewareConfigFn = (middlewareConfig) => {
+  middlewareConfig.set(
+    "cors",
+    cors({ origin: [...config.allowedCORSOrigins, "https://partner.com"] }),
+  );
+  return middlewareConfig;
 };
 ```
 
-We are returning the default middleware which enables CORS for all APIs under the `/foo` path.
+This enables CORS for all APIs under the `/foo` path. The middleware also runs for the pages under that path, if your app has any.
 
 For more information about middleware configuration, please see: [Middleware Configuration](../advanced/server-customization/middleware)
 
@@ -221,10 +246,6 @@ export default app({
   spec: [api("POST", "/api/streaming-example", getStreamingText)],
 });
 ```
-
-<small>
-Don't forget to set up the CORS middleware. See the [section explaining CORS](#making-sure-cors-works) for details.
-</small>
 
 ```ts title="src/streaming.ts" auto-js
 import OpenAI from "openai";

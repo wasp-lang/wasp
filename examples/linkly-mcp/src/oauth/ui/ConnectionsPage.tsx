@@ -1,4 +1,4 @@
-import { McpConnections, mcpServerUrl } from "wasp/client/mcp";
+import { McpConnections, useMcpServerUrl } from "wasp/client/mcp";
 import { CopyField } from "../../app/ui/CopyField";
 import {
   Card,
@@ -11,6 +11,7 @@ import { mcpAppearance } from "./mcpAppearance";
 
 /** Connected apps: Wasp's connections list, plus a Claude Code command to copy. */
 export function ConnectionsPage() {
+  const mcpServerUrl = useMcpServerUrl();
   return (
     <div className="space-y-6">
       <div className="space-y-1">

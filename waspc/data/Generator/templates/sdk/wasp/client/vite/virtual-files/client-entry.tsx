@@ -20,7 +20,7 @@ import type { ClientOnErrorFn } from "wasp/client";
 {=& routeObjects.importStatement =}
 
 const router = createBrowserRouter({= routeObjects.importIdentifier =}, {
-  basename: {=& baseDir =},
+  basename: {=& routerBasename =},
   // React Router will put hydration data on this property of the `window` object.
   // https://reactrouter.com/8.5.3/start/data/custom#4-hydrate-in-the-browser
   hydrationData: window.__staticRouterHydrationData,

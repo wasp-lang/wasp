@@ -5,15 +5,17 @@ where
 
 import Data.Aeson (Value, object, (.=))
 import StrongPath ((</>))
-import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Client qualified as AS.App.Client
+import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid (getApp)
+import Wasp.Generator.Common (makeJsArrayFromHaskellList)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.JsImport (extImportToRelativeSrcImportFromViteExecution, jsImportToImportJson)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryFile, routesModuleId, spaFallbackFile, ssrEntryFile, virtualFilesDirInViteDir)
+import Wasp.Generator.SdkGenerator.Client.VitePlugin.Common (clientEntryFile, clientEntryModuleId, routesModuleId, ssrEntryFile, virtualFilesDirInViteDir)
 import Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG (genVirtualRoutesTsx)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
@@ -38,7 +40,7 @@ genVirtualClientEntryTsx spec =
       object
         [ "routeObjects" .= routeObjectsImportJson,
           "onErrorFn" .= jsImportToImportJson (extImportToRelativeSrcImportFromViteExecution <$> maybeOnErrorJsFunction),
-          "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec))
+          "routerBasename" .= makeJsStringLiteral (getRouterBasename spec)
         ]
     maybeOnErrorJsFunction = AS.App.Client.onError =<< (getApp spec).client
 
@@ -51,9 +53,18 @@ genVirtualSsrEntryTsx spec =
     tmplData =
       object
         [ "routeObjects" .= routeObjectsImportJson,
-          "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile,
-          "baseDir" .= makeJsStringLiteral (SP.fromAbsDirP (WebApp.getBaseDir spec))
+          "clientEntryModuleId" .= clientEntryModuleId,
+          "routesModuleId" .= routesModuleId,
+          "prerenderedPaths" .= makeJsArrayFromHaskellList (concatMap AS.Route.prerender (AS.getRoutes spec)),
+          "routerBasename" .= makeJsStringLiteral (getRouterBasename spec)
         ]
+
+-- | React Router only matches the base path itself (e.g. @/my-app@) if its
+-- basename doesn't end with a slash.
+getRouterBasename :: AppSpec -> String
+getRouterBasename spec = case WebApp.getBasePath spec of
+  "" -> "/"
+  basePath -> basePath
 
 routeObjectsImportJson :: Value
 routeObjectsImportJson =

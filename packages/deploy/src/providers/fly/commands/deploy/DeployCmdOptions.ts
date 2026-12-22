@@ -1,13 +1,3 @@
-import {
-  CommonCmdOptions,
-  CustomServerUrlOption,
-  LocalBuildOptions,
-} from "../../CommonCmdOptions.js";
+import { CommonCmdOptions, LocalBuildOptions } from "../../CommonCmdOptions.js";
 
-export interface DeployCmdOptions
-  extends CommonCmdOptions,
-    LocalBuildOptions,
-    CustomServerUrlOption {
-  skipClient?: boolean;
-  skipServer?: boolean;
-}
+export interface DeployCmdOptions extends CommonCmdOptions, LocalBuildOptions {}

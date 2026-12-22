@@ -48,6 +48,11 @@ spec_McpValidation = do
     validate defaultSetup {setupConsentAuthRequired = Nothing}
       `shouldHaveErrorContaining` "must point to a page with authRequired: true"
 
+  it "refuses a page at the path of the MCP server" $ do
+    validate defaultSetup {setupConsentPath = "/mcp"}
+      `shouldHaveErrorContaining` "the path where MCP clients connect"
+    validate defaultSetup {setupConsentPath = "/mcp/consent"} `shouldBe` []
+
   it "requires non-empty instructions and descriptions" $ do
     validate defaultSetup {setupInstructions = "  "}
       `shouldHaveErrorContaining` "app.mcp.instructions can't be empty"

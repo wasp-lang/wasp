@@ -7,41 +7,29 @@ import {
 } from "../../common/validation.js";
 import { CommonCmdOptions } from "./CommonCmdOptions.js";
 
-export interface TomlFilePaths {
-  serverTomlPath: string;
-  clientTomlPath: string;
+// It's not `fly.toml`, so running `flyctl deploy` in the project doesn't deploy
+// the wrong directory.
+const tomlFileName = "fly-app.toml";
+
+type TomlDirOptions = Pick<CommonCmdOptions, "flyTomlDir" | "waspProjectDir">;
+
+export function getTomlFilePath({
+  flyTomlDir,
+  waspProjectDir,
+}: TomlDirOptions): string {
+  return path.join(flyTomlDir || waspProjectDir, tomlFileName);
 }
 
-export function getTomlFilePaths(cmdOptions: CommonCmdOptions): TomlFilePaths {
-  const baseDir = cmdOptions.flyTomlDir || cmdOptions.waspProjectDir;
-  return {
-    serverTomlPath: path.join(baseDir, "fly-server.toml"),
-    clientTomlPath: path.join(baseDir, "fly-client.toml"),
-  };
+export function tomlExistsInProject(tomlFilePath: string): boolean {
+  return fs.existsSync(tomlFilePath);
 }
 
-export function serverTomlExistsInProject(paths: TomlFilePaths): boolean {
-  return fs.existsSync(paths.serverTomlPath);
+export function copyLocalTomlToProject(tomlFilePath: string): void {
+  fs.copyFileSync("fly.toml", tomlFilePath);
 }
 
-export function copyLocalServerTomlToProject(paths: TomlFilePaths): void {
-  fs.copyFileSync("fly.toml", paths.serverTomlPath);
-}
-
-export function copyProjectServerTomlLocally(paths: TomlFilePaths): void {
-  fs.copyFileSync(paths.serverTomlPath, "fly.toml");
-}
-
-export function clientTomlExistsInProject(paths: TomlFilePaths): boolean {
-  return fs.existsSync(paths.clientTomlPath);
-}
-
-export function copyLocalClientTomlToProject(paths: TomlFilePaths): void {
-  fs.copyFileSync("fly.toml", paths.clientTomlPath);
-}
-
-export function copyProjectClientTomlLocally(paths: TomlFilePaths): void {
-  fs.copyFileSync(paths.clientTomlPath, "fly.toml");
+export function copyProjectTomlLocally(tomlFilePath: string): void {
+  fs.copyFileSync(tomlFilePath, "fly.toml");
 }
 
 export function localTomlExists(): boolean {
@@ -60,26 +48,25 @@ export function getAppNameFromToml(path: string): string {
   return data.app;
 }
 
-export function getInferredBasenameFromServerToml(
-  paths: TomlFilePaths,
-): string {
-  const serverFlyAppName = getAppNameFromToml(paths.serverTomlPath);
-  return inferServerBasename(serverFlyAppName);
+// Fly doesn't show the values of secrets, so the address that `wasp deploy`
+// builds into the app's prerendered pages can't come from the app. Apps with
+// their own domain set it in the toml file instead.
+export function getAppUrlBuildArgFromToml(
+  path: string,
+  appUrlBuildArgName: string,
+): string | undefined {
+  const content = fs.readFileSync(path, "utf8");
+  const data = toml.parse(content);
+  const value = data.build?.args?.[appUrlBuildArgName];
+  return typeof value === "string" ? value : undefined;
 }
 
-export function getInferredBasenameFromClientToml(
-  paths: TomlFilePaths,
-): string {
-  const clientFlyAppName = getAppNameFromToml(paths.clientTomlPath);
-  return inferClientBasename(clientFlyAppName);
+export function getInferredBasenameFromToml(tomlFilePath: string): string {
+  return inferBasename(getAppNameFromToml(tomlFilePath));
 }
 
-export function inferServerBasename(name: string): string {
-  return name.replace(/-server$/, "");
-}
-
-export function inferClientBasename(name: string): string {
-  return name.replace(/-client$/, "");
+export function inferBasename(flyAppName: string): string {
+  return flyAppName.replace(/-server$/, "");
 }
 
 export function replaceLineInLocalToml(
@@ -89,6 +76,23 @@ export function replaceLineInLocalToml(
   const content = fs.readFileSync("fly.toml", "utf8");
   const updatedContent = content.replace(searchValue, replaceValue);
   fs.writeFileSync("fly.toml", updatedContent);
+}
+
+export function addTopLevelLineToLocalToml(line: string): void {
+  const content = fs.readFileSync("fly.toml", "utf8");
+  fs.writeFileSync("fly.toml", addTopLevelLineToToml(content, line));
+}
+
+// Everything after a table's header belongs to the table, so top-level options
+// have to come before the first one.
+export function addTopLevelLineToToml(content: string, line: string): string {
+  const firstTableIndex = content.search(/^\s*\[/m);
+  if (firstTableIndex === -1) {
+    return `${content.trimEnd()}\n${line}\n`;
+  }
+  const beforeTables = content.slice(0, firstTableIndex).trimEnd();
+  const tables = content.slice(firstTableIndex).trimStart();
+  return `${beforeTables}\n${line}\n\n${tables}`;
 }
 
 export function doesLocalTomlContainLine(

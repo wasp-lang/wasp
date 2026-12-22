@@ -1,8 +1,6 @@
 import express from 'express'
 import operations from './operations/index.js'
 import { globalMiddlewareConfigForExpress } from '../middleware/index.js'
-import { config } from 'wasp/server'
-import { makeWrongPortPage } from '../views/wrong-port.js'
 
 
 const router = express.Router()
@@ -13,17 +11,5 @@ router.get('/up', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })
 
-
-// A page for people who open the server's URL in the browser by mistake.
-// Registered last, so an `api` at `/` answers instead of it, and without the
-// global middleware, since it's only ever read by a human in a browser.
-router.get('/', function (_req, res) {
-  const data = {
-    appName: "waspApp",
-    frontendUrl: config.frontendUrl
-  };
-  const wrongPortPage = makeWrongPortPage(data);
-  res.status(200).type('html').send(wrongPortPage);
-})
 
 export default router

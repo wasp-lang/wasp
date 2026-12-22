@@ -5,7 +5,7 @@ It pulls in data via [Jobs](https://wasp.sh/docs/features/jobs) and stores them 
 
 This example project can serve as a good starting point for building your own dashboard with Wasp, that regularly pulls in external data by using Jobs Wasp feature.
 
-The deployed version of this example can be found at https://waspleau-app-client.fly.dev/ .
+The deployed version of this example can be found at https://waspleau-app-server.fly.dev/ .
 
 ## Running in development
 

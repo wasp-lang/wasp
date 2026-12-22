@@ -32,7 +32,7 @@ describe("searchDocs", () => {
 describe("readDoc", () => {
   it("fills in this deployment's URLs", () => {
     const doc = readDoc({ slug: "connecting-ai-clients" });
-    expect(doc.markdown).toContain("http://localhost:3001/mcp");
+    expect(doc.markdown).toContain("http://localhost:3000/mcp");
     expect(doc.markdown).not.toContain("{{");
   });
 
