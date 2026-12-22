@@ -3,7 +3,7 @@ module Wasp.Cli.ShellTest where
 import Control.Concurrent.Async (wait, withAsync)
 import Control.Exception (bracket)
 import Control.Monad (replicateM)
-import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar, hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
+import System.IO (BufferMode (BlockBuffering), Handle, hClose, hFlush, hGetChar, hGetContents', hGetLine, hPutStrLn, hSetBuffering, hSetEncoding, utf8)
 import System.Process (createPipe)
 import System.Timeout (timeout)
 import Test.Hspec
@@ -26,8 +26,8 @@ spec_writeLine = do
 
     it "writes only to the stream it was given" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stderr "Hello"
-      user.readWrittenLine Stdout `shouldReturn` Nothing
       user.readWrittenLine Stderr `shouldReturn` Just "Hello"
+      user.closeOutputAndReadTheRest Stdout `shouldReturn` ""
 
     it "writes a character that can't be encoded as a replacement character" $ withNonTerminalShell $ \shell user -> do
       writeLine shell Stdout $ "caf" ++ [undecodableByteStandIn] ++ ".txt"
@@ -109,7 +109,7 @@ spec_ask = do
         wait answer `shouldReturn` "my-app"
         -- Wasp must print nothing after the question, not even a line break.
         -- A line break would move the person's answer to the next line.
-        user.readWrittenText Stdout 1 `shouldReturn` Nothing
+        user.closeOutputAndReadTheRest Stdout `shouldReturn` ""
 
     it "throws PromptInputEnded when the input ends (Ctrl+D)" $ withInteractiveTerminal $ \terminal user -> do
       user.endInput
@@ -124,7 +124,13 @@ data ShellUser = ShellUser
     readWrittenLine :: OutputStream -> IO (Maybe String),
     -- | Like 'readWrittenLine', for a text of the given length that doesn't
     -- end its line (e.g. a question that waits for its answer).
-    readWrittenText :: OutputStream -> Int -> IO (Maybe String)
+    readWrittenText :: OutputStream -> Int -> IO (Maybe String),
+    -- | Closes the shell's end of the given output and reads everything the
+    -- shell wrote to it that wasn't read yet. Use it to check that the shell
+    -- wrote nothing more: it doesn't wait for a text that may never come, so
+    -- it doesn't depend on a read giving up after a second. On Windows, such a
+    -- read on a pipe doesn't give up and the test hangs.
+    closeOutputAndReadTheRest :: OutputStream -> IO String
   }
 
 -- | Runs a test with a shell whose streams are pipes.
@@ -146,6 +152,9 @@ withNonTerminalShell test =
         let getWritten outputStream = case outputStream of
               Stdout -> writtenOutput
               Stderr -> writtenErrorOutput
+            getShellEnd outputStream = case outputStream of
+              Stdout -> output
+              Stderr -> errorOutput
         test
           Shell
             { input = Stream input (Just False),
@@ -159,7 +168,8 @@ withNonTerminalShell test =
             { typeLine = \line -> hPutStrLn typedInput line >> hFlush typedInput,
               endInput = hClose typedInput,
               readWrittenLine = readLineOrGiveUp . getWritten,
-              readWrittenText = readTextOrGiveUp . getWritten
+              readWrittenText = readTextOrGiveUp . getWritten,
+              closeOutputAndReadTheRest = \outputStream -> hClose (getShellEnd outputStream) >> hGetContents' (getWritten outputStream)
             }
 
 -- | Like 'withNonTerminalShell', with a shell that takes all its streams to be terminals.
