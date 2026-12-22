@@ -1,13 +1,11 @@
 module Wasp.Cli.DevStatus
   ( DevStatus (..),
-    DevStatusHandle,
+    DevStatusReporter (..),
     GeneratedAppStatus (..),
     DevUrls (..),
     withDevStatusReporting,
     readDevStatus,
     makeDevUrls,
-    recordDevUrls,
-    recordGeneratedAppStatus,
   )
 where
 
@@ -17,17 +15,15 @@ import Wasp.Cli.Command (Command, require)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.DevStatus.Internal
   ( DevStatus (..),
-    DevStatusHandle,
+    DevStatusReporter (..),
     DevUrls (..),
     GeneratedAppStatus (..),
     makeDevUrls,
-    recordDevUrls,
-    recordGeneratedAppStatus,
   )
 import Wasp.Cli.DevStatus.Internal qualified as Internal
 import Wasp.Cli.ProjectLock.Handle (ProjectLock)
 
-withDevStatusReporting :: ProjectLock -> (DevStatusHandle -> Command a) -> Command a
+withDevStatusReporting :: ProjectLock -> (DevStatusReporter -> Command a) -> Command a
 withDevStatusReporting projectLock action = do
   InWaspProject waspProjectDir <- require
   processId <- liftIO getCurrentPid
