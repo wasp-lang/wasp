@@ -9,7 +9,7 @@ import { reportUnexpectedServerError } from "wasp/server/errors";
 
 {=# isAuthEnabled =}
 import { getSessionAndUserFromSessionId } from 'wasp/server/auth/session'
-import { type AuthUser, makeAuthUserIfPossible } from 'wasp/auth/user'
+import { makeAuthUserIfPossible } from 'wasp/auth/user'
 {=/ isAuthEnabled =}
 
 {=& userWebSocketFn.importStatement =}
@@ -28,9 +28,7 @@ export async function init(server: http.Server): Promise<void> {
   })
 
   {=# isAuthEnabled =}
-  io.use(addUserToSocketData)
-  // `io.use` only applies to the default namespace.
-  io.on('new_namespace', (namespace) => namespace.use(addUserToSocketData))
+  io.use(addUserToSocketDataIfAuthenticated)
   {=/ isAuthEnabled =}
 
   const context = {
@@ -45,27 +43,20 @@ export async function init(server: http.Server): Promise<void> {
 }
 
 {=# isAuthEnabled =}
-async function addUserToSocketData(socket: Socket, next: (err?: Error) => void) {
-  socket.data = {
-    ...socket.data,
-    // In dynamic namespaces, the app's middleware runs first and can set the user.
-    user: socket.data.user ?? (await getSocketUser(socket)),
+async function addUserToSocketDataIfAuthenticated(socket: Socket, next: (err?: Error) => void) {
+  const sessionId = socket.handshake.auth.sessionId
+  if (sessionId) {
+    try {
+      const sessionAndUser = await getSessionAndUserFromSessionId(sessionId)
+      const user = sessionAndUser ? makeAuthUserIfPossible(sessionAndUser.user) : null
+      socket.data = {
+        ...socket.data,
+        user,
+      }
+    } catch (error: unknown) {
+      void reportUnexpectedServerError(error, { source: "webSocket" });
+    }
   }
   next()
-}
-
-async function getSocketUser(socket: Socket): Promise<AuthUser | null> {
-  const sessionId = socket.handshake.auth.sessionId
-  if (!sessionId) {
-    return null
-  }
-
-  try {
-    const sessionAndUser = await getSessionAndUserFromSessionId(sessionId)
-    return sessionAndUser ? makeAuthUserIfPossible(sessionAndUser.user) : null
-  } catch (error: unknown) {
-    void reportUnexpectedServerError(error, { source: "webSocket" });
-    return null
-  }
 }
 {=/ isAuthEnabled =}

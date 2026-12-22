@@ -35,7 +35,7 @@ export type WebSocketDefinition<
 // PUBLIC API
 export interface WaspSocketData {
   {=# isAuthEnabled =}
-  user: AuthUser | null
+  user?: AuthUser | null
   {=/ isAuthEnabled =}
 }
 

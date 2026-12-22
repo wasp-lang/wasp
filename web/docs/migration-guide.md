@@ -526,38 +526,34 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If your app doesn't use auth, you can skip this step.**
 
-In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`.
+In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
 
-In WebSockets, `socket.data.user` had the same wrong type, and its value was sometimes `null` and sometimes `undefined`. Now it's always `null` for logged-out users, and the type matches.
+Checks like `if (!context.user)` work the same as before. If you pass the user to your own functions, make sure they accept `null`:
 
-Checks like `if (!context.user)` work the same as before. If you relied on `undefined`, update your code:
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
 
-- Replace `user === undefined` checks with `!user`, and `user !== undefined` with `user`. TypeScript doesn't report these, and in Operations and APIs they never recognized logged-out users.
-- Replace default values like `const { user = guest } = socket.data` with `socket.data.user ?? guest`, since defaults don't apply to `null`.
-- Accept `null` in your functions that receive the user:
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
 
-  <Tabs sideBySide>
-    <TabItem value="before" label="Before">
-      ```ts title="src/permissions.ts"
-      import { type AuthUser } from "wasp/auth";
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser | null) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+</Tabs>
 
-      // highlight-next-line
-      export function isAdmin(user?: AuthUser) {
-        return user?.isAdmin ?? false;
-      }
-      ```
-    </TabItem>
-    <TabItem value="after" label="After">
-      ```ts title="src/permissions.ts"
-      import { type AuthUser } from "wasp/auth";
-
-      // highlight-next-line
-      export function isAdmin(user: AuthUser | null) {
-        return user?.isAdmin ?? false;
-      }
-      ```
-    </TabItem>
-  </Tabs>
+If you have checks like `context.user === undefined`, replace them with `!context.user`. They never recognized logged-out users, and TypeScript doesn't report them.
 
 ### 18. Update your Vitest setup
 

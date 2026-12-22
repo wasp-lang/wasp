@@ -54,12 +54,7 @@ Let's define the WebSockets server with all of the events and handler functions.
 
 On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). If your app uses auth, `socket.data.user` on the server is the logged-in user, or `null` if the connection has no valid session.
-
-The `useSocket` hook sends the session for you, but it only connects to the default namespace. If you use [custom namespaces](https://socket.io/docs/v4/namespaces/):
-
-- The client has to send the session ID itself, as `sessionId` in the [`auth` option](https://socket.io/docs/v4/client-options/#auth). Otherwise, `socket.data.user` is `null`.
-- In [dynamic namespaces](https://socket.io/docs/v4/namespaces/#dynamic-namespaces), your middleware runs before Wasp sets `socket.data.user`. Check the user in the `connection` handler instead.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). Also, if a user is logged in, you will have a `socket.data.user` on the server.
 
 This is how we can define our `webSocketFn` function:
 

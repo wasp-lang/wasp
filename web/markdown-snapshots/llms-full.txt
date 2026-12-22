@@ -10317,12 +10317,7 @@ Check this out: we'll define the event types and payloads on the server, and the
 
 On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). If your app uses auth, `socket.data.user` on the server is the logged-in user, or `null` if the connection has no valid session.
-
-The `useSocket` hook sends the session for you, but it only connects to the default namespace. If you use [custom namespaces](https://socket.io/docs/v4/namespaces/):
-
-- The client has to send the session ID itself, as `sessionId` in the [`auth` option](https://socket.io/docs/v4/client-options/#auth). Otherwise, `socket.data.user` is `null`.
-- In [dynamic namespaces](https://socket.io/docs/v4/namespaces/#dynamic-namespaces), your middleware runs before Wasp sets `socket.data.user`. Check the user in the `connection` handler instead.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). Also, if a user is logged in, you will have a `socket.data.user` on the server.
 
 This is how we can define our `webSocketFn` function:
 
@@ -15890,37 +15885,31 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If your app doesn't use auth, you can skip this step.**
 
-In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`.
+In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
 
-In WebSockets, `socket.data.user` had the same wrong type, and its value was sometimes `null` and sometimes `undefined`. Now it's always `null` for logged-out users, and the type matches.
+Checks like `if (!context.user)` work the same as before. If you pass the user to your own functions, make sure they accept `null`:
 
-Checks like `if (!context.user)` work the same as before. If you relied on `undefined`, update your code:
+**Before**
 
-- Replace `user === undefined` checks with `!user`, and `user !== undefined` with `user`. TypeScript doesn't report these, and in Operations and APIs they never recognized logged-out users.
+```ts title="src/permissions.ts"
+import { type AuthUser } from "wasp/auth";
 
-- Replace default values like `const { user = guest } = socket.data` with `socket.data.user ?? guest`, since defaults don't apply to `null`.
+export function isAdmin(user?: AuthUser) {
+  return user?.isAdmin ?? false;
+}
+```
 
-- Accept `null` in your functions that receive the user:
+**After**
 
-  **Before**
+```ts title="src/permissions.ts"
+import { type AuthUser } from "wasp/auth";
 
-  ```ts title="src/permissions.ts"
-  import { type AuthUser } from "wasp/auth";
+export function isAdmin(user?: AuthUser | null) {
+  return user?.isAdmin ?? false;
+}
+```
 
-  export function isAdmin(user?: AuthUser) {
-    return user?.isAdmin ?? false;
-  }
-  ```
-
-  **After**
-
-  ```ts title="src/permissions.ts"
-  import { type AuthUser } from "wasp/auth";
-
-  export function isAdmin(user: AuthUser | null) {
-    return user?.isAdmin ?? false;
-  }
-  ```
+If you have checks like `context.user === undefined`, replace them with `!context.user`. They never recognized logged-out users, and TypeScript doesn't report them.
 
 #### 18. Update your Vitest setup
 
@@ -38807,13 +38796,11 @@ Wasp automatically sends the user's session with the connection, and if it's val
 
 ##### Properties
 
-###### user
+###### user?
 
-> **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
+> `optional` **user?**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
 
-The logged-in user, or `null` if the connection isn't authenticated. Check it with `if (!socket.data.user)`. Only present if your app uses auth.
-
-In custom namespaces, the client has to send the session ID itself, as `auth.sessionId`.
+The logged-in user. It's `undefined` if the connection has no session, and `null` if the session is invalid, so check it with `if (!socket.data.user)`. Only present if your app uses auth.
 
 ### Type Aliases
 

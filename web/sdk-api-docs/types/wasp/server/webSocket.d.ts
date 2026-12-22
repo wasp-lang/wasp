@@ -122,13 +122,11 @@ type WebSocketContext = {
  */
 export interface WaspSocketData {
   /**
-   * The logged-in user, or `null` if the connection isn't authenticated. Check
-   * it with `if (!socket.data.user)`. Only present if your app uses auth.
-   *
-   * In custom namespaces, the client has to send the session ID itself, as
-   * `auth.sessionId`.
+   * The logged-in user. It's `undefined` if the connection has no session, and
+   * `null` if the session is invalid, so check it with
+   * `if (!socket.data.user)`. Only present if your app uses auth.
    */
-  user: AuthUser | null;
+  user?: AuthUser | null;
 }
 
 export {};

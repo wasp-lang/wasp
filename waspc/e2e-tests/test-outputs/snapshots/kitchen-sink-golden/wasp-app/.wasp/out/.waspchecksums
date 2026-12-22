@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/webSocket/index.ts"
         ],
-        "3501e3ca672db804cedd55b11bbdb38ea41d7e8189c8cbf5175cdfc09e45a8ce"
+        "5dc26dc0d8566d4e879f737a673812cf81fa96d64846dec38e971bc3fa678b56"
     ],
     [
         [
@@ -1831,7 +1831,7 @@
             "file",
             "server/src/webSocket/initialization.ts"
         ],
-        "bc52b60f0751b025cca0cf6cf837ac53f5bb4f6830e624b2378d19ae6cbfa2fe"
+        "7f4623c19630f436704241d26cdb4dabff69211e594774a0b8ec94300158ebc9"
     ],
     [
         [
