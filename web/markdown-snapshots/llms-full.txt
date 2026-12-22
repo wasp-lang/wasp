@@ -4319,6 +4319,7 @@ export default app({
 ```ts title="src/auth.ts"
 import {
   createProviderId,
+  ensureValidPassword,
   findAuthIdentity,
   updateAuthIdentityProviderData,
   getProviderDataWithPassword,
@@ -4334,6 +4335,8 @@ export const updatePassword: UpdatePassword<
   if (!email) {
     throw new HttpError(401);
   }
+
+  ensureValidPassword(args);
 
   const providerId = createProviderId("email", email);
   const authIdentity = await findAuthIdentity(providerId);
@@ -25812,11 +25815,9 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 4. Start using Tailwind 🥳
 
    ```tsx title="src/MainPage.tsx"
-   // ...
-
-   <h1 className="text-3xl font-bold underline">Hello world!</h1>;
-
-   // ...
+   export function MainPage() {
+     return <h1 className="text-3xl font-bold underline">Hello world!</h1>;
+   }
    ```
 
 ### Adding Tailwind Plugins

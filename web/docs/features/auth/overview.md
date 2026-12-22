@@ -302,6 +302,7 @@ export default app({
 ```ts title="src/auth.ts" auto-js
 import {
   createProviderId,
+  ensureValidPassword,
   findAuthIdentity,
   updateAuthIdentityProviderData,
   getProviderDataWithPassword,
@@ -317,6 +318,8 @@ export const updatePassword: UpdatePassword<
   if (!email) {
     throw new HttpError(401);
   }
+
+  ensureValidPassword(args);
 
   const providerId = createProviderId("email", email);
   const authIdentity = await findAuthIdentity(providerId);

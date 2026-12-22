@@ -49,11 +49,9 @@ Wasp works great with [Tailwind CSS](https://tailwindcss.com/), a utility-first 
 1. Start using Tailwind 🥳
 
     ```tsx title="src/MainPage.tsx" auto-js
-    // ...
-
-    <h1 className="text-3xl font-bold underline">Hello world!</h1>;
-
-    // ...
+    export function MainPage() {
+      return <h1 className="text-3xl font-bold underline">Hello world!</h1>;
+    }
     ```
 
 ## Adding Tailwind Plugins
