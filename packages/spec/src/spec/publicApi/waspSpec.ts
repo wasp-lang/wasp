@@ -28,7 +28,8 @@ export interface App {
   /**
    * Internal app name.
    *
-   * Must not contain spaces.
+   * Must start with a letter or an underscore, and contain only letters,
+   * numbers, or underscores.
    */
   name: string;
   /**
@@ -65,6 +66,14 @@ export interface App {
   /** Configuration for the app's WebSocket support. */
   webSocket?: WebSocket;
   /**
+   * Enables the app's MCP server so users can connect agents (Claude,
+   * ChatGPT, etc.) to their account. Expose operations as tools with
+   * {@link Expose.mcp}. Requires {@link App.auth}.
+   *
+   * @experimental
+   */
+  mcp?: Mcp;
+  /**
    * The specification ({@link Spec}) of the app.
    *
    * Build entries with the dedicated constructors ({@link page}, {@link route},
@@ -73,6 +82,252 @@ export interface App {
    */
   spec: Spec;
 }
+
+/**
+ * @experimental
+ */
+interface McpBase {
+  /**
+   * Given to agents when they connect. Describe what the app is, how its tools
+   * fit together, and which tool to start with.
+   */
+  instructions: string;
+  /**
+   * Name of the route where the app renders `<McpConsentForm />` (from
+   * `wasp/client/mcp`). It is also the OAuth authorization endpoint, so its
+   * page must have `authRequired: true`.
+   */
+  consentRoute: string;
+  /**
+   * Name of the route where the app renders `<McpConfirmAction />` (from
+   * `wasp/client/mcp`), where users approve or deny a destructive tool call.
+   * Its page must have `authRequired: true`. Required when any tool is
+   * {@link McpTool.destructive}.
+   */
+  confirmRoute?: string;
+  /**
+   * Adds the built-in `whoami` tool, which tells agents whose account they are
+   * acting for.
+   *
+   * @default true
+   */
+  whoamiTool?: boolean;
+  /**
+   * Limits each connection's requests so one runaway agent can't overload the
+   * app. Each server instance counts in its own memory. Set to `false` to turn
+   * it off.
+   *
+   * @default { maxRequests: 120, windowSeconds: 60 }
+   */
+  rateLimit?: { maxRequests?: number; windowSeconds?: number } | false;
+}
+
+/**
+ * Scope configuration on {@link Mcp}. `initialScopes` and `insufficientScope`
+ * can only be set when `scopes` is declared.
+ *
+ * @experimental
+ */
+export type McpScopesConfig =
+  | {
+      scopes?: undefined;
+      initialScopes?: never;
+      insufficientScope?: never;
+    }
+  | {
+      /**
+       * Permissions users can grant an agent, one checkbox each on the consent
+       * screen. A tool that names one with {@link McpTool.scope} can only be called
+       * by agents that were granted it. Tools without a scope are available to
+       * every connection.
+       *
+       * Scopes only apply to MCP agents: your web app's calls keep the user's full
+       * access.
+       *
+       * @example
+       * ```ts
+       * scopes: {
+       *   "tasks:read": { label: "View your tasks" },
+       *   "tasks:write": { label: "Create and edit your tasks", implies: ["tasks:read"] },
+       * }
+       * ```
+       */
+      scopes: Record<string, McpScope>;
+      /**
+       * The scopes agents request when they first connect. Start with read scopes,
+       * and with `insufficientScope: "stepUp"` agents ask for more when they first
+       * need it.
+       *
+       * @default all declared scopes
+       */
+      initialScopes?: string[];
+      /**
+       * What agents see of tools whose scope they were not granted.
+       * - `"stepUp"`: the tool is listed, and calling it sends the user back to
+       *   the consent screen to allow its scope (MCP step-up authorization).
+       * - `"hide"`: the tool is not listed for that agent at all.
+       *
+       * A tool can override it with `scope: { name, insufficientScope }`.
+       *
+       * @default "stepUp"
+       */
+      insufficientScope?: McpInsufficientScope;
+    };
+
+/**
+ * Configuration for the app's MCP server: the `/mcp` endpoint and the OAuth
+ * server agents use to connect to a user's account.
+ *
+ * @experimental
+ *
+ * @example
+ * ```ts
+ * import { app, page, route } from "wasp/spec"
+ * import { ConnectPage } from "./src/mcp/ConnectPage" with { type: "ref" }
+ *
+ * export default app({
+ *   // ...
+ *   auth: { userEntity: "User", methods: { usernameAndPassword: {} }, onAuthFailedRedirectTo: "/login" },
+ *   mcp: {
+ *     instructions:
+ *       "Linkly shortens links and counts their clicks. Start with list_links to find a link by its slug.",
+ *     consentRoute: "McpConsentRoute",
+ *   },
+ *   spec: [
+ *     route("McpConsentRoute", "/connect", page(ConnectPage, { authRequired: true })),
+ *   ],
+ * })
+ * ```
+ */
+export type Mcp = McpBase & McpScopesConfig;
+
+/**
+ * What agents see of a tool whose scope they were not granted. See
+ * {@link Mcp.insufficientScope}.
+ *
+ * @experimental
+ */
+export type McpInsufficientScope = "stepUp" | "hide";
+
+/**
+ * A permission users can grant an MCP agent. The key it is declared under is
+ * its name, such as `tasks:read` (no spaces, quotes, or backslashes).
+ *
+ * @experimental
+ */
+export interface McpScope {
+  /** Label shown on the consent screen, e.g. "View your tasks". */
+  label: string;
+  /** Optional extra detail shown on the consent screen. */
+  description?: string;
+  /**
+   * Scopes granted along with this one, e.g. a write scope implies its read
+   * scope.
+   */
+  implies?: readonly string[];
+}
+
+/**
+ * Where an operation is available, keyed by surface.
+ */
+export interface Expose<McpToolConfig = McpTool> {
+  /**
+   * Whether the operation gets an HTTP route and a `wasp/client/operations`
+   * export. Set it to `false` for operations only MCP or server code calls.
+   *
+   * @default true
+   */
+  client?: boolean;
+  /**
+   * Exposes the operation as an MCP tool. Requires {@link App.mcp}.
+   *
+   * @experimental
+   */
+  mcp?: McpToolConfig;
+}
+
+/**
+ * How a query appears as an MCP tool. Query tools are marked read-only and
+ * cannot set `destructive`.
+ *
+ * @experimental
+ */
+export interface QueryMcpTool {
+  /**
+   * The tool's name, unique across the app.
+   *
+   * @default the operation's name in `snake_case`, e.g. `getLinks` becomes
+   * `get_links`
+   */
+  name?: string;
+  /** A human-readable name agents may display. */
+  title?: string;
+  /**
+   * The scope (declared in `app.mcp.scopes`) an agent needs to call this tool.
+   * Pass a string for the default `app.mcp.insufficientScope` behavior, or
+   * `{ name, insufficientScope }` to override it for this tool. Omit it for
+   * tools every connection can call.
+   */
+  scope?: string | { name: string; insufficientScope?: McpInsufficientScope };
+  /**
+   * Written for agents: what the tool does, what it returns, and which tool to
+   * use next.
+   */
+  description: string;
+  /**
+   * A `z.object()` the tool's arguments are validated against. Use JSON types
+   * only, e.g. `z.iso.datetime()` instead of `z.date()`.
+   */
+  input: Reference<ZodSchema>;
+  /**
+   * A Zod schema describing the tool's result. Used in `tools/list` and to
+   * validate and filter the operation's return value at runtime.
+   */
+  output?: Reference<ZodSchema>;
+  /**
+   * Hint that calling the tool twice with the same arguments has no extra
+   * effect.
+   *
+   * @default false
+   */
+  idempotent?: boolean;
+  /**
+   * Hint that the tool talks to the outside world (other services, the web).
+   *
+   * @default false
+   */
+  openWorld?: boolean;
+}
+
+/**
+ * How an action appears as an MCP tool. Supports `destructive` for operations
+ * that require user confirmation before running.
+ *
+ * @experimental
+ */
+export interface ActionMcpTool extends QueryMcpTool {
+  /**
+   * Marks the tool as irreversible, so calls wait for the user to approve them
+   * in your app (on {@link Mcp.confirmRoute}) unless confirmations are disabled
+   * for that connection. Agents that support URL-mode elicitation open the
+   * approval page themselves, others get a link to share. Web app calls to the
+   * operation never wait.
+   *
+   * `{ describe }` writes what the approval page shows: a function
+   * `(args, context) => ({ title, details? })` (`McpDescribeFn` from
+   * `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
+   *
+   * @default false
+   */
+  destructive?: boolean | { describe: Reference<AnyFunction> };
+}
+
+/**
+ * How an operation appears as an MCP tool.
+ *
+ * @experimental
+ */
+export type McpTool = ActionMcpTool;
 
 /**
  * Deployment configuration for the app.
@@ -129,7 +384,8 @@ export interface Auth extends AuthHooks {
    * your business logic.
    *
    * The user entity needs to have an ID field that uniquely identifies each
-   * user. It can be of any name and type, but it needs to be marked with `@id`:
+   * user. It can be of any name and type, but it needs to be marked with `@id`
+   * and have a default value:
    *
    * ```prisma title="schema.prisma"
    * model User {
@@ -158,9 +414,9 @@ export interface Auth extends AuthHooks {
   /**
    * Route that Wasp redirects users to after a successful login or signup.
    *
-   * Only takes effect when using Wasp's built-in Auth UI.
-   *
-   * See [Auth UI](https://wasp.sh/docs/features/auth/ui).
+   * Takes effect when using Wasp's built-in
+   * [Auth UI](https://wasp.sh/docs/features/auth/ui), and after every
+   * [social login](https://wasp.sh/docs/features/auth/social-auth/overview).
    *
    * @default "/"
    */
@@ -694,7 +950,7 @@ export interface Client {
    * `baseDir` option.
    *
    * If you set `baseDir` to `/my-app` for example, that will make Wasp set the
-   * `basename` prop of the `Router` to `/my-app`. It will also set the `base`
+   * `basename` option of the router to `/my-app`. It will also set the `base`
    * option of the Vite config to `/my-app`.
    *
    * This means that if you serve your app from `https://example.com/my-app`,
@@ -761,8 +1017,8 @@ export interface Db {
    * Function that sets up and returns a configured Prisma Client instance.
    * Use this to add Prisma logging or client extensions.
    *
-   * See Prisma's [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging)
-   * and [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions)
+   * See Prisma's [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging)
+   * and [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions)
    * docs.
    *
    * @example
@@ -1042,6 +1298,11 @@ export interface Query extends BaseSpecElement<"query"> {
    * Only available if your app has auth enabled.
    */
   auth?: boolean;
+  /**
+   * Where the Query is available: the client (default) and, with
+   * {@link Expose.mcp}, MCP agents.
+   */
+  expose?: Expose<QueryMcpTool>;
 }
 
 /**
@@ -1075,6 +1336,11 @@ export interface Action extends BaseSpecElement<"action"> {
    * Only available if your app has auth enabled.
    */
   auth?: boolean;
+  /**
+   * Where the Action is available: the client (default) and, with
+   * {@link Expose.mcp}, MCP agents.
+   */
+  expose?: Expose<ActionMcpTool>;
 }
 
 /**

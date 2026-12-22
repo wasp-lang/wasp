@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/download-artifact@v8
         with:
-          name: ${{ vars.WASP_NPM_ARTIFACT_NAME }}
+          name: wasp-npm-packages
           # Not `packages/`, which is where the repo's package sources live.
           path: npm-packages/
 

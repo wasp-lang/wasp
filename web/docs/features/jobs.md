@@ -56,26 +56,29 @@ Jobs need the `pg-boss` package in your project, so install it first:
       <TabItem value="js" label="JavaScript">
         ```js title="src/workers/bar.js"
         export const mySpecialJob = async ({ name }, context) => {
-          console.log(`Hello ${name}!`)
-          const tasks = await context.entities.Task.findMany({})
-          return { tasks }
-        }
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
         ```
       </TabItem>
 
       <TabItem value="ts" label="TypeScript">
         ```ts title="src/workers/bar.ts"
-        import { type MySpecialJob } from "wasp/server/jobs"
-        import { type Task } from "wasp/entities"
+        import { type MySpecialJob } from "wasp/server/jobs";
+        import { type Task } from "wasp/entities";
 
-        type Input = { name: string; }
-        type Output = { tasks: Task[]; }
+        type Input = { name: string };
+        type Output = { tasks: Task[] };
 
-        export const mySpecialJob: MySpecialJob<Input, Output> = async ({ name }, context) => {
-          console.log(`Hello ${name}!`)
-          const tasks = await context.entities.Task.findMany({})
-          return { tasks }
-        }
+        export const mySpecialJob: MySpecialJob<Input, Output> = async (
+          { name },
+          context,
+        ) => {
+          console.log(`Hello ${name}!`);
+          const tasks = await context.entities.Task.findMany({});
+          return { tasks };
+        };
         ```
 
       </TabItem>
@@ -100,29 +103,25 @@ Jobs need the `pg-boss` package in your project, so install it first:
     <Tabs groupId="js-ts">
       <TabItem value="js" label="JavaScript">
         ```js title="someAction.js"
-        import { mySpecialJob } from "wasp/server/jobs"
+        import { mySpecialJob } from "wasp/server/jobs";
 
-        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
 
         // Or, if you'd prefer it to execute in the future, just add a .delay().
         // It takes a number of seconds, Date, or ISO date string.
-        await mySpecialJob
-          .delay(10)
-          .submit({ name: "Johnny" })
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
         ```
 
       </TabItem>
       <TabItem value="ts" label="TypeScript">
         ```ts title="someAction.ts"
-        import { mySpecialJob } from "wasp/server/jobs"
+        import { mySpecialJob } from "wasp/server/jobs";
 
-        const submittedJob = await mySpecialJob.submit({ name: "Johnny" })
+        const submittedJob = await mySpecialJob.submit({ name: "Johnny" });
 
         // Or, if you'd prefer it to execute in the future, just add a .delay().
         // It takes a number of seconds, Date, or ISO date string.
-        await mySpecialJob
-          .delay(10)
-          .submit({ name: "Johnny" })
+        await mySpecialJob.delay(10).submit({ name: "Johnny" });
         ```
 
       </TabItem>
@@ -170,7 +169,7 @@ Currently, Wasp only has support for one job executor, `PgBoss`.
 
 ### `PgBoss` {#pgboss}
 
-[`PgBoss`](https://github.com/timgit/pg-boss/tree/8.4.2) is a lightweight job queue built on top of PostgreSQL. It is suitable for low-volume production use cases and does not require any additional infrastructure or complex management. By using PostgreSQL (and [SKIP LOCKED](https://www.2ndquadrant.com/en/blog/what-is-select-skip-locked-for-in-postgresql-9-5/)) as its storage and synchronization mechanism, you get many benefits of a traditional job queue, on top of your existing Postgres database.
+[`PgBoss`](https://github.com/timgit/pg-boss/tree/8.4.2) is a lightweight job queue built on top of PostgreSQL. It is suitable for low-volume production use cases and does not require any additional infrastructure or complex management. By using PostgreSQL (and [SKIP LOCKED](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE)) as its storage and synchronization mechanism, you get many benefits of a traditional job queue, on top of your existing Postgres database.
 
 #### Requirements
 
@@ -216,17 +215,17 @@ All job data will be stored in a separate database schema called `pgboss`. It ha
 
 - **Renaming scheduled jobs**
 
-  Wasp derives the Job's name from the worker function you pass to `job`. For example, `job(emailReminder, ...)` creates a Job named `emailReminder`, and Wasp uses that name in the `name` column of `pgboss` tables. If you change a name that had a `schedule` associated with it, pg-boss will continue scheduling those jobs but they will have no handlers associated, and will thus become stale and expire. To resolve this, you can remove the applicable row from the `pgboss.schedule` table.
+    Wasp derives the Job's name from the worker function you pass to `job`. For example, `job(emailReminder, ...)` creates a Job named `emailReminder`, and Wasp uses that name in the `name` column of `pgboss` tables. If you change a name that had a `schedule` associated with it, pg-boss will continue scheduling those jobs but they will have no handlers associated, and will thus become stale and expire. To resolve this, you can remove the applicable row from the `pgboss.schedule` table.
 
-  For example, if you renamed a job from `emailReminder` to `sendEmailReminder`, you would need to remove the old scheduled job with the following SQL query:
+    For example, if you renamed a job from `emailReminder` to `sendEmailReminder`, you would need to remove the old scheduled job with the following SQL query:
 
-  ```sql
-  BEGIN;
-  DELETE FROM pgboss.schedule WHERE name = 'emailReminder';
-  COMMIT;
-  ```
+    ```sql
+    BEGIN;
+    DELETE FROM pgboss.schedule WHERE name = 'emailReminder';
+    COMMIT;
+    ```
 
-  **Important:** Only modify the database directly if you're comfortable with SQL operations. If you're unsure, consider keeping the old job name or restarting with a fresh database in development.
+    **Important:** Only modify the database directly if you're comfortable with SQL operations. If you're unsure, consider keeping the old job name or restarting with a fresh database in development.
 
 #### Job data retention and cleanup
 

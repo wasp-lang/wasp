@@ -110,7 +110,7 @@ If you have already switched to npm installation but need to switch back to the 
 3. Remove the npm marker file from your system. Only Wasp 0.21 to 0.26 create it:
 
     ```shell
-    rm -f $HOME/.local/share/wasp-lang/.uses-npm
+    rm -f "$HOME/.local/share/wasp-lang/.uses-npm"
     ```
 
 4. Run the installer again with the version you need:

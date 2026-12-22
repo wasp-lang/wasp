@@ -29,20 +29,25 @@ npm install --save-dev @types/multer
 Create an API namespace with middleware configuration and the upload endpoint:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app, page, route } from "wasp/spec"
-import { configureFileUploadMiddleware, uploadFile } from "./src/apis" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { api, apiNamespace, app, page, route } from "wasp/spec";
+import {
+  configureFileUploadMiddleware,
+  uploadFile,
+} from "./src/apis" with { type: "ref" };
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("RootRoute", "/", page(MainPage)),
     // highlight-start
-    apiNamespace("/api/upload", { middlewareConfigFn: configureFileUploadMiddleware }),
+    apiNamespace("/api/upload", {
+      middlewareConfigFn: configureFileUploadMiddleware,
+    }),
     api("POST", "/api/upload", uploadFile),
     // highlight-end
   ],
-})
+});
 ```
 
 ### 3. Create the API handlers

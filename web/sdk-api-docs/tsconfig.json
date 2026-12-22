@@ -13,6 +13,8 @@
     "paths": {
       "@wasp/sdk-core": ["../../packages/sdk-core/dist/index.d.mts"],
       "@wasp/client": ["../../packages/client/dist/index.d.mts"],
+      "@wasp/mcp/browser": ["../../packages/mcp/dist/browser.d.ts"],
+      "@wasp/mcp/node": ["../../packages/mcp/dist/node.d.ts"],
       "@wasp/server": ["../../packages/server/dist/index.d.mts"]
     }
   },

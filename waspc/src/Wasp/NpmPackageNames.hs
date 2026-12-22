@@ -5,6 +5,7 @@ module Wasp.NpmPackageNames
   ( waspNpmPackageName,
     waspCliNpmPackageName,
     waspSpecImportSpecifier,
+    waspMcpNpmPackageName,
   )
 where
 
@@ -21,3 +22,6 @@ waspCliNpmPackageName = waspNpmScope ++ "cli"
 -- the \@wasp/spec package, which comes with \@wasp/wasp.
 waspSpecImportSpecifier :: String
 waspSpecImportSpecifier = "wasp/spec"
+
+waspMcpNpmPackageName :: String
+waspMcpNpmPackageName = waspNpmScope ++ "mcp"

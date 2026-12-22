@@ -32,20 +32,21 @@ import Wasp.Cli.Command.CreateNewProject.StarterTemplates
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.Bundled (createProjectOnDiskFromBundledTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates.GhReleaseArchive (createProjectOnDiskFromGhReleaseArchiveTemplate)
 import Wasp.Cli.Command.Db.Migrate (migrateDev)
-import Wasp.Cli.Command.Message (cliWriteLineC, runTaskC)
+import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Cli.Command.Require.ValidNodeAndPackageManager (ValidNodeAndInvokingPackageManager (ValidNodeAndInvokingPackageManager), checkNodeAndPackageManagerVersions)
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb.ArgumentsParser (defaultDevDbOptions)
 import Wasp.Cli.DevWaspNpmPackages (checkDirectlyRunWaspCanCreateProjects, isDevWaspCli, pointProjectAtDevWaspNpmPackages)
 import Wasp.Cli.Util.Parser (withArguments)
 import Wasp.Generator.DbGenerator.Common (MigrateArgs (..), defaultMigrateArgs)
+import Wasp.Message qualified as Msg
 import Wasp.Node.PackageManager (PackageManager (..), makeInstallCommand, makeRunScriptCommand, showPackageManagerCommand)
 import Wasp.Project.Common (WaspProjectDir)
 import Wasp.Project.Db (databaseUrlEnvVarName)
+import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
 import Wasp.Util.TextStyle (styleCode)
-import Wasp.Util.TextStyle qualified as TextStyle
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
@@ -77,7 +78,7 @@ createNewProject = withArguments newProjectArgsParser $ \args -> do
   liftIO $ printGettingStartedInstructionsForProject console.writeRawOutput newProjectDescription
 
   liftIO
-    $ printExtraInstructionsForProject console.writeRawOutput
+    $ printExtraInstructionsForProject console.reporter
     $ map showPackageManagerCommand
     $ [makeInstallCommand packageManager | not areDepsInstalled]
       ++ [makeRunScriptCommand packageManager "wasp" ["db", "migrate-dev"] | needsMigration && not isDbMigrated]
@@ -109,8 +110,7 @@ installDepsForNewProject console packageManager absWaspProjectDir =
   installProjectDependencies console.reporter console.writeRawOutput packageManager absWaspProjectDir >>= \case
     Right () -> return True
     Left _err -> do
-      console.writeRawOutput Stdout . T.pack . (++ "\n") $
-        TextStyle.applyStyles [TextStyle.Yellow] "Warning: The project was created, but dependency installation failed.\n"
+      console.reporter.send $ Msg.Warning "The project was created, but dependency installation failed" ""
       return False
 
 -- | Creates and applies the project's initial migration, so users can run the
@@ -145,13 +145,10 @@ migrateDbForNewProject absWaspProjectDir =
         action
 
     warnAboutFailedMigration commandError = do
-      cliWriteLineC
-        $ TextStyle.applyStyles [TextStyle.Yellow]
-        $ "Warning: The project was created, but its database wasn't migrated.\n"
-          ++ commandError.errorTitle
-          ++ ": "
-          ++ commandError.errorMsg
-          ++ "\n"
+      cliSendMessageC $
+        Msg.Warning
+          "The project was created, but its database wasn't migrated"
+          (commandError.errorTitle ++ ": " ++ commandError.errorMsg ++ "\n")
       return False
 
 -- | This function assumes that the project dir was created inside the current working directory.
@@ -163,12 +160,12 @@ printGettingStartedInstructionsForProject writeRawOutput projectDescription = do
 getProjectDirName :: NewProjectDescription -> String
 getProjectDirName projectDescription = init . SP.toFilePath . SP.basename $ projectDescription.absTemplateOutputDir
 
-printExtraInstructionsForProject :: WriteOutput -> [String] -> IO ()
+printExtraInstructionsForProject :: Reporter -> [String] -> IO ()
 printExtraInstructionsForProject _ [] = return ()
-printExtraInstructionsForProject writeOutput steps =
-  writeOutput Stdout
-    . T.pack
-    $ (++ "\n")
-    $ TextStyle.applyStyles [TextStyle.Yellow]
-    $ "Note: Before running your project, run the following setup steps:\n"
-      ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
+printExtraInstructionsForProject reporter steps =
+  reporter.send $
+    Msg.Warning
+      "Manual setup required"
+      ( "Before running your project, run the following setup steps:\n"
+          ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
+      )

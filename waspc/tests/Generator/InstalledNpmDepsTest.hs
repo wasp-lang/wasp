@@ -62,5 +62,6 @@ spec_findNotInstalledNpmDeps =
           AS.App.head = Nothing,
           AS.App.emailSender =
             Just AS.EmailSender.EmailSender {AS.EmailSender.provider = AS.EmailSender.SMTP, AS.EmailSender.defaultFrom = Nothing},
-          AS.App.webSocket = Nothing
+          AS.App.webSocket = Nothing,
+          AS.App.mcp = Nothing
         }

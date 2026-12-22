@@ -25,26 +25,26 @@ Below you can find a starting point for making your own UI in the client code. Y
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/pages/auth.jsx"
-    import { login, signup } from 'wasp/client/auth'
+    import { login, signup } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     export function SignupPage() {
-      const [username, setUsername] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState(null)
-      const navigate = useNavigate()
+      const [username, setUsername] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await signup({ username, password })
-          await login({ username, password })
-          navigate('/')
+          await signup({ username, password });
+          await login({ username, password });
+          navigate("/");
         } catch (error) {
-          setError(error)
+          setError(error);
         }
       }
 
@@ -67,33 +67,33 @@ Below you can find a starting point for making your own UI in the client code. Y
           />
           <button type="submit">Sign Up</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/pages/auth.tsx"
-    import { login, signup } from 'wasp/client/auth'
+    import { login, signup } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     export function SignupPage() {
-      const [username, setUsername] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState<Error | null>(null)
-      const navigate = useNavigate()
+      const [username, setUsername] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState<Error | null>(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await signup({ username, password })
-          await login({ username, password })
-          navigate('/')
+          await signup({ username, password });
+          await login({ username, password });
+          navigate("/");
         } catch (error: unknown) {
-          setError(error as Error)
+          setError(error as Error);
         }
       }
 
@@ -116,7 +116,7 @@ Below you can find a starting point for making your own UI in the client code. Y
           />
           <button type="submit">Sign Up</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>
@@ -127,25 +127,25 @@ Below you can find a starting point for making your own UI in the client code. Y
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/pages/auth.jsx"
-    import { login } from 'wasp/client/auth'
+    import { login } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     export function LoginPage() {
-      const [username, setUsername] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState(null)
-      const navigate = useNavigate()
+      const [username, setUsername] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await login({ username, password })
-          navigate('/')
+          await login({ username, password });
+          navigate("/");
         } catch (error) {
-          setError(error)
+          setError(error);
         }
       }
 
@@ -168,32 +168,32 @@ Below you can find a starting point for making your own UI in the client code. Y
           />
           <button type="submit">Log In</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/pages/auth.tsx"
-    import { login } from 'wasp/client/auth'
+    import { login } from "wasp/client/auth";
 
-    import { useState } from 'react'
-    import { useNavigate } from 'react-router'
+    import { useState } from "react";
+    import { useNavigate } from "react-router";
 
     export function LoginPage() {
-      const [username, setUsername] = useState('')
-      const [password, setPassword] = useState('')
-      const [error, setError] = useState<Error | null>(null)
-      const navigate = useNavigate()
+      const [username, setUsername] = useState("");
+      const [password, setPassword] = useState("");
+      const [error, setError] = useState<Error | null>(null);
+      const navigate = useNavigate();
 
       async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-        event.preventDefault()
-        setError(null)
+        event.preventDefault();
+        setError(null);
         try {
-          await login({ username, password })
-          navigate('/')
+          await login({ username, password });
+          navigate("/");
         } catch (error: unknown) {
-          setError(error as Error)
+          setError(error as Error);
         }
       }
 
@@ -216,7 +216,7 @@ Below you can find a starting point for making your own UI in the client code. Y
           />
           <button type="submit">Log In</button>
         </form>
-      )
+      );
     }
     ```
   </TabItem>

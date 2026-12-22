@@ -23,6 +23,8 @@ export type WaspVitePluginConfig = {
     spaFallbackFile: string;
   };
 
+  ssrNoExternal: string[];
+
   virtualWaspModuleIds: {
     clientEntry: string;
     routes: string;

@@ -1,7 +1,7 @@
 ---
 title: "Telemetry: what Wasp collects and how to opt out"
 sidebar_label: Telemetry
-description: The Wasp CLI sends anonymized usage data over HTTPS, no more than three times in 12 hours. See the exact data and opt out with WASP_TELEMETRY_DISABLE.
+description: The Wasp CLI sends anonymized usage data over HTTPS, no more than three times per project in 12 hours. See the exact data and opt out with WASP_TELEMETRY_DISABLE.
 ---
 
 # Telemetry
@@ -17,8 +17,8 @@ Our telemetry implementation is anonymized and very limited in its scope, focuse
 
 ## When and what is sent?
 
-- Information is sent via an HTTPS request when a `wasp` CLI command is invoked.
-  Information is sent no more than three times in a period of 12 hours (sending is paused for 12 hours after the last attempt to send it, separately for <InlineWaspCommand command="wasp build" /> command, for <InlineWaspCommand command="wasp deploy" /> command, and for all other commands). Exact information as it is sent:
+- Information is sent via an HTTPS request when you run a `wasp` CLI command inside of a Wasp project.
+  Information is sent no more than three times per project in a period of 12 hours (sending is paused for 12 hours after the last attempt to send it, separately for <InlineWaspCommand command="wasp build" /> command, for <InlineWaspCommand command="wasp deploy" /> command, and for all other commands). Exact information as it is sent:
 
   ```json
   {
@@ -34,18 +34,21 @@ Our telemetry implementation is anonymized and very limited in its scope, focuse
     "wasp_version": "0.1.9.1",
     "os": "linux",
     "arch": "x86_64",
-    // "CI" if running on CI, and whatever is the content of "WASP_TELEMETRY_CONTEXT" env var.
+    // "CI" if running on CI, "NON_INTERACTIVE_SHELL" if Wasp's output isn't shown in a terminal,
+    // and whatever is the content of "WASP_TELEMETRY_CONTEXT" env var.
     // We use this to track when execution is happening in some special context, like on Gitpod, Replit or similar.
     "context": "CI"
   }
   ```
 
-- Information is also sent once via an HTTPS request when wasp is installed via the `install.sh` script. Exact information as it is sent:
+- Information is also sent once via an HTTPS request when you run the [legacy installer script](./guides/legacy/installer.md). Installing Wasp through npm doesn't send anything. Exact information as it is sent:
   ```json
   {
     // Randomly generated id.
     "distinct_id": "274701613078193779564259",
-    "os": "linux"
+    "os": "linux",
+    // "CI" if running on CI, empty otherwise.
+    "context": "CI"
   }
   ```
 
@@ -59,7 +62,3 @@ You can do so by setting the `WASP_TELEMETRY_DISABLE` environment variable to an
 ```
 export WASP_TELEMETRY_DISABLE=1
 ```
-
-## Future plans
-
-We don't have this implemented yet, but the next step will be to make telemetry go in two directions -> instead of just sending usage data to us, it will also at the same time check for any messages from our side (e.g. notification about a new version of Wasp, or a security notice). [Link to corresponding github issue](https://github.com/wasp-lang/wasp/issues/163).

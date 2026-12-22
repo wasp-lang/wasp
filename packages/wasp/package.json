@@ -19,7 +19,7 @@
   "funding": "https://github.com/wasp-lang/wasp?sponsor=1",
   "license": "MIT",
   "engines": {
-    "node": ">=26.13.1"
+    "node": ">=26.15.1"
   },
   "bin": {
     "wasp": "bin.js"
@@ -44,6 +44,7 @@
     "@sendgrid/mail": "^8.1.6",
     "@socket.io/component-emitter": "^4.0.0",
     "@wasp/client": "workspace:*",
+    "@wasp/mcp": "workspace:~",
     "@wasp/sdk-core": "workspace:*",
     "@wasp/server": "workspace:*",
     "@wasp/test-utils": "workspace:~",
@@ -61,6 +62,9 @@
       "optional": true
     },
     "@socket.io/component-emitter": {
+      "optional": true
+    },
+    "@wasp/mcp": {
       "optional": true
     },
     "@wasp/test-utils": {

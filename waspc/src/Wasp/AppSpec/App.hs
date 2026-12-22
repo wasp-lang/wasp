@@ -14,6 +14,7 @@ import Wasp.AppSpec.App.Db (Db)
 import Wasp.AppSpec.App.Deployment (Deployment)
 import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender (EmailSender)
+import Wasp.AppSpec.App.Mcp (Mcp)
 import Wasp.AppSpec.App.Server (Server)
 import Wasp.AppSpec.App.WebSocket (WebSocket)
 import Wasp.AppSpec.Core.IsDecl (IsDecl (..))
@@ -30,7 +31,8 @@ data App = App
     client :: Maybe Client,
     db :: Maybe Db,
     emailSender :: Maybe EmailSender,
-    webSocket :: Maybe WebSocket
+    webSocket :: Maybe WebSocket,
+    mcp :: Maybe Mcp
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
