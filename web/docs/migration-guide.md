@@ -522,7 +522,16 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update your Vitest setup
+### 17. Check your GitHub App settings
+
+**If you don't use GitHub login, you can skip this step.**
+
+Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+
+1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. If you don't use the emails, remove the scope instead.
+
+### 18. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -773,6 +782,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enjoy your updated Wasp app
+### 19. Enjoy your updated Wasp app
 
 That's it!
