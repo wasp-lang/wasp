@@ -15,6 +15,20 @@ const RailwayApiServiceInstanceUpdateResponseSchema = z.object({
   }),
 });
 
+const serviceInstanceUpdateMutation = `
+  mutation ServiceInstanceUpdate(
+    $serviceId: String!
+    $environmentId: String
+    $input: ServiceInstanceUpdateInput!
+  ) {
+    serviceInstanceUpdate(
+      serviceId: $serviceId
+      environmentId: $environmentId
+      input: $input
+    )
+  }
+`;
+
 export async function setServiceInstanceImage(
   serviceInstance: RailwayServiceInstance,
   image: string,
@@ -23,25 +37,28 @@ export async function setServiceInstanceImage(
     waspProjectDir: WaspProjectDir;
   },
 ): Promise<void> {
-  const serviceInstanceUpdateMutation = `
-    mutation ServiceInstanceUpdate(
-      $serviceId: String!
-      $environmentId: String
-      $input: ServiceInstanceUpdateInput!
-    ) {
-      serviceInstanceUpdate(
-        serviceId: $serviceId
-        environmentId: $environmentId
-        input: $input
-      )
-    }
-  `;
-
   const imageSourceInput = JSON.stringify({ input: { source: { image } } });
   await runServiceInstanceMutation(
     serviceInstance,
     serviceInstanceUpdateMutation,
     ["--variables", imageSourceInput],
+    RailwayApiServiceInstanceUpdateResponseSchema,
+    options,
+  );
+}
+
+export async function setServiceInstanceDeploySettings(
+  serviceInstance: RailwayServiceInstance,
+  settings: { healthcheckPath: string; drainingSeconds: number },
+  options: {
+    railwayExe: RailwayCliExe;
+    waspProjectDir: WaspProjectDir;
+  },
+): Promise<void> {
+  await runServiceInstanceMutation(
+    serviceInstance,
+    serviceInstanceUpdateMutation,
+    ["--variables", JSON.stringify({ input: settings })],
     RailwayApiServiceInstanceUpdateResponseSchema,
     options,
   );

@@ -34,11 +34,35 @@ describe("wasp deploy railway", () => {
         ...["--variables", `WASP_WEB_CLIENT_URL=${appUrl}`],
         ...["--variables", 'DATABASE_URL=${{"Postgres".DATABASE_URL}}'],
         ...["--variables", "FOO=bar"],
+        "--json",
       ],
     ]);
     expect(getRailwayCalls(clis, "domain")).toEqual([
       ["domain", "--service", "test-server", "--port", "8080", "--json"],
     ]);
+    expect(getRailwayCalls(clis, "api")).toEqual([
+      [
+        "api",
+        expect.stringContaining("serviceInstanceUpdate("),
+        ...["--raw-var", "serviceId=test-server-id"],
+        ...["--raw-var", "environmentId=production-id"],
+        "--variables",
+        JSON.stringify({
+          input: { healthcheckPath: "/my-app/up", drainingSeconds: 30 },
+        }),
+      ],
+    ]);
+  });
+
+  test("setup doesn't change an app service that already exists", async () => {
+    const clis = setupFakeClis({
+      railway: makeRailway({ services: ["Postgres", "test-server"] }),
+    });
+
+    await runRailway(clis, ["setup", "test"]);
+
+    expect(getRailwayCalls(clis, "add")).toEqual([]);
+    expect(getRailwayCalls(clis, "api")).toEqual([]);
   });
 
   test("deploy stores the client env vars on the service and deploys it", async () => {
@@ -68,15 +92,9 @@ describe("wasp deploy railway", () => {
         ...["--no-gitignore", "--path-as-root", "--ci"],
       ],
     ]);
-    expect(
-      JSON.parse(
-        fs.readFileSync(path.join(deploymentDir, "railway.json"), "utf8"),
-      ),
-    ).toEqual({
-      $schema: "https://railway.com/railway.schema.json",
-      build: { builder: "DOCKERFILE" },
-      deploy: { healthcheckPath: "/my-app/up", drainingSeconds: 30 },
-    });
+    // The service's settings stay as the user left them in Railway.
+    expect(fs.existsSync(path.join(deploymentDir, "railway.json"))).toBe(false);
+    expect(getRailwayCalls(clis, "api")).toEqual([]);
   });
 
   test("deploy keeps the client env vars on the service if there are no new ones", async () => {
@@ -107,6 +125,9 @@ function makeRailway({ services }: { services: string[] }): string {
     name: "test",
     services: { edges: services.map((name) => ({ node: { id: name, name } })) },
   };
+  const environmentList = {
+    environments: [{ id: "production-id", name: "production", isLinked: true }],
+  };
   const serviceList = services.map((name) => ({
     id: name,
     name,
@@ -117,6 +138,9 @@ function makeRailway({ services }: { services: string[] }): string {
     if (args[0] === "status") return ${asPrintedJson(status)};
     if (args[0] === "service") return ${asPrintedJson(serviceList)};
     if (args[0] === "domain") return ${asPrintedJson({ domain: "https://test.up.railway.app" })};
+    if (args[0] === "add") return ${asPrintedJson({ id: "test-server-id", name: "test-server" })};
+    if (args[0] === "environment") return ${asPrintedJson(environmentList)};
+    if (args[0] === "api") return ${asPrintedJson({ data: { serviceInstanceUpdate: true } })};
   `;
 }
 

@@ -1125,6 +1125,8 @@ Do these steps one after the other, without a long wait between them. If the old
          WASP_WEB_CLIENT_URL=https://myapp.com \
          WASP_SERVER_URL=https://myapp.com
        ```
+
+       Then, in the **Settings** tab of `<name>-server`, add a health check with the path `/up`, and set the draining time to 30 seconds. They keep your app running during later deploys. `wasp deploy railway setup` sets them for new apps, but it doesn't change a service that already exists. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`.
      </TabItem>
    </Tabs>
 

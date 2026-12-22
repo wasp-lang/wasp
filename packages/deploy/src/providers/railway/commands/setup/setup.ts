@@ -7,7 +7,8 @@ import {
   getClientBaseDir,
   getDeploymentDir,
 } from "../../../../common/waspProject.js";
-import { createCommandWithCwd } from "../../../../common/zx.js";
+import { createCommandWithCwd, runJsonCommand } from "../../../../common/zx.js";
+import { getAppServiceSettings } from "../../appServiceSettings.js";
 import {
   RailwayCliExe,
   RailwayProjectId,
@@ -18,6 +19,7 @@ import {
   DeploymentInstructions,
 } from "../../DeploymentInstructions.js";
 import { getRailwayEnvVarValueReference } from "../../env.js";
+import { RailwayCliServiceSchema } from "../../jsonOutputSchemas.js";
 import { appPort } from "../../ports.js";
 import { getLinkedEnvironmentId } from "../../railwayEnvironment/cli.js";
 import {
@@ -34,6 +36,7 @@ import {
   createDatabaseService,
 } from "../../railwayService/database.js";
 import { waitForServiceDeploymentSuccess } from "../../railwayService/deployment.js";
+import { setServiceInstanceDeploySettings } from "../../railwayService/serviceInstance.js";
 import { generateServiceUrl } from "../../railwayService/url.js";
 import { SetupCmdOptions } from "./SetupCmdOptions.js";
 
@@ -162,16 +165,18 @@ async function setupApp({
   const railwayCli = createCommandWithCwd(options.railwayExe, deploymentDir);
 
   // If we reference the service URL in its OWN env variables, we don't prefix it with the service name.
+  const clientBaseDir = await getClientBaseDir(options);
   const appUrl = getAppUrl(
     `https://${getRailwayEnvVarValueReference("RAILWAY_PUBLIC_DOMAIN")}`,
-    await getClientBaseDir(options),
+    clientBaseDir,
   );
   const databaseUrl = getRailwayEnvVarValueReference("DATABASE_URL", {
     serviceName: dbServiceName,
   });
   const jwtSecret = generateRandomHexString();
   const mcpSecret = generateRandomHexString();
-  await railwayCli(
+  const appService = await runJsonCommand(
+    railwayCli,
     [
       "add",
       ["--service", serverServiceName],
@@ -182,7 +187,19 @@ async function setupApp({
       ["--variables", `WASP_WEB_CLIENT_URL=${appUrl}`],
       ["--variables", `DATABASE_URL=${databaseUrl}`],
       ...options.serverSecret.map((secret) => ["--variables", secret]),
+      "--json",
     ].flat(),
+    RailwayCliServiceSchema,
+  );
+
+  // Only set here, so later deploys keep what the user changes in Railway.
+  await setServiceInstanceDeploySettings(
+    {
+      serviceId: appService.id,
+      environmentId: await getLinkedEnvironmentId(options),
+    },
+    getAppServiceSettings(clientBaseDir),
+    options,
   );
 
   // The service needs a URL so it can be referenced in the

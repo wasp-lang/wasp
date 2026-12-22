@@ -195,6 +195,15 @@ It accepts the following arguments:
 
 Your app's service is named `<project-name>-server`, and the PostgreSQL database service is named `Postgres`.
 
+When it creates your app's service, `setup` also sets two of its settings, which keep your app running while you deploy a new version:
+
+- A [health check](../cloud-providers.md#health-check) on `/up`, so Railway keeps the old version until the new one answers.
+- A [draining time](../cloud-providers.md#time-to-stop) of 30 seconds, so your app can finish the requests and Jobs in progress before Railway stops it.
+
+Later deploys don't change them, so you can change them in the service's **Settings** tab. If you remove the health check, each deploy takes your app down for a moment. If you shorten the draining time, Railway might stop your app in the middle of a request or a Job.
+
+If your service existed before, `setup` leaves it as it is, so check these settings yourself.
+
 <CustomPostgresOption command="setup" />
 
 #### Explicitly providing the Railway project ID

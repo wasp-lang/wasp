@@ -26,7 +26,6 @@ import {
 } from "../../DeploymentInstructions.js";
 import { railwaySetupCommand } from "../../index.js";
 import { appPort } from "../../ports.js";
-import { writeRailwayConfig } from "../../railwayConfig.js";
 import { linkRailwayProjectToWaspProjectDir } from "../../railwayProject/cli.js";
 import {
   getRailwayProjectStatus,
@@ -79,8 +78,6 @@ async function deployApp({
   const deploymentDir = getDeploymentDir(options.waspProjectDir);
 
   await storeClientEnvOnService(serverServiceName, options);
-
-  writeRailwayConfig(deploymentDir, clientBaseDir);
 
   const deploymentStatus = await deployServiceWithStreamingLogs(
     {
