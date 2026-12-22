@@ -2,25 +2,19 @@
 {-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Cli.DevStatus.Internal
-  ( -- * Data types
-    DevStatus (..),
+  ( DevStatus (..),
     GeneratedAppStatus (..),
     DevUrls (..),
     DevStatusFile,
     DevStatusReporter (..),
-
-    -- * Pure constructors & transitions
     makeInitialDevStatus,
     initialGeneratedAppStatus,
     makeDevUrls,
     setDevUrls,
     setGeneratedAppStatus,
-
-    -- * Reporting lifecycle & reading
     withDevStatusReportingInDir,
     readDevStatusInDir,
-
-    -- * Status file I/O (exported for tests)
+    -- Exported for tests
     devStatusFileInWaspProjectDir,
     writeDevStatusFile,
     readDevStatusFile,
@@ -121,10 +115,9 @@ data DevStatusReporter = DevStatusReporter
     recordGeneratedAppStatus :: GeneratedAppStatus -> IO ()
   }
 
--- | Writes the initial dev status file and removes it once the action finishes.
---
--- Requires holding the 'ProjectLock' so no other Wasp command can write to the
--- status file concurrently.
+-- | Writes the initial dev status file, marks the held 'ProjectLock' as a live
+-- `wasp dev` session for the duration of the action, and clears the dev lock
+-- before removing the status file on exit.
 withDevStatusReportingInDir ::
   (MonadIO m, MonadMask m) =>
   ProjectLock ->
