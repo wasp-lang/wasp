@@ -459,7 +459,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "09f78e8b01cfe0afe7628a9decbd15a2666a40077996da03cd7b63da452f0dcb"
+        "12e6f2a80526d043af110fbb7d281c7c241bffe2b2a2f897786fd6fab3df1a8c"
     ],
     [
         [
@@ -613,7 +613,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "19f13d242cff3b0b71f9205c4df0a1033adf75240d821fff9efb38a31e90604e"
+        "e913ba6167a202ea6365cce5ee347a791b6d236e04d8f1563610295eab33a96c"
     ],
     [
         [

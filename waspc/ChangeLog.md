@@ -29,6 +29,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
 - In the `wasp build` output, the generated Docker image has been upgraded from Alpine 3.23 to Alpine 3.24. ([#5793](https://github.com/wasp-lang/wasp/pull/5793))
+- The type of `context.user` in Operations and `api`s is now `AuthUser | null` instead of `AuthUser | undefined`, which matches its actual value for logged-out users. The type of `socket.data.user` in WebSockets now also includes `null`. ([#5813](https://github.com/wasp-lang/wasp/pull/5813))
 
 ### 🎉 New Features
 
