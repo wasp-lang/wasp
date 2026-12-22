@@ -75,3 +75,9 @@ export type _Parameters<T extends (...args: any) => any> = T extends (
 export type Exact<T, U extends T = T> = U & {
   [P in Exclude<keyof U, keyof T>]: never;
 };
+
+export type NonEmptyArray<T> = [T, ...T[]];
+
+declare const __brand: unique symbol;
+type Brand<B> = { readonly [__brand]: B };
+export type Branded<T, B> = T & Brand<B>;
