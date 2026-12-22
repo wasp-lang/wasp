@@ -190,11 +190,24 @@ concatPrefixAndText prefix text =
 -- | Given a table (list of list of strings), computes the maximum width of each
 -- column and pads each cell so that the column has the same width in every row.
 alignColumns :: [[String]] -> [String]
-alignColumns rows = renderRow <$> rows
+alignColumns rows = renderRow <$> expandedRows
   where
+    expandedRows = concatMap expandRow rows
     renderRow = intercalate "  " . zipWith padToWidth columnWidths
     padToWidth width cell = cell ++ replicate (width - length cell) ' '
-    columnWidths = map (maximum . map length) $ transpose rows
+    columnWidths = map (maximum . map length) $ transpose expandedRows
+
+    expandRow :: [String] -> [[String]]
+    expandRow [] = [[]]
+    expandRow cells =
+      let splitCells = map cellLines cells
+          rowHeight = maximum $ map length splitCells
+          padLines ls = ls ++ replicate (rowHeight - length ls) ""
+       in transpose $ map padLines splitCells
+
+    cellLines :: String -> [String]
+    cellLines "" = [""]
+    cellLines s = lines s
 
 -- | Adds given element to the start of the given list until the list is of specified length.
 -- leftPad ' ' 4 "hi" == "  hi"

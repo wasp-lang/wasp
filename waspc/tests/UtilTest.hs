@@ -141,6 +141,27 @@ spec_alignColumns = do
       ]
       `shouldBe` ["/       HomeRoute         ", "/login  LoginRoute  [auth]"]
 
+  it "expands multi-line cells and measures width per line" $
+    alignColumns
+      [ ["#", "Message"],
+        ["1", "Line 1\n  Line 2"],
+        ["2", "End"]
+      ]
+      `shouldBe` [ "#  Message ",
+                   "1  Line 1  ",
+                   "     Line 2",
+                   "2  End     "
+                 ]
+
+  it "preserves empty cells" $
+    alignColumns
+      [ ["A", "B"],
+        ["", "x"]
+      ]
+      `shouldBe` [ "A  B",
+                   "   x"
+                 ]
+
 spec_leftPad :: Spec
 spec_leftPad = do
   describe "leftPad should" $ do
