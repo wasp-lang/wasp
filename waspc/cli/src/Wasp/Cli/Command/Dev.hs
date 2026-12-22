@@ -40,7 +40,7 @@ import Wasp.Project (CompileError, CompileWarning, compileResultWarningsAndError
 import Wasp.Project.Common (WaspProjectDir, findFileInWaspProjectDir, generatedAppDirInWaspProjectDir)
 import Wasp.Project.Env qualified as Env
 import Wasp.Project.RunConfig (ProjectRunConfig (..))
-import Wasp.Reporter (Reporter (..), runTaskWithStatusReport)
+import Wasp.Reporter (runTaskWithStatusReport)
 import Wasp.Util.IO.Process (OutputStream (Stdout))
 import Wasp.Util.Network.URI (showUri)
 
