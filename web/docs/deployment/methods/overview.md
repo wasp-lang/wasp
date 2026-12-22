@@ -65,7 +65,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 Each entry is a package name with an optional prefix or suffix, the same syntax as Nitro's [`traceDeps`](https://nitro.build/config#tracedeps):

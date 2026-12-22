@@ -1045,6 +1045,16 @@ html[class*="docs-doc-id-api/"] .markdown blockquote {
   margin-bottom: 0.6rem;
 }
 
+/* Keep table anchors and multi-line descriptions aligned at the top of the row
+   so jumping to a property clears the sticky navbar. */
+html[class*="docs-doc-id-api/"] .markdown td {
+  vertical-align: top;
+}
+
+html[class*="docs-doc-id-api/"] .markdown td a[id] {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
 /* Properties of an inlined object parameter (wrapped by our TypeDoc theme in
    `src/plugins/typedoc-wasp-theme.ts`), nested under the parameter. */
 html[class*="docs-doc-id-api/"] .markdown .api-nested {

@@ -30,9 +30,9 @@ Once `prerender` is enabled, Wasp will know to render this route's HTML when you
 For routes with no [dynamic segments](../features/pages-and-routes.md#dynamic-segments), you can just set `prerender: true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { AboutPage } from "./src/AboutPage" with { type: "ref" }
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { AboutPage } from "./src/AboutPage" with { type: "ref" };
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -46,7 +46,7 @@ export default app({
       prerender: true,
     }),
   ],
-})
+});
 ```
 
 ### Dynamic routes
@@ -54,8 +54,8 @@ export default app({
 If your route has [dynamic segments](../features/pages-and-routes.md#dynamic-segments), you'll need to declare with which data you want to prerender them, by passing an array of concrete paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { CountryPage } from "./src/CountryPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { CountryPage } from "./src/CountryPage" with { type: "ref" };
 
 export default app({
   // ...
@@ -65,7 +65,7 @@ export default app({
       prerender: ["/supported-countries/us", "/supported-countries/es"],
     }),
   ],
-})
+});
 ```
 
 The prerendered paths must match the route's pattern, with all dynamic segments replaced by concrete values. All paths not declared in the `prerender` array will still work, but they will be rendered on the client as normal, instead of being prerendered.
@@ -75,23 +75,26 @@ The prerendered paths must match the route's pattern, with all dynamic segments 
 If you have a lot of dynamic paths to prerender, you can generate the list of paths from your data or other sources. For example, if you want to prerender the routes for your Top 10 countries, you can fetch them from your analytics and generate the paths:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { CountryPage } from "./src/CountryPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { CountryPage } from "./src/CountryPage" with { type: "ref" };
 
 async function getTopCountries(): Promise<string[]> {
-  const response = await fetch("https://api.my-analytics.com/top-countries")
-  return await response.json()
+  const response = await fetch("https://api.my-analytics.com/top-countries");
+  return await response.json();
 }
 
 export default app({
   // ...
   spec: [
     route("CountryRoute", "/supported-countries/:country", page(CountryPage), {
-      // highlight-next-line
-      prerender: (await getTopCountries()).map(country => `/supported-countries/${country}`),
+      // highlight-start
+      prerender: (await getTopCountries()).map(
+        (country) => `/supported-countries/${country}`,
+      ),
+      // highlight-end
     }),
   ],
-})
+});
 ```
 
 [Wasp Spec files](../features/spec.md) run like regular Node.js scripts, so you can use any Node.js APIs (like `fs`, `path`, or `fetch`), or npm libraries, to generate the prerendered paths.
@@ -135,21 +138,18 @@ You can learn more in our SEO guide, which explains exactly how prerendering hel
 Routes pointing to pages with `authRequired: true` cannot be prerendered, since the page content depends on the logged-in user.
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { DashPage } from "./src/DashPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { DashPage } from "./src/DashPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     // ❌ Won't compile (authRequired is true)
-    route(
-      "DashRoute",
-      "/dashboard",
-      page(DashPage, { authRequired: true }),
-      { prerender: true }
-    ),
+    route("DashRoute", "/dashboard", page(DashPage, { authRequired: true }), {
+      prerender: true,
+    }),
   ],
-})
+});
 ```
 
 Wasp reports an error at compile time if you try to prerender an auth-required page.
@@ -179,8 +179,8 @@ Here's an example of the **wrong** approach:
 ```tsx title="src/LandingPage.tsx" auto-js
 // ❌ Causes a hydration mismatch
 export function LandingPage() {
-  const isClient = typeof window !== "undefined"
-  return <p>{isClient ? "Client content" : "Prerendered content"}</p>
+  const isClient = typeof window !== "undefined";
+  return <p>{isClient ? "Client content" : "Prerendered content"}</p>;
 }
 ```
 
@@ -188,19 +188,19 @@ And the **correct** approach:
 
 ```tsx title="src/LandingPage.tsx" auto-js
 // ✅ No hydration mismatch
-import { useState, useEffect } from "react"
+import { useState, useEffect } from "react";
 
 function useIsClient() {
-  const [isClient, setIsClient] = useState(false)
+  const [isClient, setIsClient] = useState(false);
   useEffect(() => {
-    setIsClient(true)
-  }, [])
-  return isClient
+    setIsClient(true);
+  }, []);
+  return isClient;
 }
 
 export function LandingPage() {
-  const isClient = useIsClient()
-  return <p>{isClient ? "Client content" : "Prerendered content"}</p>
+  const isClient = useIsClient();
+  return <p>{isClient ? "Client content" : "Prerendered content"}</p>;
 }
 ```
 

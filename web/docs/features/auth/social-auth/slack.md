@@ -1,7 +1,7 @@
 ---
 title: "Slack auth in Wasp: login setup, HTTPS and user data"
 sidebar_label: Slack
-description: "Add Slack login to a Wasp app: create a Slack app, set the client ID and secret, use HTTPS in development with localtunnel, and store Slack user data."
+description: "Add Slack login to a Wasp app: create a Slack app, set the client ID and secret, use HTTPS in development with a tunnel, and store Slack user data."
 ---
 
 import useBaseUrl from '@docusaurus/useBaseUrl';
@@ -42,7 +42,7 @@ Enabling Slack Authentication comes down to a series of steps:
 Now let's properly configure the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -58,12 +58,12 @@ export default app({
       // highlight-next-line
       // 2. Enable Slack Auth
       // highlight-next-line
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ### 2. Add the User Entity
@@ -92,8 +92,8 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 <img alt="Slack Applications Screenshot" src={useBaseUrl('img/docs/features/auth/social-auth/slack/integrations-slack-1.png')} width="400px" />
 
 4. Go to the **OAuth & Permissions** tab on the sidebar and click **Add New Redirect URL**.
-    - Enter the value `https://<subdomain>.loca.lt/auth/slack/callback`, where `<subdomain>` is your selected localtunnel subdomain.
-    - Slack requires us to use HTTPS even when developing, [read below](#slack-https) how to set it up.
+    - Enter the value `https://<tunnel-domain>/auth/slack/callback`, where `<tunnel-domain>` is the domain of your HTTPS tunnel.
+    - Slack requires us to use HTTPS even when developing, [read below](#slack-https) how to set up the tunnel.
 
 4. Hit **Save URLs**.
 5. Go to **Basic Information** tab.
@@ -103,7 +103,7 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 :::tip
 
 Be precise with your redirect URL. Slack’s redirect URLs are case-sensitive and sensitive to trailing slashes.
-For example, `https://your-app.loca.lt/auth/slack/callback` and `https://your-app.loca.lt/auth/slack/callback/` are **not** the same.
+For example, `https://your-server-url.com/auth/slack/callback` and `https://your-server-url.com/auth/slack/callback/` are **not** the same.
 :::
 
 ### 4. Adding Environment Variables
@@ -122,15 +122,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -154,50 +152,46 @@ Unlike most OAuth providers, Slack **requires HTTPS and a publicly accessible UR
 This means that we can't simply use `localhost:3000` as a base host for redirect URLs. Instead, we need to configure
 your app to be publicly available under HTTPS, even in the local development environment.
 
-Fortunately, there are quite a few free and convenient tools available to simplify the process, such as
-[localtunnel.me](https://localtunnel.me/) (free) and [ngrok.com](https://ngrok.com) (lots of features,
-but the free tier is limited).
+You can do that with a tunnel. We recommend [Cloudflare Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/), which are free and don't require an account.
 
-<Collapse title="Using localtunnel">
+<Collapse title="Using Cloudflare Quick Tunnels">
 
-Install localtunnel globally with `npm install -g localtunnel`.
+Start a tunnel to the port your app runs on:
 
-Start a tunnel with `lt --port 3000 -s <subdomain>`, where `<subdomain>` is a unique subdomain you would like to have.
+```bash
+npx cloudflared tunnel --url http://localhost:3000
+```
 
-:::info Subdomain option
-
-Usually localtunnel will assign you a random subdomain on each start, but you can specify it with the `-s` flag.
-Doing it this way will make it easier to remember the URL and will also make it easier to set up the redirect URL
-in Slack app settings.
-
-:::
-
-After starting the tunnel, you will see your tunnel URL in the terminal. Go to that URL to unlock the tunnel by entering your IP address
-in a field that appears on the page the first time you open it in the browser. This is a basic anti-abuse mechanism. If you're not sure
-what your IP is, you can find it by running `curl ifconfig.me` or going to [ifconfig.me](https://ifconfig.me).
+You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.
 
 By default, Vite only answers requests for `localhost`. Allow the tunnel's domain in your `vite.config.ts`:
 
 ```ts title="vite.config.ts" auto-js
-import { defineConfig } from "vite"
-import { wasp } from "wasp/client/vite"
+import { defineConfig } from "vite";
+import { wasp } from "wasp/client/vite";
 
 export default defineConfig({
   plugins: [wasp()],
   server: {
     // highlight-next-line
-    allowedHosts: ["<subdomain>.loca.lt"],
+    allowedHosts: ["<subdomain>.trycloudflare.com"],
   },
-})
+});
 ```
 
 Now that the tunnel exposes your app to the public, tell Wasp to use the new public domain as your app's URL. Start your app with the `--client-url` option, and pin its port to the one the tunnel forwards to:
 
 ```bash
-wasp dev --client-port 3000 --client-url https://<subdomain>.loca.lt
+wasp dev --client-port 3000 --client-url https://<subdomain>.trycloudflare.com
 ```
 
-Then open your app at `https://<subdomain>.loca.lt` instead of `localhost`.
+Then open your app at `https://<subdomain>.trycloudflare.com` instead of `localhost`.
+
+:::info The URL changes
+
+Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings and the domain in `allowedHosts`, and restart `wasp dev` with the new `--client-url`.
+
+:::
 
 </Collapse>
 
@@ -206,7 +200,7 @@ Then open your app at `https://<subdomain>.loca.lt` instead of `localhost`.
 Add `slack: {}` to the `auth.methods` object to use it with default settings.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -217,12 +211,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      slack: {}
+      slack: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -239,34 +233,34 @@ The data we receive from Slack on the `/openid.connect.userInfo` endpoint looks 
 
 ```json
 {
-    "ok": true,
-    "sub": "U0R7JM",
-    "https://slack.com/user_id": "U0R7JM",
-    "https://slack.com/team_id": "T0R7GR",
-    "email": "krane@slack-corp.com",
-    "email_verified": true,
-    "date_email_verified": 1622128723,
-    "name": "krane",
-    "picture": "https://secure.gravatar.com/....png",
-    "given_name": "Bront",
-    "family_name": "Labradoodle",
-    "locale": "en-US",
-    "https://slack.com/team_name": "kraneflannel",
-    "https://slack.com/team_domain": "kraneflannel",
-    "https://slack.com/user_image_24": "...",
-    "https://slack.com/user_image_32": "...",
-    "https://slack.com/user_image_48": "...",
-    "https://slack.com/user_image_72": "...",
-    "https://slack.com/user_image_192": "...",
-    "https://slack.com/user_image_512": "...",
-    "https://slack.com/team_image_34": "...",
-    "https://slack.com/team_image_44": "...",
-    "https://slack.com/team_image_68": "...",
-    "https://slack.com/team_image_88": "...",
-    "https://slack.com/team_image_102": "...",
-    "https://slack.com/team_image_132": "...",
-    "https://slack.com/team_image_230": "...",
-    "https://slack.com/team_image_default": true
+  "ok": true,
+  "sub": "U0R7JM",
+  "https://slack.com/user_id": "U0R7JM",
+  "https://slack.com/team_id": "T0R7GR",
+  "email": "krane@slack-corp.com",
+  "email_verified": true,
+  "date_email_verified": 1622128723,
+  "name": "krane",
+  "picture": "https://secure.gravatar.com/....png",
+  "given_name": "Bront",
+  "family_name": "Labradoodle",
+  "locale": "en-US",
+  "https://slack.com/team_name": "kraneflannel",
+  "https://slack.com/team_domain": "kraneflannel",
+  "https://slack.com/user_image_24": "...",
+  "https://slack.com/user_image_32": "...",
+  "https://slack.com/user_image_48": "...",
+  "https://slack.com/user_image_72": "...",
+  "https://slack.com/user_image_192": "...",
+  "https://slack.com/user_image_512": "...",
+  "https://slack.com/team_image_34": "...",
+  "https://slack.com/team_image_44": "...",
+  "https://slack.com/team_image_68": "...",
+  "https://slack.com/team_image_88": "...",
+  "https://slack.com/team_image_102": "...",
+  "https://slack.com/team_image_132": "...",
+  "https://slack.com/team_image_230": "...",
+  "https://slack.com/team_image_default": true
 }
 ```
 
@@ -281,8 +275,11 @@ The fields you receive depend on the scopes you request. In the example above, t
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { config, userSignupFields } from "./src/auth/slack" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  config,
+  userSignupFields,
+} from "./src/auth/slack" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -296,13 +293,13 @@ export default app({
         // highlight-next-line
         configFn: config,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -316,19 +313,19 @@ model User {
 ```
 
 ```ts title="src/auth/slack.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export function config() {
-  console.log("Inside user-supplied Slack config")
+  console.log("Inside user-supplied Slack config");
   return {
     scopes: ["openid", "email", "profile"],
-  }
+  };
 }
 
 export const userSignupFields = defineUserSignupFields({
   username: (data: any) => data.profile.name,
   avatarUrl: (data: any) => data.profile.picture,
-})
+});
 ```
 
 <GetUserFieldsType />

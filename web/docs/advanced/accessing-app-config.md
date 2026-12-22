@@ -44,9 +44,9 @@ If you set [`client.baseDir`](./client-customization/client-config.md#base-direc
 You can access it like this:
 
 ```js
-import { config } from 'wasp/server'
+import { config } from "wasp/server";
 
-console.log(config.frontendUrl)
+console.log(config.frontendUrl);
 ```
 
 ## Client configuration object
@@ -62,9 +62,9 @@ The client configuration object contains this field:
 You can access it like this:
 
 ```js
-import { config } from 'wasp/client'
+import { config } from "wasp/client";
 
-console.log(config.apiUrl)
+console.log(config.apiUrl);
 ```
 
 ## API Reference

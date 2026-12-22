@@ -94,6 +94,14 @@ Choose a starter template
 
 ✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
+🐝 --- Installing npm dependencies... ---------------------------------------------
+
+...
+
+✅ --- Successfully completed npm install. ----------------------------------------
+
+...
+
 To run your new app, do:
     cd MyFirstProject
     wasp dev
@@ -110,6 +118,14 @@ $ wasp new MyFirstProject
 
 ✅ --- Created a new Wasp app in `./MyFirstProject`. ------------------------------
 
+🐝 --- Installing npm dependencies... ---------------------------------------------
+
+...
+
+✅ --- Successfully completed npm install. ----------------------------------------
+
+...
+
 To run your new app, do:
     cd MyFirstProject
     wasp dev
@@ -118,21 +134,22 @@ Check the README.md for additional guidance!
 ```
 
 ### Project Commands
-- `wasp dev` launches the Wasp app in development mode. It watches for any changes to .wasp or files in `src/` to automatically reflect in the browser. It also shows messages from your app and any database it started on stdout/stderr. Your whole app, both the client and the server, runs on port 3000 by default, and if that's taken Wasp picks the next free one. Wasp prints your app's URL when it starts. Use `--client-port <port>` to choose the port yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>`. Wasp uses it for OAuth redirects and links in emails. The URL doesn't change the port Wasp runs on, so a tunnel or a proxy can forward a different public address to it. You also need to allow its domain with [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). Wasp ignores the older `--server-port` and `--server-url` options, and warns you if you use them. `wasp start` is a deprecated alias for this command.
+- `wasp dev` launches the Wasp app in development mode. It watches for any changes to files in `src/` and in the root of your project (e.g. `main.wasp.ts` and `schema.prisma`) to automatically reflect in the browser. It also shows messages from your app and any database it started on stdout/stderr. Your whole app, both the client and the server, runs on port 3000 by default, and if that's taken Wasp picks the next free one. Wasp prints your app's URL when it starts. Use `--client-port <port>` to choose the port yourself. If your app needs to be reachable at a different URL (e.g. from other devices on your network, or through an HTTPS tunnel), use `--client-url <url>`. Wasp uses it for OAuth redirects and links in emails. The URL doesn't change the port Wasp runs on, so a tunnel or a proxy can forward a different public address to it. You also need to allow its domain with [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`. Wasp prints both the custom URL and the local one when it starts your app. It starts the development database if needed and accepts `--db-port <port>`, `--db-image <image>`, and `--db-volume-mount-path <path>`. See [development database behavior and options](../features/data/databases.md#using-the-dev-database-provided-by-wasp). Wasp ignores the older `--server-port` and `--server-url` options, and warns you if you use them. `wasp start` is a deprecated alias for this command.
 - `wasp clean` removes all generated code, `node_modules/`, and other cached artifacts. If using SQLite, it also deletes the SQLite database. Run `wasp install` afterwards to reinstall the dependencies. Think of this as the Wasp version of the classic "turn it off and on again" solution.
 
 ```
 
 $ wasp clean
 
+🐝 --- Deleting the node_modules/ directory... ------------------------------------
+
+✅ --- Deleted the node_modules/ directory. ---------------------------------------
+
 🐝 --- Deleting the .wasp/ directory... -------------------------------------------
 
 ✅ --- Deleted the .wasp/ directory. ----------------------------------------------
 
-🐝 --- Deleting the node\_modules/ directory... ------------------------------------
-
-✅ --- Deleted the node\_modules/ directory. ---------------------------------------
-
+Run wasp install to reinstall dependencies.
 ```
 
 - `wasp compile` compiles your Wasp project and reports any errors, without running the app. It's a quick way to check that your project is valid, which makes it especially handy in CI or for AI agents.
@@ -195,13 +212,13 @@ To set up Bash completion, run the `wasp completion` command and follow the inst
 
 $ wasp version
 
-0.14.0
+0.27.0
 
 If you wish to install/switch to the latest version of Wasp, do:
-npm i -g @wasp/cli@latest
+  npm i -g @wasp/cli@latest
 
-If you want specific x.y.z version of Wasp, do:
-npm i -g @wasp/cli@x.y.z
+If you want a specific x.y.z version of Wasp, do:
+  npm i -g @wasp/cli@x.y.z
 Wasp versions before 0.27 are published under "@wasp.sh/wasp-cli" instead.
 
 Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one.
@@ -214,9 +231,9 @@ Check https://github.com/wasp-lang/wasp/releases for the list of valid versions,
 
 $ wasp doctor
 
-Running Wasp doctor...
+Checking your environment...
 
-[✓] Wasp: 0.14.0 (git v0.23.0-136-g874e208c13)
+[✓] Wasp: 0.27.0 (git v0.27.0)
 [✓] System: darwin 25.5.0 aarch64
 [✓] Node.js: 26.15.1
 [✓] npm: 11.21.3

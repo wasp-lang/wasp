@@ -15,26 +15,26 @@ Importing a static asset (e.g. an image) will return its URL. For example:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/App.jsx"
-    import imgUrl from './img.png'
+    import imgUrl from "./img.png";
 
     function App() {
-      return <img src={imgUrl} alt="img" />
+      return <img src={imgUrl} alt="img" />;
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```jsx title="src/App.tsx"
-    import imgUrl from './img.png'
+    import imgUrl from "./img.png";
 
     function App() {
-      return <img src={imgUrl} alt="img" />
+      return <img src={imgUrl} alt="img" />;
     }
     ```
   </TabItem>
 </Tabs>
 
-For example, `imgUrl` will be `/img.png` during development, and become `/_wasp/img.2d8efhg.png` in the production build.
+For example, `imgUrl` will be `/src/img.png` during development, and become `/_wasp/img.2d8efhg.png` in the production build.
 
 This is what you want to use most of the time, as it ensures that the asset file exists and is included in the bundle.
 

@@ -26,9 +26,9 @@ When using namespaces, you bypass Wasp's built-in client hooks (`useSocket`, `us
 Enable WebSocket in your Wasp Spec with `autoConnect: false` since you'll manage connections manually:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import Main from "./src/MainPage" with { type: "ref" }
-import { webSocketFn } from "./src/websocketSetup" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import Main from "./src/MainPage" with { type: "ref" };
+import { webSocketFn } from "./src/websocketSetup" with { type: "ref" };
 
 export default app({
   name: "WebsocketTest",
@@ -41,10 +41,8 @@ export default app({
     autoConnect: false,
   },
   // highlight-end
-  spec: [
-    route("RootRoute", "/", page(Main)),
-  ],
-})
+  spec: [route("RootRoute", "/", page(Main))],
+});
 ```
 
 ### 2. Create the server-side WebSocket handler

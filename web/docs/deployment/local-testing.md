@@ -67,7 +67,7 @@ You should treat this command as the last check before deploying your app, confi
 | Assets                                   | Served individually | Bundled and minified                              |
 | React dev mode                           | Enabled             | Disabled                                          |
 | Hot reload                               | Enabled             | Disabled                                          |
-| Source maps                              | Enabled             | Disabled                                          |
+| Source maps                              | Enabled             | Server only                                       |
 | Debugging support                        | Full                | Limited                                           |
 | Performance                              | Slower              | Normal                                            |
 

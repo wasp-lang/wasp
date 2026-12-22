@@ -28,15 +28,13 @@ After completing these two steps, you'll be able to call the API from the client
 First, we need to declare the API in the Wasp file and you can easily do this with the `api` function:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("GET", "/foo/bar", fooBar),
-  ],
-})
+  spec: [api("GET", "/foo/bar", fooBar)],
+});
 ```
 
 <ReferencingCodeFromSrcNote />
@@ -102,15 +100,13 @@ export const fooBar: FooBar = (req, res, context) => {
   Define the API in Wasp:
 
   ```ts title="main.wasp.ts"
-  import { api, app } from "@wasp/spec"
-  import { fooBar } from "./src/apis" with { type: "ref" }
+  import { api, app } from "@wasp/spec";
+  import { fooBar } from "./src/apis" with { type: "ref" };
 
   export default app({
     // ...
-    spec: [
-      api("GET", "/foo/bar/:email", fooBar, { entities: ["Task"] }),
-    ],
-  })
+    spec: [api("GET", "/foo/bar/:email", fooBar, { entities: ["Task"] })],
+  });
   ```
 
   We can use the `FooBar` type to which we'll provide the generic **params** and **response** types, which then gives us full type safety in the implementation.
@@ -173,15 +169,13 @@ Each API gets the default middleware, including CORS, but only on its own HTTP m
 You can do this by defining custom middleware for all the APIs under some specific path, with an `apiNamespace`:
 
 ```ts title="main.wasp.ts"
-import { apiNamespace, app } from "@wasp/spec"
-import { apiMiddleware } from "./src/apis" with { type: "ref" }
+import { apiNamespace, app } from "@wasp/spec";
+import { apiMiddleware } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    apiNamespace("/foo", { middlewareConfigFn: apiMiddleware }),
-  ],
-})
+  spec: [apiNamespace("/foo", { middlewareConfigFn: apiMiddleware })],
+});
 ```
 
 And then in the implementation file, allow the websites that can call your APIs:
@@ -209,15 +203,13 @@ In many cases, resources used in APIs will be [Entities](./data/entities.md).
 To use an Entity in your API, add it to the `api` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { fooBar } from "./src/apis" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { fooBar } from "./src/apis" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("GET", "/foo/bar", fooBar, { entities: ["Task"] }),
-  ],
-})
+  spec: [api("GET", "/foo/bar", fooBar, { entities: ["Task"] })],
+});
 ```
 
 Wasp will inject the specified Entity into the API's `context` argument, giving you access to the Entity's Prisma API:
@@ -245,15 +237,13 @@ You can use streaming responses to send data to the client in chunks as it becom
 To create a streaming API, write a function that uses Express response methods like `res.write()` and `res.end()`:
 
 ```ts title="main.wasp.ts"
-import { api, app } from "@wasp/spec"
-import { getStreamingText } from "./src/streaming" with { type: "ref" }
+import { api, app } from "@wasp/spec";
+import { getStreamingText } from "./src/streaming" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    api("POST", "/api/streaming-example", getStreamingText),
-  ],
-})
+  spec: [api("POST", "/api/streaming-example", getStreamingText)],
+});
 ```
 
 ```ts title="src/streaming.ts" auto-js
@@ -276,7 +266,7 @@ export const getStreamingText: GetStreamingText<
   res.setHeader("Transfer-Encoding", "chunked");
 
   const stream = await client.responses.create({
-    model: "gpt-5",
+    model: "gpt-6.2-sol",
     input: `Funny response to "${message}"`,
     stream: true,
   });
@@ -326,7 +316,7 @@ function useTextStream(path: string, payload: { message: string }) {
       (chunk) => {
         setResponse((prev) => prev + chunk);
       },
-      controller.signal
+      controller.signal,
     );
 
     return () => {
@@ -341,7 +331,7 @@ async function fetchStream(
   path: string,
   payload: { message: string },
   onData: (data: string) => void,
-  signal: AbortSignal
+  signal: AbortSignal,
 ) {
   try {
     const response = await api.post(path, {
