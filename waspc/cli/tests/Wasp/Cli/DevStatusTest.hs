@@ -9,7 +9,6 @@ import System.Exit (ExitCode (..))
 import Test.Hspec
 import Wasp.Cli.DevStatus.Internal
   ( CompileVersion (..),
-    DevStatus (..),
     DevStatusReporter (..),
     GeneratedAppStatus (..),
     isServerUpToDate,
@@ -32,7 +31,7 @@ spec_DevStatus = do
   describe "DevStatus JSON roundtrip" $
     mapM_
       ( \serverStatus -> it (show serverStatus) $ do
-          let devStatus = setServerStatus serverStatus $ makeInitialDevStatus 42
+          let devStatus = setServerStatus serverStatus initialDevStatus
           Aeson.decode (Aeson.encode devStatus) `shouldBe` Just devStatus
       )
       [ ServerRunning compileTime,
@@ -96,6 +95,16 @@ spec_DevStatus = do
           readDevStatusFile waspProjectDir `shouldReturn` Nothing
 
   describe "readDevStatusInDir" $ do
+    it "returns the dev status while a dev session is running" $
+      withLockedWaspProjectDir $ \projectLock waspProjectDir ->
+        withDevStatusReportingInDir projectLock waspProjectDir testPid $ \_ ->
+          readDevStatusInDir waspProjectDir `shouldReturn` Just initialDevStatus
+
+    it "returns Nothing when a non-dev project lock is held" $
+      withLockedWaspProjectDir $ \_ waspProjectDir -> do
+        writeDevStatusFile waspProjectDir initialDevStatus
+        readDevStatusInDir waspProjectDir `shouldReturn` Nothing
+
     it "returns Nothing when no lock is held, even if a stale status file exists" $
       withTempDir $ \waspProjectDir -> do
         writeDevStatusFile waspProjectDir initialDevStatus
@@ -106,7 +115,7 @@ spec_DevStatus = do
     compileTime = UTCTime (fromGregorian 2026 1 1) 0
     laterCompileTime = addUTCTime 1 compileTime
     devStatusWith generatedApp serverStatus =
-      setServerStatus serverStatus (makeInitialDevStatus 42) {generatedApp}
+      setServerStatus serverStatus $ setGeneratedAppStatus generatedApp initialDevStatus
 
 withLockedWaspProjectDir :: (ProjectLock -> SP.Path' SP.Abs (SP.Dir WaspProjectDir) -> IO a) -> IO a
 withLockedWaspProjectDir action =
