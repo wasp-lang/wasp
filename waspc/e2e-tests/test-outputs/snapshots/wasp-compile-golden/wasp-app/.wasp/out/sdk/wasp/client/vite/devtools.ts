@@ -76,6 +76,7 @@ function withoutViteIntegrations(
             rolldown: false,
             vite: false,
             vitest: false,
+            "vite-task": false,
             oxc: false,
             ...integrations,
           },
