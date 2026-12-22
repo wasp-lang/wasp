@@ -22,7 +22,7 @@ We've also changed examples to be more relevant for Wasp.
 ## A word of caution
 
 Writing the docs will take longer than you expect (even if you expect it will take a long time).
-To make the process as painless as possible, read this guide thoroughly(with particular emphasis on the [Processes section](#processes)).
+To make the process as painless as possible, read this guide thoroughly (with particular emphasis on the [Processes section](#processes)).
 
 ## Principles
 
@@ -39,7 +39,7 @@ To make the process as painless as possible, read this guide thoroughly(with par
 
 - **Getting started**:
   - **Introduction** - Provides a less than 10-minute overview of the problems Wasp solves and explains why it exists.
-  - **Quick start** - Provides short (less than 5 minutes) instructions on installing Wasp and starting the demo app. At the end, it links to the tutorial and the rest of our resources (Discord, starter templates, newsletter)
+  - **Quick start** - Provides short (less than 5 minutes) instructions on installing Wasp and starting the demo app. At the end, it links to the tutorial and the rest of our resources (Discord, starter templates, newsletter).
   - **Starter templates** and **Agent integration** - Provide short instructions (less than 5 minutes) on the fastest ways to get from an empty directory to a running Wasp app.
 - **Tutorial**: Takes users through the journey of building a simple application in Wasp from scratch.
   The goal is to make users feel smart, powerful, and curious.
@@ -47,11 +47,13 @@ To make the process as painless as possible, read this guide thoroughly(with par
 - **Features**: Explores the features most apps need.
   The features are divided into several sections and don't need to be read sequentially.
   See [Organization inside a page](#organization-inside-a-page) to see how to organize each page.
-  - **Data**: Goes deeper into the Wasp's central feature - its data model (Entities, Actions, and Queries).
+  - **Data**: Goes deeper into Wasp's central feature - its data model (Entities, Actions, and Queries).
   - **Auth**: Covers everything there is to know about authentication in Wasp.
-- **Advanced**: Describes all the remaining features. This section also follows the rules from [Organization inside a page](#organization-inside-a-page).
-  These are either features that most small apps won't need but are bound to come up in production-ready projects (e.g., recurring jobs, prerendering) or features useful for apps of all sizes that require more skill/familiarity with Wasp or TypeScript (e.g., Type-safe links, customizing the client or the server).
+  - The rest of the pages cover one feature each (e.g., the Wasp Spec, pages and routes, recurring jobs, sending emails, WebSockets).
+- **Advanced**: Describes the remaining features. This section also follows the rules from [Organization inside a page](#organization-inside-a-page).
+  These are either features that most small apps won't need but are bound to come up in production-ready projects (e.g., testing, prerendering) or features useful for apps of all sizes that require more skill/familiarity with Wasp or TypeScript (e.g., customizing the client or the server).
   It also includes the CLI reference.
+- **Guides**: Step-by-step instructions for integrations and use cases that depend on third-party tools. We don't update them with every Wasp release, so each guide shows which versions we last checked it with.
 - **Deployment**: Explains how to get a Wasp app into production, and which deployment methods we support.
 - **Migration guides**: Explains how to move an app from one Wasp version to the next.
 - The unsectioned pages at the bottom talk about our vision, ways to contribute, the data we collect, and how to contact us.
@@ -146,7 +148,7 @@ This might seem redundant, but it makes our examples future-proof and helps reas
 
 - **Ideally, you should write the docs before you implement the feature.** This will help you see the feature from the user's perspective and better spot the API's deficiencies and improvement potential. If something is difficult to explain, it's most likely difficult to understand. If it is difficult to understand, there might be a better way of designing it.
 - **Try not to get defensive when receiving feedback.** Our writing can be very personal to us, but if we get upset with the people who help us improve it, they will either stop giving feedback or start limiting the kind of feedback they give.
-- **Proofread your work before showing it to others (and use Grammarly).** If you show someone work with many spelling/grammar mistakes, you'll get feedback about spelling grammar/mistakes instead of more valuable notes about whether the writing is achieving your goals.
+- **Proofread your work before showing it to others (and use Grammarly).** If you show someone work with many spelling/grammar mistakes, you'll get feedback about spelling/grammar mistakes instead of more valuable notes about whether the writing is achieving your goals.
 - **When you ask people for feedback, tell reviewers:**
   - **What you're trying to do.**
   - **What your fears are.**

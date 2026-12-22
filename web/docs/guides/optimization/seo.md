@@ -18,7 +18,7 @@ Search engine optimization (SEO) and generative engine optimization (GEO) are ab
 
 **In general, we recommend applying the following optimization techniques to your content pages, not your app pages.** Think about which pages you want to be surfaced to users, that provide good information _about_ your app to a wide audience.
 
-- **Content pages** include your landing page, about page, pricing page, and other marketing pages. These are the pages you want to show up in search results and link previews. They usually don't change much often, nor based on who visits them. **SEO is most effective for these.**
+- **Content pages** include your landing page, about page, pricing page, and other marketing pages. These are the pages you want to show up in search results and link previews. They usually don't change often, nor based on who visits them. **SEO is most effective for these.**
 
 - **App pages** include your dashboard, profile page, settings page, a form, chat interface, or any page that shows dynamic content based on user data. These pages should be hidden from other users, as they contain personalized data. They also can't be meaningfully indexed, since their main goal is to be interacted with, not read.
 
@@ -36,7 +36,7 @@ Full optimization of the Wasp app only happens on the production build, not the 
 
 ### Lighthouse
 
-[Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) should be the first tool you use to measure your website's readiness for search engines and AI assistants. It will score your page on a number issues and give you a neat list of which ones you need to fix, ordered by importance.
+[Lighthouse](https://developer.chrome.com/docs/lighthouse/overview) should be the first tool you use to measure your website's readiness for search engines and AI assistants. It will score your page on a number of issues and give you a neat list of which ones you need to fix, ordered by importance.
 
 <table>
 <tbody>
@@ -83,7 +83,7 @@ It will also show you any issues it finds when crawling your site, and guide you
 
 ### Single-purpose tools
 
-Some SEO techniques have specific tools available to check if they're implemented correctly. Inside the links for each technique below, you will find a mention to that tool if it exists, and we recommend using it to check your implementation.
+Some SEO techniques have specific tools available to check if they're implemented correctly. Inside the links for each technique below, you will find a mention of that tool if it exists, and we recommend using it to check your implementation.
 
 ## Optimization techniques
 
@@ -104,7 +104,7 @@ Search engines and social platforms read `<meta>` tags from your HTML to decide 
 You can set tags for your whole app through the `head` field of your `app` declaration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   // ...
@@ -118,14 +118,14 @@ export default app({
     // highlight-end
   ],
   // ...
-})
+});
 ```
 
 For tags that change from page to page, or depend on dynamic data, you can render `<meta>` tags directly inside a page component using [React's support for `<meta>` tags](https://react.dev/reference/react-dom/components/meta):
 
 ```tsx title="src/pages/ProductPage.tsx" auto-js
 export function ProductPage({ productId }) {
-  const product = useProduct(productId)
+  const product = useProduct(productId);
 
   return (
     <>
@@ -150,7 +150,7 @@ export function ProductPage({ productId }) {
       <p>{product.description}</p>
       {/* ... */}
     </>
-  )
+  );
 }
 ```
 
@@ -171,38 +171,38 @@ Most search engines (like Google) can also execute JavaScript when indexing a pa
 
 ![Diagram explaining prerendering in Wasp apps. Two side-by-side scenarios compare how a real browser and an AI assistant handle a page. On the left, 'Without prerender': the browser window shows 'Loading...' and the HTML contains only an empty body with a script tag. A real browser executes the JavaScript and successfully shows the page (green checkmark), but the AI assistant only sees the empty HTML, reading the page content as 'Loading,' and responds 'Hmm... I don't know what this page is about,' marked with a red X. On the right, 'With prerender': the browser window shows 'Welcome to Wasp,' and the HTML contains the actual content inside the body. Both the real browser and the AI assistant succeed (green checkmarks); the AI assistant reads 'Welcome to Wasp,' understands the page describes Wasp, and says it will recommend it to the user.](/img/docs/guides/optimization/seo/prerendering-diagram.png)
 
-However, Wasp can **prerender** chosen routes to static HTML at build time, so the content is readable in the initial file even without JavaScript. Browsers will still download and execute the rest of the app, and present the same experience as with a pure SPA, so you get the best of both worlds. You can opt-in per route:
+However, Wasp can **prerender** chosen routes to static HTML at build time, so the content is readable in the initial file even without JavaScript. Browsers will still download and execute the rest of the app, and present the same experience as with a pure SPA, so you get the best of both worlds. You can opt in per route:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("LandingRoute", "/", page(LandingPage), {
       // highlight-next-line
-      prerender: true
+      prerender: true,
     }),
   ],
-})
+});
 ```
 
 For routes with dynamic segments, pass an array of the concrete paths you want to prerender instead of `true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("BlogPostRoute", "/blog/:slug", page(BlogPostPage), {
       // highlight-next-line
-      prerender: ["/blog/hello-world", "/blog/launch-week"]
+      prerender: ["/blog/hello-world", "/blog/launch-week"],
     }),
   ],
-})
+});
 ```
 
 For further information, what it does, and some limitations, check out the prerendering documentation:
@@ -216,14 +216,14 @@ For further information, what it does, and some limitations, check out the prere
 
 ### Semantic markup
 
-Most crawlers and screen readers can't see your inside images, so every meaningful image needs a text description through its `alt` attribute. Missing `alt` text is one of the most common issues a Lighthouse SEO audit flags.
+Most crawlers and screen readers can't see inside your images, so every meaningful image needs a text description through its `alt` attribute. Missing `alt` text is one of the most common issues a Lighthouse SEO audit flags.
 
 ```tsx title="src/components/Testimonials.tsx" auto-js
 <img
   src={testimonial.avatarSrc}
   // highlight-next-line
   alt={`Profile picture of ${testimonial.name}`}
-/>
+/>;
 ```
 
 If an image is purely decorative, you can give it an empty `alt=""` so crawlers know to ignore it. But if the image conveys information, like a product photo or a profile picture, the `alt` text should describe that information.
@@ -233,7 +233,7 @@ You should also use semantic HTML to help crawlers understand your content. For 
 Links deserve special attention, since crawlers discover your pages by following `<a>` tags. A `<button>` with an `onClick` handler that navigates is invisible to them, so your structural navigation (header, footer, and in-content links) should always use real links. In Wasp, that means using the [`Link` component](/features/pages-and-routes.md#link-component), which renders an `<a>` tag and type-checks your routes. Save programmatic navigation for actions, like redirecting after a form submission.
 
 ```tsx title="src/components/Navbar.tsx" auto-js
-import { Link } from "wasp/client/router"
+import { Link } from "wasp/client/router";
 
 export function Navbar() {
   return (
@@ -244,7 +244,7 @@ export function Navbar() {
       {/* ✅ A real link they can discover */}
       <Link to="/pricing">Pricing</Link>
     </nav>
-  )
+  );
 }
 ```
 
@@ -329,7 +329,7 @@ Search engines factor page speed into ranking through [Core Web Vitals](https://
 - **Lazy-load heavy parts of the page.** Wasp can "split" your components so that their HTML, JS, and CSS code don't get loaded upfront. You can split large or below-the-fold components on demand with `React.lazy`:
 
   ```tsx title="src/pages/LandingPage.tsx" auto-js
-  import { lazy } from "react"
+  import { lazy } from "react";
 
   // highlight-start
   // This component might pull in a large graphing
@@ -349,7 +349,7 @@ Search engines factor page speed into ranking through [Core Web Vitals](https://
           <InteractiveGraph />
         </Suspense>
       </div>
-    )
+    );
   }
   ```
 
@@ -407,7 +407,7 @@ export function DashboardPage() {
       <h1>Your Dashboard</h1>
       {/* ... */}
     </>
-  )
+  );
 }
 ```
 

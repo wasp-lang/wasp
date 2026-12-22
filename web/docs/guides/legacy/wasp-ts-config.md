@@ -46,10 +46,7 @@ In the TS Config you could only reference your code with import objects (`{ impo
 
     export default app({
       // ...
-      spec: [
-        route("MainRoute", "/", page(MainPage)),
-        query(getTasks),
-      ],
+      spec: [route("MainRoute", "/", page(MainPage)), query(getTasks)],
     });
     ```
 
@@ -72,7 +69,7 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Creating an app           | `new App(name, { ... });`                                                                                                                         | `app({ name, ..., spec: [...] });`                                                                                                      |
 | Configuring the app       | `app.auth(...);` <br/> `app.server(...);` <br/> `app.client(...);` <br/> `app.db(...);` <br/> `app.emailSender(...);` <br/> `app.webSocket(...);` | <pre>app(\{<br/> auth: ...,<br/> server: ...,<br/> client: ...,<br/> db: ...,<br/> emailSender: ...,<br/> webSocket: ...,<br/>});</pre> |
-| Adding app specifications | `app.route(...);` <br/> `app.query(...);` <br/> `app.action(...);` <br/> etc                                                                      | <pre>app(\{<br/> spec: [<br/> route(...),<br/> query(...),<br/> action(...),<br/> ]<br/>});</pre>                                       |
+| Adding app specifications | `app.route(...);` <br/> `app.query(...);` <br/> `app.action(...);` <br/> etc.                                                                     | <pre>app(\{<br/> spec: [<br/> route(...),<br/> query(...),<br/> action(...),<br/> ]<br/>});</pre>                                       |
 | Imports                   | `{ import, from }`                                                                                                                                | `import { ... } from "./src/..." with { type: "ref" };`                                                                                 |
 | Package name              | `wasp-config`                                                                                                                                     | `@wasp/spec`                                                                                                                         |
 
@@ -144,7 +141,10 @@ See the [Wasp Spec documentation](../../features/spec.md#splitting-your-spec-int
   <TabItem value="after" label="Wasp Spec">
     ```ts title="main.wasp.ts"
     import { api, apiNamespace, app } from "@wasp/spec";
-    import { barBaz, barNamespaceMiddlewareFn } from "./src/apis" with { type: "ref" };
+    import {
+      barBaz,
+      barNamespaceMiddlewareFn,
+    } from "./src/apis" with { type: "ref" };
 
     export default app({
       // ...
@@ -358,7 +358,7 @@ Wasp validates the Wasp Spec support files during migration, including the requi
           head: ["<link rel='icon' href='/favicon.ico' />"],
           spec: [
             // ...
-          ]
+          ],
         });
         ```
 

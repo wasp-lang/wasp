@@ -45,7 +45,7 @@ const sidebars: SidebarsConfig = {
         {
           type: "category",
           label: "Data",
-          collapsed: true,
+          collapsed: false,
           collapsible: true,
           items: [
             "features/data/entities",
@@ -132,6 +132,7 @@ const sidebars: SidebarsConfig = {
         "advanced/accessing-app-config",
         "advanced/prerendering",
         "advanced/seo",
+        "advanced/mcp",
         {
           type: "category",
           label: "Client customization",

@@ -31,11 +31,11 @@ We must first declare the Action in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
 // highlight-next-line
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
 // highlight-next-line
-import { createTask } from "./src/actions" with { type: "ref" }
+import { createTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -45,7 +45,7 @@ export default app({
     // highlight-next-line
     action(createTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
 </TutorialAction>
 
@@ -131,7 +131,7 @@ const NewTaskForm = () => {
 Unlike Queries, you can call Actions directly (without wrapping them in a hook) because they don't need reactivity. The rest is just regular React code.
 
 <ShowForTs>
-  Finally, because we've previously annotated the Action's server implementation with the correct type, Wasp knows that the `createTask` Action expects a value of type `{ description: string }` (try changing the argument and reading the error message). Wasp also knows that a call to the `createTask` Action returns a `Task` but we are not using it in this example.
+  Finally, because we've previously annotated the Action's server implementation with the correct type, Wasp knows that the `createTask` Action expects a value of type `{ description: string }` (try changing the argument and reading the error message). Wasp also knows that a call to the `createTask` Action returns a `Task`, but we are not using it in this example.
 </ShowForTs>
 
 All that's left now is adding this form to the page component:
@@ -208,11 +208,11 @@ Since we've already created one task together, try to create this one yourself. 
   <TutorialAction id="action-update-task" action="APPLY_PATCH">
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
 // highlight-next-line
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -222,7 +222,7 @@ export default app({
     // highlight-next-line
     action(updateTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
   </TutorialAction>
 
