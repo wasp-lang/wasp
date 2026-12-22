@@ -1,7 +1,7 @@
 import type { Plugin } from "vite";
 import { createWaspCommandLauncher } from "./waspCommandLauncher";
 
-export function prismaStudio(): Plugin {
+export function prismaStudioDevTool(): Plugin {
   return createWaspCommandLauncher({
     id: "wasp-prisma-studio",
     title: "Prisma Studio",

@@ -1,7 +1,7 @@
 import type { Plugin } from "vite";
 import { createWaspCommandLauncher } from "./waspCommandLauncher";
 
-export function waspStudio(): Plugin {
+export function waspStudioDevTool(): Plugin {
   return createWaspCommandLauncher({
     id: "wasp-studio",
     title: "Wasp Studio",

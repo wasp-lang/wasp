@@ -1,3 +1,3 @@
 export { waspLogo } from "./branding";
-export { prismaStudio } from "./prismaStudio";
-export { waspStudio } from "./waspStudio";
+export { prismaStudioDevTool } from "./prismaStudio";
+export { waspStudioDevTool } from "./waspStudio";

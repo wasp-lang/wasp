@@ -2,8 +2,8 @@
 
 Wasp's panels for [Vite DevTools](https://devtools.vite.dev/), which the Wasp SDK's `wasp()` Vite plugin adds during `wasp dev`. They show up when the project enables Vite DevTools with the `devtools` option in its `vite.config.ts`, which the SDK's `waspDevTools()` config enables for you.
 
-- `waspStudio()`: runs the `wasp studio` command.
-- `prismaStudio()`: runs `wasp db studio` command.
+- `waspStudioDevTool()`: runs the `wasp studio` command.
+- `prismaStudioDevTool()`: runs the `wasp db studio` command.
 
 ## Development
 
