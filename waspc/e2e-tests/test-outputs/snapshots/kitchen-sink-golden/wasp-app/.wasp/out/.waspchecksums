@@ -4,14 +4,21 @@
             "file",
             ".dockerignore"
         ],
-        "a2a5ebe3785244437c0d490b4bfa1652c84b9ab0d4f25566fd7e69d1421d7a1b"
+        "4ac4796ca71f75602d3dea3bb5c94030e5c0d9a39ca963354f33a1abc2aafc43"
     ],
     [
         [
             "file",
             "Dockerfile"
         ],
-        "8021cd5667d1711c9fa75dc9fee36aca9d69885423013e5c45b139d645a55777"
+        "8094fd7bafee12942f43602cb19c4e7eef5abfcd3d33544c9c80c09e89c17156"
+    ],
+    [
+        [
+            "file",
+            "db/.env"
+        ],
+        "27540210114c48b2ce45ee5bc6bc8133c7a81b5507d3314df9a967011e640a4f"
     ],
     [
         [
@@ -32,14 +39,14 @@
             "file",
             "libs/auth/wasp-lib-auth-0.27.0.tgz"
         ],
-        "37b5bfed481e2d7feb4c2998600a1eeccace5ebe33f6492ea04bcce66b8e8c8c"
+        "46ee53c00ff5ba00111bc68d9dba6e655afbfcac63d5f6405fecd618073ca4db"
     ],
     [
         [
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "a433edaab40326eb7a8c5ad909dd5f8b9269c3ebe8e74b422de331ebb6eb84fc"
+        "bb15acbbbd7f6d7365fc7ce4e450e28c615d7d3af4afa31af6cc5865b8807fc5"
     ],
     [
         [
@@ -53,28 +60,21 @@
             "file",
             "libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
         ],
-        "29f2959badfcf4657dd5d7a7d310cc08947eb5a583a14fec110c89415d7c3d09"
+        "cb12dd3cfaf41ff2bb691262729280065a2eb0816625387bbf230ab063b40a1e"
     ],
     [
         [
             "file",
             "libs/server/wasp-lib-server-0.27.0.tgz"
         ],
-        "1e04f8a7c8a67c2ed613a6d938803bfed7f04b1e63df2e20fb515370ff063808"
+        "55351740725bb62eb4eaf620b9af20eebfa0f30b09e51518420d4d06d2833996"
     ],
     [
         [
             "file",
             "libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
         ],
-        "488e12399bca730ce6ffe786cdd8eb333eb5b1f74988f731a2a2b5852de9f134"
-    ],
-    [
-        [
-            "file",
-            "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-        ],
-        "32026381065eb52b1876f26c1cccae643fb2823983d605468114f9c3808a7bf6"
+        "4c5d7a118a57f96911a715f09d393dbc09707d368fb2ac6fb97ecfbde42532ec"
     ],
     [
         [
@@ -277,7 +277,7 @@
             "file",
             "sdk/wasp/auth/useAuth.ts"
         ],
-        "f4916aac77115aed3d89e21a92dea8c84c2152b9e4ddc64c8a58decd07c227b1"
+        "02650d9ff0f3e8778ec756c163af17fedcd9a7b056ff60cf3c0583d030e21bcf"
     ],
     [
         [
@@ -312,7 +312,7 @@
             "file",
             "sdk/wasp/client/app/layout.tsx"
         ],
-        "6d4a3e951de52ae7947d7cc372de4f8b01991b8bce032efaef6c94455a22cee6"
+        "2c78049cff794a1ea5a40669dd24b7ce08c6c59b859a3bfa1b4c913ac03192b1"
     ],
     [
         [
@@ -396,7 +396,7 @@
             "file",
             "sdk/wasp/client/config.ts"
         ],
-        "3e246a6705e555b4dc28f78505aa1c9cac939b86e9c5d7346557e766e55de600"
+        "55b16bd02455155c4e3b609e9541c94fd629da564d1cacfbc9718ee094ecee95"
     ],
     [
         [
@@ -410,7 +410,7 @@
             "file",
             "sdk/wasp/client/env/schema.ts"
         ],
-        "ac48ebc252e2b9370063d083c137d281486296ccfed7886236ea2cf1127fd0cc"
+        "04ca01295e479270216ddaba07e42257ad92cb585540eb508f248286428923cf"
     ],
     [
         [
@@ -431,14 +431,14 @@
             "file",
             "sdk/wasp/client/operations/actions/core.ts"
         ],
-        "cfdbceca58fa1621165babf0b4bcf1247e0d751283af0eeb1bd1a8054973200e"
+        "3a5b862823e564749f4b1ab1085a4c3855ea4b29bb55518fde19b78f7d23a0ec"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/actions/index.ts"
         ],
-        "6ee19bec4c967d3f1a8162dd18c711e2dda36810998dab23b91a5b7dd08a735d"
+        "e13946d8d4bd3cca78bd624e764620e9a1d53a20be98b34c153887157208ccc5"
     ],
     [
         [
@@ -459,14 +459,14 @@
             "file",
             "sdk/wasp/client/operations/queries/core.ts"
         ],
-        "f592e91549723bedd680ac6e980ca24dd1a0112032a83309fe6e733e67b47769"
+        "e78f38b066cd7f3330b26b628b3c8286833a45b91e54a185b4956d7c966fffb1"
     ],
     [
         [
             "file",
             "sdk/wasp/client/operations/queries/index.ts"
         ],
-        "ccad1a89b8a711dd7015ef5ade6bb35773713163e4c7461016514fefd2e8b41b"
+        "0b87c5d71347d903a61031b8292651670048560df81f13e5c98c78616ec0f14a"
     ],
     [
         [
@@ -494,14 +494,14 @@
             "file",
             "sdk/wasp/client/test/index.ts"
         ],
-        "7079e91a21fe877afde43af64b6a318f16f3dca8e32993ad41c03a934cdee96a"
+        "d00de0d505c20cef9866bd0ca4cb89984d520806d355ddbc0a288071ec8a24b4"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/index.ts"
         ],
-        "6cc9d30bbff7fba27f1fca31471707002676932eaf4699b824f98bd7eaa67a12"
+        "d74ed0af5fd0b2e8904564e5c7970fe53b3c3087e39932613e833e5ac33fc299"
     ],
     [
         [
@@ -522,21 +522,21 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/ssr-entry.tsx"
         ],
-        "5cb79570c9f97207991df3dcc9c73b49b308552dc0ed7dade2a8a95e058219d3"
+        "bf683ed889dfe248dd540e1e3bd8929221d21748fa19ee375ced07d79995ce90"
     ],
     [
         [
             "file",
             "sdk/wasp/client/vite/waspVitePluginConfig.json"
         ],
-        "d1be0e82765a35ef796e734be42bb902c9e94d9621e295ab35362daeb5148a63"
+        "52bec153a9254b3574682f7d3dd202619052e74e1089389891cf2ee417586f0e"
     ],
     [
         [
             "file",
             "sdk/wasp/client/webSocket/WebSocketProvider.tsx"
         ],
-        "06a4be7a061ea92b43d4dff48ea65b1c915750584ece70b7ac7c0aac65b61ec3"
+        "c7c7620a29b0d901c69d8fee1f778561585394596e6bb5b43332c26174de738c"
     ],
     [
         [
@@ -585,7 +585,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "03538e89369d52533f1f88f5bdc4a3216d5710763875a01e2a27613845af5b9f"
+        "1f7c42ee8e72d4bfa05d383ca469e005935d4ad627e0ad3b421ababdcbece683"
     ],
     [
         [
@@ -599,7 +599,7 @@
             "file",
             "sdk/wasp/scripts/copy-assets.js"
         ],
-        "8f537d7b4536f3c7526ad35dbca7384f7f13aeb90b6ee8eb289b7c15f16b6827"
+        "2951f6f534495e2327d5036f413cf7391aeddcb21321e4edf65d1c1894583c52"
     ],
     [
         [
@@ -676,7 +676,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/index.ts"
         ],
-        "65ea738b50a72e3dd7b95cc8223d5954150c6c9192854c2e67e7ffc8613bb03b"
+        "3709bb6d2469c6dda93c41c82c02181ea90e43f3d211149135f743d467e90b42"
     ],
     [
         [
@@ -725,7 +725,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/redirect.ts"
         ],
-        "4b49d28f0761f459fe573c3cf7195a9c5963e2f13597ab7a5925f07c6cdb91eb"
+        "769121fb250905e167f45b1ceac87943cb5830615107d42dc789ba5a75ef5b27"
     ],
     [
         [
@@ -809,7 +809,7 @@
             "file",
             "sdk/wasp/server/env.ts"
         ],
-        "385818c2906f91d71f9d62993e7425e9bb79d9acc003c7cffc1396271516ea0d"
+        "9ffff64f9e960243ea1d1e06e5e7849cad2b605030ba90215abedd136fefde29"
     ],
     [
         [
@@ -830,21 +830,21 @@
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/index.ts"
         ],
-        "1755f90efa9a3e2f6b4ed892a77aa60f68e51a57b424342c61e3c3d1f1de2f75"
+        "13a4873a96986fcd3715822c62ce1a56fb6e6463f0c916ca72f160c0bd38c417"
     ],
     [
         [
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBoss.ts"
         ],
-        "5d00298ce035a730e9a4210fd5c408d22bf74462fcb2dab3eb35a67f711632bc"
+        "4388caacc4d9d0877d5fd6b4b47a82662965a64f419a5877e291135448733c9c"
     ],
     [
         [
             "file",
             "sdk/wasp/server/jobs/core/pgBoss/pgBossJob.ts"
         ],
-        "ddac16434595cc8315b0eeb8e118264fdd4baefc757bf9059ddd506c628ed18c"
+        "f9f6afede379ddceff97d6eabbedbbd0712fb53bd8fb733c90303a10c3f5c71a"
     ],
     [
         [
@@ -942,7 +942,7 @@
             "file",
             "sdk/wasp/server/types/index.ts"
         ],
-        "4f38ac18aeab4d271c8a5ad57a6bbe6cc54f2d6598f74fc62e2bc65501f327cb"
+        "1d3f8e40c285903e1598d9b9e3941a05fdecfa821cb24bf8e9b432ae317ff2c1"
     ],
     [
         [
@@ -1010,58 +1010,30 @@
     [
         [
             "file",
-            "server/.env"
-        ],
-        "27540210114c48b2ce45ee5bc6bc8133c7a81b5507d3314df9a967011e640a4f"
-    ],
-    [
-        [
-            "file",
             "server/.gitignore"
         ],
-        "2c3d81dd719ff91d51609a02d03ba62ad456e2c50763b7b4c761395cb583f890"
+        "02d166f314e58687bda812b1319bcf513c21a1cac8e1ac636946f5f2855d95db"
     ],
     [
         [
             "file",
             "server/README.md"
         ],
-        "77851473c953bd5dadfdc3cf47fa353de70c5730d3d85d8abbb925b08c7c83d4"
+        "ae7ec5d0999eb53f6e890386acc0a871de53c6fcbf72cacfd6a7baca8aaa9c19"
     ],
     [
         [
             "file",
-            "server/loadDotEnv.cjs"
+            "server/dbSeed.vite.config.ts"
         ],
-        "31a019e226b1c4c28ed560ae0efa6f840b63099f42a1d997508eaa277505f268"
+        "2a8fb7d709dbd7e2428ba6334eebb91ee6702e2473b632e77abf9fc6ef674e78"
     ],
     [
         [
             "file",
             "server/package.json"
         ],
-        "779d1b899c066f43820f92742d787fd790d68f5c234ee58cb3359584202b2d95"
-    ],
-    [
-        [
-            "file",
-            "server/prepareProduction.ts"
-        ],
-        "021b65f62a50c8548f1399540132d86ea87bfe3390299da1c707fa13f29ffe64"
-    ],
-    [
-        [
-            "file",
-            "server/rollup.config.js"
-        ],
-        "0c2087431871f99755e8d04cfeaf370b665b63894943c1f58136d30ba4bbcdfc"
-    ],
-    [
-        [
-            "file",
-            "server/rollup.dbSeed.config.js"
-        ],
-        "318ed528c170df23b50e030aee92fc344c35b6e8a9e5f618202173f0256bba42"
+        "ca03d4e3b589506cef451ef55520b1c9f45b390fc4581bacf04fd7655b2a9663"
     ],
     [
         [
@@ -1199,9 +1171,9 @@
     [
         [
             "file",
-            "server/src/app.js"
+            "server/src/app.ts"
         ],
-        "68259a8d743f20f5ad589a41fa426961473be5b5044d8f483710fb6e526b7e7f"
+        "d25f82dafb39432606245fe7446e725b9ed3ebeabe9c09effd931d26e13f15bc"
     ],
     [
         [
@@ -1313,7 +1285,7 @@
             "file",
             "server/src/auth/providers/oauth/handler.ts"
         ],
-        "7e87f1b3c72437695df8086acc35b0ff9703ff769d85e6a649384b058649a887"
+        "4bfdace413fe921bdb82d20d783e587870ad2dd939a9a923c8a377ad31e465db"
     ],
     [
         [
@@ -1346,13 +1318,6 @@
     [
         [
             "file",
-            "server/src/createRollupBundle.js"
-        ],
-        "071bf61d4b6bb94ddc5298669019d1955cad80d43a376ed57e22a5a95f7230c4"
-    ],
-    [
-        [
-            "file",
             "server/src/dbSeed.ts"
         ],
         "1e5e7ed79bb75d1cb3d6f4b81065a7542050f2c01544a55d07b071fb425eb3cf"
@@ -1360,30 +1325,44 @@
     [
         [
             "file",
+            "server/src/dbSeedEntry.ts"
+        ],
+        "49e86965277091964c1256e3eb4a2b343f09999e27ccd94e731218985017fdc3"
+    ],
+    [
+        [
+            "file",
             "server/src/jobs/core/allJobs.ts"
         ],
-        "b7f4360fe4b88dc2c8a41813a6f7e20e8c1285a6aaca96103f4666f1b571c4f3"
+        "4a8582fe7a9c02650970a79eec2b0eb8dd06b92238f54ba1932e109c47f8cc74"
     ],
     [
         [
             "file",
             "server/src/jobs/mySpecialJob.ts"
         ],
-        "1454b831ecc625a8973ad3ee6fae47925bac7692de0bb35ad2e39698bf72cde1"
+        "81e4574b56aae199fcf3d917e595af4b5fbb1e48b6941cb01a78b074347b2038"
     ],
     [
         [
             "file",
             "server/src/jobs/mySpecialScheduledJob.ts"
         ],
-        "a61e8ea5a2bb7927e68789d3eb7b6c9a20dcd7aa03928851ee619b05f1147dba"
+        "d83842b81d086ebbc75d4b819b54c6eab37cd08cf16cb73cff6904b2f14ac302"
     ],
     [
         [
             "file",
             "server/src/jobs/uppercaseTextJob.ts"
         ],
-        "6374daab326cc812fab8a5e0605cfcfaacc5983a05d2b608b7d86eefed5610ff"
+        "1a0ade7262d5525b534698e3a905ec6d766c580fbbdffaf33dd098234113b84d"
+    ],
+    [
+        [
+            "file",
+            "server/src/loadDevEnv.ts"
+        ],
+        "58632fcfccd303af24961abd8ae963718f352db528901889488a49281d266386"
     ],
     [
         [
@@ -1430,9 +1409,72 @@
     [
         [
             "file",
-            "server/src/plugins/virtualUserModules.js"
+            "server/src/nitro/builtPageRenderer.ts"
         ],
-        "c683c0d11ff3c765b9bd6831c614771402b9500ba26c5a138bde10692b422199"
+        "be49a5e3786ba3830eff1a4c9da4c66a2f4eb1386317deba2ec3f46163539dc7"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/expressHandler.ts"
+        ],
+        "085772275b1edbb0d7599dfdbb314ed6068e2b22759c3e04fb025fb3ea8a528a"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/notFoundHandler.ts"
+        ],
+        "b2f30b997cec5a07c4a8358c08ae05da897bac20798d13ac786d6213d8dd1ef7"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/routes.ts"
+        ],
+        "7bbc2c7626526d28f1ea37794576e2f707ee5d7c1ba25eaa592195122f815f13"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/runningServer.ts"
+        ],
+        "e3f6f3313c00256133aac37a3751fda40b4d52b80fdd72693be50eb8f169af90"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/ssrPageRenderer.ts"
+        ],
+        "bf9a385992d696fd2af0acb2db18d2ed6101c01e82435d871479f48a51fc00cc"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/startup.ts"
+        ],
+        "d598d41d655ba6c49e41fdc54137f61fe30a4e58974ea07ccbdbcf1e0c409f81"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/virtualModules.d.ts"
+        ],
+        "c423d6b75d331965b84244e162dd1ba4ea16dce612c5089f78bfeee76fb6aa96"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/webSocketPollingHandler.ts"
+        ],
+        "5357da1ae85100ba8e57277ff90690077aa0413229aad393cf7c067af918bec3"
+    ],
+    [
+        [
+            "file",
+            "server/src/nitro/webSocketUpgradeHandler.ts"
+        ],
+        "37395f5047791f56031ad1b114c21ed067f96e1b73ae352158dfc4eb918fd7d5"
     ],
     [
         [
@@ -1565,7 +1607,7 @@
             "file",
             "server/src/routes/index.js"
         ],
-        "7031fc80abdfd90d42c915a047f0c94acb0f6cd8e882542aea3013db01bc3df2"
+        "b8aff49fc0ee18d9af31602b65227ad93c01fc7f27bf88d69380bc08636ee448"
     ],
     [
         [
@@ -1810,35 +1852,35 @@
             "file",
             "server/src/server.ts"
         ],
-        "7174bf926fc946da5f2526b655642d91d4e63d39685b06bc52807da26befbd39"
+        "5174946366ca10c468fa0ccebdb5420e41da18e3b4a783dc77ce82886e7e2e4f"
     ],
     [
         [
             "file",
             "server/src/uncaughtErrors.ts"
         ],
-        "63af718a3d0ddc52fb0cdc695641d947993b3c5793020dace1b6eac1c6eed9f7"
+        "3500967afbc3fd8f883f0ecd085ebf700367c599648263635f3803e8425218e0"
     ],
     [
         [
             "file",
-            "server/src/views/wrong-port.ts"
+            "server/src/viteEnv.d.ts"
         ],
-        "8747e8dc73cf909eb9911de69b711439e205f3ea4963f2a98b52190eed00f68e"
+        "65996936fbb042915f7b74a200fcdde7e410f32a669b1ab9597cfaa4b0faddb5"
     ],
     [
         [
             "file",
             "server/src/webSocket/initialization.ts"
         ],
-        "7f4623c19630f436704241d26cdb4dabff69211e594774a0b8ec94300158ebc9"
+        "b51093f9d6021d357e174db58998198e5be66306fff94a762b39e19ee3b8dea9"
     ],
     [
         [
             "file",
             "server/tsconfig.json"
         ],
-        "aabaec15363fb0061d52769969e5a2e4f7389411f63f7f8d14fc31e5277975a1"
+        "f92ff042c3c6088847891dfe0d2c4163e61cac671b91fbf26e963c8b5b2bf279"
     ],
     [
         [
