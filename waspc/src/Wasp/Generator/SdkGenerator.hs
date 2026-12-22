@@ -54,6 +54,7 @@ import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (depsRequiredByEnvValidation, genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
+import Wasp.Generator.SdkGenerator.McpG qualified as SdkMcpG
 import Wasp.Generator.SdkGenerator.NodeCommands qualified as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
 import Wasp.Generator.SdkGenerator.Server.EmailSenderG (depsRequiredByEmail, genEmailSenderApi)
@@ -124,6 +125,7 @@ genSdk spec =
     <++> genCoreSerializationDir spec
     <++> genServerApi spec
     <++> genWebSockets spec
+    <++> SdkMcpG.genMcp spec
     <++> genServerMiddleware
     <++> genClientAuth spec
     <++> genServerAuth spec
@@ -161,7 +163,8 @@ genEntitiesAndServerTypesDirs spec =
         [relfile|server/_types/index.ts|]
         ( object
             [ "entities" .= allEntities,
-              "isAuthEnabled" .= isJust maybeUserEntityName
+              "isAuthEnabled" .= isJust maybeUserEntityName,
+              "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
@@ -176,7 +179,8 @@ genPackageJson spec = do
           [ "sdkPackageName" .= C.sdkPackageName,
             "depsChunk" .= N.getDependenciesPackageJsonEntry (npmDepsForSdk spec),
             "devDepsChunk" .= N.getDevDependenciesPackageJsonEntry (npmDepsForSdk spec),
-            "peerDepsChunk" .= N.getPeerDependenciesPackageJsonEntry (npmDepsForSdk spec)
+            "peerDepsChunk" .= N.getPeerDependenciesPackageJsonEntry (npmDepsForSdk spec),
+            "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
           ]
       )
 
@@ -222,10 +226,10 @@ npmDepsForSdk spec =
           ]
     }
   where
-    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir waspLibsUsedBySdk
+    waspLibsNpmDeps = WaspLib.makeLocalNpmDepsFromWaspLibs C.libsRootDirFromSdkDir (waspLibsUsedBySdk spec)
 
-waspLibsUsedBySdk :: [WaspLib]
-waspLibsUsedBySdk =
+waspLibsUsedBySdk :: AppSpec -> [WaspLib]
+waspLibsUsedBySdk spec =
   [ WaspLibs.authLib,
     WaspLibs.clientLib,
     WaspLibs.sdkCoreLib,
@@ -233,6 +237,7 @@ waspLibsUsedBySdk =
     WaspLibs.testUtilsLib,
     WaspLibs.viteSsrLib
   ]
+    ++ [WaspLibs.mcpLib | AS.Valid.isMcpEnabled spec]
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =
