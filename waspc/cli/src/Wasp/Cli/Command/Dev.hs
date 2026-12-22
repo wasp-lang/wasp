@@ -22,11 +22,7 @@ import Wasp.Cli.Command.News (fetchAndListMustSeeNewsIfDue)
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.DevDb (withDevDbIfNeeded)
-<<<<<<< HEAD
-import Wasp.Cli.DevStatus (CompileVersion (..), DevStatusHandle, GeneratedAppStatus (..))
-=======
-import Wasp.Cli.DevStatus (DevStatusReporter (..), GeneratedAppStatus (..))
->>>>>>> miho/dev-status/04-emit-server-status
+import Wasp.Cli.DevStatus (CompileVersion (..), DevStatusReporter (..), GeneratedAppStatus (..))
 import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Cli.EnvVarWithCtx (addEnvVarsUniqueC)
 import Wasp.Cli.EnvVarWithCtx qualified as EnvVarWithCtx
