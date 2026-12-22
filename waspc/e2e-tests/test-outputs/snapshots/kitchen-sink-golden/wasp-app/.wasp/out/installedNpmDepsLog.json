@@ -394,7 +394,7 @@
             },
             {
                 "name": "vite",
-                "version": "^8.4.0"
+                "version": "^8.4.4"
             }
         ],
         "peerDependencies": []

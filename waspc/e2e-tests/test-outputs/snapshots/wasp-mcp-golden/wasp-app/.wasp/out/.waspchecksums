@@ -39,7 +39,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "e668b88c555f772f57aab5f6555c4474ad8cad26aaea56345d4d564dfb65f65d"
+        "0b0e81fe8b7fe685714fa7a1b1fc8fae09d7a78e8224a4e64c64aa880e71c564"
     ],
     [
         [
@@ -431,7 +431,7 @@
             "file",
             "sdk/wasp/package.json"
         ],
-        "da0e5529fe580d1c6ce2a8b5084ab6754a11ae2ee61e696509bb9a2dacaae03a"
+        "9fc64c26ee615abb8f00c9b844aa63b82d0abccc6ef17d29562ef657ac283ec7"
     ],
     [
         [
@@ -459,7 +459,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "09f78e8b01cfe0afe7628a9decbd15a2666a40077996da03cd7b63da452f0dcb"
+        "12e6f2a80526d043af110fbb7d281c7c241bffe2b2a2f897786fd6fab3df1a8c"
     ],
     [
         [
@@ -613,7 +613,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "19f13d242cff3b0b71f9205c4df0a1033adf75240d821fff9efb38a31e90604e"
+        "e913ba6167a202ea6365cce5ee347a791b6d236e04d8f1563610295eab33a96c"
     ],
     [
         [
@@ -697,7 +697,7 @@
             "file",
             "server/package.json"
         ],
-        "99e13b24431c4abb537504a5cb37873988ae1673931f2faa93310ded11a3d3d0"
+        "941d1179a7601e41dc2a11a1114203e37546d6fd2476976e4641d4214306e9d8"
     ],
     [
         [
