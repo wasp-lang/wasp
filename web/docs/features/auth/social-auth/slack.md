@@ -164,17 +164,17 @@ npx cloudflared tunnel --url http://localhost:3001
 
 You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.
 
-:::info The URL changes
-
-Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings.
-
-:::
-
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
 ```bash
 wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
 ```
+
+:::info The URL changes
+
+Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings, and restart `wasp dev` with the new `--server-url`.
+
+:::
 
 </Collapse>
 

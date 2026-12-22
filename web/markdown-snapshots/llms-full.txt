@@ -7573,15 +7573,15 @@ npx cloudflared tunnel --url http://localhost:3001
 
 You will see your tunnel URL in the terminal, for example `https://<subdomain>.trycloudflare.com`. Add `https://<subdomain>.trycloudflare.com/auth/slack/callback` as a redirect URL in your Slack app's settings.
 
-:::info[The URL changes]
-Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings.
-:::
-
 Now that the tunnel exposes your server to the public, tell Wasp to use the new public domain as the server URL. Wasp then passes it to both the server (for the OAuth redirect URL) and the client (as the API URL). Start your app with the `--server-url` option, and pin the server port to the one the tunnel forwards to:
 
 ```bash
 wasp dev --server-port 3001 --server-url https://<subdomain>.trycloudflare.com
 ```
+
+:::info[The URL changes]
+Cloudflare assigns you a new random subdomain each time you start the tunnel. Keep the tunnel running while you develop. When you restart it, update the redirect URL in your Slack app's settings, and restart `wasp dev` with the new `--server-url`.
+:::
 
 ### Default Behaviour
 
@@ -14341,7 +14341,7 @@ If you want to build locally, supply the `--build-locally` option to `wasp deplo
 
 ##### Using a custom PostgreSQL database
 
-Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image. If your app needs another PostgreSQL image, for example, to add an extension such as PostGIS, use `--db-image <docker-image>`.
+Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Wasp uses during development. It uses the `flyio/postgres-flex:18` image, which already includes PostGIS, so you only need to [enable the extension](https://wasp.sh/docs/features/data/prisma-file#postgresql-extensions). If your app needs another PostgreSQL image, for example, to add an extension such as pgvector, use `--db-image <docker-image>`.
 
 Your custom PostgreSQL image must be compatible with Fly.io, as their platform has some requirements to work properly. Since these requirements are not readily documented, an easy way to ensure compatibility is to base your custom image off the official Fly.io PostgreSQL image: [`flyio/postgres-flex`](https://hub.docker.com/r/flyio/postgres-flex).
 
@@ -14355,8 +14355,6 @@ RUN apt-get update -y \
   && apt-get install -y postgresql-$PG_MAJOR_VERSION-pgvector \
   && apt-get clean -y
 ```
-
-For PostGIS, install `postgresql-$PG_MAJOR_VERSION-postgis-3` instead.
 
 Build the image and push it to a public registry like Docker Hub, so Fly.io can pull it:
 
@@ -20695,10 +20693,7 @@ import { MainPage } from "./src/MainPage" with { type: "ref" };
 import { getGlobalMiddleware } from "./src/middleware" with { type: "ref" };
 
 export default app({
-  name: "CorsTest",
-  wasp: { version: "^0.24.0" },
-  head: ["<link rel='icon' href='/favicon.ico' />"],
-  title: "cors-test",
+  // ...
   server: {
     middlewareConfigFn: getGlobalMiddleware,
   },
