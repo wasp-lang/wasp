@@ -18,10 +18,8 @@ renderMessage (Msg.Info msg) =
   waspSays msg
 renderMessage (Msg.Start msg) =
   waspSays $ asWaspStartMessage msg
-renderMessage (Msg.Done msg) =
-  waspSays $ asWaspSuccessMessage ("Done: " ++ msg)
 renderMessage (Msg.Success msg) =
-  waspSays $ asWaspSuccessMessage msg
+  waspSays $ asWaspSuccessMessage ("Done: " ++ msg)
 renderMessage (Msg.Failure title msg) =
   waspScreams $ asWaspFailureMessage (title ++ ":") ++ msg
 renderMessage (Msg.Warning title msg) =
