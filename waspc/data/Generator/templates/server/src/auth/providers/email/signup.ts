@@ -157,9 +157,8 @@ export function getSignupRoute({
         to: email,
         ...getVerificationEmailContent({ verificationLink }),
       })
-    } catch (e: unknown) {
-      console.error('Failed to send email verification email:', e)
-      throw new HttpError(500, 'Failed to send email verification email.')
+    } catch (error: unknown) {
+      throw new HttpError(500, 'Failed to send email verification email.', { cause: error })
     }
 
     res.json({ success: true })

@@ -5,8 +5,8 @@
 // PRIVATE API (server)
 export {
   listenForUncaughtServerErrors,
+  makeErrorHandler,
   registerServerOnErrorFn,
   reportFatalServerError,
   reportUnexpectedServerError,
-  sendErrorResponse,
-} from "@wasp/lib-sdk-core/node";
+} from "@wasp/lib-server";

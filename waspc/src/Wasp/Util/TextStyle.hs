@@ -9,18 +9,11 @@ module Wasp.Util.TextStyle
     ansiEraseLineCode,
     styleText,
     styleTitle,
+    styleStrong,
+    styleSubtle,
     styleSuccess,
     styleError,
     styleWarning,
-    styleErrorLabel,
-    styleWarningLabel,
-    styleNotice,
-    styleInfo,
-    styleHighlight,
-    styleSubtle,
-    styleAccent,
-    styleCommand,
-    styleDate,
     stripStyles,
   )
 where
@@ -52,6 +45,14 @@ styleText = id
 styleTitle :: String -> String
 styleTitle = applyStyles [Bold]
 
+-- | For text that matters more than the text around it.
+styleStrong :: String -> String
+styleStrong = applyStyles [Bold]
+
+-- | For text that matters less than the text around it.
+styleSubtle :: String -> String
+styleSubtle = applyStyles [Grey]
+
 styleSuccess :: String -> String
 styleSuccess = applyStyles [Green]
 
@@ -61,40 +62,11 @@ styleError = applyStyles [Red]
 styleWarning :: String -> String
 styleWarning = applyStyles [Yellow]
 
--- | For the word that says what kind of a message follows, e.g. "ERROR".
-styleErrorLabel :: String -> String
-styleErrorLabel = applyStyles [Bold, Reverse, Red]
-
-styleWarningLabel :: String -> String
-styleWarningLabel = applyStyles [Bold, Reverse, Yellow]
-
--- | For something the user should notice, but that isn't a problem yet.
-styleNotice :: String -> String
-styleNotice = applyStyles [Magenta]
-
-styleInfo :: String -> String
-styleInfo = applyStyles [Blue]
-
-styleHighlight :: String -> String
-styleHighlight = applyStyles [Cyan]
-
--- | For text that matters less than the text around it.
-styleSubtle :: String -> String
-styleSubtle = applyStyles [Grey]
-
--- | For a small part that should stand out from the plain text around it.
-styleAccent :: String -> String
-styleAccent = applyStyles [Yellow]
-
--- | For the name of a command in a list of commands.
-styleCommand :: String -> String
-styleCommand = applyStyles [Yellow, Bold]
-
-styleDate :: String -> String
-styleDate = applyStyles [Bold, Yellow]
-
 -- | Removes everything that the functions in this module add, so that only
 -- the text is left. For output that isn't shown in a terminal.
+--
+-- It can't tell this module's codes from the same kind of codes that another
+-- program wrote into the text, so those go too.
 stripStyles :: String -> String
 stripStyles "" = ""
 stripStyles text@(character : afterCharacter) = case stripPrefix ansiControlSequenceIntroducer text of
