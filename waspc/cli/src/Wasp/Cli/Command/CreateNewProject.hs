@@ -45,7 +45,7 @@ import Wasp.Project.Db (databaseUrlEnvVarName)
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
-import Wasp.Util.TextStyle (styleCode)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | It receives all of the arguments that were passed to the `wasp new` command.
 createNewProject :: Arguments -> Command ()
@@ -146,5 +146,5 @@ printExtraInstructionsForProject reporter steps =
     Msg.Warning
       "Manual setup required"
       ( "Due to warnings during project creation, you need to run the following setup steps for your project manually:\n"
-          ++ concatMap (\step -> indent 4 (styleCode step) ++ "\n") steps
+          ++ concatMap (\step -> indent 4 (styleLiteral step) ++ "\n") steps
       )
