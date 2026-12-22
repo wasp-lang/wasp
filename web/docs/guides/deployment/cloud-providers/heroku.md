@@ -47,12 +47,11 @@ We are using the `essential-0` database instance. It's the cheapest database ins
 
 Heroku will also set the `DATABASE_URL` env var for us at this point. If you are using an external database, you will have to set it up yourself.
 
-The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET`, `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` env vars. You can find out your app's URL with `heroku info --app <app-name>`:
+The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET` and `WASP_WEB_CLIENT_URL` env vars. You can find out your app's URL with `heroku info --app <app-name>`:
 
 ```
 heroku config:set --app <app-name> JWT_SECRET=<random_string_at_least_32_characters_long>
 heroku config:set --app <app-name> WASP_WEB_CLIENT_URL=<url_of_your_app>
-heroku config:set --app <app-name> WASP_SERVER_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:<br/><SecretGeneratorBlock />

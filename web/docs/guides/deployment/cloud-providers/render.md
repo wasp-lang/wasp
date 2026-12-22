@@ -56,8 +56,6 @@ services:
         generateValue: true
       - key: WASP_WEB_CLIENT_URL
         sync: false # you'll fill this in after the first deploy
-      - key: WASP_SERVER_URL
-        sync: false # you'll fill this in after the first deploy
       - key: NODE_VERSION
         value: "26"
 
@@ -106,7 +104,6 @@ Go to **Settings > Environment** and set the following variables. When you're do
 | Variable | Value |
 |---|---|
 | `WASP_WEB_CLIENT_URL` | `https://<app-name>.onrender.com` |
-| `WASP_SERVER_URL` | `https://<app-name>.onrender.com` |
 
 If you use [client env vars](../../../deployment/env-vars.md#client-env-vars), like `REACT_APP_SOME_VAR_NAME`, add each of them here too. They have to be set **before** the build runs, because it embeds their values into the client's files.
 

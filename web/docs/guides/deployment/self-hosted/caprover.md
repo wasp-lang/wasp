@@ -78,7 +78,6 @@ In your app, go to **App Configs > Environment Variables** and add:
 | `JWT_SECRET`          | Random string at least 32 characters long: <SecretGeneratorBlock />    |
 | `PORT`                | `3000`                                                                 |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                                                |
-| `WASP_SERVER_URL`     | `https://<your-domain>`                                                |
 
 Add any other environment variables your app needs (from `.env.server`).
 

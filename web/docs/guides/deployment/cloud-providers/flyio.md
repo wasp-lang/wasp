@@ -116,7 +116,6 @@ Next, add a few more environment variables for the server code. Your app's URL i
 fly secrets set PORT=8080
 fly secrets set JWT_SECRET=<random_string_at_least_32_characters_long>
 fly secrets set WASP_WEB_CLIENT_URL=<url_of_your_app>
-fly secrets set WASP_SERVER_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:<br/><SecretGeneratorBlock />

@@ -16,9 +16,15 @@ The client and the server run together, as one app on one address. Wasp doesn't 
 
 We have step-by-step guides for deploying your Wasp app to some of the most popular providers:
 
+<CardLink to="../../guides/deployment/cloud-providers/vercel" kind="guide" title="Deploying Wasp to Vercel" description="Uses Vercel Functions, Vercel CLI, Supabase integration" />
+
+<CardLink to="../../guides/deployment/cloud-providers/cloudflare" kind="guide" title="Wasp on Cloudflare Workers" description="Not supported yet: why, and how to use Cloudflare as a CDN" />
+
 <CardLink to="../../guides/deployment/cloud-providers/flyio" kind="guide" title="Deploying Wasp to Fly.io" description="Uses Fly.io, fly CLI, Docker" />
 
 <CardLink to="../../guides/deployment/cloud-providers/heroku" kind="guide" title="Deploying Wasp to Heroku" description="Uses Heroku, heroku CLI, Docker" />
+
+<CardLink to="../../guides/deployment/cloud-providers/netlify" kind="guide" title="Wasp on Netlify" description="Not supported yet: why, and where to deploy instead" />
 
 <CardLink to="../../guides/deployment/cloud-providers/railway" kind="guide" title="Deploying Wasp to Railway" description="Uses Railway, Railway CLI" />
 

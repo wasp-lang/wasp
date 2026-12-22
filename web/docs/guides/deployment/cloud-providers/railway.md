@@ -55,7 +55,7 @@ Go to the `app` service's **Variables** tab:
 
 1. Add `PORT` with the value `8080`.
 
-1. Add `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`, both with the domain of your app (e.g. `https://app-production-XXXX.up.railway.app`). The `https://` prefix is required!
+1. Add `WASP_WEB_CLIENT_URL` with the domain of your app (e.g. `https://app-production-XXXX.up.railway.app`). The `https://` prefix is required!
 
 1. Add `JWT_SECRET` with a random string at least 32 characters long<br /><SecretGeneratorBlock />
 
