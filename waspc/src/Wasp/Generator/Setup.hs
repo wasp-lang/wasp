@@ -122,7 +122,7 @@ formatPrismaSchema generatedAppDir = do
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
 generatePrismaClient spec generatedAppDir reporter writeOutput =
-  runTaskWithStatusReport reporter "Generating Prisma client" $ do
+  runTaskWithStatusReport reporter "Ensuring the Prisma client is up to date" $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
