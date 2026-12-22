@@ -145,6 +145,7 @@ async function exchangeAuthorizationCode(
     clientName: code.clientName,
     scopes: code.scopes,
     requestedScopes: code.requestedScopes,
+    requireConfirmation: code.requireConfirmation,
     createdAt: now,
   });
   if (createResult.status === "already_exists") {

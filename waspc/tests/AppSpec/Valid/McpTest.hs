@@ -8,6 +8,7 @@ import StrongPath qualified as SP
 import Test.Hspec
 import Util.Prisma qualified as Util
 import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.Action qualified as AS.Action
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.App.Mcp qualified as AS.Mcp
@@ -70,6 +71,10 @@ spec_McpValidation = do
     validate defaultSetup {setupTools = [tool, tool {AS.McpTool.name = Just "get_tasks"}]}
       `shouldHaveErrorContaining` "More than one operation is exposed as the MCP tool 'get_tasks'"
 
+  it "refuses destructive on a query, since queries are read-only" $ do
+    validate defaultSetup {setupTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}]}
+      `shouldHaveErrorContaining` "The query 'getTasks' sets expose.mcp.destructive, but queries are read-only."
+
   it "accepts declared scopes and tools that use them" $ do
     validate defaultSetup {setupScopes = Just validScopes, setupTools = [tool {AS.McpTool.scope = Just "tasks:read"}]}
       `shouldBe` []
@@ -94,11 +99,27 @@ spec_McpValidation = do
       ]
       `shouldHaveErrorContaining` "The MCP scope 'a' implies itself"
 
+  it "requires confirmRoute for destructive tools, once however many there are" $ do
+    let errors = validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}, tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}]}
+    filter (("set app.mcp.confirmRoute" `isInfixOf`) . show) errors `shouldSatisfy` ((== 1) . length)
+
+  it "accepts a destructive tool with a confirm route" $ do
+    validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True}
+      `shouldBe` []
+
+  it "requires the confirm page to need auth" $ do
+    validate defaultSetup {setupActionTools = [tool {AS.McpTool.destructive = Just (AS.McpTool.McpDestructive Nothing)}], setupConfirm = True, setupConfirmAuthRequired = Nothing}
+      `shouldHaveErrorContaining` "(app.mcp.confirmRoute) must point to a page with authRequired: true"
+
   it "checks initialScopes against the declared scopes" $ do
     let withInitial initial = validate defaultSetup {setupScopes = Just validScopes, setupMcpOverrides = \mcp -> mcp {AS.Mcp.initialScopes = Just initial}}
     withInitial ["tasks:read"] `shouldBe` []
     withInitial [] `shouldHaveErrorContaining` "app.mcp.initialScopes can't be empty"
     withInitial ["tasks:delete"] `shouldHaveErrorContaining` "app.mcp.initialScopes has 'tasks:delete', which isn't declared"
+
+  it "checks the rate limit" $ do
+    validate defaultSetup {setupMcpOverrides = \mcp -> mcp {AS.Mcp.rateLimit = Just (AS.Mcp.RateLimitEnabled (Just 0) (Just 60))}}
+      `shouldHaveErrorContaining` "app.mcp.rateLimit.maxRequests must be a positive whole number."
 
   it "reserves the names of the entities Wasp adds" $ do
     validate defaultSetup {setupExtraModels = "model McpConnection {\n  id String @id\n}"}
@@ -118,7 +139,8 @@ spec_McpValidation = do
           AS.McpTool.input = dummyExtImport,
           AS.McpTool.output = Nothing,
           AS.McpTool.idempotent = Nothing,
-          AS.McpTool.openWorld = Nothing
+          AS.McpTool.openWorld = Nothing,
+          AS.McpTool.destructive = Nothing
         }
     defaultSetup =
       Setup
@@ -131,6 +153,9 @@ spec_McpValidation = do
           setupTools = [tool],
           setupQueryAuth = Nothing,
           setupScopes = Nothing,
+          setupActionTools = [],
+          setupConfirm = False,
+          setupConfirmAuthRequired = Just True,
           setupMcpOverrides = id,
           setupExtraModels = ""
         }
@@ -145,6 +170,9 @@ data Setup = Setup
     setupTools :: [AS.McpTool.McpTool],
     setupQueryAuth :: Maybe Bool,
     setupScopes :: Maybe [AS.Mcp.McpScope],
+    setupActionTools :: [AS.McpTool.McpTool],
+    setupConfirm :: Bool,
+    setupConfirmAuthRequired :: Maybe Bool,
     setupMcpOverrides :: AS.Mcp.Mcp -> AS.Mcp.Mcp,
     setupExtraModels :: String
   }
@@ -173,7 +201,9 @@ makeSpec setup =
   basicAppSpec
     { AS.decls =
         [AS.Decl.makeDecl app, consentPageDecl, consentRouteDecl, homePageDecl, homeRouteDecl]
+          ++ (if setupConfirm setup then [confirmPageDecl, confirmRouteDecl] else [])
           ++ zipWith queryDecl [1 :: Int ..] (setupTools setup)
+          ++ zipWith actionDecl [1 :: Int ..] (setupActionTools setup)
           ++ entityDecls,
       AS.prismaSchema = schema
     }
@@ -205,10 +235,12 @@ makeSpec setup =
               ( AS.Mcp.Mcp
                   { AS.Mcp.instructions = setupInstructions setup,
                     AS.Mcp.consentRoute = AS.Core.Ref.Ref "McpConsentRoute",
+                    AS.Mcp.confirmRoute = if setupConfirm setup then Just (AS.Core.Ref.Ref "McpConfirmRoute") else Nothing,
                     AS.Mcp.whoamiTool = setupWhoamiTool setup,
                     AS.Mcp.scopes = setupScopes setup,
                     AS.Mcp.initialScopes = Nothing,
-                    AS.Mcp.insufficientScope = Nothing
+                    AS.Mcp.insufficientScope = Nothing,
+                    AS.Mcp.rateLimit = Nothing
                   }
               )
               <$ setupMcp setup
@@ -253,6 +285,21 @@ makeSpec setup =
             AS.Route.path = setupConsentPath setup,
             AS.Route.lazy = Nothing,
             AS.Route.prerender = []
+          }
+    confirmPageDecl =
+      AS.Decl.makeDecl
+        AS.Page.Page {AS.Page.name = "McpConfirmPage", AS.Page.component = dummyExtImport, AS.Page.authRequired = setupConfirmAuthRequired setup}
+    confirmRouteDecl =
+      AS.Decl.makeDecl
+        AS.Route.Route {AS.Route.name = "McpConfirmRoute", AS.Route.to = AS.Core.Ref.Ref "McpConfirmPage", AS.Route.path = "/confirm", AS.Route.lazy = Nothing, AS.Route.prerender = []}
+    actionDecl index mcpTool =
+      AS.Decl.makeDecl
+        AS.Action.Action
+          { AS.Action.name = "deleteTask" ++ (if index == 1 then "" else show index),
+            AS.Action.fn = dummyExtImport,
+            AS.Action.entities = Nothing,
+            AS.Action.auth = Nothing,
+            AS.Action.expose = Just AS.Expose.Expose {AS.Expose.client = Nothing, AS.Expose.mcp = Just mcpTool}
           }
     homePageDecl =
       AS.Decl.makeDecl

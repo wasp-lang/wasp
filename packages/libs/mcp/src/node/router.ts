@@ -38,6 +38,7 @@ function createMcpCorsMiddleware() {
       "WWW-Authenticate",
       "Mcp-Protocol-Version",
       "Mcp-Session-Id",
+      "Retry-After",
     ],
     maxAge: DAY_MS / SECOND_MS,
   });

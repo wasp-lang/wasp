@@ -11,6 +11,9 @@ import { createMcpStore } from './store.js'
 {=# output.isDefined =}
 {=& output.importStatement =}
 {=/ output.isDefined =}
+{=# describe.isDefined =}
+{=& describe.importStatement =}
+{=/ describe.isDefined =}
 {=/ tools =}
 
 const defineTool = defineMcpToolFor<AuthUser>()
@@ -50,6 +53,14 @@ const tools = [
     readOnly: {=# readOnly =}true{=/ readOnly =}{=^ readOnly =}false{=/ readOnly =},
     idempotent: {=# idempotent =}true{=/ idempotent =}{=^ idempotent =}false{=/ idempotent =},
     openWorld: {=# openWorld =}true{=/ openWorld =}{=^ openWorld =}false{=/ openWorld =},
+    {=# describe.isDefined =}
+    destructive: {
+      describe: (args, context) => {= describe.importIdentifier =}(args, context),
+    },
+    {=/ describe.isDefined =}
+    {=^ describe.isDefined =}
+    destructive: {=# destructive =}true{=/ destructive =}{=^ destructive =}false{=/ destructive =},
+    {=/ describe.isDefined =}
     // Call the operation through an arrow because `wasp/server/operations` and this module can import each other.
     operation: (args, context) => {= operation.importIdentifier =}(args, context),
   }),
@@ -73,8 +84,15 @@ export const mcp = createWaspMcp<AuthUser>({
     serverUrl: config.serverUrl,
     frontendUrl: config.frontendUrl,
     consentPath: {=& consentPath =},
+    {=# confirmPath =}
+    confirmPath: (actionId) =>
+      {=& confirmPath =} + '?action=' + encodeURIComponent(actionId),
+    {=/ confirmPath =}
   },
   store: createMcpStore(),
+  {=# rateLimitJson =}
+  rateLimit: {=& rateLimitJson =},
+  {=/ rateLimitJson =}
   getUser: getUserByAuthId,
   describeUser,
   secret: env.{= mcpSecretEnvVarName =},

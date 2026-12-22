@@ -7,6 +7,7 @@ import express, {
 import type { z } from "zod";
 import type { McpAppEndpoint, McpAppEndpoints } from "../appEndpoints";
 import { appEndpointSchemas } from "./appEndpointSchemas";
+import type { Confirmations } from "./confirmations";
 import { makeUserId, type UserId } from "./ids";
 import {
   approveAuthorization,
@@ -26,6 +27,11 @@ export type CreateAppRouterOptions = {
   getUserId: (req: ExpressRequest) => Promise<string> | string;
 };
 
+type ConfirmationAppActions = Pick<
+  Confirmations,
+  "getPendingAction" | "approvePendingAction" | "denyPendingAction"
+>;
+
 type EndpointBody<E extends McpAppEndpoint> = z.output<
   (typeof appEndpointSchemas)[E]
 >;
@@ -39,6 +45,7 @@ type EndpointHandlers = {
 
 export function createAppRouter(
   runtime: McpRuntimeBase,
+  confirmations: ConfirmationAppActions,
   { getUserId }: CreateAppRouterOptions,
 ): Router {
   const router = express.Router();
@@ -54,6 +61,7 @@ export function createAppRouter(
       approveAuthorization(runtime, userId, {
         params: parseAuthorizeParams(body.query),
         scopes: body.scopes,
+        requireConfirmation: body.requireConfirmation,
       }),
     "authorize/deny": (_userId, body) =>
       denyAuthorization(runtime, {
@@ -69,6 +77,12 @@ export function createAppRouter(
       await revokeConnection(runtime, userId, body);
       return {};
     },
+    "actions/get": (userId, body) =>
+      confirmations.getPendingAction(userId, body.actionId),
+    "actions/approve": (userId, body) =>
+      confirmations.approvePendingAction(userId, body.actionId),
+    "actions/deny": (userId, body) =>
+      confirmations.denyPendingAction(userId, body.actionId),
   };
 
   for (const endpoint of Object.keys(handlers) as McpAppEndpoint[]) {

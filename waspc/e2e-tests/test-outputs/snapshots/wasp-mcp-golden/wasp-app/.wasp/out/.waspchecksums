@@ -11,14 +11,14 @@
             "file",
             "Dockerfile"
         ],
-        "ab640835c704543f252ab785c3e973983fada59502007a70ac9a82b9cd8b434f"
+        "b2e91ddddeea102f85caf3128b1f2dea12f51df8d328ce5754a8297243c805b0"
     ],
     [
         [
             "file",
             "db/schema.prisma"
         ],
-        "606506380d2d0263103bb5c9b7f53a05f5d08782ef5f209a8056a134aa02d467"
+        "10115e98f52cc8dc7dce371eddd17b3421fa07fac326eef8293696d6e56bb945"
     ],
     [
         [
@@ -39,7 +39,7 @@
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "8910f547b864a37b522e283607b117d8c793ee80133d6a34fa0236d5ebff8891"
+        "375a1403f510d6dc15251a263e08e7d207d408482a8038eaa16664140dc1c1b8"
     ],
     [
         [
@@ -67,7 +67,7 @@
             "file",
             "libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
         ],
-        "6783302605b108e887fa5e3640cbd7d3b1f6ae36d57ddd244ab2f2495a6aac4b"
+        "32026381065eb52b1876f26c1cccae643fb2823983d605468114f9c3808a7bf6"
     ],
     [
         [
@@ -284,7 +284,7 @@
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "b6a61a4de6fd89d99041c1b7824346bab22ee8ee83f721b22ff9bd794e665d2f"
+        "2b4c26b654723b6ae9a2c9096cfc55bb09e61336a49e3cd1aa4b2c414b701a17"
     ],
     [
         [
@@ -347,7 +347,7 @@
             "file",
             "sdk/wasp/client/router/index.ts"
         ],
-        "af90c1ab192737c45ead5351ba12e08b26b4c64a2404b8a9f557e9356e847a6a"
+        "e83ebe23e1516c947e945e47286759b1100ebbf92c868897157cf46b981f0eff"
     ],
     [
         [
@@ -375,7 +375,7 @@
             "file",
             "sdk/wasp/client/vite/virtual-files/routes.tsx"
         ],
-        "06666e82108de33b04e2d28b78865d62a6f9cc5776a3fc4ca83fbb6c03c751ee"
+        "3ba9c6e4a5a89545efbb624d39d7b458a4e9fea55d85206cbf84b477d93ee20e"
     ],
     [
         [
@@ -564,7 +564,7 @@
             "file",
             "sdk/wasp/server/mcp/index.ts"
         ],
-        "75b361611cc041d82a9e8d819a1b2ac1de2ffe551276bbb97c1ce887edb1165f"
+        "e90d0a495c53602719515ac884638c3781a00be764ea821edfb53a255ce5a25c"
     ],
     [
         [
@@ -711,7 +711,7 @@
             "file",
             "server/package.json"
         ],
-        "e8688c814f4497e20e921020f16c82e54555c0ce088b7ae79cb5c6f17d166819"
+        "99958369fc3cf40dbb1af21709e0e48a4ca08ddb4f108a22089e35202aafeab3"
     ],
     [
         [
@@ -795,7 +795,7 @@
             "file",
             "server/src/mcp/index.ts"
         ],
-        "9ff998e4bf60be7675227e6fc9644844384828dcb2c1c7b8c3bf0be48ba3dc5c"
+        "6fb271d8d44afa22356af0a8af13b0cc87be21dec3f1f35aeee56d83ca51f5c9"
     ],
     [
         [
@@ -809,7 +809,7 @@
             "file",
             "server/src/mcp/store.ts"
         ],
-        "c39e2d6f6959ffaeecaecba4c26c14a283ac0247fbc8545b0bdd1114dea5b5a8"
+        "e9529f4d56f552a34d9a077baed4d0d0737d3e4a8ec00eff423cf8937099f063"
     ],
     [
         [

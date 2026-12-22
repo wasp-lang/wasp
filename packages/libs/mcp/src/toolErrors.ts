@@ -11,5 +11,6 @@ export type ToolErrorCode =
   | "not_found"
   | "conflict"
   | "rate_limited"
+  | "unknown_outcome"
   | "internal"
   | "error";

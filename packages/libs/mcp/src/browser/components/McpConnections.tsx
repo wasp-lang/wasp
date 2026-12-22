@@ -4,7 +4,12 @@ import type { ScopeOption } from "../../scopes";
 import type { McpHooks } from "../hooks";
 import styles from "../McpComponents.module.css";
 import type { CreateMcpComponentsOptions } from "./index";
-import { ScopeChecklist, Shell, type McpCustomizationOptions } from "./shared";
+import {
+  ConfirmationToggle,
+  ScopeChecklist,
+  Shell,
+  type McpCustomizationOptions,
+} from "./shared";
 
 export function createMcpConnections(
   useMcpConnections: McpHooks["useMcpConnections"],
@@ -18,6 +23,7 @@ export function createMcpConnections(
       busyClientIds,
       changeError,
       updateScopes,
+      updateRequireConfirmation,
       revoke,
     } = useMcpConnections();
 
@@ -55,9 +61,16 @@ export function createMcpConnections(
                       key={connection.clientId}
                       connection={connection}
                       scopes={scopes}
+                      hasDestructiveTools={options.hasDestructiveTools}
                       isBusy={busyClientIds.has(connection.clientId)}
                       onUpdateScopes={(nextScopes) =>
                         updateScopes(connection.clientId, nextScopes)
+                      }
+                      onUpdateRequireConfirmation={(requireConfirmation) =>
+                        updateRequireConfirmation(
+                          connection.clientId,
+                          requireConfirmation,
+                        )
                       }
                       onRevoke={() => revoke(connection.clientId)}
                     />
@@ -75,14 +88,18 @@ export function createMcpConnections(
 function ConnectionItem({
   connection,
   scopes,
+  hasDestructiveTools,
   isBusy,
   onUpdateScopes,
+  onUpdateRequireConfirmation,
   onRevoke,
 }: {
   connection: ConnectionSummary;
   scopes: ScopeOption[];
+  hasDestructiveTools: boolean;
   isBusy: boolean;
   onUpdateScopes: (nextScopes: string[]) => void;
+  onUpdateRequireConfirmation: (requireConfirmation: boolean) => void;
   onRevoke: () => void;
 }) {
   const availableScopes = scopes.filter((option) =>
@@ -109,6 +126,13 @@ function ConnectionItem({
             onChange={onUpdateScopes}
             disabled={isBusy}
             legend={`What ${connection.clientName} can do`}
+          />
+        )}
+        {hasDestructiveTools && (
+          <ConfirmationToggle
+            checked={connection.requireConfirmation}
+            onChange={onUpdateRequireConfirmation}
+            disabled={isBusy}
           />
         )}
       </div>

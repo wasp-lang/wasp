@@ -6,6 +6,7 @@ import type {
 } from "express";
 import { toNodeHandler } from "srvx/node";
 import { createAuthInfo, getPrincipalFromBearerToken } from "./authenticate";
+import { createOptionalRateLimiter, type RateLimiter } from "./rateLimit";
 import type { McpRuntimeBase } from "./runtime";
 import type { McpFetchHandler } from "./server";
 
@@ -15,6 +16,8 @@ export function registerMcpRoute(
   mcpEndpoint: McpFetchHandler,
   mcpCors: RequestHandler,
 ): void {
+  const requestLimiter = createOptionalRateLimiter(runtime.rateLimit);
+
   router.all(runtime.urls.mcpPath, mcpCors, (req, res, next) => {
     if (req.method === "OPTIONS") {
       res.status(204).end();
@@ -31,13 +34,14 @@ export function registerMcpRoute(
         );
       return;
     }
-    handleMcpPost(runtime, mcpEndpoint, req, res).catch(next);
+    handleMcpPost(runtime, mcpEndpoint, requestLimiter, req, res).catch(next);
   });
 }
 
 async function handleMcpPost(
   runtime: McpRuntimeBase,
   mcpEndpoint: McpFetchHandler,
+  requestLimiter: RateLimiter | null,
   req: ExpressRequest,
   res: ExpressResponse,
 ): Promise<void> {
@@ -55,6 +59,23 @@ async function handleMcpPost(
         ),
       );
     return;
+  }
+
+  if (requestLimiter) {
+    const rateLimitResult = await requestLimiter.consume(
+      principal.connectionId,
+    );
+    if (rateLimitResult.status === "limited") {
+      res
+        .status(429)
+        .set("Retry-After", String(rateLimitResult.retryAfterSeconds))
+        .json(
+          createJsonRpcErrorBody(
+            `Too many requests. Wait ${rateLimitResult.retryAfterSeconds} seconds before trying again.`,
+          ),
+        );
+      return;
+    }
   }
 
   const nodeHandler = toNodeHandler((request) =>

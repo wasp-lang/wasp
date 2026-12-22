@@ -1,14 +1,15 @@
 /**
- * Experimental. The pages your users see when they connect an agent to their
- * account through your app's [MCP server](https://wasp.sh/docs/advanced/mcp).
+ * Experimental. Client components and hooks for your app's
+ * [MCP server](https://wasp.sh/docs/advanced/mcp).
  *
- * Only available if your app sets `app.mcp`. Each page comes as a ready-made
- * component and as the hook it's built on, for building your own UI.
+ * Only available if your app enables `app.mcp`. Each UI comes as a ready-made
+ * component and an underlying hook for building a custom UI.
  *
  * @module
  */
 
 import type {
+  McpConfirmActionState,
   McpConnectionsData,
   McpConnectionsState,
   McpConsentState,
@@ -17,14 +18,17 @@ import type {
 import type { JSX } from "react";
 
 /**
- * The consent screen agents send users to. Render it on the page that
- * `app.mcp.consentRoute` points to. It shows which agent is asking (and its
- * verified domain), what it may do, and lets the user allow or deny it.
+ * The consent form that agents redirect users to when connecting. Render it on
+ * the page configured in `app.mcp.consentRoute`. It shows which agent is
+ * requesting access, its domain, and any requested scopes, and lets the user
+ * allow or deny the connection.
  *
- * It refuses to work inside a frame, where another site could trick the user
- * into clicking.
+ * @component
  *
- * `appName` names your app in the screen's text. It defaults to your app's `title`.
+ * @param props Options to customize the form's text and appearance:
+ * - `appName`: Overrides your app's `title` in the form text.
+ * - `logo`: URL of your app's logo, shown at the top of the form.
+ * - `appearance`: Color and font-size overrides matching the Auth UI.
  *
  * @example
  * ```tsx
@@ -35,25 +39,32 @@ import type { JSX } from "react";
  * }
  * ```
  *
- * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
+ * @experimental
+ * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#3-add-the-consent-page)
  */
 export declare function McpConsentForm(
   props: { appName?: string } & McpCustomizationOptions,
 ): JSX.Element;
 
 /**
- * The logic of {@link McpConsentForm}, to build your own consent page. It reads
- * the authorization request from the page's query string, so call it on the
- * page that `app.mcp.consentRoute` points to.
+ * Hook backing {@link McpConsentForm} for building a custom consent page.
+ * Call it on the page configured in `app.mcp.consentRoute`, as it reads the
+ * authorization request from the URL query string.
  *
- * @see [Add the consent page](https://wasp.sh/docs/advanced/mcp#2-add-the-consent-page)
+ * @experimental
+ * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
  */
 export declare function useMcpConsent(): McpConsentState;
 
 /**
- * The user's connected agents, each with a Disconnect button and, if the app
- * declares scopes, what it's allowed. It also shows {@link mcpServerUrl}, to
- * connect a new one. Render it on a page with `authRequired: true`.
+ * Lists the user's connected agents with controls to disconnect them or adjust
+ * their scopes, and displays {@link mcpServerUrl} so users can connect new
+ * agents. Render it on a page with `authRequired: true`.
+ *
+ * @component
+ *
+ * @param props Options to customize the component's appearance:
+ * - `appearance`: Color and font-size overrides matching the Auth UI.
  *
  * @example
  * ```tsx
@@ -64,6 +75,7 @@ export declare function useMcpConsent(): McpConsentState;
  * }
  * ```
  *
+ * @experimental
  * @see [Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
  */
 export declare function McpConnections(
@@ -71,20 +83,94 @@ export declare function McpConnections(
 ): JSX.Element;
 
 /**
- * The logic of {@link McpConnections}, to build your own connections page:
- * the user's connections, and ways to change what each agent may do or
- * disconnect it.
+ * Hook backing {@link McpConnections} for building a custom connections
+ * management page. Returns the user's connected agents along with helpers to
+ * update their scopes or disconnect them.
  *
- * @see [Letting users manage connections](https://wasp.sh/docs/advanced/mcp#letting-users-manage-connections)
+ * @experimental
+ * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
  */
 export declare function useMcpConnections(): McpConnectionsState;
 
-/** The URL users add to their agent to connect it to your app. */
+/**
+ * The URL users add to their agent to connect it to your app.
+ *
+ * @experimental
+ */
 export declare const mcpServerUrl: string;
 
+/**
+ * Confirmation UI for approving or denying a destructive tool call. Render it
+ * on the page configured in `app.mcp.confirmRoute`. Approving runs the tool
+ * immediately.
+ *
+ * @component
+ *
+ * @param props Options to customize the component's appearance:
+ * - `logo`: URL of your app's logo, shown at the top of the screen.
+ * - `appearance`: Color and font-size overrides matching the Auth UI.
+ *
+ * @example
+ * ```tsx
+ * import { McpConfirmAction } from "wasp/client/mcp";
+ *
+ * export function ConfirmPage() {
+ *   return <McpConfirmAction />;
+ * }
+ * ```
+ *
+ * @experimental
+ * @see [Confirming destructive actions](https://wasp.sh/docs/advanced/mcp#confirming-destructive-actions)
+ */
+export declare function McpConfirmAction(
+  props: McpCustomizationOptions,
+): JSX.Element;
+
+/**
+ * Hook backing {@link McpConfirmAction} for building a custom confirmation
+ * page. Call it on the page configured in `app.mcp.confirmRoute`, as it reads
+ * the pending action from the URL.
+ *
+ * @experimental
+ * @see [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
+ */
+export declare function useMcpConfirmAction(): McpConfirmActionState;
+
+/**
+ * Styling options accepted by the MCP UI components ({@link McpConsentForm},
+ * {@link McpConnections}, and {@link McpConfirmAction}), matching the
+ * [Auth UI customization options](https://wasp.sh/docs/features/auth/ui):
+ *
+ * - `logo`: URL of your app's logo, displayed above the form.
+ * - `appearance`: Color and font-size design token overrides (see {@link "client/auth"!CustomizationOptions | CustomizationOptions}).
+ *
+ * @example
+ * ```tsx
+ * import { McpConsentForm } from "wasp/client/mcp";
+ *
+ * export function ConsentPage() {
+ *   return (
+ *     <McpConsentForm
+ *       appearance={{
+ *         colors: {
+ *           brand: "#ffbf00",
+ *           brandAccent: "#e5ac00",
+ *           submitButtonText: "white",
+ *         },
+ *       }}
+ *     />
+ *   );
+ * }
+ * ```
+ *
+ * @experimental
+ * @see [Auth UI customization](https://wasp.sh/docs/features/auth/ui)
+ */
+export type { McpCustomizationOptions };
+
 export type {
+  McpConfirmActionState,
   McpConnectionsData,
   McpConnectionsState,
   McpConsentState,
-  McpCustomizationOptions,
 };

@@ -13,6 +13,7 @@ export type AuthorizeRequest = {
   requestedScopes: string[];
   existingConnection: {
     scopes: string[];
+    requireConfirmation: boolean;
   } | null;
 };
 

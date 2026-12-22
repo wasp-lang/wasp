@@ -7,10 +7,12 @@ import type {
   McpServerConfig,
   McpServerTestHooks,
 } from "./config";
+import { deriveRequestStateKey } from "./crypto";
 import type { ClientMetadata } from "./oauth/cimd";
 import { OAUTH_PATHS } from "./oauth/routes";
 import { createTokenCipher, type TokenCipher } from "./oauth/tokenCipher";
-import type { ConnectionStore } from "./store";
+import type { McpRateLimit } from "./rateLimit";
+import type { ConnectionStore, PendingActionStore } from "./store";
 import { DAY_MS } from "./time";
 import { createTtlCache, type TtlCache } from "./ttlCache";
 
@@ -20,11 +22,15 @@ export type McpRuntimeBase = {
   scopes: ScopeDefinitions;
   initialScopes: string[];
   insufficientScope: InsufficientScopeBehavior;
+  rateLimit: McpRateLimit | null;
   connections: ConnectionStore;
+  pendingActions: PendingActionStore;
   cipher: TokenCipher;
+  requestStateKey: string;
   clientMetadataCache: TtlCache<string, ClientMetadata>;
   now: () => Date;
   fetchClientMetadata?: McpServerTestHooks["fetchClientMetadata"];
+  confirmationPolling?: McpServerTestHooks["confirmation"];
   urls: {
     issuer: URL;
     issuerUrl: string;
@@ -37,6 +43,7 @@ export type McpRuntimeBase = {
     authorizationEndpoint: string;
     tokenEndpoint: string;
     revocationEndpoint: string;
+    confirmUrl: (actionId: string) => string;
   };
 };
 
@@ -55,10 +62,20 @@ export function createMcpRuntime<User>(
     tools.set(tool.name, tool);
   }
 
+  const hasDestructiveTools = config.tools.some((tool) =>
+    Boolean(tool.destructive),
+  );
+  if (hasDestructiveTools && !config.urls.confirmPath) {
+    throw new Error(
+      "MCP urls.confirmPath is required when any tool is destructive.",
+    );
+  }
+
   const serverUrl = stripTrailingSlash(config.urls.serverUrl);
   const issuer = new URL(serverUrl);
   const frontendUrl = stripTrailingSlash(config.urls.frontendUrl);
   const mcpPath = config.urls.mcpPath ?? "/mcp";
+  const confirmPath = config.urls.confirmPath;
   const tokenPath = `${mcpPath}/oauth/token`;
   const revokePath = `${mcpPath}/oauth/revoke`;
   const now = testHooks.now ?? (() => new Date());
@@ -72,9 +89,12 @@ export function createMcpRuntime<User>(
       config.initialScopes ?? Object.keys(config.scopes),
     ),
     insufficientScope: config.insufficientScope ?? "stepUp",
+    rateLimit: normalizeRateLimit(config.rateLimit),
     config,
     connections: config.store.connections,
+    pendingActions: config.store.pendingActions,
     cipher: createTokenCipher(config.secret),
+    requestStateKey: deriveRequestStateKey(config.secret),
     clientMetadataCache: createTtlCache({
       ttlMs: DAY_MS,
       maxEntries: 1000,
@@ -83,6 +103,7 @@ export function createMcpRuntime<User>(
     tools,
     now,
     fetchClientMetadata: testHooks.fetchClientMetadata,
+    confirmationPolling: testHooks.confirmation,
     urls: {
       issuer,
       issuerUrl: serverUrl,
@@ -95,8 +116,20 @@ export function createMcpRuntime<User>(
       authorizationEndpoint: `${frontendUrl}${config.urls.consentPath}`,
       tokenEndpoint: `${serverUrl}${tokenPath}`,
       revocationEndpoint: `${serverUrl}${revokePath}`,
+      confirmUrl: (actionId: string) => {
+        if (!confirmPath) {
+          throw new Error("MCP urls.confirmPath is not configured.");
+        }
+        return `${frontendUrl}${confirmPath(actionId)}`;
+      },
     },
   };
+}
+
+function normalizeRateLimit(
+  rateLimit: McpRateLimit | false | undefined,
+): McpRateLimit | null {
+  return rateLimit === false ? null : (rateLimit ?? {});
 }
 
 function assertJsonSchemas<User>(tool: AnyMcpTool<User>): void {

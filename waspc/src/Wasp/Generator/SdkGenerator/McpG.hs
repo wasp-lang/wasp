@@ -6,7 +6,9 @@ where
 import Data.Aeson (object, (.=))
 import StrongPath (relfile)
 import Wasp.AppSpec (AppSpec)
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.Expose.McpTool qualified as AS.McpTool
 import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
@@ -25,7 +27,8 @@ genMcp spec
               [relfile|client/mcp/index.ts|]
               ( object
                   [ "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter,
-                    "appTitle" .= makeJsStringLiteral (AS.App.title app)
+                    "appTitle" .= makeJsStringLiteral (AS.App.title app),
+                    "hasDestructiveTools" .= any (AS.McpTool.isDestructive . snd) (AS.getMcpTools spec)
                   ]
               )
         ]

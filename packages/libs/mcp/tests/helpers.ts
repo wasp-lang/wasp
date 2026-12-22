@@ -1,6 +1,9 @@
 import {
   Client,
   StreamableHTTPClientTransport,
+  type ClientCapabilities,
+  type ElicitRequest,
+  type ElicitResult,
 } from "@modelcontextprotocol/client";
 import { HttpError } from "@wasp/lib-sdk-core";
 import express, {
@@ -34,8 +37,15 @@ type TestNote = { id: string; userId: string; text: string };
 type AuthorizeOptions = {
   scopes?: string[];
   requested?: string[];
+  requireConfirmation?: boolean;
 };
-type ConnectOptions = { era?: "modern" | "legacy" };
+type ConnectOptions = {
+  capabilities?: ClientCapabilities;
+  onElicit?: (
+    params: ElicitRequest["params"],
+  ) => ElicitResult | Promise<ElicitResult>;
+  era?: "modern" | "legacy";
+};
 
 async function createTestApp(
   overrides: Partial<McpServerConfig<TestUser>> = {},
@@ -78,6 +88,7 @@ async function createTestApp(
       client_name: "Test Client",
       redirect_uris: [REDIRECT_URI],
     }),
+    confirmation: { waitMs: 300, pollMs: 10, maxWaits: 3 },
     ...testHooks,
   };
 
@@ -130,6 +141,7 @@ async function createTestApp(
     const { redirectTo } = await callAs(userId)("authorize/approve", {
       query: toQueryString(params),
       scopes: options.scopes ?? ["notes:write"],
+      requireConfirmation: options.requireConfirmation ?? true,
     });
     const code = new URL(redirectTo).searchParams.get("code")!;
     return { code, verifier, redirectTo };
@@ -167,12 +179,17 @@ async function createTestApp(
     const client = new Client(
       { name: "test", version: "1.0.0" },
       {
-        capabilities: {},
+        capabilities: options.capabilities ?? {},
         versionNegotiation: {
           mode: options.era === "legacy" ? "legacy" : "auto",
         },
       },
     );
+    if (options.onElicit && options.capabilities?.elicitation) {
+      client.setRequestHandler("elicitation/create", (request) =>
+        options.onElicit!(request.params),
+      );
+    }
     await client.connect(transport);
     const handle = {
       client,
@@ -261,6 +278,7 @@ export function createTestUrls(serverUrl: string) {
     serverUrl,
     frontendUrl: FRONTEND_URL,
     consentPath: "/mcp/connect",
+    confirmPath: (actionId: string) => `/mcp/confirm?action=${actionId}`,
   };
 }
 
@@ -351,6 +369,12 @@ function createDefaultTools(notes: TestNote[]) {
       input: z.object({ id: z.string() }),
       output: z.object({ id: z.string() }),
       scope: "notes:write",
+      destructive: {
+        describe: ({ id }) => ({
+          title: `Delete note ${id}`,
+          details: notes.find((note) => note.id === id)?.text,
+        }),
+      },
       operation: async (
         { id }: { id: string },
         context: { user: TestUser },

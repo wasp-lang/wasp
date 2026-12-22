@@ -1,5 +1,7 @@
 import type { z } from "zod";
+import type { ActionDescription } from "../pendingActions";
 import type { ScopeDefinitions } from "../scopes";
+import type { McpRateLimit } from "./rateLimit";
 import type { McpStore } from "./store";
 
 export type McpServerConfig<User = unknown> = {
@@ -16,12 +18,15 @@ export type McpServerConfig<User = unknown> = {
     serverUrl: string;
     frontendUrl: string;
     consentPath: string;
+    confirmPath?: (actionId: string) => string;
     mcpPath?: string;
   };
   store: McpStore;
   getUser: (userId: string) => Promise<User | null>;
   describeUser?: (user: User) => Record<string, unknown>;
   secret: string;
+  rateLimit?: McpRateLimit | false;
+  enableElicitation?: boolean;
   allowLoopbackClients?: boolean;
   log?: (entry: McpLogEntry) => void;
 };
@@ -31,7 +36,7 @@ export function defineMcpTool<
   Output extends z.ZodType | undefined = undefined,
   User = unknown,
 >(tool: McpToolDefinition<Input, Output, User>): AnyMcpTool<User> {
-  return tool;
+  return tool as AnyMcpTool<User>;
 }
 
 export function defineMcpToolFor<User>() {
@@ -58,6 +63,15 @@ export type McpToolDefinition<
   readOnly?: boolean;
   idempotent?: boolean;
   openWorld?: boolean;
+  destructiveHint?: boolean;
+  destructive?:
+    | boolean
+    | {
+        describe?: (
+          args: z.infer<Input>,
+          context: McpOperationContext<User>,
+        ) => Promise<McpDescribeResult> | McpDescribeResult;
+      };
   operation: McpOperation<never, unknown, User>;
 };
 
@@ -68,6 +82,8 @@ export type AnyMcpTool<User = unknown> = McpToolDefinition<
 >;
 
 export type AnyZodObject = z.ZodObject<z.ZodRawShape>;
+
+export type McpDescribeResult = ActionDescription;
 
 export type InsufficientScopeBehavior = "stepUp" | "hide";
 
@@ -87,6 +103,7 @@ export type McpCallContext = {
     id: string;
     clientId: string;
     clientName: string;
+    requireConfirmation: boolean;
   };
 };
 
@@ -96,6 +113,7 @@ export type McpPrincipal = {
   clientId: string;
   clientName: string;
   scopes: string[];
+  requireConfirmation: boolean;
 };
 
 export type McpLogEntry = {
@@ -103,10 +121,15 @@ export type McpLogEntry = {
   userId: string;
   connectionId: string;
   durationMs: number;
-  outcome: "ok" | "error";
+  outcome: "ok" | "error" | "confirmation_required";
 };
 
 export type McpServerTestHooks = {
   now?: () => Date;
   fetchClientMetadata?: (url: URL) => Promise<unknown>;
+  confirmation?: {
+    waitMs?: number;
+    pollMs?: number;
+    maxWaits?: number;
+  };
 };

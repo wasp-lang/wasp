@@ -105,12 +105,27 @@ interface McpBase {
    */
   consentRoute: string;
   /**
+   * Name of the route where the app renders `<McpConfirmAction />` (from
+   * `wasp/client/mcp`), where users approve or deny a destructive tool call.
+   * Its page must have `authRequired: true`. Required when any tool is
+   * {@link McpTool.destructive}.
+   */
+  confirmRoute?: string;
+  /**
    * Adds the built-in `whoami` tool, which tells agents whose account they are
    * acting for.
    *
    * @default true
    */
   whoamiTool?: boolean;
+  /**
+   * Limits each connection's requests so one runaway agent can't overload the
+   * app. Each server instance counts in its own memory. Set to `false` to turn
+   * it off.
+   *
+   * @default { maxRequests: 120, windowSeconds: 60 }
+   */
+  rateLimit?: { maxRequests?: number; windowSeconds?: number } | false;
 }
 
 /**
@@ -221,7 +236,7 @@ export interface McpScope {
 /**
  * Where an operation is available, keyed by surface.
  */
-export interface Expose {
+export interface Expose<McpToolConfig = McpTool> {
   /**
    * Whether the operation gets an HTTP route and a `wasp/client/operations`
    * export. Set it to `false` for operations only MCP or server code calls.
@@ -234,17 +249,16 @@ export interface Expose {
    *
    * @experimental
    */
-  mcp?: McpTool;
+  mcp?: McpToolConfig;
 }
 
 /**
- * How an operation appears as an MCP tool. The tool runs the operation's
- * handler as the connected user, with `context.mcp` set. Query tools are marked
- * read-only, while action tools are not.
+ * How a query appears as an MCP tool. Query tools are marked read-only and
+ * cannot set `destructive`.
  *
  * @experimental
  */
-export interface McpTool {
+export interface QueryMcpTool {
   /**
    * The tool's name, unique across the app.
    *
@@ -290,6 +304,36 @@ export interface McpTool {
    */
   openWorld?: boolean;
 }
+
+/**
+ * How an action appears as an MCP tool. Supports `destructive` for operations
+ * that require user confirmation before running.
+ *
+ * @experimental
+ */
+export interface ActionMcpTool extends QueryMcpTool {
+  /**
+   * Marks the tool as irreversible, so calls wait for the user to approve them
+   * in your app (on {@link Mcp.confirmRoute}) unless confirmations are disabled
+   * for that connection. Agents that support URL-mode elicitation open the
+   * approval page themselves, others get a link to share. Web app calls to the
+   * operation never wait.
+   *
+   * `{ describe }` writes what the approval page shows: a function
+   * `(args, context) => ({ title, details? })` (`McpDescribeFn` from
+   * `wasp/server/mcp`). Without it, the page shows the tool and its arguments.
+   *
+   * @default false
+   */
+  destructive?: boolean | { describe: Reference<AnyFunction> };
+}
+
+/**
+ * How an operation appears as an MCP tool.
+ *
+ * @experimental
+ */
+export type McpTool = ActionMcpTool;
 
 /**
  * Deployment configuration for the app.
@@ -1275,7 +1319,7 @@ export interface Query extends BaseSpecElement<"query"> {
    * Where the Query is available: the client (default) and, with
    * {@link Expose.mcp}, MCP agents.
    */
-  expose?: Expose;
+  expose?: Expose<QueryMcpTool>;
 }
 
 /**
@@ -1313,7 +1357,7 @@ export interface Action extends BaseSpecElement<"action"> {
    * Where the Action is available: the client (default) and, with
    * {@link Expose.mcp}, MCP agents.
    */
-  expose?: Expose;
+  expose?: Expose<ActionMcpTool>;
 }
 
 /**

@@ -7,6 +7,7 @@ import {
 import * as React from "react";
 import type { McpAppCall, McpAppEndpoints } from "../appEndpoints";
 import type { AuthorizeRequest } from "../authorize";
+import type { PendingActionSummary } from "../pendingActions";
 
 export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
   const guardedCallEndpoint: McpAppCall = async (endpoint, body) => {
@@ -22,6 +23,8 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
     const [editedScopes, setEditedScopes] = React.useState<string[] | null>(
       null,
     );
+    const [editedRequireConfirmation, setEditedRequireConfirmation] =
+      React.useState<boolean | null>(null);
 
     const request = useQuery<AuthorizeRequest, Error>({
       ...MCP_QUERY_OPTIONS,
@@ -44,19 +47,19 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
         (request.data ? getInitialSelectedScopes(request.data) : []),
       [editedScopes, request.data],
     );
+    const requireConfirmation =
+      editedRequireConfirmation ??
+      request.data?.existingConnection?.requireConfirmation ??
+      true;
 
-    const isApproveReady = useShownLongEnough(request.isSuccess);
-
-    const decisionMutation = useMutation<
-      McpAppEndpoints["authorize/approve"]["result"],
-      Error,
-      Decision
-    >({
-      mutationFn: (decision) =>
-        decision === "approve"
+    const decision = useDecision({
+      isShown: request.isSuccess,
+      onDecide: (choice) =>
+        choice === "approve"
           ? guardedCallEndpoint("authorize/approve", {
               query: authorizeQueryString,
               scopes: selectedScopes,
+              requireConfirmation,
             })
           : guardedCallEndpoint("authorize/deny", {
               query: authorizeQueryString,
@@ -66,24 +69,13 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
       },
     });
 
-    const submission: SubmissionState = decisionMutation.isLoading
-      ? { status: "submitting" }
-      : decisionMutation.error
-        ? { status: "error", error: decisionMutation.error }
-        : { status: "idle" };
-
     return {
       request,
       selectedScopes,
       setSelectedScopes: setEditedScopes,
-      isApproveReady,
-      submission,
-      approve: () => {
-        if (isApproveReady) {
-          decisionMutation.mutate("approve");
-        }
-      },
-      deny: () => decisionMutation.mutate("deny"),
+      requireConfirmation,
+      setRequireConfirmation: setEditedRequireConfirmation,
+      ...decision,
     };
   }
 
@@ -145,12 +137,51 @@ export function createMcpHooks({ callEndpoint }: McpHooksOptions) {
         runClientAction(clientId, () =>
           updateMutation.mutateAsync({ clientId, scopes }),
         ),
+      updateRequireConfirmation: (clientId, requireConfirmation) =>
+        runClientAction(clientId, () =>
+          updateMutation.mutateAsync({ clientId, requireConfirmation }),
+        ),
       revoke: (clientId) =>
         runClientAction(clientId, () => revokeMutation.mutateAsync(clientId)),
     };
   }
 
-  return { useMcpConsent, useMcpConnections };
+  function useMcpConfirmAction(): McpConfirmActionState {
+    const queryClient = useQueryClient();
+    const actionId = React.useMemo(
+      () => new URLSearchParams(window.location.search).get("action"),
+      [],
+    );
+    const queryKey = ["wasp-mcp", "actions", "get", actionId] as const;
+
+    const action = useQuery<PendingActionSummary, Error>({
+      ...MCP_QUERY_OPTIONS,
+      queryKey,
+      queryFn: () =>
+        guardedCallEndpoint("actions/get", {
+          actionId: requireActionId(actionId),
+        }),
+    });
+
+    const decision = useDecision({
+      isShown: action.isSuccess,
+      onDecide: (choice) =>
+        guardedCallEndpoint(
+          choice === "approve" ? "actions/approve" : "actions/deny",
+          { actionId: requireActionId(actionId) },
+        ),
+      onSuccess: (decided) => {
+        queryClient.setQueryData<PendingActionSummary>(queryKey, decided);
+      },
+    });
+
+    return {
+      action,
+      ...decision,
+    };
+  }
+
+  return { useMcpConsent, useMcpConnections, useMcpConfirmAction };
 }
 
 export type McpHooks = ReturnType<typeof createMcpHooks>;
@@ -163,6 +194,8 @@ export type McpConsentState = {
   request: UseQueryResult<AuthorizeRequest, Error>;
   selectedScopes: string[];
   setSelectedScopes: (scopes: string[]) => void;
+  requireConfirmation: boolean;
+  setRequireConfirmation: (requireConfirmation: boolean) => void;
   isApproveReady: boolean;
   submission: SubmissionState;
   approve: () => void;
@@ -174,7 +207,19 @@ export type McpConnectionsState = {
   busyClientIds: ReadonlySet<string>;
   changeError: Error | null;
   updateScopes: (clientId: string, scopes: string[]) => Promise<void>;
+  updateRequireConfirmation: (
+    clientId: string,
+    requireConfirmation: boolean,
+  ) => Promise<void>;
   revoke: (clientId: string) => Promise<void>;
+};
+
+export type McpConfirmActionState = {
+  action: UseQueryResult<PendingActionSummary, Error>;
+  isApproveReady: boolean;
+  submission: SubmissionState;
+  approve: () => void;
+  deny: () => void;
 };
 
 export type McpConnectionsData = McpAppEndpoints["connections/list"]["result"];
@@ -193,6 +238,46 @@ const MCP_QUERY_OPTIONS = {
 
 const IFRAME_ERROR_MESSAGE =
   "This page can't be opened inside another site. Open it in its own tab.";
+
+function useDecision<TResult>({
+  isShown,
+  onDecide,
+  onSuccess,
+}: {
+  isShown: boolean;
+  onDecide: (decision: Decision) => Promise<TResult>;
+  onSuccess: (result: TResult) => void;
+}) {
+  const isApproveReady = useShownLongEnough(isShown);
+  const mutation = useMutation<TResult, Error, Decision>({
+    mutationFn: onDecide,
+    onSuccess,
+  });
+
+  const submission: SubmissionState = mutation.isLoading
+    ? { status: "submitting" }
+    : mutation.error
+      ? { status: "error", error: mutation.error }
+      : { status: "idle" };
+
+  return {
+    isApproveReady,
+    submission,
+    approve: () => {
+      if (isApproveReady) {
+        mutation.mutate("approve");
+      }
+    },
+    deny: () => mutation.mutate("deny"),
+  };
+}
+
+function requireActionId(actionId: string | null): string {
+  if (!actionId) {
+    throw new Error("This approval link is missing an action ID.");
+  }
+  return actionId;
+}
 
 function getInitialSelectedScopes(described: AuthorizeRequest): string[] {
   const existingScopes = described.existingConnection?.scopes ?? [];

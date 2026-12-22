@@ -5,19 +5,22 @@
 module Wasp.AppSpec.App.Mcp
   ( Mcp (..),
     McpScope (..),
+    McpRateLimit (..),
     McpInsufficientScope (..),
     isWhoamiToolEnabled,
     getScopes,
     connectionEntityName,
+    pendingActionEntityName,
     mcpEntityNames,
     mcpConnectionsFieldOnAuthEntityName,
   )
 where
 
-import Data.Aeson (FromJSON (..), ToJSON (..), withText)
+import Data.Aeson (FromJSON (..), ToJSON (..), object, withObject, withText, (.:), (.:?), (.=))
 import Data.Aeson qualified as Aeson
 import Data.Data (Data)
 import Data.Maybe (fromMaybe)
+import Data.Text qualified as T
 import GHC.Generics (Generic)
 import Wasp.AppSpec.Core.Ref (Ref)
 import Wasp.AppSpec.Route (Route)
@@ -25,12 +28,39 @@ import Wasp.AppSpec.Route (Route)
 data Mcp = Mcp
   { instructions :: String,
     consentRoute :: Ref Route,
+    confirmRoute :: Maybe (Ref Route),
     whoamiTool :: Maybe Bool,
     scopes :: Maybe [McpScope],
     initialScopes :: Maybe [String],
-    insufficientScope :: Maybe McpInsufficientScope
+    insufficientScope :: Maybe McpInsufficientScope,
+    rateLimit :: Maybe McpRateLimit
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
+
+data McpRateLimit
+  = RateLimitDisabled
+  | RateLimitEnabled
+      { maxRequests :: Maybe Integer,
+        windowSeconds :: Maybe Integer
+      }
+  deriving (Show, Eq, Data, Generic)
+
+instance FromJSON McpRateLimit where
+  parseJSON = withObject "McpRateLimit" $ \obj -> do
+    kind <- obj .: "kind"
+    case (kind :: T.Text) of
+      "disabled" -> pure RateLimitDisabled
+      "enabled" -> RateLimitEnabled <$> obj .:? "maxRequests" <*> obj .:? "windowSeconds"
+      other -> fail $ "Unknown McpRateLimit kind: " ++ show other
+
+instance ToJSON McpRateLimit where
+  toJSON RateLimitDisabled = object ["kind" .= ("disabled" :: T.Text)]
+  toJSON (RateLimitEnabled maxRequests windowSeconds) =
+    object
+      [ "kind" .= ("enabled" :: T.Text),
+        "maxRequests" .= maxRequests,
+        "windowSeconds" .= windowSeconds
+      ]
 
 data McpInsufficientScope
   = StepUp
@@ -64,8 +94,11 @@ getScopes mcp = fromMaybe [] mcp.scopes
 connectionEntityName :: String
 connectionEntityName = "McpConnection"
 
+pendingActionEntityName :: String
+pendingActionEntityName = "McpPendingAction"
+
 mcpEntityNames :: [String]
-mcpEntityNames = [connectionEntityName]
+mcpEntityNames = [connectionEntityName, pendingActionEntityName]
 
 mcpConnectionsFieldOnAuthEntityName :: String
 mcpConnectionsFieldOnAuthEntityName = "mcpConnections"

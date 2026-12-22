@@ -3,7 +3,7 @@ import type { ConnectionSummary } from "../../connections";
 import { capScopes, normalizeScopes, type ScopeOption } from "../../scopes";
 import type { ClientId, UserId } from "../ids";
 import type { McpRuntimeBase } from "../runtime";
-import type { ActiveConnectionRecord } from "../store";
+import type { ActiveConnectionRecord, ConnectionPatch } from "../store";
 import { extractClientHost } from "./cimd";
 
 export async function listConnections(
@@ -20,7 +20,11 @@ export async function listConnections(
 export async function updateConnection(
   runtime: McpRuntimeBase,
   userId: UserId,
-  input: { clientId: ClientId; scopes?: string[] },
+  input: {
+    clientId: ClientId;
+    scopes?: string[];
+    requireConfirmation?: boolean;
+  },
 ): Promise<ConnectionSummary> {
   const [firstConnection, ...restConnections] = await findClientConnections(
     runtime,
@@ -30,14 +34,9 @@ export async function updateConnection(
   const applyUpdate = async (
     connection: ActiveConnectionRecord,
   ): Promise<ActiveConnectionRecord> => {
-    const scopes = input.scopes
-      ? capScopes(runtime.scopes, input.scopes, connection.requestedScopes)
-      : connection.scopes;
-    await runtime.connections.updateConnection(connection.id, {
-      scopes,
-      requestedScopes: connection.requestedScopes,
-    });
-    return { ...connection, scopes };
+    const patch = createConnectionPatch(runtime, connection, input);
+    await runtime.connections.updateConnection(connection.id, patch);
+    return { ...connection, ...patch };
   };
   const updatedConnections: NonEmptyArray<ActiveConnectionRecord> = [
     await applyUpdate(firstConnection),
@@ -71,6 +70,26 @@ export function listScopeOptions(runtime: McpRuntimeBase): ScopeOption[] {
     description: definition.description,
     implies: [...(definition.implies ?? [])],
   }));
+}
+
+// Only send fields that changed so concurrent updates to another field aren't overwritten.
+function createConnectionPatch(
+  runtime: McpRuntimeBase,
+  connection: ActiveConnectionRecord,
+  input: { scopes?: string[]; requireConfirmation?: boolean },
+): ConnectionPatch {
+  const patch: ConnectionPatch = {};
+  if (input.scopes) {
+    patch.scopes = capScopes(
+      runtime.scopes,
+      input.scopes,
+      connection.requestedScopes,
+    );
+  }
+  if (input.requireConfirmation !== undefined) {
+    patch.requireConfirmation = input.requireConfirmation;
+  }
+  return patch;
 }
 
 async function findClientConnections(
@@ -121,6 +140,9 @@ function createConnectionSummary(
     requestedScopes: normalizeScopes(
       runtime.scopes,
       connections.flatMap((connection) => connection.requestedScopes),
+    ),
+    requireConfirmation: connections.every(
+      (connection) => connection.requireConfirmation,
     ),
     createdAt: oldest.createdAt.toISOString(),
     lastUsedAt:

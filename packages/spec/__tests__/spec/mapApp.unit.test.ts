@@ -1030,6 +1030,7 @@ describe("mapMcpTool", () => {
       output: undefined,
       idempotent: undefined,
       openWorld: undefined,
+      destructive: undefined,
     } satisfies AppSpec.McpTool);
   });
 
@@ -1047,7 +1048,19 @@ describe("mapMcpTool", () => {
       output: mapRefObjectForMockProjectDir(tool.output),
       idempotent: true,
       openWorld: false,
+      destructive: {
+        describe: mapRefObjectForMockProjectDir(
+          (tool.destructive as { describe: WaspSpec.McpTool["input"] })
+            .describe,
+        ),
+      },
     } satisfies AppSpec.McpTool);
+  });
+
+  test("maps destructive: true without a describe function", () => {
+    const tool = { ...Fixtures.getMcpToolConfig("minimal"), destructive: true };
+    const mapped = SpecElementMapper.mapMcpTool(tool, makeMapperContext());
+    expect(mapped.destructive).toStrictEqual({ describe: undefined });
   });
 });
 
@@ -1091,15 +1104,40 @@ describe("mapMcp", () => {
     ).toThrow();
   });
 
+  test("maps rateLimit: false to a disabled rate limit", () => {
+    const mcp = {
+      ...Fixtures.getMcpConfig("minimal"),
+      rateLimit: false as const,
+    };
+    const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
+    expect(AppSpecMapper.mapMcp(mcp, ctx).rateLimit).toStrictEqual({
+      kind: "disabled",
+    });
+  });
+
   function testMapMcp(mcp: WaspSpec.Mcp): void {
     const ctx = makeMapperContext({ routeNames: [mcp.consentRoute] });
     expect(AppSpecMapper.mapMcp(mcp, ctx)).toStrictEqual({
       instructions: mcp.instructions,
       consentRoute: ctx.resolveRouteRef(mcp.consentRoute),
+      confirmRoute:
+        mcp.confirmRoute === undefined
+          ? undefined
+          : ctx.resolveRouteRef(mcp.confirmRoute),
       whoamiTool: mcp.whoamiTool,
       scopes: mcp.scopes && AppSpecMapper.mapMcpScopes(mcp.scopes),
       initialScopes: mcp.initialScopes,
       insufficientScope: mcp.insufficientScope,
+      rateLimit:
+        mcp.rateLimit === undefined
+          ? undefined
+          : mcp.rateLimit === false
+            ? { kind: "disabled" }
+            : {
+                kind: "enabled",
+                maxRequests: mcp.rateLimit.maxRequests,
+                windowSeconds: mcp.rateLimit.windowSeconds,
+              },
     } satisfies AppSpec.Mcp);
   }
 });

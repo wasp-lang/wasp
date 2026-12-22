@@ -33,6 +33,8 @@ validateMcp spec app = case App.mcp app of
         validateConsentRoute spec mcp,
         validateScopes mcp,
         validateInitialScopes mcp,
+        validateRateLimit mcp,
+        validateConfirmations spec mcp exposedTools,
         validateToolNames mcp exposedTools,
         concatMap (uncurry (validateTool mcp)) exposedTools,
         validateReservedEntityNames spec
@@ -68,6 +70,30 @@ validateConsentRoute spec mcp =
     "it shows the consent form to a logged-in user, and it's the OAuth authorization endpoint"
     "/connect"
     (Mcp.consentRoute mcp)
+
+validateConfirmations :: AppSpec -> Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateConfirmations spec mcp tools =
+  validateConfirmRouteRequired mcp tools
+    ++ validateConfirmRoute spec mcp
+
+validateConfirmRouteRequired :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
+validateConfirmRouteRequired mcp tools =
+  [ GenericValidationError $
+      "The MCP tool '"
+        ++ AS.Operation.getMcpToolName operation tool
+        ++ "' is destructive, so it waits for the user's approval: set app.mcp.confirmRoute (the page with <McpConfirmAction />)."
+  | isNothing (Mcp.confirmRoute mcp),
+    (operation, tool) <- take 1 destructiveTools
+  ]
+  where
+    destructiveTools = filter (McpTool.isDestructive . snd) tools
+
+validateConfirmRoute :: AppSpec -> Mcp -> [ValidationError]
+validateConfirmRoute spec mcp =
+  maybe
+    []
+    (validateLoggedInStaticRoute spec "app.mcp.confirmRoute" "it shows a destructive tool call to the logged-in user who approves it" "/mcp/confirm")
+    (Mcp.confirmRoute mcp)
 
 validateLoggedInStaticRoute :: AppSpec -> String -> String -> String -> Ref Route.Route -> [ValidationError]
 validateLoggedInStaticRoute spec fieldName reason examplePath routeRef =
@@ -181,6 +207,14 @@ validateInitialScopes mcp = case Mcp.initialScopes mcp of
   where
     declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
 
+validateRateLimit :: Mcp -> [ValidationError]
+validateRateLimit mcp =
+  [ GenericValidationError $ "app.mcp.rateLimit." ++ field ++ " must be a positive whole number."
+  | Just (Mcp.RateLimitEnabled maxRequests windowSeconds) <- [Mcp.rateLimit mcp],
+    (field, Just value) <- [("maxRequests", maxRequests), ("windowSeconds", windowSeconds)],
+    value < 1
+  ]
+
 validateToolNames :: Mcp -> [(AS.Operation.Operation, McpTool)] -> [ValidationError]
 validateToolNames mcp tools =
   concat
@@ -234,7 +268,8 @@ validateTool mcp operation tool =
   concat
     [ validateToolAuth operation,
       validateToolDescription operation tool,
-      validateToolScope mcp operation tool
+      validateToolScope mcp operation tool,
+      validateToolDestructive operation tool
     ]
 
 validateToolAuth :: AS.Operation.Operation -> [ValidationError]
@@ -268,6 +303,15 @@ validateToolScope mcp operation tool =
   where
     toolName = AS.Operation.getMcpToolName operation tool
     declaredScopeNames = map Mcp.name (Mcp.getScopes mcp)
+
+validateToolDestructive :: AS.Operation.Operation -> McpTool -> [ValidationError]
+validateToolDestructive operation tool =
+  [ GenericValidationError $
+      describeOperation operation
+        ++ " sets expose.mcp.destructive, but queries are read-only. Make it an action if it changes data."
+  | AS.Operation.isQuery operation,
+    McpTool.isDestructive tool
+  ]
 
 validateReservedEntityNames :: AppSpec -> [ValidationError]
 validateReservedEntityNames spec =

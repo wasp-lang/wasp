@@ -134,14 +134,46 @@ export function ScopeChecklist({
   );
 }
 
+export function ConfirmationToggle({
+  checked,
+  onChange,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={clsx("wasp-mcp-require-confirmation", styles.checkboxOption)}
+    >
+      <input
+        type="checkbox"
+        className={styles.checkbox}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        Ask me before it does anything that can't be undone
+        <span className={styles.hint}>
+          Like deleting something. You approve each one in this app.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function DecisionButtons({
   classPrefix,
+  approveLabel = "Allow",
   disabled,
   isApproveDisabled = false,
   onApprove,
   onDeny,
 }: {
   classPrefix: string;
+  approveLabel?: string;
   disabled: boolean;
   isApproveDisabled?: boolean;
   onApprove: () => void;
@@ -163,7 +195,7 @@ export function DecisionButtons({
         disabled={disabled || isApproveDisabled}
         onClick={onApprove}
       >
-        Allow
+        {approveLabel}
       </SubmitButton>
     </div>
   );

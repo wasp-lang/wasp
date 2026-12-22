@@ -31,7 +31,17 @@ describe("tools", () => {
       ]);
       expect(byName.list_notes!.annotations).toMatchObject({
         readOnlyHint: true,
+        destructiveHint: false,
       });
+      expect(byName.delete_note!.annotations).toMatchObject({
+        destructiveHint: true,
+      });
+      expect(byName.delete_note!.description).toContain(
+        "confirmation_required",
+      );
+      expect(byName.delete_note!.outputSchema?.properties).toHaveProperty(
+        "status",
+      );
       expect(byName.create_note!.inputSchema.required).toEqual(["text"]);
     });
   });
@@ -102,6 +112,7 @@ describe("tools", () => {
                 id: expect.any(String),
                 clientId: CLIENT_ID,
                 clientName: "Test Client",
+                requireConfirmation: true,
               },
             },
           },
@@ -114,6 +125,32 @@ describe("tools", () => {
             description: "Returns what the operation saw.",
             input: z.object({ n: z.number() }),
             operation: operationSpy,
+          }),
+        ],
+      },
+    );
+  });
+
+  it("can mark a tool destructive without the confirm flow", async () => {
+    await withTestApp(
+      async (app) => {
+        const { client, callTool } = await app.connectAs("u1");
+        const { tools } = await client.listTools();
+        const wipe = tools.find((tool) => tool.name === "wipe")!;
+        expect(wipe.annotations?.destructiveHint).toBe(true);
+        expect(wipe.description).toBe("Wipes.");
+        expect((await callTool("wipe")).structuredContent).toEqual({
+          wiped: true,
+        });
+      },
+      {
+        tools: [
+          defineMcpTool({
+            name: "wipe",
+            description: "Wipes.",
+            input: z.object({}),
+            destructiveHint: true,
+            operation: async () => ({ wiped: true }),
           }),
         ],
       },
@@ -227,14 +264,16 @@ describe("tools", () => {
     ).resolves.toBeUndefined();
   });
 
-  it("whoami reports the user and scopes", async () => {
+  it("whoami reports the user, scopes, and confirmation setting", async () => {
     await withTestApp(async (app) => {
       const { callTool } = await app.connectAs("u1", {
         scopes: ["notes:read"],
+        requireConfirmation: false,
       });
       expect((await callTool("whoami")).structuredContent).toEqual({
         user: { id: "u1", username: "alice" },
         scopes: ["notes:read"],
+        requireConfirmation: false,
         client: {
           id: CLIENT_ID,
           name: "Test Client",
@@ -255,7 +294,9 @@ describe("tools", () => {
 
   it("maps errors to codes with next steps, and hides internal details", async () => {
     await withTestApp(async (app) => {
-      const { callTool } = await app.connectAs("u1");
+      const { callTool } = await app.connectAs("u1", {
+        requireConfirmation: false,
+      });
       const notFound = await callTool("delete_note", { id: "404" });
       expect(notFound.isError).toBe(true);
       expect(notFound.content).toEqual([
@@ -379,6 +420,74 @@ describe("insufficient scope", () => {
           }),
         ],
       },
+    );
+  });
+});
+
+describe("rate limiting", () => {
+  it("answers 429 with Retry-After per connection", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        const limited = await app.rawCall(access_token, "list_notes");
+        expect(limited.status).toBe(429);
+        expect(Number(limited.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+        const other = await app.authorize("u2");
+        expect(
+          (await app.rawCall(other.access_token, "list_notes")).status,
+        ).toBe(200);
+      },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
+    );
+  });
+
+  it("counts each tool call in a batch", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        const batch = [1, 2, 3].map((id) => ({
+          jsonrpc: "2.0",
+          id,
+          method: "tools/call",
+          params: { name: "list_notes", arguments: {} },
+        }));
+        const res = await app.send("/mcp", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${access_token}`,
+            "Content-Type": "application/json",
+            Accept: "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-03-26",
+          },
+          body: JSON.stringify(batch),
+        });
+        expect(await res.text()).toContain("rate_limited");
+      },
+      { rateLimit: { maxRequests: 2, windowSeconds: 60 } },
+    );
+  });
+
+  it("defaults windowSeconds to 60 seconds when omitted", async () => {
+    await withTestApp(
+      async (app) => {
+        const { access_token } = await app.authorize("u1");
+        expect((await app.rawCall(access_token, "list_notes")).status).toBe(
+          200,
+        );
+        const limited = await app.rawCall(access_token, "list_notes");
+        expect(limited.status).toBe(429);
+        const retryAfter = Number(limited.headers.get("Retry-After"));
+        expect(retryAfter).toBeGreaterThan(50);
+        expect(retryAfter).toBeLessThanOrEqual(60);
+      },
+      { rateLimit: { maxRequests: 1 } },
     );
   });
 });

@@ -44,18 +44,38 @@ export function mapMcp(mcp: WaspSpec.Mcp, ctx: AppMapperContext): AppSpec.Mcp {
   const {
     instructions,
     consentRoute,
+    confirmRoute,
     whoamiTool,
     scopes,
     initialScopes,
     insufficientScope,
+    rateLimit,
   } = mcp;
   return {
     instructions,
     consentRoute: ctx.resolveRouteRef(consentRoute),
+    confirmRoute:
+      confirmRoute === undefined
+        ? undefined
+        : ctx.resolveRouteRef(confirmRoute),
     whoamiTool,
     scopes: scopes && mapMcpScopes(scopes),
     initialScopes,
     insufficientScope,
+    rateLimit: rateLimit !== undefined ? mapMcpRateLimit(rateLimit) : undefined,
+  };
+}
+
+function mapMcpRateLimit(
+  rateLimit: NonNullable<WaspSpec.Mcp["rateLimit"]>,
+): AppSpec.McpRateLimit {
+  if (rateLimit === false) {
+    return { kind: "disabled" };
+  }
+  return {
+    kind: "enabled",
+    maxRequests: rateLimit.maxRequests,
+    windowSeconds: rateLimit.windowSeconds,
   };
 }
 
