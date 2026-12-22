@@ -23,6 +23,7 @@ import {
   copyLocalTomlToProject,
   copyProjectTomlLocally,
   getAppNameFromToml,
+  getAppUrlBuildArgFromToml,
   getTomlFilePath,
   tomlExistsInProject,
 } from "../../tomlFile.js";
@@ -53,7 +54,15 @@ export async function deploy(cmdOptions: DeployCmdOptions): Promise<void> {
     );
   }
 
-  await $`flyctl deploy ${getFlyDeployArgs(cmdOptions, getClientEnvAsDotEnv(), process.env[appUrlBuildArgName])}`;
+  // Without a value in the toml file, it's the address `setup` gave the app.
+  const appUrl =
+    getAppUrlBuildArgFromToml(tomlFilePath, appUrlBuildArgName) ??
+    getAppUrl(
+      getFlyAppUrl(getAppNameFromToml(tomlFilePath)),
+      await getClientBaseDir(cmdOptions),
+    );
+
+  await $`flyctl deploy ${getFlyDeployArgs(cmdOptions, getClientEnvAsDotEnv(), appUrl)}`;
 
   // NOTE: Deploy is not expected to update the toml file, but doing this just in case.
   // However, if it does and we fail to copy it back, we would be in an inconsistent state.
@@ -61,25 +70,20 @@ export async function deploy(cmdOptions: DeployCmdOptions): Promise<void> {
   copyLocalTomlToProject(tomlFilePath);
 
   displayWaspRocketImage();
-  const appUrl = getAppUrl(
-    getFlyAppUrl(getAppNameFromToml(tomlFilePath)),
-    await getClientBaseDir(cmdOptions),
-  );
   waspSays(`Your Wasp app has been deployed! It is accessible at: ${appUrl}`);
 }
 
 export function getFlyDeployArgs(
   { buildLocally }: Pick<DeployCmdOptions, "buildLocally">,
   clientEnv: string | null,
-  // Fly doesn't show the values of secrets, so we can't read the app's address
-  // from the app. Users who want it in their prerendered pages pass it.
-  appUrl?: string,
+  appUrl: string,
 ): string[] {
   return [
     buildLocally ? "--local-only" : "--remote-only",
     ...(clientEnv === null
       ? []
       : ["--build-arg", `${clientEnvBuildArgName}=${clientEnv}`]),
-    ...(appUrl ? ["--build-arg", `${appUrlBuildArgName}=${appUrl}`] : []),
+    "--build-arg",
+    `${appUrlBuildArgName}=${appUrl}`,
   ];
 }

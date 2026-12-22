@@ -72,7 +72,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp start` is now `wasp dev`. The old command still works, but is deprecated. ([#5604](https://github.com/wasp-lang/wasp/pull/5604))
 - `server.setupFn` can now return a cleanup function, which Wasp calls when the server stops and before it runs `setupFn` again in development. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
 - When the server stops, it now finishes the requests and Jobs in progress first, so a new deployment doesn't cut them off. Errors while it stops reach `server.onError` with `source: "shutdown"`. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
-- The new `useApiUrl` hook from `wasp/client` and `useMcpServerUrl` hook from `wasp/client/mcp` return full URLs that work on prerendered pages. If you set `WASP_WEB_CLIENT_URL` when building your app, prerendered pages contain it. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
+- The new `useApiUrl` hook from `wasp/client` and `useMcpServerUrl` hook from `wasp/client/mcp` return full URLs that work on prerendered pages. If you set `WASP_WEB_CLIENT_URL` when building your app, prerendered pages contain it. `wasp deploy` sets it for you on Railway and Fly. ([#5805](https://github.com/wasp-lang/wasp/pull/5805))
 
 ### 🐞 Bug fixes
 

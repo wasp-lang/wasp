@@ -14397,6 +14397,13 @@ wasp deploy fly cmd secrets set WASP_WEB_CLIENT_URL=https://mycoolapp.com WASP_S
 
 Wasp uses this address for the links in your emails and for social login. If your app has social login, also update the callback URLs in your providers' settings.
 
+4. If your app has [prerendered pages](https://wasp.sh/docs/advanced/prerendering), add your domain to the `fly-app.toml` file in your project and deploy again, so those pages show it:
+
+```toml title="fly-app.toml"
+[build.args]
+  WASP_WEB_CLIENT_URL = "https://mycoolapp.com"
+```
+
 That's it, your app should be available at `https://mycoolapp.com`!
 
 #### Adding a `www` Subdomain
@@ -14680,10 +14687,11 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 
 You must specify your client-side environment variables every time you redeploy with the above command [to ensure they are included in the build process](https://wasp.sh/docs/deployment/env-vars#client-env-vars).
 
-If your prerendered pages show your app's full URL with [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url), also pass the address of your app in `WASP_WEB_CLIENT_URL`. Fly doesn't show the values of secrets, so Wasp can't read it from your app. Without it, those pages show the path until they load in the browser.
+Your [prerendered pages](https://wasp.sh/docs/advanced/prerendering) show your app's address wherever they use [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url) or `useMcpServerUrl`. Wasp uses your app's `fly.dev` address for them. If your app has [its own domain](#custom-domain), set it in the `fly-app.toml` file in your project, because Fly doesn't show the values of secrets and Wasp can't read it from your app:
 
-```shell
-WASP_WEB_CLIENT_URL=https://myapp.com wasp deploy fly deploy
+```toml title="fly-app.toml"
+[build.args]
+  WASP_WEB_CLIENT_URL = "https://mycoolapp.com"
 ```
 
 #### `cmd`

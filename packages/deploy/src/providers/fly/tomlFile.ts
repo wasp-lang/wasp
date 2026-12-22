@@ -48,6 +48,19 @@ export function getAppNameFromToml(path: string): string {
   return data.app;
 }
 
+// Fly doesn't show the values of secrets, so the address that `wasp deploy`
+// builds into the app's prerendered pages can't come from the app. Apps with
+// their own domain set it in the toml file instead.
+export function getAppUrlBuildArgFromToml(
+  path: string,
+  appUrlBuildArgName: string,
+): string | undefined {
+  const content = fs.readFileSync(path, "utf8");
+  const data = toml.parse(content);
+  const value = data.build?.args?.[appUrlBuildArgName];
+  return typeof value === "string" ? value : undefined;
+}
+
 export function getInferredBasenameFromToml(tomlFilePath: string): string {
   return inferBasename(getAppNameFromToml(tomlFilePath));
 }

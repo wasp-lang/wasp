@@ -74,29 +74,36 @@ describe("wasp deploy fly", () => {
     );
   });
 
-  test("deploy passes the client env vars to the build, and nothing else", async () => {
-    const clis = setupFakeClis({ flyctl });
+  test("deploy passes the client env vars and the app's address to the build, and nothing else", async () => {
+    const clis = setupFakeClis({ flyctl }, { clientBaseDir: "/my-app/" });
     writeToml(clis, "fly-app.toml");
     vi.stubEnv("REACT_APP_FOO", "it's a value");
     vi.stubEnv("JWT_SECRET", "secret");
 
     await runFly(clis, ["deploy"]);
 
-    expect(clis.getCalls().at(-2)).toEqual([
+    expect(getFlyDeployCall(clis)).toEqual([
       "flyctl",
       ...["deploy", "--remote-only"],
       ...["--build-arg", "WASP_CLIENT_ENV=REACT_APP_FOO=`it's a value`"],
+      ...[
+        "--build-arg",
+        "WASP_WEB_CLIENT_URL=https://test-server.fly.dev/my-app",
+      ],
     ]);
   });
 
-  test("deploy passes the app's address to the build if it's given", async () => {
+  test("deploy passes the app's address from the toml file to the build", async () => {
     const clis = setupFakeClis({ flyctl });
-    writeToml(clis, "fly-app.toml");
-    vi.stubEnv("WASP_WEB_CLIENT_URL", "https://myapp.com");
+    writeToml(
+      clis,
+      "fly-app.toml",
+      "[build.args]\n  WASP_WEB_CLIENT_URL = 'https://myapp.com'\n",
+    );
 
     await runFly(clis, ["deploy"]);
 
-    expect(clis.getCalls().at(-2)).toEqual([
+    expect(getFlyDeployCall(clis)).toEqual([
       "flyctl",
       ...["deploy", "--remote-only"],
       ...["--build-arg", "WASP_WEB_CLIENT_URL=https://myapp.com"],
@@ -167,11 +174,17 @@ function mockProcessExit() {
   });
 }
 
-function writeToml(clis: FakeClis, fileName: string): void {
+function writeToml(clis: FakeClis, fileName: string, tables = ""): void {
   fs.writeFileSync(
     path.join(clis.waspProjectDir, fileName),
-    "app = 'test-server'\n",
+    `app = 'test-server'\n${tables}`,
   );
+}
+
+function getFlyDeployCall(clis: FakeClis): string[] | undefined {
+  return clis
+    .getCalls()
+    .find(([cli, cmd]) => cli === "flyctl" && cmd === "deploy");
 }
 
 function readToml(clis: FakeClis): string {
