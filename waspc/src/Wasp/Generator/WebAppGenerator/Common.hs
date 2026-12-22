@@ -27,7 +27,7 @@ clientPortEnvVarName =
   -- Not prefixed with `WASP_` because many deployment platforms use this env.
   "PORT"
 
--- | The path to the Wasp CLI executable that started the dev server. The Vite
+-- | The path to the Wasp CLI executable that started the web app. The Vite
 -- DevTools panels use it to run Wasp commands with the same Wasp version.
 waspExePathEnvVarName :: String
 waspExePathEnvVarName = "WASP_EXE_PATH"
