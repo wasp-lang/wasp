@@ -158,7 +158,7 @@ Wasp reports an error at compile time if you try to prerender an auth-required p
 
 ### The server's URL is missing its domain
 
-Wasp doesn't know your app's domain while it prerenders, so [`config.apiUrl`](./accessing-app-config.md#client-configuration-object) only contains a path at that point. In the browser it's a full URL, so don't put it in the HTML of a prerendered page, for example in a link, because the two [wouldn't match](#hydration-mismatches). Use the path on its own instead, like `/api/export`. If you need a full URL in the prerendered HTML, for example in a social sharing tag, write your domain in the code or pass it in a [client env var](./env-vars.md#client-env-vars).
+Wasp doesn't know your app's domain while it prerenders, and [`config.apiUrl`](./accessing-app-config.md#client-configuration-object) is always a path. To render a full URL, use [`useApiUrl`](./accessing-app-config.md#full-url). It renders the `WASP_WEB_CLIENT_URL` you set when building your app, or the path if you didn't, and switches to the page's address after hydration. Don't read `window.location` while rendering a prerendered page, because the browser and the prerendered HTML [wouldn't match](#hydration-mismatches).
 
 ### Hydration mismatches
 

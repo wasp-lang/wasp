@@ -408,7 +408,7 @@ Each component is backed by a hook in `wasp/client/mcp`:
 | Page           | Component              | Hook                                  |
 | -------------- | ---------------------- | ------------------------------------- |
 | Consent        | `<McpConsentForm />`   | `useMcpConsent()`                     |
-| Connections    | `<McpConnections />`   | `useMcpConnections()`, `mcpServerUrl` |
+| Connections    | `<McpConnections />`   | `useMcpConnections()`, `useMcpServerUrl()` |
 | Confirm action | `<McpConfirmAction />` | `useMcpConfirmAction()`               |
 
 For example, here is a minimal custom consent page using `useMcpConsent`:

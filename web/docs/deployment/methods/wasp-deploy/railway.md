@@ -179,6 +179,8 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy <project-name>
 
 Wasp stores them in the `WASP_CLIENT_ENV` variable of your Railway service. If you don't pass any client-side environment variable the next time you deploy, Wasp uses the stored ones. If you pass at least one, the new ones replace all of the stored ones, so pass all of them.
 
+Railway also passes the `WASP_WEB_CLIENT_URL` variable of your service to the build, so your prerendered pages can show your app's full URL with [`useApiUrl`](../../../advanced/accessing-app-config.md#full-url).
+
 ### The `setup` command
 
 The `setup` command creates the services for your app and its database on Railway. It also configures environment variables. It does _not_ deploy your app.

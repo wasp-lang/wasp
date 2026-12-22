@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link as RouterLink, useParams } from "react-router";
-import { useOrigin } from "../../app/useOrigin";
+import { useApiUrl } from "wasp/client";
 import { Badge } from "../../components/ui/badge";
 import {
   Card,
@@ -13,10 +13,13 @@ import { Input } from "../../components/ui/input";
 import { DOCS } from "../content";
 import { fillTemplate, searchDocs } from "../service";
 
-/** Both pages are prerendered: links stay root-relative until the page hydrates. */
+/**
+ * Both pages are prerendered. Their links have the app's address if it was set
+ * when building the app, and stay root-relative until the page hydrates if not.
+ */
 function useDocUrls() {
-  const origin = useOrigin();
-  return { serverUrl: origin, appUrl: origin };
+  const appUrl = useApiUrl();
+  return { serverUrl: appUrl, appUrl };
 }
 
 /** /docs: index with search. */

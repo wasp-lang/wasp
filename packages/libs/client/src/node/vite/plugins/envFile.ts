@@ -10,6 +10,12 @@ import type { Plugin, UserConfig } from "vite";
  */
 const CLIENT_ENV_VAR_NAME = "WASP_CLIENT_ENV";
 
+/**
+ * The app's address. When it's known at build time, the client uses it in the
+ * pages it prerenders, see `useApiUrl` in the SDK.
+ */
+const APP_URL_ENV_VAR_NAME = "WASP_WEB_CLIENT_URL";
+
 /** Older Wasp versions used it for the URL of a server on another origin. */
 const REMOVED_API_URL_ENV_VAR_NAME = "REACT_APP_API_URL";
 
@@ -33,6 +39,11 @@ export function envFile(envFileName: string): Plugin {
       });
       envFilePath = resolve(rootDir, envFileName);
       checkRemovedApiUrl(envVars, env.command);
+
+      const appUrl = getAppUrlForBuild();
+      if (appUrl) {
+        envVars[APP_URL_ENV_VAR_NAME] = appUrl;
+      }
 
       const prefixedVars = Object.entries(envVars).reduce(
         (acc, [key, value]) => {
@@ -63,6 +74,15 @@ export function envFile(envFileName: string): Plugin {
       this.addWatchFile(envFilePath);
     },
   };
+}
+
+function getAppUrlForBuild(): string | undefined {
+  const clientEnv = parseDotenv(process.env[CLIENT_ENV_VAR_NAME] ?? "");
+  return (
+    process.env[APP_URL_ENV_VAR_NAME] ||
+    clientEnv[APP_URL_ENV_VAR_NAME] ||
+    undefined
+  );
 }
 
 function checkRemovedApiUrl(

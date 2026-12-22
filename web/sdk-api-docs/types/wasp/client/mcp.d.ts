@@ -58,7 +58,7 @@ export declare function useMcpConsent(): McpConsentState;
 
 /**
  * Lists the user's connected agents with controls to disconnect them or adjust
- * their scopes, and displays {@link mcpServerUrl} so users can connect new
+ * their scopes, and displays {@link useMcpServerUrl | the MCP server's URL} so users can connect new
  * agents. Render it on a page with `authRequired: true`.
  *
  * @component
@@ -93,15 +93,31 @@ export declare function McpConnections(
 export declare function useMcpConnections(): McpConnectionsState;
 
 /**
- * The URL users add to their agent to connect it to your app.
- *
- * It starts with {@linkcode "client"!ClientConfig.apiUrl | config.apiUrl}, so
- * it's only a path while Wasp prerenders your pages. Don't render it on a
- * prerendered page, because React would find different content in the browser.
+ * The path where agents connect to your app's MCP server. It starts with
+ * {@linkcode "client"!ClientConfig.apiUrl | config.apiUrl}. To show users the
+ * full URL, use {@link useMcpServerUrl}.
  *
  * @experimental
  */
 export declare const mcpServerUrl: string;
+
+/**
+ * Returns the URL users add to their agent to connect it to your app. It
+ * starts with {@linkcode "client"!useApiUrl | useApiUrl()}, so it's safe to
+ * render on prerendered pages.
+ *
+ * @example
+ * ```tsx
+ * import { useMcpServerUrl } from "wasp/client/mcp";
+ *
+ * export function ConnectAgent() {
+ *   return <code>claude mcp add --transport http my-app {useMcpServerUrl()}</code>;
+ * }
+ * ```
+ *
+ * @experimental
+ */
+export declare function useMcpServerUrl(): string;
 
 /**
  * Confirmation UI for approving or denying a destructive tool call. Render it

@@ -55,17 +55,32 @@ The client configuration object contains this field:
 
 - `apiUrl: String` - Wasp sets it for you.
 
-  The URL of your server, for example, to call one of your [APIs](../features/apis.md) without Wasp's `api` helper.<br />
-  In the browser, it's the address of the page plus [`client.baseDir`](./client-customization/client-config.md#base-directory), if you set it.<br />
-  While Wasp [prerenders](./prerendering.md) your pages, it doesn't know your app's domain, so this is only the path (an empty string, or your `client.baseDir`).
+  The path of your server, for example, to call one of your [APIs](../features/apis.md) without Wasp's `api` helper. The client and the server share the same address, so it's only a path: your [`client.baseDir`](./client-customization/client-config.md#base-directory), or an empty string if you don't set it.
 
 You can access it like this:
 
 ```js
 import { config } from "wasp/client";
 
-console.log(config.apiUrl);
+const response = await fetch(`${config.apiUrl}/api/tasks`);
 ```
+
+### The full URL of your app {#full-url}
+
+To show your users your server's full URL, or to give it to another app, use the `useApiUrl` hook. It returns the address of the page plus your `client.baseDir`:
+
+```jsx
+import { useApiUrl } from "wasp/client";
+
+export function ApiDocs() {
+  const apiUrl = useApiUrl();
+  return <code>curl {apiUrl}/api/tasks</code>;
+}
+```
+
+Wasp only knows your app's address in the browser. While it [prerenders](./prerendering.md) your pages, and until a page hydrates, `useApiUrl` returns the address in the `WASP_WEB_CLIENT_URL` env var at the time you built your app, or the path if you didn't set it. Once the page hydrates, it switches to the address of the page, without a hydration error. Set `WASP_WEB_CLIENT_URL` when you build your app if the full URL should be in the prerendered HTML, for example for search engines or AI agents that read it.
+
+For the URL of the [MCP server](./mcp.md), use `useMcpServerUrl` from `wasp/client/mcp`, which works the same way.
 
 ## API Reference
 

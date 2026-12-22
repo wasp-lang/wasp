@@ -2,6 +2,7 @@ import { $, cd } from "zx";
 
 import { getAppUrl } from "../../../../common/appUrl.js";
 import {
+  appUrlBuildArgName,
   clientEnvBuildArgName,
   getClientEnvAsDotEnv,
 } from "../../../../common/clientEnv.js";
@@ -52,7 +53,7 @@ export async function deploy(cmdOptions: DeployCmdOptions): Promise<void> {
     );
   }
 
-  await $`flyctl deploy ${getFlyDeployArgs(cmdOptions, getClientEnvAsDotEnv())}`;
+  await $`flyctl deploy ${getFlyDeployArgs(cmdOptions, getClientEnvAsDotEnv(), process.env[appUrlBuildArgName])}`;
 
   // NOTE: Deploy is not expected to update the toml file, but doing this just in case.
   // However, if it does and we fail to copy it back, we would be in an inconsistent state.
@@ -70,11 +71,15 @@ export async function deploy(cmdOptions: DeployCmdOptions): Promise<void> {
 export function getFlyDeployArgs(
   { buildLocally }: Pick<DeployCmdOptions, "buildLocally">,
   clientEnv: string | null,
+  // Fly doesn't show the values of secrets, so we can't read the app's address
+  // from the app. Users who want it in their prerendered pages pass it.
+  appUrl?: string,
 ): string[] {
   return [
     buildLocally ? "--local-only" : "--remote-only",
     ...(clientEnv === null
       ? []
       : ["--build-arg", `${clientEnvBuildArgName}=${clientEnv}`]),
+    ...(appUrl ? ["--build-arg", `${appUrlBuildArgName}=${appUrl}`] : []),
   ];
 }

@@ -355,6 +355,12 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 
 You must specify your client-side environment variables every time you redeploy with the above command [to ensure they are included in the build process](../../env-vars.md#client-env-vars).
 
+If your prerendered pages show your app's full URL with [`useApiUrl`](../../../advanced/accessing-app-config.md#full-url), also pass the address of your app in `WASP_WEB_CLIENT_URL`. Fly doesn't show the values of secrets, so Wasp can't read it from your app. Without it, those pages show the path until they load in the browser.
+
+```shell
+WASP_WEB_CLIENT_URL=https://myapp.com wasp deploy fly deploy
+```
+
 ### `cmd`
 
 If you want to run arbitrary Fly commands (for example `fly secrets list`) on your app, here's how to do it:

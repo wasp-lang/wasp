@@ -89,6 +89,20 @@ describe("wasp deploy fly", () => {
     ]);
   });
 
+  test("deploy passes the app's address to the build if it's given", async () => {
+    const clis = setupFakeClis({ flyctl });
+    writeToml(clis, "fly-app.toml");
+    vi.stubEnv("WASP_WEB_CLIENT_URL", "https://myapp.com");
+
+    await runFly(clis, ["deploy"]);
+
+    expect(clis.getCalls().at(-2)).toEqual([
+      "flyctl",
+      ...["deploy", "--remote-only"],
+      ...["--build-arg", "WASP_WEB_CLIENT_URL=https://myapp.com"],
+    ]);
+  });
+
   test("deploy fails if the app isn't set up", async () => {
     const clis = setupFakeClis({ flyctl });
 

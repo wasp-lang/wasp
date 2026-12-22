@@ -51,7 +51,7 @@ Read more about the `env` object in the [API reference](#client-env-vars-api).
 
 ### Wasp Client Env Vars {#wasp-client-env-vars}
 
-Wasp doesn't define any client env vars, so `env` only contains yours. The client finds the server on its own, because they share the same address. If you need the server's URL in your client code, use [`config.apiUrl`](./accessing-app-config.md#client-configuration-object).
+Wasp doesn't define any client env vars, so `env` only contains yours. The client finds the server on its own, because they share the same address. If you need the server's path in your client code, use [`config.apiUrl`](./accessing-app-config.md#client-configuration-object), and for its full URL, [`useApiUrl`](./accessing-app-config.md#full-url).
 
 Older versions of Wasp used `REACT_APP_API_URL` for the server's URL. It's no longer supported, and building your app with it set to any value fails.
 

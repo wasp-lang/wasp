@@ -675,7 +675,7 @@ If your client code reads it, use `config.apiUrl` instead:
   </TabItem>
 </Tabs>
 
-`config.apiUrl` is a full URL in the browser. While [prerendering](./advanced/prerendering.md), it only has the path, since Wasp doesn't know your app's domain at that point.
+`config.apiUrl` is now a path, like `/my-app`, or an empty string if you don't use `client.baseDir`. Paths work with `fetch` and links, but code that needs a full URL breaks, for example `new URL(config.apiUrl)` throws. Use the [`useApiUrl`](./advanced/accessing-app-config.md#full-url) hook in components instead, or `new URL(config.apiUrl, window.location.origin)` outside of them. In the same way, `mcpServerUrl` from `wasp/client/mcp` is now a path, and `useMcpServerUrl` returns the full URL.
 
 ### 22. Fix the paths that clash {#path-clashes}
 

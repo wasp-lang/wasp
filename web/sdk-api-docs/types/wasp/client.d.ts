@@ -21,18 +21,41 @@ export declare const config: ClientConfig;
 /** The type of the {@link config} object. */
 export type ClientConfig = {
   /**
-   * The address of your app, without a trailing slash. Use it to build URLs to
-   * your server, e.g. `${config.apiUrl}/my-api`.
+   * The path of your server, without a trailing slash. Use it to call your
+   * server, e.g. `${config.apiUrl}/my-api`.
    *
-   * In the browser, it's the origin of the current page plus your
-   * `client.baseDir`, if you set one (e.g. `https://example.com/my-app`). While
-   * Wasp renders your pages outside of the browser (e.g. when
-   * [prerendering](https://wasp.sh/docs/advanced/prerendering)), the origin
-   * isn't known, so it's only the path: `/my-app`, or an empty string if you
-   * don't set `client.baseDir`.
+   * It's your `client.baseDir` (e.g. `/my-app`), or an empty string if you
+   * don't set one, because the client and the server share the same address.
+   * For a full URL, use {@link useApiUrl}.
    */
   apiUrl: string;
 };
+
+/**
+ * Returns the full URL of your server, without a trailing slash (e.g.
+ * `https://example.com/my-app`). Use it to show the URL to your users, or to
+ * give it to other apps.
+ *
+ * In the browser, it's the origin of the current page plus your
+ * `client.baseDir`. Wasp only knows it in the browser, so while it
+ * [prerenders](https://wasp.sh/docs/advanced/prerendering) your pages, and
+ * until the page hydrates, it's the `WASP_WEB_CLIENT_URL` env var you set when
+ * building your app, or {@link ClientConfig.apiUrl | config.apiUrl} if you
+ * didn't. It updates after hydration, without a hydration error.
+ *
+ * @example
+ * ```tsx
+ * import { useApiUrl } from "wasp/client";
+ *
+ * export function ApiDocs() {
+ *   const apiUrl = useApiUrl();
+ *   return <code>curl {apiUrl}/api/tasks</code>;
+ * }
+ * ```
+ *
+ * @see [Accessing the configuration](https://wasp.sh/docs/advanced/accessing-app-config)
+ */
+export declare function useApiUrl(): string;
 
 export type { ClientErrorContext, ClientOnErrorFn } from "@wasp/lib-client";
 

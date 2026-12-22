@@ -35,3 +35,7 @@ function quoteDotEnvValue(name: string, value: string): string {
   }
   return `${quote}${value}${quote}`;
 }
+
+// The `Dockerfile` that Wasp generates also declares this build argument. It's
+// optional: the prerendered pages show the app's address if it's set.
+export const appUrlBuildArgName = "WASP_WEB_CLIENT_URL";
