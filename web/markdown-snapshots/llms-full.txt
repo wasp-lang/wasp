@@ -15535,7 +15535,7 @@ The Wasp Spec package is now `@wasp/spec`, and Wasp requires newer versions of s
     "@types/node": "^26.0.0",
     "@wasp/spec": "file:.wasp/spec",
     "prisma": "6.19.3",
-    "vite": "^8.4.0"
+    "vite": "^8.4.4"
   }
 }
 ```
@@ -15847,7 +15847,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    {
      "devDependencies": {
        "vitest": "^4.1.9",
-       "vite": "^8.4.0"
+       "vite": "^8.4.4"
      }
    }
    ```
@@ -15857,7 +15857,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
    ```json title="package.json"
    {
      "devDependencies": {
-       "vite": "^8.4.0"
+       "vite": "^8.4.4"
      }
    }
    ```
