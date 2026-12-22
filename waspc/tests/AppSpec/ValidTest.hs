@@ -31,6 +31,7 @@ import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Ast.Model qualified as Psl.Model
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Valid qualified as Valid
 import Wasp.Version qualified as WV
 
@@ -104,7 +105,7 @@ spec_AppSpecValid = do
                                "  npm i -g @wasp/cli@x.y.z",
                                "where x.y.z is your desired version.",
                                "Wasp versions before 0.27 are published under \"@wasp.sh/wasp-cli\" instead.",
-                               "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions."
+                               "Check " ++ styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions."
                              ]
                        ]
 
