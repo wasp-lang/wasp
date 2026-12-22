@@ -124,9 +124,6 @@ export interface WaspSocketData {
   /**
    * The logged-in user, or `null` if the connection isn't authenticated. Check
    * it with `if (!socket.data.user)`. Only present if your app uses auth.
-   *
-   * Wasp only sets it on the default namespace, not on the ones you create with
-   * `io.of()`.
    */
   user: AuthUser | null;
 }

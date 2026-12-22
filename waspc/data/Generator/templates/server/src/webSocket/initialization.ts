@@ -29,6 +29,8 @@ export async function init(server: http.Server): Promise<void> {
 
   {=# isAuthEnabled =}
   io.use(addUserToSocketData)
+  // `io.use` only applies to the default namespace.
+  io.on('new_namespace', (namespace) => namespace.use(addUserToSocketData))
   {=/ isAuthEnabled =}
 
   const context = {

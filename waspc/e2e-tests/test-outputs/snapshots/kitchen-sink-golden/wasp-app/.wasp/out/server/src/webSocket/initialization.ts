@@ -25,6 +25,8 @@ export async function init(server: http.Server): Promise<void> {
   })
 
   io.use(addUserToSocketData)
+  // `io.use` only applies to the default namespace.
+  io.on('new_namespace', (namespace) => namespace.use(addUserToSocketData))
 
   const context = {
     entities: {
