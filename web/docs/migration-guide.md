@@ -565,7 +565,16 @@ If you use Slack, keep your tunnel's address and point the tunnel to port `3000`
 
 If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it now goes before `/auth`, for example `https://myapp.com/my-app/auth/google/callback`.
 
-### 18. Update everything that connects to your server {#server-address}
+### 18. Check your GitHub App settings
+
+**If you don't use GitHub login, you can skip this step.**
+
+Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+
+1. Check that the **Callback URL**s include `<your-app-url>/auth/github/callback` for every environment you use the app in.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
+
+### 19. Update everything that connects to your server {#server-address}
 
 Your server now has the same address as your client. Replace `localhost:3001` with `localhost:3000` wherever you use it, such as in tests, scripts, and webhook tunnels. If you use a tunnel, also add its domain to [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`, because Vite now checks the requests to your server too.
 
@@ -573,7 +582,7 @@ In production, Wasp's routes and your own APIs keep their paths. If your app's a
 
 If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it now applies to the server too. Add it to every server URL, including the ones of your own APIs. For example, `/webhook` becomes `/my-app/webhook`.
 
-### 19. Update your server's `setupFn` {#setupfn}
+### 20. Update your server's `setupFn` {#setupfn}
 
 **If you don't use [`server.setupFn`](./advanced/server-customization/server-config.md#setup-function), you can skip this step.**
 
@@ -639,7 +648,7 @@ Your server now also answers the requests for your pages. The middleware you add
   </TabItem>
 </Tabs>
 
-### 20. Remove `REACT_APP_API_URL` {#remove-api-url}
+### 21. Remove `REACT_APP_API_URL` {#remove-api-url}
 
 The client finds the server on its own now, so building your app with `REACT_APP_API_URL` set to any value fails. Remove it from `.env.client`, your CI, your scripts, and your hosting provider's settings.
 
@@ -668,7 +677,7 @@ If your client code reads it, use `config.apiUrl` instead:
 
 `config.apiUrl` is a full URL in the browser. While [prerendering](./advanced/prerendering.md), it only has the path, since Wasp doesn't know your app's domain at that point.
 
-### 21. Fix the paths that clash {#path-clashes}
+### 22. Fix the paths that clash {#path-clashes}
 
 Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
 
@@ -680,7 +689,7 @@ Rename the API or the page that the error mentions.
 
 Wasp doesn't check the files in `public/` or the routes you add in `setupFn`, so compare them with your APIs and pages yourself. A file in `public/` wins over an API at the same path. For example, `public/status` hides an API at `GET /status`.
 
-### 22. Update how you build your app {#build}
+### 23. Update how you build your app {#build}
 
 **If you deploy with `wasp deploy` and don't build your app in any other way, you can skip this step.**
 
@@ -705,12 +714,12 @@ The Docker image that `wasp build` generates now contains the whole app, so you 
 
 The [cloud provider](./deployment/methods/cloud-providers.md) and [self-hosted](./deployment/methods/self-hosted.md) guides show the new setup for each host.
 
-### 23. Check the HTML your app serves {#html}
+### 24. Check the HTML your app serves {#html}
 
 - **HTML uploaded by your users:** If your server sends HTML or SVG files that your users uploaded, send them as downloads (with the `Content-Disposition: attachment` header) or serve them from another domain. On your app's address, a script in them can read your users' login sessions.
 - **`head` in your app spec:** Wasp now adds its contents to the page as is. If you relied on Vite to process them in production, for example to replace `%REACT_APP_SOME_VAR%` or to bundle a `<script type="module" src="/src/...">`, move that code into your client code, for example its [`setupFn`](./advanced/client-customization/client-config.md#setup-function). The same goes for Vite plugins that use `transformIndexHtml`.
 
-### 24. Host the client and the server on one address {#separate-hosting}
+### 25. Host the client and the server on one address {#separate-hosting}
 
 **If you deploy with `wasp deploy`, skip this step and follow [Move an app deployed with `wasp deploy` to one service](#one-service) instead.**
 
@@ -722,7 +731,7 @@ Wasp 0.27 doesn't support hosting the client and the server on different address
 To move to one address:
 
 1. Set `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` to the address your users visit. If you set `client.baseDir`, include it in both.
-2. Remove `REACT_APP_API_URL`, as described in [step 20](#remove-api-url).
+2. Remove `REACT_APP_API_URL`, as described in [step 21](#remove-api-url).
 3. If you set `deployment.mode` in your `main.wasp.ts`, remove it.
 4. Deploy the new version, and check that it works on your server's address.
 5. Point your client's domain to your server.
@@ -736,7 +745,7 @@ Compare `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` before you deploy. If they p
 
 Browser tabs that are open during the switch keep the old client, which can't reach the new server until your users reload the page.
 
-### 25. Update your Vitest setup
+### 26. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -987,7 +996,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 26. Enjoy your updated Wasp app
+### 27. Enjoy your updated Wasp app
 
 That's it!
 

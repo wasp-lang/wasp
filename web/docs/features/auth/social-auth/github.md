@@ -7,7 +7,6 @@ description: Add GitHub login to a Wasp app, a good choice for developer apps. C
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import DefaultBehaviour from './_default-behaviour.md';
 import OverrideIntro from './_override-intro.md';
-import OverrideExampleIntro from './_override-example-intro.md';
 import UsingAuthNote from './_using-auth-note.md';
 import WaspFileStructureNote from './_wasp-file-structure-note.md';
 import GetUserFieldsType from './_getuserfields-type.md';
@@ -212,10 +211,36 @@ And the data from the `/user/emails` endpoint looks something like this:
 ]
 ```
 
-By default, you only receive the data from the `/user` endpoint. If you want to get the emails:
+By default, you only receive the data from the `/user` endpoint. To also get the emails, set up both GitHub and Wasp:
 
-1. In your GitHub App's settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. GitHub Apps use permissions instead of scopes, so GitHub won't return the emails without it.
-2. Specify the `user` or `user:email` scope in the `configFn` function, so Wasp fetches the emails.
+1. Allow your GitHub App to read the emails. In its settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**.
+2. Tell Wasp to fetch the emails by returning the `user:email` scope from the `configFn` function. If you do this without the permission from the first step, the login will fail.
+
+   ```ts title="src/auth/github.ts" auto-js
+   export function getConfig() {
+     return {
+       scopes: ["user:email"],
+     };
+   }
+   ```
+
+   ```ts title="main.wasp.ts"
+   import { app } from "@wasp/spec";
+   import { getConfig } from "./src/auth/github" with { type: "ref" };
+
+   export default app({
+     // ...
+     auth: {
+       // ...
+       methods: {
+         gitHub: {
+           // highlight-next-line
+           configFn: getConfig,
+         },
+       },
+     },
+   });
+   ```
 
 <small>
   For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
@@ -223,15 +248,14 @@ By default, you only receive the data from the `/user` endpoint. If you want to 
 
 ### Using the Data Received From GitHub
 
-<OverrideExampleIntro />
+When a user logs in using a social login provider, the backend receives some data about the user.
+Wasp lets you access this data inside the `userSignupFields` getters.
 
+For example, the User entity can include a `displayName` field which you can set based on the details received from the provider:
 
 ```ts title="main.wasp.ts"
 import { app } from "@wasp/spec";
-import {
-  getConfig,
-  userSignupFields,
-} from "./src/auth/github" with { type: "ref" };
+import { userSignupFields } from "./src/auth/github" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -242,8 +266,6 @@ export default app({
     userEntity: "User",
     methods: {
       gitHub: {
-        // highlight-next-line
-        configFn: getConfig,
         // highlight-next-line
         userSignupFields,
       },
@@ -271,12 +293,6 @@ export const userSignupFields = defineUserSignupFields({
   username: () => "hardcoded-username",
   displayName: (data: any) => data.profile.name,
 });
-
-export function getConfig() {
-  return {
-    scopes: ["user"],
-  };
-}
 ```
 
 <GetUserFieldsType />
