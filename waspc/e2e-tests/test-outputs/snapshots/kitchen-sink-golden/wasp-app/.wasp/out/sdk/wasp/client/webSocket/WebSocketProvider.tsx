@@ -26,20 +26,26 @@ export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
   }
 )
 
-function refreshAuthToken() {
+function setAuthToken() {
   // NOTE: When we figure out how `auth: true` works for Operations, we should
   // mirror that behavior here for WebSockets. Ref: https://github.com/wasp-lang/wasp/issues/1133
   socket.auth = {
     sessionId: getSessionId()
   }
+}
 
-  if (socket.connected) {
+function refreshAuthToken() {
+  setAuthToken()
+
+  // Also while the socket is still connecting: the server might have already
+  // received the old token.
+  if (socket.active) {
     socket.disconnect()
     socket.connect()
   }
 }
 
-refreshAuthToken()
+setAuthToken()
 apiEventsEmitter.on('sessionId.set', refreshAuthToken)
 apiEventsEmitter.on('sessionId.clear', refreshAuthToken)
 
