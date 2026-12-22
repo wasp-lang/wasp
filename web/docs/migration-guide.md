@@ -1061,7 +1061,7 @@ Do these steps one after the other, without a long wait between them. If the old
          RAILWAY_DEPLOYMENT_DRAINING_SECONDS=30
        ```
 
-       Then, in the **Settings** tab of `<name>-server`, add an HTTP health check with the path `/up`. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`. Don't redeploy the old server after this: it doesn't answer on `/up`, so its new deployment would never become healthy.
+       Then, in the **Settings** tab of `<name>-server`, add an HTTP health check with the path `/up`. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`. In that case, don't redeploy the old server after this: it answers on `/up`, not on `/my-app/up`, so its new deployment would never become healthy.
      </TabItem>
    </Tabs>
 
@@ -1131,4 +1131,4 @@ There are two ways to put the old server back:
 - **Use the image your provider kept.** It's faster, but it might be gone. On Railway, roll back in the dashboard. How long it keeps old images [depends on your plan](https://docs.railway.com/deployments/deployment-actions#rollback). On Fly, `fly releases --app <name>-server --image` lists them, and you deploy one with `fly deploy --app <name>-server --image <image>`.
 - **Deploy the old commit again** with Wasp 0.26. It's slower, but it doesn't depend on what your provider kept.
 
-On Railway, remove the `/up` health check from `<name>-server` first, because the old server doesn't answer on it, and Railway wouldn't switch to it.
+On Railway, if you use `client.baseDir`, change the health check's path of `<name>-server` back to `/up` first. The old server only answers there, so Railway wouldn't switch to it.
