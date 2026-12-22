@@ -613,7 +613,7 @@
             "file",
             "sdk/wasp/server/_types/index.ts"
         ],
-        "1ec1fd5c61509a03080065caf2e5eaad10fd3005fac599022ab8a55851a485c2"
+        "8e672ad0c74e7347eaa7bfb23f69fd14bb48f34b9374f2b1edeedbdee6e0e8e6"
     ],
     [
         [
@@ -935,7 +935,7 @@
             "file",
             "sdk/wasp/server/operations/wrappers.ts"
         ],
-        "19f13d242cff3b0b71f9205c4df0a1033adf75240d821fff9efb38a31e90604e"
+        "e913ba6167a202ea6365cce5ee347a791b6d236e04d8f1563610295eab33a96c"
     ],
     [
         [
@@ -956,7 +956,7 @@
             "file",
             "sdk/wasp/server/webSocket/index.ts"
         ],
-        "f5f38234f2e6955ae5dc8868c4e1f2c3c8a6dad626192864f0b8e199db31f1e4"
+        "3501e3ca672db804cedd55b11bbdb38ea41d7e8189c8cbf5175cdfc09e45a8ce"
     ],
     [
         [
@@ -1831,7 +1831,7 @@
             "file",
             "server/src/webSocket/initialization.ts"
         ],
-        "7f4623c19630f436704241d26cdb4dabff69211e594774a0b8ec94300158ebc9"
+        "6b17afd5a2fccd8c18fb373bfa60c08147f3cfc52abd993b9dcc0d2d26f8a96a"
     ],
     [
         [

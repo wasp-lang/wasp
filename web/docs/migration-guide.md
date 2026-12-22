@@ -522,7 +522,39 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update your Vitest setup
+### 17. Update code that expects a missing `user` to be `undefined`
+
+**If your app doesn't use auth, you can skip this step.**
+
+For logged-out users, `context.user` in Operations and APIs and `socket.data.user` in WebSockets are now typed as `null` instead of `undefined`. Checks like `if (!context.user)` keep working, so you only need to:
+
+- Replace `user === undefined` and `user !== undefined` checks with `!user` and `user`. TypeScript doesn't report these.
+- Accept `null` in your functions that receive the user:
+
+  <Tabs sideBySide>
+    <TabItem value="before" label="Before">
+      ```ts title="src/permissions.ts"
+      import { type AuthUser } from "wasp/auth";
+
+      // highlight-next-line
+      export function isAdmin(user?: AuthUser) {
+        return user?.isAdmin ?? false;
+      }
+      ```
+    </TabItem>
+    <TabItem value="after" label="After">
+      ```ts title="src/permissions.ts"
+      import { type AuthUser } from "wasp/auth";
+
+      // highlight-next-line
+      export function isAdmin(user: AuthUser | null) {
+        return user?.isAdmin ?? false;
+      }
+      ```
+    </TabItem>
+  </Tabs>
+
+### 18. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -773,6 +805,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enjoy your updated Wasp app
+### 19. Enjoy your updated Wasp app
 
 That's it!

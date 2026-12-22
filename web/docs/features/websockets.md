@@ -54,7 +54,7 @@ Let's define the WebSockets server with all of the events and handler functions.
 
 On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). Also, if a user is logged in, you will have a `socket.data.user` on the server.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). If your app uses auth, `socket.data.user` on the server is the logged-in user, or `null` if the user isn't logged in.
 
 This is how we can define our `webSocketFn` function:
 
