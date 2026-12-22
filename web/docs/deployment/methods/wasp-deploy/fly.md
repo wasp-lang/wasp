@@ -207,7 +207,7 @@ Wasp creates new Fly.io databases with PostgreSQL 18, the same major version Was
 
 Your custom PostgreSQL image must be compatible with Fly.io, as their platform has some requirements to work properly. Since these requirements are not readily documented, an easy way to ensure compatibility is to base your custom image off the official Fly.io PostgreSQL image: [`flyio/postgres-flex`](https://hub.docker.com/r/flyio/postgres-flex).
 
-For example, this image adds pgvector. For PostGIS, install `postgresql-$PG_MAJOR_VERSION-postgis-3` instead:
+For example, this image adds pgvector:
 
 ```dockerfile title="postgres.Dockerfile"
 # Fly.io only has amd64 machines.
@@ -217,6 +217,8 @@ RUN apt-get update -y \
   && apt-get install -y postgresql-$PG_MAJOR_VERSION-pgvector \
   && apt-get clean -y
 ```
+
+For PostGIS, install `postgresql-$PG_MAJOR_VERSION-postgis-3` instead.
 
 Build the image and push it to a public registry like Docker Hub, so Fly.io can pull it:
 
