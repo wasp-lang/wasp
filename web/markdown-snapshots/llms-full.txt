@@ -10579,15 +10579,16 @@ Read more about the supported fields in the [API Reference](#api-reference).
 
 Your APIs, your pages, and the files in your [`public` directory](https://wasp.sh/docs/advanced/client-customization/static-assets#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with a prefix that your pages don't use, like `/api/tasks`.
 
-Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them:
+Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them, or a path under them:
 
-- `/auth`
 - `/operations`
 - `/up`, which answers when your app is running. Use it for [health checks](https://wasp.sh/docs/deployment/methods/cloud-providers#health-check).
 - `/socket.io`, for [WebSockets](https://wasp.sh/docs/features/websockets)
 - `/mcp-app`, for the [MCP server](https://wasp.sh/docs/advanced/mcp)
 
 The MCP server also uses `/mcp` and paths under `/.well-known`, so keep those free if you have one.
+
+Your pages and APIs can share `/auth` with Wasp's [auth](https://wasp.sh/docs/features/auth/overview) routes, for example a page at `/auth/login`. Wasp only reports an error if one of its auth routes hides your page or API completely, for example a page at `/auth/me`, or a `POST` API at `/auth/username/login` if you use [username and password](https://wasp.sh/docs/features/auth/username-and-pass/overview) auth. Wasp's global middleware doesn't run for your pages there.
 
 Wasp also reports an error if an API hides one of your pages completely, for example when both are at `/tasks` and the API answers `GET` requests.
 
@@ -11158,7 +11159,7 @@ Read more about the `env` object in the [API reference](#client-env-vars-api).
 
 #### Wasp Client Env Vars
 
-Wasp doesn't define any client env vars, so `env` only contains yours. The client finds the server on its own, because they share the same address. If you need the server's URL in your client code, use [`config.apiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#client-configuration-object).
+Wasp doesn't define any client env vars, so `env` only contains yours. The client finds the server on its own, because they share the same address. If you need the server's path in your client code, use [`config.apiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#client-configuration-object), and for its full URL, [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url).
 
 Older versions of Wasp used `REACT_APP_API_URL` for the server's URL. It's no longer supported, and building your app with it set to any value fails.
 
@@ -11801,17 +11802,32 @@ The client configuration object contains this field:
 
 - `apiUrl: String` - Wasp sets it for you.
 
-  The URL of your server, for example, to call one of your [APIs](https://wasp.sh/docs/features/apis) without Wasp's `api` helper.\
-  In the browser, it's the address of the page plus [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), if you set it.\
-  While Wasp [prerenders](https://wasp.sh/docs/advanced/prerendering) your pages, it doesn't know your app's domain, so this is only the path (an empty string, or your `client.baseDir`).
+  The path of your server, for example, to call one of your [APIs](https://wasp.sh/docs/features/apis) without Wasp's `api` helper. The client and the server share the same address, so it's only a path: your [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), or an empty string if you don't set it.
 
 You can access it like this:
 
 ```js
 import { config } from "wasp/client";
 
-console.log(config.apiUrl);
+const response = await fetch(`${config.apiUrl}/api/tasks`);
 ```
+
+#### The full URL of your app {#full-url}
+
+To show your users your server's full URL, or to give it to another app, use the `useApiUrl` hook. It returns the address of the page plus your `client.baseDir`:
+
+```jsx
+import { useApiUrl } from "wasp/client";
+
+export function ApiDocs() {
+  const apiUrl = useApiUrl();
+  return <code>curl {apiUrl}/api/tasks</code>;
+}
+```
+
+Wasp only knows your app's address in the browser. While it [prerenders](https://wasp.sh/docs/advanced/prerendering) your pages, and until a page hydrates, `useApiUrl` returns the address in the `WASP_WEB_CLIENT_URL` env var at the time you built your app, or the path if you didn't set it. Once the page hydrates, it switches to the address of the page, without a hydration error. Set `WASP_WEB_CLIENT_URL` when you build your app if the full URL should be in the prerendered HTML, for example for search engines or AI agents that read it.
+
+For the URL of the [MCP server](https://wasp.sh/docs/advanced/mcp), use `useMcpServerUrl` from `wasp/client/mcp`, which works the same way.
 
 ### API Reference
 
@@ -11974,7 +11990,7 @@ Wasp reports an error at compile time if you try to prerender an auth-required p
 
 #### The server's URL is missing its domain
 
-Wasp doesn't know your app's domain while it prerenders, so [`config.apiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#client-configuration-object) only contains a path at that point. In the browser it's a full URL, so don't put it in the HTML of a prerendered page, for example in a link, because the two [wouldn't match](#hydration-mismatches). Use the path on its own instead, like `/api/export`. If you need a full URL in the prerendered HTML, for example in a social sharing tag, write your domain in the code or pass it in a [client env var](https://wasp.sh/docs/advanced/env-vars#client-env-vars).
+Wasp doesn't know your app's domain while it prerenders, and [`config.apiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#client-configuration-object) is always a path. To render a full URL, use [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url). It renders the `WASP_WEB_CLIENT_URL` you set when building your app, or the path if you didn't, and switches to the page's address after hydration. Don't read `window.location` while rendering a prerendered page, because the browser and the prerendered HTML [wouldn't match](#hydration-mismatches).
 
 #### Hydration mismatches
 
@@ -12457,11 +12473,11 @@ All MCP components accept the same [`appearance`](https://wasp.sh/docs/api/wasp/
 
 Each component is backed by a hook in `wasp/client/mcp`:
 
-| Page           | Component              | Hook                                  |
-| -------------- | ---------------------- | ------------------------------------- |
-| Consent        | `<McpConsentForm />`   | `useMcpConsent()`                     |
-| Connections    | `<McpConnections />`   | `useMcpConnections()`, `mcpServerUrl` |
-| Confirm action | `<McpConfirmAction />` | `useMcpConfirmAction()`               |
+| Page           | Component              | Hook                                       |
+| -------------- | ---------------------- | ------------------------------------------ |
+| Consent        | `<McpConsentForm />`   | `useMcpConsent()`                          |
+| Connections    | `<McpConnections />`   | `useMcpConnections()`, `useMcpServerUrl()` |
+| Confirm action | `<McpConfirmAction />` | `useMcpConfirmAction()`                    |
 
 For example, here is a minimal custom consent page using `useMcpConsent`:
 
@@ -14664,6 +14680,12 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy fly deploy
 
 You must specify your client-side environment variables every time you redeploy with the above command [to ensure they are included in the build process](https://wasp.sh/docs/deployment/env-vars#client-env-vars).
 
+If your prerendered pages show your app's full URL with [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url), also pass the address of your app in `WASP_WEB_CLIENT_URL`. Fly doesn't show the values of secrets, so Wasp can't read it from your app. Without it, those pages show the path until they load in the browser.
+
+```shell
+WASP_WEB_CLIENT_URL=https://myapp.com wasp deploy fly deploy
+```
+
 #### `cmd`
 
 If you want to run arbitrary Fly commands (for example `fly secrets list`) on your app, here's how to do it:
@@ -14824,7 +14846,7 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway launch my-wasp-app
 
 The `deploy` command builds your app and deploys it to Railway.
 
-It expects the existing service to be named `<project-name>-server`. If you originally deployed your app manually, rename its service in Railway to match, and add the variable `WASP_DEPLOY_LAYOUT=one-service` to it, before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service name.
+It expects the existing service to be named `<project-name>-server`. If you originally deployed your app manually, rename its service in Railway to match before using this command. Passing `--existing-project-id` selects the project, but does not override the expected service name.
 
 ```shell
 wasp deploy railway deploy <project-name>
@@ -14862,6 +14884,8 @@ REACT_APP_ANOTHER_VAR=somevalue wasp deploy railway deploy <project-name>
 
 Wasp stores them in the `WASP_CLIENT_ENV` variable of your Railway service. If you don't pass any client-side environment variable the next time you deploy, Wasp uses the stored ones. If you pass at least one, the new ones replace all of the stored ones, so pass all of them.
 
+Railway also passes the `WASP_WEB_CLIENT_URL` variable of your service to the build, so your prerendered pages can show your app's full URL with [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url).
+
 #### The `setup` command
 
 The `setup` command creates the services for your app and its database on Railway. It also configures environment variables. It does *not* deploy your app.
@@ -14877,6 +14901,15 @@ It accepts the following arguments:
   The name of your project.
 
 Your app's service is named `<project-name>-server`, and the PostgreSQL database service is named `Postgres`.
+
+When it creates your app's service, `setup` also sets two of its settings, which keep your app running while you deploy a new version:
+
+- A [health check](https://wasp.sh/docs/deployment/methods/cloud-providers#health-check) on `/up`, so Railway keeps the old version until the new one answers.
+- A [draining time](https://wasp.sh/docs/deployment/methods/cloud-providers#time-to-stop) of 30 seconds, so your app can finish the requests and Jobs in progress before Railway stops it.
+
+Later deploys don't change them, so you can change them in the service's **Settings** tab. If you remove the health check, each deploy takes your app down for a moment. If you shorten the draining time, Railway might stop your app in the middle of a request or a Job.
+
+If your service existed before, `setup` leaves it as it is, so check these settings yourself.
 
 ##### Using a custom PostgreSQL database {#using-a-custom-postgresql-database}
 
@@ -15076,6 +15109,18 @@ The client and the server run together, as one app on one address. Wasp doesn't 
 
 We have step-by-step guides for deploying your Wasp app to some of the most popular providers:
 
+[Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel)
+
+#### [Deploying Wasp to Vercel »](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel)
+
+[Uses Vercel Functions, Vercel CLI, Supabase integration](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel)
+
+[Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/cloudflare)
+
+#### [Wasp on Cloudflare Workers »](https://wasp.sh/docs/guides/deployment/cloud-providers/cloudflare)
+
+[Not supported yet: why, and how to use Cloudflare as a CDN](https://wasp.sh/docs/guides/deployment/cloud-providers/cloudflare)
+
 [Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio)
 
 #### [Deploying Wasp to Fly.io »](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio)
@@ -15087,6 +15132,12 @@ We have step-by-step guides for deploying your Wasp app to some of the most popu
 #### [Deploying Wasp to Heroku »](https://wasp.sh/docs/guides/deployment/cloud-providers/heroku)
 
 [Uses Heroku, heroku CLI, Docker](https://wasp.sh/docs/guides/deployment/cloud-providers/heroku)
+
+[Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify)
+
+#### [Wasp on Netlify »](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify)
+
+[Not supported yet: why, and where to deploy instead](https://wasp.sh/docs/guides/deployment/cloud-providers/netlify)
 
 [Guide](https://wasp.sh/docs/guides/deployment/cloud-providers/railway)
 
@@ -16055,13 +16106,14 @@ export const getAvatarUrl = (userId: string) =>
   `${config.apiUrl}/avatars/${userId}`
 ```
 
-`config.apiUrl` is a full URL in the browser. While [prerendering](https://wasp.sh/docs/advanced/prerendering), it only has the path, since Wasp doesn't know your app's domain at that point.
+`config.apiUrl` is now a path, like `/my-app`, or an empty string if you don't use `client.baseDir`. Paths work with `fetch` and links, but code that needs a full URL breaks, for example `new URL(config.apiUrl)` throws. Use the [`useApiUrl`](https://wasp.sh/docs/advanced/accessing-app-config#full-url) hook in components instead, or `new URL(config.apiUrl, window.location.origin)` outside of them. In the same way, `mcpServerUrl` from `wasp/client/mcp` is now a path, and `useMcpServerUrl` returns the full URL.
 
 #### 22. Fix the paths that clash {#path-clashes}
 
 Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
 
-- A page or an API uses a path that belongs to Wasp: `/auth`, `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them, like a page at `/auth/login`.
+- A page or an API uses a path that belongs to Wasp: `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them.
+- A page or an API has the exact path of one of Wasp's auth routes, like a page at `/auth/me`. Other paths under `/auth`, like a page at `/auth/login`, still work.
 - An API that answers `GET` requests hides a page completely.
 - Your app has an [MCP server](https://wasp.sh/docs/advanced/mcp), and a page's path is `/mcp`.
 
@@ -16357,7 +16409,7 @@ That's it!
 
 ### Move an app deployed with `wasp deploy` to one service {#one-service}
 
-`wasp deploy` used to create one service for the client and another for the server. It now deploys the whole app as one service. If your app still has the two services, `wasp deploy` stops without changing anything and links to this guide.
+`wasp deploy` used to create one service for the client and another for the server. It now deploys the whole app as one service. This is a breaking change that `wasp deploy` doesn't detect, so move your app with this guide before you run any `wasp deploy` command with the new version.
 
 Moving to one service is a manual process. You keep the server's service, with its database, its secrets, and its address, and it takes over the client's domain. The client's service goes away at the end. After that, `wasp deploy` works like before.
 
@@ -16374,7 +16426,12 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 On Fly, the database is a separate app called `<name>-db`. On Railway, it's part of the project, so never delete the project. You can only restore Railway's own backups inside the same project and environment.
 :::
 
-Also avoid creating a new service next to the old one, for example with `wasp deploy fly launch`. It creates a new and empty database, and if both servers used the same database, both would run your Jobs.
+:::warning[What happens if you run wasp deploy first]
+- `wasp deploy fly deploy` stops and says that `fly-app.toml` is missing, and suggests running `wasp deploy fly setup`. Don't: follow this guide instead.
+- `wasp deploy fly setup` and `wasp deploy fly launch` stop if you use your app's current name. With any other name, they create a new app with a new and empty database, new secrets, and a new address. If both servers used the same database, both would run your Jobs.
+- `wasp deploy railway deploy` deploys the new version to `<name>-server` right away. Its URLs still point to two addresses, so it doesn't start, and your app is down until you set them as described below. `wasp deploy` still reports success.
+- `wasp deploy railway setup` and `wasp deploy railway launch` keep `<name>-server` and its variables. If your database service isn't called `Postgres`, they add a new and empty one, which your app doesn't use. `launch` then deploys like `wasp deploy railway deploy`.
+:::
 
 #### Before you deploy
 
@@ -16388,7 +16445,9 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
 4. **Pause your CI** and anything else that deploys your app.
 
-5. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
+5. **Set the env vars that the new version requires** and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](https://wasp.sh/docs/advanced/mcp). Use `fly secrets set --stage` on Fly, or `railway variable set --skip-deploys` on Railway, so the old server doesn't restart.
+
+6. **Write down the current values of `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`.** You need them if you have to go back.
 
    **Fly.io**
 
@@ -16403,7 +16462,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
    Open the **Variables** tab of `<name>-server` in the [Railway dashboard](https://railway.com/dashboard?utm_medium=integration\&utm_source=docs\&utm_campaign=wasp), and copy the values as they are written. They can be references to other services, like `https://${{<name>-client.RAILWAY_PUBLIC_DOMAIN}}`.
 
-6. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
+7. **Back up your database** with [`pg_dump`](https://www.postgresql.org/docs/current/app-pgdump.html).
 
    **Fly.io**
 
@@ -16435,7 +16494,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
 Do these steps one after the other, without a long wait between them. If the old server restarts after the first one, it uses the new URLs, and your old client stops working.
 
-1. **Set both URLs to your app's final address, and mark the server as the only service.** The final address is your custom domain, or the server's address if you don't have one. If you use `client.baseDir`, include it (for example, `https://myapp.com/my-app`), even if the current values don't have it.
+1. **Set both URLs to your app's final address.** The final address is your custom domain, or the server's address if you don't have one. If you use `client.baseDir`, include it (for example, `https://myapp.com/my-app`), even if the current values don't have it.
 
    **Fly.io**
 
@@ -16469,11 +16528,10 @@ Do these steps one after the other, without a long wait between them. If the old
    ```shell
    railway variable set --skip-deploys --service <name>-server \
      WASP_WEB_CLIENT_URL=https://myapp.com \
-     WASP_SERVER_URL=https://myapp.com \
-     WASP_DEPLOY_LAYOUT=one-service
+     WASP_SERVER_URL=https://myapp.com
    ```
 
-   Wasp uses `WASP_DEPLOY_LAYOUT` to know that you moved your app.
+   Then, in the **Settings** tab of `<name>-server`, add a health check with the path `/up`, and set the draining time to 30 seconds. They keep your app running during later deploys. `wasp deploy railway setup` sets them for new apps, but it doesn't change a service that already exists. If you use `client.baseDir`, add it to the start of the path, like `/my-app/up`.
 
 2. **Deploy the new version.** Your app is down from here. If you use [client env vars](https://wasp.sh/docs/deployment/env-vars#client-env-vars), set them in the command like before, but without `REACT_APP_API_URL`:
 
@@ -16489,7 +16547,7 @@ Do these steps one after the other, without a long wait between them. If the old
    REACT_APP_SOME_VAR_NAME=somevalue wasp deploy railway deploy <name>
    ```
 
-3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. On Fly, `wasp deploy` reports success even if your app doesn't start, so if `/up` doesn't answer, look at `fly logs --app <name>-server`. A common cause is a required env var that the new version needs and your server doesn't have yet, for example `MCP_SECRET` if you enabled the [MCP server](https://wasp.sh/docs/advanced/mcp).
+3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page. `wasp deploy` can report success even if your app doesn't start, so if `/up` doesn't answer, look at the logs, with `fly logs --app <name>-server` or `railway logs --service <name>-server`. A common cause is a required env var that your server doesn't have yet.
 
 4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
@@ -16528,7 +16586,7 @@ What you can do depends on how far you got:
 
 | Situation                                                | What to do                                                                                                                                                                                                                         |
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The deployment failed, and the old server still runs     | Fix the problem and deploy again. Or restore both URLs and the old config files (on Railway, also remove `WASP_DEPLOY_LAYOUT`).                                                                                                    |
+| The deployment failed, and the old server still runs     | Fix the problem and deploy again. Or restore both URLs and the old config files.                                                                                                                                                   |
 | The new version runs, and it didn't change your database | Restore both URLs and the old config files, put the old server back, start `<name>-client` again if you stopped it, and move the domain back to it. You keep the data your users created meanwhile.                                |
 | The new version changed your database                    | If it only added tables or optional columns, go back like in the previous row. Otherwise, don't go back: fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since. |
 
@@ -21383,6 +21441,29 @@ http://192.168.1.39.nip.io:3000/auth/google/callback
 3. Restart the app after changing the URL or environment variables
 
 
+## Deployment / Cloud Providers / Cloudflare
+
+:::note
+Last checked with Wasp 0.27 and Cloudflare Workers (as of Dec 22, 2026).
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+### Wasp on Cloudflare Workers
+
+Your Wasp app's client and server run together, as one app on one address. You can't host only the client on Cloudflare Workers, as you could before Wasp 0.27. If that's how you host your app, read [Host the client and the server on one address](https://wasp.sh/docs/migration-guide#separate-hosting).
+
+Cloudflare Workers can't run a whole Wasp app yet. Workers aren't Node.js, and Wasp's server needs it:
+
+- Wasp hashes passwords and talks to your database with packages that use native Node.js code, which Workers can't run. Building your app for Workers fails.
+- Wasp's server is built on Express, which needs Node.js requests.
+- Workers stop between requests, so [Jobs](https://wasp.sh/docs/features/jobs) and [WebSockets](https://wasp.sh/docs/features/websockets) wouldn't work.
+
+Deploy your app to a provider that runs a Node.js server or a Docker image instead. You can follow one of the [other guides](https://wasp.sh/docs/deployment/methods/cloud-providers#guides), like [Fly.io](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio), [Railway](https://wasp.sh/docs/guides/deployment/cloud-providers/railway) or [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render).
+
+You can still use Cloudflare in front of your app, as a CDN and for DDoS protection. Read [DDoS protection and CDN recommendations](https://wasp.sh/docs/deployment/extras#ddos-protection-and-cdn-recommendations).
+
+
 ## Deployment / Cloud Providers / Fly.io
 
 :::note
@@ -21483,7 +21564,6 @@ Next, add a few more environment variables for the server code. Your app's URL i
 fly secrets set PORT=8080
 fly secrets set JWT_SECRET=<random_string_at_least_32_characters_long>
 fly secrets set WASP_WEB_CLIENT_URL=<url_of_your_app>
-fly secrets set WASP_SERVER_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:
@@ -21578,12 +21658,11 @@ We are using the `essential-0` database instance. It's the cheapest database ins
 
 Heroku will also set the `DATABASE_URL` env var for us at this point. If you are using an external database, you will have to set it up yourself.
 
-The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET`, `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL` env vars. You can find out your app's URL with `heroku info --app <app-name>`:
+The `PORT` env var will also be provided by Heroku, so the ones left to set are the `JWT_SECRET` and `WASP_WEB_CLIENT_URL` env vars. You can find out your app's URL with `heroku info --app <app-name>`:
 
 ```
 heroku config:set --app <app-name> JWT_SECRET=<random_string_at_least_32_characters_long>
 heroku config:set --app <app-name> WASP_WEB_CLIENT_URL=<url_of_your_app>
-heroku config:set --app <app-name> WASP_SERVER_URL=<url_of_your_app>
 ```
 
 We can help you generate a `JWT_SECRET`:
@@ -21652,6 +21731,26 @@ Read more: <https://devcenter.heroku.com/articles/connecting-heroku-postgres#con
 :::
 
 
+## Deployment / Cloud Providers / Netlify
+
+:::note
+Last checked with Wasp 0.27 and Netlify (as of Dec 22, 2026).
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+### Wasp on Netlify
+
+Your Wasp app's client and server run together, as one app on one address. You can't host only the client on Netlify, as you could before Wasp 0.27. If that's how you host your app, read [Host the client and the server on one address](https://wasp.sh/docs/migration-guide#separate-hosting).
+
+Netlify can't run a whole Wasp app yet:
+
+- Netlify runs your app's server code in [Netlify Functions](https://docs.netlify.com/build/functions/overview/), which receive standard web requests. Wasp's server is built on Express, which needs Node.js requests. On Netlify, your pages would load, but auth, Operations and APIs wouldn't work.
+- Netlify Functions stop between requests, so [Jobs](https://wasp.sh/docs/features/jobs) and [WebSockets](https://wasp.sh/docs/features/websockets) wouldn't work either.
+
+Deploy your app to a provider that runs a Node.js server or a Docker image instead. You can follow one of the [other guides](https://wasp.sh/docs/deployment/methods/cloud-providers#guides), like [Fly.io](https://wasp.sh/docs/guides/deployment/cloud-providers/flyio), [Railway](https://wasp.sh/docs/guides/deployment/cloud-providers/railway) or [Render](https://wasp.sh/docs/guides/deployment/cloud-providers/render). If you want a serverless provider, read the [Vercel guide](https://wasp.sh/docs/guides/deployment/cloud-providers/vercel).
+
+
 ## Deployment / Cloud Providers / Railway
 
 :::note
@@ -21702,7 +21801,7 @@ Go to the `app` service's **Variables** tab:
 
 2. Add `PORT` with the value `8080`.
 
-3. Add `WASP_WEB_CLIENT_URL` and `WASP_SERVER_URL`, both with the domain of your app (e.g. `https://app-production-XXXX.up.railway.app`). The `https://` prefix is required!
+3. Add `WASP_WEB_CLIENT_URL` with the domain of your app (e.g. `https://app-production-XXXX.up.railway.app`). The `https://` prefix is required!
 
 4. Add `JWT_SECRET` with a random string at least 32 characters long
 
@@ -21814,8 +21913,6 @@ services:
         generateValue: true
       - key: WASP_WEB_CLIENT_URL
         sync: false # you'll fill this in after the first deploy
-      - key: WASP_SERVER_URL
-        sync: false # you'll fill this in after the first deploy
       - key: NODE_VERSION
         value: "26"
 
@@ -21864,7 +21961,6 @@ Go to **Settings > Environment** and set the following variables. When you're do
 | Variable              | Value                             |
 | --------------------- | --------------------------------- |
 | `WASP_WEB_CLIENT_URL` | `https://<app-name>.onrender.com` |
-| `WASP_SERVER_URL`     | `https://<app-name>.onrender.com` |
 
 If you use [client env vars](https://wasp.sh/docs/deployment/env-vars#client-env-vars), like `REACT_APP_SOME_VAR_NAME`, add each of them here too. They have to be set **before** the build runs, because it embeds their values into the client's files.
 
@@ -21885,6 +21981,164 @@ If you have new database model changes, make sure to run `wasp db migrate-dev` l
 :::note[Build time]
 Render installs Wasp and compiles the app from source on each deploy. On the free tier, this can take 10-15 minutes. If builds consistently time out, consider upgrading to the Starter plan.
 :::
+
+
+## Deployment / Cloud Providers / Vercel
+
+:::note
+Last checked with Wasp 0.27 and Vercel (as of Sep 7, 2026).
+
+This guide depends on external libraries or services, so it may become outdated over time. We do our best to keep it up to date, but make sure to check their documentation for any changes.
+:::
+
+### Deploy Wasp to Vercel
+
+This guide shows you how to deploy your Wasp app to [Vercel](https://vercel.com/), and provision a PostgreSQL database for it from the [Vercel Marketplace](https://vercel.com/marketplace). You will need a Vercel account to follow these instructions.
+
+#### Overview
+
+Your app becomes a single Vercel project:
+
+- Vercel serves your app's static files from its CDN.
+- Everything else, like your pages, Operations, APIs and auth, runs in a [Vercel Function](https://vercel.com/docs/functions).
+- The database is a PostgreSQL database from the Vercel Marketplace (we use [Supabase](https://supabase.com/) in this guide). Vercel gives your project its connection details as env vars.
+
+Vercel builds your app on its servers, so the native packages your app uses match the machines that run it.
+
+Throughout this guide, we use `my-wasp-app` as the name of the Vercel project, but you can pick any name you like. Vercel gives it a production domain of the form `https://my-wasp-app.vercel.app` (you can change it to a custom domain in your project's **Settings → Domains** tab).
+
+#### Limitations
+
+Vercel Functions are serverless: they start when a request comes in and stop soon after. This works well for most apps, but it comes with some constraints:
+
+- [Jobs](https://wasp.sh/docs/features/jobs) are not supported, since nothing runs between requests.
+- [WebSockets](https://wasp.sh/docs/features/websockets) are not supported.
+- Global state (e.g. singletons or top-level variables) is reset when a function stops, so only use it for caching, not for important data or app logic.
+- Every time a function starts, it runs your [server `setupFn`](https://wasp.sh/docs/advanced/server-customization/server-config#setup-function) before it answers. Keep it quick.
+
+:::caution
+Wasp can't detect where you deploy your app, so it can't warn you if your app relies on any of the above features. Please double-check before deploying to Vercel.
+:::
+
+If your app relies on any of these, deploy it to a provider that keeps your app running, like the ones in the [other guides](https://wasp.sh/docs/deployment/methods/cloud-providers).
+
+#### Pricing
+
+We estimate that Vercel's free plan is sufficient as a testing ground for most apps, or as production deployment for small-scale, non-commercial apps. For a large-scale app or a commercial one, you may need to consider a paid plan to handle increased traffic.
+
+Please check Vercel's [pricing page](https://vercel.com/pricing#:~\:text=Vercel%20Functions) for the most up-to-date information on their plans and their allowances, as well as their [Fair Usage guidelines](https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage) on what constitutes commercial use.
+
+#### Prerequisites
+
+To get started, follow these steps:
+
+1. In your Wasp project directory, run `wasp install` to install dependencies, then run `wasp build`.
+2. Create a [Vercel](https://vercel.com/signup) account.
+3. Log in with the Vercel CLI by running `npx vercel login`. A browser tab will open to authenticate you.
+4. In your Wasp project directory, run `npx vercel link`. Follow the prompts to link your project to a new Vercel project (e.g. `my-wasp-app`), and use the default settings otherwise.
+
+#### Setting up the database
+
+We'll use [Supabase](https://supabase.com/) from the Vercel Marketplace. From your project directory, run:
+
+```shell
+npx vercel integration add supabase
+```
+
+The first time, the CLI will ask you to accept the Marketplace terms in your browser. Open the link it prints, accept the terms and run the command again. Vercel creates a Supabase database, connects it to your project and adds a set of `POSTGRES_*` and `SUPABASE_*` env vars to it.
+
+Wasp expects the connection string in the `DATABASE_URL` env var, so we need to copy it over. Use the value of `POSTGRES_PRISMA_URL`: this is Supabase's transaction-mode pooler, which is the one [recommended for serverless](https://supabase.com/docs/guides/database/connecting-to-postgres#pooler-transaction-mode). You can use the CLI to copy the value from one env var to the other:
+
+```shell
+npx vercel env run -- printenv POSTGRES_PRISMA_URL
+# Copy the line that starts with "postgres://"
+
+npx vercel env add --no-sensitive DATABASE_URL production
+# Paste it when prompted
+```
+
+Prisma migrations can't run through the transaction-mode pooler, so the build script in the next section runs them with `POSTGRES_URL_NON_POOLING` (Supabase's session-mode pooler) instead. Read the [Connection poolers guide](https://wasp.sh/docs/guides/deployment/database/connection-poolers) to learn more about this setup.
+
+You can also use the Supabase dashboard to manage your database, run queries, and view logs. You can access it from the **Storage** tab of your Vercel project: click the database, then the **Open in Supabase** button.
+
+:::warning
+The Supabase database is linked to your Vercel account. If you remove the integration or delete your Vercel account, the database will be deleted along with it. If you're moving out of Vercel but want to keep your data in Supabase, [transfer the project](https://supabase.com/docs/guides/platform/project-transfer) to a standalone Supabase organization first.
+:::
+
+#### Deploying the app
+
+1. Create a `vercel-build.sh` script in your project directory. Vercel runs it to build your app:
+
+   ```shell title="vercel-build.sh"
+   set -e
+
+   SCHEMA=.wasp/out/db/schema.prisma
+
+   npx prisma generate --schema=$SCHEMA
+   DATABASE_URL=$POSTGRES_URL_NON_POOLING npx prisma migrate deploy --schema=$SCHEMA
+
+   NITRO_PRESET=vercel npx vite build
+
+   # Vercel looks for the built app in the project's `.vercel/output` directory.
+   rm -rf .vercel/output
+   mkdir -p .vercel
+   cp -r .wasp/out/server/.vercel/output .vercel/output
+   ```
+
+   The script generates the Prisma client, applies the pending database migrations (with the session-mode pooler, as explained above), and builds your app in the format that Vercel expects.
+
+2. Create a `vercel.json` in your project directory that tells Vercel how to build your app:
+
+   ```json title="vercel.json"
+   {
+     "$schema": "https://openapi.vercel.sh/vercel.json",
+     "framework": null,
+     "installCommand": "npm install",
+     "buildCommand": "sh vercel-build.sh"
+   }
+   ```
+
+3. Create a `.vercelignore` that keeps local files (and, importantly, your `.env` files) out of the upload:
+
+   ```gitignore title=".vercelignore"
+   node_modules
+   .vercel
+   .env*
+   .wasp/out/build
+   .wasp/out/server/.vercel
+   ```
+
+4. Add the remaining [required server env vars](https://wasp.sh/docs/advanced/env-vars#server-general-configuration) to the production environment, one at a time, with `npx vercel env add <NAME> production`:
+
+   - `PORT` set to `3000`. Vercel doesn't use it, but Wasp requires it.
+   - `WASP_WEB_CLIENT_URL` set to your app's domain (e.g. `https://my-wasp-app.vercel.app`). The `https://` prefix is required!
+   - `JWT_SECRET` set to a random string at least 32 characters long
+
+   If you use [client env vars](https://wasp.sh/docs/deployment/env-vars#client-env-vars), add them the same way. Vercel passes them to the build.
+
+   :::tip[Using an external auth method?]
+   If your app is using an external authentication method(s) supported by Wasp (such as [Google](https://wasp.sh/docs/features/auth/social-auth/google#4-adding-environment-variables) or [GitHub](https://wasp.sh/docs/features/auth/social-auth/github#4-adding-environment-variables)), make sure to additionally set the necessary environment variables specifically required by these method(s).
+   :::
+
+5. Deploy your app from your project directory:
+
+   ```shell
+   npx vercel deploy --prod
+   ```
+
+   Vercel uploads the project, runs the build script (including the database migrations) and deploys your app. Once it finishes, your app is live at `https://my-wasp-app.vercel.app`.
+
+#### Updates and redeploying
+
+When you make updates and need to redeploy:
+
+1. Run `wasp build` to rebuild your app.
+
+2. Deploy it from your project directory:
+
+   ```shell
+   npx vercel deploy --prod
+   ```
 
 
 ## Deployment / Database / Connect to Production
@@ -22255,7 +22509,6 @@ In your app, go to **App Configs > Environment Variables** and add:
 | `JWT_SECRET`          | Random string at least 32 characters long:                             |
 | `PORT`                | `3000`                                                                 |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                                                |
-| `WASP_SERVER_URL`     | `https://<your-domain>`                                                |
 
 Add any other environment variables your app needs (from `.env.server`).
 
@@ -22444,7 +22697,6 @@ In your app, go to **Environment Variables** and add:
 | `JWT_SECRET`          | Random string at least 32 characters long: |
 | `PORT`                | `3000`                                     |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                    |
-| `WASP_SERVER_URL`     | `https://<your-domain>`                    |
 
 Add any other environment variables your app needs (from `.env.server`).
 
@@ -22741,7 +22993,6 @@ Create an `.env.production` environment file in your project directory and add:
 | `JWT_SECRET`          | Random string at least 32 characters long:                   |
 | `PORT`                | `3000`                                                       |
 | `WASP_WEB_CLIENT_URL` | `https://<your-domain>`                                      |
-| `WASP_SERVER_URL`     | `https://<your-domain>`                                      |
 
 Add any other environment variables your app needs (from `.env.server`).
 
@@ -30301,9 +30552,9 @@ The type of the [config](#config) object.
 
 ##### Properties
 
-| Property                             | Type     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| <a id="property-apiurl"></a>`apiUrl` | `string` | The address of your app, without a trailing slash. Use it to build URLs to your server, e.g. `${config.apiUrl}/my-api`. In the browser, it's the origin of the current page plus your `client.baseDir`, if you set one (e.g. `https://example.com/my-app`). While Wasp renders your pages outside of the browser (e.g. when [prerendering](https://wasp.sh/docs/advanced/prerendering)), the origin isn't known, so it's only the path: `/my-app`, or an empty string if you don't set `client.baseDir`. |
+| Property                             | Type     | Description                                                                                                                                                                                                                                                                                                 |
+| ------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| <a id="property-apiurl"></a>`apiUrl` | `string` | The path of your server, without a trailing slash. Use it to call your server, e.g. `${config.apiUrl}/my-api`. It's your `client.baseDir` (e.g. `/my-app`), or an empty string if you don't set one, because the client and the server share the same address. For a full URL, use [useApiUrl](#useapiurl). |
 
 ---
 
@@ -30436,6 +30687,35 @@ const analyticsId = env.REACT_APP_ANALYTICS_ID;
 - [Client env vars](https://wasp.sh/docs/advanced/env-vars#client-env-vars)
 - [Custom env var validations](https://wasp.sh/docs/advanced/env-vars#custom-env-var-validations)
 - [defineEnvValidationSchema](https://wasp.sh/docs/api/wasp/env#defineenvvalidationschema) to define your validation schema.
+
+### Functions
+
+#### useApiUrl()
+
+> **useApiUrl**(): `string`
+
+Returns the full URL of your server, without a trailing slash (e.g. `https://example.com/my-app`). Use it to show the URL to your users, or to give it to other apps.
+
+In the browser, it's the origin of the current page plus your `client.baseDir`. Wasp only knows it in the browser, so while it [prerenders](https://wasp.sh/docs/advanced/prerendering) your pages, and until the page hydrates, it's the `WASP_WEB_CLIENT_URL` env var you set when building your app, or [config.apiUrl](#property-apiurl) if you didn't. It updates after hydration, without a hydration error.
+
+##### Returns
+
+`string`
+
+##### Example
+
+```tsx
+import { useApiUrl } from "wasp/client";
+
+export function ApiDocs() {
+  const apiUrl = useApiUrl();
+  return <code>curl {apiUrl}/api/tasks</code>;
+}
+```
+
+##### See
+
+[Accessing the configuration](https://wasp.sh/docs/advanced/accessing-app-config)
 
 ### Referenced Types
 
@@ -32051,9 +32331,7 @@ export function ConsentPage() {
 
 > `const` **mcpServerUrl**: `string`
 
-The URL users add to their agent to connect it to your app.
-
-It starts with [`config.apiUrl`](https://wasp.sh/docs/api/wasp/client#property-apiurl), so it's only a path while Wasp prerenders your pages. Don't render it on a prerendered page, because React would find different content in the browser.
+The path where agents connect to your app's MCP server. It starts with [`config.apiUrl`](https://wasp.sh/docs/api/wasp/client#property-apiurl). To show users the full URL, use [useMcpServerUrl](#usemcpserverurl).
 
 ##### Experimental
 
@@ -32111,6 +32389,30 @@ Hook backing [McpConsentForm](#mcpconsentform) for building a custom consent pag
 
 [Building your own UI with hooks](https://wasp.sh/docs/advanced/mcp#building-your-own-ui-with-hooks)
 
+---
+
+#### useMcpServerUrl()
+
+> **useMcpServerUrl**(): `string`
+
+Returns the URL users add to their agent to connect it to your app. It starts with [`useApiUrl()`](https://wasp.sh/docs/api/wasp/client#useapiurl), so it's safe to render on prerendered pages.
+
+##### Returns
+
+`string`
+
+##### Example
+
+```tsx
+import { useMcpServerUrl } from "wasp/client/mcp";
+
+export function ConnectAgent() {
+  return <code>claude mcp add --transport http my-app {useMcpServerUrl()}</code>;
+}
+```
+
+##### Experimental
+
 ### Components
 
 #### \<McpConfirmAction>
@@ -32156,7 +32458,7 @@ export function ConfirmPage() {
 
 > **McpConnections**(`props`): `Element`
 
-Lists the user's connected agents with controls to disconnect them or adjust their scopes, and displays [mcpServerUrl](#mcpserverurl) so users can connect new agents. Render it on a page with `authRequired: true`.
+Lists the user's connected agents with controls to disconnect them or adjust their scopes, and displays [the MCP server's URL](#usemcpserverurl) so users can connect new agents. Render it on a page with `authRequired: true`.
 
 ##### Parameters
 
