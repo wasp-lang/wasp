@@ -200,7 +200,8 @@ npmDepsForSdk spec =
             ("react-hook-form", "^7.45.4"),
             ("superjson", show superjsonVersionRange),
             ("@vitejs/plugin-react", "^6.0.3"),
-            ("@vitejs/devtools", "^0.8.3")
+            -- 0.9 needs Vite 8.4.2 or newer, but we support Vite from 8.4.0.
+            ("@vitejs/devtools", "^0.8.3 || ^0.9.2")
           ]
           ++ depsRequiredByOAuth spec
           ++ ServerAuthG.depsRequiredByAuth spec
