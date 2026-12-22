@@ -35,7 +35,6 @@
             "virtual:wasp/user/tasks/operations": "./src/tasks/operations"
         },
         "waspRoutes": [
-            "/auth",
             "/operations",
             "/up",
             "/socket.io",

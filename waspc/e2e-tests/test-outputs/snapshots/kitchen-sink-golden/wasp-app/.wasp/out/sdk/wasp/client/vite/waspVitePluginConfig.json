@@ -54,7 +54,6 @@
             "virtual:wasp/user/rpcTests/operations/server": "./src/rpcTests/operations/server"
         },
         "waspRoutes": [
-            "/auth",
             "/operations",
             "/up",
             "/socket.io",

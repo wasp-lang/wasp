@@ -230,9 +230,9 @@ if (typeof window !== "undefined") window.addEventListener("storage", (event) =>
 	if (event.key === storage.getPrefixedKey(WASP_APP_AUTH_SESSION_ID_NAME)) if (!!event.newValue) apiEventsEmitter.emit("sessionId.set");
 	else apiEventsEmitter.emit("sessionId.clear");
 });
-var config = { apiUrl: (typeof window === "undefined" ? "" : window.location.origin) + stripTrailingSlash("/") };
+var config = { apiUrl: stripTrailingSlash("/") };
 ky.extend({
-	prefix: config.apiUrl,
+	prefix: (typeof window === "undefined" ? "" : window.location.origin) + config.apiUrl,
 	timeout: false,
 	hooks: {
 		beforeRequest: [({ request }) => {

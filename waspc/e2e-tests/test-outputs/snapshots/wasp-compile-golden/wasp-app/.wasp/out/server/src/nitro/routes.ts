@@ -6,7 +6,6 @@ export const basePath = ""
  * them, too.
  */
 export const waspRoutePaths = [
-  "/auth",
   "/operations",
   "/up",
   "/socket.io",

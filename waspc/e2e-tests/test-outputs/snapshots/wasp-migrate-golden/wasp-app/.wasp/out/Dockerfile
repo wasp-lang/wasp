@@ -52,6 +52,10 @@ RUN npx prisma generate --schema='.wasp/out/db/schema.prisma'
 # The client's env vars end up in the files that browsers download, so the app
 # needs them when it's built. The argument has the format of a `.env` file.
 ARG WASP_CLIENT_ENV=""
+# Optional. The app's address, which the prerendered pages can show before
+# they run in the browser. Hosts like Railway pass the variable of the same
+# name as a build argument.
+ARG WASP_WEB_CLIENT_URL=""
 # Building the app should come after Prisma generation.
 #
 # The build puts the dependencies next to the server. We move them out so they

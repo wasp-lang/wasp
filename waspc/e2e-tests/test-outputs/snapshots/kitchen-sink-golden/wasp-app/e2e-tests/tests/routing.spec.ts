@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("requests that no route handles", () => {
   for (const [method, path] of [
-    ["GET", "/auth/unknown"],
+    ["POST", "/auth/unknown"],
     ["GET", "/operations"],
     ["POST", "/operations/unknown"],
     ["GET", "/mcp-app/unknown"],
@@ -16,7 +16,13 @@ test.describe("requests that no route handles", () => {
     });
   }
 
-  for (const path of ["/unknown", "/authors", "/api/unknown"]) {
+  // Pages can share `/auth` with Wasp's auth routes.
+  for (const path of [
+    "/unknown",
+    "/authors",
+    "/api/unknown",
+    "/auth/unknown",
+  ]) {
     test(`GET ${path} gets the app's page`, async ({ request }) => {
       const response = await request.get(path);
 

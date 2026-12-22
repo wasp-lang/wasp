@@ -11,7 +11,7 @@
             "file",
             "Dockerfile"
         ],
-        "8094fd7bafee12942f43602cb19c4e7eef5abfcd3d33544c9c80c09e89c17156"
+        "c69bfd251ad70e0938dfa391bddc982273f3d10873be7a17dc7b09b28c7a66f7"
     ],
     [
         [
@@ -46,14 +46,14 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "bb15acbbbd7f6d7365fc7ce4e450e28c615d7d3af4afa31af6cc5865b8807fc5"
+        "e668b88c555f772f57aab5f6555c4474ad8cad26aaea56345d4d564dfb65f65d"
     ],
     [
         [
             "file",
             "libs/mcp/wasp-lib-mcp-0.27.0.tgz"
         ],
-        "375a1403f510d6dc15251a263e08e7d207d408482a8038eaa16664140dc1c1b8"
+        "2d2c08bc3893e266e9ed097e2ae13abbd05257be9ab3d03067e223be272987f7"
     ],
     [
         [
@@ -81,7 +81,7 @@
             "file",
             "sdk/wasp/api/index.ts"
         ],
-        "0debbb23e8777ab35fb3c426858bc2041d383e781e419c21102176073c6fcc64"
+        "f693b7aaf529ba4a462282496b46865a338408c1c379b43975fe1ec2886527cf"
     ],
     [
         [
@@ -396,7 +396,7 @@
             "file",
             "sdk/wasp/client/config.ts"
         ],
-        "55b16bd02455155c4e3b609e9541c94fd629da564d1cacfbc9718ee094ecee95"
+        "8d1773fb17399a6ccdcddbd8158c9ba099b5ec3dba513fe0ac0e592deb1a8b9a"
     ],
     [
         [
@@ -417,14 +417,14 @@
             "file",
             "sdk/wasp/client/index.ts"
         ],
-        "d358152ec7f5a38fc5a5d5687402fc51375113d37f56df839ecbe2745981ffef"
+        "cbd26c4e8d2a28eb12d8eda5cf5873ef90206e7f1144d3dfd3d63170ce98e4bb"
     ],
     [
         [
             "file",
             "sdk/wasp/client/mcp/index.ts"
         ],
-        "d0dc33a9c7dbc0ac050f6dc6d52fa4ab88084adcd6f05ec4c39206e18f712900"
+        "a5f4989ec0a1c8cb50bc74a36f24ee652df162e535ec68adb16eb8807fab9c72"
     ],
     [
         [
@@ -529,7 +529,7 @@
             "file",
             "sdk/wasp/client/vite/waspVitePluginConfig.json"
         ],
-        "52bec153a9254b3574682f7d3dd202619052e74e1089389891cf2ee417586f0e"
+        "e625e537755e567161bf056cb07c94ec2bfda9acee4bb1eb692442507e04c099"
     ],
     [
         [
@@ -1418,7 +1418,7 @@
             "file",
             "server/src/nitro/expressHandler.ts"
         ],
-        "085772275b1edbb0d7599dfdbb314ed6068e2b22759c3e04fb025fb3ea8a528a"
+        "574162192c6e0b0c9fbb7604b8662fb582176e19c5223f1ef1138f0ebdd08cdf"
     ],
     [
         [
@@ -1432,7 +1432,7 @@
             "file",
             "server/src/nitro/routes.ts"
         ],
-        "7bbc2c7626526d28f1ea37794576e2f707ee5d7c1ba25eaa592195122f815f13"
+        "2588417f23e1d741936b14183a6d799495358b2beafe9a8874b6e336f37fc3e1"
     ],
     [
         [
@@ -1607,7 +1607,7 @@
             "file",
             "server/src/routes/index.js"
         ],
-        "b8aff49fc0ee18d9af31602b65227ad93c01fc7f27bf88d69380bc08636ee448"
+        "f363dda13c1e763e06c2ee570221e87275126ec5acfc2021582e1fdad2a2cee2"
     ],
     [
         [

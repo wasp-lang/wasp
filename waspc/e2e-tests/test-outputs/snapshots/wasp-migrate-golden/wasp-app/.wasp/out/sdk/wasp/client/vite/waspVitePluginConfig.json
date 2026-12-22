@@ -33,7 +33,6 @@
         ],
         "virtualUserModuleMap": {},
         "waspRoutes": [
-            "/auth",
             "/operations",
             "/up",
             "/socket.io",
