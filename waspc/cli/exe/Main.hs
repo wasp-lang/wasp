@@ -137,7 +137,7 @@ warnDeprecatedCommand :: String -> String -> Command ()
 warnDeprecatedCommand deprecatedCommand newCommand =
   cliSendMessageC
     $ Msg.Warning "Deprecated command"
-    $ "`" ++ deprecatedCommand ++ "` is deprecated and will be removed in a future version of Wasp. Use `" ++ newCommand ++ "` instead."
+    $ TextStyle.styleCode deprecatedCommand ++ " is deprecated and will be removed in a future version of Wasp. Use " ++ TextStyle.styleCode newCommand ++ " instead."
 
 isHelpArg :: String -> Bool
 isHelpArg arg = arg `elem` ["help", "--help", "-h"]
@@ -234,7 +234,7 @@ printVersion = do
         indent 2 $ getInstallationCommand $ Just "x.y.z",
         legacyVersionsNote,
         "",
-        "Check https://github.com/wasp-lang/wasp/releases for the list of valid versions, including the latest one."
+        "Check " ++ TextStyle.styleLiteral "https://github.com/wasp-lang/wasp/releases" ++ " for the list of valid versions, including the latest one."
       ]
 
 -- TODO: maybe extract to a separate module, e.g. DbCli.hs?

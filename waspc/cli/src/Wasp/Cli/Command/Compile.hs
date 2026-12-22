@@ -39,6 +39,7 @@ import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common (generatedAppDirInWaspProjectDir)
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util.IO (doesDirectoryExist, removeDirectory)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Meant for the standalone `wasp compile` command: commands that hold the
 -- project lock themselves should call 'compile' instead.
@@ -76,7 +77,7 @@ compileWithOptions options = do
   outDirExists <- liftIO $ doesDirectoryExist outDir
 
   when (outDirExists && not generatedAppIsCompatible)
-    $ runTaskC ("Clearing the content of the " ++ SP.fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+    $ runTaskC ("Clearing the content of the " ++ styleLiteral (SP.fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
     $ liftIO
     $ removeDirectory outDir
 

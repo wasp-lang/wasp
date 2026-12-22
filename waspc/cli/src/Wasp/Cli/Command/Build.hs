@@ -39,6 +39,7 @@ import Wasp.Project.Common
   )
 import Wasp.Util.IO (copyDirectory, copyFile, doesDirectoryExist, removeDirectory)
 import Wasp.Util.Json (updateJsonFile)
+import Wasp.Util.TextStyle (styleLiteral)
 
 -- | Builds Wasp project that the current working directory is part of.
 -- Does all the steps, from analysis to generation, and at the end writes generated code
@@ -57,7 +58,7 @@ build = ProjectLock.acquireExclusive $ do
 
   doesBuildDirExist <- liftIO $ doesDirectoryExist buildDir
   when doesBuildDirExist
-    $ runTaskC ("Clearing the content of the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory")
+    $ runTaskC ("Clearing the content of the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory")
     $ liftIO
     $ removeDirectory buildDir
 
@@ -71,7 +72,7 @@ build = ProjectLock.acquireExclusive $ do
       Left err -> throwError $ singleProblemError "Failed to prepare files necessary for docker build" err
       Right () -> return ()
 
-  cliSendMessageC $ Msg.Info $ "Check it out in the " ++ fromRelDir generatedAppDirInWaspProjectDir ++ " directory."
+  cliSendMessageC $ Msg.Info $ "Check it out in the " ++ styleLiteral (fromRelDir generatedAppDirInWaspProjectDir) ++ " directory."
   where
     prepareFilesNecessaryForDockerBuild waspProjectDir buildDir = runExceptT $ do
       let srcTsConfigPath = tsConfigPaths.srcTsConfig

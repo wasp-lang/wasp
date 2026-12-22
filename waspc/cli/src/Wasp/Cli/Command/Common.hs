@@ -14,6 +14,7 @@ import Wasp.Cli.Command (Command, singleProblemError)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
 import Wasp.Message qualified as Msg
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 
 throwIfExeIsNotAvailable :: String -> String -> Command ()
 throwIfExeIsNotAvailable exeName explanationMsg = do
@@ -27,7 +28,7 @@ deleteDirectoryIfExistsVerbosely :: Path' Abs (Dir d) -> Command ()
 deleteDirectoryIfExistsVerbosely dir = do
   dirExist <- liftIO $ IOUtil.doesDirectoryExist dir
   if dirExist
-    then runTaskC ("Deleting the " ++ dirName ++ " directory") $ liftIO $ IOUtil.removeDirectory dir
-    else cliSendMessageC $ Msg.Info $ "Nothing to delete: The " ++ dirName ++ " directory does not exist."
+    then runTaskC ("Deleting the " ++ styleLiteral dirName ++ " directory") $ liftIO $ IOUtil.removeDirectory dir
+    else cliSendMessageC $ Msg.Info $ "Nothing to delete: The " ++ styleLiteral dirName ++ " directory does not exist."
   where
     dirName = SP.toFilePath $ basename dir
