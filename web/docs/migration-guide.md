@@ -230,8 +230,6 @@ Prisma 6 changed how some things are stored in the database, so `wasp db migrate
 
 ### Update your code
 
-Skip the steps for features your app doesn't use.
-
 #### 7. Update how you throw `HttpError`
 
 The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`.
@@ -662,8 +660,6 @@ If you have scripts, READMEs, or AI agent instructions that mention `wasp start`
 - Pass answers to `wasp new`, `wasp db seed`, and `wasp uninstall` as arguments. They no longer accept piped answers, like `echo my-app | wasp new`, and fail with their `--help` text instead. For example, if you have more than one seed function, run `wasp db seed <seed-name>`.
 
 ### Update your deployment
-
-Skip the steps that don't match your setup.
 
 #### 17. Upgrade Node.js where you build and deploy
 
