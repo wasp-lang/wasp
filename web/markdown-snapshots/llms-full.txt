@@ -15881,13 +15881,17 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 </Link>
 ```
 
-#### 17. Update code that expects a missing `user` to be `undefined`
+#### 17. Handle logged-out users as `null`
 
 **If your app doesn't use auth, you can skip this step.**
 
-For logged-out users, `context.user` in Operations and APIs and `socket.data.user` in WebSockets are now typed as `null` instead of `undefined`. Checks like `if (!context.user)` keep working, so you only need to:
+In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`.
 
-- Replace `user === undefined` and `user !== undefined` checks with `!user` and `user`. TypeScript doesn't report these.
+In WebSockets, `socket.data.user` had the same wrong type, and its value was sometimes `null` and sometimes `undefined`. Now it's always `null` for logged-out users, and the type matches.
+
+Checks like `if (!context.user)` work the same as before. If you relied on `undefined`, update your code:
+
+- Replace `user === undefined` checks with `!user`, and `user !== undefined` with `user`. TypeScript doesn't report these, and in Operations and APIs they never recognized logged-out users.
 
 - Replace default values like `const { user = guest } = socket.data` with `socket.data.user ?? guest`, since defaults don't apply to `null`.
 
