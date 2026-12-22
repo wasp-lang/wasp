@@ -45,15 +45,16 @@ Read more about the supported fields in the [API Reference](#api-reference).
 
 Your APIs, your pages, and the files in your [`public` directory](../advanced/client-customization/static-assets.md#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with a prefix that your pages don't use, like `/api/tasks`.
 
-Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them:
+Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them, or a path under them:
 
-- `/auth`
 - `/operations`
 - `/up`, which answers when your app is running. Use it for [health checks](../deployment/methods/cloud-providers.md#health-check).
 - `/socket.io`, for [WebSockets](./websockets.md)
 - `/mcp-app`, for the [MCP server](../advanced/mcp.md)
 
 The MCP server also uses `/mcp` and paths under `/.well-known`, so keep those free if you have one.
+
+Your pages and APIs can share `/auth` with Wasp's [auth](./auth/overview.md) routes, for example a page at `/auth/login`. Wasp only reports an error if one of its auth routes hides your page or API completely, for example a page at `/auth/me`, or a `POST` API at `/auth/username/login` if you use [username and password](./auth/username-and-pass/overview.md) auth. Wasp's global middleware doesn't run for your pages there.
 
 Wasp also reports an error if an API hides one of your pages completely, for example when both are at `/tasks` and the API answers `GET` requests.
 

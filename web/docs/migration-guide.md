@@ -681,7 +681,8 @@ If your client code reads it, use `config.apiUrl` instead:
 
 Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
 
-- A page or an API uses a path that belongs to Wasp: `/auth`, `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them, like a page at `/auth/login`.
+- A page or an API uses a path that belongs to Wasp: `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them.
+- A page or an API has the exact path of one of Wasp's auth routes, like a page at `/auth/me`. Other paths under `/auth`, like a page at `/auth/login`, still work.
 - An API that answers `GET` requests hides a page completely.
 - Your app has an [MCP server](./advanced/mcp.md), and a page's path is `/mcp`.
 

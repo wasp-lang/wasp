@@ -41,8 +41,10 @@ import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Valid.Mcp (validateMcp)
 import Wasp.AppSpec.Valid.Paths
   ( validateApisDontHidePages,
+    validateApisDontUseWaspAuthRoutes,
     validateApisDontUseWaspPaths,
     validatePagesDontUseMcpPath,
+    validatePagesDontUseWaspAuthRoutes,
     validatePagesDontUseWaspPaths,
   )
 import Wasp.Node.Version (oldestWaspSupportedNodeVersion)
@@ -77,6 +79,8 @@ validateAppSpec spec =
           validateApiNamespacePathsAreUnique spec,
           validateApisDontUseWaspPaths spec,
           validatePagesDontUseWaspPaths spec,
+          validateApisDontUseWaspAuthRoutes spec (getApp spec),
+          validatePagesDontUseWaspAuthRoutes spec (getApp spec),
           validatePagesDontUseMcpPath spec (getApp spec),
           validateApisDontHidePages spec,
           validateDeploymentMode spec,

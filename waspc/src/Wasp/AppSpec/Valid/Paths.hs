@@ -2,6 +2,8 @@
 module Wasp.AppSpec.Valid.Paths
   ( validateApisDontUseWaspPaths,
     validatePagesDontUseWaspPaths,
+    validateApisDontUseWaspAuthRoutes,
+    validatePagesDontUseWaspAuthRoutes,
     validatePagesDontUseMcpPath,
     validateApisDontHidePages,
   )
@@ -20,7 +22,7 @@ import Wasp.AppSpec.App (App)
 import Wasp.AppSpec.App qualified as App
 import Wasp.AppSpec.Route (Route)
 import Wasp.AppSpec.Route qualified as Route
-import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, mcpPath)
+import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, getAuthRoutes, mcpPath)
 import Wasp.Util.WebRouterPath
   ( ParamSegment (OptionalParamSegment, RequiredParamSegment),
     Segment (ParamSegment, StaticSegment),
@@ -54,6 +56,44 @@ validatePagesDontUseWaspPaths spec =
     waspPath <- allWaspRoutePaths,
     route.path `isPathUnder` waspPath
   ]
+
+-- | Pages and APIs can share 'Wasp.AppSpec.WaspRoutes.authPath' with Wasp's
+-- auth routes, which come first. We only report the pages that nobody could
+-- open, like in 'validateApisDontHidePages'.
+validatePagesDontUseWaspAuthRoutes :: AppSpec -> App -> [ValidationError]
+validatePagesDontUseWaspAuthRoutes spec app =
+  [ GenericValidationError $
+      describeRoute route
+        ++ " is hidden by Wasp's auth route "
+        ++ waspRoutePath
+        ++ ". Please choose a different path."
+  | Just auth <- [App.auth app],
+    (Api.GET, waspRoutePath) <- getAuthRoutes auth,
+    route <- AS.getRoutes spec,
+    waspRoutePath `doesApiPathCoverRoutePath` route.path
+  ]
+
+-- | We only report the APIs that nobody could call: an API that shares a path
+-- with Wasp's auth routes still works for the other methods and paths.
+validateApisDontUseWaspAuthRoutes :: AppSpec -> App -> [ValidationError]
+validateApisDontUseWaspAuthRoutes spec app =
+  [ GenericValidationError $
+      describeApi api
+        ++ " is hidden by Wasp's auth route "
+        ++ show waspRouteMethod
+        ++ " "
+        ++ waspRoutePath
+        ++ ". Please choose a different path."
+  | Just auth <- [App.auth app],
+    (waspRouteMethod, waspRoutePath) <- getAuthRoutes auth,
+    api <- AS.getApis spec,
+    Api.method api `isHandledBy` waspRouteMethod,
+    toSegments (Api.path api) == toSegments waspRoutePath
+  ]
+  where
+    -- Express answers HEAD requests with the GET routes.
+    isHandledBy apiMethod waspRouteMethod =
+      apiMethod == waspRouteMethod || (apiMethod == Api.HEAD && waspRouteMethod == Api.GET)
 
 validatePagesDontUseMcpPath :: AppSpec -> App -> [ValidationError]
 validatePagesDontUseMcpPath spec app =

@@ -15,6 +15,8 @@ where
 
 import Data.Aeson (object, (.=))
 import Data.Aeson qualified as Aeson
+import Data.Char (toLower)
+import Data.Containers.ListUtils (nubOrd)
 import Data.Maybe (isJust)
 import StrongPath
   ( Dir,
@@ -305,9 +307,17 @@ genRoutesIndex spec =
           "authPath" .= WaspRoutes.authPath,
           "mcpAppPath" .= WaspRoutes.mcpAppPath,
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
+          "authRoutes" .= authRoutesTmplData,
+          "authRoutePaths" .= nubOrd (snd <$> authRoutes),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
           "isMcpEnabled" .= isMcpEnabled spec
         ]
+
+    authRoutes = maybe [] WaspRoutes.getAuthRoutes (getApp spec).auth
+    authRoutesTmplData =
+      [ object ["method" .= map toLower (show method), "path" .= path]
+      | (method, path) <- authRoutes
+      ]
 
 genMiddleware :: AppSpec -> Generator [FileDraft]
 genMiddleware spec =

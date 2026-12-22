@@ -17,7 +17,18 @@ const router = express.Router()
 const middleware = globalMiddlewareConfigForExpress()
 
 {=# isAuthEnabled =}
-router.use('{= authPath =}', middleware, auth)
+// Pages and the user's APIs can also be under '{= authPath =}', and the global
+// middleware (e.g. Helmet's headers) shouldn't reach them from here, so it only
+// runs for the exact routes of Wasp's auth router. OPTIONS is for CORS.
+const authRoutesMiddleware = express.Router()
+{=# authRoutes =}
+authRoutesMiddleware.{= method =}('{= path =}', middleware)
+{=/ authRoutes =}
+{=# authRoutePaths =}
+authRoutesMiddleware.options('{= . =}', middleware)
+{=/ authRoutePaths =}
+router.use(authRoutesMiddleware)
+router.use('{= authPath =}', auth)
 {=/ isAuthEnabled =}
 {=# isMcpEnabled =}
 router.use(mcpRouter)

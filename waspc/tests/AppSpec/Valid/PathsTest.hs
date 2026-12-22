@@ -6,13 +6,16 @@ import StrongPath qualified as SP
 import Test.Hspec
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Api qualified as AS.Api
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Core.Decl qualified as AS.Decl
 import Wasp.AppSpec.Core.Ref qualified as AS.Core.Ref
 import Wasp.AppSpec.ExtImport qualified as AS.ExtImport
 import Wasp.AppSpec.Page qualified as AS.Page
 import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Valid qualified as ASV
-import Wasp.Valid (isValidationError)
+import Wasp.AppSpec.Valid.Paths qualified as ASV.Paths
+import Wasp.Valid (ValidationError, isValidationError)
 
 spec_PathsValidation :: Spec
 spec_PathsValidation = do
@@ -23,17 +26,33 @@ spec_PathsValidation = do
 
     it "rejects APIs at or under them" $ do
       validateApis [(AS.Api.GET, "/up")] `shouldHaveErrorContaining` "belongs to Wasp: /up"
-      validateApis [(AS.Api.POST, "/AUTH/custom/")] `shouldHaveErrorContaining` "belongs to Wasp: /auth"
+      validateApis [(AS.Api.POST, "/Operations/custom/")] `shouldHaveErrorContaining` "belongs to Wasp: /operations"
       validateApis [(AS.Api.GET, "/socket.io/x")] `shouldHaveErrorContaining` "belongs to Wasp: /socket.io"
 
     it "rejects pages at or under them" $ do
       validateRoutes ["/up"] `shouldHaveErrorContaining` "belongs to Wasp: /up"
-      validateRoutes ["/auth/login"] `shouldHaveErrorContaining` "belongs to Wasp: /auth"
       validateRoutes ["/Operations/"] `shouldHaveErrorContaining` "belongs to Wasp: /operations"
       validateRoutes ["/mcp-app/:page"] `shouldHaveErrorContaining` "belongs to Wasp: /mcp-app"
 
     it "accepts pages next to them" $ do
       validateRoutes ["/api", "/api/docs", "/authors", "/upload", "/login"] `shouldBe` []
+
+  describe "Wasp's auth routes" $ do
+    it "accepts pages and APIs under /auth that Wasp's routes don't hide" $ do
+      validateAuthPaths [(AS.Api.GET, "/auth/spotify"), (AS.Api.ALL, "/auth/me"), (AS.Api.GET, "/auth/username/login")] ["/auth/login", "/auth/:page", "/auth/username/login"]
+        `shouldBe` []
+
+    it "rejects pages that Wasp's routes hide" $ do
+      validateAuthPaths [] ["/AUTH/me/"] `shouldHaveErrorContaining` "is hidden by Wasp's auth route /auth/me"
+      validateAuthPaths [] ["/auth/:provider/login"] `shouldBe` []
+      validateAuthPaths [] ["/auth/google/callback"] `shouldHaveErrorContaining` "is hidden by Wasp's auth route /auth/google/callback"
+
+    it "rejects APIs that Wasp's routes hide" $ do
+      validateAuthPaths [(AS.Api.POST, "/auth/username/signup")] [] `shouldHaveErrorContaining` "is hidden by Wasp's auth route POST /auth/username/signup"
+      validateAuthPaths [(AS.Api.HEAD, "/auth/me")] [] `shouldHaveErrorContaining` "is hidden by Wasp's auth route GET /auth/me"
+
+    it "only knows the routes of the auth methods the app uses" $ do
+      validateAuthPaths [(AS.Api.POST, "/auth/email/login")] ["/auth/github/login"] `shouldBe` []
 
   describe "pages hidden by APIs" $ do
     it "rejects an API with the same path as a page" $ do
@@ -71,6 +90,39 @@ spec_PathsValidation = do
 
     shouldHaveErrorContaining errors expected =
       errors `shouldSatisfy` any (\e -> isValidationError e && expected `isInfixOf` show e)
+
+-- | Runs the checks for Wasp's auth routes, for an app with username and
+-- Google auth.
+validateAuthPaths :: [(AS.Api.HttpMethod, String)] -> [String] -> [ValidationError]
+validateAuthPaths apis pagePaths =
+  ASV.Paths.validateApisDontUseWaspAuthRoutes spec app
+    ++ ASV.Paths.validatePagesDontUseWaspAuthRoutes spec app
+  where
+    spec = makeSpec apis pagePaths
+    app = basicApp {AS.App.auth = Just auth}
+    auth =
+      AS.Auth.Auth
+        { AS.Auth.userEntity = AS.Core.Ref.Ref "User",
+          AS.Auth.methods =
+            AS.Auth.AuthMethods
+              { AS.Auth.usernameAndPassword = Just AS.Auth.UsernameAndPasswordConfig {AS.Auth.userSignupFields = Nothing, AS.Auth.passwordValidationSchema = Nothing},
+                AS.Auth.discord = Nothing,
+                AS.Auth.slack = Nothing,
+                AS.Auth.google = Just AS.Auth.ExternalAuthConfig {AS.Auth.configFn = Nothing, AS.Auth.userSignupFields = Nothing},
+                AS.Auth.gitHub = Nothing,
+                AS.Auth.keycloak = Nothing,
+                AS.Auth.microsoft = Nothing,
+                AS.Auth.email = Nothing
+              },
+          AS.Auth.onAuthFailedRedirectTo = "/",
+          AS.Auth.onAuthSucceededRedirectTo = Nothing,
+          AS.Auth.onBeforeSignup = Nothing,
+          AS.Auth.onAfterSignup = Nothing,
+          AS.Auth.onAfterEmailVerified = Nothing,
+          AS.Auth.onBeforeOAuthRedirect = Nothing,
+          AS.Auth.onBeforeLogin = Nothing,
+          AS.Auth.onAfterLogin = Nothing
+        }
 
 makeSpec :: [(AS.Api.HttpMethod, String)] -> [String] -> AS.AppSpec
 makeSpec apis pagePaths =
