@@ -125,11 +125,14 @@ data ShellUser = ShellUser
     -- | Like 'readWrittenLine', for a text of the given length that doesn't
     -- end its line (e.g. a question that waits for its answer).
     readWrittenText :: OutputStream -> Int -> IO (Maybe String),
-    -- | Closes the shell's end of the given output and reads everything the
-    -- shell wrote to it that wasn't read yet. Use it to check that the shell
-    -- wrote nothing more: it doesn't wait for a text that may never come, so
-    -- it doesn't depend on a read giving up after a second. On Windows, such a
-    -- read on a pipe doesn't give up and the test hangs.
+    -- | Closes the shell's end of the given output and reads everything left
+    -- in it. Use it to check that the shell wrote nothing more.
+    --
+    -- Waiting a second for nothing to arrive would also work, but it's slow,
+    -- it misses text the shell wrote without flushing, and on Windows the wait
+    -- never ends. Closing has none of these problems.
+    --
+    -- It closes the output, so call it last.
     closeOutputAndReadTheRest :: OutputStream -> IO String
   }
 
