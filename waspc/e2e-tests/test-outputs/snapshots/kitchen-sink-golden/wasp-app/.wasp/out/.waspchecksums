@@ -697,7 +697,7 @@
             "file",
             "sdk/wasp/server/auth/oauth/providers/github.ts"
         ],
-        "f85d1f66f15e0ce62e7e19a621b6d8915e1df4975581e92f800ad3c444dd1670"
+        "14ee557578f3487f0c1022b7d9e1941e84a532848954b2f2b85a961492462a4a"
     ],
     [
         [
@@ -1229,7 +1229,7 @@
             "file",
             "server/src/auth/providers/config/github.ts"
         ],
-        "557df93facc6923d6f2ce53f50bdb2942939f7866de1325dc7390582ccd6ddc0"
+        "0ddda0694b353cfa3bf3fe8293f2cd8d7bac7f5a609081d08ca26fc8282aeae3"
     ],
     [
         [
