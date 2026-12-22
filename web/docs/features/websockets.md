@@ -11,7 +11,7 @@ import { ShowForTs } from '@site/src/components/TsJsHelpers';
 
 Wasp provides a fully integrated WebSocket experience by utilizing [Socket.IO](https://socket.io/) on the client and server.
 
-We handle making sure your URLs are correctly setup, CORS is enabled, and provide a useful `useSocket` and `useSocketListener` abstractions for use in React components.
+We handle making sure your URLs are correctly set up, CORS is enabled, and provide useful `useSocket` and `useSocketListener` abstractions for use in React components.
 
 To get started, you need to:
 
@@ -27,8 +27,8 @@ Let's go through setting up WebSockets step by step, starting with enabling WebS
 We specify that we are using WebSockets by adding `webSocket` to our `app` and providing the required `fn`. You can optionally change the auto-connect behavior.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { webSocketFn } from "./src/webSocket" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { webSocketFn } from "./src/webSocket" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -37,7 +37,7 @@ export default app({
     autoConnect: true, // optional, default: true
   },
   // ...
-})
+});
 ```
 
 ## Defining the Events Handler
@@ -52,51 +52,54 @@ Let's define the WebSockets server with all of the events and handler functions.
 
 ### `webSocketFn` Function {#websocketfn}
 
-On the server, you will get Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object give you access to all of the entities from your Wasp app.
+On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/).  Also, if a user is logged in, you will have a `socket.data.user` on the server.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). Also, if a user is logged in, you will have a `socket.data.user` on the server.
 
 This is how we can define our `webSocketFn` function:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/webSocket.js"
-    import { v4 as uuidv4 } from "uuid"
+    import { v4 as uuidv4 } from "uuid";
 
     export const webSocketFn = (io, context) => {
       io.on("connection", (socket) => {
-        const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown"
-        console.log("a user connected: ", username)
+        const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown";
+        console.log("a user connected: ", username);
 
         socket.on("chatMessage", async (msg) => {
-          console.log("message: ", msg)
-          io.emit("chatMessage", { id: uuidv4(), username, text: msg })
+          console.log("message: ", msg);
+          io.emit("chatMessage", { id: uuidv4(), username, text: msg });
           // You can also use your entities here:
           // await context.entities.SomeEntity.create({ someField: msg })
-        })
-      })
-    }
+        });
+      });
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/webSocket.ts"
-    import { v4 as uuidv4 } from "uuid"
-    import { type WebSocketDefinition, type WaspSocketData } from "wasp/server/webSocket"
+    import { v4 as uuidv4 } from "uuid";
+    import {
+      type WebSocketDefinition,
+      type WaspSocketData,
+    } from "wasp/server/webSocket";
 
     export const webSocketFn: WebSocketFn = (io, context) => {
       io.on("connection", (socket) => {
-        const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown"
-        console.log("a user connected: ", username)
+        const username = socket.data.user?.getFirstProviderUserId() ?? "Unknown";
+        console.log("a user connected: ", username);
 
         socket.on("chatMessage", async (msg) => {
-          console.log("message: ", msg)
-          io.emit("chatMessage", { id: uuidv4(), username, text: msg })
+          console.log("message: ", msg);
+          io.emit("chatMessage", { id: uuidv4(), username, text: msg });
           // You can also use your entities here:
           // await context.entities.SomeEntity.create({ someField: msg })
-        })
-      })
-    }
+        });
+      });
+    };
 
     // Typing our WebSocket function with the events and payloads
     // allows us to get type safety on the client as well
@@ -106,10 +109,10 @@ This is how we can define our `webSocketFn` function:
       ServerToClientEvents,
       InterServerEvents,
       SocketData
-    >
+    >;
 
     interface ServerToClientEvents {
-      chatMessage: (msg: { id: string, username: string, text: string }) => void;
+      chatMessage: (msg: { id: string; username: string; text: string }) => void;
     }
 
     interface ClientToServerEvents {
@@ -125,6 +128,10 @@ This is how we can define our `webSocketFn` function:
     ```
   </TabItem>
 </Tabs>
+
+### Errors in Event Listeners
+
+Wasp logs an error in one of your event listeners and passes it to your [`server.onError`](../advanced/server-customization/server-config.md#handling-unexpected-errors) function with the `"process"` source. After an error in an `async` listener the server keeps running, but an error thrown in a regular listener stops it. To keep a failing listener from stopping the server, make it `async` or catch its errors.
 
 ## Using the WebSocket On The Client
 
@@ -152,35 +159,32 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/ChatPage.jsx"
-    import React, { useState } from "react"
-    import {
-      useSocket,
-      useSocketListener,
-    } from "wasp/client/webSocket"
+    import React, { useState } from "react";
+    import { useSocket, useSocketListener } from "wasp/client/webSocket";
 
     export const ChatPage = () => {
-      const [messageText, setMessageText] = useState("")
-      const [messages, setMessages] = useState([])
-      const { socket, isConnected } = useSocket()
+      const [messageText, setMessageText] = useState("");
+      const [messages, setMessages] = useState([]);
+      const { socket, isConnected } = useSocket();
 
-      useSocketListener("chatMessage", logMessage)
+      useSocketListener("chatMessage", logMessage);
 
       function logMessage(msg) {
-        setMessages((priorMessages) => [msg, ...priorMessages])
+        setMessages((priorMessages) => [msg, ...priorMessages]);
       }
 
       function handleSubmit(e) {
-        e.preventDefault()
-        socket.emit("chatMessage", messageText)
-        setMessageText("")
+        e.preventDefault();
+        socket.emit("chatMessage", messageText);
+        setMessageText("");
       }
 
       const messageList = messages.map((msg) => (
         <li key={msg.id}>
           <em>{msg.username}</em>: {msg.text}
         </li>
-      ))
-      const connectionIcon = isConnected ? "🟢" : "🔴"
+      ));
+      const connectionIcon = isConnected ? "🟢" : "🔴";
 
       return (
         <>
@@ -203,8 +207,8 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
             <ul>{messageList}</ul>
           </div>
         </>
-      )
-    }
+      );
+    };
     ```
   </TabItem>
 
@@ -214,47 +218,47 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
     You can additionally use the `ClientToServerPayload` and `ServerToClientPayload` helper types to get the payload type for a specific event.
 
     ```tsx title="src/ChatPage.tsx"
-    import React, { useState } from "react"
+    import React, { useState } from "react";
     import {
       useSocket,
       useSocketListener,
       ClientToServerPayload,
       ServerToClientPayload,
-    } from "wasp/client/webSocket"
+    } from "wasp/client/webSocket";
 
     export const ChatPage = () => {
       const [messageText, setMessageText] = useState<
         // We are using a helper type to get the payload type for the "chatMessage" event.
         ClientToServerPayload<"chatMessage">
-      >("")
+      >("");
       const [messages, setMessages] = useState<
         ServerToClientPayload<"chatMessage">[]
-      >([])
+      >([]);
       // The "socket" instance is typed with the types you defined on the server.
-      const { socket, isConnected } = useSocket()
+      const { socket, isConnected } = useSocket();
 
       // This is a type-safe event handler: "chatMessage" event and its payload type
       // are defined on the server.
-      useSocketListener("chatMessage", logMessage)
+      useSocketListener("chatMessage", logMessage);
 
       function logMessage(msg: ServerToClientPayload<"chatMessage">) {
-        setMessages((priorMessages) => [msg, ...priorMessages])
+        setMessages((priorMessages) => [msg, ...priorMessages]);
       }
 
       function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault()
+        e.preventDefault();
         // This is a type-safe event emitter: "chatMessage" event and its payload type
         // are defined on the server.
-        socket.emit("chatMessage", messageText)
-        setMessageText("")
+        socket.emit("chatMessage", messageText);
+        setMessageText("");
       }
 
       const messageList = messages.map((msg) => (
         <li key={msg.id}>
           <em>{msg.username}</em>: {msg.text}
         </li>
-      ))
-      const connectionIcon = isConnected ? "🟢" : "🔴"
+      ));
+      const connectionIcon = isConnected ? "🟢" : "🔴";
 
       return (
         <>
@@ -277,8 +281,8 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
             <ul>{messageList}</ul>
           </div>
         </>
-      )
-    }
+      );
+    };
     ```
   </TabItem>
 </Tabs>

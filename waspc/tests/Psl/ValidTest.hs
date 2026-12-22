@@ -4,6 +4,7 @@ import NeatInterpolation (trimming)
 import Test.Hspec
 import Util.Prisma qualified as Util
 import Wasp.Psl.Valid qualified as PslV
+import Wasp.Util.TextStyle (styleLiteral)
 import Wasp.Valid qualified as Valid
 
 spec_PrismaSchemaValid :: Spec
@@ -108,4 +109,4 @@ spec_PrismaSchemaValid = do
                     }
                   |]
            in PslV.validatePrismaSchema prismaSchema
-                `shouldBe` [Valid.GenericValidationError "Wasp doesn't support the database provider \"mongodb\" specified in the schema.prisma file."]
+                `shouldBe` [Valid.GenericValidationError $ "Wasp doesn't support the database provider " ++ styleLiteral "\"mongodb\"" ++ " specified in the " ++ styleLiteral "schema.prisma" ++ " file."]

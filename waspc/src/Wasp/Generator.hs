@@ -23,8 +23,8 @@ import Wasp.Generator.Monad
     logGeneratorWarning,
     runGenerator,
   )
-import Wasp.Generator.SdkGenerator (genSdk)
-import Wasp.Generator.ServerGenerator (genServer)
+import Wasp.Generator.SdkGenerator (genSdk, waspLibsUsedBySdk)
+import Wasp.Generator.ServerGenerator (genServer, waspLibsUsedByServer)
 import Wasp.Generator.Setup (SetupGoal, runSetup, setUpGeneratedApp)
 import Wasp.Generator.Start qualified
 import Wasp.Generator.TypeAugmentationGenerator (genTypeAugmentation)
@@ -67,7 +67,7 @@ genApp spec = do
     <++> genDb spec
     <++> genDockerFiles spec
     <++> genTypeAugmentation spec
-    <++> genWaspLibs
+    <++> genWaspLibs (waspLibsUsedBySdk spec ++ waspLibsUsedByServer spec)
 
 warnOverriddenDeps :: AppSpec -> Generator ()
 warnOverriddenDeps spec =

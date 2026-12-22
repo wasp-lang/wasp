@@ -1,4 +1,4 @@
-export { type GetPasswordResetEmailContentFn, type GetVerificationEmailContentFn } from '@wasp/lib-sdk-core/node'
+export { type GetPasswordResetEmailContentFn, type GetVerificationEmailContentFn } from '@wasp/lib-server'
 
 export {
     createEmailVerificationLink,

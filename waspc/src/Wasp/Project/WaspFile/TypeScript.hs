@@ -44,6 +44,7 @@ import Wasp.Psl.Ast.Schema qualified as Psl.Schema
 import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Util.Aeson (encodeToString)
 import Wasp.Util.IO qualified as IOUtil
+import Wasp.Util.TextStyle (styleLiteral)
 
 analyzeWaspTsFile ::
   CompileOptions ->
@@ -63,7 +64,7 @@ analyzeWaspTsFile compileOptions prismaSchemaAst waspFilePath = do
     waspTsConfigFile = fromJust tsConfigPaths.waspTsConfig
 
     formatSpecAnalysisError specErrorMessage =
-      "Error while analyzing spec (*.wasp.ts) files:\n\n" ++ specErrorMessage
+      "Error while analyzing spec (" ++ styleLiteral "*.wasp.ts" ++ ") files:\n\n" ++ specErrorMessage
 
 data SpecResultFile
 
@@ -127,7 +128,7 @@ runWaspSpecAnalyzer compileOptions prismaSchemaAst waspTsConfigFile waspFilePath
         ]
 
   case analyzerResult of
-    Left analyzerOutput -> return $ Left [problemWithToolOutput "Error while analyzing the *.wasp.ts file." analyzerOutput]
+    Left analyzerOutput -> return $ Left [problemWithToolOutput ("Error while analyzing the " ++ styleLiteral "*.wasp.ts" ++ " file.") analyzerOutput]
     Right () -> readSpecResultFile
   where
     allowedEntityNames = Psl.Schema.Model.getName . Psl.WithCtx.getNode <$> Psl.Schema.getModels prismaSchemaAst

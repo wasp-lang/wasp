@@ -4,7 +4,7 @@ import {
   type QueryFor,
   addResourcesUsedByQuery,
   getActiveOptimisticUpdates,
-} from '@wasp/lib-sdk-core/browser'
+} from '@wasp/lib-client'
 import {
   makeOperationRoute,
   type GenericBackendOperation,

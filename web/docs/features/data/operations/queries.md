@@ -44,16 +44,16 @@ To create a Query in Wasp, we begin with a `query` spec.
 Let's declare two Queries - one to fetch all tasks, and another to fetch tasks based on a filter, such as whether a task is done:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
-import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
+import { app, query } from "@wasp/spec";
+import {
+  getAllTasks,
+  getFilteredTasks,
+} from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    query(getAllTasks),
-    query(getFilteredTasks),
-  ],
-})
+  spec: [query(getAllTasks), query(getFilteredTasks)],
+});
 ```
 
 <small>
@@ -96,18 +96,18 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
       { id: 1, description: "Buy some eggs", isDone: true },
       { id: 2, description: "Make an omelette", isDone: false },
       { id: 3, description: "Eat breakfast", isDone: false },
-    ]
+    ];
 
     // You don't need to use the arguments if you don't need them
     export const getAllTasks = () => {
-      return tasks
-    }
+      return tasks;
+    };
 
     // The 'args' object is something sent by the caller (most often from the client)
     export const getFilteredTasks = (args) => {
-      const { isDone } = args
-      return tasks.filter((task) => task.isDone === isDone)
-    }
+      const { isDone } = args;
+      return tasks.filter((task) => task.isDone === isDone);
+    };
     ```
 
     <SuperjsonNote />
@@ -115,34 +115,37 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { type GetAllTasks, type GetFilteredTasks } from "wasp/server/operations"
+    import {
+      type GetAllTasks,
+      type GetFilteredTasks,
+    } from "wasp/server/operations";
 
     type Task = {
-      id: number
-      description: string
-      isDone: boolean
-    }
+      id: number;
+      description: string;
+      isDone: boolean;
+    };
 
     // our "database"
     const tasks: Task[] = [
       { id: 1, description: "Buy some eggs", isDone: true },
       { id: 2, description: "Make an omelette", isDone: false },
       { id: 3, description: "Eat breakfast", isDone: false },
-    ]
+    ];
 
     // You don't need to use the arguments if you don't need them
     export const getAllTasks: GetAllTasks<void, Task[]> = () => {
-      return tasks
-    }
+      return tasks;
+    };
 
     // The 'args' object is something sent by the caller (most often from the client)
     export const getFilteredTasks: GetFilteredTasks<
       Pick<Task, "isDone">,
       Task[]
     > = (args) => {
-      const { isDone } = args
-      return tasks.filter((task) => task.isDone === isDone)
-    }
+      const { isDone } = args;
+      return tasks.filter((task) => task.isDone === isDone);
+    };
     ```
 
     <SuperjsonNote />
@@ -157,7 +160,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
     Use these types to type the Query's implementation.
     It's optional but very helpful since doing so properly types the Query's context.
 
-    In this case, TypeScript will know the `context.entities` object must include the `Task` entity.
+    If you list entities in the spec, TypeScript will know that the `context.entities` object includes them.
     TypeScript also knows whether the `context` object includes user information (it depends on whether your Query uses auth).
 
     The generated types are generic and accept two optional type arguments: `Input` and `Output`.
@@ -176,7 +179,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
       If you don't care about typing the Query's inputs and outputs, you can omit both type arguments. TypeScript will then infer the most general types (`never` for the input and `Payload`, any serializable value, for the output).
 
-      Specifying `Input` or `Output` is completely optional, but we highly recommended it. Doing so gives you:
+      Specifying `Input` or `Output` is completely optional, but we highly recommend it. Doing so gives you:
 
       - Type support for the arguments and the return value inside the implementation.
       - **Full-stack type safety**. We'll explore what this means when we discuss calling the Query from the client.
@@ -190,13 +193,13 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
 
     ```typescript
     const getFoo = (async (_args, context) => {
-      const foos = await context.entities.Foo.findMany()
+      const foos = await context.entities.Foo.findMany();
       return {
         foos,
         message: "Here are some foos!",
         queriedAt: new Date(),
-      }
-    }) satisfies GetFoo
+      };
+    }) satisfies GetFoo;
     ```
 
     From the snippet above, TypeScript knows:
@@ -207,7 +210,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
     If you don't need the context, you can skip specifying the Query's type (and arguments):
 
     ```typescript
-    const getFoo = () => ({ name: "Foo", date: new Date() })
+    const getFoo = () => ({ name: "Foo", date: new Date() });
     ```
 
     :::
@@ -230,23 +233,23 @@ Wasp authenticates the logged-in user in the background.
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { getAllTasks, getFilteredTasks } from "wasp/client/operations"
+    import { getAllTasks, getFilteredTasks } from "wasp/client/operations";
 
     // ...
 
-    const allTasks = await getAllTasks()
-    const doneTasks = await getFilteredTasks({ isDone: true })
+    const allTasks = await getAllTasks();
+    const doneTasks = await getFilteredTasks({ isDone: true });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { getAllTasks, getFilteredTasks } from "wasp/client/operations"
+    import { getAllTasks, getFilteredTasks } from "wasp/client/operations";
 
     // TypeScript automatically infers the return values and type-checks
     // the payloads.
-    const allTasks = await getAllTasks()
-    const doneTasks = await getFilteredTasks({ isDone: true })
+    const allTasks = await getAllTasks();
+    const doneTasks = await getFilteredTasks({ isDone: true });
     ```
 
     Wasp supports **automatic full-stack type safety**.
@@ -269,28 +272,27 @@ Here's what you have to do differently:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { getAllTasks, getFilteredTasks } from "wasp/server/operations"
-
+    import { getAllTasks, getFilteredTasks } from "wasp/server/operations";
 
     const user = // Get an AuthUser object, e.g., from context.user in an operation.
 
     // ...
 
-    const allTasks = await getAllTasks({ user })
-    const doneTasks = await getFilteredTasks({ isDone: true }, { user })
+    const allTasks = await getAllTasks({ user });
+    const doneTasks = await getFilteredTasks({ isDone: true }, { user });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { getAllTasks, getFilteredTasks } from "wasp/server/operations"
+    import { getAllTasks, getFilteredTasks } from "wasp/server/operations";
 
     const user = // Get an AuthUser object, e.g., from context.user in an operation.
 
     // TypeScript automatically infers the return values and type-checks
     // the payloads.
-    const allTasks = await getAllTasks({ user })
-    const doneTasks = await getFilteredTasks({ isDone: true }, { user })
+    const allTasks = await getAllTasks({ user });
+    const doneTasks = await getFilteredTasks({ isDone: true }, { user });
     ```
   </TabItem>
 </Tabs>
@@ -298,24 +300,28 @@ Here's what you have to do differently:
 #### The `useQuery` hook
 
 When using Queries on the client, you can make them reactive with the `useQuery` hook.
-This hook comes bundled with Wasp and is a thin wrapper around the `useQuery` hook from [_react-query_](https://github.com/tannerlinsley/react-query). The only difference is that you don't need to supply the key - Wasp handles this for you automatically.
+This hook comes bundled with Wasp and is a thin wrapper around the `useQuery` hook from [_react-query_](https://tanstack.com/query/v4/docs/framework/react/reference/useQuery). The only difference is that you don't need to supply the key - Wasp handles this for you automatically.
 
 Here's an example of calling the Queries using the `useQuery` hook:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/MainPage.jsx"
-    import React from "react"
-    import { useQuery, getAllTasks, getFilteredTasks } from "wasp/client/operations"
+    import React from "react";
+    import {
+      useQuery,
+      getAllTasks,
+      getFilteredTasks,
+    } from "wasp/client/operations";
 
     const MainPage = () => {
-      const { data: allTasks, error: error1 } = useQuery(getAllTasks)
+      const { data: allTasks, error: error1 } = useQuery(getAllTasks);
       const { data: doneTasks, error: error2 } = useQuery(getFilteredTasks, {
         isDone: true,
-      })
+      });
 
       if (error1 !== null || error2 !== null) {
-        return <div>There was an error</div>
+        return <div>There was an error</div>;
       }
 
       return (
@@ -330,8 +336,8 @@ Here's an example of calling the Queries using the `useQuery` hook:
             ? doneTasks.map((task) => <Task key={task.id} {...task} />)
             : "No finished tasks"}
         </div>
-      )
-    }
+      );
+    };
 
     const Task = ({ description, isDone }) => {
       return (
@@ -345,28 +351,32 @@ Here's an example of calling the Queries using the `useQuery` hook:
             {isDone ? "Yes" : "No"}
           </p>
         </div>
-      )
-    }
+      );
+    };
 
-    export default MainPage
+    export default MainPage;
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/MainPage.tsx"
-    import React from "react"
-    import { type Task } from "wasp/entities"
-    import { useQuery, getAllTasks, getFilteredTasks } from "wasp/client/operations"
+    import React from "react";
+    import { type Task } from "wasp/entities";
+    import {
+      useQuery,
+      getAllTasks,
+      getFilteredTasks,
+    } from "wasp/client/operations";
 
     const MainPage = () => {
       // TypeScript automatically infers return values and type-checks payload types.
-      const { data: allTasks, error: error1 } = useQuery(getAllTasks)
+      const { data: allTasks, error: error1 } = useQuery(getAllTasks);
       const { data: doneTasks, error: error2 } = useQuery(getFilteredTasks, {
         isDone: true,
-      })
+      });
 
       if (error1 !== null || error2 !== null) {
-        return <div>There was an error</div>
+        return <div>There was an error</div>;
       }
 
       return (
@@ -381,8 +391,8 @@ Here's an example of calling the Queries using the `useQuery` hook:
             ? doneTasks.map((task) => <Task key={task.id} {...task} />)
             : "No finished tasks"}
         </div>
-      )
-    }
+      );
+    };
 
     const Task = ({ description, isDone }: Task) => {
       return (
@@ -396,10 +406,10 @@ Here's an example of calling the Queries using the `useQuery` hook:
             {isDone ? "Yes" : "No"}
           </p>
         </div>
-      )
-    }
+      );
+    };
 
-    export default MainPage
+    export default MainPage;
     ```
 
     Notice how you don't need to annotate the Query's return value type. Wasp automatically infers it from the Query's backend implementation. This is **full-stack type safety**: the types on the client always match the types on the server.
@@ -415,7 +425,7 @@ Here's an example of calling the Queries using the `useQuery` hook:
 When your Query's NodeJS implementation throws an error, Wasp checks what kind of error it is, in this order:
 
 1. If it is an `HttpError`, the client receives the error as is, with its status code, `message`, and `data`.
-2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throw, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
+2. If it has a valid `status` or `statusCode` field, like the [`http-errors`](https://github.com/jshttp/http-errors) errors that Express middleware throws, the client receives the closest `HttpError` Wasp can build from it. Its message is replaced with a generic one, unless the error explicitly allows showing it (e.g. with the `expose` field of `http-errors`).
 3. If it is anything else, the client receives a generic `500 Internal Server Error`.
 
 In the last two cases, Wasp hides the error's details, so you don't leak sensitive information by accident. The exception is development, where the response also includes the error's message and stack to help you debug. Wasp also logs these errors on the server when their status code is `500` or above.
@@ -425,22 +435,22 @@ To send error details to the client, throw an `HttpError`:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/queries.js"
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     export const getAllTasks = async (args, context) => {
-      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-    }
+      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { type GetAllTasks } from "wasp/server/operations"
-    import { HttpError } from "wasp/errors"
+    import { type GetAllTasks } from "wasp/server/operations";
+    import { HttpError } from "wasp/errors";
 
     export const getAllTasks: GetAllTasks = async (args, context) => {
-      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } })
-    }
+      throw new HttpError(403, "You can't do this!", { data: { foo: "bar" } });
+    };
     ```
   </TabItem>
 </Tabs>
@@ -448,7 +458,9 @@ To send error details to the client, throw an `HttpError`:
 To also set response headers, e.g. `Retry-After`, pass `headers` in the options:
 
 ```js
-throw new HttpError(429, "Too many requests", { headers: { "Retry-After": "60" } })
+throw new HttpError(429, "Too many requests", {
+  headers: { "Retry-After": "60" },
+});
 ```
 
 Only put information in an `HttpError` that is safe to show to the user.
@@ -493,8 +505,11 @@ In most cases, resources used in Queries will be [Entities](../entities.md).
 To use an Entity in your Query, add it to the `query` spec in Wasp:
 
 ```ts title="main.wasp.ts"
-import { app, query } from "@wasp/spec"
-import { getAllTasks, getFilteredTasks } from "./src/queries" with { type: "ref" }
+import { app, query } from "@wasp/spec";
+import {
+  getAllTasks,
+  getFilteredTasks,
+} from "./src/queries" with { type: "ref" };
 
 export default app({
   // ...
@@ -502,7 +517,7 @@ export default app({
     query(getAllTasks, { entities: ["Task"] }),
     query(getFilteredTasks, { entities: ["Task"] }),
   ],
-})
+});
 ```
 
 Wasp will inject the specified Entity into the Query's `context` argument, giving you access to the Entity's Prisma API:
@@ -511,25 +526,28 @@ Wasp will inject the specified Entity into the Query's `context` argument, givin
   <TabItem value="js" label="JavaScript">
     ```js title="src/queries.js"
     export const getAllTasks = async (args, context) => {
-      return context.entities.Task.findMany({})
-    }
+      return context.entities.Task.findMany({});
+    };
 
     export const getFilteredTasks = async (args, context) => {
       return context.entities.Task.findMany({
         where: { isDone: args.isDone },
-      })
-    }
+      });
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/queries.ts"
-    import { type Task } from "wasp/entities"
-    import { type GetAllTasks, type GetFilteredTasks } from "wasp/server/operations"
+    import { type Task } from "wasp/entities";
+    import {
+      type GetAllTasks,
+      type GetFilteredTasks,
+    } from "wasp/server/operations";
 
     export const getAllTasks: GetAllTasks<void, Task[]> = async (args, context) => {
-      return context.entities.Task.findMany({})
-    }
+      return context.entities.Task.findMany({});
+    };
 
     export const getFilteredTasks: GetFilteredTasks<
       Pick<Task, "isDone">,
@@ -537,8 +555,8 @@ Wasp will inject the specified Entity into the Query's `context` argument, givin
     > = async (args, context) => {
       return context.entities.Task.findMany({
         where: { isDone: args.isDone },
-      })
-    }
+      });
+    };
     ```
 
     Again, annotating the Queries is optional, but greatly improves **full-stack type safety**.

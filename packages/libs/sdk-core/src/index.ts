@@ -27,6 +27,7 @@ export {
   ensureValidEmail,
   ensureValidPassword,
   ensureValidUsername,
+  getFirstErrorMessage,
   throwValidationError,
   type PasswordValidationSchema,
 } from "./auth/validation.js";
@@ -83,12 +84,14 @@ export {
   type SuperJSONValue,
 } from "./serialization/types.js";
 export { colorize } from "./utils/ansiColors.js";
-export { isNotNull } from "./utils/predicates.js";
+export { isNonEmpty, isNotNull } from "./utils/predicates.js";
 export { sleep } from "./utils/sleep.js";
 export {
+  type Branded,
   type Exact,
   type Expand,
   type IfAny,
+  type NonEmptyArray,
   type Tail,
   type _Awaited,
   type _Parameters,

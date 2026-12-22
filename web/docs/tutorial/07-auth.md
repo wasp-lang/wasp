@@ -47,10 +47,10 @@ Next, tell Wasp to use full-stack [authentication](../features/auth/overview):
 <TutorialAction id="wasp-file-auth" action="APPLY_PATCH">
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -72,7 +72,7 @@ export default app({
     action(createTask, { entities: ["Task"] }),
     action(updateTask, { entities: ["Task"] }),
   ],
-})
+});
 ```
 </TutorialAction>
 
@@ -102,14 +102,14 @@ Wasp creates the login and signup forms for us, but we still need to define the 
 <TutorialAction id="wasp-file-auth-routes" action="APPLY_PATCH">
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 // highlight-start
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
+import { SignupPage } from "./src/SignupPage" with { type: "ref" };
+import { LoginPage } from "./src/LoginPage" with { type: "ref" };
 // highlight-end
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
@@ -121,7 +121,7 @@ export default app({
     // highlight-end
     // ... existing queries and actions
   ],
-})
+});
 ```
 </TutorialAction>
 
@@ -184,29 +184,33 @@ We don't want users who are not logged in to access the main page, because they 
 <TutorialAction id="wasp-file-auth-required" action="APPLY_PATCH">
 
 ```ts title="main.wasp.ts"
-import { action, app, page, query, route } from "@wasp/spec"
-import { MainPage } from "./src/MainPage" with { type: "ref" }
-import { SignupPage } from "./src/SignupPage" with { type: "ref" }
-import { LoginPage } from "./src/LoginPage" with { type: "ref" }
-import { getTasks } from "./src/queries" with { type: "ref" }
-import { createTask, updateTask } from "./src/actions" with { type: "ref" }
+import { action, app, page, query, route } from "@wasp/spec";
+import { MainPage } from "./src/MainPage" with { type: "ref" };
+import { SignupPage } from "./src/SignupPage" with { type: "ref" };
+import { LoginPage } from "./src/LoginPage" with { type: "ref" };
+import { getTasks } from "./src/queries" with { type: "ref" };
+import { createTask, updateTask } from "./src/actions" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
-    route("RootRoute", "/", page(MainPage, {
-      // highlight-next-line
-      authRequired: true,
-    })),
+    route(
+      "RootRoute",
+      "/",
+      page(MainPage, {
+        // highlight-next-line
+        authRequired: true,
+      }),
+    ),
     // ... existing routes, queries, and actions
   ],
-})
+});
 ```
 </TutorialAction>
 
 Now that auth is required for this page, unauthenticated users will be redirected to `/login`, as we specified with `auth.onAuthFailedRedirectTo`.
 
-Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as prop.
+Additionally, when `authRequired` is `true`, the page's React component will be provided a `user` object as a prop.
 
 <TutorialAction id="main-page-add-auth" action="APPLY_PATCH">
 
@@ -405,7 +409,7 @@ export const MainPage = ({ user }: { user: AuthUser }) => {
 ```
 </TutorialAction>
 
-This is it, we have a working authentication system, and our Todo app is multi-user!
+This is it! We have a working authentication system, and our Todo app is multi-user!
 
 ## What's Next?
 
