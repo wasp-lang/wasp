@@ -35,7 +35,7 @@ Check out how to set up custom domains with [Fly.io](./methods/wasp-deploy/fly.m
    WASP_SERVER_URL=https://myapp.com
    ```
 
-If you use [social auth](../features/auth/social-auth/overview.md), also add the callback URL with your new domain in the provider's settings, like `https://myapp.com/api/auth/google/callback`.
+If you use [social auth](../features/auth/social-auth/overview.md), also add the callback URL with your new domain in the provider's settings, like `https://myapp.com/auth/google/callback`.
 
 #### Using more than one domain
 

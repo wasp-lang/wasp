@@ -94,14 +94,14 @@ The rest of this section lists the places to look. The SQL in this guide works w
 Wasp's server logs one line per request, with its method, URL, status code, and response time. It doesn't log which user made the request:
 
 ```
-POST /api/auth/email/login 200 51.245 ms - 52
+POST /auth/email/login 200 51.245 ms - 52
 ```
 
 Search for requests to the routes named in the bulletin, or to your app's sensitive routes. Look for requests that succeeded (`2xx`) when they shouldn't have, bursts of requests, and activity at unusual times. If your hosting platform also records timestamps, IP addresses, or user agents, use them to group requests that came from the same client. IP addresses can be shared, so treat a match as a lead, not as proof.
 
 ### Requests and database changes
 
-Compare when requests came in with when records changed in your database, using `createdAt` and `updatedAt` fields if your entities have them. For example, a new user should come with a signup request (`/api/auth/email/signup`, `/api/auth/username/signup`) or a social login callback. If it appeared right after a request that shouldn't create users, that's a strong sign of abuse.
+Compare when requests came in with when records changed in your database, using `createdAt` and `updatedAt` fields if your entities have them. For example, a new user should come with a signup request (`/auth/email/signup`, `/auth/username/signup`) or a social login callback. If it appeared right after a request that shouldn't create users, that's a strong sign of abuse.
 
 If a change has no matching request at all, rule out gaps in your logs, background jobs, and imports before blaming an attacker.
 

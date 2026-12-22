@@ -34,7 +34,7 @@ type FakeTask = { id: number; description: string; isDone: boolean };
 
 let tasksOnServer: FakeTask[] = [];
 
-const anyOperationUrl = `${config.apiUrl}/api/operations/*`;
+const anyOperationUrl = `${config.apiUrl}/operations/*`;
 
 beforeAll(async () => {
   // `mockServer()` (called above) already wires up server.listen/resetHandlers/

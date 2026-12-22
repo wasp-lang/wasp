@@ -13,7 +13,7 @@ test.describe("auth", () => {
     await page.goto("/signup");
 
     await expect(
-      page.locator(`a[href='${WASP_APP_URL}/api/auth/google/login']`),
+      page.locator(`a[href='${WASP_APP_URL}/auth/google/login']`),
     ).toBeVisible();
   });
 

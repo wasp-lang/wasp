@@ -39,7 +39,7 @@
             "file",
             "libs/client/wasp-lib-client-0.27.0.tgz"
         ],
-        "6abb59b12080826aefba419b89c2ac6410f9124b9b493f6391d8a5521ae09e2d"
+        "bb15acbbbd7f6d7365fc7ce4e450e28c615d7d3af4afa31af6cc5865b8807fc5"
     ],
     [
         [
@@ -228,7 +228,7 @@
             "file",
             "sdk/wasp/client/vite/waspVitePluginConfig.json"
         ],
-        "7c257e106a6598dc52fbfdff9253feca8b6f1b374c08d159734e59de7c6afaf3"
+        "58a4b910bc0f0094add33b51041ccab3639cc19d2294d663d83e78fb838f0ded"
     ],
     [
         [
@@ -536,7 +536,7 @@
             "file",
             "server/src/nitro/routes.ts"
         ],
-        "046d2926023164895e9349e54de8ca78b1380cae2582f362707b9009109f90cb"
+        "76ea7fe95692d70f0e11402693c23fbfb823e5f146a4c25a4e0b58e6e0cebbbe"
     ],
     [
         [
@@ -571,7 +571,7 @@
             "file",
             "server/src/routes/index.js"
         ],
-        "6fa2daaf4935de65e21c0b1978b0ada8a40f5719a63fe5b0862d74281fe10b9b"
+        "4974b942ebb5b96c1e3bb9f7792a4827786445aa4305f04939ade9262a11a406"
     ],
     [
         [

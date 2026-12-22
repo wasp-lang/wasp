@@ -56,7 +56,7 @@ Point your DNS A record to your server IP:
    - **Docker Image Tag**: `main`
    - **Port Exposes**: `3000`
 5. Click **Save**
-6. Go to **Healthcheck**, set the path to `/api/up` and the port to `3000`, and enable it. Coolify then keeps the old version of your app running until the new one works.
+6. Go to **Healthcheck**, set the path to `/up` and the port to `3000`, and enable it. Coolify then keeps the old version of your app running until the new one works.
 
 ### Step 3: Configure Server Environment Variables
 

@@ -291,15 +291,15 @@ Additionally, there is a `useSocketListener: (event, callback) => void` hook whi
 
 ## Connecting From Outside of Your App
 
-The Socket.IO server runs on your app's address, at the `/api/socket.io` path. You need the path when you connect with your own Socket.IO client, for example from a mobile app:
+The Socket.IO server runs on your app's address, at Socket.IO's default `/socket.io` path. You can connect to it with your own Socket.IO client, for example from a mobile app:
 
 ```ts
 import { io } from "socket.io-client"
 
-const socket = io("https://myapp.com", { path: "/api/socket.io" })
+const socket = io("https://myapp.com")
 ```
 
-If you use [`client.baseDir`](../advanced/client-customization/client-config.md#base-directory), add it to the start of the path.
+If you use [`client.baseDir`](../advanced/client-customization/client-config.md#base-directory), set the `path` option to the base directory followed by `/socket.io`, like `{ path: "/my-app/socket.io" }`.
 
 If your app runs behind a reverse proxy, make sure it forwards WebSocket connections on your app's domain.
 

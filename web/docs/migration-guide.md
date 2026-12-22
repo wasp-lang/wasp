@@ -15,7 +15,6 @@ This makes your app simpler to run and to deploy:
 - `wasp dev` runs your whole app on one port, so there's one URL to open, share, or put behind a tunnel.
 - `wasp build` generates one Docker image with everything your app needs. You no longer build and host the client separately.
 - The client always knows where the server is, so you don't have to configure the server's URL, and your own client doesn't need CORS.
-- The routes that Wasp adds to your server now live under `/api`, like `/api/auth` and `/api/up`. Your own APIs keep their paths.
 
 [Nitro](https://nitro.build/) runs the app behind the scenes. You keep writing Operations, APIs, and middleware like before.
 
@@ -551,39 +550,26 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If you don't use [social auth](./features/auth/social-auth/overview.md), you can skip this step.**
 
-Login providers now send your users back to your app's address, under `/api`:
+Login providers now send your users back to your app's address:
 
-| Environment | Before                                               | After                                                |
-| ----------- | ---------------------------------------------------- | ---------------------------------------------------- |
-| Development | `http://localhost:3001/auth/<provider>/callback`     | `http://localhost:3000/api/auth/<provider>/callback` |
-| Production  | `https://<server-domain>/auth/<provider>/callback`   | `https://<app-domain>/api/auth/<provider>/callback`  |
+| Environment | Before                                             | After                                            |
+| ----------- | -------------------------------------------------- | ------------------------------------------------ |
+| Development | `http://localhost:3001/auth/<provider>/callback`   | `http://localhost:3000/auth/<provider>/callback` |
+| Production  | `https://<server-domain>/auth/<provider>/callback` | `https://<app-domain>/auth/<provider>/callback`  |
+
+The path stays the same. If your app keeps its server's address, like an app [deployed with `wasp deploy`](#one-service) without a custom domain, its production URL doesn't change.
 
 Add the new URLs in the settings of each provider you use. Add the production one before you deploy the new version, and keep the old ones until you're sure you won't go back to the old version. On GitHub, also keep the old production URL first in the list until then, because the old version of your app uses the first one.
 
-If you use Slack, keep your tunnel's address, change the path, and point the tunnel to port `3000`. If you [wrote your own OAuth login](./guides/integrations/custom-oauth.md) with an `api`, its path stays the same and only the address changes.
+If you use Slack, keep your tunnel's address and point the tunnel to port `3000`. If you [wrote your own OAuth login](./guides/integrations/custom-oauth.md) with an `api`, its path stays the same and only the address changes.
 
-If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it goes before `/api`, for example `https://myapp.com/my-app/api/auth/google/callback`.
+If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it now goes before `/auth`, for example `https://myapp.com/my-app/auth/google/callback`.
 
 ### 18. Update everything that connects to your server {#server-address}
 
 Your server now has the same address as your client. Replace `localhost:3001` with `localhost:3000` wherever you use it, such as in tests, scripts, and webhook tunnels. If you use a tunnel, also add its domain to [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`, because Vite now checks the requests to your server too.
 
-The routes that Wasp adds to your server moved under `/api`:
-
-| Before         | After              |
-| -------------- | ------------------ |
-| `/up`          | `/api/up`          |
-| `/auth/*`      | `/api/auth/*`      |
-| `/operations/*`| `/api/operations/*`|
-| `/socket.io`   | `/api/socket.io`   |
-
-The paths of your own APIs don't change. Your client uses the new paths on its own, so you only need to update what calls Wasp's routes from elsewhere:
-
-- **Health checks:** Change `/up` to `/api/up` in your hosting provider's settings when you deploy the new version. Neither path works in both versions.
-- **Mobile apps and scripts:** Add `/api` to the calls to your Operations and Wasp's auth routes. If you have a mobile app, the versions already installed stop working until your users update them.
-- **Socket.IO clients you create yourself:** Set the `path` option to `"/api/socket.io"`.
-- **Proxy rules:** Update the ones that mention Wasp's routes, and check that your proxy forwards WebSocket connections on your app's domain.
-- **Tests that mock Wasp's routes:** Add `/api` to their paths. The `mockQuery` helper needs no changes.
+In production, Wasp's routes and your own APIs keep their paths. If your app's address is different from your server's old one, point the mobile apps, scripts, and webhooks that call your server to the new address. If you use a proxy, check that it forwards WebSocket connections on your app's domain.
 
 If you set [`client.baseDir`](./advanced/client-customization/client-config.md#base-directory), it now applies to the server too. Add it to every server URL, including the ones of your own APIs. For example, `/webhook` becomes `/my-app/webhook`.
 
@@ -686,8 +672,7 @@ If your client code reads it, use `config.apiUrl` instead:
 
 Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
 
-- An API uses a path that belongs to Wasp, like `/api/auth`, `/api/operations`, or `/api/up`. Other paths under `/api` are fine.
-- A page's path is under `/api`.
+- A page or an API uses a path that belongs to Wasp: `/auth`, `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them, like a page at `/auth/login`.
 - An API that answers `GET` requests hides a page completely.
 - Your app has an [MCP server](./advanced/mcp.md), and a page's path is `/mcp`.
 
@@ -1019,7 +1004,7 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 - **Your app is down for a while**, from the moment you deploy the new version until your domain points to it. DNS changes and certificates decide how long that takes, so pick a quiet moment.
 - **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address. Until you delete it, the old address keeps showing your old client, which can no longer reach your server.
 - **With a custom domain, your users stay logged in**, as long as the domain and `JWT_SECRET` don't change.
-- **Webhooks and mobile apps** that call your own APIs on the server's address keep working, unless you use `client.baseDir`. Calls to Wasp's own routes [need `/api` in their path](#server-address).
+- **Webhooks and mobile apps** that call the server's address keep working, unless you use `client.baseDir`.
 
 :::danger Never delete the database
 On Fly, the database is a separate app called `<name>-db`. On Railway, it's part of the project, so never delete the project. You can only restore Railway's own backups inside the same project and environment.
@@ -1035,7 +1020,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
    If the upgrade created a migration (for example, because of [Prisma 6](#7-upgrade-to-prisma-6)), your database changes as soon as you deploy. If the migration only adds tables, or columns that are optional or have a default, the old version still works with the changed database, so you can still go back. Otherwise, from then on you can only move forward.
 
-3. **Add the new [callback URLs](#callback-urls)** if you use social auth, and keep the old ones.
+3. **Add the new [callback URLs](#callback-urls)** if you use social auth and have a custom domain, and keep the old ones. Without a custom domain, your app keeps the server's address, so they don't change.
 
 4. **Pause your CI** and anything else that deploys your app.
 
@@ -1145,7 +1130,7 @@ Do these steps one after the other, without a long wait between them. If the old
      </TabItem>
    </Tabs>
 
-3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. Social login only works once your domain points to the new version. `/api/up` should answer with JSON, not with a page.
+3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page.
 
 4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
@@ -1172,7 +1157,7 @@ Keep the client's service and the old callback URLs for a few days, because you 
 
 1. On Railway, check that `WASP_WEB_CLIENT_URL` on `<name>-server` isn't a reference to the client's service. If it still is, your app might not start again once you delete the client.
 2. Delete `<name>-client`, and only that. On Fly, run `fly apps destroy <name>-client`. On Railway, use the service's **Settings** tab.
-3. Remove the old callback URLs from your login providers.
+3. If you added new callback URLs, remove the old ones from your login providers.
 
 ### Going back
 

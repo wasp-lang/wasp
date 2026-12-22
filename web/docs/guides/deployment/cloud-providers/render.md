@@ -46,7 +46,7 @@ services:
       wasp build &&
       npx vite build
     startCommand: node .wasp/out/server/startProduction.mts
-    healthCheckPath: /api/up
+    healthCheckPath: /up
     envVars:
       - key: DATABASE_URL
         fromDatabase:

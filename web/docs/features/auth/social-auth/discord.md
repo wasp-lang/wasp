@@ -91,8 +91,8 @@ To use Discord as an authentication method, you'll first need to create a Discor
 
 4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**.
 
-- For development, put: `http://localhost:3000/api/auth/discord/callback`.
-- Once you know your app's production URL, you can create a new app with that URL instead, e.g. `https://your-app-url.com/api/auth/discord/callback`.
+- For development, put: `http://localhost:3000/auth/discord/callback`.
+- Once you know your app's production URL, you can create a new app with that URL instead, e.g. `https://your-app-url.com/auth/discord/callback`.
 
 4. Hit **Save Changes**.
 5. Hit **Reset Secret**.

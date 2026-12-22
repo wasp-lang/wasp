@@ -24,7 +24,6 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
-import Wasp.AppSpec.Route qualified as AS.Route
 import Wasp.AppSpec.Util (hasEntities)
 import Wasp.AppSpec.Valid (getApp)
 import Wasp.AppSpec.WaspRoutes qualified as WaspRoutes
@@ -42,9 +41,8 @@ genNitro spec =
     [ mkNitroFileFdWithData [relfile|routes.ts|] $
         object
           [ "basePath" .= makeJsStringLiteral basePath,
-            "waspApiPath" .= makeJsStringLiteral (basePath ++ WaspRoutes.waspApiPath),
-            "webSocketPath" .= webSocketPath,
-            "isOldHealthCheckPathFree" .= not (doesAppDeclarePath WaspRoutes.oldUpPath)
+            "waspRoutePaths" .= (makeJsStringLiteral . (basePath ++) <$> WaspRoutes.allWaspRoutePaths),
+            "webSocketPath" .= webSocketPath
           ],
       mkNitroFileFdWithData startupFile $ object ["isDevelopment" .= AS.isDevelopment spec],
       mkNitroFileFdWithData expressHandlerFile $ object ["webSocketPath" .= webSocketPath],
@@ -66,9 +64,6 @@ genNitro spec =
     webSocketPath
       | areWebSocketsUsed spec = Just $ makeJsStringLiteral (basePath ++ WaspRoutes.webSocketPath)
       | otherwise = Nothing
-
-    doesAppDeclarePath path =
-      path `elem` ((.path) <$> AS.getRoutes spec)
 
 -- | Packages Nitro has to copy into the built app even though the server
 -- doesn't import them.

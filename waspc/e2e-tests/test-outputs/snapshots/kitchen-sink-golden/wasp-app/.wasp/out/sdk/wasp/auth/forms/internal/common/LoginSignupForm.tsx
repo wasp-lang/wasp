@@ -26,11 +26,11 @@ import { getAuthErrorMessage, newPasswordFieldRules, passwordFieldRules } from '
 import { passwordValidationSchema } from '../../../validation.js'
 import { useEmail } from '../email/useEmail'
 
-const slackSignInUrl = `${config.apiUrl}/api/auth/slack/login`
-const discordSignInUrl = `${config.apiUrl}/api/auth/discord/login`
-const googleSignInUrl = `${config.apiUrl}/api/auth/google/login`
-const gitHubSignInUrl = `${config.apiUrl}/api/auth/github/login`
-const microsoftSignInUrl = `${config.apiUrl}/api/auth/microsoft/login`
+const slackSignInUrl = `${config.apiUrl}/auth/slack/login`
+const discordSignInUrl = `${config.apiUrl}/auth/discord/login`
+const googleSignInUrl = `${config.apiUrl}/auth/google/login`
+const gitHubSignInUrl = `${config.apiUrl}/auth/github/login`
+const microsoftSignInUrl = `${config.apiUrl}/auth/microsoft/login`
 
 import type { LoginSignupFormFields } from '@wasp/lib-client'
 

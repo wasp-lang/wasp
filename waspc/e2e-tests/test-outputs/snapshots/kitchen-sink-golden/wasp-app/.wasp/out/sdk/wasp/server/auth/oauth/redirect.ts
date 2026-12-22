@@ -39,7 +39,7 @@ export function handleOAuthErrorAndGetRedirectUri(error: unknown): URL {
 
 // PRIVATE API (SDK)
 export function getRedirectUriForCallback(providerName: string): URL {
-  return new URL(`${config.serverUrl}/api/auth/${providerName}/${callbackPath}`);
+  return new URL(`${config.serverUrl}/auth/${providerName}/${callbackPath}`);
 }
 
 // PRIVATE API (server)
@@ -49,7 +49,7 @@ export function getLoginUrlIfOnOtherAddress(
 ): URL | undefined {
   return getOAuthLoginUrlOnMainAddress(
     req,
-    new URL(`${config.serverUrl}/api/auth/${providerName}/${loginPath}`),
+    new URL(`${config.serverUrl}/auth/${providerName}/${loginPath}`),
   );
 }
 

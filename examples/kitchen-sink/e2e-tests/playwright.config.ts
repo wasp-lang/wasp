@@ -58,7 +58,7 @@ export default defineConfig({
     : {
         command: `${WASP_APP_RUNNER_CLI_CMD} ${WASP_RUN_MODE} --path-to-app=../ --wasp-cli-cmd=${WASP_CLI_CMD}`,
         // Wait for the server to start.
-        url: `${WASP_APP_URL}/api/up`,
+        url: `${WASP_APP_URL}/up`,
         reuseExistingServer: !process.env.CI,
         timeout: 180 * 1000,
         gracefulShutdown: { signal: "SIGTERM", timeout: 500 },

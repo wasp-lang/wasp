@@ -9,7 +9,7 @@ export const mcpServerUrl = `${config.apiUrl}/mcp`
 
 const callEndpoint: McpAppCall = async (endpoint, body) => {
   try {
-    return await api.post(`/api/mcp-app/${endpoint}`, { json: body }).json()
+    return await api.post(`/mcp-app/${endpoint}`, { json: body }).json()
   } catch (e) {
     throw handleApiError(e)
   }

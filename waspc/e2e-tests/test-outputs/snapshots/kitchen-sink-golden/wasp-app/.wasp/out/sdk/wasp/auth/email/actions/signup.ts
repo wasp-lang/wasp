@@ -11,7 +11,7 @@ export type EmailSignupData = {
 // PUBLIC API
 export async function signup(data: EmailSignupData): Promise<{ success: boolean }> {
   try {
-    const { success } = await api.post('/api/auth/email/signup', {
+    const { success } = await api.post('/auth/email/signup', {
       json: data,
     }).json(SuccessResponseSchema);
     return { success };

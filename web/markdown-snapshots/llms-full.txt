@@ -6379,8 +6379,8 @@ To use GitHub as an authentication method, you'll first need to create a GitHub 
 
 3. We have to fill out **App name** and **Homepage URL** fields. Additionally we will add our authorization **Callback URL**s:
 
-   - For development, put: `http://localhost:3000/api/auth/github/callback`.
-   - Once you know your production URL you can add it via the **Add Callback URL** button, e.g. `https://your-app-url.com/api/auth/github/callback`.
+   - For development, put: `http://localhost:3000/auth/github/callback`.
+   - Once you know your production URL you can add it via the **Add Callback URL** button, e.g. `https://your-app-url.com/auth/github/callback`.
 
    ![GitHub App Screenshot 2](https://wasp.sh/assets/images/github-app-2-e5d486fb750e6c3042126b58771cecf5.png)
 
@@ -6737,15 +6737,15 @@ To use Google as an authentication method, you'll first need to create a Google 
 
 6. Fill out the form. These are the values for a typical Wasp application:
 
-   | # | Field                    | Value                                            |
-   | - | ------------------------ | ------------------------------------------------ |
-   | 1 | Application type         | Web application                                  |
-   | 2 | Name                     | (your wasp app name)                             |
-   | 3 | Authorized redirect URIs | `http://localhost:3000/api/auth/google/callback` |
+   | # | Field                    | Value                                        |
+   | - | ------------------------ | -------------------------------------------- |
+   | 1 | Application type         | Web application                              |
+   | 2 | Name                     | (your wasp app name)                         |
+   | 3 | Authorized redirect URIs | `http://localhost:3000/auth/google/callback` |
 
    :::note
    Once you know your app's production URL, also add it to the **Authorized redirect URIs**.\
-   For example: `https://your-app-url.com/api/auth/google/callback`
+   For example: `https://your-app-url.com/auth/google/callback`
    :::
 
    ![Google Console Screenshot 8](https://wasp.sh/assets/images/integrations-google-v2-8-cbd285263686de2dfa533a835ae192e8.png)
@@ -7099,12 +7099,12 @@ model User {
 
 ![Keycloak Screenshot 3](https://wasp.sh/assets/images/3-keycloak-8840e9161762ffce794c83d5cf5b4474.png)
 
-1. Under **Valid Redirect URIs**, add `http://localhost:3000/api/auth/keycloak/callback` for local development.
+1. Under **Valid Redirect URIs**, add `http://localhost:3000/auth/keycloak/callback` for local development.
 
 ![Keycloak Screenshot 4](https://wasp.sh/assets/images/4-keycloak-33ed7897f5a7bd8a8666ffc302888abd.png)
 
 - Once you know your app's production URL, also add it.
-- For example: `https://your-app-url.com/api/auth/keycloak/callback`.
+- For example: `https://your-app-url.com/auth/keycloak/callback`.
 
 1. Click **Save**.
 2. In the **Credentials** tab, copy the **Client Secret** value, which we'll use in the next step.
@@ -7418,7 +7418,7 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 
 4. Go to the **OAuth & Permissions** tab on the sidebar and click **Add New Redirect URL**.
 
-   - Enter the value `https://<subdomain>.loca.lt/api/auth/slack/callback`, where `<subdomain>` is your selected localtunnel subdomain.
+   - Enter the value `https://<subdomain>.loca.lt/auth/slack/callback`, where `<subdomain>` is your selected localtunnel subdomain.
    - Slack requires us to use HTTPS even when developing, [read below](#slack-https) how to set it up.
 
 5. Hit **Save URLs**.
@@ -7430,7 +7430,7 @@ To use Slack as an authentication method, you'll first need to create a Slack Ap
 8. Copy your Client ID and Client Secret as you'll need them in the next step.
 
 :::tip
-Be precise with your redirect URL. Slack’s redirect URLs are case-sensitive and sensitive to trailing slashes. For example, `https://your-app.loca.lt/api/auth/slack/callback` and `https://your-app.loca.lt/api/auth/slack/callback/` are **not** the same.
+Be precise with your redirect URL. Slack’s redirect URLs are case-sensitive and sensitive to trailing slashes. For example, `https://your-app.loca.lt/auth/slack/callback` and `https://your-app.loca.lt/auth/slack/callback/` are **not** the same.
 :::
 
 #### 4. Adding Environment Variables
@@ -7802,8 +7802,8 @@ To use Discord as an authentication method, you'll first need to create a Discor
 
 4. Go to the **OAuth2** tab on the sidebar and click **Add Redirect**.
 
-- For development, put: `http://localhost:3000/api/auth/discord/callback`.
-- Once you know your app's production URL, you can create a new app with that URL instead, e.g. `https://your-app-url.com/api/auth/discord/callback`.
+- For development, put: `http://localhost:3000/auth/discord/callback`.
+- Once you know your app's production URL, you can create a new app with that URL instead, e.g. `https://your-app-url.com/auth/discord/callback`.
 
 4. Hit **Save Changes**.
 5. Hit **Reset Secret**.
@@ -8144,11 +8144,11 @@ To use Microsoft as an authentication method, you'll first need to register an a
    | - | ------------------------ | ---------------------------------------------------------------- |
    | 1 | Name                     | (your wasp app name)                                             |
    | 1 | Supported account types  | Read through **[Understanding tenants](#understanding-tenants)** |
-   | 3 | Authorized redirect URIs | Web: `http://localhost:3000/api/auth/microsoft/callback`         |
+   | 3 | Authorized redirect URIs | Web: `http://localhost:3000/auth/microsoft/callback`             |
 
    :::note
    Once you know your app's production URL, also add it in the **Authentication** section.\
-   For example: `https://your-app-url.com/api/auth/microsoft/callback`
+   For example: `https://your-app-url.com/auth/microsoft/callback`
    :::
 
    ![Microsoft Entra console screenshot 2](https://wasp.sh/assets/images/integrations-microsoft-2-1c21986dd2428c46bbad21a1a6e321ad.png)
@@ -10422,15 +10422,15 @@ export const ChatPage = () => {
 
 ### Connecting From Outside of Your App
 
-The Socket.IO server runs on your app's address, at the `/api/socket.io` path. You need the path when you connect with your own Socket.IO client, for example from a mobile app:
+The Socket.IO server runs on your app's address, at Socket.IO's default `/socket.io` path. You can connect to it with your own Socket.IO client, for example from a mobile app:
 
 ```ts
 import { io } from "socket.io-client"
 
-const socket = io("https://myapp.com", { path: "/api/socket.io" })
+const socket = io("https://myapp.com")
 ```
 
-If you use [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), add it to the start of the path.
+If you use [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), set the `path` option to the base directory followed by `/socket.io`, like `{ path: "/my-app/socket.io" }`.
 
 If your app runs behind a reverse proxy, make sure it forwards WebSocket connections on your app's domain.
 
@@ -10500,15 +10500,15 @@ Read more about the supported fields in the [API Reference](#api-reference).
 
 #### Choosing a path {#wasp-routes}
 
-Your APIs, your pages, and the files in your [`public` directory](https://wasp.sh/docs/advanced/client-customization/static-assets#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with `/api`, like `/api/tasks`. Wasp doesn't allow pages under `/api`, so they never clash.
+Your APIs, your pages, and the files in your [`public` directory](https://wasp.sh/docs/advanced/client-customization/static-assets#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with a prefix that your pages don't use, like `/api/tasks`.
 
-Wasp uses some paths under `/api` for its own routes, and reports an error if your API uses one of them:
+Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them:
 
-- `/api/auth`
-- `/api/operations`
-- `/api/up`, which answers when your app is running. Use it for [health checks](https://wasp.sh/docs/deployment/methods/cloud-providers#health-check).
-- `/api/socket.io`, for [WebSockets](https://wasp.sh/docs/features/websockets)
-- `/api/mcp-app`, for the [MCP server](https://wasp.sh/docs/advanced/mcp)
+- `/auth`
+- `/operations`
+- `/up`, which answers when your app is running. Use it for [health checks](https://wasp.sh/docs/deployment/methods/cloud-providers#health-check).
+- `/socket.io`, for [WebSockets](https://wasp.sh/docs/features/websockets)
+- `/mcp-app`, for the [MCP server](https://wasp.sh/docs/advanced/mcp)
 
 The MCP server also uses `/mcp` and paths under `/.well-known`, so keep those free if you have one.
 
@@ -15012,7 +15012,7 @@ Your provider might have these settings too. They keep your app running while yo
 
 ##### Health check
 
-Set the path of the health check to `/api/up`. It answers with a `200` status once your app is running. If you use [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), add it to the start of the path.
+Set the path of the health check to `/up`. It answers with a `200` status once your app is running. If you use [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), add it to the start of the path.
 
 ##### Time to stop
 
@@ -15249,7 +15249,7 @@ Check out how to set up custom domains with [Fly.io](https://wasp.sh/docs/deploy
    WASP_SERVER_URL=https://myapp.com
    ```
 
-If you use [social auth](https://wasp.sh/docs/features/auth/social-auth/overview), also add the callback URL with your new domain in the provider's settings, like `https://myapp.com/api/auth/google/callback`.
+If you use [social auth](https://wasp.sh/docs/features/auth/social-auth/overview), also add the callback URL with your new domain in the provider's settings, like `https://myapp.com/auth/google/callback`.
 
 ##### Using more than one domain
 
@@ -15297,7 +15297,6 @@ This makes your app simpler to run and to deploy:
 - `wasp dev` runs your whole app on one port, so there's one URL to open, share, or put behind a tunnel.
 - `wasp build` generates one Docker image with everything your app needs. You no longer build and host the client separately.
 - The client always knows where the server is, so you don't have to configure the server's URL, and your own client doesn't need CORS.
-- The routes that Wasp adds to your server now live under `/api`, like `/api/auth` and `/api/up`. Your own APIs keep their paths.
 
 [Nitro](https://nitro.build/) runs the app behind the scenes. You keep writing Operations, APIs, and middleware like before.
 
@@ -15789,39 +15788,26 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 
 **If you don't use [social auth](https://wasp.sh/docs/features/auth/social-auth/overview), you can skip this step.**
 
-Login providers now send your users back to your app's address, under `/api`:
+Login providers now send your users back to your app's address:
 
-| Environment | Before                                             | After                                                |
-| ----------- | -------------------------------------------------- | ---------------------------------------------------- |
-| Development | `http://localhost:3001/auth/<provider>/callback`   | `http://localhost:3000/api/auth/<provider>/callback` |
-| Production  | `https://<server-domain>/auth/<provider>/callback` | `https://<app-domain>/api/auth/<provider>/callback`  |
+| Environment | Before                                             | After                                            |
+| ----------- | -------------------------------------------------- | ------------------------------------------------ |
+| Development | `http://localhost:3001/auth/<provider>/callback`   | `http://localhost:3000/auth/<provider>/callback` |
+| Production  | `https://<server-domain>/auth/<provider>/callback` | `https://<app-domain>/auth/<provider>/callback`  |
+
+The path stays the same. If your app keeps its server's address, like an app [deployed with `wasp deploy`](#one-service) without a custom domain, its production URL doesn't change.
 
 Add the new URLs in the settings of each provider you use. Add the production one before you deploy the new version, and keep the old ones until you're sure you won't go back to the old version. On GitHub, also keep the old production URL first in the list until then, because the old version of your app uses the first one.
 
-If you use Slack, keep your tunnel's address, change the path, and point the tunnel to port `3000`. If you [wrote your own OAuth login](https://wasp.sh/docs/guides/integrations/custom-oauth) with an `api`, its path stays the same and only the address changes.
+If you use Slack, keep your tunnel's address and point the tunnel to port `3000`. If you [wrote your own OAuth login](https://wasp.sh/docs/guides/integrations/custom-oauth) with an `api`, its path stays the same and only the address changes.
 
-If you set [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), it goes before `/api`, for example `https://myapp.com/my-app/api/auth/google/callback`.
+If you set [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), it now goes before `/auth`, for example `https://myapp.com/my-app/auth/google/callback`.
 
 #### 18. Update everything that connects to your server {#server-address}
 
 Your server now has the same address as your client. Replace `localhost:3001` with `localhost:3000` wherever you use it, such as in tests, scripts, and webhook tunnels. If you use a tunnel, also add its domain to [`server.allowedHosts`](https://vite.dev/config/server-options#server-allowedhosts) in your `vite.config.ts`, because Vite now checks the requests to your server too.
 
-The routes that Wasp adds to your server moved under `/api`:
-
-| Before          | After               |
-| --------------- | ------------------- |
-| `/up`           | `/api/up`           |
-| `/auth/*`       | `/api/auth/*`       |
-| `/operations/*` | `/api/operations/*` |
-| `/socket.io`    | `/api/socket.io`    |
-
-The paths of your own APIs don't change. Your client uses the new paths on its own, so you only need to update what calls Wasp's routes from elsewhere:
-
-- **Health checks:** Change `/up` to `/api/up` in your hosting provider's settings when you deploy the new version. Neither path works in both versions.
-- **Mobile apps and scripts:** Add `/api` to the calls to your Operations and Wasp's auth routes. If you have a mobile app, the versions already installed stop working until your users update them.
-- **Socket.IO clients you create yourself:** Set the `path` option to `"/api/socket.io"`.
-- **Proxy rules:** Update the ones that mention Wasp's routes, and check that your proxy forwards WebSocket connections on your app's domain.
-- **Tests that mock Wasp's routes:** Add `/api` to their paths. The `mockQuery` helper needs no changes.
+In production, Wasp's routes and your own APIs keep their paths. If your app's address is different from your server's old one, point the mobile apps, scripts, and webhooks that call your server to the new address. If you use a proxy, check that it forwards WebSocket connections on your app's domain.
 
 If you set [`client.baseDir`](https://wasp.sh/docs/advanced/client-customization/client-config#base-directory), it now applies to the server too. Add it to every server URL, including the ones of your own APIs. For example, `/webhook` becomes `/my-app/webhook`.
 
@@ -15916,8 +15902,7 @@ export const getAvatarUrl = (userId: string) =>
 
 Pages, APIs, and files in `public/` now share one address, so two of them can't use the same path. Wasp reports an error when:
 
-- An API uses a path that belongs to Wasp, like `/api/auth`, `/api/operations`, or `/api/up`. Other paths under `/api` are fine.
-- A page's path is under `/api`.
+- A page or an API uses a path that belongs to Wasp: `/auth`, `/operations`, `/up`, `/socket.io`, `/mcp-app`, or a path under one of them, like a page at `/auth/login`.
 - An API that answers `GET` requests hides a page completely.
 - Your app has an [MCP server](https://wasp.sh/docs/advanced/mcp), and a page's path is `/mcp`.
 
@@ -16224,7 +16209,7 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 - **Your app is down for a while**, from the moment you deploy the new version until your domain points to it. DNS changes and certificates decide how long that takes, so pick a quiet moment.
 - **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address. Until you delete it, the old address keeps showing your old client, which can no longer reach your server.
 - **With a custom domain, your users stay logged in**, as long as the domain and `JWT_SECRET` don't change.
-- **Webhooks and mobile apps** that call your own APIs on the server's address keep working, unless you use `client.baseDir`. Calls to Wasp's own routes [need `/api` in their path](#server-address).
+- **Webhooks and mobile apps** that call the server's address keep working, unless you use `client.baseDir`.
 
 :::danger[Never delete the database]
 On Fly, the database is a separate app called `<name>-db`. On Railway, it's part of the project, so never delete the project. You can only restore Railway's own backups inside the same project and environment.
@@ -16240,7 +16225,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
    If the upgrade created a migration (for example, because of [Prisma 6](#7-upgrade-to-prisma-6)), your database changes as soon as you deploy. If the migration only adds tables, or columns that are optional or have a default, the old version still works with the changed database, so you can still go back. Otherwise, from then on you can only move forward.
 
-3. **Add the new [callback URLs](#callback-urls)** if you use social auth, and keep the old ones.
+3. **Add the new [callback URLs](#callback-urls)** if you use social auth and have a custom domain, and keep the old ones. Without a custom domain, your app keeps the server's address, so they don't change.
 
 4. **Pause your CI** and anything else that deploys your app.
 
@@ -16345,7 +16330,7 @@ Do these steps one after the other, without a long wait between them. If the old
    REACT_APP_SOME_VAR_NAME=somevalue wasp deploy railway deploy <name>
    ```
 
-3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. Social login only works once your domain points to the new version. `/api/up` should answer with JSON, not with a page.
+3. **Check the app on the server's address.** Open a few pages, look at your data, and log in with a password if your app supports it. If you have a custom domain, social login only works once it points to the new version. `/up` should answer with JSON, not with a page.
 
 4. **Move your domain from the client's service to the server's.** If you don't have a custom domain, skip this step, since your app is already on its final address.
 
@@ -16371,7 +16356,7 @@ Keep the client's service and the old callback URLs for a few days, because you 
 
 1. On Railway, check that `WASP_WEB_CLIENT_URL` on `<name>-server` isn't a reference to the client's service. If it still is, your app might not start again once you delete the client.
 2. Delete `<name>-client`, and only that. On Fly, run `fly apps destroy <name>-client`. On Railway, use the service's **Settings** tab.
-3. Remove the old callback URLs from your login providers.
+3. If you added new callback URLs, remove the old ones from your login providers.
 
 #### Going back
 
@@ -21217,7 +21202,7 @@ You can skip nip.io if you're not using features that require proper hostnames, 
 If you're using OAuth providers (Google, GitHub, etc.), remember to add your local network URLs to the allowed redirect URIs in each provider's configuration:
 
 ```
-http://192.168.1.39.nip.io:3000/api/auth/google/callback
+http://192.168.1.39.nip.io:3000/auth/google/callback
 ```
 
 ### Troubleshooting
@@ -21330,7 +21315,7 @@ kill_timeout = '30s'
     grace_period = '30s'
     interval = '15s'
     method = 'GET'
-    path = '/api/up'
+    path = '/up'
     timeout = '5s'
 ```
 
@@ -21573,7 +21558,7 @@ If your app is using an external authentication method(s) supported by Wasp (suc
 
 ##### Set Up a Health Check
 
-In the `app` service's **Settings** tab, add an HTTP healthcheck with the path `/api/up`. Railway then keeps the old version of your app running until the new one works.
+In the `app` service's **Settings** tab, add an HTTP healthcheck with the path `/up`. Railway then keeps the old version of your app running until the new one works.
 
 ##### Deploying the App
 
@@ -21661,7 +21646,7 @@ services:
       wasp build &&
       npx vite build
     startCommand: node .wasp/out/server/startProduction.mts
-    healthCheckPath: /api/up
+    healthCheckPath: /up
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -22228,7 +22213,7 @@ Push to the `main` branch and the GitHub Action will:
 3. Push the image to GitHub Container Registry
 4. Deploy the app to Caprover
 
-When the deployment finishes, `https://<your-domain>/api/up` answers with a `200` status.
+When the deployment finishes, `https://<your-domain>/up` answers with a `200` status.
 
 
 ## Deployment / Self-Hosted / Coolify
@@ -22289,7 +22274,7 @@ Point your DNS A record to your server IP:
 
 5. Click **Save**
 
-6. Go to **Healthcheck**, set the path to `/api/up` and the port to `3000`, and enable it. Coolify then keeps the old version of your app running until the new one works.
+6. Go to **Healthcheck**, set the path to `/up` and the port to `3000`, and enable it. Coolify then keeps the old version of your app running until the new one works.
 
 #### Step 3: Configure Server Environment Variables
 
@@ -22621,7 +22606,7 @@ We bind the app to `127.0.0.1:3000` to ensure it is only accessible from the ser
 Verify it's running:
 
 ```bash
-curl -I http://localhost:3000/api/up
+curl -I http://localhost:3000/up
 ```
 
 You should see a `200 OK` HTTP status code.
@@ -22691,7 +22676,7 @@ Configure Caddy to retry connections during restarts:
 ```caddyfile
 myapp.com {
     reverse_proxy localhost:3000 {
-        health_uri /api/up
+        health_uri /up
         lb_try_duration 30s
     }
 }
@@ -23763,9 +23748,8 @@ import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 
 const messagesSocket: Socket = io("/messages", {
-  // The path of Wasp's Socket.IO server. If you use `client.baseDir`, add it
-  // to the start of the path.
-  path: "/api/socket.io",
+  // If you use `client.baseDir`, also set `path` to the base directory
+  // followed by `/socket.io`, like "/my-app/socket.io".
   transports: ["websocket"],
   // Vite pre-bundles socket.io-client which breaks autoConnect: https://github.com/vitejs/vite/issues/4798
   autoConnect: false,
@@ -26096,14 +26080,14 @@ The rest of this section lists the places to look. The SQL in this guide works w
 Wasp's server logs one line per request, with its method, URL, status code, and response time. It doesn't log which user made the request:
 
 ```
-POST /api/auth/email/login 200 51.245 ms - 52
+POST /auth/email/login 200 51.245 ms - 52
 ```
 
 Search for requests to the routes named in the bulletin, or to your app's sensitive routes. Look for requests that succeeded (`2xx`) when they shouldn't have, bursts of requests, and activity at unusual times. If your hosting platform also records timestamps, IP addresses, or user agents, use them to group requests that came from the same client. IP addresses can be shared, so treat a match as a lead, not as proof.
 
 #### Requests and database changes
 
-Compare when requests came in with when records changed in your database, using `createdAt` and `updatedAt` fields if your entities have them. For example, a new user should come with a signup request (`/api/auth/email/signup`, `/api/auth/username/signup`) or a social login callback. If it appeared right after a request that shouldn't create users, that's a strong sign of abuse.
+Compare when requests came in with when records changed in your database, using `createdAt` and `updatedAt` fields if your entities have them. For example, a new user should come with a signup request (`/auth/email/signup`, `/auth/username/signup`) or a social login callback. If it appeared right after a request that shouldn't create users, that's a strong sign of abuse.
 
 If a change has no matching request at all, rule out gaps in your logs, background jobs, and imports before blaming an attacker.
 

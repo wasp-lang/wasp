@@ -87,9 +87,8 @@ import { useEffect, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 
 const messagesSocket: Socket = io("/messages", {
-  // The path of Wasp's Socket.IO server. If you use `client.baseDir`, add it
-  // to the start of the path.
-  path: "/api/socket.io",
+  // If you use `client.baseDir`, also set `path` to the base directory
+  // followed by `/socket.io`, like "/my-app/socket.io".
   transports: ["websocket"],
   // Vite pre-bundles socket.io-client which breaks autoConnect: https://github.com/vitejs/vite/issues/4798
   autoConnect: false,

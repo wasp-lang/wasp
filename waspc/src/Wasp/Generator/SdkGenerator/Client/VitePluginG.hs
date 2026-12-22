@@ -117,7 +117,7 @@ makeServerConfigJson spec =
              SP.fromRelFile $ generatedAppDirInWaspProjectDir </> dbSchemaChecksumOnLastGenerateFileInGeneratedAppDir,
              SP.fromRelFile $ generatedAppDirInWaspProjectDir </> installedNpmDepsLogFileInGeneratedAppDir
            ],
-      "apiRoute" .= WaspRoutes.waspApiPath,
+      "waspRoutes" .= WaspRoutes.allWaspRoutePaths,
       "startupPluginPath" .= nitroFilePath NitroG.startupFile,
       "expressHandlerPath" .= nitroFilePath NitroG.expressHandlerFile,
       "notFoundHandlerPath" .= nitroFilePath NitroG.notFoundHandlerFile,

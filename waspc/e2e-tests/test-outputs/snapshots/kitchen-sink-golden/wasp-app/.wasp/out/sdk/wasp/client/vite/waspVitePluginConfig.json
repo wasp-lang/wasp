@@ -20,7 +20,6 @@
         "spaFallbackFile": "200.html"
     },
     "server": {
-        "apiRoute": "/api",
         "buildDir": ".wasp/out/build/",
         "builtPageRendererPath": ".wasp/out/server/src/nitro/builtPageRenderer.ts",
         "devRestartFilePaths": [
@@ -54,9 +53,16 @@
             "virtual:wasp/user/rpcTests/operations/jsDefinitions": "./src/rpcTests/operations/jsDefinitions",
             "virtual:wasp/user/rpcTests/operations/server": "./src/rpcTests/operations/server"
         },
+        "waspRoutes": [
+            "/auth",
+            "/operations",
+            "/up",
+            "/socket.io",
+            "/mcp-app"
+        ],
         "webSocket": {
             "pollingHandlerPath": ".wasp/out/server/src/nitro/webSocketPollingHandler.ts",
-            "route": "/api/socket.io",
+            "route": "/socket.io",
             "upgradeHandlerPath": ".wasp/out/server/src/nitro/webSocketUpgradeHandler.ts"
         }
     },

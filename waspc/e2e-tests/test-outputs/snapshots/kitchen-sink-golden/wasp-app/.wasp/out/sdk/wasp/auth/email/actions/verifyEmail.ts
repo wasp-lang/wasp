@@ -6,7 +6,7 @@ export async function verifyEmail(data: {
   token: string
 }): Promise<{ success: boolean; reason?: string }> {
   try {
-    const { success, reason } = await api.post('/api/auth/email/verify-email', {
+    const { success, reason } = await api.post('/auth/email/verify-email', {
       json: data,
     }).json(SuccessResponseSchema)
     return { success, reason }

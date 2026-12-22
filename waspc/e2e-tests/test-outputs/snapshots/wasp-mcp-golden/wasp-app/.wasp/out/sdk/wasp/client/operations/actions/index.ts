@@ -7,12 +7,12 @@ import type {
 
 // PUBLIC API
 export const deleteTask: ActionFor<RegisteredDeleteTask> = createAction<RegisteredDeleteTask>(
-  "/api/operations/delete-task",
+  "/operations/delete-task",
   ["Task"],
 )
 
 // PUBLIC API
 export const createTask: ActionFor<RegisteredCreateTask> = createAction<RegisteredCreateTask>(
-  "/api/operations/create-task",
+  "/operations/create-task",
   ["Task"],
 )

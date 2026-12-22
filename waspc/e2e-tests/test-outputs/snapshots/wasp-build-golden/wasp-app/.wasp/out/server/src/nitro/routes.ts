@@ -1,8 +1,17 @@
 /** The path the app is served from, without a trailing slash. */
 export const basePath = ""
 
-/** All Wasp's own routes, and nothing else, start with it. */
-export const waspApiPath = "/api"
+/**
+ * Wasp's own routes, under the app's base path. Wasp owns everything under
+ * them, too.
+ */
+export const waspRoutePaths = [
+  "/auth",
+  "/operations",
+  "/up",
+  "/socket.io",
+  "/mcp-app",
+]
 
 /**
  * We only answer page requests with the app's page. Anything else would get
@@ -12,10 +21,7 @@ export function isPageRequest(request: Request): boolean {
   const { pathname } = new URL(request.url)
   return (
     (request.method === 'GET' || request.method === 'HEAD') &&
-    // Older Wasp versions had their health check there. A page would make old
-    // health checks always pass.
-    pathname !== `${basePath}/up` &&
-    !isPathUnder(pathname, waspApiPath)
+    !waspRoutePaths.some((waspRoutePath) => isPathUnder(pathname, waspRoutePath))
   )
 }
 

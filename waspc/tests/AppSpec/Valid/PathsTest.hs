@@ -18,17 +18,22 @@ spec_PathsValidation :: Spec
 spec_PathsValidation = do
   describe "Wasp's own paths" $ do
     it "accepts APIs next to them" $ do
-      validateApis [(AS.Api.GET, "/api/tasks"), (AS.Api.GET, "/api/upload"), (AS.Api.GET, "/up"), (AS.Api.GET, "/auth/me")]
+      validateApis [(AS.Api.GET, "/api/tasks"), (AS.Api.GET, "/upload"), (AS.Api.GET, "/authors"), (AS.Api.GET, "/api/auth/me")]
         `shouldBe` []
 
     it "rejects APIs at or under them" $ do
-      validateApis [(AS.Api.GET, "/api/up")] `shouldHaveErrorContaining` "belongs to Wasp: /api/up"
-      validateApis [(AS.Api.POST, "/API/auth/custom/")] `shouldHaveErrorContaining` "belongs to Wasp: /api/auth"
+      validateApis [(AS.Api.GET, "/up")] `shouldHaveErrorContaining` "belongs to Wasp: /up"
+      validateApis [(AS.Api.POST, "/AUTH/custom/")] `shouldHaveErrorContaining` "belongs to Wasp: /auth"
+      validateApis [(AS.Api.GET, "/socket.io/x")] `shouldHaveErrorContaining` "belongs to Wasp: /socket.io"
 
-    it "rejects pages under /api" $ do
-      validateRoutes ["/api"] `shouldHaveErrorContaining` "can't be under /api"
-      validateRoutes ["/api/docs"] `shouldHaveErrorContaining` "can't be under /api"
-      validateRoutes ["/api-docs"] `shouldBe` []
+    it "rejects pages at or under them" $ do
+      validateRoutes ["/up"] `shouldHaveErrorContaining` "belongs to Wasp: /up"
+      validateRoutes ["/auth/login"] `shouldHaveErrorContaining` "belongs to Wasp: /auth"
+      validateRoutes ["/Operations/"] `shouldHaveErrorContaining` "belongs to Wasp: /operations"
+      validateRoutes ["/mcp-app/:page"] `shouldHaveErrorContaining` "belongs to Wasp: /mcp-app"
+
+    it "accepts pages next to them" $ do
+      validateRoutes ["/api", "/api/docs", "/authors", "/upload", "/login"] `shouldBe` []
 
   describe "pages hidden by APIs" $ do
     it "rejects an API with the same path as a page" $ do

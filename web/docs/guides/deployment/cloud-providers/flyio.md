@@ -105,7 +105,7 @@ kill_timeout = '30s'
     grace_period = '30s'
     interval = '15s'
     method = 'GET'
-    path = '/api/up'
+    path = '/up'
     timeout = '5s'
   # highlight-end
 ```

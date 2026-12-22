@@ -16,7 +16,7 @@ export default function useAuth(): UseQueryResult<AuthUser | null> {
 }
 
 function createUserGetter(): Query<void, AuthUser | null> {
-  const getMePath = '/api/auth/me'
+  const getMePath = '/auth/me'
   const getMeRoute = { method: HttpMethod.Get, path: getMePath }
   const getMe: QueryFunction<void, AuthUser | null> = async () =>  {
     try {

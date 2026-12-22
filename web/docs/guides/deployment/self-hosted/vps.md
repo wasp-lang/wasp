@@ -218,7 +218,7 @@ We bind the app to `127.0.0.1:3000` to ensure it is only accessible from the ser
 Verify it's running:
 
 ```bash
-curl -I http://localhost:3000/api/up
+curl -I http://localhost:3000/up
 ```
 
 You should see a `200 OK` HTTP status code.
@@ -286,7 +286,7 @@ Configure Caddy to retry connections during restarts:
 ```caddyfile
 myapp.com {
     reverse_proxy localhost:3000 {
-        health_uri /api/up
+        health_uri /up
         lb_try_duration 30s
     }
 }

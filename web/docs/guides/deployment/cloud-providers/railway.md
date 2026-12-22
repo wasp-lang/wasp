@@ -67,7 +67,7 @@ Go to the `app` service's **Variables** tab:
 
 #### Set Up a Health Check
 
-In the `app` service's **Settings** tab, add an HTTP healthcheck with the path `/api/up`. Railway then keeps the old version of your app running until the new one works.
+In the `app` service's **Settings** tab, add an HTTP healthcheck with the path `/up`. Railway then keeps the old version of your app running until the new one works.
 
 #### Deploying the App
 

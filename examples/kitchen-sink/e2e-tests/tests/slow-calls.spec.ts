@@ -9,7 +9,7 @@ test.describe("slow calls", () => {
     // when we jump the clock. A client-side timeout starts before the request
     // is sent, so it would fire during the jump.
     const heldRoute = Promise.withResolvers<Route>();
-    await page.route("**/api/operations/slow-call", (route) =>
+    await page.route("**/operations/slow-call", (route) =>
       heldRoute.resolve(route),
     );
 

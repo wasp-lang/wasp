@@ -9,11 +9,11 @@ import { mcpRouter, mcpAppRouter } from '../mcp/router.js'
 const router = express.Router()
 const middleware = globalMiddlewareConfigForExpress()
 
-router.use('/api/auth', middleware, auth)
+router.use('/auth', middleware, auth)
 router.use(mcpRouter)
-router.use('/api/mcp-app', middleware, mcpAppRouter)
-router.use('/api/operations', middleware, operations)
-router.get('/api/up', middleware, function (_req, res) {
+router.use('/mcp-app', middleware, mcpAppRouter)
+router.use('/operations', middleware, operations)
+router.get('/up', middleware, function (_req, res) {
   res.status(200).json({ status: 'ok' })
 })
 

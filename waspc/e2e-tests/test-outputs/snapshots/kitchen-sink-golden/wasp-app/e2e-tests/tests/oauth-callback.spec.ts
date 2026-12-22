@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { WASP_APP_URL } from "../playwright.config";
 
-const googleCallbackUrl = `${WASP_APP_URL}/api/auth/google/callback`;
+const googleCallbackUrl = `${WASP_APP_URL}/auth/google/callback`;
 
 test.describe("OAuth callback errors", () => {
   test("cancelling on the provider's consent screen shows a cancelled message", async ({
@@ -74,7 +74,7 @@ test.describe("OAuth callback errors", () => {
  */
 async function startGoogleLogin(page: Page): Promise<string> {
   const response = await page.request.get(
-    `${WASP_APP_URL}/api/auth/google/login`,
+    `${WASP_APP_URL}/auth/google/login`,
     { maxRedirects: 0 },
   );
 

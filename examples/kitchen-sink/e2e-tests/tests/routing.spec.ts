@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test.describe("requests that no route handles", () => {
   for (const [method, path] of [
-    ["GET", "/api/unknown"],
-    ["POST", "/api/operations/unknown"],
+    ["GET", "/auth/unknown"],
+    ["GET", "/operations"],
+    ["POST", "/operations/unknown"],
+    ["GET", "/mcp-app/unknown"],
     ["POST", "/unknown"],
-    // The health check was here before the server's routes moved under `/api`.
-    ["GET", "/up"],
   ]) {
     test(`${method} ${path} gets a JSON 404`, async ({ request }) => {
       const response = await request.fetch(path, { method });
@@ -16,10 +16,12 @@ test.describe("requests that no route handles", () => {
     });
   }
 
-  test("GET outside of `/api` gets the app's page", async ({ request }) => {
-    const response = await request.get("/unknown");
+  for (const path of ["/unknown", "/authors", "/api/unknown"]) {
+    test(`GET ${path} gets the app's page`, async ({ request }) => {
+      const response = await request.get(path);
 
-    expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toContain("text/html");
-  });
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("text/html");
+    });
+  }
 });

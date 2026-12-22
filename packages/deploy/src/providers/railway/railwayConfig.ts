@@ -33,7 +33,7 @@ export function createRailwayConfig(clientBaseDir: string) {
     },
     deploy: {
       // The old deployment serves until this path responds.
-      healthcheckPath: getAppUrl("", clientBaseDir) + "/api/up",
+      healthcheckPath: getAppUrl("", clientBaseDir) + "/up",
       drainingSeconds,
     },
   };

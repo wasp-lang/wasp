@@ -20,7 +20,7 @@ export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io(
   // path of the server goes in `path`.
   typeof window === 'undefined' ? '' : window.location.origin,
   {
-    path: stripTrailingSlash(import.meta.env.BASE_URL) + '/api/socket.io',
+    path: stripTrailingSlash(import.meta.env.BASE_URL) + '/socket.io',
     transports: ['websocket'],
     autoConnect: true && !import.meta.env.SSR,
   }

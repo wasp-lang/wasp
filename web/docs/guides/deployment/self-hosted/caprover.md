@@ -192,4 +192,4 @@ Push to the `main` branch and the GitHub Action will:
 3. Push the image to GitHub Container Registry
 4. Deploy the app to Caprover
 
-When the deployment finishes, `https://<your-domain>/api/up` answers with a `200` status.
+When the deployment finishes, `https://<your-domain>/up` answers with a `200` status.

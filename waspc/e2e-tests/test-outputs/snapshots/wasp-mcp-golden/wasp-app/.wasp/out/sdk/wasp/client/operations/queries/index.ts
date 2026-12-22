@@ -6,6 +6,6 @@ import type {
 
 // PUBLIC API
 export const getTasks: QueryFor<RegisteredGetTasks> = createQuery<RegisteredGetTasks>(
-  "/api/operations/get-tasks",
+  "/operations/get-tasks",
   ["Task"],
 )

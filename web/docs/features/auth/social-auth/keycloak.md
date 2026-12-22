@@ -94,12 +94,12 @@ model User {
 
 ![Keycloak Screenshot 3](/img/docs/features/auth/social-auth/keycloak/3-keycloak.png)
 
-1. Under **Valid Redirect URIs**, add `http://localhost:3000/api/auth/keycloak/callback` for local development.
+1. Under **Valid Redirect URIs**, add `http://localhost:3000/auth/keycloak/callback` for local development.
 
 ![Keycloak Screenshot 4](/img/docs/features/auth/social-auth/keycloak/4-keycloak.png)
 
 - Once you know your app's production URL, also add it.
-- For example: `https://your-app-url.com/api/auth/keycloak/callback`.
+- For example: `https://your-app-url.com/auth/keycloak/callback`.
 
 1. Click **Save**.
 2. In the **Credentials** tab, copy the **Client Secret** value, which we'll use in the next step.

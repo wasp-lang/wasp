@@ -87,7 +87,7 @@ Your provider might have these settings too. They keep your app running while yo
 
 #### Health check {#health-check}
 
-Set the path of the health check to `/api/up`. It answers with a `200` status once your app is running. If you use [`client.baseDir`](../../advanced/client-customization/client-config.md#base-directory), add it to the start of the path.
+Set the path of the health check to `/up`. It answers with a `200` status once your app is running. If you use [`client.baseDir`](../../advanced/client-customization/client-config.md#base-directory), add it to the start of the path.
 
 #### Time to stop {#time-to-stop}
 

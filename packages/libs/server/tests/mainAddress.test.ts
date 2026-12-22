@@ -2,7 +2,7 @@ import type { Request } from "express";
 import { describe, expect, test } from "vitest";
 import { getOAuthLoginUrlOnMainAddress } from "../src/index.js";
 
-const mainLoginUrl = new URL("https://myapp.com/api/auth/google/login");
+const mainLoginUrl = new URL("https://myapp.com/auth/google/login");
 
 describe("getOAuthLoginUrlOnMainAddress", () => {
   test("lets a login on the main address continue", () => {
@@ -11,7 +11,7 @@ describe("getOAuthLoginUrlOnMainAddress", () => {
 
   test("moves a login on another address, and keeps its query", () => {
     expect(visit("/login?a=1", { host: "www.myapp.com" })).toBe(
-      "https://myapp.com/api/auth/google/login?a=1&wasp-main-address=1",
+      "https://myapp.com/auth/google/login?a=1&wasp-main-address=1",
     );
   });
 

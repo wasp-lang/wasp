@@ -119,10 +119,14 @@ function nitroConfig(config: WaspVitePluginConfig): Plugin {
                   },
                 ]
               : []),
-            {
-              route: `${server.apiRoute}/**`,
-              handler: inProjectDir(server.notFoundHandlerPath),
-            },
+            // Express handles the routes that exist, so the rest don't get the
+            // app's page. Socket.IO answers the requests on its own route.
+            ...server.waspRoutes
+              .filter((route) => route !== server.webSocket?.route)
+              .map((route) => ({
+                route: `${route}/**`,
+                handler: inProjectDir(server.notFoundHandlerPath),
+              })),
           ],
           features: { websocket: server.webSocket !== undefined },
 

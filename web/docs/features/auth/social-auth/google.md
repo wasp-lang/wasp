@@ -113,11 +113,11 @@ To use Google as an authentication method, you'll first need to create a Google 
     | - | ------------------------ | -------------------------------------------- |
     | 1 | Application type         | Web application                              |
     | 2 | Name                     | (your wasp app name)                         |
-    | 3 | Authorized redirect URIs | `http://localhost:3000/api/auth/google/callback` |
+    | 3 | Authorized redirect URIs | `http://localhost:3000/auth/google/callback` |
 
     :::note
     Once you know your app's production URL, also add it to the **Authorized redirect URIs**.\
-    For example: `https://your-app-url.com/api/auth/google/callback`
+    For example: `https://your-app-url.com/auth/google/callback`
     :::
 
     ![Google Console Screenshot 8](/img/docs/features/auth/social-auth/google/integrations-google-v2-8.png)

@@ -27,5 +27,5 @@ runs:
           echo "Timed out waiting for $url"
           return 1
         }
-        wait_for_url "${APP_URL%/}/api/up"
+        wait_for_url "${APP_URL%/}/up"
         wait_for_url "${APP_URL%/}/"

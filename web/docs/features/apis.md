@@ -45,15 +45,15 @@ Read more about the supported fields in the [API Reference](#api-reference).
 
 ### Choosing a path {#wasp-routes}
 
-Your APIs, your pages, and the files in your [`public` directory](../advanced/client-customization/static-assets.md#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with `/api`, like `/api/tasks`. Wasp doesn't allow pages under `/api`, so they never clash.
+Your APIs, your pages, and the files in your [`public` directory](../advanced/client-customization/static-assets.md#the-public-directory) share one address, so an API needs a path that nothing else uses. We recommend that you start the paths of your APIs with a prefix that your pages don't use, like `/api/tasks`.
 
-Wasp uses some paths under `/api` for its own routes, and reports an error if your API uses one of them:
+Wasp uses some paths for its own routes, and reports an error if your API or one of your pages uses one of them:
 
-- `/api/auth`
-- `/api/operations`
-- `/api/up`, which answers when your app is running. Use it for [health checks](../deployment/methods/cloud-providers.md#health-check).
-- `/api/socket.io`, for [WebSockets](./websockets.md)
-- `/api/mcp-app`, for the [MCP server](../advanced/mcp.md)
+- `/auth`
+- `/operations`
+- `/up`, which answers when your app is running. Use it for [health checks](../deployment/methods/cloud-providers.md#health-check).
+- `/socket.io`, for [WebSockets](./websockets.md)
+- `/mcp-app`, for the [MCP server](../advanced/mcp.md)
 
 The MCP server also uses `/mcp` and paths under `/.well-known`, so keep those free if you have one.
 

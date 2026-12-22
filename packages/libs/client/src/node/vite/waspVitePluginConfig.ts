@@ -46,8 +46,11 @@ export type WaspServerConfig = {
    */
   devRestartFilePaths: string[];
 
-  /** Route under `baseDir` that Wasp's own routes start with, e.g. `/api`. */
-  apiRoute: string;
+  /**
+   * Wasp's own routes under `baseDir`, e.g. `/auth`. Wasp owns everything under
+   * them, too.
+   */
+  waspRoutes: string[];
 
   startupPluginPath: string;
   expressHandlerPath: string;
@@ -57,7 +60,7 @@ export type WaspServerConfig = {
   /** Returns the already rendered page in the built app. */
   builtPageRendererPath: string;
   webSocket?: {
-    /** Route under `baseDir`, e.g. `/api/socket.io`. */
+    /** Route under `baseDir`, e.g. `/socket.io`. */
     route: string;
     upgradeHandlerPath: string;
     pollingHandlerPath: string;

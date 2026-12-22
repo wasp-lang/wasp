@@ -79,7 +79,7 @@ describe("wasp deploy railway", () => {
     ).toEqual({
       $schema: "https://railway.com/railway.schema.json",
       build: { builder: "DOCKERFILE" },
-      deploy: { healthcheckPath: "/my-app/api/up", drainingSeconds: 30 },
+      deploy: { healthcheckPath: "/my-app/up", drainingSeconds: 30 },
     });
   });
 

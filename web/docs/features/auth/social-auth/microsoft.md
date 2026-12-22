@@ -110,11 +110,11 @@ To use Microsoft as an authentication method, you'll first need to register an a
     | - | ------------------------ | -------------------------------------------- |
     | 1 | Name                     | (your wasp app name)                                             |
     | 1 | Supported account types  | Read through **[Understanding tenants](#understanding-tenants)** |
-    | 3 | Authorized redirect URIs | Web: `http://localhost:3000/api/auth/microsoft/callback`         |
+    | 3 | Authorized redirect URIs | Web: `http://localhost:3000/auth/microsoft/callback`             |
 
     :::note
     Once you know your app's production URL, also add it in the **Authentication** section.\
-    For example: `https://your-app-url.com/api/auth/microsoft/callback`
+    For example: `https://your-app-url.com/auth/microsoft/callback`
     :::
 
     ![Microsoft Entra console screenshot 2](/img/docs/features/auth/social-auth/microsoft/integrations-microsoft-2.png)

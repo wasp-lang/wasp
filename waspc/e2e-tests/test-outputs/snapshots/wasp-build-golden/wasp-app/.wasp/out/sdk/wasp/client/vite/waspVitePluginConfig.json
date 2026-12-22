@@ -14,7 +14,6 @@
         "spaFallbackFile": "200.html"
     },
     "server": {
-        "apiRoute": "/api",
         "buildDir": ".wasp/out/build/",
         "builtPageRendererPath": ".wasp/out/server/src/nitro/builtPageRenderer.ts",
         "devRestartFilePaths": [
@@ -30,6 +29,13 @@
         "startupPluginPath": ".wasp/out/server/src/nitro/startup.ts",
         "traceDeps": [],
         "virtualUserModuleMap": {},
+        "waspRoutes": [
+            "/auth",
+            "/operations",
+            "/up",
+            "/socket.io",
+            "/mcp-app"
+        ],
         "webSocket": null
     },
     "srcDir": "src/",

@@ -1,7 +1,7 @@
 -- | The client and the server share their address, so their paths can clash.
 module Wasp.AppSpec.Valid.Paths
   ( validateApisDontUseWaspPaths,
-    validatePagesAreOutsideOfWaspApiPath,
+    validatePagesDontUseWaspPaths,
     validatePagesDontUseMcpPath,
     validateApisDontHidePages,
   )
@@ -20,7 +20,7 @@ import Wasp.AppSpec.App (App)
 import Wasp.AppSpec.App qualified as App
 import Wasp.AppSpec.Route (Route)
 import Wasp.AppSpec.Route qualified as Route
-import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, mcpPath, waspApiPath)
+import Wasp.AppSpec.WaspRoutes (allWaspRoutePaths, mcpPath)
 import Wasp.Util.WebRouterPath
   ( ParamSegment (OptionalParamSegment, RequiredParamSegment),
     Segment (ParamSegment, StaticSegment),
@@ -41,17 +41,18 @@ validateApisDontUseWaspPaths spec =
     Api.path api `isPathUnder` waspPath
   ]
 
--- | The server never answers with a page under this path, so that a request to
--- an API that doesn't exist gets an error.
-validatePagesAreOutsideOfWaspApiPath :: AppSpec -> [ValidationError]
-validatePagesAreOutsideOfWaspApiPath spec =
+-- | The server never answers with a page under Wasp's paths, so that a request
+-- to a route of Wasp that doesn't exist gets an error.
+validatePagesDontUseWaspPaths :: AppSpec -> [ValidationError]
+validatePagesDontUseWaspPaths spec =
   [ GenericValidationError $
       describeRoute route
-        ++ " can't be under "
-        ++ waspApiPath
-        ++ ", because only the server uses that path. Please choose a different path."
+        ++ " uses a path that belongs to Wasp: "
+        ++ waspPath
+        ++ ". Please choose a different path."
   | route <- AS.getRoutes spec,
-    route.path `isPathUnder` waspApiPath
+    waspPath <- allWaspRoutePaths,
+    route.path `isPathUnder` waspPath
   ]
 
 validatePagesDontUseMcpPath :: AppSpec -> App -> [ValidationError]
