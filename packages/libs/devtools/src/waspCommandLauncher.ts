@@ -3,7 +3,7 @@ import {
   createProcessLauncher,
   type ProcessLauncherOptions,
 } from "@vitejs/devtools-kit/node";
-import { createServer } from "node:net";
+import { getPort } from "devframe/utils/get-port";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Plugin } from "vite";
 
@@ -41,7 +41,7 @@ export function createWaspCommandLauncher({
       buttonStart: `Start ${title}`,
       buttonLoading: `Starting ${title}…`,
       process: async () => {
-        const port = await findFreePort();
+        const port = await getPort({ random: true });
         serverUrl = `http://localhost:${port}/`;
         return {
           command: WASP_COMMAND_BIN,
@@ -64,34 +64,6 @@ export function createWaspCommandLauncher({
       });
     },
   };
-}
-
-/**
- * Finds a port that's free right now, for the panels that start a server.
- *
- * We use the mechanism where a `0` port tells the operating system to assign an
- * available port automatically.
- *
- * There's a small chance for a race condition where the port becomes occupied
- * immediately after being found free and before starting the panel's server,
- * but this is generally rare and acceptable for a local dev tool.
- */
-function findFreePort(): Promise<number> {
-  return new Promise((resolvePort, reject) => {
-    const server = createServer();
-    server.unref();
-    server.on("error", reject);
-    server.listen(0, () => {
-      const address = server.address();
-      server.close(() => {
-        if (address && typeof address === "object") {
-          resolvePort(address.port);
-        } else {
-          reject(new Error("Couldn't find a free port."));
-        }
-      });
-    });
-  });
 }
 
 // Generous, since the server's first start can include installing its

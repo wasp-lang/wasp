@@ -434,6 +434,9 @@ importers:
       '@vitejs/devtools-kit':
         specifier: ^0.8.3
         version: 0.8.3(cac@7.1.0)(crossws@0.4.17)(srvx@1.0.10)(vite@8.3.5)
+      devframe:
+        specifier: ^1.3.5
+        version: 1.5.0(cac@7.1.0)(srvx@1.0.10)
     devDependencies:
       '@tsconfig/node-ts':
         specifier: ^23.6.4
