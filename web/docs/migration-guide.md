@@ -1017,7 +1017,7 @@ In this guide, `<name>` is the name you deployed your app with, so your services
 ### What to expect
 
 - **Your app is down for a while**, from the moment you deploy the new version until your domain points to it. DNS changes and certificates decide how long that takes, so pick a quiet moment.
-- **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address.
+- **Without a custom domain, your app gets a new address**, the one your server has now. Your users have to log in again, and there's no redirect from the old address. Until you delete it, the old address keeps showing your old client, which can no longer reach your server.
 - **With a custom domain, your users stay logged in**, as long as the domain and `JWT_SECRET` don't change.
 - **Webhooks and mobile apps** that call your own APIs on the server's address keep working, unless you use `client.baseDir`. Calls to Wasp's own routes [need `/api` in their path](#server-address).
 
@@ -1033,7 +1033,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
 2. **Upgrade your code** by following the steps above. Make sure `migrations/` has no new files. The new version applies migrations before it starts, so a failed deployment could still change your database, and you couldn't go back.
 
-   If the upgrade created a migration (for example, because of [Prisma 6](#7-upgrade-to-prisma-6)), your database changes as soon as you deploy. From then on, you can only move forward.
+   If the upgrade created a migration (for example, because of [Prisma 6](#7-upgrade-to-prisma-6)), your database changes as soon as you deploy. If the migration only adds tables, or columns that are optional or have a default, the old version still works with the changed database, so you can still go back. Otherwise, from then on you can only move forward.
 
 3. **Add the new [callback URLs](#callback-urls)** if you use social auth, and keep the old ones.
 
@@ -1043,7 +1043,7 @@ Also avoid creating a new service next to the old one, for example with `wasp de
 
    <Tabs groupId="deploy-provider">
      <TabItem value="fly" label="Fly.io">
-       Fly doesn't show the values of secrets, so read them on the running server:
+       Fly doesn't show the values of secrets, so read them on the running server. If your server stops when nobody uses it, open its address in your browser first, so it starts:
 
        ```shell
        fly ssh console --app <name>-server --command "printenv WASP_WEB_CLIENT_URL"
@@ -1077,8 +1077,12 @@ Also avoid creating a new service next to the old one, for example with `wasp de
        ```shell
        pg_dump --format custom --file backup.dump "<DATABASE_PUBLIC_URL>"
        ```
+
+       Check that the database name at the end of that address is the one in the server's `DATABASE_URL`. If you created the database service yourself, it might not have `DATABASE_PUBLIC_URL`: build the address from its `RAILWAY_TCP_PROXY_DOMAIN` and `RAILWAY_TCP_PROXY_PORT` variables, and the user, password, and database name of the server's `DATABASE_URL`.
      </TabItem>
    </Tabs>
+
+   `pg_dump` must have the same major version as your database, or a newer one. If yours is older, run it with Docker, for example `docker run --rm -v "$PWD:/backup" postgres:17 pg_dump --format custom --file /backup/backup.dump "<address>"`. Inside Docker, use `host.docker.internal` instead of `localhost`. If the password has special characters like `@`, [percent-encode them](https://developer.mozilla.org/en-US/docs/Glossary/Percent-encoding) in the address.
 
 ### Deploy the app as one service
 
@@ -1178,7 +1182,7 @@ What you can do depends on how far you got:
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The deployment failed, and the old server still runs        | Fix the problem and deploy again. Or restore both URLs and the old config files (on Railway, also remove `WASP_DEPLOY_LAYOUT`).                                     |
 | The new version runs, and it didn't change your database    | Restore both URLs and the old config files, put the old server back, and move the domain back to `<name>-client`. You keep the data your users created meanwhile. |
-| The new version changed your database                       | Don't go back. Fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since.                           |
+| The new version changed your database                       | If it only added tables or optional columns, go back like in the previous row. Otherwise, don't go back: fix the new version and deploy again. As a last resort, restore your backup, which loses everything your users did since. |
 
 There are two ways to put the old server back:
 
