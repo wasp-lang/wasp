@@ -10317,7 +10317,7 @@ Check this out: we'll define the event types and payloads on the server, and the
 
 On the server, you will get the Socket.IO `io: Server` argument and `context` for your WebSocket function. The `context` object gives you access to all of the entities from your Wasp app.
 
-You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). If your app uses auth, `socket.data.user` on the server is the logged-in user, or `null` if the user isn't logged in.
+You can use this `io` object to register callbacks for all the regular [Socket.IO events](https://socket.io/docs/v4/server-api/). If your app uses auth, `socket.data.user` on the server is the logged-in user, or `null` if the user isn't logged in. Wasp only sets it on the default namespace, not on the ones you create with `io.of()`.
 
 This is how we can define our `webSocketFn` function:
 
@@ -15888,6 +15888,8 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 For logged-out users, `context.user` in Operations and APIs and `socket.data.user` in WebSockets are now typed as `null` instead of `undefined`. Checks like `if (!context.user)` keep working, so you only need to:
 
 - Replace `user === undefined` and `user !== undefined` checks with `!user` and `user`. TypeScript doesn't report these.
+
+- Replace default values like `const { user = guest } = socket.data` with `socket.data.user ?? guest`, since defaults don't apply to `null`.
 
 - Accept `null` in your functions that receive the user:
 
@@ -38801,6 +38803,8 @@ Wasp automatically sends the user's session with the connection, and if it's val
 > **user**: [`AuthUser`](https://wasp.sh/docs/api/wasp/auth#authuser) | `null`
 
 The logged-in user, or `null` if the connection isn't authenticated. Check it with `if (!socket.data.user)`. Only present if your app uses auth.
+
+Wasp only sets it on the default namespace, not on the ones you create with `io.of()`.
 
 ### Type Aliases
 

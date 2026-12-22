@@ -529,6 +529,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 For logged-out users, `context.user` in Operations and APIs and `socket.data.user` in WebSockets are now typed as `null` instead of `undefined`. Checks like `if (!context.user)` keep working, so you only need to:
 
 - Replace `user === undefined` and `user !== undefined` checks with `!user` and `user`. TypeScript doesn't report these.
+- Replace default values like `const { user = guest } = socket.data` with `socket.data.user ?? guest`, since defaults don't apply to `null`.
 - Accept `null` in your functions that receive the user:
 
   <Tabs sideBySide>
