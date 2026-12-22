@@ -529,7 +529,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
 
 1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
-2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. If you don't use the emails, remove the scope instead.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
 
 ### 18. Update your Vitest setup
 

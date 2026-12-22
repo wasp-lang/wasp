@@ -6607,6 +6607,23 @@ By default, you only receive the data from the `/user` endpoint. If you want to 
    }
    ```
 
+   ```ts title="main.wasp.ts"
+   import { app } from "@wasp/spec";
+   import { getConfig } from "./src/auth/github" with { type: "ref" };
+
+   export default app({
+     // ...
+     auth: {
+       // ...
+       methods: {
+         gitHub: {
+           configFn: getConfig,
+         },
+       },
+     },
+   });
+   ```
+
 For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
 
 #### Using the Data Received From GitHub
@@ -15883,7 +15900,7 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
 Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
 
 1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
-2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. If you don't use the emails, remove the scope instead.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
 
 #### 18. Update your Vitest setup
 

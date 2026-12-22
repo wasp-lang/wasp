@@ -224,6 +224,24 @@ By default, you only receive the data from the `/user` endpoint. If you want to 
    }
    ```
 
+   ```ts title="main.wasp.ts"
+   import { app } from "@wasp/spec";
+   import { getConfig } from "./src/auth/github" with { type: "ref" };
+
+   export default app({
+     // ...
+     auth: {
+       // ...
+       methods: {
+         gitHub: {
+           // highlight-next-line
+           configFn: getConfig,
+         },
+       },
+     },
+   });
+   ```
+
 <small>
   For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).
 </small>
