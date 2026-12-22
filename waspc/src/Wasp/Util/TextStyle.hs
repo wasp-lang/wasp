@@ -7,6 +7,12 @@ module Wasp.Util.TextStyle
     ansiResetAllCode,
     styleText,
     styleTitle,
+    styleStrong,
+    styleSubtle,
+    styleInfo,
+    styleSuccess,
+    styleError,
+    styleWarning,
     stripStyles,
   )
 where
@@ -26,6 +32,26 @@ styleText = id
 
 styleTitle :: String -> String
 styleTitle = applyStyles [Bold]
+
+-- | For text that matters more than the text around it.
+styleStrong :: String -> String
+styleStrong = applyStyles [Bold]
+
+-- | For text that matters less than the text around it.
+styleSubtle :: String -> String
+styleSubtle = applyStyles [Grey]
+
+styleInfo :: String -> String
+styleInfo = applyStyles [Yellow]
+
+styleSuccess :: String -> String
+styleSuccess = applyStyles [Green]
+
+styleError :: String -> String
+styleError = applyStyles [Red]
+
+styleWarning :: String -> String
+styleWarning = applyStyles [Magenta]
 
 -- | Removes everything that the functions in this module add, so that only
 -- the text is left. For output that isn't shown in a terminal.
