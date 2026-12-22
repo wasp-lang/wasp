@@ -25,6 +25,7 @@ import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util (checkExitSuccess, secondsToMicroSeconds)
 import Wasp.Util.IO qualified as IOUtil
 import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+import Wasp.Util.TextStyle (styleCode)
 
 -- Installs the npm deps of the user's project and its workspaces (the generated server and the
 -- Wasp SDK). Skips the install if `node_modules` exists and the installed npm deps log matches
@@ -59,7 +60,7 @@ installNpmDependenciesWithInstallRecord reporter writeOutput spec dstDir = runEx
     liftIO $ saveInstalledNpmDepsLog allNpmDeps dstDir
   where
     onLeftThrowError =
-      either (\e -> throwError $ GenericGeneratorError $ "npm install failed: " ++ e) pure
+      either (\e -> throwError $ GenericGeneratorError $ styleCode "npm install" ++ " failed: " ++ e) pure
 
     waspProjectDirPath = spec.waspProjectDir
 
