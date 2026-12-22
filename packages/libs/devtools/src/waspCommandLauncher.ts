@@ -19,6 +19,12 @@ interface WaspCommandLauncherOptions
   /** The Wasp command to run. It must accept a `--port <port>` option. */
   command: string[];
   env?: Record<string, string>;
+  /** How long to wait for the server to respond before showing an error. */
+  startTimeoutMs: number;
+  /** How long each request that checks if the server is up can take. */
+  requestTimeoutMs?: number;
+  /** How long to wait between those requests. */
+  pollIntervalMs?: number;
 }
 
 /**
@@ -29,6 +35,9 @@ export function createWaspCommandLauncher({
   command,
   env,
   title,
+  startTimeoutMs,
+  requestTimeoutMs = 5_000,
+  pollIntervalMs = 250,
   ...options
 }: WaspCommandLauncherOptions): Plugin {
   let serverUrl = "";
@@ -53,7 +62,13 @@ export function createWaspCommandLauncher({
         onReady: async (session) => {
           serverSession = session;
           try {
-            await waitForServer(serverUrl, () => session.status === "running");
+            await waitForServer({
+              url: serverUrl,
+              isProcessRunning: () => session.status === "running",
+              startTimeoutMs,
+              requestTimeoutMs,
+              pollIntervalMs,
+            });
           } catch (error) {
             // The launcher ignores new launches while the process is running, so
             // we stop it to let the user retry. We don't wait for it to exit,
@@ -74,27 +89,31 @@ export function createWaspCommandLauncher({
   };
 }
 
-// Generous, since the server's first start can include installing its
-// dependencies.
-const WAIT_FOR_SERVER_TIMEOUT_MS = 60_000;
-const SERVER_REQUEST_TIMEOUT_MS = 5_000;
-
 /**
  * Waits until `url` responds. Throws if the server's process exits first, or if
  * the server takes too long, so the launcher shows an error.
  */
-async function waitForServer(
-  url: string,
-  isProcessRunning: () => boolean,
-): Promise<void> {
-  const deadline = Date.now() + WAIT_FOR_SERVER_TIMEOUT_MS;
+async function waitForServer({
+  url,
+  isProcessRunning,
+  startTimeoutMs,
+  requestTimeoutMs,
+  pollIntervalMs,
+}: {
+  url: string;
+  isProcessRunning: () => boolean;
+  startTimeoutMs: number;
+  requestTimeoutMs: number;
+  pollIntervalMs: number;
+}): Promise<void> {
+  const deadline = Date.now() + startTimeoutMs;
   while (Date.now() < deadline) {
     if (!isProcessRunning()) {
       throw new Error(`The server for ${url} exited before it was ready.`);
     }
     try {
       const response = await fetch(url, {
-        signal: AbortSignal.timeout(SERVER_REQUEST_TIMEOUT_MS),
+        signal: AbortSignal.timeout(requestTimeoutMs),
       });
       if (response.ok) {
         return;
@@ -102,7 +121,7 @@ async function waitForServer(
     } catch {
       // Not listening or not responding yet.
     }
-    await sleep(250);
+    await sleep(pollIntervalMs);
   }
   throw new Error(`The server for ${url} didn't start in time.`);
 }

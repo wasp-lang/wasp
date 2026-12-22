@@ -8,5 +8,6 @@ export function waspStudioDevTool(): Plugin {
     icon: "ph:graph-duotone",
     description: "See how the parts of your app connect.",
     command: ["studio"],
+    startTimeoutMs: 60_000,
   });
 }

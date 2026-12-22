@@ -8,6 +8,7 @@ export function prismaStudioDevTool(): Plugin {
     icon: "simple-icons:prisma",
     description: "Browse and edit the data in your database.",
     command: ["db", "studio"],
+    startTimeoutMs: 60_000,
     env: {
       // Prisma Studio would otherwise open its own browser tab.
       BROWSER: "none",
