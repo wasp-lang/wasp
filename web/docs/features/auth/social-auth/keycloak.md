@@ -198,7 +198,7 @@ We are using Keycloak's API and its `/userinfo` endpoint to fetch the user's dat
 The fields you receive will depend on the scopes you requested. The default scope is set to `profile` only. If you want to get the user's email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For up-to-date info about the data received from Keycloak, please refer to the [Keycloak API documentation](https://www.keycloak.org/docs-api/23.0.7/javadocs/org/keycloak/representations/UserInfo.html).
+  For up-to-date info about the data received from Keycloak, please refer to the [Keycloak API documentation](https://www.keycloak.org/docs-api/latest/javadocs/org/keycloak/representations/UserInfo.html).
 </small>
 
 ### Using the Data Received From Keycloak

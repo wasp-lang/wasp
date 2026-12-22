@@ -80,7 +80,7 @@ model User {
 }
 ```
 
-### 3. Creating a GitHub OAuth App
+### 3. Creating a GitHub App
 
 To use GitHub as an authentication method, you'll first need to create a GitHub App and provide Wasp with your client key and secret. Here's how you do it:
 
@@ -184,7 +184,7 @@ We are using GitHub's API and its `/user` and `/user/emails` endpoints to get th
 
 You'll find the emails in the `emails` property in the object that you receive in `userSignupFields`.
 
-This is because we combine the data from the `/user` and `/user/emails` endpoints **if the `user` or `user:email` scope is requested.**
+This is because we combine the data from the `/user` and `/user/emails` endpoints **if you request the `user` or `user:email` scope in the `configFn` function.**
 
 :::
 
@@ -214,7 +214,10 @@ And the data from the `/user/emails` endpoint looks something like this:
 ]
 ```
 
-The fields you receive will depend on the scopes you requested. By default we don't specify any scopes. If you want to get the emails, you need to specify the `user` or `user:email` scope in the `configFn` function.
+By default, you only receive the data from the `/user` endpoint. If you want to get the emails:
+
+1. In your GitHub App's settings, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. GitHub Apps use permissions instead of scopes, so GitHub won't return the emails without it.
+2. Specify the `user` or `user:email` scope in the `configFn` function, so Wasp fetches the emails.
 
 <small>
   For up-to-date info about the data received from GitHub, please refer to the [GitHub API documentation](https://docs.github.com/en/rest/users/users?apiVersion=2022-11-28#get-the-authenticated-user).

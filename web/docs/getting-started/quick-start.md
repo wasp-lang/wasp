@@ -129,7 +129,7 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
   </summary>
 
   <div>
-    Install nvm via your OS package manager (`apt`, `pacman`, `homebrew`, ...) or via the [nvm](https://github.com/nvm-sh/nvm#install--update-script) install script.
+    Install nvm via its [install script](https://github.com/nvm-sh/nvm#install--update-script).
 
     Then, install a version of Node.js that you need:
 
@@ -186,9 +186,9 @@ If you need it, we recommend using [nvm](https://github.com/nvm-sh/nvm) for mana
   </TabItem>
 
   <TabItem value="win">
-    With Wasp for Windows, we are almost there: Wasp compiles and runs on Windows, but a bug or two is stopping it from working fully. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
+    Wasp doesn't support Windows natively yet. Check out [GitHub issue #48](https://github.com/wasp-lang/wasp/issues/48) if you are interested in helping.
 
-    In the meantime, the best way to start using Wasp on Windows is by using [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, follow the Linux instructions to install Wasp. If you prefer a step-by-step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
+    To use Wasp on Windows, use [WSL](https://learn.microsoft.com/en-us/windows/wsl/install). Once you set up Ubuntu on WSL, follow the Linux instructions to install Wasp. If you prefer a step-by-step guide, read [our guide to using Wasp in WSL](https://wasp.sh/blog/2023/11/21/guide-windows-development-wasp-wsl). If you need further help, reach out to us on [Discord](https://discord.gg/rzdnErX) - we have some community members using WSL that might be able to help you.
     :::caution
     If you are using WSL2, make sure your Wasp project is on the Linux file system, not the Windows file system. Otherwise, Wasp won't be able to detect file changes, due to the [issue in WSL2](https://github.com/microsoft/WSL/issues/4739).
     If you use VS Code, install the [WSL extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl) and open the project from inside WSL (run `code .` in the project directory). Without it, TypeScript support in VS Code won't work on WSL2.

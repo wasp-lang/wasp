@@ -52,7 +52,7 @@ import { app } from "@wasp/spec"
 
 export default app({
   name: "todoApp",
-  wasp: { version: "^0.24.0" },
+  wasp: { version: "^0.27.0" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   spec: [],
@@ -115,7 +115,7 @@ Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.)
 
 Internal app name.
 
-Must not contain spaces.
+Must start with a letter or an underscore, and contain only letters, numbers, or underscores.
 
 ##### server?
 
@@ -233,7 +233,7 @@ Enables the app's MCP server so users can connect agents (Claude, ChatGPT, etc.)
 
 Internal app name.
 
-Must not contain spaces.
+Must start with a letter or an underscore, and contain only letters, numbers, or underscores.
 
 ###### server? {#server}
 
@@ -283,7 +283,7 @@ import MainPage from './src/MainPage' with { type: 'ref' }
 
 export default app({
   name: 'todoApp',
-  wasp: { version: "^0.24.0" },
+  wasp: { version: "^0.27.0" },
   title: "ToDo App",
   head: ["<link rel='icon' href='/favicon.ico' />"],
   spec: [
@@ -1674,9 +1674,7 @@ See [Adding Auth to the Project](https://wasp.sh/docs/tutorial/auth#adding-auth-
 
 Route that Wasp redirects users to after a successful login or signup.
 
-Only takes effect when using Wasp's built-in Auth UI.
-
-See [Auth UI](https://wasp.sh/docs/features/auth/ui).
+Takes effect when using Wasp's built-in [Auth UI](https://wasp.sh/docs/features/auth/ui), and after every [social login](https://wasp.sh/docs/features/auth/social-auth/overview).
 
 ###### Default
 
@@ -1690,7 +1688,7 @@ See [Auth UI](https://wasp.sh/docs/features/auth/ui).
 
 Name of the Prisma model that represents the application user connected to your business logic.
 
-The user entity needs to have an ID field that uniquely identifies each user. It can be of any name and type, but it needs to be marked with `@id`:
+The user entity needs to have an ID field that uniquely identifies each user. It can be of any name and type, but it needs to be marked with `@id` and have a default value:
 
 ```prisma title="schema.prisma"
 model User {
@@ -1787,7 +1785,7 @@ export default app({
 
 If you need to serve the client from a subdirectory, you can use the `baseDir` option.
 
-If you set `baseDir` to `/my-app` for example, that will make Wasp set the `basename` prop of the `Router` to `/my-app`. It will also set the `base` option of the Vite config to `/my-app`.
+If you set `baseDir` to `/my-app` for example, that will make Wasp set the `basename` option of the router to `/my-app`. It will also set the `base` option of the Vite config to `/my-app`.
 
 This means that if you serve your app from `https://example.com/my-app`, the router will work correctly, and all the assets will be served from `https://example.com/my-app`.
 
@@ -1914,7 +1912,7 @@ export default app({
 
 Function that sets up and returns a configured Prisma Client instance. Use this to add Prisma logging or client extensions.
 
-See Prisma's [logging](https://www.prisma.io/docs/orm/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) and [client extensions](https://www.prisma.io/docs/orm/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) docs.
+See Prisma's [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) and [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions?utm_source=wasp\&utm_medium=docs\&utm_campaign=wasp_integration) docs.
 
 ###### Example
 
@@ -2738,7 +2736,7 @@ Wasp compiler metadata used by the app.
 
 > **version**: `string`
 
-The Wasp version this app is built for, as an npm-compatible [SemVer range](https://github.com/npm/node-semver#ranges) (e.g. `"^0.24.0"`).
+The Wasp version this app is built for, as an npm-compatible [SemVer range](https://github.com/npm/node-semver#ranges) (e.g. `"^0.27.0"`).
 
 ---
 

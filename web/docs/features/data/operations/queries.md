@@ -157,7 +157,7 @@ Here's how you might implement the previously declared Queries `getAllTasks` and
     Use these types to type the Query's implementation.
     It's optional but very helpful since doing so properly types the Query's context.
 
-    In this case, TypeScript will know the `context.entities` object must include the `Task` entity.
+    If you list entities in the spec, TypeScript will know that the `context.entities` object includes them.
     TypeScript also knows whether the `context` object includes user information (it depends on whether your Query uses auth).
 
     The generated types are generic and accept two optional type arguments: `Input` and `Output`.
@@ -298,7 +298,7 @@ Here's what you have to do differently:
 #### The `useQuery` hook
 
 When using Queries on the client, you can make them reactive with the `useQuery` hook.
-This hook comes bundled with Wasp and is a thin wrapper around the `useQuery` hook from [_react-query_](https://github.com/tannerlinsley/react-query). The only difference is that you don't need to supply the key - Wasp handles this for you automatically.
+This hook comes bundled with Wasp and is a thin wrapper around the `useQuery` hook from [_react-query_](https://tanstack.com/query/v4/docs/framework/react/reference/useQuery). The only difference is that you don't need to supply the key - Wasp handles this for you automatically.
 
 Here's an example of calling the Queries using the `useQuery` hook:
 

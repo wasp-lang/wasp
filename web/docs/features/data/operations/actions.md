@@ -180,7 +180,7 @@ Here's how you might implement the previously declared Actions `createTask` and 
     Use these types to type the Action's implementation.
     It's optional but very helpful since doing so properly types the Action's context.
 
-    In this case, TypeScript will know the `context.entities` object must include the `Task` entity.
+    If you list entities in the spec, TypeScript will know that the `context.entities` object includes them.
     TypeScript also knows whether the `context` object includes user information (it depends on whether your Action uses auth).
 
     The generated types are generic and accept two optional type arguments: `Input` and `Output`.

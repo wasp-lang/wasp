@@ -55,7 +55,7 @@ Check out how to set up custom domains with [Fly.io](./methods/wasp-deploy/fly.m
 
    ```bash
    WASP_WEB_CLIENT_URL=https://myapp.com
-   WASP_SERVER_URL=https://server.myapp.com
+   WASP_SERVER_URL=https://api.myapp.com
    ```
 
    <small>

@@ -75,9 +75,9 @@ Here's how you could define an Entity that represents a Task:
   </TabItem>
 </Tabs>
 
-The above Prisma `model` definition tells Wasp to create a table for storing Tasks where each task has three fields (i.e., the `tasks` table has three columns):
+The above Prisma `model` definition tells Wasp to create a table for storing Tasks where each task has three fields (i.e., the `Task` table has three columns):
 
-- `id` - A string value serving as a primary key. The database automatically generates it by generating a random unique ID.
+- `id` - A string value serving as a primary key. If you don't set it when creating a new task, Prisma generates a random unique ID.
 - `description` - A string value for storing the task's description.
 - `isDone` - A boolean value indicating the task's completion status. If you don't set it when creating a new task, the database sets it to `false` by default.
 

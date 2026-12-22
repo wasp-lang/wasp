@@ -65,6 +65,10 @@ Wasp supports the following auth methods:
 
 [Users sign in with their Discord account](https://wasp.sh/docs/features/auth/social-auth/discord)
 
+### [Microsoft »](https://wasp.sh/docs/features/auth/social-auth/microsoft)
+
+[Users sign in with their Microsoft account](https://wasp.sh/docs/features/auth/social-auth/microsoft)
+
 Click on each auth method for more details.
 
 Let's say we enabled the [Username & password](https://wasp.sh/docs/features/auth/username-and-pass/overview) authentication.
@@ -282,7 +286,7 @@ When using WebSockets, the `user` object is also available on the `socket.data` 
 
 ## Sessions
 
-Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the excellent [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
+Wasp's auth uses sessions to keep track of the logged-in user. The session is stored in `localStorage` on the client and in the database on the server. Under the hood, Wasp uses the [Lucia Auth v3](https://v3.lucia-auth.com/) library for session management.
 
 When users log in, Wasp creates a session for them and stores it in the database. The session is then sent to the client and stored in `localStorage`. When users log out, Wasp deletes the session from the database and from `localStorage`.
 
@@ -315,10 +319,15 @@ import { HttpError } from "wasp/errors";
 import type { UpdatePassword } from "wasp/server/operations";
 
 export const updatePassword: UpdatePassword<
-  { email: string; password: string },
+  { password: string },
   void
 > = async (args, context) => {
-  const providerId = createProviderId("email", args.email);
+  const email = context.user?.identities.email?.id;
+  if (!email) {
+    throw new HttpError(401);
+  }
+
+  const providerId = createProviderId("email", email);
   const authIdentity = await findAuthIdentity(providerId);
   if (!authIdentity) {
     throw new HttpError(400, "Unknown user");
