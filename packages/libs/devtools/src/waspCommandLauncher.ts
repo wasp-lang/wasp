@@ -16,15 +16,15 @@ interface WaspCommandLauncherOptions
     ProcessLauncherOptions,
     "id" | "title" | "icon" | "description"
   > {
-  /** The Wasp command to run. It must accept a `--port <port>` option. */
-  command: string[];
+  /** The Wasp command to run, given the port its server should listen on. */
+  command: (port: number) => string[];
   env?: Record<string, string>;
   /** How long to wait for the server to respond before showing an error. */
   startTimeoutMs: number;
   /** How long each request that checks if the server is up can take. */
-  requestTimeoutMs?: number;
+  requestTimeoutMs: number;
   /** How long to wait between those requests. */
-  pollIntervalMs?: number;
+  pollIntervalMs: number;
 }
 
 /**
@@ -36,8 +36,8 @@ export function createWaspCommandLauncher({
   env,
   title,
   startTimeoutMs,
-  requestTimeoutMs = 5_000,
-  pollIntervalMs = 250,
+  requestTimeoutMs,
+  pollIntervalMs,
   ...options
 }: WaspCommandLauncherOptions): Plugin {
   let serverUrl = "";
@@ -54,7 +54,7 @@ export function createWaspCommandLauncher({
         serverUrl = `http://localhost:${port}/`;
         return {
           command: WASP_COMMAND_BIN,
-          args: [...command, "--port", String(port)],
+          args: command(port),
           env,
         };
       },
