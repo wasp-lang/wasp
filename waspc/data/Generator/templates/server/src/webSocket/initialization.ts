@@ -48,7 +48,8 @@ export async function init(server: http.Server): Promise<void> {
 async function addUserToSocketData(socket: Socket, next: (err?: Error) => void) {
   socket.data = {
     ...socket.data,
-    user: await getSocketUser(socket),
+    // In dynamic namespaces, the app's middleware runs first and can set the user.
+    user: socket.data.user ?? (await getSocketUser(socket)),
   }
   next()
 }
