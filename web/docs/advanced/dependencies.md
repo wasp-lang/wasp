@@ -124,12 +124,12 @@ To override a dependency that Wasp uses, use the overrides of your package manag
     ```json title="package.json"
     {
       "dependencies": {
-        "react": "18.2.0",
-        "react-dom": "18.2.0"
+        "react": "19.2.7",
+        "react-dom": "19.2.7"
       },
       "overrides": {
-        "react": "18.2.0",
-        "react-dom": "18.2.0"
+        "react": "19.2.7",
+        "react-dom": "19.2.7"
       }
     }
     ```

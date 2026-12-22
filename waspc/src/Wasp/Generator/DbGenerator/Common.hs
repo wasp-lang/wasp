@@ -17,6 +17,8 @@ module Wasp.Generator.DbGenerator.Common
     dbSchemaFileInGeneratedAppDir,
     DbSchemaChecksumFile,
     findGeneratedPrismaClientSchemaFile,
+    addFieldToEntity,
+    parseEntity,
   )
 where
 
@@ -24,9 +26,18 @@ import StrongPath (Abs, Dir, File, File', Path', Rel, reldir, relfile, (</>))
 import StrongPath qualified as SP
 import System.Directory qualified as SD
 import System.FilePath qualified as FP
+import Wasp.AppSpec.Entity qualified as AS.Entity
 import Wasp.Generator.Common (DbRootDir, GeneratedAppComponentDir, GeneratedAppDir)
+import Wasp.Generator.Monad
+  ( Generator,
+    GeneratorError (GenericGeneratorError),
+    logAndThrowGeneratorError,
+  )
 import Wasp.Generator.Templates (TemplatesDir)
 import Wasp.Project.Db.Migrations (DbMigrationsDir)
+import Wasp.Psl.Ast.Model qualified as Psl.Model
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
+import Wasp.Psl.Parser.Model qualified as Psl.Parser.Model
 
 data DbTemplatesDir
 
@@ -129,3 +140,20 @@ getOnLastDbConcurrenceChecksumFileRefreshAction migrateArgs =
   if migrateArgs.isCreateOnlyMigration
     then RemoveOnLastDbConcurrenceChecksumFile
     else WriteOnLastDbConcurrenceChecksumFile
+
+addFieldToEntity :: Psl.Model.Field -> AS.Entity.Entity -> AS.Entity.Entity
+addFieldToEntity field entity =
+  AS.Entity.makeEntity $
+    Psl.Model.Model
+      (AS.Entity.getName entity)
+      (Psl.Model.Body $ existingElements ++ [Psl.WithCtx.empty $ Psl.Model.ElementField field])
+  where
+    (Psl.Model.Body existingElements) = AS.Entity.getPslModelBody entity
+
+parseEntity :: String -> String -> Generator AS.Entity.Entity
+parseEntity name body = case Psl.Parser.Model.parseBody body of
+  Left err ->
+    logAndThrowGeneratorError
+      $ GenericGeneratorError
+      $ "Error while generating " ++ name ++ " entity: " ++ show err
+  Right pslBody -> return $ AS.Entity.makeEntity $ Psl.Model.Model name pslBody

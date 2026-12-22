@@ -29,9 +29,9 @@ npm install --save-dev @types/swagger-jsdoc @types/swagger-ui-express
 Add an API namespace for the Swagger UI endpoint. Swagger UI serves its assets from the `swagger-ui-dist` package's folder, so also list that package in [`server.traceDeps`](../../deployment/methods/overview.md#missing-files-in-the-docker-image). Otherwise the production Docker image leaves the assets out, and the UI stays blank:
 
 ```ts title="main.wasp.ts"
-import { api, apiNamespace, app } from "wasp/spec"
-import { getStatus } from "./src/apis" with { type: "ref" }
-import { swaggerMiddleware } from "./src/swagger-ui" with { type: "ref" }
+import { api, apiNamespace, app } from "wasp/spec";
+import { getStatus } from "./src/apis" with { type: "ref" };
+import { swaggerMiddleware } from "./src/swagger-ui" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -48,7 +48,7 @@ export default app({
     apiNamespace("/api-docs", { middlewareConfigFn: swaggerMiddleware }),
     api("GET", "/status", getStatus, { auth: false }),
   ],
-})
+});
 ```
 
 ### 3. Create the spec generator script

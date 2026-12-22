@@ -55,7 +55,7 @@ Let's start with the `main.wasp.ts` file: it is the central spec file of your ap
 Let's give our app a title and let's immediately turn on the full-stack authentication via username and password:
 
 ```ts title="main.wasp.ts"
-import { app } from "wasp/spec"
+import { app } from "wasp/spec";
 
 export default app({
   // highlight-next-line
@@ -70,7 +70,7 @@ export default app({
   },
   // highlight-end
   // ...
-})
+});
 ```
 
 Let's then add the data models for your recipes. Wasp understands and uses the models from the `schema.prisma` file. We will want to have Users, and Users can own Recipes:
@@ -101,21 +101,24 @@ which are in essence Node.js functions that execute on the server and can, thank
 First, we define these Operations in our `main.wasp.ts` file, so Wasp knows about them and can "beef them up":
 
 ```ts title="main.wasp.ts"
-import { action, app, query } from "wasp/spec"
-import { getRecipes, addRecipe } from "./src/recipe/operations" with { type: "ref" }
+import { action, app, query } from "wasp/spec";
+import {
+  getRecipes,
+  addRecipe,
+} from "./src/recipe/operations" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     // ...
     // Queries have automatic cache invalidation and are type-safe.
-  // highlight-next-line
+    // highlight-next-line
     query(getRecipes, { entities: ["Recipe"] }),
     // Actions are type-safe and can be used to perform side-effects.
-  // highlight-next-line
+    // highlight-next-line
     action(addRecipe, { entities: ["Recipe"] }),
   ],
-})
+});
 ```
 
 ... and then implement them in our JavaScript (or TypeScript) code (we show just the query here, using TypeScript):
@@ -124,14 +127,20 @@ export default app({
 // Wasp generates the types for you.
 import { type GetRecipes } from "wasp/server/operations";
 import { type Recipe } from "wasp/entities";
+import { HttpError } from "wasp/errors";
 
 export const getRecipes: GetRecipes<{}, Recipe[]> = async (_args, context) => {
-  return context.entities.Recipe.findMany( // Prisma query
-    { where: { user: { id: context.user.id } } }
-  );
+  if (!context.user) {
+    throw new HttpError(401);
+  }
+
+  // Prisma query
+  return context.entities.Recipe.findMany({
+    where: { user: { id: context.user.id } },
+  });
 };
 
-export const addRecipe ...
+export const addRecipe = // ...
 ```
 
 Now we can very easily use these in our React components!
@@ -139,34 +148,38 @@ Now we can very easily use these in our React components!
 Finally, let's create the home page of our app. First, we define it in `main.wasp.ts`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "wasp/spec"
-import { HomePage } from "./src/pages/HomePage" with { type: "ref" }
+import { app, page, route } from "wasp/spec";
+import { HomePage } from "./src/pages/HomePage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     // ...
     // highlight-start
-    route("HomeRoute", "/", page(HomePage, {
-      authRequired: true, // Will send user to /login if not authenticated.
-    })),
+    route(
+      "HomeRoute",
+      "/",
+      page(HomePage, {
+        authRequired: true, // Will send user to /login if not authenticated.
+      }),
+    ),
     // highlight-end
   ],
-})
+});
 ```
 
 and then implement it as a React component in JS/TS (that calls the Operations we previously defined):
 
 ```tsx title="src/pages/HomePage.tsx"
-import { useQuery, getRecipes } from "wasp/client/operations"
-import { type User } from "wasp/entities"
+import { useQuery, getRecipes } from "wasp/client/operations";
+import { type AuthUser } from "wasp/auth";
 
-export function HomePage({ user }: { user: User }) {
+export function HomePage({ user }: { user: AuthUser }) {
   // Due to full-stack type safety, `recipes` will be of type `Recipe[]` here.
-  const { data: recipes, isLoading } = useQuery(getRecipes) // Calling our query here!
+  const { data: recipes, isLoading } = useQuery(getRecipes); // Calling our query here!
 
   if (isLoading) {
-    return <div>Loading...</div>
+    return <div>Loading...</div>;
   }
 
   return (
@@ -183,7 +196,7 @@ export function HomePage({ user }: { user: User }) {
           : "No recipes defined yet!"}
       </ul>
     </div>
-  )
+  );
 }
 ```
 

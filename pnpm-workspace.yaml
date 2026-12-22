@@ -6,6 +6,7 @@ packages:
   - packages/auth
   - packages/cli
   - packages/client
+  - packages/mcp
   - packages/sdk-core
   - packages/server
   - packages/deploy

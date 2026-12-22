@@ -26,8 +26,8 @@ Install the Radix Themes package:
 Due to how Radix works, we'll need to have a single component that wraps all the pages in our app. In Wasp, this is done through the `rootComponent` configuration:
 
 ```ts title="main.wasp.ts"
-import { app } from "wasp/spec"
-import { Layout } from "./src/Layout" with { type: "ref" }
+import { app } from "wasp/spec";
+import { Layout } from "./src/Layout" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -38,7 +38,7 @@ export default app({
     rootComponent: Layout,
   },
   // ...
-})
+});
 ```
 
 If you already have a root component in your Wasp app, open that file and skip to the next step. If you don't have one, create a new file with an empty component that will serve as the root:

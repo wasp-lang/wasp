@@ -18,6 +18,9 @@
     },
     "srcDir": "src/",
     "srcTsConfigPath": "tsconfig.src.json",
+    "ssrNoExternal": [
+        "@wasp/mcp"
+    ],
     "virtualUserModuleMap": {
         "virtual:wasp/user/env": "./src/env",
         "virtual:wasp/user/features/auth/password": "./src/features/auth/password"

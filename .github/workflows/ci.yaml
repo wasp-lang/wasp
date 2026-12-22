@@ -50,7 +50,12 @@ concurrency:
 
 jobs:
   deploy-test: # zizmor: ignore[excessive-permissions]
-    if: ${{ !contains(github.event.pull_request.labels.*.name, 'skip-ci') }}
+    # PRs from forks don't get the secrets needed to deploy.
+    if: >-
+      ${{
+        !contains(github.event.pull_request.labels.*.name, 'skip-ci') &&
+        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      }}
     needs: waspc-build-linux
     uses: $/.github/workflows/ci-deploy-test.yaml
     secrets: inherit # zizmor: ignore[secrets-inherit]

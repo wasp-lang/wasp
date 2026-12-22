@@ -25,7 +25,7 @@ import Wasp.Util (indent, trim)
 -- NOTE: Don't change Wasp's lowest supported Node version without updating it
 -- in all required places. Check /.node-version for the full list.
 oldestWaspSupportedNodeVersion :: SV.Version
-oldestWaspSupportedNodeVersion = SV.releaseVersion 26 13 1
+oldestWaspSupportedNodeVersion = SV.releaseVersion 26 15 1
 
 -- | Wasp supports any version of a package manager equal or greater to this
 -- version, and no version of the package managers it doesn't support.

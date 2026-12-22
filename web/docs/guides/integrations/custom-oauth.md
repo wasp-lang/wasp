@@ -28,9 +28,12 @@ This guide shows you how to implement a custom OAuth provider in your Wasp appli
 Set up the auth configuration and API routes:
 
 ```ts title="main.wasp.ts"
-import { api, app, page, route } from "wasp/spec"
-import { authWithSpotify, authWithSpotifyCallback } from "./src/auth" with { type: "ref" }
-import { MainPage } from "./src/MainPage" with { type: "ref" }
+import { api, app, page, route } from "wasp/spec";
+import {
+  authWithSpotify,
+  authWithSpotifyCallback,
+} from "./src/auth" with { type: "ref" };
+import { MainPage } from "./src/MainPage" with { type: "ref" };
 
 export default app({
   name: "SpotifyOauth",
@@ -53,7 +56,7 @@ export default app({
     api("GET", "/auth/spotify/callback", authWithSpotifyCallback),
     // highlight-end
   ],
-})
+});
 ```
 
 :::note
@@ -138,7 +141,9 @@ const spotifyUserSchema = z.object({
 
 export type SpotifyUser = z.infer<typeof spotifyUserSchema>;
 
-export async function getSpotifyUser(accessToken: string): Promise<SpotifyUser> {
+export async function getSpotifyUser(
+  accessToken: string,
+): Promise<SpotifyUser> {
   const response = await fetch("https://api.spotify.com/v1/me", {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -152,10 +157,7 @@ export async function getSpotifyUser(accessToken: string): Promise<SpotifyUser> 
 
 ```ts title="src/auth.ts" auto-js
 import * as arctic from "arctic";
-import type {
-  AuthWithSpotify,
-  AuthWithSpotifyCallback,
-} from "wasp/server/api";
+import type { AuthWithSpotify, AuthWithSpotifyCallback } from "wasp/server/api";
 import {
   createUser,
   findAuthIdentity,
@@ -168,7 +170,9 @@ import { spotify, getSpotifyUser, type SpotifyUser } from "./spotify";
 // Handler for /auth/spotify - initiates OAuth flow
 export const authWithSpotify: AuthWithSpotify = async (req, res) => {
   const state = arctic.generateState();
-  const url = await spotify.createAuthorizationURL(state, { scopes: ["user-read-email"] });
+  const url = await spotify.createAuthorizationURL(state, {
+    scopes: ["user-read-email"],
+  });
   res.redirect(url.toString());
 };
 
@@ -204,7 +208,11 @@ async function createUserFromSpotifyProfile(
     profilePicture:
       spotifyUser.images[1]?.url ?? spotifyUser.images[0]?.url ?? "",
   };
-  const user = await createUser(providerId, JSON.stringify(spotifyUser), userData);
+  const user = await createUser(
+    providerId,
+    JSON.stringify(spotifyUser),
+    userData,
+  );
   return user.auth!.id;
 }
 ```

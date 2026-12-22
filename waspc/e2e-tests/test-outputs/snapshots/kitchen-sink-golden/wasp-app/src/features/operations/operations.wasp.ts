@@ -1,6 +1,11 @@
 import { action, page, query, route, type Spec } from "wasp/spec";
 
 import {
+  CreateTaskInput,
+  CreateTaskOutput,
+  GetTasksInput,
+} from "../mcp/schemas" with { type: "ref" };
+import {
   createTask,
   deleteCompletedTasks,
   toggleAllTasks,
@@ -24,11 +29,28 @@ export const operationsSpec: Spec = [
     "/tasks/:id",
     page(TaskDetailPage, { authRequired: true }),
   ),
-  query(getTasks, { entities: ["Task"] }),
+  query(getTasks, {
+    entities: ["Task"],
+    expose: {
+      mcp: {
+        description: "Lists the user's tasks, oldest first.",
+        input: GetTasksInput,
+      },
+    },
+  }),
   query(getNumTasks, { entities: ["Task"], auth: false }),
   query(getTask, { entities: ["Task"] }),
   query(getOldestTask, { entities: ["Task"] }),
-  action(createTask, { entities: ["Task"] }),
+  action(createTask, {
+    entities: ["Task"],
+    expose: {
+      mcp: {
+        description: "Creates a task with the given description.",
+        input: CreateTaskInput,
+        output: CreateTaskOutput,
+      },
+    },
+  }),
   action(updateTaskIsDone, { entities: ["Task"] }),
   action(deleteCompletedTasks, { entities: ["Task"] }),
   action(toggleAllTasks, { entities: ["Task"] }),

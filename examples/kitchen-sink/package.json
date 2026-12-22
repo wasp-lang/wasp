@@ -17,6 +17,7 @@
     "@prisma/client": "6.19.3",
     "@socket.io/component-emitter": "^4.0.0",
     "@tanstack/react-query": "~4.42.0",
+    "@wasp/mcp": "workspace:*",
     "@wasp/wasp": "workspace:*",
     "arctic": "^1.9.2",
     "chai": "^5.2.0",
@@ -41,6 +42,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0",
     "@playwright/test": "1.64.1",
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/typography": "^0.5.19",

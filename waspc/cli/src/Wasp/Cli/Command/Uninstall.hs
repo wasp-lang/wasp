@@ -5,14 +5,12 @@ where
 
 import Control.Monad (filterM, forM_)
 import Control.Monad.IO.Class (liftIO)
-import Data.Text qualified as T
 import Options.Applicative qualified as Opt
 import StrongPath (Abs, Dir', File', Path', (</>))
 import StrongPath qualified as SP
-import Wasp.Cli.Command (Command, getConsole)
+import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Call (Arguments)
 import Wasp.Cli.Command.Message (cliSendMessageC, runTaskC)
-import Wasp.Cli.Console (Console (..))
 import Wasp.Cli.Console.Prompter (requireConfirmation)
 import Wasp.Cli.FileSystem
   ( getHomeDir,
@@ -32,7 +30,6 @@ import Wasp.Util.IO
     doesDirectoryExist,
     doesFileExist,
   )
-import Wasp.Util.IO.Process (OutputStream (..))
 import Wasp.Util.InstallMethod (globalUninstallationCommand)
 
 -- | Removes Wasp from the system.
@@ -47,12 +44,10 @@ uninstall = withArguments uninstallArgsParser $ \UninstallArgs {force = skipConf
         if skipConfirmation
           then return Nothing
           else Just <$> requirePrompter uninstallArgsParser
-      console <- getConsole
-      liftIO . console.writeRawOutput Stdout . T.pack $
-        unlines
-          [ "We will remove the following files and directories:",
-            indent 2 $ unlines $ toFilePaths waspPathsToRemove
-          ]
+      cliSendMessageC
+        $ Msg.Info
+        $ "We will remove the following files and directories:\n"
+          ++ indent 2 (unlines $ toFilePaths waspPathsToRemove)
       forM_ confirmationPrompter $ \prompter ->
         liftIO $ requireConfirmation prompter "Are you sure you want to continue?"
       runTaskC "Removing Wasp data..." "Removed Wasp data." $ liftIO $ removeWaspPaths waspPathsToRemove

@@ -34,7 +34,7 @@ import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
 import Wasp.AppSpec.Util (isPgBossJobExecutorUsed)
 import Wasp.AppSpec.Util qualified as AS.Util
-import Wasp.AppSpec.Valid (getApp, isAuthEnabled)
+import Wasp.AppSpec.Valid (getApp, isAuthEnabled, isMcpEnabled)
 import Wasp.Env (envVarsToDotEnvContent)
 import Wasp.Generator.Common (ServerRootDir)
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
@@ -46,6 +46,7 @@ import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.Db.Seed (genDbSeed)
 import Wasp.Generator.ServerGenerator.JobGenerator (genJobs)
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson, getAliasedJsImportStmtAndIdentifier)
+import Wasp.Generator.ServerGenerator.McpG (genMcp, mcpAppRouteInRootRouter)
 import Wasp.Generator.ServerGenerator.NodeCommands qualified as ServerNodeCommands
 import Wasp.Generator.ServerGenerator.OperationsG (genOperations)
 import Wasp.Generator.ServerGenerator.OperationsRoutesG (genOperationsRoutes)
@@ -176,6 +177,7 @@ genSrcDir spec =
     <++> genDbSeed spec
     <++> genMiddleware spec
     <++> genWebSockets spec
+    <++> genMcp spec
   where
     genFileCopy = return . C.mkSrcTmplFd
 
@@ -233,7 +235,9 @@ genRoutesIndex spec =
           "isAuthEnabled" .= (isAuthEnabled spec :: Bool),
           "areThereAnyCustomApiRoutes" .= (not . null $ AS.getApis spec),
           "isDevelopment" .= (AS.isDevelopment spec :: Bool),
-          "appName" .= (app.name :: String)
+          "appName" .= (app.name :: String),
+          "isMcpEnabled" .= isMcpEnabled spec,
+          "mcpAppRouteInRootRouter" .= mcpAppRouteInRootRouter
         ]
     app = getApp spec
 

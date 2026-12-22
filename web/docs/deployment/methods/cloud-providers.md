@@ -62,7 +62,7 @@ To run the server in production, deploy this Docker image to a hosting provider 
 
 Check the [required server env variables](../env-vars.md#server-env-vars) and make sure they are set up for your server.
 
-While these are the general instructions on deploying the server anywhere, we also have more detailed instructions for chosen providers below, so check that out for more guidance if you are deploying to one of those providers.
+While these are the general instructions on deploying the server anywhere, we also have more detailed [guides](#guides) for some providers, so check them out if you are deploying to one of those providers.
 
 ### 3. Deploying the Web Client
 

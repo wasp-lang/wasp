@@ -114,9 +114,15 @@ type GenericUnauthenticatedOperationDefinition = UnauthenticatedOperationDefinit
 >
 
 /**
+ * The principal type for any operation's definition.
+ */
+type GenericOperationDefinition =
+  | GenericUnauthenticatedOperationDefinition
+
+/**
  * Queries the entity map from the type of the operation's definition.
  *
  * @template OperationDefinition The type of the operation's definition.
  */
-type EntityMapFor<OperationDefinition extends GenericUnauthenticatedOperationDefinition> =
+type EntityMapFor<OperationDefinition extends GenericOperationDefinition> =
   _Parameters<OperationDefinition>[1]["entities"]

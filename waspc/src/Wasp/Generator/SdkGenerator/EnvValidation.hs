@@ -10,7 +10,7 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.App.Client qualified as AS.App.Client
 import Wasp.AppSpec.App.Server qualified as AS.App.Server
-import Wasp.AppSpec.Valid (getApp)
+import Wasp.AppSpec.Valid (getApp, isMcpEnabled)
 import Wasp.Generator.AuthProviders qualified as AuthProviders
 import Wasp.Generator.EmailSenders qualified as EmailSenders
 import Wasp.Generator.FileDraft (FileDraft)
@@ -19,6 +19,7 @@ import Wasp.Generator.SdkGenerator.Common (genFileCopy, mkTmplFdWithData)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
 import Wasp.Generator.ServerGenerator.AuthG qualified as AuthG
 import Wasp.Generator.ServerGenerator.Common qualified as Server
+import Wasp.Generator.ServerGenerator.McpG qualified as McpG
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
 import Wasp.Project.Db qualified as Db
 import Wasp.Util ((<++>))
@@ -58,7 +59,9 @@ genServerEnv spec = return $ mkTmplFdWithData [relfile|server/env.ts|] tmplData
           "enabledAuthProviders" .= (AuthProviders.getEnabledAuthProvidersJson <$> maybeAuth),
           "isEmailSenderEnabled" .= isJust maybeEmailSender,
           "enabledEmailSenders" .= (EmailSenders.getEnabledEmailProvidersJson <$> maybeEmailSender),
-          "envValidationSchema" .= extImportToImportJson maybeEnvValidationSchema
+          "envValidationSchema" .= extImportToImportJson maybeEnvValidationSchema,
+          "isMcpEnabled" .= isMcpEnabled spec,
+          "mcpSecretEnvVarName" .= McpG.mcpSecretEnvVarName
         ]
     maybeAuth = app.auth
     maybeEmailSender = app.emailSender

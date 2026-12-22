@@ -156,6 +156,16 @@ const jwtTokenSchema = z
   })
 {=/ isAuthEnabled =}
 
+{=# isMcpEnabled =}
+const mcpSecretSchema = z
+  .string({
+    error: '{= mcpSecretEnvVarName =} is required',
+  })
+  .refine((value) => Buffer.byteLength(value, 'utf8') >= 32, {
+    error: '{= mcpSecretEnvVarName =} must be at least 32 bytes long',
+  })
+
+{=/ isMcpEnabled =}
 // In development, we provide default values for some environment variables
 // to make the development process easier.
 const waspDevServerEnvSchema = z.object({
@@ -166,6 +176,10 @@ const waspDevServerEnvSchema = z.object({
   "{= jwtSecretEnvVarName =}": jwtTokenSchema
     .default("DEVJWTSECRET"),
   {=/ isAuthEnabled =}
+  {=# isMcpEnabled =}
+  "{= mcpSecretEnvVarName =}": mcpSecretSchema
+    .default("DEV-ONLY-MCP-SECRET-0123456789abcdef"),
+  {=/ isMcpEnabled =}
 });
 
 const waspProdServerEnvSchema = z.object({
@@ -175,6 +189,9 @@ const waspProdServerEnvSchema = z.object({
   {=# isAuthEnabled =}
   "{= jwtSecretEnvVarName =}": jwtTokenSchema,
   {=/ isAuthEnabled =}
+  {=# isMcpEnabled =}
+  "{= mcpSecretEnvVarName =}": mcpSecretSchema,
+  {=/ isMcpEnabled =}
 });
 
 const waspServerEnvSchema = z.discriminatedUnion("NODE_ENV", [
