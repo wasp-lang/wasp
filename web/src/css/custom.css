@@ -1051,6 +1051,10 @@ html[class*="docs-doc-id-api/"] .markdown td {
   vertical-align: top;
 }
 
+html[class*="docs-doc-id-api/"] .markdown td a[id] {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 1rem);
+}
+
 /* Properties of an inlined object parameter (wrapped by our TypeDoc theme in
    `src/plugins/typedoc-wasp-theme.ts`), nested under the parameter. */
 html[class*="docs-doc-id-api/"] .markdown .api-nested {
