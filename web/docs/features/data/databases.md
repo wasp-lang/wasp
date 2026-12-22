@@ -74,7 +74,7 @@ If you are using SQLite, you don't need to do anything special to connect to the
 
 If you are using PostgreSQL, Wasp supports two ways of connecting to a database:
 
-1. For managed experience, let Wasp spin up a ready-to-go development database for you.
+1. For a managed experience, let Wasp spin up a ready-to-go development database for you.
 2. For more control, you can specify a database URL and connect to an existing database that you provisioned yourself.
 
 #### Using the Dev Database provided by Wasp
@@ -183,11 +183,12 @@ To run your Wasp app in production, you'll need to switch from SQLite to Postgre
    // ...
    ```
 
-2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands):
+2. Delete all the old migrations, since they are SQLite migrations and can't be used with PostgreSQL, as well as the SQLite database by running [`wasp clean`](../../advanced/cli#project-commands). `wasp clean` also deletes `node_modules/`, so reinstall the dependencies with `wasp install`:
 
    ```bash
    rm -r migrations/
    wasp clean
+   wasp install
    ```
 
 3. Run `wasp db migrate-dev` to create and apply a new initial migration. Wasp starts the development database if needed. If you set `DATABASE_URL`, make sure that database is running first.
@@ -209,8 +210,8 @@ Seeding is most commonly used for:
 You can define as many **seed functions** as you want in an array under the `db.seeds` field:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { devSeedSimple, prodSeed } from "./src/dbSeeds" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { devSeedSimple, prodSeed } from "./src/dbSeeds" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -218,7 +219,7 @@ export default app({
   db: {
     seeds: [devSeedSimple, prodSeed],
   },
-})
+});
 ```
 
 Each seed function must be an async function that takes one argument, `prisma`, which is a [Prisma Client](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud) instance used to interact with the database.
@@ -231,20 +232,20 @@ Here's an example of a seed function that imports an Action:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { createTask } from "./actions.js"
-    import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
+    import { createTask } from "./actions.js";
+    import { sanitizeAndSerializeProviderData } from "wasp/server/auth";
 
     export const devSeedSimple = async (prisma) => {
       const user = await createUser(prisma, {
         username: "RiuTheDog",
         password: "bark1234",
-      })
+      });
 
       await createTask(
         { description: "Chase the cat" },
-        { user, entities: { Task: prisma.task } }
-      )
-    }
+        { user, entities: { Task: prisma.task } },
+      );
+    };
 
     async function createUser(prisma, data) {
       const newUser = await prisma.user.create({
@@ -256,16 +257,16 @@ Here's an example of a seed function that imports an Action:
                   providerName: "username",
                   providerUserId: data.username,
                   providerData: await sanitizeAndSerializeProviderData({
-                    hashedPassword: data.password
+                    hashedPassword: data.password,
                   }),
                 },
               },
             },
           },
         },
-      })
+      });
 
-      return newUser
+      return newUser;
     }
     ```
 
@@ -273,27 +274,27 @@ Here's an example of a seed function that imports an Action:
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { createTask } from "./actions.js"
-    import type { DbSeedFn } from "wasp/server"
-    import { sanitizeAndSerializeProviderData } from "wasp/server/auth"
-    import type { AuthUser } from "wasp/auth"
-    import type { PrismaClient } from "wasp/server"
+    import { createTask } from "./actions.js";
+    import type { DbSeedFn } from "wasp/server";
+    import { sanitizeAndSerializeProviderData } from "wasp/server/auth";
+    import type { AuthUser } from "wasp/auth";
+    import type { PrismaClient } from "wasp/server";
 
     export const devSeedSimple: DbSeedFn = async (prisma) => {
       const user = await createUser(prisma, {
         username: "RiuTheDog",
         password: "bark1234",
-      })
+      });
 
       await createTask(
         { description: "Chase the cat", isDone: false },
-        { user, entities: { Task: prisma.task } }
-      )
+        { user, entities: { Task: prisma.task } },
+      );
     };
 
     async function createUser(
       prisma: PrismaClient,
-      data: { username: string, password: string }
+      data: { username: string; password: string },
     ): Promise<AuthUser> {
       const newUser = await prisma.user.create({
         data: {
@@ -304,16 +305,17 @@ Here's an example of a seed function that imports an Action:
                   providerName: "username",
                   providerUserId: data.username,
                   providerData: await sanitizeAndSerializeProviderData<"username">({
-                    hashedPassword: data.password
+                    hashedPassword: data.password,
                   }),
                 },
               },
             },
           },
         },
-      })
+      });
 
-      return newUser
+      // `createTask` only uses the user's ID.
+      return { id: newUser.id } as AuthUser;
     }
     ```
 
@@ -321,7 +323,7 @@ Here's an example of a seed function that imports an Action:
     Wasp defines `DbSeedFn` like this:
 
     ```typescript
-    type DbSeedFn = (prisma: PrismaClient) => Promise<void>
+    type DbSeedFn = (prisma: PrismaClient) => Promise<void>;
     ```
 
     Annotating the function `devSeedSimple` with this type tells TypeScript:
@@ -355,8 +357,8 @@ To customize the client, define a function in the `db.prismaSetupFn` field that 
 This allows you to configure features like [logging](https://www.prisma.io/docs/orm/v6/prisma-client/observability-and-logging/logging) or [client extensions](https://www.prisma.io/docs/orm/v6/prisma-client/client-extensions):
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { setUpPrisma } from "./src/prisma" with { type: "ref" }
+import { app } from "@wasp/spec";
+import { setUpPrisma } from "./src/prisma" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -364,13 +366,13 @@ export default app({
   db: {
     prismaSetupFn: setUpPrisma,
   },
-})
+});
 ```
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/prisma.js"
-    import { PrismaClient } from "@prisma/client"
+    import { PrismaClient } from "@prisma/client";
 
     export const setUpPrisma = () => {
       const prisma = new PrismaClient({
@@ -382,22 +384,22 @@ export default app({
               args.where = {
                 ...args.where,
                 description: { not: { contains: "hidden by setUpPrisma" } },
-              }
-              return query(args)
+              };
+              return query(args);
             },
           },
         },
-      })
+      });
 
-      return prisma
-    }
+      return prisma;
+    };
     ```
 
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/prisma.ts"
-    import { PrismaClient } from "@prisma/client"
+    import { PrismaClient } from "@prisma/client";
 
     export const setUpPrisma = () => {
       const prisma = new PrismaClient({
@@ -409,15 +411,15 @@ export default app({
               args.where = {
                 ...args.where,
                 description: { not: { contains: "hidden by setUpPrisma" } },
-              }
-              return query(args)
+              };
+              return query(args);
             },
           },
         },
-      })
+      });
 
-      return prisma
-    }
+      return prisma;
+    };
     ```
 
   </TabItem>
@@ -460,8 +462,8 @@ Use one of the following commands to run the seed functions:
   For example, to run the seed function `devSeedSimple` which was defined like this:
 
   ```ts title="main.wasp.ts"
-  import { app } from "@wasp/spec"
-  import { devSeedSimple } from "./src/dbSeeds" with { type: "ref" }
+  import { app } from "@wasp/spec";
+  import { devSeedSimple } from "./src/dbSeeds" with { type: "ref" };
 
   export default app({
     name: "MyApp",
@@ -472,7 +474,7 @@ Use one of the following commands to run the seed functions:
         devSeedSimple,
       ],
     },
-  })
+  });
   ```
 
   Use the following command:

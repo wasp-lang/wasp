@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink'
 
 # Custom Vite config
 
-Wasp uses [Vite](https://vitejs.dev/) to serve the client during development and bundling it for production. If you want to customize the Vite config, you can do that by editing the `vite.config.{js,ts}` file in your project root directory.
+Wasp uses [Vite](https://vitejs.dev/) to serve the client during development and bundle it for production. If you want to customize the Vite config, you can do that by editing the `vite.config.{js,ts}` file in your project root directory.
 
 ## Required Configuration
 
@@ -24,23 +24,23 @@ Here's the minimal required configuration:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="vite.config.js"
-    import { wasp } from 'wasp/client/vite'
-    import { defineConfig } from 'vite'
+    import { wasp } from "wasp/client/vite";
+    import { defineConfig } from "vite";
 
     export default defineConfig({
       plugins: [wasp()],
-    })
+    });
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="vite.config.ts"
-    import { wasp } from 'wasp/client/vite'
-    import { defineConfig } from 'vite'
+    import { wasp } from "wasp/client/vite";
+    import { defineConfig } from "vite";
 
     export default defineConfig({
       plugins: [wasp()],
-    })
+    });
     ```
   </TabItem>
 </Tabs>
@@ -77,18 +77,18 @@ Vite config customization can be useful for things like:
 The `wasp()` plugin accepts options allowing you to customize the underlying React plugin behavior if needed:
 
 ```ts title="vite.config.ts" auto-js
-import { wasp } from 'wasp/client/vite'
-import { defineConfig } from 'vite'
+import { wasp } from "wasp/client/vite";
+import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [
     wasp({
       reactOptions: {
         // Pass any @vitejs/plugin-react options here
-      }
-    })
+      },
+    }),
   ],
-})
+});
 ```
 
 ## Examples
@@ -100,15 +100,15 @@ Below are some examples of how you can customize the Vite config.
 If you want Vite to open the browser automatically when you run `wasp dev`, you can do that by customizing the `open` option.
 
 ```ts title="vite.config.ts" auto-js
-import { wasp } from 'wasp/client/vite'
-import { defineConfig } from 'vite'
+import { wasp } from "wasp/client/vite";
+import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [wasp()],
   server: {
     open: true,
   },
-})
+});
 ```
 
 ### Custom Dev Server Port {#custom-dev-server-port}
@@ -132,16 +132,13 @@ npm i -D vite-plugin-devtools-json
 2. Extend your `vite.config.{ts,js}`:
 
 ```ts title="vite.config.ts" auto-js
-import { wasp } from 'wasp/client/vite'
-import { defineConfig } from 'vite'
-import devtoolsJson from 'vite-plugin-devtools-json'
+import { wasp } from "wasp/client/vite";
+import { defineConfig } from "vite";
+import devtoolsJson from "vite-plugin-devtools-json";
 
 export default defineConfig({
-  plugins: [
-    wasp(),
-    devtoolsJson({ root: import.meta.dirname })
-  ]
-})
+  plugins: [wasp(), devtoolsJson({ projectRoot: import.meta.dirname })],
+});
 ```
 
 3. Start your app with `wasp dev`, open **Chrome DevTools → Sources → Workspace** and you should see your project automatically mapped. Changes you make in DevTools now save to disk and Vite's HMR updates the browser instantly!

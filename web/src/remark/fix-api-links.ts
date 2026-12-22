@@ -7,9 +7,12 @@ const API_FOLDER = "docs/api/";
 const URL_PREFIX = "https://wasp.sh";
 
 /*
-  This plugin turns absolute URLs to the Wasp website itself (inside the API
-  docs) into relative links, so that they work both on the website and in the
-  generated markdown files; and can be checked for broken links.
+  Fixes links and anchors in the generated API docs:
+  - Turns absolute URLs to the Wasp website itself into relative links, so they
+    work both on the website and in generated markdown files, and can be checked
+    for broken links.
+  - Rewrites TypeDoc's empty `<a id="..."></a>` table anchors to `<ApiAnchor>`
+    so Docusaurus registers their IDs with `useBrokenLinks`.
 */
 const fixAPILinks: Plugin<[], md.Root> = () => (tree, file) => {
   const relativePath = path.relative(file.cwd, file.path);
@@ -18,6 +21,25 @@ const fixAPILinks: Plugin<[], md.Root> = () => (tree, file) => {
   visit(tree, "link", (node) => {
     if (node.url.startsWith(URL_PREFIX)) {
       node.url = node.url.slice(URL_PREFIX.length);
+    }
+  });
+
+  // TypeDoc emits `<a id="..."></a>` inside Markdown table cells, which MDX
+  // compiles as raw JSX instead of going through Docusaurus's anchor collector.
+  // Swapping to `<ApiAnchor>` registers the ID with `useBrokenLinks`.
+  visit(tree, "mdxJsxTextElement", (node) => {
+    const attr = node.attributes[0];
+    const isEmptyIdAnchor =
+      node.name === "a" &&
+      node.children.length === 0 &&
+      node.attributes.length === 1 &&
+      attr.type === "mdxJsxAttribute" &&
+      attr.name === "id" &&
+      typeof attr.value === "string" &&
+      attr.value.length > 0;
+
+    if (isEmptyIdAnchor) {
+      node.name = "ApiAnchor";
     }
   });
 };

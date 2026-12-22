@@ -21,8 +21,8 @@ showNewsEntry newsEntry =
     ${body}
   |]
   where
-    title = T.pack $ TextStyle.applyStyles [TextStyle.Bold] newsEntry.title
-    publishedAt = T.pack $ TextStyle.styleDate date
+    title = T.pack $ TextStyle.styleTitle newsEntry.title
+    publishedAt = T.pack $ styleNewsDate date
     level = T.pack $ showNewsLevel newsEntry.level
     body = T.pack $ TextStyle.styleSubtle $ indent indentSize $ wrapString (maxColumns - indentSize) newsEntry.body
     separator =
@@ -37,8 +37,10 @@ showNewsEntry newsEntry =
     maxColumns = 80
     indentSize = 2
 
+    styleNewsDate = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Yellow]
+
 showNewsLevel :: NewsLevel -> String
 showNewsLevel newsLevel = case newsLevel of
-  Critical -> TextStyle.styleError "Critical"
-  Important -> TextStyle.styleWarning "Important"
-  Info -> TextStyle.styleInfo "Info"
+  Critical -> TextStyle.applyStyles [TextStyle.Red] "Critical"
+  Important -> TextStyle.applyStyles [TextStyle.Yellow] "Important"
+  Info -> TextStyle.applyStyles [TextStyle.Blue] "Info"

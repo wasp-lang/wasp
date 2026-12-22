@@ -9,7 +9,6 @@ data Message
   = Info String
   | -- | A task started. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
     TaskStarted String
-  | Success String
   | -- | A task succeeded. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.
     TaskSucceeded String
   | -- | A task failed. Only 'Wasp.Reporter.runTaskWithStatusReport' sends it.

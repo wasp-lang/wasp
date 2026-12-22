@@ -9,11 +9,14 @@ import { ShowForTs, ShowForJs } from "@site/src/components/TsJsHelpers";
 
 # Server config
 
-You can configure the behavior of the server via the `server` field of `app` spec:
+You can configure the behavior of the server via the `server` field of the `app` spec:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { myMiddlewareConfigFn, mySetupFunction } from "./src/myServerSetupCode" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  myMiddlewareConfigFn,
+  mySetupFunction,
+} from "./src/myServerSetupCode" with { type: "ref" };
 
 export default app({
   name: "MyApp",
@@ -22,17 +25,17 @@ export default app({
     middlewareConfigFn: myMiddlewareConfigFn,
   },
   // ...
-})
+});
 ```
 
 ## Setup Function
 
 <ShowForTs>
-  `setupFn` declares a Typescript function that will be executed on server start.
+  `setupFn` declares a TypeScript function that will be executed on server start.
 </ShowForTs>
 
 <ShowForJs>
-  `setupFn` declares a Javascript function that will be executed on server start.
+  `setupFn` declares a JavaScript function that will be executed on server start.
 </ShowForJs>
 
 ### Adding a Custom Route
@@ -43,94 +46,100 @@ As an example, adding a custom route would look something like:
   <TabItem value="js" label="JavaScript">
     ```js title="src/myServerSetupCode.js"
     export const mySetupFunction = async ({ app }) => {
-      addCustomRoute(app)
-    }
+      addCustomRoute(app);
+    };
 
     function addCustomRoute(app) {
       app.get("/customRoute", (_req, res) => {
-        res.send("I am a custom route")
-      })
+        res.send("I am a custom route");
+      });
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myServerSetupCode.ts"
-    import { ServerSetupFn } from "wasp/server"
-    import { Application } from "express"
+    import { ServerSetupFn } from "wasp/server";
+    import { Application } from "express";
 
     export const mySetupFunction: ServerSetupFn = async ({ app }) => {
-      addCustomRoute(app)
-    }
+      addCustomRoute(app);
+    };
 
     function addCustomRoute(app: Application) {
       app.get("/customRoute", (_req, res) => {
-        res.send("I am a custom route")
-      })
+        res.send("I am a custom route");
+      });
     }
     ```
   </TabItem>
 </Tabs>
 
+### Adding a Custom Error Handler
+
+Wasp's error handler runs after `setupFn`, so an Express error handler you add there receives every error first, including the ones from Wasp's routes. Pass the errors you don't handle on to Wasp with `next(error)`.
+
+Wasp doesn't see the errors your handler answers, so it doesn't log them or pass them to your [`server.onError`](#handling-unexpected-errors) function. To report them anyway, call your [`ServerOnErrorFn`](../../api/wasp/server.md#serveronerrorfn) from your handler, e.g. `onServerError(error, { source: "request" })`.
+
 ### Storing Some Values for Later Use
 
-In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview) you do that in the `setupFn` function.
+In case you want to store some values for later use, or to be accessed by the [Operations](../../features/data/operations/overview), you do that in the `setupFn` function.
 
-Dummy example of such function and its usage:
+Dummy example of such a function and its usage:
 
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/myServerSetupCode.js"
-    let someResource = undefined
+    let someResource = undefined;
 
     export const mySetupFunction = async () => {
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
-      someResource = await setUpSomeResource()
-      startSomeCronJob()
-    }
+      someResource = await setUpSomeResource();
+      startSomeCronJob();
+    };
 
-    export const getSomeResource = () => someResource
+    export const getSomeResource = () => someResource;
     ```
 
     ```js title="src/queries.js"
-    import { getSomeResource } from "./myServerSetupCode.js"
+    import { getSomeResource } from "./myServerSetupCode.js";
 
-    ...
+    // ...
 
     export const someQuery = async (args, context) => {
-      const someResource = getSomeResource()
-      return queryDataFromSomeResource(args, someResource)
-    }
+      const someResource = getSomeResource();
+      return queryDataFromSomeResource(args, someResource);
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/myServerSetupCode.ts"
-    import { type ServerSetupFn } from "wasp/server"
+    import { type ServerSetupFn } from "wasp/server";
 
-    let someResource = undefined
+    let someResource: SomeResource | undefined;
 
     export const mySetupFunction: ServerSetupFn = async () => {
       // Let's pretend functions setUpSomeResource and startSomeCronJob
       // are implemented below or imported from another file.
-      someResource = await setUpSomeResource()
-      startSomeCronJob()
-    }
+      someResource = await setUpSomeResource();
+      startSomeCronJob();
+    };
 
-    export const getSomeResource = () => someResource
+    export const getSomeResource = () => someResource;
     ```
 
     ```ts title="src/queries.ts"
-    import { type SomeQuery } from "wasp/server/operations"
-    import { getSomeResource } from "./myServerSetupCode.js"
+    import { type SomeQuery } from "wasp/server/operations";
+    import { getSomeResource } from "./myServerSetupCode.js";
 
-    ...
+    // ...
 
     export const someQuery: SomeQuery<...> = async (args, context) => {
-      const someResource = getSomeResource()
-      return queryDataFromSomeResource(args, someResource)
-    }
+      const someResource = getSomeResource();
+      return queryDataFromSomeResource(args, someResource);
+    };
     ```
   </TabItem>
 </Tabs>
@@ -173,7 +182,7 @@ export const onServerError: ServerOnErrorFn = (error, context) => {
 };
 ```
 
-An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is not unexpected, so Wasp doesn't call the function for it.
+An [`HttpError`](../../features/data/operations/queries.md#error-handling) you throw while handling a request is unexpected only with a status of 500 or above. A lower status means you sent the error on purpose, so Wasp doesn't call the function for it.
 
 For every `source` and the rules for when Wasp calls the function, check the [`ServerOnErrorFn` API Reference](../../api/wasp/server.md#serveronerrorfn).
 

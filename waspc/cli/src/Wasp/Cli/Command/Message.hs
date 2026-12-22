@@ -2,7 +2,6 @@ module Wasp.Cli.Command.Message
   ( cliSendMessageC,
     cliWriteRawOutputC,
     cliWriteLineC,
-    cliWriteDataC,
     runTaskC,
     handOverTerminalC,
   )
@@ -29,15 +28,10 @@ cliWriteRawOutputC outputStream text = do
 cliWriteLineC :: String -> Command ()
 cliWriteLineC text = cliWriteRawOutputC Stdout $ text ++ "\n"
 
-cliWriteDataC :: String -> Command ()
-cliWriteDataC text = do
+runTaskC :: String -> Command a -> Command a
+runTaskC taskText task = do
   console <- getConsole
-  liftIO $ console.writeData text
-
-runTaskC :: String -> String -> String -> Command a -> Command a
-runTaskC runningText successText failedText task = do
-  console <- getConsole
-  runTaskWithStatusReport console.reporter runningText successText failedText task
+  runTaskWithStatusReport console.reporter taskText task
 
 -- | See 'handOverTerminal'.
 handOverTerminalC :: Command a -> Command a

@@ -3,17 +3,17 @@ module Wasp.Generator.WaspLibs
   )
 where
 
+import Data.List (nub)
 import Wasp.Generator.FileDraft (FileDraft, createCopyLibFileDraft)
 import Wasp.Generator.Monad (Generator)
-import Wasp.Generator.WaspLibs.AvailableLibs (waspLibs)
 import Wasp.Generator.WaspLibs.WaspLib
   ( WaspLib,
     getTarballPathInGeneratedAppDir,
     getTarballPathInLibsSourceDir,
   )
 
-genWaspLibs :: Generator [FileDraft]
-genWaspLibs = return $ mkLibCopyDraft <$> waspLibs
+genWaspLibs :: [WaspLib] -> Generator [FileDraft]
+genWaspLibs waspLibs = return $ mkLibCopyDraft <$> nub waspLibs
   where
     mkLibCopyDraft :: WaspLib -> FileDraft
     mkLibCopyDraft waspLib =

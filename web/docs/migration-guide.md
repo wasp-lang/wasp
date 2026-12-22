@@ -42,7 +42,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server itself answers every failed request to the routes Wasp generates. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request, unless a custom error handler you add in `setupFn` answers it first. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 
@@ -60,17 +60,17 @@ Automatic CRUD generated Queries and Actions for an entity. We introduced it as 
 
 ## How to migrate?
 
-### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -101,7 +101,7 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 ### 2. Switch to the new Wasp CLI package
 
-The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first, otherwise npm fails with an `EEXIST` error when installing the new one:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first. Otherwise, npm fails with an `EEXIST` error when installing the new one:
 
 ```sh
 npm uninstall -g @wasp.sh/wasp-cli
@@ -335,7 +335,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 ### 10. Install the system dependencies your app needs
@@ -367,13 +367,13 @@ The server and the client now use the same `HttpError` class, so it moved from `
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    import { HttpError } from "wasp/server"
+    import { HttpError } from "wasp/server";
     ```
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="src/queries.ts"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
     ```
   </TabItem>
 </Tabs>
@@ -389,10 +389,10 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="before" label="Before">
     ```ts title="src/SignupPage.tsx"
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: any) {
       if (error.statusCode === 422) {
-        setErrorMessage(error.data.data.message)
+        setErrorMessage(error.data.data.message);
       }
     }
     ```
@@ -400,15 +400,15 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="after" label="After">
     ```ts title="src/SignupPage.tsx"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: unknown) {
       // highlight-next-line
       if (error instanceof HttpError && error.status === 422) {
         // highlight-next-line
-        setErrorMessage(String(error.data?.message))
+        setErrorMessage(String(error.data?.message));
       }
     }
     ```
@@ -422,7 +422,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
+    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
     ```
   </TabItem>
   <TabItem value="after" label="After">
@@ -430,18 +430,20 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
     throw new HttpError(403, "Not allowed", {
       // highlight-next-line
       data: { reason: "NOT_OWNER" },
-    })
+    });
     ```
   </TabItem>
 </Tabs>
 
 Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
 
-### 15. Move your error tracking to `onError`
+### 15. Check your custom error handlers
 
-This step is only for apps that send errors to an error tracking service, like Sentry.
+This step is only for apps that add a custom error handler in `setupFn`.
 
-Wasp now answers failed requests to the routes it generates, so an Express error handler you add in `setupFn`, like `Sentry.setupExpressErrorHandler(app)`, no longer receives their errors. Capture them in the new `server.onError` function instead:
+Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
+
+If you send errors to an error tracking service with a custom error handler, like `Sentry.setupExpressErrorHandler(app)`, it keeps working, but it still only sees failed requests. We recommend the new [`server.onError`](./advanced/server-customization/server-config.md#handling-unexpected-errors) function instead, which also receives the errors that don't come from a request, like the ones from Jobs or the server's startup:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
@@ -520,7 +522,49 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update your Vitest setup
+### 17. Check your GitHub App settings
+
+**If you don't use GitHub login, you can skip this step.**
+
+Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+
+1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
+
+### 18. Handle logged-out users as `null`
+
+**If your app doesn't use auth, you can skip this step.**
+
+In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
+
+Checks like `if (!context.user)` work the same as before. If you pass the user to your own functions, make sure they accept `null`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
+
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
+
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser | null) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If you have checks like `context.user === undefined`, replace them with `!context.user`. They never recognized logged-out users, and TypeScript doesn't report them.
+
+### 19. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -771,6 +815,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enjoy your updated Wasp app
+### 20. Enjoy your updated Wasp app
 
 That's it!

@@ -6,51 +6,49 @@ where
 
 import Data.Char (isSpace)
 import Data.List (dropWhileEnd, intercalate)
-import Wasp.Cli.Console.Internal.OutputStyle (OutputStyle (..), renderInOutputStyle)
 import Wasp.Cli.Shell (Shell)
 import Wasp.Cli.Shell qualified as Shell
 import Wasp.Message qualified as Msg
 import Wasp.Reporter (Reporter (..))
 import Wasp.Util (indent)
+import Wasp.Util.IO.Process (OutputStream)
 import Wasp.Util.TextStyle qualified as TextStyle
 
--- | The interactive reporter ('Styled') is for a terminal that a user is
--- looking at. The plain one is for output that ends up in a file, a pipe, or a
--- terminal that can't show styles.
-makeTerminalReporter :: Shell -> (String -> IO ()) -> OutputStyle -> Reporter
-makeTerminalReporter shell writeTerminalLine outputStyle = Reporter {send = sendMessage}
+makeTerminalReporter :: Shell -> OutputStream -> Reporter
+makeTerminalReporter shell messageStream = Reporter {send = sendMessage}
   where
     sendMessage :: Msg.Message -> IO ()
     sendMessage = \case
-      Msg.TaskStarted runningText -> announceTask runningText
-      Msg.TaskSucceeded successText -> concludeTask >> writeMessage (Msg.TaskSucceeded successText)
-      Msg.TaskFailed failedText -> concludeTask >> writeMessage (Msg.TaskFailed failedText)
+      Msg.TaskStarted taskText -> announceTask taskText
+      Msg.TaskSucceeded taskText -> concludeTask >> writeMessage (Msg.TaskSucceeded taskText)
+      Msg.TaskFailed taskText -> concludeTask >> writeMessage (Msg.TaskFailed taskText)
       Msg.TaskInterrupted -> concludeTask
       message -> writeMessage message
 
-    writeMessage = writeTerminalLine . renderMessage outputStyle
+    writeMessage = Shell.writeLine shell messageStream . renderMessage
 
-    -- The interactive reporter shows a running task on the live line, which
-    -- leaves nothing behind. The plain one writes a line that stays.
-    (announceTask, concludeTask) = case outputStyle of
-      Styled -> (Shell.showLiveLine shell, Shell.hideLiveLine shell)
-      Plain -> (writeMessage . Msg.TaskStarted, return ())
+    -- Where the live line can be shown, a running task is on it, which leaves
+    -- nothing behind. Elsewhere it gets a line that stays.
+    (announceTask, concludeTask)
+      | Shell.canShowLiveLine shell messageStream = (Shell.showLiveLine shell messageStream, Shell.hideLiveLine shell)
+      | otherwise = (writeMessage . Msg.TaskStarted, return ())
 
-renderMessage :: OutputStyle -> Msg.Message -> String
-renderMessage outputStyle =
-  renderInOutputStyle outputStyle . \case
-    Msg.Info text -> text
-    Msg.TaskStarted text -> "▶ " ++ text
-    Msg.Success text -> TextStyle.styleSuccess "✔" ++ " " ++ text
-    Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔" ++ " " ++ text
-    Msg.TaskFailed text -> TextStyle.styleError "✖" ++ " " ++ text
-    -- An interrupted task leaves no line.
-    Msg.TaskInterrupted -> ""
-    Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
-    Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
+renderMessage :: Msg.Message -> String
+renderMessage = \case
+  Msg.Info text -> text
+  Msg.TaskStarted text -> "▶ " ++ text
+  Msg.TaskSucceeded text -> TextStyle.styleSuccess "✔ DONE" ++ " " ++ text
+  Msg.TaskFailed text -> TextStyle.styleError "✖ FAILED" ++ " " ++ text
+  -- An interrupted task leaves no line.
+  Msg.TaskInterrupted -> ""
+  Msg.Failure headline details -> renderLabeledMessage errorLabel headline details
+  Msg.Warning headline details -> renderLabeledMessage warningLabel headline details
   where
-    errorLabel = renderLabel outputStyle TextStyle.styleError TextStyle.styleErrorLabel "ERROR"
-    warningLabel = renderLabel outputStyle TextStyle.styleWarning TextStyle.styleWarningLabel "WARNING"
+    errorLabel = renderLabel TextStyle.styleError styleErrorLabel "ERROR"
+    warningLabel = renderLabel TextStyle.styleWarning styleWarningLabel "WARNING"
+
+    styleErrorLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Red]
+    styleWarningLabel = TextStyle.applyStyles [TextStyle.Bold, TextStyle.Reverse, TextStyle.Yellow]
 
 renderLabeledMessage :: String -> String -> String -> String
 renderLabeledMessage label headline details =
@@ -58,11 +56,9 @@ renderLabeledMessage label headline details =
   where
     trimmedDetails = dropWhileEnd isSpace details
 
--- | The label stands on a coloured background. Where that can't be shown, a
--- colon sets it apart from the text after it.
-renderLabel :: OutputStyle -> (String -> String) -> (String -> String) -> String -> String
-renderLabel Styled styleSymbol styleLabel labelName = styleSymbol labelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
-renderLabel Plain _ _ labelName = labelSymbol ++ " " ++ labelName ++ ":"
+-- | The label stands on a colored background.
+renderLabel :: (String -> String) -> (String -> String) -> String -> String
+renderLabel styleSymbol styleLabel labelName = styleSymbol labelSymbol ++ " " ++ styleLabel (" " ++ labelName ++ " ")
 
 labelSymbol :: String
 labelSymbol = "!"

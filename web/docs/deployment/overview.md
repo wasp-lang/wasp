@@ -35,7 +35,7 @@ What we call a "Wasp app" consists of three different parts:
 
 The thing to take away from this: the client app and server app are separate applications that communicate with each other over HTTP. This means you can deploy them on the same or different servers, depending on your needs.
 
-We'll show you different ways of how deploy your app in the [deployment methods](./methods/overview.md) section.
+We'll show you different ways of how to deploy your app in the [deployment methods](./methods/overview.md) section.
 
 Server needs to be able to communicate with the database, we'll show you how to set that up using [env variables](./env-vars.md).
 
