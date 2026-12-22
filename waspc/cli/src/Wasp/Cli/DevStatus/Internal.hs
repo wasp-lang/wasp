@@ -9,7 +9,7 @@ module Wasp.Cli.DevStatus.Internal
     CompileVersion (..),
     DevUrls (..),
     DevStatusFile,
-    DevStatusHandle,
+    DevStatusReporter (..),
 
     -- * Pure constructors, queries & transitions
     makeInitialDevStatus,
@@ -22,14 +22,9 @@ module Wasp.Cli.DevStatus.Internal
     setServerStatus,
     setDbMigrationStatus,
 
-    -- * Handle lifecycle & recording
+    -- * Reporting lifecycle & reading
     withDevStatusReportingInDir,
     readDevStatusInDir,
-    recordDevUrls,
-    recordGeneratedAppStatus,
-    recordCompileSucceeded,
-    recordServerStatus,
-    recordDbMigrationStatus,
 
     -- * Status file I/O (exported for tests)
     devStatusFileInWaspProjectDir,
@@ -39,7 +34,7 @@ module Wasp.Cli.DevStatus.Internal
   )
 where
 
-import Control.Concurrent.MVar (MVar, modifyMVar_, newMVar)
+import Control.Concurrent.MVar (modifyMVar_, newMVar)
 import Control.Exception (IOException, try)
 import Control.Monad (when)
 import Control.Monad.Catch (MonadMask, bracket_)
@@ -160,9 +155,12 @@ removeDevStatusFile :: Path' Abs (Dir WaspProjectDir) -> IO ()
 removeDevStatusFile waspProjectDir =
   IOUtil.deleteFileIfExists $ waspProjectDir </> devStatusFileInWaspProjectDir
 
-data DevStatusHandle = DevStatusHandle
-  { waspProjectDir :: Path' Abs (Dir WaspProjectDir),
-    devStatusMVar :: MVar DevStatus
+data DevStatusReporter = DevStatusReporter
+  { recordDevUrls :: DevUrls -> IO (),
+    recordGeneratedAppStatus :: GeneratedAppStatus -> IO (),
+    recordCompileSucceeded :: CompileStartTime -> DbMigrationStatus -> IO (),
+    recordServerStatus :: ServerStatus -> IO (),
+    recordDbMigrationStatus :: DbMigrationStatus -> IO ()
   }
 
 -- | Writes the initial dev status file and removes it once the action finishes.
@@ -174,45 +172,34 @@ withDevStatusReportingInDir ::
   ProjectLock ->
   Path' Abs (Dir WaspProjectDir) ->
   WaspProcessId ->
-  (DevStatusHandle -> m a) ->
+  (DevStatusReporter -> m a) ->
   m a
 withDevStatusReportingInDir projectLock waspProjectDir pid action =
   withStatusFile $
     ProjectLock.Handle.withDevLock projectLock $ do
       devStatusMVar <- liftIO $ newMVar initialDevStatus
-      action $ DevStatusHandle waspProjectDir devStatusMVar
+      let updateDevStatus updateStatus =
+            -- Holding the 'MVar' while writing the file keeps concurrent updates from
+            -- overwriting each other's changes, in the value and in the file.
+            modifyMVar_ devStatusMVar $ \devStatus -> do
+              let updatedDevStatus = updateStatus devStatus
+              when (updatedDevStatus /= devStatus) $
+                writeDevStatusFile waspProjectDir updatedDevStatus
+              return updatedDevStatus
+      action
+        DevStatusReporter
+          { recordDevUrls = updateDevStatus . setDevUrls,
+            recordGeneratedAppStatus = updateDevStatus . setGeneratedAppStatus,
+            recordCompileSucceeded = \compileStartTime -> updateDevStatus . setCompileSucceeded compileStartTime,
+            recordServerStatus = updateDevStatus . setServerStatus,
+            recordDbMigrationStatus = updateDevStatus . setDbMigrationStatus
+          }
   where
     initialDevStatus = makeInitialDevStatus pid
     withStatusFile =
       bracket_
         (liftIO $ writeDevStatusFile waspProjectDir initialDevStatus)
         (liftIO $ removeDevStatusFile waspProjectDir)
-
-recordDevUrls :: DevStatusHandle -> DevUrls -> IO ()
-recordDevUrls devStatusHandle = updateDevStatus devStatusHandle . setDevUrls
-
-recordGeneratedAppStatus :: DevStatusHandle -> GeneratedAppStatus -> IO ()
-recordGeneratedAppStatus devStatusHandle = updateDevStatus devStatusHandle . setGeneratedAppStatus
-
-recordCompileSucceeded :: DevStatusHandle -> CompileStartTime -> DbMigrationStatus -> IO ()
-recordCompileSucceeded devStatusHandle compileStartTime =
-  updateDevStatus devStatusHandle . setCompileSucceeded compileStartTime
-
-recordServerStatus :: DevStatusHandle -> ServerStatus -> IO ()
-recordServerStatus devStatusHandle = updateDevStatus devStatusHandle . setServerStatus
-
-recordDbMigrationStatus :: DevStatusHandle -> DbMigrationStatus -> IO ()
-recordDbMigrationStatus devStatusHandle = updateDevStatus devStatusHandle . setDbMigrationStatus
-
-updateDevStatus :: DevStatusHandle -> (DevStatus -> DevStatus) -> IO ()
-updateDevStatus devStatusHandle updateStatus =
-  -- Holding the 'MVar' while writing the file keeps concurrent updates from
-  -- overwriting each other's changes, in the value and in the file.
-  modifyMVar_ devStatusHandle.devStatusMVar $ \devStatus -> do
-    let updatedDevStatus = updateStatus devStatus
-    when (updatedDevStatus /= devStatus) $
-      writeDevStatusFile devStatusHandle.waspProjectDir updatedDevStatus
-    return updatedDevStatus
 
 readDevStatusInDir :: Path' Abs (Dir WaspProjectDir) -> IO (Maybe DevStatus)
 readDevStatusInDir waspProjectDir = do
