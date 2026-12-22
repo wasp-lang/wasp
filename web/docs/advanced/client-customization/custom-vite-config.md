@@ -8,7 +8,7 @@ import { CardLink } from '@site/src/components/CardLink'
 
 # Custom Vite config
 
-Wasp uses [Vite](https://vitejs.dev/) to serve the client during development and bundling it for production. If you want to customize the Vite config, you can do that by editing the `vite.config.{js,ts}` file in your project root directory.
+Wasp uses [Vite](https://vitejs.dev/) to serve the client during development and bundle it for production. If you want to customize the Vite config, you can do that by editing the `vite.config.{js,ts}` file in your project root directory.
 
 ## Required Configuration
 

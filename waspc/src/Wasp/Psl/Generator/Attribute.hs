@@ -4,17 +4,17 @@ module Wasp.Psl.Generator.Attribute
 where
 
 import Data.List (intercalate)
-import qualified Wasp.Psl.Ast.Attribute as Psl.Attribute
+import Wasp.Psl.Ast.Attribute qualified as Psl.Attribute
 import Wasp.Psl.Generator.Argument (generateArgument)
 import Wasp.Psl.Generator.Common (PslSource)
 
 generateAttribute :: Psl.Attribute.Attribute -> PslSource
 generateAttribute attribute =
   "@"
-    ++ Psl.Attribute._attrName attribute
-    ++ if null (Psl.Attribute._attrArgs attribute)
+    ++ attribute.attrName
+    ++ if null attribute.attrArgs
       then ""
-      else "(" ++ intercalate ", " (map generateArgument (Psl.Attribute._attrArgs attribute)) ++ ")"
+      else "(" ++ intercalate ", " (map generateArgument attribute.attrArgs) ++ ")"
 
 -- TODO: I should make sure to skip attributes that are not known in prisma.
 --   Or maybe it would be better if that was done in previous step, where

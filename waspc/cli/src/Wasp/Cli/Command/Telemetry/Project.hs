@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
-
 module Wasp.Cli.Command.Telemetry.Project
   ( getWaspProjectPathHash,
     considerSendingData,
@@ -9,41 +7,40 @@ module Wasp.Cli.Command.Telemetry.Project
 where
 
 import Control.Monad (void, when)
-import Control.Monad.Except (catchError)
 import Crypto.Hash (SHA256 (..), hashWith)
 import Data.Aeson ((.=))
-import qualified Data.Aeson as Aeson
-import qualified Data.ByteString.Lazy.UTF8 as ByteStringLazyUTF8
-import qualified Data.ByteString.UTF8 as ByteStringUTF8
+import Data.Aeson qualified as Aeson
+import Data.ByteString.Lazy.UTF8 qualified as ByteStringLazyUTF8
+import Data.ByteString.UTF8 qualified as ByteStringUTF8
 import Data.Functor ((<&>))
 import Data.List (intercalate, intersect)
 import Data.Maybe (fromJust, fromMaybe)
-import qualified Data.Time as T
+import Data.Time qualified as T
 import Data.Version (showVersion)
 import GHC.Generics
-import qualified Network.HTTP.Simple as HTTP
+import Network.HTTP.Simple qualified as HTTP
 import Paths_waspc (version)
 import StrongPath (Abs, Dir, File', Path')
-import qualified StrongPath as SP
-import qualified System.Environment as ENV
-import qualified System.Info
+import StrongPath qualified as SP
+import System.Environment qualified as ENV
+import System.Info qualified
 import Wasp.Cli.Command (Command, require)
-import qualified Wasp.Cli.Command.Call as Command.Call
+import Wasp.Cli.Command.Call qualified as Command.Call
 import Wasp.Cli.Command.Require.InWaspProject (InWaspProject (InWaspProject))
 import Wasp.Cli.Command.Telemetry.Common (TelemetryCacheDir)
 import Wasp.Cli.Command.Telemetry.User (UserSignature (..))
 import Wasp.Cli.Console (Console (..))
 import Wasp.Util (checkIfOnCi, ifM, isOlderThanNHours)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 considerSendingData :: Console -> Path' Abs (Dir TelemetryCacheDir) -> UserSignature -> ProjectHash -> Command.Call.Call -> IO ()
 considerSendingData console telemetryCacheDirPath userSignature projectHash cmdCall = do
   projectCache <- readOrCreateProjectTelemetryFile telemetryCacheDirPath projectHash
 
   let relevantLastSendAttempt = case cmdCall of
-        Command.Call.Build -> _lastSendAttemptBuild projectCache
-        Command.Call.Deploy _ -> _lastSendAttemptDeploy projectCache
-        _ -> _lastSendAttempt projectCache
+        Command.Call.Build -> projectCache._lastSendAttemptBuild
+        Command.Call.Deploy _ -> projectCache._lastSendAttemptDeploy
+        _ -> projectCache._lastSendAttempt
 
   shouldSendData <- case relevantLastSendAttempt of
     Nothing -> return True
@@ -67,10 +64,10 @@ considerSendingData console telemetryCacheDirPath userSignature projectHash cmdC
           { _lastSendAttempt = Just now,
             _lastSendAttemptBuild = case cmdCall of
               Command.Call.Build -> Just now
-              _ -> _lastSendAttemptBuild currentProjectCache,
+              _ -> currentProjectCache._lastSendAttemptBuild,
             _lastSendAttemptDeploy = case cmdCall of
               Command.Call.Deploy _ -> Just now
-              _ -> _lastSendAttemptDeploy currentProjectCache
+              _ -> currentProjectCache._lastSendAttemptDeploy
           }
 
 getTelemetryContext :: Console -> IO String
@@ -82,13 +79,12 @@ getTelemetryContext console = do
         -- NOTE(martin): We are not 100% sure how correctly does `hIsTerminalDevice` detect
         --   if shell is non-interactive or not, so let's use this info with regard to that and
         --   revise this in the future once we have more data.
-        (console.checkIfOutputIsAttended `catchError` const (return True))
-          <&> \case True -> ""; False -> "NON_INTERACTIVE_SHELL"
+        return $ case fromMaybe True console.isMessageOutputATerminal of True -> ""; False -> "NON_INTERACTIVE_SHELL"
       ]
 
 -- * Project hash.
 
-newtype ProjectHash = ProjectHash {_projectHashValue :: String} deriving (Show)
+newtype ProjectHash = ProjectHash {projectHashValue :: String} deriving (Show)
 
 getWaspProjectPathHash :: Command ProjectHash
 getWaspProjectPathHash = do
@@ -121,7 +117,7 @@ initialCache = ProjectTelemetryCache {_lastSendAttempt = Nothing, _lastSendAttem
 
 getTimeOfLastTelemetryDataSendAttempt :: ProjectTelemetryCache -> Maybe T.UTCTime
 getTimeOfLastTelemetryDataSendAttempt cache =
-  maximum [_lastSendAttempt cache, _lastSendAttemptBuild cache, _lastSendAttemptDeploy cache]
+  maximum [cache._lastSendAttempt, cache._lastSendAttemptBuild, cache._lastSendAttemptDeploy]
 
 readProjectTelemetryCacheFile :: Path' Abs (Dir TelemetryCacheDir) -> ProjectHash -> IO (Maybe ProjectTelemetryCache)
 readProjectTelemetryCacheFile telemetryCacheDirPath projectHash =
@@ -153,32 +149,32 @@ getProjectTelemetryFilePath telemetryCacheDir (ProjectHash projectHash) =
 -- * Telemetry data.
 
 data ProjectTelemetryData = ProjectTelemetryData
-  { _userSignature :: UserSignature,
-    _projectHash :: ProjectHash,
-    _waspVersion :: String,
-    _os :: String,
-    _arch :: String,
-    _isBuild :: Bool,
-    _deployCmdArgs :: String,
-    _context :: String
+  { userSignature :: UserSignature,
+    projectHash :: ProjectHash,
+    waspVersion :: String,
+    os :: String,
+    arch :: String,
+    isBuild :: Bool,
+    deployCmdArgs :: String,
+    context :: String
   }
   deriving (Show)
 
 getProjectTelemetryData :: UserSignature -> ProjectHash -> Command.Call.Call -> String -> ProjectTelemetryData
 getProjectTelemetryData userSignature projectHash cmdCall context =
   ProjectTelemetryData
-    { _userSignature = userSignature,
-      _projectHash = projectHash,
-      _waspVersion = showVersion version,
-      _os = System.Info.os,
-      _arch = System.Info.arch,
-      _isBuild = case cmdCall of
+    { userSignature,
+      projectHash,
+      waspVersion = showVersion version,
+      os = System.Info.os,
+      arch = System.Info.arch,
+      isBuild = case cmdCall of
         Command.Call.Build -> True
         _ -> False,
-      _deployCmdArgs = case cmdCall of
+      deployCmdArgs = case cmdCall of
         Command.Call.Deploy deployCmdArgs -> intercalate ";" $ extractKeyDeployArgs deployCmdArgs
         _ -> "",
-      _context = context
+      context
     }
 
 -- | To preserve user's privacy, we capture only args (from `wasp deploy ...` cmd)
@@ -198,15 +194,15 @@ sendTelemetryData telemetryData = do
             "properties"
               .= Aeson.object
                 [ -- distinct_id is special PostHog value, used as user id.
-                  "distinct_id" .= _userSignatureValue (_userSignature telemetryData),
+                  "distinct_id" .= telemetryData.userSignature.userSignatureValue,
                   -- Following are our custom metrics:
-                  "project_hash" .= _projectHashValue (_projectHash telemetryData),
-                  "wasp_version" .= _waspVersion telemetryData,
-                  "os" .= _os telemetryData,
-                  "arch" .= _arch telemetryData,
-                  "is_build" .= _isBuild telemetryData,
-                  "deploy_cmd_args" .= _deployCmdArgs telemetryData,
-                  "context" .= _context telemetryData
+                  "project_hash" .= telemetryData.projectHash.projectHashValue,
+                  "wasp_version" .= telemetryData.waspVersion,
+                  "os" .= telemetryData.os,
+                  "arch" .= telemetryData.arch,
+                  "is_build" .= telemetryData.isBuild,
+                  "deploy_cmd_args" .= telemetryData.deployCmdArgs,
+                  "context" .= telemetryData.context
                 ]
           ]
       request =

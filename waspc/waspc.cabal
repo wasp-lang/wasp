@@ -74,7 +74,7 @@ source-repository head
   location: https://github.com/wasp-lang/wasp
 
 common common-all
-  default-language: Haskell2010
+  default-language: GHC2024
   ghc-options:
     -- -optP-Wno-nonportable-include-path avoids warning caused by .../autogen/cabal_macros.h. on OSX.
     -- -fwrite-ide-info and -hiedir=.hie tell GHC to write compile-time information about the code
@@ -87,15 +87,9 @@ common common-all
     -hiedir=.hie
 
   default-extensions:
-    DisambiguateRecordFields
-    FlexibleContexts
-    LambdaCase
-    MultiParamTypeClasses
-    NamedFieldPuns
     OverloadedRecordDot
     OverloadedStrings
     QuasiQuotes
-    ScopedTypeVariables
     TemplateHaskell
 
 common common-exe
@@ -119,16 +113,16 @@ library
     aeson-pretty ^>=0.8.10,
     async ^>=2.2.5,
     base >=4.18 && <5,
-    bytestring ^>=0.11.5,
+    bytestring ^>=0.12.2,
     conduit ^>=1.3.6,
     conduit-extra ^>=1.3.7,
-    containers ^>=0.6.7,
+    containers ^>=0.7,
     cryptohash-sha256 ^>=0.11.102,
     directory ^>=1.3.8,
     dotenv ^>=0.11.0,
     exceptions ^>=0.10.7,
-    extra ^>=1.7.16,
-    filepath ^>=1.4.301,
+    extra ^>=1.8.1,
+    filepath ^>=1.5.5,
     githash ^>=0.1.7,
     Glob ^>=0.10.2,
     http-conduit ^>=2.3.9,
@@ -147,9 +141,9 @@ library
     split ^>=0.2.5,
     stm ^>=2.5.1,
     strong-path ^>=1.2.0,
-    template-haskell ^>=2.20.0,
+    template-haskell ^>=2.23.0,
     temporary ^>=1.3,
-    text ^>=2.0.2,
+    text ^>=2.1.4,
     time ^>=1.12.2,
     unliftio ^>=0.2.25,
     unordered-containers ^>=0.2.20,
@@ -170,6 +164,7 @@ library
     Wasp.AppSpec.App.Db
     Wasp.AppSpec.App.Deployment
     Wasp.AppSpec.App.EmailSender
+    Wasp.AppSpec.App.Mcp
     Wasp.AppSpec.App.Server
     Wasp.AppSpec.App.Wasp
     Wasp.AppSpec.App.WebSocket
@@ -178,8 +173,9 @@ library
     Wasp.AppSpec.Core.Decl.JSON.TH
     Wasp.AppSpec.Core.IsDecl
     Wasp.AppSpec.Core.Ref
-    Wasp.AppSpec.Crud
     Wasp.AppSpec.Entity
+    Wasp.AppSpec.Expose
+    Wasp.AppSpec.Expose.McpTool
     Wasp.AppSpec.ExtImport
     Wasp.AppSpec.Identifier
     Wasp.AppSpec.Inspectable
@@ -191,6 +187,7 @@ library
     Wasp.AppSpec.Route
     Wasp.AppSpec.Util
     Wasp.AppSpec.Valid
+    Wasp.AppSpec.Valid.Mcp
     Wasp.CompileOptions
     Wasp.Data
     Wasp.Db.Postgres
@@ -207,12 +204,11 @@ library
     Wasp.Generator.AuthProviders.OAuth
     Wasp.Generator.AuthProviders.UsernameAndPassword
     Wasp.Generator.Common
-    Wasp.Generator.Crud
-    Wasp.Generator.Crud.Routes
     Wasp.Generator.DbGenerator
     Wasp.Generator.DbGenerator.Auth
     Wasp.Generator.DbGenerator.Common
     Wasp.Generator.DbGenerator.Jobs
+    Wasp.Generator.DbGenerator.Mcp
     Wasp.Generator.DbGenerator.Operations
     Wasp.Generator.DepVersions
     Wasp.Generator.DockerGenerator
@@ -244,22 +240,19 @@ library
     Wasp.Generator.SdkGenerator.AuthG
     Wasp.Generator.SdkGenerator.Client.AppG
     Wasp.Generator.SdkGenerator.Client.AuthG
-    Wasp.Generator.SdkGenerator.Client.CrudG
     Wasp.Generator.SdkGenerator.Client.OperationsGenerator
     Wasp.Generator.SdkGenerator.Client.RouterGenerator
     Wasp.Generator.SdkGenerator.Client.VitePlugin.Common
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualUserModulesPluginG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPlugin.VirtualRoutesG
-    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesPluginG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModules.VirtualRoutesG
+    Wasp.Generator.SdkGenerator.Client.VitePlugin.VirtualWaspModulesG
     Wasp.Generator.SdkGenerator.Client.VitePluginG
     Wasp.Generator.SdkGenerator.Common
-    Wasp.Generator.SdkGenerator.CrudG
     Wasp.Generator.SdkGenerator.EmailSender.Providers
     Wasp.Generator.SdkGenerator.EnvValidation
     Wasp.Generator.SdkGenerator.JsImport
+    Wasp.Generator.SdkGenerator.McpG
     Wasp.Generator.SdkGenerator.NodeCommands
     Wasp.Generator.SdkGenerator.Server.AuthG
-    Wasp.Generator.SdkGenerator.Server.CrudG
     Wasp.Generator.SdkGenerator.Server.EmailSenderG
     Wasp.Generator.SdkGenerator.Server.JobGenerator
     Wasp.Generator.SdkGenerator.Server.OAuthG
@@ -274,10 +267,10 @@ library
     Wasp.Generator.ServerGenerator.Auth.UsernameAndPasswordAuthG
     Wasp.Generator.ServerGenerator.AuthG
     Wasp.Generator.ServerGenerator.Common
-    Wasp.Generator.ServerGenerator.CrudG
     Wasp.Generator.ServerGenerator.Db.Seed
     Wasp.Generator.ServerGenerator.JobGenerator
     Wasp.Generator.ServerGenerator.JsImport
+    Wasp.Generator.ServerGenerator.McpG
     Wasp.Generator.ServerGenerator.NodeCommands
     Wasp.Generator.ServerGenerator.OperationsG
     Wasp.Generator.ServerGenerator.OperationsRoutesG
@@ -390,6 +383,7 @@ library
     Wasp.Psl.Parser.WithCtx
     Wasp.Psl.Util
     Wasp.Psl.Valid
+    Wasp.Reporter
     Wasp.SemanticVersion
     Wasp.SemanticVersion.Parsers
     Wasp.SemanticVersion.PartialVersion
@@ -432,6 +426,7 @@ library cli-lib
     bytestring,
     containers,
     cryptonite ^>=0.30,
+    deepseq ^>=1.5.1,
     directory,
     exceptions,
     extra,
@@ -525,9 +520,8 @@ library cli-lib
     Wasp.Cli.Command.Uninstall
     Wasp.Cli.Compile
     Wasp.Cli.Console
-    Wasp.Cli.Console.Internal.ShellReporter
+    Wasp.Cli.Console.Internal.TerminalReporter
     Wasp.Cli.Console.Prompter
-    Wasp.Cli.Console.Reporter
     Wasp.Cli.DevDb
     Wasp.Cli.DevDb.ArgumentsParser
     Wasp.Cli.EnvVarWithCtx
@@ -540,6 +534,7 @@ library cli-lib
     Wasp.Cli.ProjectPorts
     Wasp.Cli.ProjectRunConfig
     Wasp.Cli.Shell
+    Wasp.Cli.Shell.Internal
     Wasp.Cli.TerminationSignals
     Wasp.Cli.Util.EnvVarArgument
     Wasp.Cli.Util.HttpUrlArgument
@@ -555,6 +550,7 @@ executable wasp-cli
     async,
     base,
     cli-lib,
+    mtl,
     waspc,
     with-utf8 ^>=1.1.0,
 
@@ -574,7 +570,7 @@ test-suite waspc-tests
     async,
     base,
     containers,
-    deepseq ^>=1.4.8,
+    deepseq ^>=1.5.1,
     directory,
     filepath,
     Glob,
@@ -598,6 +594,7 @@ test-suite waspc-tests
   other-modules:
     AppSpec.EntityTest
     AppSpec.FromJSONTest
+    AppSpec.Valid.McpTest
     AppSpec.ValidTest
     EnvTest
     ExternalConfig.Npm.NpmDependenciesTest
@@ -608,13 +605,13 @@ test-suite waspc-tests
     Fixtures.Paths
     Generator.AuthInjectionTest
     Generator.CommonTest
-    Generator.CrudTest
     Generator.DbGeneratorTest
     Generator.FileDraft.CopyAndModifyTextFileDraftTest
     Generator.FileDraft.CopyFileDraftTest
     Generator.FileDraft.CopyLibDraftTest
     Generator.FileDraft.TemplateFileDraftTest
     Generator.JsImportTest
+    Generator.McpInjectionTest
     Generator.MockWritableMonad
     Generator.ServerGenerator.ServerEffectTest
     Generator.ServerGenerator.StartTest
@@ -672,8 +669,10 @@ test-suite waspc-tests
     Util.GlobTest
     Util.IO.RetryTest
     Util.JsTest
+    Util.Network.URITest
     Util.Prisma
     Util.StrongPathTest
+    Util.TextStyleTest
     Util.WebRouterPathTest
     UtilTest
     ValidatorTest
@@ -687,11 +686,13 @@ test-suite wasp-cli-tests
     tasty-discover:tasty-discover
 
   build-depends:
+    async,
     base,
     cli-lib,
     hspec,
     network,
     network-uri,
+    process,
     QuickCheck ^>=2.15.0,
     tasty,
     tasty-hspec,
@@ -704,6 +705,7 @@ test-suite wasp-cli-tests
     Wasp.Cli.Command.News.ListingTest
     Wasp.Cli.Command.News.LocalNewsStateTest
     Wasp.Cli.PortTest
+    Wasp.Cli.ShellTest
     Wasp.Cli.Util.EnvVarArgumentTest
     Wasp.Cli.Util.HttpUrlArgumentTest
 
@@ -747,6 +749,7 @@ test-suite waspc-e2e-tests
     Tests.SnapshotTests.KitchenSinkSnapshotTest
     Tests.SnapshotTests.WaspBuildSnapshotTest
     Tests.SnapshotTests.WaspCompileSnapshotTest
+    Tests.SnapshotTests.WaspMcpSnapshotTest
     Tests.SnapshotTests.WaspMigrateSnapshotTest
     Tests.SnapshotTests.WaspNewSnapshotTest
     Tests.ViteBuildTest

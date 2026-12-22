@@ -12,7 +12,7 @@
                 },
                 {
                     "name": "react-router",
-                    "version": "^8.0.1"
+                    "version": "^8.5.3"
                 }
             ],
             "devDependencies": [
@@ -80,7 +80,7 @@
             },
             {
                 "name": "react-router",
-                "version": "^8.0.1"
+                "version": "^8.5.3"
             },
             {
                 "name": "react-hook-form",
@@ -88,31 +88,31 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             },
             {
                 "name": "@vitejs/plugin-react",
                 "version": "^6.0.3"
             },
             {
-                "name": "@vitejs/devtools",
-                "version": "^0.8.3"
-            },
-            {
                 "name": "zod",
-                "version": "^4.3.6"
+                "version": "^4.6.7"
             },
             {
                 "name": "@wasp/lib-auth",
                 "version": "file:../../libs/auth/wasp-lib-auth-0.27.0.tgz"
             },
             {
-                "name": "@wasp/lib-devtools",
-                "version": "file:../../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
+                "name": "@wasp/lib-client",
+                "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-sdk-core",
                 "version": "file:../../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-server",
+                "version": "file:../../libs/server/wasp-lib-server-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-test-utils",
@@ -159,28 +159,8 @@
     "_waspServerNpmDeps": {
         "dependencies": [
             {
-                "name": "@wasp/lib-auth",
-                "version": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-devtools",
-                "version": "file:../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-sdk-core",
-                "version": "file:../libs/sdk-core/wasp-lib-sdk-core-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-test-utils",
-                "version": "file:../libs/test-utils/wasp-lib-test-utils-0.27.0.tgz"
-            },
-            {
-                "name": "@wasp/lib-vite-ssr",
-                "version": "file:../libs/vite-ssr/wasp-lib-vite-ssr-0.27.0.tgz"
-            },
-            {
                 "name": "cookie-parser",
-                "version": "~1.4.6"
+                "version": "~1.4.7"
             },
             {
                 "name": "cors",
@@ -204,7 +184,7 @@
             },
             {
                 "name": "superjson",
-                "version": "^2.2.1"
+                "version": "^2.2.3"
             }
         ],
         "devDependencies": [
@@ -238,7 +218,7 @@
             },
             {
                 "name": "rollup",
-                "version": "^4.9.6"
+                "version": "^4.69.3"
             },
             {
                 "name": "rollup-plugin-esbuild",

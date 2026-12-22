@@ -6,12 +6,12 @@ where
 import Data.Aeson (object, (.=))
 import StrongPath (Dir', File', Path', Rel, Rel', reldir, relfile, (</>))
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.Generator.AuthProviders as AuthProviders
-import qualified Wasp.Generator.DbGenerator.Auth as DbAuth
+import Wasp.Generator.AuthProviders qualified as AuthProviders
+import Wasp.Generator.DbGenerator.Auth qualified as DbAuth
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
 import Wasp.Generator.SdkGenerator.Auth.Common (getOnAuthSucceededRedirectToOrDefault)
@@ -22,7 +22,7 @@ import Wasp.Generator.SdkGenerator.Common
   )
 import Wasp.Generator.SdkGenerator.Server.OAuthG (genOAuth)
 import Wasp.Util ((<++>))
-import qualified Wasp.Util as Util
+import Wasp.Util qualified as Util
 import Wasp.Util.Js (makeJsStringLiteral)
 
 genServerAuth :: AppSpec -> Generator [FileDraft]
@@ -43,7 +43,7 @@ genServerAuth spec =
         <++> genAuthEmail auth
         <++> genOAuth auth
   where
-    maybeAuth = AS.App.auth $ getApp spec
+    maybeAuth = (getApp spec).auth
 
 genAuthIndex :: AS.Auth.Auth -> Generator FileDraft
 genAuthIndex auth =
@@ -82,7 +82,7 @@ genLuciaTs auth =
           "userEntityUpper" .= (userEntityName :: String)
         ]
 
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genSessionTs :: AS.Auth.Auth -> Generator FileDraft
 genSessionTs auth =
@@ -98,7 +98,7 @@ genSessionTs auth =
           "authFieldOnUserEntityName" .= DbAuth.authFieldOnUserEntityName,
           "identitiesFieldOnAuthEntityName" .= DbAuth.identitiesFieldOnAuthEntityName
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genUtils :: AS.Auth.Auth -> Generator FileDraft
 genUtils auth =
@@ -118,10 +118,10 @@ genUtils auth =
           "authIdentityEntityLower" .= (Util.toLowerFirst DbAuth.authIdentityEntityName :: String),
           "authFieldOnUserEntityName" .= (DbAuth.authFieldOnUserEntityName :: String),
           "identitiesFieldOnAuthEntityName" .= (DbAuth.identitiesFieldOnAuthEntityName :: String),
-          "failureRedirectPath" .= makeJsStringLiteral (AS.Auth.onAuthFailedRedirectTo auth),
+          "failureRedirectPath" .= makeJsStringLiteral auth.onAuthFailedRedirectTo,
           "successRedirectPath" .= makeJsStringLiteral (getOnAuthSucceededRedirectToOrDefault auth)
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 genAuthEmail :: AS.Auth.Auth -> Generator [FileDraft]
 genAuthEmail auth =
@@ -148,7 +148,7 @@ genEmailUtils auth =
           "authEntityLower" .= (Util.toLowerFirst DbAuth.authEntityName :: String),
           "userFieldOnAuthEntityName" .= (DbAuth.userFieldOnAuthEntityName :: String)
         ]
-    userEntityName = AS.refName $ AS.Auth.userEntity auth
+    userEntityName = AS.refName auth.userEntity
 
 serverAuthDirInSdkTemplatesDir :: Path' (Rel SdkTemplatesDir) Dir'
 serverAuthDirInSdkTemplatesDir = [reldir|server/auth|]

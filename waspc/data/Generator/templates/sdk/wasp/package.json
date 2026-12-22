@@ -71,7 +71,10 @@
     "./client": "./dist/client/index.js",
     "./client/api": "./dist/api/index.js",
     "./client/auth": "./dist/client/auth/index.js",
-    "./client/crud": "./dist/client/crud/index.js",
+    {=# isMcpEnabled =}
+    {=! Users: McpConsentForm, useMcpConsent, McpConnections, useMcpConnections, McpConfirmAction, useMcpConfirmAction, mcpServerUrl. Experimental. =}
+    "./client/mcp": "./dist/client/mcp/index.js",
+    {=/ isMcpEnabled =}
     {=! Users: operation functions and hooks.  =}
     {=! Client: initializeQueryClient in the app entry. =}
     "./client/operations": "./dist/client/operations/index.js",
@@ -96,9 +99,12 @@
     {=! Users: signup field helpers and validators.  =}
     {=! Server: OAuth provider definitions, tokenStore, OAuthData. =}
     "./server/auth": "./dist/server/auth/index.js",
-    "./server/crud": "./dist/server/crud/index.js",
     "./server/email": "./dist/server/email/index.js",
     "./server/jobs": "./dist/server/jobs/index.js",
+    {=# isMcpEnabled =}
+    {=! Users: type McpCallContext, type McpDescribeFn. Experimental. =}
+    "./server/mcp": "./dist/server/mcp/index.js",
+    {=/ isMcpEnabled =}
     "./server/operations": "./dist/server/operations/index.js",
     {=! Users: type WebSocketDefinition, type WaspSocketData. =}
     {=! Server: type ServerType. =}
@@ -128,7 +134,6 @@
     "./server/auth/utils": "./dist/server/auth/utils.js",
     "./server/core/auth": "./dist/server/core/auth.js",
     "./server/errors": "./dist/server/errors/index.js",
-    "./server/crud/*": "./dist/server/crud/*.js",
     "./server/email/core/types": "./dist/server/email/core/types.js",
     {=! Todo(filip): This export becomes problematic once we start supporting different executors =}
     "./server/jobs/core/pgBoss": "./dist/server/jobs/core/pgBoss/index.js",

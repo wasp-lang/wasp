@@ -1,12 +1,10 @@
-{-# LANGUAGE OverloadedRecordDot #-}
-
 module Wasp.Project.WaspFile.TypeScript
   ( analyzeWaspTsFile,
   )
 where
 
 import Control.Arrow (left)
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Maybe (fromJust)
 import StrongPath
   ( Abs,
@@ -19,18 +17,18 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import System.Exit (ExitCode (..))
 import System.IO (hClose)
 import System.IO.Temp (withTempFile)
-import qualified Wasp.AppSpec as AS
+import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Core.Decl.JSON ()
-import qualified Wasp.AppSpec.Entity as Entity
+import Wasp.AppSpec.Entity qualified as Entity
 import Wasp.CompileOptions (CompileOptions)
-import qualified Wasp.CompileOptions as CompileOptions
-import qualified Wasp.Job as Job
+import Wasp.CompileOptions qualified as CompileOptions
+import Wasp.Job qualified as Job
 import Wasp.NodePackageFFI (InstallablePackage (WaspSpecPackage), getInstallablePackageScriptInProject)
-import qualified Wasp.Project.BuildType as BuildType
+import Wasp.Project.BuildType qualified as BuildType
 import Wasp.Project.Common
   ( CompileError,
     DotWaspDir,
@@ -41,11 +39,11 @@ import Wasp.Project.Common
     dotWaspDirInWaspProjectDir,
     tsConfigPaths,
   )
-import qualified Wasp.Psl.Ast.Model as Psl.Schema.Model
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
-import qualified Wasp.Psl.Ast.WithCtx as Psl.WithCtx
+import Wasp.Psl.Ast.Model qualified as Psl.Schema.Model
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Psl.Ast.WithCtx qualified as Psl.WithCtx
 import Wasp.Util.Aeson (encodeToString)
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.Util.IO qualified as IOUtil
 
 analyzeWaspTsFile ::
   CompileOptions ->

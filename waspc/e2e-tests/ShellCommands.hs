@@ -1,5 +1,4 @@
 {-# LANGUAGE DuplicateRecordFields #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
 module ShellCommands
   ( ShellCommand,
@@ -52,6 +51,7 @@ module ShellCommands
     waitUntilReportedDevDbContainerIsRemoved,
     removeReportedDevDbVolume,
     createSeedFile,
+    createFileInWaspProjectDir,
     replaceMainWaspTsFile,
     waspCliDockerfile,
     buildAndRemoveWaspProjectDockerImage,
@@ -66,18 +66,18 @@ module ShellCommands
 where
 
 import Control.Monad.Reader (MonadReader (ask), Reader, runReader)
-import qualified Data.ByteString.Base64 as B64
-import qualified Data.ByteString.Char8 as C8
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as T
+import Data.ByteString.Base64 qualified as B64
+import Data.ByteString.Char8 qualified as C8
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as T
 import FileSystem (GitRootDir, SnapshotDir, TestCaseDir, gitRootFromSnapshotDir, seedsDirInWaspProjectDir, seedsFileInSeedsDir)
-import StrongPath (Abs, Dir, File, Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, (</>))
+import StrongPath (Abs, Dir, File, File', Path', Rel, fromAbsDir, fromAbsFile, fromRelDir, parent, (</>))
 import System.FilePath (joinPath)
 import Wasp.Cli.Command.CreateNewProject.AvailableTemplates (minimalStarterTemplate)
 import Wasp.Cli.Command.CreateNewProject.StarterTemplates (StarterTemplate)
 import Wasp.Generator.DbGenerator.Common (dbMigrationsDirInDbRootDir, dbRootDirInGeneratedAppDir)
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, generatedAppDirInDotWaspDir, mainWaspTsFileInWaspProjectDir)
-import qualified Wasp.Project.Db.Dev.Postgres as Dev.Postgres
+import Wasp.Project.Db.Dev.Postgres qualified as Dev.Postgres
 import Wasp.Project.Db.Migrations (dbMigrationsDirInWaspProjectDir)
 
 -- TODO: In future, find a good way to test `wasp-cli dev`.
@@ -312,6 +312,12 @@ createSeedFile fileName content = do
 
   writeToFile seedFile content
 
+-- | Writes a file at a path in the Wasp project, creating directories as needed.
+createFileInWaspProjectDir :: Path' (Rel WaspProjectDir) File' -> T.Text -> ShellCommandBuilder WaspProjectContext ShellCommand
+createFileInWaspProjectDir file content = do
+  context <- ask
+  writeToFile (context.waspProjectDir </> file) content
+
 replaceMainWaspTsFile :: T.Text -> ShellCommandBuilder WaspProjectContext ShellCommand
 replaceMainWaspTsFile content = do
   context <- ask
@@ -456,7 +462,7 @@ assertCommandFailsWithoutInteractiveTerminal ::
 assertCommandFailsWithoutInteractiveTerminal commandName commandBuilder =
   assertCommandOutputContainsAll
     (assertCommandFails commandBuilder)
-    ["stdin is not an interactive terminal", "Usage: " ++ commandName]
+    ["it isn't running in an interactive terminal", "Usage: " ++ commandName]
 
 -- 'SnapshotTest' specific commands
 

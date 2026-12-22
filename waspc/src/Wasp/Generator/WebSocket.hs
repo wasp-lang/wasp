@@ -7,16 +7,16 @@ where
 
 import Data.Maybe (isJust)
 import Wasp.AppSpec (AppSpec (..))
-import qualified Wasp.AppSpec.App as AS.App
+import Wasp.AppSpec.App qualified as AS.App
 import Wasp.AppSpec.Valid (getApp)
-import qualified Wasp.ExternalConfig.Npm.Dependency as Npm.Dependency
-import qualified Wasp.SemanticVersion as SV
+import Wasp.ExternalConfig.Npm.Dependency qualified as Npm.Dependency
+import Wasp.SemanticVersion qualified as SV
 
 areWebSocketsUsed :: AppSpec -> Bool
-areWebSocketsUsed spec = isJust $ AS.App.webSocket $ getApp spec
+areWebSocketsUsed spec = isJust (getApp spec).webSocket
 
 socketIoVersionRange :: SV.Range
-socketIoVersionRange = [SV.r|^4.6.1|]
+socketIoVersionRange = [SV.r|^4.8.4|]
 
 socketIoComponentEmitterVersionRange :: SV.Range
 socketIoComponentEmitterVersionRange = [SV.r|^4.0.0|]

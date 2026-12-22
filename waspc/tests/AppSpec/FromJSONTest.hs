@@ -1,27 +1,30 @@
 module AppSpec.FromJSONTest (spec_AppSpecFromJSON) where
 
-import qualified Data.Aeson as Aeson
+import Data.Aeson qualified as Aeson
 import Data.Aeson.Types (FromJSON)
 import Data.Maybe (fromJust)
-import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
+import Data.Text qualified as T
+import Data.Text.Encoding qualified as TE
 import NeatInterpolation (trimming)
 import StrongPath (relfileP)
 import Test.Hspec
 import Wasp.AppSpec (Ref)
-import qualified Wasp.AppSpec.Action as Action
-import qualified Wasp.AppSpec.App.Db as Db
-import qualified Wasp.AppSpec.App.Deployment as Deployment
-import qualified Wasp.AppSpec.App.EmailSender as EmailSender
-import qualified Wasp.AppSpec.Core.Ref as Ref
+import Wasp.AppSpec.Action qualified as Action
+import Wasp.AppSpec.App.Db qualified as Db
+import Wasp.AppSpec.App.Deployment qualified as Deployment
+import Wasp.AppSpec.App.EmailSender qualified as EmailSender
+import Wasp.AppSpec.App.Mcp qualified as Mcp
+import Wasp.AppSpec.Core.Ref qualified as Ref
 import Wasp.AppSpec.Entity (Entity)
-import qualified Wasp.AppSpec.ExtImport as ExtImport
-import qualified Wasp.AppSpec.Job as Job
+import Wasp.AppSpec.Expose qualified as Expose
+import Wasp.AppSpec.Expose.McpTool qualified as McpTool
+import Wasp.AppSpec.ExtImport qualified as ExtImport
+import Wasp.AppSpec.Job qualified as Job
 import Wasp.AppSpec.Page (Page)
-import qualified Wasp.AppSpec.Page as Page
+import Wasp.AppSpec.Page qualified as Page
 import Wasp.AppSpec.Query (Query)
-import qualified Wasp.AppSpec.Query as Query
-import qualified Wasp.AppSpec.Route as Route
+import Wasp.AppSpec.Query qualified as Query
+import Wasp.AppSpec.Route qualified as Route
 
 spec_AppSpecFromJSON :: Spec
 spec_AppSpecFromJSON = do
@@ -216,7 +219,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = sequence [decodeJson fooEntityRef, decodeJson barEntityRef],
-                auth = Just True
+                auth = Just True,
+                expose = Nothing
               }
           )
     it "parses a valid Query JSON without auth and entities" $ do
@@ -231,7 +235,53 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = Nothing,
-                auth = Nothing
+                auth = Nothing,
+                expose = Nothing
+              }
+          )
+    it "parses a Query JSON with expose" $ do
+      [trimming|
+        {
+          "name": "foo",
+          "fn": ${extNamedImportJson},
+          "expose": {
+            "client": false,
+            "mcp": {
+              "name": "list_foos",
+              "description": "Lists foos.",
+              "input": ${extNamedImportJson},
+              "scope": "foos:read",
+              "insufficientScope": "hide",
+              "idempotent": true
+            }
+          }
+        }
+      |]
+        `shouldDecodeTo` Just
+          ( Query.Query
+              { name = "foo",
+                fn = fromJust $ decodeJson extNamedImportJson,
+                entities = Nothing,
+                auth = Nothing,
+                expose =
+                  Just
+                    Expose.Expose
+                      { Expose.client = Just False,
+                        Expose.mcp =
+                          Just
+                            McpTool.McpTool
+                              { McpTool.name = Just "list_foos",
+                                McpTool.title = Nothing,
+                                McpTool.scope = Just "foos:read",
+                                McpTool.insufficientScope = Just Mcp.Hide,
+                                McpTool.description = "Lists foos.",
+                                McpTool.input = fromJust $ decodeJson extNamedImportJson,
+                                McpTool.output = Nothing,
+                                McpTool.idempotent = Just True,
+                                McpTool.openWorld = Nothing,
+                                McpTool.destructive = Nothing
+                              }
+                      }
               }
           )
   describe "Action" $ do
@@ -249,7 +299,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = sequence [decodeJson fooEntityRef, decodeJson barEntityRef],
-                auth = Just True
+                auth = Just True,
+                expose = Nothing
               }
           )
     it "parses a valid Action JSON without auth and entities" $ do
@@ -264,7 +315,8 @@ spec_AppSpecFromJSON = do
               { name = "foo",
                 fn = fromJust $ decodeJson extNamedImportJson,
                 entities = Nothing,
-                auth = Nothing
+                auth = Nothing,
+                expose = Nothing
               }
           )
   describe "ExecutorOptions" $ do

@@ -1,6 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.AppSpec.ExtImport
   ( ExtImport (..),
@@ -21,9 +19,9 @@ import Data.List (isPrefixOf, stripPrefix)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import StrongPath (File', Path, Posix, Rel)
-import qualified StrongPath as SP
-import qualified System.FilePath as FP
-import qualified Wasp.Project.Common as Project
+import StrongPath qualified as SP
+import System.FilePath qualified as FP
+import Wasp.Project.Common qualified as Project
 
 data ExtImport = ExtImport
   { -- | What is being imported.
@@ -40,11 +38,11 @@ instance ToJSON ExtImport where
     object
       [ "kind" .= kindStr,
         "name" .= nameStr,
-        "path" .= showExtImportPathFromProjectDir (path extImport),
-        "alias" .= alias extImport
+        "path" .= showExtImportPathFromProjectDir extImport.path,
+        "alias" .= extImport.alias
       ]
     where
-      (kindStr, nameStr) = case name extImport of
+      (kindStr, nameStr) = case extImport.name of
         ExtImportModule n -> ("default" :: String, n)
         ExtImportField n -> ("named", n)
 
@@ -92,12 +90,12 @@ parseExtImportPath extImportPath = case stripImportPrefix extImportPath of
     stripImportPrefix = stripPrefix extSrcPrefix
 
 showExtImportFromProjectDir :: ExtImport -> String
-showExtImportFromProjectDir extImport = importClause ++ " from \"" ++ showExtImportPathFromProjectDir (path extImport) ++ "\""
+showExtImportFromProjectDir extImport = importClause ++ " from \"" ++ showExtImportPathFromProjectDir extImport.path ++ "\""
   where
-    importClause = case name extImport of
+    importClause = case extImport.name of
       ExtImportModule n -> withAlias n
       ExtImportField n -> "{ " ++ withAlias n ++ " }"
-    withAlias n = case alias extImport of
+    withAlias n = case extImport.alias of
       Just a | a /= n -> n ++ " as " ++ a
       _ -> n
 

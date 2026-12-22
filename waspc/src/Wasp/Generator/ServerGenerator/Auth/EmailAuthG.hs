@@ -16,18 +16,19 @@ import StrongPath
     relfile,
     (</>),
   )
-import qualified StrongPath as SP
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.AppSpec.App.Auth as AS.Auth
-import qualified Wasp.AppSpec.App.Auth.EmailVerification as AS.Auth.EmailVerification
-import qualified Wasp.AppSpec.App.Auth.PasswordReset as AS.Auth.PasswordReset
-import qualified Wasp.AppSpec.App.EmailSender as AS.EmailSender
+import StrongPath qualified as SP
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App.Auth qualified as AS.Auth
+import Wasp.AppSpec.App.Auth.EmailVerification qualified as AS.Auth.EmailVerification
+import Wasp.AppSpec.App.Auth.PasswordReset qualified as AS.Auth.PasswordReset
+import Wasp.AppSpec.App.EmailSender qualified as AS.EmailSender
 import Wasp.AppSpec.Util (getRoutePathFromRef)
 import Wasp.Generator.AuthProviders (emailAuthProvider)
-import qualified Wasp.Generator.AuthProviders.Email as Email
+import Wasp.Generator.AuthProviders.Common (fromProviderId)
+import Wasp.Generator.AuthProviders.Email qualified as Email
 import Wasp.Generator.FileDraft (FileDraft)
 import Wasp.Generator.Monad (Generator)
-import qualified Wasp.Generator.ServerGenerator.Common as C
+import Wasp.Generator.ServerGenerator.Common qualified as C
 import Wasp.Generator.ServerGenerator.JsImport (extImportToImportJson)
 import Wasp.Util ((<++>))
 import Wasp.Util.Js (makeJsStringLiteral)
@@ -41,7 +42,7 @@ genEmailAuth spec auth = case emailAuth of
       <++> genRoutes
   Nothing -> return []
   where
-    emailAuth = AS.Auth.email $ AS.Auth.methods auth
+    emailAuth = auth.methods.email
 
 genEmailAuthConfig :: AS.AppSpec -> AS.Auth.EmailAuthConfig -> Generator FileDraft
 genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmplFile dstFile (Just tmplData)
@@ -51,8 +52,8 @@ genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmpl
 
     tmplData =
       object
-        [ "providerId" .= Email.providerId emailAuthProvider,
-          "displayName" .= Email.displayName emailAuthProvider,
+        [ "providerId" .= fromProviderId emailAuthProvider.providerId,
+          "displayName" .= emailAuthProvider.displayName,
           "fromField" .= fromFieldJson,
           "emailVerificationClientRoute" .= makeJsStringLiteral emailVerificationClientRoute,
           "passwordResetClientRoute" .= makeJsStringLiteral passwordResetClientRoute,
@@ -68,20 +69,20 @@ genEmailAuthConfig spec emailAuthConfig = return $ C.mkTmplFdWithDstAndData tmpl
           "email" .= makeJsStringLiteral email
         ]
 
-    fromField = AS.Auth.fromField emailAuthConfig
-    maybeName = AS.EmailSender.name fromField
-    email = AS.EmailSender.email fromField
+    fromField = emailAuthConfig.fromField
+    maybeName = fromField.name
+    email = fromField.email
 
     isDevelopment = AS.isDevelopment spec
 
-    emailVerificationClientRoute = getRoutePathFromRef spec $ AS.Auth.EmailVerification.clientRoute emailVerification
-    passwordResetClientRoute = getRoutePathFromRef spec $ AS.Auth.PasswordReset.clientRoute passwordReset
-    getPasswordResetEmailContent = extImportToImportJson relPathToServerSrcDir $ AS.Auth.PasswordReset.getEmailContentFn passwordReset
-    getVerificationEmailContent = extImportToImportJson relPathToServerSrcDir $ AS.Auth.EmailVerification.getEmailContentFn emailVerification
-    maybeUserSignupFields = AS.Auth.userSignupFieldsForEmailAuth emailAuthConfig
+    emailVerificationClientRoute = getRoutePathFromRef spec emailVerification.clientRoute
+    passwordResetClientRoute = getRoutePathFromRef spec passwordReset.clientRoute
+    getPasswordResetEmailContent = extImportToImportJson relPathToServerSrcDir passwordReset.getEmailContentFn
+    getVerificationEmailContent = extImportToImportJson relPathToServerSrcDir emailVerification.getEmailContentFn
+    maybeUserSignupFields = emailAuthConfig.userSignupFields
 
-    emailVerification = AS.Auth.emailVerification emailAuthConfig
-    passwordReset = AS.Auth.passwordReset emailAuthConfig
+    emailVerification = emailAuthConfig.emailVerification
+    passwordReset = emailAuthConfig.passwordReset
 
     relPathToServerSrcDir :: Path Posix (Rel importLocation) (Dir C.ServerSrcDir)
     relPathToServerSrcDir = [reldirP|../../../|]

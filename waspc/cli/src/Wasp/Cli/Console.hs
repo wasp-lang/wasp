@@ -1,17 +1,17 @@
 module Wasp.Cli.Console
   ( Console (..),
-    initConsole,
+    newConsoleViaShell,
     PromptInputEnded (..),
   )
 where
 
-import Wasp.Cli.Console.Internal.ShellReporter (makeShellReporter)
 import Wasp.Cli.Console.Internal.TerminalPrompter (makeTerminalPrompter)
+import Wasp.Cli.Console.Internal.TerminalReporter (makeTerminalReporter)
 import Wasp.Cli.Console.Prompter (Prompter)
-import Wasp.Cli.Console.Reporter (Reporter (..))
 import Wasp.Cli.Shell (PromptInputEnded (..), Shell)
-import qualified Wasp.Cli.Shell as Shell
-import Wasp.Util.IO.Process (OutputStream (..), WriteOutput)
+import Wasp.Cli.Shell qualified as Shell
+import Wasp.Reporter (Reporter (..))
+import Wasp.Util.IO.Process (OutputStream, WriteOutput)
 
 -- | Everything the CLI uses to talk to the user.
 data Console = Console
@@ -20,21 +20,16 @@ data Console = Console
     -- | Missing when there is nobody to answer the questions. The code that
     -- wants to ask one decides what to do then.
     prompter :: Maybe Prompter,
-    -- | Whether what Wasp writes ends up in a terminal.
-    checkIfOutputIsAttended :: IO Bool
+    -- | Whether Wasp's messages end up in a terminal. 'Nothing' means that Wasp
+    -- couldn't tell.
+    isMessageOutputATerminal :: Maybe Bool
   }
 
-initConsole :: Shell -> IO Console
-initConsole shell = do
-  interactiveTerminal <- Shell.getInteractiveTerminal shell
-  return
-    Console
-      { reporter = makeShellReporter shell,
-        writeRawOutput = writeRawOutputToShell shell,
-        prompter = makeTerminalPrompter <$> interactiveTerminal,
-        checkIfOutputIsAttended = Shell.isOutputATerminal shell
-      }
-
-writeRawOutputToShell :: Shell -> WriteOutput
-writeRawOutputToShell shell Stdout = Shell.writeOutput shell
-writeRawOutputToShell shell Stderr = Shell.writeErrorOutput shell
+newConsoleViaShell :: Shell -> OutputStream -> Console
+newConsoleViaShell shell messageStream =
+  Console
+    { reporter = makeTerminalReporter shell messageStream,
+      writeRawOutput = Shell.write shell,
+      prompter = makeTerminalPrompter <$> Shell.getInteractiveTerminal shell messageStream,
+      isMessageOutputATerminal = Shell.isTerminal shell messageStream
+    }

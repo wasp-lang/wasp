@@ -1,6 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveDataTypeable #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.AppSpec.App (App (..), getDeploymentMode) where
 
@@ -10,12 +8,13 @@ import Data.List (intercalate)
 import Data.Maybe (fromMaybe)
 import GHC.Generics (Generic)
 import Wasp.AppSpec.App.Auth (Auth, enabledAuthMethodNames)
-import qualified Wasp.AppSpec.App.Auth as Auth
+import Wasp.AppSpec.App.Auth qualified as Auth
 import Wasp.AppSpec.App.Client (Client)
 import Wasp.AppSpec.App.Db (Db)
 import Wasp.AppSpec.App.Deployment (Deployment)
-import qualified Wasp.AppSpec.App.Deployment as Deployment
+import Wasp.AppSpec.App.Deployment qualified as Deployment
 import Wasp.AppSpec.App.EmailSender (EmailSender)
+import Wasp.AppSpec.App.Mcp (Mcp)
 import Wasp.AppSpec.App.Server (Server)
 import Wasp.AppSpec.App.Wasp (Wasp)
 import Wasp.AppSpec.App.WebSocket (WebSocket)
@@ -34,7 +33,8 @@ data App = App
     client :: Maybe Client,
     db :: Maybe Db,
     emailSender :: Maybe EmailSender,
-    webSocket :: Maybe WebSocket
+    webSocket :: Maybe WebSocket,
+    mcp :: Maybe Mcp
   }
   deriving (Show, Eq, Data, Generic, FromJSON, ToJSON)
 
@@ -43,7 +43,7 @@ instance IsDecl App where
 
 getDeploymentMode :: App -> Deployment.DeploymentMode
 getDeploymentMode app =
-  fromMaybe Deployment.Split $ deployment app >>= Deployment.mode
+  fromMaybe Deployment.Split $ app.deployment >>= Deployment.mode
 
 instance Inspectable App where
   inspect app =
@@ -55,6 +55,6 @@ instance Inspectable App where
     where
       inspectAuth' Nothing = []
       inspectAuth' (Just appAuth) =
-        [ ("Auth", intercalate ", " $ enabledAuthMethodNames $ Auth.methods appAuth),
-          ("User entity", refName (Auth.userEntity appAuth))
+        [ ("Auth", intercalate ", " $ enabledAuthMethodNames appAuth.methods),
+          ("User entity", refName appAuth.userEntity)
         ]

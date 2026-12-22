@@ -12,7 +12,7 @@ import Data.List ((\\))
 import Network.Socket (PortNumber)
 import Wasp.Cli.Command (Command, CommandError (CommandError))
 import Wasp.Util (ifM, whenM)
-import qualified Wasp.Util.Network.Socket as Socket
+import Wasp.Util.Network.Socket qualified as Socket
 
 findFirstFreeLocalPortInRange :: PortNumber -> [PortNumber] -> String -> IO (Either String PortNumber)
 findFirstFreeLocalPortInRange firstPortToCheck portsToSkip remediationHint =

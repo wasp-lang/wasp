@@ -1,5 +1,3 @@
-{-# LANGUAGE GADTs #-}
-
 module Wasp.Cli.Command.Show.Subcommand
   ( ShowSubcommand (..),
     runShowSubcommand,
@@ -8,7 +6,7 @@ where
 
 import Data.Aeson (ToJSON)
 import Data.Aeson.Encode.Pretty (encodePretty)
-import qualified Data.ByteString.Lazy.Char8 as BSL8
+import Data.ByteString.Lazy.Char8 qualified as BSL8
 import Wasp.Cli.Command (Command)
 import Wasp.Cli.Command.Message (cliWriteRawOutputC)
 import Wasp.Cli.Command.Show.Table (renderEntriesAsTables)

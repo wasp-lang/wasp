@@ -1,5 +1,3 @@
-{-# LANGUAGE ScopedTypeVariables #-}
-
 module Wasp.Util.IO.Retry
   ( retry,
     retryWithCallback,

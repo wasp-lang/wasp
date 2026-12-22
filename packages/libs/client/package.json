@@ -1,0 +1,70 @@
+{
+  "name": "@wasp/lib-client",
+  "version": "0.27.0",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./node/vite": {
+      "types": "./dist/vite.d.mts",
+      "default": "./dist/vite.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "pnpm run test:types && pnpm run test:unit",
+    "test:types": "tsc --noEmit",
+    "test:unit": "vitest run"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "~4.42.0",
+    "@vitejs/plugin-react": "^6.0.3",
+    "@wasp/lib-auth": "workspace:^",
+    "@wasp/lib-devtools": "workspace:^",
+    "@wasp/lib-sdk-core": "workspace:^",
+    "@wasp/lib-vite-ssr": "workspace:^",
+    "ky": "^2.0.0",
+    "react": "^19.2.1",
+    "react-hook-form": "^7.45.4",
+    "react-router": "^8.5.3",
+    "vite": "^8.1.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "dotenv-expand": "^12.0.3",
+    "mitt": "3.0.1"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.2",
+    "@tanstack/react-query": "~4.42.0",
+    "@tsdown/css": "^0.21.10",
+    "@types/node": "catalog:",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "@wasp/lib-auth": "workspace:*",
+    "@wasp/lib-devtools": "workspace:*",
+    "@wasp/lib-sdk-core": "workspace:*",
+    "@wasp/lib-vite-ssr": "workspace:*",
+    "ky": "^2.0.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "react-hook-form": "^7.45.4",
+    "react-router": "^8.5.3",
+    "tsdown": "^0.21.5",
+    "typescript": "catalog:",
+    "vite": "^8.1.0",
+    "vitest": "catalog:"
+  },
+  "sideEffects": [
+    "**/*.css",
+    "./dist/index.mjs",
+    "./dist/auth/session.mjs"
+  ]
+}

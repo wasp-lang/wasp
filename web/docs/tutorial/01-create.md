@@ -28,7 +28,7 @@ You can find the complete code of the app we're about to build in [the TodoApp e
 
 ## Creating a Project
 
-To setup a new Wasp project, run the following command in your terminal:
+To set up a new Wasp project, run the following command in your terminal:
 
 <TutorialAction id="create-wasp-app" action="INIT_APP" starterTemplateName="minimal">
 

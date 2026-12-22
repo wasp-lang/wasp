@@ -24,7 +24,7 @@ To automate deployment, you need to create a workflow file in your repository th
 
 The workflow needs to include the following steps:
 
-1. Checkout the code from the repository
+1. Check out the code from the repository
 2. Install Node.js and the Wasp CLI
 3. Install any provider-specific dependencies
 4. Deploy the application using `wasp deploy <provider> deploy`
@@ -39,7 +39,7 @@ Let's take a look at an example CI/CD workflow for Github Actions for each of th
 <Tabs>
 <TabItem value="fly" label="Fly.io">
 
-You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://fly.io/docs/security/tokens/#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
+You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://docs.fly.io/security/tokens#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
 
 ```yaml title=".github/workflows/deploy.yml"
 name: Wasp Deploy

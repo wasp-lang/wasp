@@ -7,10 +7,11 @@ module Wasp.Util.TextStyle
     ansiResetAllCode,
     styleText,
     styleTitle,
+    stripStyles,
   )
 where
 
-import Data.List (foldl')
+import Data.List (stripPrefix)
 
 -- | Applies the Wasp CLI standardized code styling to a string.
 styleCode :: String -> String
@@ -25,6 +26,20 @@ styleText = id
 
 styleTitle :: String -> String
 styleTitle = applyStyles [Bold]
+
+-- | Removes everything that the functions in this module add, so that only
+-- the text is left. For output that isn't shown in a terminal.
+--
+-- It can't tell this module's codes from the same kind of codes that another
+-- program wrote into the text, so those go too.
+stripStyles :: String -> String
+stripStyles "" = ""
+stripStyles text@(character : afterCharacter) = case stripPrefix ansiControlSequenceIntroducer text of
+  Just afterIntroducer -> stripStyles $ drop 1 $ dropWhile (not . isFinalCharacter) afterIntroducer
+  Nothing -> character : stripStyles afterCharacter
+  where
+    ansiControlSequenceIntroducer = ansiEscapeCode ++ "["
+    isFinalCharacter c = c >= '@' && c <= '~'
 
 data Style
   = Black

@@ -7,7 +7,7 @@ module Wasp.Cli.DevDb.ArgumentsParser
 where
 
 import Network.Socket (PortNumber)
-import qualified Options.Applicative as Opt
+import Options.Applicative qualified as Opt
 import Wasp.Cli.Util.Parser (ArgsParser (..))
 import Wasp.Cli.Util.PortArgument (portParser)
 import Wasp.Db.Postgres (defaultPostgresDockerImageSpec, defaultPostgresPort)

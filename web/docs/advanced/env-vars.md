@@ -21,7 +21,7 @@ Let's go over the available env vars in Wasp, how to define them, and how to use
 
 ## Client Env Vars {#client-env-vars}
 
-Client environment variables are injected into the client Javascript code during the build process, making them public and readable by anyone. Therefore, you should **never store secrets in them** (such as secret API keys, you should store secrets in the server env variables).
+Client environment variables are injected into the client JavaScript code during the build process, making them public and readable by anyone. Therefore, you should **never store secrets in them** (such as secret API keys, you should store secrets in the server env variables).
 
 <ClientEnvVarsNote />
 
@@ -104,6 +104,16 @@ These are some general env variables used for various Wasp features:
 { name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> },
 { name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
 { name: "PORT", type: "Integer", isRequired: true, note: <>This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>.</> }
+]}
+/>
+
+#### MCP Server {#mcp-server}
+
+If your app has an [MCP server](./mcp.md) (`app.mcp`), you need to provide:
+
+<EnvVarsTable
+  envVars={[
+{ name: "MCP_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Used to sign and encrypt MCP OAuth codes and tokens. Changing it signs out all connected agents. Has a default value in development.<br /><SecretGeneratorBlock /></> }
 ]}
 />
 

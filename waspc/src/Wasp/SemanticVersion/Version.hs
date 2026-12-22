@@ -1,5 +1,3 @@
-{-# LANGUAGE DeriveLift #-}
-
 module Wasp.SemanticVersion.Version
   ( Version (..),
     PreReleaseIdentifier (..),
@@ -20,10 +18,10 @@ import Data.Char (isAsciiLower, isAsciiUpper, isDigit)
 import Data.Function (on)
 import Data.List (intercalate)
 import Data.Ord (comparing)
-import qualified Language.Haskell.TH.Quote as TH
-import qualified Language.Haskell.TH.Syntax as TH
+import Language.Haskell.TH.Quote qualified as TH
+import Language.Haskell.TH.Syntax qualified as TH
 import Numeric.Natural (Natural)
-import qualified Text.Parsec as P
+import Text.Parsec qualified as P
 import Text.Printf (printf)
 import Wasp.SemanticVersion.Parsers (naturalNumberParser)
 import Wasp.Util.TH (quasiQuoterFromParser)

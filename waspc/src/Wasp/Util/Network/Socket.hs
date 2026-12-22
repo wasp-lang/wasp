@@ -13,7 +13,7 @@ import Data.List (isInfixOf)
 import Data.Word (Word8)
 import Foreign.C.Error (Errno (..), eADDRINUSE, eCONNREFUSED)
 import GHC.IO.Exception (IOException (..))
-import qualified Network.Socket as S
+import Network.Socket qualified as S
 import UnliftIO.Exception (bracket, throwIO, try)
 
 -- | Tests if port is accepting connections.

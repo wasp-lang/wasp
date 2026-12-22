@@ -1,7 +1,7 @@
 module Tests.WaspDevTest (waspDevTest) where
 
 import Control.Monad.Reader (ask, asks)
-import qualified Data.Text as T
+import Data.Text qualified as T
 import NeatInterpolation (trimming)
 import ShellCommands
   ( ShellCommand,
@@ -193,7 +193,7 @@ waspDevTest =
       waitUntil
         120
         ( "curl -s http://localhost:"
-            ++ show (clientPort specChangeTestPorts)
+            ++ show specChangeTestPorts.clientPort
             ++ "/@wasp/routes.tsx | grep -q "
             ++ routeName
         )

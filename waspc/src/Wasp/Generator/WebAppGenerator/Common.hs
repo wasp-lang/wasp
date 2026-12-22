@@ -8,16 +8,16 @@ where
 
 import Data.Maybe (fromMaybe)
 import StrongPath (Abs, Dir, Path, Posix, absdirP)
-import qualified StrongPath as SP
+import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec.App as AS.App
-import qualified Wasp.AppSpec.App.Client as AS.App.Client
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Client qualified as AS.App.Client
 import Wasp.AppSpec.Valid (getApp)
 
 getBaseDir :: AppSpec -> Path Posix Abs (Dir ())
 getBaseDir spec = fromMaybe [absdirP|/|] maybeBaseDir
   where
-    maybeBaseDir = SP.parseAbsDirP =<< (AS.App.Client.baseDir =<< AS.App.client (getApp spec))
+    maybeBaseDir = SP.parseAbsDirP =<< (AS.App.Client.baseDir =<< (getApp spec).client)
 
 serverUrlEnvVarName :: String
 serverUrlEnvVarName = "REACT_APP_API_URL"

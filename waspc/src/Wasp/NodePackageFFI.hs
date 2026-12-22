@@ -38,14 +38,14 @@ import StrongPath
     (</>),
   )
 import System.Exit (ExitCode (ExitFailure, ExitSuccess))
-import qualified System.Process as P
+import System.Process qualified as P
 import Wasp.Data (DataDir)
-import qualified Wasp.Data as Data
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
-import qualified Wasp.Node.Version as NodeVersion
+import Wasp.Data qualified as Data
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
+import Wasp.Node.Version qualified as NodeVersion
 import Wasp.Project.Common (WaspProjectDir, dotWaspDirInWaspProjectDir, nodeModulesDirInWaspProjectDir)
-import qualified Wasp.SemanticVersion as SV
-import qualified Wasp.Util.IO as IOUtil
+import Wasp.SemanticVersion qualified as SV
+import Wasp.Util.IO qualified as IOUtil
 
 -- | These are the globally installed packages waspc runs directly from
 -- their global installation path.
@@ -128,7 +128,7 @@ tryGettingInstalledPackageVersion projectDir package = runExceptT $ do
     $ throwError
     $ "Couldn't find " ++ fromAbsFile packageJsonPath
   packageJson <- ExceptT $ liftIO $ PJ.parsePackageJsonFile packageJsonPath
-  ExceptT $ return $ case PJ.version packageJson of
+  ExceptT $ return $ case packageJson.version of
     Just versionString -> first show $ SV.parseVersion versionString
     Nothing -> Left $ fromAbsFile packageJsonPath ++ " has no `version` field"
   where
@@ -170,7 +170,7 @@ ensurePackageDependenciesAreInstalled packageDir = runExceptT $
     let npmInstallCreateProcess = packageCreateProcess packageDir "npm" ["install"]
     (exitCode, _out, err) <- liftIO $ P.readCreateProcessWithExitCode npmInstallCreateProcess ""
     case exitCode of
-      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package. Please report this issue: " ++ err
+      ExitFailure _ -> throwError $ "Failed to install NPM dependencies for package: " ++ err
       ExitSuccess -> pure ()
   where
     nodeModulesDirExists = IOUtil.doesDirectoryExist nodeModulesDir

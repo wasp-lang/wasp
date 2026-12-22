@@ -1,17 +1,37 @@
 module Fixtures.AppSpec where
 
-import qualified Data.Map as M
-import qualified Data.Set as S
+import Data.Map qualified as M
+import Data.Set qualified as S
 import Fixtures.Paths (systemSPRoot)
 import NeatInterpolation (trimming)
 import StrongPath (relfile)
-import qualified StrongPath as SP
-import qualified Util.Prisma as Util
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.PackageJson as Npm.PackageJson
-import qualified Wasp.Generator.NpmWorkspaces as NW
-import qualified Wasp.Project.BuildType as BuildType
-import qualified Wasp.Psl.Ast.Schema as Psl.Schema
+import StrongPath qualified as SP
+import Util.Prisma qualified as Util
+import Wasp.AppSpec qualified as AS
+import Wasp.AppSpec.App qualified as AS.App
+import Wasp.AppSpec.App.Wasp qualified as AS.Wasp
+import Wasp.ExternalConfig.Npm.PackageJson qualified as Npm.PackageJson
+import Wasp.Generator.NpmWorkspaces qualified as NW
+import Wasp.Project.BuildType qualified as BuildType
+import Wasp.Psl.Ast.Schema qualified as Psl.Schema
+import Wasp.Version qualified as WV
+
+basicApp :: AS.App.App
+basicApp =
+  AS.App.App
+    { AS.App.name = "TestApp",
+      AS.App.wasp = AS.Wasp.Wasp {AS.Wasp.version = "^" ++ show WV.waspVersion},
+      AS.App.title = "Test App",
+      AS.App.deployment = Nothing,
+      AS.App.db = Nothing,
+      AS.App.server = Nothing,
+      AS.App.client = Nothing,
+      AS.App.auth = Nothing,
+      AS.App.head = Nothing,
+      AS.App.emailSender = Nothing,
+      AS.App.webSocket = Nothing,
+      AS.App.mcp = Nothing
+    }
 
 basicAppSpec :: AS.AppSpec
 basicAppSpec =

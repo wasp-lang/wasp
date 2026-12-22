@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveAnyClass #-}
-{-# LANGUAGE DeriveGeneric #-}
 
 module Wasp.Generator.NpmDependencies
   ( getDependenciesPackageJsonEntry,
@@ -9,7 +8,6 @@ module Wasp.Generator.NpmDependencies
     NpmDepsForPackage (..),
     NpmDepsFromWasp (..),
     NpmDepsFromUser (..),
-    buildWaspServerNpmDeps,
     getDependencyOverridesPackageJsonEntry,
     mergeWaspAndUserDeps,
   )
@@ -17,13 +15,13 @@ where
 
 import Data.Aeson
 import Data.List (intercalate, sort)
-import qualified Data.Map as Map
+import Data.Map qualified as Map
 import Data.Maybe (isJust)
 import GHC.Generics
 import Wasp.AppSpec (AppSpec)
-import qualified Wasp.AppSpec as AS
-import qualified Wasp.ExternalConfig.Npm.Dependency as D
-import qualified Wasp.ExternalConfig.Npm.PackageJson as PJ
+import Wasp.AppSpec qualified as AS
+import Wasp.ExternalConfig.Npm.Dependency qualified as D
+import Wasp.ExternalConfig.Npm.PackageJson qualified as PJ
 import Wasp.Util (zipMaps)
 
 data NpmDepsForPackage = NpmDepsForPackage
@@ -37,12 +35,8 @@ newtype NpmDepsFromWasp = NpmDepsFromWasp {fromWasp :: NpmDepsForPackage}
   deriving (Show)
 
 newtype NpmDepsFromUser = NpmDepsFromUser {fromUser :: NpmDepsForPackage}
-  deriving (Show, Eq, Generic, ToJSON, FromJSON)
-
-buildWaspServerNpmDeps :: AppSpec -> NpmDepsFromWasp -> NpmDepsForPackage
-buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDeps
-  where
-    userDeps = getUserNpmDepsForPackage spec
+  deriving stock (Show, Eq, Generic)
+  deriving anyclass (ToJSON, FromJSON)
 
 -- | Merges Wasp dependencies with user dependencies. When a package appears in
 -- both, the user's version takes precedence. User-only dependencies don't need
@@ -51,12 +45,12 @@ buildWaspServerNpmDeps spec fromServer = mergeWaspAndUserDeps fromServer userDep
 mergeWaspAndUserDeps :: NpmDepsFromWasp -> NpmDepsFromUser -> NpmDepsForPackage
 mergeWaspAndUserDeps (NpmDepsFromWasp waspPkg) (NpmDepsFromUser userPkg) =
   NpmDepsForPackage
-    { dependencies = mergeDeps (dependencies waspPkg) allUserDependencies,
-      devDependencies = mergeDeps (devDependencies waspPkg) allUserDependencies,
+    { dependencies = mergeDeps waspPkg.dependencies allUserDependencies,
+      devDependencies = mergeDeps waspPkg.devDependencies allUserDependencies,
       peerDependencies = []
     }
   where
-    allUserDependencies = dependencies userPkg ++ devDependencies userPkg
+    allUserDependencies = userPkg.dependencies ++ userPkg.devDependencies
 
     mergeDeps :: [D.Dependency] -> [D.Dependency] -> [D.Dependency]
     mergeDeps waspDeps userDeps =
@@ -76,9 +70,9 @@ getUserNpmDepsForPackage :: AppSpec -> NpmDepsFromUser
 getUserNpmDepsForPackage spec =
   NpmDepsFromUser $
     NpmDepsForPackage
-      { dependencies = PJ.getDependencies $ AS.packageJson spec,
+      { dependencies = PJ.getDependencies spec.packageJson,
         -- Should we allow user devDependencies? https://github.com/wasp-lang/wasp/issues/456
-        devDependencies = PJ.getDevDependencies $ AS.packageJson spec,
+        devDependencies = PJ.getDevDependencies spec.packageJson,
         peerDependencies = []
       }
 
@@ -88,7 +82,7 @@ instance Eq NpmDepsForPackage where
   (==) a b = sortedDependencies a == sortedDependencies b
 
 sortedDependencies :: NpmDepsForPackage -> ([D.Dependency], [D.Dependency])
-sortedDependencies a = (sort $ dependencies a, sort $ devDependencies a)
+sortedDependencies a = (sort a.dependencies, sort a.devDependencies)
 
 getDependenciesPackageJsonEntry :: NpmDepsForPackage -> String
 getDependenciesPackageJsonEntry = dependenciesToPackageJsonEntryWithKey "dependencies" . dependencies
@@ -107,5 +101,5 @@ dependenciesToPackageJsonEntryWithKey key deps =
   "\""
     ++ key
     ++ "\": {"
-    ++ intercalate ",\n  " (map (\dep -> "\"" ++ D.name dep ++ "\": \"" ++ D.version dep ++ "\"") deps)
+    ++ intercalate ",\n  " (map (\dep -> "\"" ++ dep.name ++ "\": \"" ++ dep.version ++ "\"") deps)
     ++ "\n}"

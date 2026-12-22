@@ -22,7 +22,7 @@ Wasp's npm packages moved from the `@wasp.sh` organization to `@wasp`. The Wasp 
 
 ### Prisma 6
 
-Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6) for the full list of changes.
+Wasp now uses Prisma 6. Check out Prisma's [upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) for the full list of changes.
 
 ### Testing with your own Vitest setup
 
@@ -42,7 +42,7 @@ The build steps are also ordered so that a code change reuses the installed depe
 
 Wasp now handles errors in one consistent way on the server and the client.
 
-The server answers every failed request itself. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
+The server itself answers every failed request, unless a custom error handler you add in `setupFn` answers it first. It sends an `HttpError` you throw as is, and it turns any other error into a generic response that hides the error's details in production.
 
 The server and the client share a single `HttpError` class, which you import from `wasp/errors`. Failed Operations and auth actions throw it on the client, so you check for it the same way on both sides.
 
@@ -54,23 +54,27 @@ The new `server.onError` and `client.onError` functions receive those unexpected
 
 Queries, Actions, and the `api` instance from `wasp/client/api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it, so calls will wait for the server's response for as long as the browser allows.
 
+### Automatic CRUD removed
+
+Automatic CRUD generated Queries and Actions for an entity. We introduced it as an early preview in Wasp 0.11, and it stayed in preview for over three years. In that time, we haven't found a case where it was more useful than writing regular [Queries](./features/data/operations/queries.md) and [Actions](./features/data/operations/actions.md), so we decided to remove it.
+
 ### Wasp DevTools
 
 Wasp now adds panels to [Vite DevTools](https://devtools.vite.dev/) during `wasp dev`, so you can open Wasp Studio and Prisma Studio right inside your app. Read more in the [Vite DevTools docs](./advanced/client-customization/custom-vite-config.md#vite-devtools).
 
 ## How to migrate?
 
-### 1. Upgrade Node.js to 26.13.1 or later {#upgrade-nodejs}
+### 1. Upgrade Node.js to 26.15.1 or later {#upgrade-nodejs}
 
-Wasp 0.27 requires Node.js >= 26.13.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
+Wasp 0.27 requires Node.js >= 26.15.1 (previously >= 24.22.1). The new Wasp CLI refuses to run on older versions, so upgrade before continuing:
 
 ```shell
 node -v
-# If below 26.13.1, upgrade:
+# If below 26.15.1, upgrade:
 nvm install 26
 ```
 
-If you deploy with the Dockerfile Wasp generates, your server image moves to `node:26.13.1-alpine3.23` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.13.1 or newer.
+If you deploy with the Dockerfile Wasp generates, your server image moves from `node:24.22.1-alpine3.23` to `node:26.15.1-alpine3.24` when you rebuild it. If you use a custom Dockerfile, a CI workflow, or a platform that picks its own Node.js version, make sure it runs 26.15.1 or newer.
 
 Wasp also requires `@types/node` to match the Node.js major version. Update it in your `package.json`:
 
@@ -101,7 +105,7 @@ Node.js 26 is a new major version with breaking changes. Check out Node.js's [re
 
 ### 2. Switch to the new Wasp CLI package
 
-The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first, otherwise npm fails with an `EEXIST` error when installing the new one:
+The Wasp CLI is now published as `@wasp/cli` instead of `@wasp.sh/wasp-cli`. Uninstall the old package first. Otherwise, npm fails with an `EEXIST` error when installing the new one:
 
 ```sh
 npm uninstall -g @wasp.sh/wasp-cli
@@ -183,12 +187,16 @@ Update the version field in your Wasp config to `^0.27.0`.
   </TabItem>
 </Tabs>
 
-Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
+Wasp now also requires newer versions of some packages. Update these in your `package.json`:
 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.0.1"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.1.0"
@@ -199,9 +207,52 @@ Wasp now also requires Vite 8.4 or newer. Update it in your `package.json`:
   <TabItem value="after" label="After">
     ```json title="package.json"
     {
+      "dependencies": {
+        // highlight-next-line
+        "react-router": "^8.5.3"
+      },
       "devDependencies": {
         // highlight-next-line
         "vite": "^8.4.0"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If your `package.json` lists any of these packages, update them too:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.6",
+        "socket.io": "^4.6.1",
+        "zod": "^4.3.6"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.9.6"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-start
+        "cookie-parser": "~1.4.7",
+        "socket.io": "^4.8.4",
+        "zod": "^4.6.7"
+        // highlight-end
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "rollup": "^4.69.3"
       }
     }
     ```
@@ -214,9 +265,272 @@ And run the following command to update the Wasp libraries in your project:
 wasp install
 ```
 
-### 6. Update your Vitest setup
+### 6. Replace automatic CRUD with Operations {#replace-automatic-crud}
+
+**If you don't use `crud()` in your `main.wasp.ts`, you can skip this step.**
+
+Wasp no longer supports automatic CRUD, so declare each CRUD operation you used as a regular [Query](./features/data/operations/queries.md) or [Action](./features/data/operations/actions.md). Follow the [Automatic CRUD migration guide](./guides/legacy/crud.md) to migrate away from it.
+
+Until you do, Wasp commands that read your `main.wasp.ts`, like `wasp compile` and `wasp db migrate-dev`, fail with `Module '"@wasp/spec"' has no exported member 'crud'`.
+
+### 7. Upgrade to Prisma 6
+
+Update the Prisma packages in your `package.json`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-next-line
+        "@prisma/client": "5.19.1" // if already present
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "prisma": "5.19.1"
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```json title="package.json"
+    {
+      "dependencies": {
+        // highlight-next-line
+        "@prisma/client": "6.19.3" // if already present
+      },
+      "devDependencies": {
+        // highlight-next-line
+        "prisma": "6.19.3"
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+Then run:
+
+```sh
+wasp install
+wasp db migrate-dev
+```
+
+Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/guides/upgrade-prisma-orm/v6) to see if any of them affect your app.
+
+### 8. Check relative paths in your server code
+
+The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
+
+If your server code reads or writes files using relative paths, they now resolve from the project root. If you worked around the old behavior (e.g. with paths like `../../../src/data/countries.json`), remove the workaround. If you deploy with Docker and mount a volume at a path inside `/app/.wasp/out/server`, move it to the matching path inside `/app`.
+
+### 9. Check the packages your server loads at runtime
+
+**If you didn't add any npm packages to your app yourself, you can skip this step.** The packages Wasp uses work out of the box.
+
+Otherwise, check if any of the packages your server uses serve or load files from their own folder, like `swagger-ui-express`.
+
+The Docker image now contains only the files Wasp finds by following the server's imports. A package that loads files in a non-standard way misses them in the image. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
+
+List such packages in [`server.traceDeps`](./deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
+
+```ts title="main.wasp.ts"
+export default app({
+  // ...
+  server: {
+    traceDeps: ["swagger-ui-dist*"],
+  },
+})
+```
+
+### 10. Install the system dependencies your app needs
+
+**If your server code doesn't run Python or OpenSSL, you can skip this step.**
+
+The generated Dockerfile no longer installs `python3` and `openssl` in the final image, because the Wasp server doesn't use them. If your server code needs them, install them in a [custom Dockerfile](./deployment/methods/overview#customizing-the-dockerfile):
+
+```dockerfile title="Dockerfile"
+RUN apk add --no-cache python3 openssl
+```
+
+### 11. Update your custom Dockerfile
+
+**If you don't have a [`Dockerfile`](./deployment/methods/overview#customizing-the-dockerfile) in your project's dir, you can skip this step.**
+
+The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
+
+The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
+
+```dockerfile title="Dockerfile"
+COPY --from=server-builder /app/node_modules /app/node_modules
+```
+
+### 12. Import `HttpError` from `wasp/errors`
+
+The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`. Update your imports:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/queries.ts"
+    import { HttpError } from "wasp/server"
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/queries.ts"
+    // highlight-next-line
+    import { HttpError } from "wasp/errors"
+    ```
+  </TabItem>
+</Tabs>
+
+### 13. Update how you read errors on the client
+
+On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
+
+- Its `data` is the `data` you passed on the server. Before, `data` held the whole response body, so you had to read `error.data.data`.
+- It is part of the documented public API, so you can rely on checking for it with `instanceof`.
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/SignupPage.tsx"
+    try {
+      await signup({ username, password })
+    } catch (error: any) {
+      if (error.statusCode === 422) {
+        setErrorMessage(error.data.data.message)
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/SignupPage.tsx"
+    // highlight-next-line
+    import { HttpError } from "wasp/errors"
+
+    try {
+      await signup({ username, password })
+    } catch (error: unknown) {
+      // highlight-next-line
+      if (error instanceof HttpError && error.status === 422) {
+        // highlight-next-line
+        setErrorMessage(String(error.data?.message))
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+### 14. Pass `HttpError` data in the options
+
+`HttpError`'s third argument is now an options object, and the data is one of its options, next to `headers` and `cause`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/queries.ts"
+    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/queries.ts"
+    throw new HttpError(403, "Not allowed", {
+      // highlight-next-line
+      data: { reason: "NOT_OWNER" },
+    })
+    ```
+  </TabItem>
+</Tabs>
+
+Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
+
+### 15. Check your custom error handlers
+
+This step is only for apps that add a custom error handler in `setupFn`.
+
+Wasp's error handler now runs after `setupFn`, in place of Express's default one. That means your custom error handler receives every error before Wasp does. Pass the errors you don't want to handle on to Wasp's error handler with `next(error)`.
+
+If you send errors to an error tracking service with a custom error handler, like `Sentry.setupExpressErrorHandler(app)`, it keeps working, but it still only sees failed requests. We recommend the new [`server.onError`](./advanced/server-customization/server-config.md#handling-unexpected-errors) function instead, which also receives the errors that don't come from a request, like the ones from Jobs or the server's startup:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/serverSetup.ts"
+    import * as Sentry from "@sentry/node";
+    import type { ServerSetupFn } from "wasp/server";
+
+    Sentry.init({ dsn: process.env.SENTRY_SERVER_DSN });
+
+    export const setupServer: ServerSetupFn = async ({ app }) => {
+      Sentry.setupExpressErrorHandler(app);
+    };
+    ```
+
+    ```ts title="main.wasp.ts"
+    export default app({
+      // ...
+      server: {
+        setupFn: setupServer,
+      },
+    });
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/serverSentry.ts"
+    import * as Sentry from "@sentry/node";
+    // highlight-next-line
+    import type { ServerOnErrorFn } from "wasp/server";
+
+    Sentry.init({ dsn: process.env.SENTRY_SERVER_DSN });
+
+    // highlight-start
+    export const onServerError: ServerOnErrorFn = (error, context) => {
+      Sentry.captureException(error, { tags: { source: context.source } });
+    };
+    // highlight-end
+    ```
+
+    ```ts title="main.wasp.ts"
+    export default app({
+      // ...
+      server: {
+        // highlight-next-line
+        onError: onServerError,
+      },
+    });
+    ```
+  </TabItem>
+</Tabs>
+
+On the client, `client.onError` also receives the errors that an error tracker can't see on its own, like an error thrown while rendering a page.
+
+If you use Sentry, follow the updated [Sentry guide](./guides/integrations/sentry.md) for the full setup on both sides.
+
+### 16. Pass raw values as route params
+
+**If you don't use `Link`, `NavLink`, or `routes.<name>.build()` with params, you can skip this step.**
+
+Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#` in route params. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```tsx title="src/TaskList.tsx"
+    <Link to="/tasks/:id" params={{ id: encodeURIComponent(task.id) }}>
+      {task.title}
+    </Link>
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```tsx title="src/TaskList.tsx"
+    // highlight-next-line
+    <Link to="/tasks/:id" params={{ id: task.id }}>
+      {task.title}
+    </Link>
+    ```
+  </TabItem>
+</Tabs>
+
+### 17. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
+
+This step comes last because `wasp compile` type-checks your tests together with the rest of your code, so it only passes once the earlier steps are done.
 
 Follow the part that matches your app.
 
@@ -256,7 +570,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
      </TabItem>
    </Tabs>
 
-2. Remove `vitest` from your `devDependencies`:
+2. Remove `vitest` and any `@vitest/*` packages, like `@vitest/ui`, from your `devDependencies`:
 
    <Tabs sideBySide>
      <TabItem value="before" label="Before">
@@ -302,13 +616,13 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 #### If you use `wasp test client`
 
-1. Install Vitest and the testing libraries your tests use:
+1. Install Vitest and the testing libraries your tests use. If your `package.json` lists any `@vitest/*` packages, like `@vitest/ui`, add them to the command with `@5` (e.g. `@vitest/ui@5`):
 
    ```bash
-   npm install -D vitest jsdom @testing-library/react @testing-library/jest-dom msw
+   npm install -D vitest@5 msw@3 jsdom @testing-library/react @testing-library/jest-dom
    ```
 
-   Wasp's testing helpers need Vitest 5 and MSW 3, so this also upgrades Vitest if your project is on an older version. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
+   Wasp's testing helpers need Vitest 5 and MSW 3. The versions in the command make npm upgrade them if your project lists older ones. If your tests use Vitest features that changed, check [Vitest's migration guide](https://vitest.dev/guide/migration/).
 
 2. Set up Vitest in your `vite.config.ts` with Wasp's `waspTestConfig` helper. It sets the options Wasp used to set for you:
 
@@ -463,258 +777,7 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 7. Upgrade to Prisma 6
-
-Update the Prisma packages in your `package.json`:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "@prisma/client": "5.19.1" // if already present
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "prisma": "5.19.1"
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```json title="package.json"
-    {
-      "dependencies": {
-        // highlight-next-line
-        "@prisma/client": "6.19.3" // if already present
-      },
-      "devDependencies": {
-        // highlight-next-line
-        "prisma": "6.19.3"
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-Then run:
-
-```sh
-wasp install
-wasp db migrate-dev
-```
-
-Prisma 6 changed how some things are stored in the database, so `wasp db migrate-dev` creates a new migration if your app needs one. Prisma 6 also has a few breaking changes in Prisma Client. Check [Prisma's upgrade guide](https://www.prisma.io/docs/orm/more/upgrade-guides/upgrading-versions/upgrading-to-prisma-6) to see if any of them affect your app.
-
-### 8. Check relative paths in your server code
-
-The server now runs with your project's root directory as its working directory, instead of `.wasp/out/server`. In the Docker image, that's `/app` instead of `/app/.wasp/out/server`.
-
-If your server code reads or writes files using relative paths, they now resolve from the project root. If you worked around the old behavior (e.g. with paths like `../../../src/data/countries.json`), remove the workaround. If you deploy with Docker and mount a volume at a path inside `/app/.wasp/out/server`, move it to the matching path inside `/app`.
-
-### 9. Check the packages your server loads at runtime
-
-**If you didn't add any npm packages to your app yourself, you can skip this step.** The packages Wasp uses work out of the box.
-
-Otherwise, check if any of the packages your server uses serve or load files from their own folder, like `swagger-ui-express`.
-
-The Docker image now contains only the files Wasp finds by following the server's imports. A package that loads files in a non-standard way misses them in the image. A common case is a package that serves static assets from its own folder (e.g. `swagger-ui-express`), which would fail in production.
-
-List such packages in [`server.traceDeps`](./deployment/methods/overview#missing-files-in-the-docker-image) to copy all of their files:
-
-```ts title="main.wasp.ts"
-export default app({
-  // ...
-  server: {
-    traceDeps: ["swagger-ui-dist*"],
-  },
-})
-```
-
-### 10. Install the system dependencies your app needs
-
-**If your app doesn't run Python on the server, you can skip this step.**
-
-The generated Dockerfile no longer installs `python3` in the final image, because the Wasp server doesn't use it. If your app runs Python, install it in a [custom Dockerfile](./deployment/methods/overview#customizing-the-dockerfile):
-
-```dockerfile title="Dockerfile"
-RUN apk add --no-cache python3
-```
-
-### 11. Update your custom Dockerfile
-
-**If you don't have a [`Dockerfile`](./deployment/methods/overview#customizing-the-dockerfile) in your project's dir, you can skip this step.**
-
-The generated Dockerfile changed. Run `wasp dockerfile` to print it with your custom Dockerfile appended at the bottom, and check that your steps still apply to the new stages.
-
-The final stage (`server-production`) no longer contains the `/app/node_modules` folder. It only has the server's bundle and the packages the bundle uses, in `/app/.wasp/out/server`. If your steps use other packages (for example, through `npx`), copy the full `node_modules` from the `server-builder` stage:
-
-```dockerfile title="Dockerfile"
-COPY --from=server-builder /app/node_modules /app/node_modules
-```
-
-### 12. Import `HttpError` from `wasp/errors`
-
-The server and the client now use the same `HttpError` class, so it moved from `wasp/server` to `wasp/errors`. Update your imports:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="src/queries.ts"
-    import { HttpError } from "wasp/server"
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="src/queries.ts"
-    // highlight-next-line
-    import { HttpError } from "wasp/errors"
-    ```
-  </TabItem>
-</Tabs>
-
-### 13. Update how you read errors on the client
-
-On the client, failed operations and auth actions now throw an `HttpError`, the same class you throw on the server. It replaces `WaspHttpError` from `wasp/client/api`, and it differs in two ways:
-
-- Its `data` is the `data` you passed on the server. Before, `data` held the whole response body, so you had to read `error.data.data`.
-- It is part of the documented public API, so you can rely on checking for it with `instanceof`.
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="src/SignupPage.tsx"
-    try {
-      await signup({ username, password })
-    } catch (error: any) {
-      if (error.statusCode === 422) {
-        setErrorMessage(error.data.data.message)
-      }
-    }
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="src/SignupPage.tsx"
-    // highlight-next-line
-    import { HttpError } from "wasp/errors"
-
-    try {
-      await signup({ username, password })
-    } catch (error: unknown) {
-      // highlight-next-line
-      if (error instanceof HttpError && error.status === 422) {
-        // highlight-next-line
-        setErrorMessage(String(error.data?.message))
-      }
-    }
-    ```
-  </TabItem>
-</Tabs>
-
-### 14. Pass `HttpError` data in the options
-
-`HttpError`'s third argument is now an options object, and the data is one of its options, next to `headers` and `cause`:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="src/queries.ts"
-    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="src/queries.ts"
-    throw new HttpError(403, "Not allowed", {
-      // highlight-next-line
-      data: { reason: "NOT_OWNER" },
-    })
-    ```
-  </TabItem>
-</Tabs>
-
-Its status code is also available as `status` now. `statusCode` still works, but it is deprecated.
-
-### 15. Move your error tracking to `onError`
-
-This step is only for apps that send errors to an error tracking service, like Sentry.
-
-Wasp now answers failed requests itself, so an Express error handler you add in `setupFn`, like `Sentry.setupExpressErrorHandler(app)`, no longer receives them. Capture the errors in the new `server.onError` function instead:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```ts title="src/serverSetup.ts"
-    import * as Sentry from "@sentry/node";
-    import type { ServerSetupFn } from "wasp/server";
-
-    Sentry.init({ dsn: process.env.SENTRY_SERVER_DSN });
-
-    export const setupServer: ServerSetupFn = async ({ app }) => {
-      Sentry.setupExpressErrorHandler(app);
-    };
-    ```
-
-    ```ts title="main.wasp.ts"
-    export default app({
-      // ...
-      server: {
-        setupFn: setupServer,
-      },
-    });
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```ts title="src/serverSentry.ts"
-    import * as Sentry from "@sentry/node";
-    // highlight-next-line
-    import type { ServerOnErrorFn } from "wasp/server";
-
-    Sentry.init({ dsn: process.env.SENTRY_SERVER_DSN });
-
-    // highlight-start
-    export const onServerError: ServerOnErrorFn = (error, context) => {
-      Sentry.captureException(error, { tags: { source: context.source } });
-    };
-    // highlight-end
-    ```
-
-    ```ts title="main.wasp.ts"
-    export default app({
-      // ...
-      server: {
-        // highlight-next-line
-        onError: onServerError,
-      },
-    });
-    ```
-  </TabItem>
-</Tabs>
-
-On the client, `client.onError` also receives the errors that an error tracker can't see on its own, like an error thrown while rendering a page.
-
-If you use Sentry, follow the updated [Sentry guide](./guides/integrations/sentry.md) for the full setup on both sides.
-
-### 16. Pass raw values as route params
-
-**If you don't use `Link`, `NavLink`, or `routes.<name>.build()` with params, you can skip this step.**
-
-Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#` in route params. If you were encoding them yourself, they might end up encoded twice. From now on, you should pass the raw values instead:
-
-<Tabs sideBySide>
-  <TabItem value="before" label="Before">
-    ```tsx title="src/TaskList.tsx"
-    <Link to="/tasks/:id" params={{ id: encodeURIComponent(task.id) }}>
-      {task.title}
-    </Link>
-    ```
-  </TabItem>
-  <TabItem value="after" label="After">
-    ```tsx title="src/TaskList.tsx"
-    // highlight-next-line
-    <Link to="/tasks/:id" params={{ id: task.id }}>
-      {task.title}
-    </Link>
-    ```
-  </TabItem>
-</Tabs>
-
-### 17. Enable Wasp DevTools
+### 18. Enable Wasp DevTools
 
 This step is optional. New Wasp projects come with [Wasp DevTools](./advanced/client-customization/custom-vite-config.md#vite-devtools) enabled. To enable them in your project, add `waspDevTools()` to your Vite config:
 
@@ -744,6 +807,6 @@ This step is optional. New Wasp projects come with [Wasp DevTools](./advanced/cl
   </TabItem>
 </Tabs>
 
-### 18. Enjoy your updated Wasp app
+### 19. Enjoy your updated Wasp app
 
 That's it!

@@ -20,7 +20,6 @@ export type DeclTypeToValue = {
   Job: Job;
   Api: Api;
   ApiNamespace: ApiNamespace;
-  Crud: Crud;
 };
 
 export type GetDeclForType<T extends Decl["declType"]> = Extract<
@@ -54,6 +53,7 @@ export type Action = {
   fn: ExtImport;
   entities: Optional<Ref<"Entity">[]>;
   auth: Optional<boolean>;
+  expose: Optional<Expose>;
 };
 
 export type Query = {
@@ -61,6 +61,29 @@ export type Query = {
   fn: ExtImport;
   entities: Optional<Ref<"Entity">[]>;
   auth: Optional<boolean>;
+  expose: Optional<Expose>;
+};
+
+export type Expose = {
+  client: Optional<boolean>;
+  mcp: Optional<McpTool>;
+};
+
+export type McpDestructive = {
+  describe: Optional<ExtImport>;
+};
+
+export type McpTool = {
+  name: Optional<string>;
+  title: Optional<string>;
+  scope: Optional<string>;
+  insufficientScope: Optional<McpInsufficientScope>;
+  description: string;
+  input: ExtImport;
+  output: Optional<ExtImport>;
+  idempotent: Optional<boolean>;
+  openWorld: Optional<boolean>;
+  destructive: Optional<McpDestructive>;
 };
 
 export type Job = {
@@ -96,12 +119,6 @@ export type ApiNamespace = {
   path: string;
 };
 
-export type Crud = {
-  name: string;
-  entity: Ref<"Entity">;
-  operations: CrudOperations;
-};
-
 export type App = {
   name: string;
   wasp: Wasp;
@@ -114,6 +131,35 @@ export type App = {
   db: Optional<Db>;
   emailSender: Optional<EmailSender>;
   webSocket: Optional<WebSocket>;
+  mcp: Optional<Mcp>;
+};
+
+export type Mcp = {
+  instructions: string;
+  consentRoute: Ref<"Route">;
+  confirmRoute: Optional<Ref<"Route">>;
+  whoamiTool: Optional<boolean>;
+  scopes: Optional<McpScope[]>;
+  initialScopes: Optional<string[]>;
+  insufficientScope: Optional<McpInsufficientScope>;
+  rateLimit: Optional<McpRateLimit>;
+};
+
+export type McpInsufficientScope = "stepUp" | "hide";
+
+export type McpRateLimit =
+  | { kind: "disabled" }
+  | {
+      kind: "enabled";
+      maxRequests: Optional<number>;
+      windowSeconds: Optional<number>;
+    };
+
+export type McpScope = {
+  name: string;
+  label: string;
+  description: Optional<string>;
+  implies: Optional<string[]>;
 };
 
 export type Deployment = {
@@ -152,19 +198,6 @@ export type HttpMethod =
   | "HEAD";
 
 export type HttpRoute = [HttpMethod, string];
-
-export type CrudOperations = {
-  get: Optional<CrudOperationOptions>;
-  getAll: Optional<CrudOperationOptions>;
-  create: Optional<CrudOperationOptions>;
-  update: Optional<CrudOperationOptions>;
-  delete: Optional<CrudOperationOptions>;
-};
-
-export type CrudOperationOptions = {
-  isPublic: Optional<boolean>;
-  overrideFn: Optional<ExtImport>;
-};
 
 export type Wasp = {
   version: string;
