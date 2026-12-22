@@ -111,6 +111,8 @@ Open them from the floating button at the bottom of the page. The first time, th
 - **Wasp Studio**: click **Start Wasp Studio** to see your app as a graph of pages, routes, operations, APIs, jobs, and entities, the same as running `wasp studio`.
 - **Prisma Studio**: click **Start Prisma Studio** to browse and edit the data in your database, the same as running `wasp db studio`.
 
+![Wasp Studio open inside an app](/img/docs/advanced/client-customization/custom-vite-config/wasp-devtools.png)
+
 Other Vite plugins might offer their own devtools and panels. You can also use `devtools: true` to get the default Vite panel, without Wasp customizations.
 
 ## Examples
