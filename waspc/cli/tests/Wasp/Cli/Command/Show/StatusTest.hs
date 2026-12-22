@@ -13,6 +13,7 @@ import Wasp.Cli.DevStatus.Internal
     DevUrls (..),
     GeneratedAppStatus (..),
     makeInitialDevStatus,
+    setCompileFailed,
     setDbMigrationStatus,
     setDevUrls,
     setGeneratedAppStatus,
@@ -20,6 +21,7 @@ import Wasp.Cli.DevStatus.Internal
   )
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
+import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
 
 spec_ShowStatus :: Spec
 spec_ShowStatus = do
@@ -28,7 +30,7 @@ spec_ShowStatus = do
       let devStatus =
             setDbMigrationStatus DbUpToDate
               $ setServerStatus (ServerRunning compileTime)
-              $ setGeneratedAppStatus (UpToDate InitialCompile [])
+              $ setGeneratedAppStatus (UpToDate InitialCompile ["deprecated field"])
               $ setDevUrls devUrls
               $ makeInitialDevStatus 42
       toJSON (StatusReport devStatus)
@@ -39,7 +41,7 @@ spec_ShowStatus = do
                 [ "client" .= ("http://localhost:3000" :: String),
                   "server" .= ("http://localhost:3001" :: String)
                 ],
-            "generatedApp" .= ("UpToDate" :: String),
+            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= (["deprecated field"] :: [String])],
             "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("UpToDate" :: String)]
           ]
@@ -50,7 +52,25 @@ spec_ShowStatus = do
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "urls" .= Null,
-            "generatedApp" .= ("Compiling" :: String),
+            "generatedApp" .= object ["status" .= ("Compiling" :: String)],
+            "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
+            "database" .= Null
+          ]
+
+    it "encodes compilation failure with warnings and errors" $ do
+      let devStatus =
+            setCompileFailed ["some warning"] ["Unknown entity 'Tak'"] $
+              makeInitialDevStatus 42
+      toJSON (StatusReport devStatus)
+        `shouldBe` object
+          [ "pid" .= (42 :: Int),
+            "urls" .= Null,
+            "generatedApp"
+              .= object
+                [ "status" .= ("CompilationFailed" :: String),
+                  "warnings" .= (["some warning"] :: [String]),
+                  "errors" .= (["Unknown entity 'Tak'"] :: [String])
+                ],
             "server" .= object ["status" .= ("Updating" :: String), "upToDate" .= False],
             "database" .= Null
           ]
@@ -65,7 +85,7 @@ spec_ShowStatus = do
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "urls" .= Null,
-            "generatedApp" .= ("UpToDate" :: String),
+            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
             "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("NeedsMigration" :: String), "reason" .= ("SchemaChanged" :: String)]
           ]
@@ -80,7 +100,7 @@ spec_ShowStatus = do
         `shouldBe` object
           [ "pid" .= (42 :: Int),
             "urls" .= Null,
-            "generatedApp" .= ("UpToDate" :: String),
+            "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
             "server" .= object ["status" .= ("Running" :: String), "upToDate" .= True],
             "database" .= object ["status" .= ("CheckFailed" :: String)]
           ]
@@ -96,7 +116,7 @@ spec_ShowStatus = do
               `shouldBe` object
                 [ "pid" .= (42 :: Int),
                   "urls" .= Null,
-                  "generatedApp" .= ("UpToDate" :: String),
+                  "generatedApp" .= object ["status" .= ("UpToDate" :: String), "warnings" .= ([] :: [String])],
                   "server" .= expectedServerJson,
                   "database" .= Null
                 ]
@@ -106,6 +126,33 @@ spec_ShowStatus = do
           (ServerProcessExited ExitSuccess, object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (0 :: Int), "upToDate" .= False]),
           (ServerProcessExited (ExitFailure 1), object ["status" .= ("Down" :: String), "reason" .= ("ProcessExited" :: String), "exitCode" .= (1 :: Int), "upToDate" .= False])
         ]
+
+  describe "StatusReport Inspectable" $ do
+    it "emits one InspectionEntry per compilation error and warning" $ do
+      let devStatus =
+            setCompileFailed ["warn 1", "warn 2"] ["err 1", "err 2"] $
+              makeInitialDevStatus 42
+      inspect (StatusReport devStatus)
+        `shouldContain` [ InspectionEntry "Compilation errors" [("#", "1"), ("Message", "err 1")],
+                          InspectionEntry "Compilation errors" [("#", "2"), ("Message", "err 2")],
+                          InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")],
+                          InspectionEntry "Compilation warnings" [("#", "2"), ("Message", "warn 2")]
+                        ]
+
+    it "emits compilation warnings for UpToDate and omits empty sections" $ do
+      let withWarnings = setGeneratedAppStatus (UpToDate InitialCompile ["warn 1"]) $ makeInitialDevStatus 42
+          withoutWarnings = setGeneratedAppStatus (UpToDate InitialCompile []) $ makeInitialDevStatus 42
+      inspect (StatusReport withWarnings)
+        `shouldContain` [InspectionEntry "Compilation warnings" [("#", "1"), ("Message", "warn 1")]]
+      filter (\(InspectionEntry h _) -> h == "Compilation warnings") (inspect (StatusReport withoutWarnings))
+        `shouldBe` []
+
+    it "pads index numbers so 10+ diagnostics sort in numeric order" $ do
+      let warnings = ["warn " ++ show n | n <- [1 .. 10 :: Int]]
+          devStatus = setGeneratedAppStatus (UpToDate InitialCompile warnings) $ makeInitialDevStatus 42
+          entries = inspect (StatusReport devStatus)
+      entries `shouldContain` [InspectionEntry "Compilation warnings" [("#", " 1"), ("Message", "warn 1")]]
+      entries `shouldContain` [InspectionEntry "Compilation warnings" [("#", "10"), ("Message", "warn 10")]]
   where
     devUrls =
       DevUrls

@@ -15,6 +15,7 @@ import Wasp.Cli.DevStatus qualified as DevStatus
 import Wasp.Generator.DbGenerator.DbMigrationStatus (DbMigrationReason (..), DbMigrationStatus (..))
 import Wasp.Generator.ServerGenerator.ServerStatus (ServerDownReason (..), ServerStatus (..))
 import Wasp.Inspectable (Inspectable (inspect), InspectionEntry (InspectionEntry))
+import Wasp.Util (leftPad)
 import Wasp.Util.Network.URI (showUri)
 
 statusShowSubcommand :: ShowSubcommand
@@ -46,10 +47,17 @@ instance ToJSON StatusReport where
         "database" .= (databaseJson <$> devStatus.database)
       ]
     where
-      generatedAppJson :: GeneratedAppStatus -> String
-      generatedAppJson Compiling = "Compiling"
-      generatedAppJson (UpToDate _ _) = "UpToDate"
-      generatedAppJson (CompilationFailed _ _) = "CompilationFailed"
+      generatedAppJson :: GeneratedAppStatus -> Value
+      generatedAppJson Compiling =
+        object ["status" .= ("Compiling" :: String)]
+      generatedAppJson (UpToDate _ warnings) =
+        object ["status" .= ("UpToDate" :: String), "warnings" .= warnings]
+      generatedAppJson (CompilationFailed warnings errors) =
+        object
+          [ "status" .= ("CompilationFailed" :: String),
+            "warnings" .= warnings,
+            "errors" .= errors
+          ]
 
       databaseJson :: DbMigrationStatus -> Value
       databaseJson DbUpToDate = object ["status" .= ("UpToDate" :: String)]
@@ -82,6 +90,7 @@ instance Inspectable StatusReport where
     ]
       ++ maybe [] inspectDatabase devStatus.database
       ++ maybe [] inspectUrls devStatus.urls
+      ++ inspectDiagnostics devStatus.generatedApp
     where
       inspectDatabase :: DbMigrationStatus -> [InspectionEntry]
       inspectDatabase DbUpToDate =
@@ -108,9 +117,25 @@ instance Inspectable StatusReport where
           reasonText SchemaDiffersFromDb = "Schema does not match database"
           reasonText DbDoesNotExist = "Database has not been created yet"
 
+      showGeneratedAppStatus :: GeneratedAppStatus -> String
       showGeneratedAppStatus Compiling = "Compiling"
       showGeneratedAppStatus (UpToDate _ _) = "Up to date"
       showGeneratedAppStatus (CompilationFailed _ _) = "Compilation failed"
+
+      inspectDiagnostics :: GeneratedAppStatus -> [InspectionEntry]
+      inspectDiagnostics Compiling = []
+      inspectDiagnostics (UpToDate _ warnings) =
+        diagnosticEntries "Compilation warnings" warnings
+      inspectDiagnostics (CompilationFailed warnings errors) =
+        diagnosticEntries "Compilation errors" errors
+          ++ diagnosticEntries "Compilation warnings" warnings
+
+      diagnosticEntries :: String -> [String] -> [InspectionEntry]
+      diagnosticEntries heading messages =
+        zipWith (\idx msg -> InspectionEntry heading [("#", formatIndex idx), ("Message", msg)]) [1 :: Int ..] messages
+        where
+          indexWidth = length $ show $ length messages
+          formatIndex = leftPad ' ' indexWidth . show
 
       showServerStatus (ServerRunning _) = "Running"
       showServerStatus ServerUpdating = "Updating"
