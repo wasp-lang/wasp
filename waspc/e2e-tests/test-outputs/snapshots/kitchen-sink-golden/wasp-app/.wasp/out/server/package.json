@@ -3,7 +3,6 @@
   "dependencies": {
     "@socket.io/component-emitter": "^4.0.0",
     "@wasp/lib-auth": "file:../libs/auth/wasp-lib-auth-0.27.0.tgz",
-    "@wasp/lib-devtools": "file:../libs/devtools/wasp-lib-devtools-0.27.0.tgz",
     "@wasp/lib-mcp": "file:../libs/mcp/wasp-lib-mcp-0.27.0.tgz",
     "cookie-parser": "~1.4.7",
     "cors": "^2.8.5",

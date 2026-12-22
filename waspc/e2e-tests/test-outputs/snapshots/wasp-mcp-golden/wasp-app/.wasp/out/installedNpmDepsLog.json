@@ -95,6 +95,10 @@
                 "version": "^6.0.3"
             },
             {
+                "name": "@vitejs/devtools",
+                "version": "^0.8.3 || ^0.9.2"
+            },
+            {
                 "name": "lucia",
                 "version": "^3.0.1"
             },
@@ -109,6 +113,10 @@
             {
                 "name": "@wasp/lib-client",
                 "version": "file:../../libs/client/wasp-lib-client-0.27.0.tgz"
+            },
+            {
+                "name": "@wasp/lib-devtools",
+                "version": "file:../../libs/devtools/wasp-lib-devtools-0.27.0.tgz"
             },
             {
                 "name": "@wasp/lib-sdk-core",
