@@ -38,8 +38,6 @@ This command will create a new migration in the `migrations` directory. The migr
 
 **In development**, you apply the migrations by running the `wasp db migrate-dev` command. The `wasp dev` command doesn't apply them, but it warns you when your Prisma schema has changes you haven't migrated yet.
 
-If you create your project from the `basic` template, `wasp new` creates and applies the initial migration for you.
-
 **In production**, the server app first checks if there are any new migrations that need to be applied, and if there are, it applies them before starting the server. This way, the database schema is always in sync with the Prisma schema.
 
 :::note How it works
