@@ -376,6 +376,14 @@ const config: Config = {
         // Shows each package's and module's description on the landing pages.
         indexFormat: "table",
 
+        // Renders object type declarations and type alias properties as tables
+        // instead of stacked headings.
+        typeDeclarationFormat: "table",
+        typeAliasPropertiesFormat: "table",
+        tableColumnSettings: {
+          hideSources: true,
+        },
+
         // Gives headings the same IDs that TypeDoc's links use. Otherwise
         // Docusaurus generates its own, which don't always match, e.g. when
         // two members share a name.
