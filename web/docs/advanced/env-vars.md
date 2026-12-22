@@ -30,17 +30,17 @@ You can read them from the client code like this:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/App.js"
-    import { env } from "wasp/client"
+    import { env } from "wasp/client";
 
-    console.log(env.REACT_APP_SOME_VAR_NAME)
+    console.log(env.REACT_APP_SOME_VAR_NAME);
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/App.ts"
-    import { env } from "wasp/client"
+    import { env } from "wasp/client";
 
-    console.log(env.REACT_APP_SOME_VAR_NAME)
+    console.log(env.REACT_APP_SOME_VAR_NAME);
     ```
   </TabItem>
 </Tabs>
@@ -72,17 +72,17 @@ You can read the env vars from server code like this:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js
-    import { env } from "wasp/server"
+    import { env } from "wasp/server";
 
-    console.log(env.SOME_VAR_NAME)
+    console.log(env.SOME_VAR_NAME);
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts
-    import { env } from "wasp/server"
+    import { env } from "wasp/server";
 
-    console.log(env.SOME_VAR_NAME)
+    console.log(env.SOME_VAR_NAME);
     ```
   </TabItem>
 </Tabs>
@@ -102,7 +102,7 @@ These are some general env variables used for various Wasp features:
 { name: "DATABASE_URL", type: "String", isRequired: true, note: <>The URL of the database you want your app to use. Wasp also uses it to apply migrations. If your provider gives you a pooled and a direct connection string, read <a href="../deployment/database#connection-poolers">Connection poolers</a>.</> },
 { name: "WASP_WEB_CLIENT_URL", type: "URL", isRequired: true, note: <>Server uses this value as your client URL in various features e.g. linking to your app in e-mails. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --client-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --client-url</code></a>.</> },
 { name: "WASP_SERVER_URL", type: "URL", isRequired: true, note: <>Server uses this value as your server URL in various features e.g. to redirect users when logging in with OAuth providers like Google or GitHub. Wasp sets this in development, but your deployed app requires it. To change its port in development, use <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>. To use a different URL, such as a LAN hostname or an HTTPS tunnel, use <a href="./cli#project-commands"><code>wasp dev --server-url</code></a>.</> },
-{ name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
+{ name: "JWT_SECRET", type: "String", isRequired: true, note: <>A random string of at least 32 characters. Needed to generate secure tokens. Required only if your app uses auth. Defaults to <code>DEVJWTSECRET</code> in development.<br /><SecretGeneratorBlock /></> },
 { name: "PORT", type: "Integer", isRequired: true, note: <>This is where the server listens for requests. Wasp sets this in development, but your deployed app requires it. Change it in development with <a href="./cli#project-commands"><code>wasp dev --server-port</code></a>.</> }
 ]}
 />
@@ -182,6 +182,14 @@ If you are using [Keycloak](../features/auth/social-auth/keycloak.md), you'll ne
 <EnvVarsTable
   envVars={[
 { name: "KEYCLOAK_REALM_URL", type: "URL", isRequired: true, note: "The URL of the Keycloak realm." }
+]}
+/>
+
+If you are using [Microsoft](../features/auth/social-auth/microsoft.md), you'll also need to provide the tenant ID:
+
+<EnvVarsTable
+  envVars={[
+{ name: "MICROSOFT_TENANT_ID", type: "String", isRequired: true, note: <>The Microsoft Entra ID tenant that can sign in to your app. Read <a href="../features/auth/social-auth/microsoft#understanding-tenants">Understanding tenants</a> to choose a value.</> }
 ]}
 />
 
@@ -273,7 +281,7 @@ The main issue comes in the form of escaping quotes, and the different ways to d
 In `.env` files, you don't need to quote the full value, so you don't need to escape the quotes. For example, you can define a JSON object like this:
 
 ```shell title=".env.server"
-PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","jobExpirationInSeconds":60,"maxRetries":3}
+PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","expireInSeconds":60,"retryLimit":3}
 ```
 
 #### In the shell
@@ -281,13 +289,13 @@ PG_BOSS_NEW_OPTIONS={"connectionString":"...db url...","jobExpirationInSeconds":
 In the shell, you need to quote the full value and escape the quotes inside the JSON object. For example, you can define a JSON object like this:
 
 ```shell
-PG_BOSS_NEW_OPTIONS="{\"connectionString\":\"...db url...\",\"jobExpirationInSeconds\":60,\"maxRetries\":3}"
+PG_BOSS_NEW_OPTIONS="{\"connectionString\":\"...db url...\",\"expireInSeconds\":60,\"retryLimit\":3}"
 ```
 
 As an alternative, you can use single quotes to avoid escaping the quotes inside the JSON object:
 
 ```shell
-PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","jobExpirationInSeconds":60,"maxRetries":3}'
+PG_BOSS_NEW_OPTIONS='{"connectionString":"...db url...","expireInSeconds":60,"retryLimit":3}'
 ```
 
 ## Custom Env Var Validations
@@ -309,45 +317,45 @@ Take a look at an example of defining env vars validation:
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```js title="src/env.js"
-    import * as z from "zod"
+    import * as z from "zod";
 
-    import { defineEnvValidationSchema } from "wasp/env"
+    import { defineEnvValidationSchema } from "wasp/env";
 
     export const serverEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         STRIPE_API_KEY: z.string({
           error: "STRIPE_API_KEY is required.",
         }),
-      })
-    )
+      }),
+    );
 
     export const clientEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         REACT_APP_NAME: z.string().default("TODO App"),
-      })
-    )
+      }),
+    );
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```ts title="src/env.ts"
-    import * as z from "zod"
+    import * as z from "zod";
 
-    import { defineEnvValidationSchema } from "wasp/env"
+    import { defineEnvValidationSchema } from "wasp/env";
 
     export const serverEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         STRIPE_API_KEY: z.string({
           error: "STRIPE_API_KEY is required.",
         }),
-      })
-    )
+      }),
+    );
 
     export const clientEnvValidationSchema = defineEnvValidationSchema(
       z.object({
         REACT_APP_NAME: z.string().default("TODO App"),
-      })
-    )
+      }),
+    );
     ```
 
     The `defineEnvValidationSchema` function ensures your Zod schema is type-checked.
@@ -355,8 +363,11 @@ Take a look at an example of defining env vars validation:
 </Tabs>
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { clientEnvValidationSchema, serverEnvValidationSchema } from "./src/env" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  clientEnvValidationSchema,
+  serverEnvValidationSchema,
+} from "./src/env" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -367,7 +378,7 @@ export default app({
     envValidationSchema: serverEnvValidationSchema,
   },
   // ...
-})
+});
 ```
 
 You defined schemas for both the client and the server env vars and told Wasp to use them. Wasp merges your env validation schemas with the built-in env vars validation schemas when it validates the `process.env` object on the server and the `import.meta.env` object on the client.
@@ -375,9 +386,9 @@ You defined schemas for both the client and the server env vars and told Wasp to
 This means you can use the `env` object to access **your env vars** like this:
 
 ```ts title="src/stripe.ts"
-import { env } from "wasp/server"
+import { env } from "wasp/server";
 
-const stripeApiKey = env.STRIPE_API_KEY
+const stripeApiKey = env.STRIPE_API_KEY;
 ```
 
 Read more about the env object in the [API Reference](#api-reference).
