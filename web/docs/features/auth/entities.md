@@ -52,7 +52,7 @@ The `AuthUser` object will change depending on which auth method you have enable
           id: "1117XXXX1301972049448",
         },
       },
-    }
+    };
     ```
   </TabItem>
 
@@ -75,7 +75,7 @@ The `AuthUser` object will change depending on which auth method you have enable
         },
         google: null,
       },
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -88,7 +88,7 @@ Before accessing some auth method's data, you'll need to check if that data exis
 
 ```ts
 if (user.identities.google !== null) {
-  const userId = user.identities.google.id
+  const userId = user.identities.google.id;
   // ...
 }
 ```
@@ -134,10 +134,10 @@ If you support multiple auth methods, you'll need to find which identity exists 
 
 ```ts
 if (user.identities.email !== null) {
-  const email = user.identities.email.id
+  const email = user.identities.email.id;
   // ...
 } else if (user.identities.google !== null) {
-  const googleId = user.identities.google.id
+  const googleId = user.identities.google.id;
   // ...
 }
 ```
@@ -152,34 +152,34 @@ This can be useful if you support multiple authentication methods and you need _
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/MainPage.jsx"
     const MainPage = ({ user }) => {
-      const userId = user.getFirstProviderUserId()
+      const userId = user.getFirstProviderUserId();
       // ...
-    }
+    };
     ```
 
     ```js title="src/tasks.js"
     export const createTask = async (args, context) => {
-      const userId = context.user.getFirstProviderUserId()
+      const userId = context.user.getFirstProviderUserId();
       // ...
-    }
+    };
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/MainPage.tsx"
-    import { type AuthUser } from "wasp/auth"
+    import { type AuthUser } from "wasp/auth";
 
     const MainPage = ({ user }: { user: AuthUser }) => {
-      const userId = user.getFirstProviderUserId()
+      const userId = user.getFirstProviderUserId();
       // ...
-    }
+    };
     ```
 
     ```ts title="src/tasks.ts"
-    export const createTask: CreateTask<...>  = async (args, context) => {
-      const userId = context.user.getFirstProviderUserId()
+    export const createTask: CreateTask<...> = async (args, context) => {
+      const userId = context.user.getFirstProviderUserId();
       // ...
-    }
+    };
     ```
   </TabItem>
 </Tabs>
@@ -230,8 +230,8 @@ You can include the full user's data with other entities using the `include` opt
             },
           },
         },
-      })
-    }
+      });
+    };
     ```
   </TabItem>
 
@@ -262,8 +262,8 @@ You can include the full user's data with other entities using the `include` opt
             },
           },
         },
-      })
-    }) satisfies GetAllTasks
+      });
+    }) satisfies GetAllTasks;
     ```
   </TabItem>
 </Tabs>
@@ -289,7 +289,7 @@ When you have the `user` object with the `auth` and `identities` fields, it can 
             </div>
           ))}
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -306,7 +306,7 @@ When you have the `user` object with the `auth` and `identities` fields, it can 
             </div>
           ))}
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -321,7 +321,7 @@ Wasp offers a few helper functions to access the user's auth data when you retri
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/MainPage.jsx"
-    import { getUsername } from "wasp/auth"
+    import { getUsername } from "wasp/auth";
 
     function MainPage() {
       // ...
@@ -333,14 +333,14 @@ Wasp offers a few helper functions to access the user's auth data when you retri
             </div>
           ))}
         </div>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/MainPage.tsx"
-    import { getUsername } from "wasp/auth"
+    import { getUsername } from "wasp/auth";
 
     function MainPage() {
       // ...
@@ -352,7 +352,7 @@ Wasp offers a few helper functions to access the user's auth data when you retri
             </div>
           ))}
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -371,7 +371,7 @@ When you want to add authentication to your app, you need to specify the `userEn
 For example, you might set it to `User`:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -384,7 +384,7 @@ export default app({
     // ...
   },
   // ...
-})
+});
 ```
 
 And define the `User` in the `schema.prisma` file:
@@ -404,7 +404,7 @@ You can also use the user entity to define the relations between users and other
 
 You **own** the user entity and you can modify it as you wish. You can add new fields to it, remove fields from it, or change the type of the fields. You can also add new relations to it or remove existing relations from it.
 
-<ImgWithCaption alt="Auth Entities in a Wasp App" source="img/docs/features/auth/entities/model.png" caption="Auth Entities in a Wasp App" />
+<ImgWithCaption alt="Auth Entities in a Wasp App" source="img/docs/features/auth/entities/model.png" caption="Auth Entities in a Wasp App" width="600px" />
 
 On the other hand, the `Auth`, `AuthIdentity` and `Session` entities are created behind the scenes and are used to store the user's login credentials. You as the developer don't need to care about these entities most of the time. Wasp **owns** these entities.
 
@@ -419,7 +419,7 @@ Let's imagine we created a simple tasks management app:
 
 Let's look at how that would look in the database:
 
-<ImgWithCaption alt="Example of Auth Entities" source="img/docs/features/auth/entities/model-example.png" caption="Example of Auth Entities" />
+<ImgWithCaption alt="Example of Auth Entities" source="img/docs/features/auth/entities/model-example.png" caption="Example of Auth Entities" width="600px" />
 
 If we take a look at an example user in the database, we can see:
 
@@ -536,15 +536,13 @@ In the Advanced section you can see an example for [Email](./advanced/custom-aut
 Below is a simplified version of a custom signup action which you probably wouldn't use in your app but it shows you how you can use the `Auth` and `AuthIdentity` entities to create a custom signup action.
 
 ```ts title="main.wasp.ts"
-import { action, app } from "@wasp/spec"
-import { customSignup } from "./src/auth/signup" with { type: "ref" }
+import { action, app } from "@wasp/spec";
+import { customSignup } from "./src/auth/signup" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    action(customSignup, { entities: ["User"] }),
-  ],
-})
+  spec: [action(customSignup, { entities: ["User"] })],
+});
 ```
 
 <Tabs groupId="js-ts">
@@ -554,24 +552,24 @@ export default app({
       createProviderId,
       sanitizeAndSerializeProviderData,
       createUser,
-    } from "wasp/server/auth"
+    } from "wasp/server/auth";
 
     export const customSignup = async (args, { entities: { User } }) => {
       try {
         // Provider ID is a combination of the provider name and the provider user ID
         // And it is used to uniquely identify the user in your app
-        const providerId = createProviderId("username", args.username)
+        const providerId = createProviderId("username", args.username);
         // sanitizeAndSerializeProviderData hashes the password and returns a JSON string
         const providerData = await sanitizeAndSerializeProviderData({
           hashedPassword: args.password,
-        })
+        });
 
         await createUser(
           providerId,
           providerData,
           // Any additional data you want to store on the User entity
-          {}
-        )
+          {},
+        );
 
         // This is equivalent to:
         // await User.create({
@@ -593,7 +591,7 @@ export default app({
         return {
           success: false,
           message: e.message,
-        }
+        };
       }
 
       // Your custom code after sign-up.
@@ -602,8 +600,8 @@ export default app({
       return {
         success: true,
         message: "User created successfully",
-      }
-    }
+      };
+    };
     ```
   </TabItem>
 
@@ -613,17 +611,17 @@ export default app({
       createProviderId,
       sanitizeAndSerializeProviderData,
       createUser,
-    } from "wasp/server/auth"
-    import type { CustomSignup } from "wasp/server/operations"
+    } from "wasp/server/auth";
+    import type { CustomSignup } from "wasp/server/operations";
 
     type CustomSignupInput = {
-      username: string
-      password: string
-    }
+      username: string;
+      password: string;
+    };
     type CustomSignupOutput = {
-      success: boolean
-      message: string
-    }
+      success: boolean;
+      message: string;
+    };
 
     export const customSignup: CustomSignup<
       CustomSignupInput,
@@ -632,18 +630,18 @@ export default app({
       try {
         // Provider ID is a combination of the provider name and the provider user ID
         // And it is used to uniquely identify the user in your app
-        const providerId = createProviderId("username", args.username)
+        const providerId = createProviderId("username", args.username);
         // sanitizeAndSerializeProviderData hashes the password and returns a JSON string
         const providerData = await sanitizeAndSerializeProviderData<"username">({
           hashedPassword: args.password,
-        })
+        });
 
         await createUser(
           providerId,
           providerData,
           // Any additional data you want to store on the User entity
-          {}
-        )
+          {},
+        );
 
         // This is equivalent to:
         // await User.create({
@@ -661,11 +659,11 @@ export default app({
         //     },
         //   }
         // })
-      } catch (e) {
+      } catch (e: any) {
         return {
           success: false,
           message: e.message,
-        }
+        };
       }
 
       // Your custom code after sign-up.
@@ -674,8 +672,8 @@ export default app({
       return {
         success: true,
         message: "User created successfully",
-      }
-    }
+      };
+    };
     ```
   </TabItem>
 </Tabs>
