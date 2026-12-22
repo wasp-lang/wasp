@@ -55,5 +55,6 @@ spec_findNotInstalledNpmDeps =
           AS.App.auth = Nothing,
           AS.App.head = Nothing,
           AS.App.emailSender = Nothing,
-          AS.App.webSocket = Nothing
+          AS.App.webSocket = Nothing,
+          AS.App.mcp = Nothing
         }

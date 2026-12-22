@@ -93,15 +93,15 @@ Adjust the `aliases` in `components.json` to be:
   "$schema": "https://ui.shadcn.com/schema.json",
   // ...
   "aliases": {
-     // highlight-start
-     "components": "src/components",
-     "utils": "src/lib/utils",
-     "ui": "src/components/ui",
-     "lib": "src/lib",
-     "hooks": "src/hooks"
-     // highlight-end
-   },
- }
+    // highlight-start
+    "components": "src/components",
+    "utils": "src/lib/utils",
+    "ui": "src/components/ui",
+    "lib": "src/lib",
+    "hooks": "src/hooks"
+    // highlight-end
+  }
+}
 ```
 
 ## Adding a component

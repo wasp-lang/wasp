@@ -22,9 +22,8 @@ spec_waspNpmPackageJson = do
     it "lists the packages of every feature as optional peer dependencies" $ do
       packageJson <- readWaspNpmPackageJson
       let optionalPeerDeps = M.restrictKeys packageJson.peerDependencies (M.keysSet $ M.filter (.optional) packageJson.peerDependenciesMeta)
-      -- The other optional peer dependencies are the Wasp packages that a
-      -- project adds on its own, like @wasp/test-utils.
-      let optionalFeaturePeerDeps = M.filterWithKey (\name _ -> not $ isWaspPackage name) optionalPeerDeps
+      -- A project adds @wasp/test-utils on its own, no feature needs it.
+      let optionalFeaturePeerDeps = M.delete "@wasp/test-utils" optionalPeerDeps
       sort (M.keys optionalFeaturePeerDeps) `shouldBe` sort allOptionalFeaturesNpmDeps
   where
     isWaspPackage :: String -> Bool

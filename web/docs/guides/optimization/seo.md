@@ -102,7 +102,7 @@ Search engines and social platforms read `<meta>` tags from your HTML to decide 
 You can set tags for your whole app through the `head` field of your `app` declaration:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   // ...
@@ -116,14 +116,14 @@ export default app({
     // highlight-end
   ],
   // ...
-})
+});
 ```
 
 For tags that change from page to page, or depend on dynamic data, you can render `<meta>` tags directly inside a page component using [React's support for `<meta>` tags](https://react.dev/reference/react-dom/components/meta):
 
 ```tsx title="src/pages/ProductPage.tsx" auto-js
 export function ProductPage({ productId }) {
-  const product = useProduct(productId)
+  const product = useProduct(productId);
 
   return (
     <>
@@ -148,7 +148,7 @@ export function ProductPage({ productId }) {
       <p>{product.description}</p>
       {/* ... */}
     </>
-  )
+  );
 }
 ```
 
@@ -172,35 +172,35 @@ Most search engines (like Google) can also execute JavaScript when indexing a pa
 However, Wasp can **prerender** chosen routes to static HTML at build time, so the content is readable in the initial file even without JavaScript. Browsers will still download and execute the rest of the app, and present the same experience as with a pure SPA, so you get the best of both worlds. You can opt in per route:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LandingPage } from "./src/LandingPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LandingPage } from "./src/LandingPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("LandingRoute", "/", page(LandingPage), {
       // highlight-next-line
-      prerender: true
+      prerender: true,
     }),
   ],
-})
+});
 ```
 
 For routes with dynamic segments, pass an array of the concrete paths you want to prerender instead of `true`:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { BlogPostPage } from "./src/BlogPostPage" with { type: "ref" };
 
 export default app({
   // ...
   spec: [
     route("BlogPostRoute", "/blog/:slug", page(BlogPostPage), {
       // highlight-next-line
-      prerender: ["/blog/hello-world", "/blog/launch-week"]
+      prerender: ["/blog/hello-world", "/blog/launch-week"],
     }),
   ],
-})
+});
 ```
 
 For further information, what it does, and some limitations, check out the prerendering documentation:
@@ -221,7 +221,7 @@ Most crawlers and screen readers can't see inside your images, so every meaningf
   src={testimonial.avatarSrc}
   // highlight-next-line
   alt={`Profile picture of ${testimonial.name}`}
-/>
+/>;
 ```
 
 If an image is purely decorative, you can give it an empty `alt=""` so crawlers know to ignore it. But if the image conveys information, like a product photo or a profile picture, the `alt` text should describe that information.
@@ -231,7 +231,7 @@ You should also use semantic HTML to help crawlers understand your content. For 
 Links deserve special attention, since crawlers discover your pages by following `<a>` tags. A `<button>` with an `onClick` handler that navigates is invisible to them, so your structural navigation (header, footer, and in-content links) should always use real links. In Wasp, that means using the [`Link` component](/features/pages-and-routes.md#link-component), which renders an `<a>` tag and type-checks your routes. Save programmatic navigation for actions, like redirecting after a form submission.
 
 ```tsx title="src/components/Navbar.tsx" auto-js
-import { Link } from "wasp/client/router"
+import { Link } from "wasp/client/router";
 
 export function Navbar() {
   return (
@@ -242,7 +242,7 @@ export function Navbar() {
       {/* ✅ A real link they can discover */}
       <Link to="/pricing">Pricing</Link>
     </nav>
-  )
+  );
 }
 ```
 
@@ -327,7 +327,7 @@ Search engines factor page speed into ranking through [Core Web Vitals](https://
 - **Lazy-load heavy parts of the page.** Wasp can "split" your components so that their HTML, JS, and CSS code don't get loaded upfront. You can split large or below-the-fold components on demand with `React.lazy`:
 
   ```tsx title="src/pages/LandingPage.tsx" auto-js
-  import { lazy } from "react"
+  import { lazy } from "react";
 
   // highlight-start
   // This component might pull in a large graphing
@@ -347,7 +347,7 @@ Search engines factor page speed into ranking through [Core Web Vitals](https://
           <InteractiveGraph />
         </Suspense>
       </div>
-    )
+    );
   }
   ```
 
@@ -405,7 +405,7 @@ export function DashboardPage() {
       <h1>Your Dashboard</h1>
       {/* ... */}
     </>
-  )
+  );
 }
 ```
 

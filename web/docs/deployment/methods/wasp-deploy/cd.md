@@ -39,7 +39,7 @@ Let's take a look at an example CI/CD workflow for Github Actions for each of th
 <Tabs>
 <TabItem value="fly" label="Fly.io">
 
-You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://fly.io/docs/security/tokens/#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
+You'll need an **organisation token** to deploy to Fly.io. You can generate the token by running [`fly tokens create org`](https://docs.fly.io/security/tokens#create-org-scoped-tokens) and adding it to your repository secrets as `FLY_API_TOKEN`.
 
 ```yaml title=".github/workflows/deploy.yml"
 name: Wasp Deploy
@@ -54,10 +54,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "{minimumNodeJsVersion}"
 
@@ -97,10 +97,10 @@ jobs:
       RAILWAY_PROJECT_ID: MY_PROJECT_ID
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: "{minimumNodeJsVersion}"
 

@@ -33,8 +33,8 @@ We'll need to take the following steps to set up email authentication:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring e-mail authentication
 export default app({
@@ -52,7 +52,7 @@ export default app({
     route("SignupRoute", "/signup", page(SignupPage)),
     // ...
   ],
-})
+});
 ```
 
 ### 1. Enable Email Authentication in `main.wasp.ts`
@@ -62,7 +62,7 @@ export default app({
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -77,7 +77,7 @@ export default app({
         // 3. Specify the email from field
         fromField: {
           name: "My App Postman",
-          email: "hello@itsme.com"
+          email: "hello@itsme.com",
         },
         // 4. Specify the email verification and password reset options (we'll talk about them later)
         emailVerification: {
@@ -89,10 +89,10 @@ export default app({
       },
     },
     onAuthFailedRedirectTo: "/login",
-    onAuthSucceededRedirectTo: "/"
+    onAuthSucceededRedirectTo: "/",
   },
   // ...
-})
+});
 ```
 
 Read more about the `email` auth method options in the [`EmailAuthConfig` API Reference](../../../api/@wasp/spec.md#emailauthconfig).
@@ -136,14 +136,14 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
+import { app, page, route } from "@wasp/spec";
 import {
   LoginPage,
   SignupPage,
   RequestPasswordResetPage,
   PasswordResetPage,
   EmailVerificationPage,
-} from "./src/pages/auth" with { type: "ref" }
+} from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
@@ -153,12 +153,16 @@ export default app({
     route(
       "RequestPasswordResetRoute",
       "/request-password-reset",
-      page(RequestPasswordResetPage)
+      page(RequestPasswordResetPage),
     ),
     route("PasswordResetRoute", "/password-reset", page(PasswordResetPage)),
-    route("EmailVerificationRoute", "/email-verification", page(EmailVerificationPage)),
+    route(
+      "EmailVerificationRoute",
+      "/email-verification",
+      page(EmailVerificationPage),
+    ),
   ],
-})
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -178,8 +182,8 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
       VerifyEmailForm,
       ForgotPasswordForm,
       ResetPasswordForm,
-    } from "wasp/client/auth"
-    import { Link } from "react-router"
+    } from "wasp/client/auth";
+    import { Link } from "react-router";
 
     export function LoginPage() {
       return (
@@ -191,10 +195,11 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
           </span>
           <br />
           <span className="text-sm font-medium text-gray-900">
-            Forgot your password? <Link to="/request-password-reset">reset it</Link>.
+            Forgot your password? <Link to="/request-password-reset">reset it</Link>
+            .
           </span>
         </Layout>
-      )
+      );
     }
 
     export function SignupPage() {
@@ -206,7 +211,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             I already have an account (<Link to="/login">go to login</Link>).
           </span>
         </Layout>
-      )
+      );
     }
 
     export function EmailVerificationPage() {
@@ -218,7 +223,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             If everything is okay, <Link to="/login">go to login</Link>
           </span>
         </Layout>
-      )
+      );
     }
 
     export function RequestPasswordResetPage() {
@@ -226,7 +231,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
         <Layout>
           <ForgotPasswordForm />
         </Layout>
-      )
+      );
     }
 
     export function PasswordResetPage() {
@@ -238,7 +243,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             If everything is okay, <Link to="/login">go to login</Link>
           </span>
         </Layout>
-      )
+      );
     }
 
     // A layout component to center the content
@@ -251,7 +256,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             </div>
           </div>
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -264,8 +269,8 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
       VerifyEmailForm,
       ForgotPasswordForm,
       ResetPasswordForm,
-    } from "wasp/client/auth"
-    import { Link } from "react-router"
+    } from "wasp/client/auth";
+    import { Link } from "react-router";
 
     export function LoginPage() {
       return (
@@ -277,10 +282,11 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
           </span>
           <br />
           <span className="text-sm font-medium text-gray-900">
-            Forgot your password? <Link to="/request-password-reset">reset it</Link>.
+            Forgot your password? <Link to="/request-password-reset">reset it</Link>
+            .
           </span>
         </Layout>
-      )
+      );
     }
 
     export function SignupPage() {
@@ -292,7 +298,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             I already have an account (<Link to="/login">go to login</Link>).
           </span>
         </Layout>
-      )
+      );
     }
 
     export function EmailVerificationPage() {
@@ -304,7 +310,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             If everything is okay, <Link to="/login">go to login</Link>
           </span>
         </Layout>
-      )
+      );
     }
 
     export function RequestPasswordResetPage() {
@@ -312,7 +318,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
         <Layout>
           <ForgotPasswordForm />
         </Layout>
-      )
+      );
     }
 
     export function PasswordResetPage() {
@@ -324,7 +330,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             If everything is okay, <Link to="/login">go to login</Link>
           </span>
         </Layout>
-      )
+      );
     }
 
     // A layout component to center the content
@@ -337,7 +343,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             </div>
           </div>
         </div>
-      )
+      );
     }
     ```
   </TabItem>
@@ -360,7 +366,7 @@ export default app({
   emailSender: {
     provider: "Dummy",
   },
-})
+});
 ```
 
 ### Conclusion
@@ -419,7 +425,7 @@ Our setup looks like this:
 
 emailVerification: {
   clientRoute: "EmailVerificationRoute",
-}
+},
 ```
 
 When the user receives an e-mail, they receive a link that goes to the client route specified in the `clientRoute` field. In our case, this is the `EmailVerificationRoute` route we defined in the `main.wasp.ts` file.
@@ -453,7 +459,7 @@ Our setup in `main.wasp.ts` looks like this:
 
 passwordReset: {
   clientRoute: "PasswordResetRoute",
-}
+},
 ```
 
 ### Request Password Reset Page

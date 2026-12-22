@@ -11,7 +11,7 @@ import { CardLink } from '@site/src/components/CardLink'
 With Wasp's email-sending feature, you can easily integrate email functionality into your web application.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -23,7 +23,7 @@ export default app({
     },
   },
   // ...
-})
+});
 ```
 
 Choose from one of the providers:
@@ -78,7 +78,7 @@ To speed up development, Wasp offers a `Dummy` email sender that `console.log`s 
 Set the provider to `Dummy` in your `main.wasp.ts` file.
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -86,7 +86,7 @@ export default app({
     provider: "Dummy",
   },
   // ...
-})
+});
 ```
 
 ### Using the SMTP Provider {#smtp}
@@ -98,7 +98,7 @@ The SMTP provider needs the `nodemailer` package in your project:
 Set the provider to `SMTP` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -106,7 +106,7 @@ export default app({
     provider: "SMTP",
   },
   // ...
-})
+});
 ```
 
 Then, add the following env variables to your `.env.server` file:
@@ -121,7 +121,7 @@ SMTP_PORT=
 Many transactional email providers (e.g. Mailgun, SendGrid but also others) can also use SMTP, so you can use them as well.
 
 :::caution SMTP ports might be blocked
-Some hosting providers (for example, **Railway** on its free tier, or **Hetzner**) block outbound SMTP ports to prevent spam.
+Some hosting providers (for example, **Railway** on plans below Pro, or **Hetzner**) block outbound SMTP ports to prevent spam.
 If you run into issues, check their documentation for a solution, or consider using a dedicated provider integration like [Mailgun](#mailgun) or [SendGrid](#sendgrid) instead of plain SMTP.
 :::
 
@@ -134,7 +134,7 @@ The Mailgun provider needs the `mailgun.js` package in your project:
 Set the provider to `Mailgun` in the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -142,7 +142,7 @@ export default app({
     provider: "Mailgun",
   },
   // ...
-})
+});
 ```
 
 Then, get the Mailgun API key and domain and add them to your `.env.server` file.
@@ -181,7 +181,7 @@ The SendGrid provider needs the `@sendgrid/mail` package in your project:
 Set the provider field to `SendGrid` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -189,7 +189,7 @@ export default app({
     provider: "SendGrid",
   },
   // ...
-})
+});
 ```
 
 Then, get the SendGrid API key and add it to your `.env.server` file.
@@ -212,7 +212,7 @@ The Resend provider needs the `resend` package in your project:
 Set the provider field to `Resend` in your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -220,7 +220,7 @@ export default app({
     provider: "Resend",
   },
   // ...
-})
+});
 ```
 
 Then, get the Resend API key and add it to your `.env.server` file.

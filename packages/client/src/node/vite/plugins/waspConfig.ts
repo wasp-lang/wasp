@@ -42,7 +42,7 @@ export function waspConfig(config: WaspVitePluginConfig): PluginOption {
           outDir: forcedOptions["build.outDir"],
         },
         ssr: {
-          noExternal: ["@wasp/client"],
+          noExternal: ["@wasp/client", ...config.ssrNoExternal],
         },
         resolve: {
           // These packages rely on a single instance per page. Not deduping them

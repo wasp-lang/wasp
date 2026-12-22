@@ -7,6 +7,7 @@ import StrongPath qualified as SP
 import Wasp.AppSpec (AppSpec)
 import Wasp.AppSpec qualified as AS
 import Wasp.AppSpec.Route qualified as AS.Route
+import Wasp.AppSpec.Valid (isMcpEnabled)
 import Wasp.Generator.FileDraft (FileDraft, createTextFileDraft)
 import Wasp.Generator.JsImport qualified as GJI
 import Wasp.Generator.Monad (Generator)
@@ -17,6 +18,7 @@ import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.VirtualUserModules qualified as VUM
 import Wasp.Generator.WebAppGenerator (viteBuildDirPath)
 import Wasp.Generator.WebAppGenerator.Common qualified as WebApp
+import Wasp.NpmPackageNames (waspMcpNpmPackageName)
 import Wasp.Project.Common
   ( generatedAppDirInWaspProjectDir,
     srcDirInWaspProjectDir,
@@ -72,6 +74,7 @@ genWaspVitePluginConfigJson spec =
                 "spaFallbackFile" .= SP.fromRelFileP spaFallbackFile
               ],
           "depsExcludedFromOptimization" .= depsExcludedFromOptimization,
+          "ssrNoExternal" .= ssrNoExternal,
           "virtualUserModuleMap"
             .= VUM.mkVirtualUserModulePathMap
               GJI.extImportToRelativeSrcImportFromViteExecution
@@ -81,6 +84,10 @@ genWaspVitePluginConfigJson spec =
     envSchemaValidationModulePath =
       SP.fromRelFileP . fromJust . SP.relFileToPosix $
         generatedAppDirInWaspProjectDir </> C.sdkRootDirInGeneratedAppDir </> [relfile|client/env.ts|]
+
+    ssrNoExternal =
+      -- @wasp/mcp/browser imports CSS, which Node can't load during SSR.
+      [waspMcpNpmPackageName | isMcpEnabled spec]
 
     depsExcludedFromOptimization =
       -- Why do we exclude Wasp SDK from optimization?

@@ -8,6 +8,7 @@ import Wasp.AppSpec (AppSpec)
 import Wasp.ExternalConfig.Npm.PackageJson qualified as P
 import Wasp.Generator.OptionalFeature.Common (OptionalFeature (..), getAllNpmDepsOfOptionalFeature)
 import Wasp.Generator.SdkGenerator.EmailSender.Providers (emailSenderFeatures)
+import Wasp.Generator.SdkGenerator.McpG (mcpFeature)
 import Wasp.Generator.SdkGenerator.Server.AuthG (authFeature)
 import Wasp.Generator.SdkGenerator.Server.JobGenerator (jobsFeature)
 import Wasp.Generator.SdkGenerator.Server.OAuthG (socialAuthFeature)
@@ -36,7 +37,8 @@ allOptionalFeatures =
   [ authFeature,
     socialAuthFeature,
     jobsFeature,
-    webSocketsFeature
+    webSocketsFeature,
+    mcpFeature
   ]
     ++ emailSenderFeatures
 

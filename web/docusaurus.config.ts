@@ -60,7 +60,7 @@ const getPartnerLinks = (source: string): PartnerLinkParamsOptions => ({
 const config: Config = {
   title: "Wasp",
   tagline:
-    "A simple language for developing full-stack web apps with less code.",
+    "A framework for developing full-stack web apps with React, Node.js and less code.",
   // url, baseUrl, organizationName, projectName and trailingSlash are set according to the
   // instructions in https://docusaurus.io/docs/deployment#deploying-to-github-pages .
   url: "https://wasp.sh",
@@ -375,6 +375,14 @@ const config: Config = {
 
         // Shows each package's and module's description on the landing pages.
         indexFormat: "table",
+
+        // Renders object type declarations and type alias properties as tables
+        // instead of stacked headings.
+        typeDeclarationFormat: "table",
+        typeAliasPropertiesFormat: "table",
+        tableColumnSettings: {
+          hideSources: true,
+        },
 
         // Gives headings the same IDs that TypeDoc's links use. Otherwise
         // Docusaurus generates its own, which don't always match, e.g. when

@@ -35,6 +35,7 @@ import Wasp.Generator.SdkGenerator.Client.VitePluginG (genVitePlugin)
 import Wasp.Generator.SdkGenerator.Common qualified as C
 import Wasp.Generator.SdkGenerator.EnvValidation (genEnvValidation)
 import Wasp.Generator.SdkGenerator.JsImport (extImportToImportJson)
+import Wasp.Generator.SdkGenerator.McpG qualified as SdkMcpG
 import Wasp.Generator.SdkGenerator.NodeCommands qualified as SdkNodeCommands
 import Wasp.Generator.SdkGenerator.Server.AuthG (genServerAuth)
 import Wasp.Generator.SdkGenerator.Server.EmailSenderG (genEmailSenderApi)
@@ -82,7 +83,7 @@ genSdk spec =
       genTsConfigJson,
       genServerUtils spec,
       genServerExportedTypesDir,
-      genPackageJson,
+      genPackageJson spec,
       genServerDbClient spec,
       genVirtualUserModulesDeclaration spec
     ]
@@ -93,6 +94,7 @@ genSdk spec =
     <++> genCoreSerializationDir spec
     <++> genServerApi spec
     <++> genWebSockets spec
+    <++> SdkMcpG.genMcp spec
     <++> genServerMiddleware
     <++> genClientAuth spec
     <++> genServerAuth spec
@@ -130,18 +132,23 @@ genEntitiesAndServerTypesDirs spec =
         [relfile|server/_types/index.ts|]
         ( object
             [ "entities" .= allEntities,
-              "isAuthEnabled" .= isJust maybeUserEntityName
+              "isAuthEnabled" .= isJust maybeUserEntityName,
+              "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
             ]
         )
     allEntities = map (makeJsonWithEntityData . AS.Entity.getName) $ AS.getEntities spec
     maybeUserEntityName = AS.refName . AS.App.Auth.userEntity <$> (AS.Valid.getApp spec).auth
 
-genPackageJson :: Generator FileDraft
-genPackageJson =
+genPackageJson :: AppSpec -> Generator FileDraft
+genPackageJson spec =
   return $
     C.mkTmplFdWithData
       [relfile|package.json|]
-      (object ["sdkPackageName" .= C.sdkPackageName])
+      ( object
+          [ "sdkPackageName" .= C.sdkPackageName,
+            "isMcpEnabled" .= AS.Valid.isMcpEnabled spec
+          ]
+      )
 
 genClientConfigFile :: Generator FileDraft
 genClientConfigFile =

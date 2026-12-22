@@ -44,7 +44,7 @@ Enabling Keycloak Authentication comes down to a series of steps:
 Let's start by properly configuring the Auth object:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -57,12 +57,12 @@ export default app({
     methods: {
       // 2. Enable Keycloak Auth
       // highlight-next-line
-      keycloak: {}
+      keycloak: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 `userEntity` is explained in [the social auth overview](./overview.md#user-entity).
@@ -127,15 +127,13 @@ Let's define the necessary authentication Routes and Pages.
 Add the following code to your `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
-  spec: [
-    route("LoginRoute", "/login", page(LoginPage)),
-  ],
-})
+  spec: [route("LoginRoute", "/login", page(LoginPage))],
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -156,7 +154,7 @@ To see how to protect specific pages (i.e., hide them from non-authenticated use
 Add `keycloak: {}` to the `auth.methods` object to use it with default settings:
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -166,12 +164,12 @@ export default app({
     userEntity: "User",
     methods: {
       // highlight-next-line
-      keycloak: {}
+      keycloak: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 <DefaultBehaviour />
@@ -192,14 +190,14 @@ We are using Keycloak's API and its `/userinfo` endpoint to fetch the user's dat
   preferred_username: "test",
   given_name: "Test",
   family_name: "User",
-  email: "test@example.com"
+  email: "test@example.com",
 }
 ```
 
 The fields you receive will depend on the scopes you requested. The default scope is set to `profile` only. If you want to get the user's email, you need to specify the `email` scope in the `configFn` function.
 
 <small>
-  For up-to-date info about the data received from Keycloak, please refer to the [Keycloak API documentation](https://www.keycloak.org/docs-api/23.0.7/javadocs/org/keycloak/representations/UserInfo.html).
+  For up-to-date info about the data received from Keycloak, please refer to the [Keycloak API documentation](https://www.keycloak.org/docs-api/latest/javadocs/org/keycloak/representations/UserInfo.html).
 </small>
 
 ### Using the Data Received From Keycloak
@@ -207,8 +205,11 @@ The fields you receive will depend on the scopes you requested. The default scop
 <OverrideExampleIntro />
 
 ```ts title="main.wasp.ts"
-import { app } from "@wasp/spec"
-import { getConfig, userSignupFields } from "./src/auth/keycloak" with { type: "ref" }
+import { app } from "@wasp/spec";
+import {
+  getConfig,
+  userSignupFields,
+} from "./src/auth/keycloak" with { type: "ref" };
 
 export default app({
   name: "myApp",
@@ -221,13 +222,13 @@ export default app({
         // highlight-next-line
         configFn: getConfig,
         // highlight-next-line
-        userSignupFields
-      }
+        userSignupFields,
+      },
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 ```prisma title="schema.prisma"
@@ -241,17 +242,17 @@ model User {
 ```
 
 ```ts title="src/auth/keycloak.ts" auto-js
-import { defineUserSignupFields } from "wasp/server/auth"
+import { defineUserSignupFields } from "wasp/server/auth";
 
 export const userSignupFields = defineUserSignupFields({
   username: () => "hardcoded-username",
   displayName: (data: any) => data.profile.name,
-})
+});
 
 export function getConfig() {
   return {
     scopes: ["profile", "email"],
-  }
+  };
 }
 ```
 

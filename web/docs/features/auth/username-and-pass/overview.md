@@ -28,8 +28,8 @@ To set up username authentication we need to:
 Structure of the `main.wasp.ts` file we will end up with:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 // Configuring e-mail authentication
 export default app({
@@ -44,7 +44,7 @@ export default app({
     route("SignupRoute", "/signup", page(SignupPage)),
     // ...
   ],
-})
+});
 ```
 
 ### 1. Enable Username Authentication
@@ -54,7 +54,7 @@ export default app({
 Let's start with adding the following to our `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts" {12}
-import { app } from "@wasp/spec"
+import { app } from "@wasp/spec";
 
 export default app({
   name: "myApp",
@@ -67,10 +67,10 @@ export default app({
       // 2. Enable username authentication
       usernameAndPassword: {},
     },
-    onAuthFailedRedirectTo: "/login"
+    onAuthFailedRedirectTo: "/login",
   },
   // ...
-})
+});
 ```
 
 Read more about the `usernameAndPassword` auth method options in the [`UsernameAndPasswordConfig` API Reference](../../../api/@wasp/spec.md#usernameandpasswordconfig).
@@ -114,8 +114,8 @@ Next, we need to define the routes and pages for the authentication pages.
 Add the following to the `main.wasp.ts` file:
 
 ```ts title="main.wasp.ts"
-import { app, page, route } from "@wasp/spec"
-import { LoginPage, SignupPage } from "./src/pages/auth" with { type: "ref" }
+import { app, page, route } from "@wasp/spec";
+import { LoginPage, SignupPage } from "./src/pages/auth" with { type: "ref" };
 
 export default app({
   // ...
@@ -123,7 +123,7 @@ export default app({
     route("LoginRoute", "/login", page(LoginPage)),
     route("SignupRoute", "/signup", page(SignupPage)),
   ],
-})
+});
 ```
 
 We'll define the React components for these pages in the `src/pages/auth.{jsx,tsx}` file below.
@@ -137,8 +137,8 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
 <Tabs groupId="js-ts">
   <TabItem value="js" label="JavaScript">
     ```jsx title="src/pages/auth.jsx"
-    import { LoginForm, SignupForm } from "wasp/client/auth"
-    import { Link } from "react-router"
+    import { LoginForm, SignupForm } from "wasp/client/auth";
+    import { Link } from "react-router";
 
     export function LoginPage() {
       return (
@@ -149,7 +149,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             Don't have an account yet? <Link to="/signup">go to signup</Link>.
           </span>
         </Layout>
-      )
+      );
     }
 
     export function SignupPage() {
@@ -161,7 +161,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             I already have an account (<Link to="/login">go to login</Link>).
           </span>
         </Layout>
-      )
+      );
     }
 
     // A layout component to center the content
@@ -174,15 +174,15 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             </div>
           </div>
         </div>
-      )
+      );
     }
     ```
   </TabItem>
 
   <TabItem value="ts" label="TypeScript">
     ```tsx title="src/pages/auth.tsx"
-    import { LoginForm, SignupForm } from "wasp/client/auth"
-    import { Link } from "react-router"
+    import { LoginForm, SignupForm } from "wasp/client/auth";
+    import { Link } from "react-router";
 
     export function LoginPage() {
       return (
@@ -193,7 +193,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             Don't have an account yet? <Link to="/signup">go to signup</Link>.
           </span>
         </Layout>
-      )
+      );
     }
 
     export function SignupPage() {
@@ -205,7 +205,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             I already have an account (<Link to="/login">go to login</Link>).
           </span>
         </Layout>
-      )
+      );
     }
 
     // A layout component to center the content
@@ -218,7 +218,7 @@ Let's create an `auth.{jsx,tsx}` file in the `src/pages` folder and add the foll
             </div>
           </div>
         </div>
-      )
+      );
     }
     ```
   </TabItem>

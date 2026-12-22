@@ -36,7 +36,7 @@ import type { Job, JSONObject, JSONValue, SubmittedJob } from "@wasp/sdk-core";
  * @param context The context object. Its `entities` field has the Prisma API
  *   for each Entity in the Job's `entities` field, keyed by the Entity's name
  *   (e.g. `context.entities.Task` exposes `prisma.task` from
- *   [Prisma's CRUD API](https://www.prisma.io/docs/orm/prisma-client/queries/crud)).
+ *   [Prisma's CRUD API](https://www.prisma.io/docs/orm/v6/prisma-client/queries/crud)).
  *
  * @example
  * ```ts
