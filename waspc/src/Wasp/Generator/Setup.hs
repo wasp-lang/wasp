@@ -28,7 +28,7 @@ import Wasp.Generator.NodeCommands qualified as NodeCommands
 import Wasp.Generator.NpmInstall (installNpmDependenciesWithInstallRecord)
 import Wasp.Generator.SdkGenerator qualified as SdkGenerator
 import Wasp.Job qualified as J
-import Wasp.Reporter (Reporter, runTaskWithEndText, runTaskWithStatusReport)
+import Wasp.Reporter (Reporter, runTaskWithStatusReport)
 import Wasp.Util.IO.Process (WriteOutput)
 
 -- | Something a command needs from the generated app, after code generation.
@@ -122,7 +122,7 @@ formatPrismaSchema generatedAppDir = do
 
 generatePrismaClient :: AppSpec -> Path' Abs (Dir GeneratedAppDir) -> Reporter -> WriteOutput -> Setup ()
 generatePrismaClient spec generatedAppDir reporter writeOutput =
-  runTaskWithEndText reporter "Generating Prisma client" "Prisma client is up to date." $ do
+  runTaskWithStatusReport reporter "Generating Prisma client" $ do
     maybeGeneratorError <- liftIO $ DbGenerator.generatePrismaClient writeOutput spec generatedAppDir
     forM_ maybeGeneratorError $ throwError . pure
 
