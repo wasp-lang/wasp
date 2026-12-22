@@ -335,7 +335,7 @@ export default app({
   server: {
     traceDeps: ["swagger-ui-dist*"],
   },
-})
+});
 ```
 
 ### 10. Install the system dependencies your app needs
@@ -367,13 +367,13 @@ The server and the client now use the same `HttpError` class, so it moved from `
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    import { HttpError } from "wasp/server"
+    import { HttpError } from "wasp/server";
     ```
   </TabItem>
   <TabItem value="after" label="After">
     ```ts title="src/queries.ts"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
     ```
   </TabItem>
 </Tabs>
@@ -389,10 +389,10 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="before" label="Before">
     ```ts title="src/SignupPage.tsx"
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: any) {
       if (error.statusCode === 422) {
-        setErrorMessage(error.data.data.message)
+        setErrorMessage(error.data.data.message);
       }
     }
     ```
@@ -400,15 +400,15 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
   <TabItem value="after" label="After">
     ```ts title="src/SignupPage.tsx"
     // highlight-next-line
-    import { HttpError } from "wasp/errors"
+    import { HttpError } from "wasp/errors";
 
     try {
-      await signup({ username, password })
+      await signup({ username, password });
     } catch (error: unknown) {
       // highlight-next-line
       if (error instanceof HttpError && error.status === 422) {
         // highlight-next-line
-        setErrorMessage(String(error.data?.message))
+        setErrorMessage(String(error.data?.message));
       }
     }
     ```
@@ -422,7 +422,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
 <Tabs sideBySide>
   <TabItem value="before" label="Before">
     ```ts title="src/queries.ts"
-    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" })
+    throw new HttpError(403, "Not allowed", { reason: "NOT_OWNER" });
     ```
   </TabItem>
   <TabItem value="after" label="After">
@@ -430,7 +430,7 @@ On the client, failed operations and auth actions now throw an `HttpError`, the 
     throw new HttpError(403, "Not allowed", {
       // highlight-next-line
       data: { reason: "NOT_OWNER" },
-    })
+    });
     ```
   </TabItem>
 </Tabs>
@@ -522,7 +522,49 @@ Wasp now keeps params that are `0`, and encodes characters like `/`, `?`, and `#
   </TabItem>
 </Tabs>
 
-### 17. Update your Vitest setup
+### 17. Check your GitHub App settings
+
+**If you don't use GitHub login, you can skip this step.**
+
+Wasp now tells GitHub which callback URL to use, and the login fails if GitHub doesn't return the emails you asked for. In your [GitHub App's settings](https://github.com/settings/apps):
+
+1. Check that the **Callback URL**s include `<your-server-url>/auth/github/callback` for every environment you use the app in.
+2. If your GitHub `configFn` requests the `user` or `user:email` scope, go to **Permissions & events** and set **Account permissions** > **Email addresses** to **Read-only**. Existing users have to approve the new permission first, and [their logins can fail until they do](https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration#changing-the-permissions-of-a-github-app). If you don't use the emails, remove the scope instead.
+
+### 18. Handle logged-out users as `null`
+
+**If your app doesn't use auth, you can skip this step.**
+
+In Operations and APIs, `context.user` was always `null` for logged-out users, but its type wrongly said `AuthUser | undefined`. We corrected the type to `AuthUser | null`. The type of `socket.data.user` in WebSockets now also includes `null`.
+
+Checks like `if (!context.user)` work the same as before. If you pass the user to your own functions, make sure they accept `null`:
+
+<Tabs sideBySide>
+  <TabItem value="before" label="Before">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
+
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+  <TabItem value="after" label="After">
+    ```ts title="src/permissions.ts"
+    import { type AuthUser } from "wasp/auth";
+
+    // highlight-next-line
+    export function isAdmin(user?: AuthUser | null) {
+      return user?.isAdmin ?? false;
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+If you have checks like `context.user === undefined`, replace them with `!context.user`. They never recognized logged-out users, and TypeScript doesn't report them.
+
+### 19. Update your Vitest setup
 
 The `wasp test` command is gone, and Wasp no longer installs testing libraries or configures Vitest for you. The `wasp/client/test` helpers (`renderInContext` and `mockServer`) stay, but they now need `vitest`, `msw`, and `@testing-library/react` in your project's `devDependencies`.
 
@@ -773,6 +815,6 @@ Wasp no longer needs `vitest`, so you can remove it from your project:
 
 Read more in the [testing docs](./advanced/testing.md).
 
-### 18. Enjoy your updated Wasp app
+### 20. Enjoy your updated Wasp app
 
 That's it!

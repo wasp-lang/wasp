@@ -29,6 +29,7 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Apps that list `zod` in their `package.json` now need `^4.6.7` (previously `^4.3.6`). ([#5682](https://github.com/wasp-lang/wasp/pull/5682))
 - Removed Automatic CRUD (`crud()` in the Wasp Spec, `wasp/client/crud` and `wasp/server/crud`). Use regular Queries and Actions instead, as shown in the [Automatic CRUD migration guide](https://wasp.sh/docs/guides/legacy/crud). ([#5695](https://github.com/wasp-lang/wasp/pull/5695))
 - In the `wasp build` output, the generated Docker image has been upgraded from Alpine 3.23 to Alpine 3.24. ([#5793](https://github.com/wasp-lang/wasp/pull/5793))
+- The type of `context.user` in Operations and `api`s is now `AuthUser | null` instead of `AuthUser | undefined`, which matches its actual value for logged-out users. The type of `socket.data.user` in WebSockets now also includes `null`. ([#5813](https://github.com/wasp-lang/wasp/pull/5813))
 
 ### 🎉 New Features
 
@@ -43,6 +44,14 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - Queries, Actions and `api` no longer time out after 10 seconds. This timeout was inadvertently added in Wasp 0.24 and we've now reverted it. ([#5539](https://github.com/wasp-lang/wasp/pull/5539))
 - The Wasp server now logs an unhandled promise rejection and keeps running, instead of exiting. ([#5421](https://github.com/wasp-lang/wasp/pull/5421))
 - Password fields in the Auth UI now have a show/hide toggle. ([#5132](https://github.com/wasp-lang/wasp/pull/5132))
+- Queries and Actions can be kept on the server with `expose: { client: false }`: they get no HTTP route and no `wasp/client/operations` export, so only server code can call them. See [Keeping an operation on the server](https://wasp.sh/docs/features/data/operations/overview#keeping-an-operation-on-the-server). ([#5541](https://github.com/wasp-lang/wasp/pull/5541))
+- Experimental: MCP server. Your users can connect agents like Claude, ChatGPT or Cursor to their account in your app. See [MCP server](https://wasp.sh/docs/advanced/mcp).
+  - Set `app.mcp` and add `expose: { mcp: { ... } }` to the queries and actions you want as tools. Wasp runs the MCP server and the OAuth consent flow (`<McpConsentForm />` or `useMcpConsent` in `wasp/client/mcp`), and adds the `McpConnection` model to your Prisma schema. ([#5542](https://github.com/wasp-lang/wasp/pull/5542))
+  - Declare `app.mcp.scopes` to let users choose what each agent may do. Agents ask for more when they need it (step-up). ([#5543](https://github.com/wasp-lang/wasp/pull/5543))
+  - `<McpConnections />` or `useMcpConnections` in `wasp/client/mcp` lists the user's connected agents, where they can change or revoke what each one may do. ([#5544](https://github.com/wasp-lang/wasp/pull/5544))
+  - Mark tools `destructive: true` to make each call wait for the user's approval in your app (`<McpConfirmAction />` or `useMcpConfirmAction`). Wasp adds the `McpPendingAction` model to your Prisma schema. ([#5545](https://github.com/wasp-lang/wasp/pull/5545))
+  - Agents that support URL-mode elicitation open the approval page for the user and get the result as soon as they decide. ([#5680](https://github.com/wasp-lang/wasp/pull/5680))
+  - Each connection is rate limited, configurable with `app.mcp.rateLimit`. ([#5546](https://github.com/wasp-lang/wasp/pull/5546))
 - Email and username auth can set `passwordValidationSchema`, a Zod schema that new passwords must pass on signup and password reset. ([#5290](https://github.com/wasp-lang/wasp/pull/5290))
 - The Auth UI signup and reset password forms check the password schema before submitting, so users see what to fix right away. ([#5291](https://github.com/wasp-lang/wasp/pull/5291))
 - `wasp studio` and `wasp db studio` now pick a free port, and accept `--port <port>` to choose it yourself. ([#5438](https://github.com/wasp-lang/wasp/pull/5438))
@@ -75,6 +84,9 @@ Remember to check out the [migration guide](https://wasp.sh/docs/0.27/migration-
 - `wasp dev` no longer stops when a prerendered page throws. The page shows Vite's error overlay instead. ([#5076](https://github.com/wasp-lang/wasp/pull/5076))
 - The local client URL is now valid when `client.baseDir` contains spaces or special characters. ([#5726](https://github.com/wasp-lang/wasp/pull/5726))
 - Building the client with `npx vite build` no longer fails with `ERR_UNSUPPORTED_ESM_URL_SCHEME` on Windows, or when the project's path contains a `%` (by @Zotixxx). ([#5792](https://github.com/wasp-lang/wasp/pull/5792))
+- GitHub login now works when your GitHub App has multiple callback URLs. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
+- GitHub login now fails with a clear server error when Wasp can't get the emails you asked for. ([#5812](https://github.com/wasp-lang/wasp/pull/5812))
+- Wasp commands (e.g. `wasp clean`) are no longer blocked by a child process left running after the Wasp command holding the project lock was killed with `kill -9` (by @Burry071). ([#5791](https://github.com/wasp-lang/wasp/pull/5791))
 
 ### 🔧 Small improvements
 
